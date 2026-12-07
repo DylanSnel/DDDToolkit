@@ -120,4 +120,19 @@ public class ErrorCodeGenerationTests
         error.Message.Should().Be("Stock tea is blocked until Monday.");
         error.Arguments.Keys.Should().BeEquivalentTo("Sku", "Until");
     }
+
+    [Fact]
+    public void Failures_of_an_invalid_error_are_no_argument()
+    {
+        var result = Run(
+            """
+            [ErrorCode("address.postal-code-required", "A postal code is required in {Country}.")]
+            public sealed partial record PostalCodeRequired(string Country) : InvalidError;
+            """);
+
+        result.ShouldCompile();
+        var error = (Error)result.Emit().New("Shop.PostalCodeRequired", "NL");
+
+        error.Arguments.Keys.Should().BeEquivalentTo(["Country"], "Failures belongs to InvalidError, and a client reads it apart from the arguments");
+    }
 }

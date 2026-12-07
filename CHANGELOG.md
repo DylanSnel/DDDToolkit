@@ -8,6 +8,13 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 [commit log](https://github.com/DylanSnel/DDDToolkit/commits/main) and the
 [git tags](https://github.com/DylanSnel/DDDToolkit/tags).
 
+## [Unreleased]
+
+### Fixed
+
+- `[ErrorCode]` on a record that derives from `InvalidError` no longer puts `Failures` in `Arguments`. A GraphQL client
+  received the type name `DTS.DDD.Validation.ValidationError[]` as the argument `Failures`.
+
 ## [0.11.0] - 2026-12-07
 
 ### Added
