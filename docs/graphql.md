@@ -562,18 +562,22 @@ services
     .AddDDDToolkitErrors();
 ```
 
-Each failure becomes a separate error, with its code in `extensions.code`:
+Each exception becomes one error. The error has the code, message and arguments of the first failure. The
+`failures` or `violations` extension lists every failure, each with its own code, message and arguments:
 
 ```json
 {
   "errors": [{
-    "message": "Een order mag hooguit € 1.000,00 zijn.",
+    "message": "Een straat is hooguit 40 tekens.",
     "path": ["placeOrder"],
     "extensions": {
-      "code": "Order.OverCreditLimit",
-      "entity": "Order",
-      "entityId": "ORD_…",
-      "arguments": { "CreditLimit": 1000 }
+      "code": "Street.TooLong",
+      "field": "Street",
+      "arguments": { "MaxLength": 40 },
+      "failures": [
+        { "code": "Street.TooLong", "message": "Een straat is hooguit 40 tekens.", "field": "Street", "arguments": { "MaxLength": 40 } },
+        { "code": "City.Required", "message": "Een plaats is verplicht.", "field": "City", "arguments": {} }
+      ]
     }
   }]
 }
@@ -581,9 +585,13 @@ Each failure becomes a separate error, with its code in `extensions.code`:
 
 | Exception | Errors | Extensions |
 | --- | --- | --- |
-| `InvalidValueObjectException` | one per `ValidationError` | `code`, `field`, `arguments` |
-| `InvariantViolationException` | one per `InvariantViolation`, children included | `code`, `entity`, `entityId`, `arguments` |
+| `InvalidValueObjectException` | one | `code`, `field` and `arguments` of the first `ValidationError`, and `failures` with every `ValidationError` |
+| `InvariantViolationException` | one | `code`, `entity`, `entityId` and `arguments` of the first `InvariantViolation`, and `violations` with every violation, children included |
 | `RefusalException` | one | `code`, `kind`, `arguments`, and `field` when the refusal names the input it is about (`RefusalException.FieldArgument`) |
+
+A form reads `failures` and shows each message under its `field`. The list has one entry when there is one failure.
+The filter makes one error per exception because a Fusion gateway keeps one error per path. Two errors for the same
+field reach the client as one error.
 
 The error never contains the rejected value, because that value may be a password. The filter passes every other
 error through unchanged.

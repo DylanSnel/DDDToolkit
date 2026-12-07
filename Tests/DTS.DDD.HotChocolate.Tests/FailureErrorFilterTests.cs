@@ -18,17 +18,22 @@ namespace DTS.DDD.HotChocolate.Tests;
 public class FailureErrorFilterTests
 {
     [Fact]
-    public async Task An_invalid_value_object_becomes_one_error_per_failure()
+    public async Task An_invalid_value_object_becomes_one_error_with_the_first_failure_and_every_failure_in_a_list()
     {
         var errors = await ErrorsAsync("{ refuse }");
 
-        errors.Should().HaveCount(2);
-        errors[0].GetProperty("message").GetString().Should().Be("A street is at most 40 characters.");
-        Extensions(errors[0]).GetProperty("code").GetString().Should().Be("Street.TooLong");
-        Extensions(errors[0]).GetProperty("field").GetString().Should().Be("Street");
-        Extensions(errors[0]).GetProperty("arguments").GetProperty("MaxLength").GetInt32().Should().Be(40);
-        Extensions(errors[1]).GetProperty("code").GetString().Should().Be("City.Required");
-        errors[1].GetProperty("path")[0].GetString().Should().Be("refuse", "each error keeps the field it came from");
+        var error = errors.Should().ContainSingle("the Fusion gateway keeps one error per path").Which;
+        error.GetProperty("message").GetString().Should().Be("A street is at most 40 characters.");
+        Extensions(error).GetProperty("code").GetString().Should().Be("Street.TooLong");
+        Extensions(error).GetProperty("field").GetString().Should().Be("Street");
+        Extensions(error).GetProperty("arguments").GetProperty("MaxLength").GetInt32().Should().Be(40);
+        error.GetProperty("path")[0].GetString().Should().Be("refuse");
+
+        var failures = Extensions(error).GetProperty("failures").EnumerateArray().ToList();
+        failures.Select(failure => failure.GetProperty("code").GetString()).Should().Equal("Street.TooLong", "City.Required");
+        failures[1].GetProperty("message").GetString().Should().Be("A city is required.");
+        failures[1].GetProperty("field").GetString().Should().Be("City");
+        failures[0].GetProperty("arguments").GetProperty("MaxLength").GetInt32().Should().Be(40);
     }
 
     [Fact]
@@ -49,6 +54,11 @@ public class FailureErrorFilterTests
         Extensions(error).GetProperty("entity").GetString().Should().Be(nameof(Failing));
         Extensions(error).GetProperty("entityId").GetString().Should().Be("ORD_1");
         Extensions(error).GetProperty("arguments").GetProperty("CreditLimit").GetDecimal().Should().Be(1000m);
+
+        var violation = Extensions(error).GetProperty("violations").EnumerateArray().Should().ContainSingle().Which;
+        violation.GetProperty("code").GetString().Should().Be("Order.OverCreditLimit");
+        violation.GetProperty("entity").GetString().Should().Be(nameof(Failing));
+        violation.GetProperty("entityId").GetString().Should().Be("ORD_1");
     }
 
     [Fact]
@@ -113,6 +123,9 @@ public class FailureErrorFilterTests
 
         errors.Select(e => e.GetProperty("message").GetString())
             .Should().OnlyContain(message => message!.StartsWith("LOCALIZED "));
+        errors.SelectMany(e => Extensions(e).TryGetProperty("failures", out var failures) ? failures.EnumerateArray().ToList() : new List<JsonElement>())
+            .Select(failure => failure.GetProperty("message").GetString())
+            .Should().HaveCount(2).And.OnlyContain(message => message!.StartsWith("LOCALIZED "));
     }
 
     [Fact]

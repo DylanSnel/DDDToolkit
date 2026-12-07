@@ -58,14 +58,16 @@ public sealed class ResultFieldsTests
     }
 
     [Fact]
-    public async Task An_invalid_error_with_failures_is_one_error_per_failure()
+    public async Task An_invalid_error_with_failures_is_one_error_with_every_failure_in_a_list()
     {
         using var answer = await RunAsync("""{ stock(sku: "") }""");
 
-        var errors = answer.RootElement.GetProperty("errors").EnumerateArray().ToList();
-        errors.Should().HaveCount(2);
-        errors[0].GetProperty("extensions").GetProperty("field").GetString().Should().Be("Sku");
-        errors[1].GetProperty("extensions").GetProperty("code").GetString().Should().Be("sku.short");
+        var error = answer.RootElement.GetProperty("errors").EnumerateArray().Should().ContainSingle().Which;
+        var extensions = error.GetProperty("extensions");
+        extensions.GetProperty("code").GetString().Should().Be("sku.required");
+        extensions.GetProperty("field").GetString().Should().Be("Sku");
+        extensions.GetProperty("failures").EnumerateArray().Select(failure => failure.GetProperty("code").GetString())
+            .Should().Equal("sku.required", "sku.short");
     }
 
     private static async Task<IRequestExecutor> ExecutorAsync()

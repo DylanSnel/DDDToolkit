@@ -166,7 +166,8 @@ type Mutation {
 ```
 
 A failure is a GraphQL error with the code, the kind, the field and the arguments in its extensions, as a refusal
-is. An `InvalidError` with failures is one error per failure:
+is. An `InvalidError` with failures is one error with the first failure, and every failure in
+`extensions.failures`:
 
 ```json
 { "message": "There is no stock with SKU tea.", "extensions": { "code": "stock.unknown", "kind": "NOT_FOUND", "arguments": {} } }
