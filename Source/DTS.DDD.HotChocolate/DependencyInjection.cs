@@ -71,7 +71,8 @@ public static class DependencyInjection
 
     /// <summary>
     /// Registers <see cref="FailureErrorFilter"/>, which turns <c>InvalidValueObjectException</c> and
-    /// <c>InvariantViolationException</c> into one GraphQL error per failure, each carrying its code:
+    /// <c>InvariantViolationException</c> into one GraphQL error with the code of the first failure, and every
+    /// failure in the <c>failures</c> or <c>violations</c> extension:
     /// <code>
     /// services
     ///     .AddGraphQLServer()

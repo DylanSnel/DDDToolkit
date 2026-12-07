@@ -10,16 +10,17 @@ using HotChocolate.Execution;
 namespace DTS.DDD.HotChocolate.Errors;
 
 /// <summary>
-/// Turns the toolkit's failure exceptions into GraphQL errors a client can read: one error per failure,
-/// each with the failure's code, in the reader's language.
+/// Turns the toolkit's failure exceptions into GraphQL errors a client can read: one error per exception,
+/// with the code of the first failure, in the reader's language.
 /// <list type="bullet">
 /// <item>
-/// <see cref="InvalidValueObjectException"/> becomes one error per <see cref="ValidationError"/>, with
-/// <c>field</c> set to its property.
+/// <see cref="InvalidValueObjectException"/> becomes one error with the code, message, arguments and <c>field</c> of
+/// its first <see cref="ValidationError"/>, and every failure in the <c>failures</c> extension.
 /// </item>
 /// <item>
-/// <see cref="InvariantViolationException"/> becomes one error per <see cref="InvariantViolation"/>, with
-/// <c>entity</c> and <c>entityId</c> set to whoever reported it, so a violation in a child says which one.
+/// <see cref="InvariantViolationException"/> becomes one error with the code, message, arguments, <c>entity</c> and
+/// <c>entityId</c> of its first <see cref="InvariantViolation"/>, and every violation in the <c>violations</c>
+/// extension.
 /// </item>
 /// <item>
 /// <see cref="RefusalException"/> becomes one error with its code, and <c>kind</c> set to its
@@ -28,6 +29,10 @@ namespace DTS.DDD.HotChocolate.Errors;
 /// <c>field</c> set to it as well, so a form puts the message where it puts a validation failure's.
 /// </item>
 /// </list>
+/// <para>
+/// The Fusion gateway keeps one error per path. Two errors for one field would reach the client as one, so the
+/// filter puts every failure of an exception into one error.
+/// </para>
 /// <para>
 /// Every error carries <c>code</c> and <c>arguments</c> in its extensions, so a client branches on the
 /// code rather than on the message. The value that was rejected is never repeated back: it may be a
@@ -83,6 +88,18 @@ public sealed class FailureErrorFilter : IErrorFilter
     /// <summary>The extension holding the id of the entity that reported a violation.</summary>
     public const string EntityIdExtension = "entityId";
 
+    /// <summary>
+    /// The extension listing every failure of an invalid value, each with <c>code</c>, <c>message</c>,
+    /// <c>field</c> and <c>arguments</c>.
+    /// </summary>
+    public const string FailuresExtension = "failures";
+
+    /// <summary>
+    /// The extension listing every violation of a broken rule, each with <c>code</c>, <c>message</c>,
+    /// <c>entity</c>, <c>entityId</c> and <c>arguments</c>.
+    /// </summary>
+    public const string ViolationsExtension = "violations";
+
     /// <summary>The extension holding the values the message was built from.</summary>
     public const string ArgumentsExtension = "arguments";
 
@@ -96,48 +113,71 @@ public sealed class FailureErrorFilter : IErrorFilter
 
         return error.Exception switch
         {
-            InvalidValueObjectException invalid => Split(error, FailureValues.Failures(invalid).Select(failure => FromValidation(error, failure))),
-            InvariantViolationException broken => Split(error, FailureValues.Violations(broken).Select(violation => FromViolation(error, violation))),
+            InvalidValueObjectException invalid => FromValidation(error, FailureValues.Failures(invalid)),
+            InvariantViolationException broken => FromViolations(error, FailureValues.Violations(broken)),
             RefusalException refusal => FromRefusal(error, refusal),
             ErrorException failed => FromError(error, failed.Error),
             _ => error,
         };
     }
 
-    private IError FromValidation(IError error, ValidationError failure)
+    private IError FromValidation(IError error, IReadOnlyList<ValidationError> failures)
     {
+        var first = failures[0];
         var builder = ErrorBuilder.FromError(error)
-            .SetMessage(_localizer?.Localize(failure) ?? failure.Message)
-            .SetCode(failure.Code ?? ValidationError.UnspecifiedCode)
-            .SetExtension(ArgumentsExtension, FailureValues.AsExtension(failure.Arguments));
+            .SetMessage(_localizer?.Localize(first) ?? first.Message)
+            .SetCode(first.Code ?? ValidationError.UnspecifiedCode)
+            .SetExtension(ArgumentsExtension, FailureValues.AsExtension(first.Arguments))
+            .SetExtension(FailuresExtension, failures.Select(ValidationExtension).ToList());
 
-        if (!string.IsNullOrEmpty(failure.PropertyName))
+        if (!string.IsNullOrEmpty(first.PropertyName))
         {
-            builder.SetExtension(FieldExtension, failure.PropertyName);
+            builder.SetExtension(FieldExtension, first.PropertyName);
         }
 
         return builder.Build();
     }
 
-    private IError FromViolation(IError error, InvariantViolation violation)
-    {
-        var builder = ErrorBuilder.FromError(error)
-            .SetMessage(_localizer?.Localize(violation) ?? violation.Message)
-            .SetCode(violation.Code)
-            .SetExtension(ArgumentsExtension, FailureValues.AsExtension(violation.Arguments));
-
-        if (violation.EntityType is not null)
+    private Dictionary<string, object?> ValidationExtension(ValidationError failure)
+        => new(StringComparer.Ordinal)
         {
-            builder.SetExtension(EntityExtension, violation.EntityType.Name);
+            ["code"] = failure.Code ?? ValidationError.UnspecifiedCode,
+            ["message"] = _localizer?.Localize(failure) ?? failure.Message,
+            [FieldExtension] = string.IsNullOrEmpty(failure.PropertyName) ? null : failure.PropertyName,
+            [ArgumentsExtension] = FailureValues.AsExtension(failure.Arguments),
+        };
+
+    private IError FromViolations(IError error, IReadOnlyList<InvariantViolation> violations)
+    {
+        var first = violations[0];
+        var builder = ErrorBuilder.FromError(error)
+            .SetMessage(_localizer?.Localize(first) ?? first.Message)
+            .SetCode(first.Code)
+            .SetExtension(ArgumentsExtension, FailureValues.AsExtension(first.Arguments))
+            .SetExtension(ViolationsExtension, violations.Select(ViolationExtension).ToList());
+
+        if (first.EntityType is not null)
+        {
+            builder.SetExtension(EntityExtension, first.EntityType.Name);
         }
 
-        if (violation.EntityId is not null)
+        if (first.EntityId is not null)
         {
-            builder.SetExtension(EntityIdExtension, violation.EntityId.ToString());
+            builder.SetExtension(EntityIdExtension, first.EntityId.ToString());
         }
 
         return builder.Build();
     }
+
+    private Dictionary<string, object?> ViolationExtension(InvariantViolation violation)
+        => new(StringComparer.Ordinal)
+        {
+            ["code"] = violation.Code,
+            ["message"] = _localizer?.Localize(violation) ?? violation.Message,
+            [EntityExtension] = violation.EntityType?.Name,
+            [EntityIdExtension] = violation.EntityId?.ToString(),
+            [ArgumentsExtension] = FailureValues.AsExtension(violation.Arguments),
+        };
 
     private IError FromRefusal(IError error, RefusalException refusal)
     {
@@ -157,14 +197,13 @@ public sealed class FailureErrorFilter : IErrorFilter
         return builder.Build();
     }
 
-    /// <summary>One error stays one error; several become an <see cref="AggregateError"/>, which HotChocolate reports one by one.</summary>
     // The error of a failed result, read with Result<T>.Value or ThrowIfFailure: the same extensions as a refusal, and
-    // for an InvalidError with failures one GraphQL error per failure, as an invalid value object gives.
+    // for an InvalidError with failures the same error as an invalid value object gives.
     private IError FromError(IError error, ResultError failed)
     {
         if (failed is InvalidError { Failures.Count: > 0 } invalid)
         {
-            return Split(error, invalid.Failures.Select(failure => FromValidation(error, failure)));
+            return FromValidation(error, invalid.Failures);
         }
 
         var builder = ErrorBuilder.FromError(error)
@@ -189,17 +228,6 @@ public sealed class FailureErrorFilter : IErrorFilter
         ConflictError => nameof(RefusalKind.Conflict),
         _ => "Unexpected",
     };
-
-    private static IError Split(IError error, IEnumerable<IError> errors)
-    {
-        var all = errors.ToArray();
-        return all.Length switch
-        {
-            0 => error,
-            1 => all[0],
-            _ => new AggregateError(all),
-        };
-    }
 
     /// <summary>The kind as the schema spells its enum values.</summary>
     private string Kind(RefusalKind kind) => EnumValueSpellings.Spell(kind.ToString(), _kindSpelling);

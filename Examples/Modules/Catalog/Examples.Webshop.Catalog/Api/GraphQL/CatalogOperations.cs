@@ -27,8 +27,8 @@ public static class CatalogQueries
 /// <summary>Catalog's mutations: list a product, reprice one.</summary>
 /// <remarks>
 /// Invalid input is not checked here. <c>ToValid()</c> throws <c>InvalidValueObjectException</c>, and
-/// <c>AddDDDToolkitErrors()</c> turns it into one GraphQL error per failure, with the code and the field
-/// in <c>extensions</c>. The REST endpoints ask <c>TryToValid</c> instead, because a 400 wants the
+/// <c>AddDDDToolkitErrors()</c> turns it into one GraphQL error with the code and the field of the first failure
+/// in <c>extensions</c>, and every failure in <c>extensions.failures</c>. The REST endpoints ask <c>TryToValid</c> instead, because a 400 wants the
 /// failures as a value; GraphQL wants them as errors.
 /// </remarks>
 public static class CatalogMutations

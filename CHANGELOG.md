@@ -10,7 +10,20 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 
 ## [Unreleased]
 
+### Changed
+
+- `FailureErrorFilter` turns an `InvalidValueObjectException`, an `InvalidError` with failures or an
+  `InvariantViolationException` into one GraphQL error instead of one error per failure.
+- The error has the code, message, arguments and `field` (or `entity` and `entityId`) of the first failure.
+- The new extension `failures` lists every `ValidationError`, each with `code`, `message`, `field` and `arguments`.
+- The new extension `violations` lists every `InvariantViolation`, each with `code`, `message`, `entity`,
+  `entityId` and `arguments`.
+- A client that read `errors[1]` for the second failure reads `extensions.failures[1]` instead.
+
 ### Fixed
+
+- A Fusion gateway kept one error per path, so a client behind the gateway received only the last failure of an
+  invalid value. The one error of `FailureErrorFilter` now reaches the client with every failure.
 
 - `[ErrorCode]` on a record that derives from `InvalidError` no longer puts `Failures` in `Arguments`. A GraphQL client
   received the type name `DTS.DDD.Validation.ValidationError[]` as the argument `Failures`.
