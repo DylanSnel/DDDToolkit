@@ -126,12 +126,13 @@ public sealed class ErrorCodeGenerator : IIncrementalGenerator
         return false;
     }
 
-    // The public instance properties of the record and of its bases, up to Error, which holds Code, Message,
-    // Arguments and Field. A base's properties come first, in the order of declaration.
+    // The public instance properties of the record and of its bases, up to Error and its five kinds. Error holds Code,
+    // Message, Arguments and Field, and InvalidError holds Failures, which a failure carries apart from its arguments.
+    // A base's properties come first, in the order of declaration.
     private static List<string> PropertiesOf(INamedTypeSymbol symbol)
     {
         var chain = new List<INamedTypeSymbol>();
-        for (var current = symbol; current is not null && current.ToDisplayString() != KnownTypes.Error; current = current.BaseType)
+        for (var current = symbol; current is not null && !IsToolkitError(current); current = current.BaseType)
         {
             chain.Insert(0, current);
         }
@@ -150,6 +151,24 @@ public sealed class ErrorCodeGenerator : IIncrementalGenerator
         }
 
         return names;
+    }
+
+    // Error, or one of its five kinds such as InvalidError, which the toolkit declares in the namespace of Error.
+    private static bool IsToolkitError(INamedTypeSymbol type)
+        => type.ToDisplayString() == KnownTypes.Error
+            || (type.ContainingNamespace.ToDisplayString() == "DTS.DDD.Results" && InheritsError(type));
+
+    private static bool InheritsError(INamedTypeSymbol type)
+    {
+        for (var current = type.BaseType; current is not null; current = current.BaseType)
+        {
+            if (current.ToDisplayString() == KnownTypes.Error)
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /// <summary>

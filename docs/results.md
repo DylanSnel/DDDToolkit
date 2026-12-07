@@ -96,7 +96,8 @@ public sealed partial record OutOfStock(string Sku, int Available) : ConflictErr
 - `Message` fills each placeholder from the property with the same name, with the invariant culture:
   `new OutOfStock("tea", 5).Message` is `Only 5 left of tea.`. A placeholder may carry a format, such as
   `{Price:0.00}`. `{{` and `}}` are literal braces.
-- `Arguments` holds each public property of the record and of its base records below `Error`, by name. Here those
+- `Arguments` holds each public property of the record and of its own base records, by name. The properties of `Error`
+  and its five kinds are no arguments, so `Failures` of `InvalidError` is not among them. Here those
   are `Sku` and `Available`. A localizer fills its translated template for `stock.out-of-stock` from them.
 - The kind comes from the base record, here `ConflictError`.
 
