@@ -541,12 +541,13 @@ dotnet ef migrations add Invitations --project src/Modules/Tenancy/Harbor.Tenanc
 - `[AtUnit(TenancyPermissions.ExternalsInvite)] Unit`: Tenancy's check asks for the permission at that unit or above
   it. Leo is refused before the handler runs.
 - `IssueOutsideAsync(...)` asks for the permission again. It refuses a kind inside the organization with
-  `tenancy.invitation-kind`. The invitation keeps the unit it was issued at, and offers no role.
+  `tenancy.invitation-kind`. The invitation keeps the unit it was issued at. It makes an invited seat of its kind,
+  placed at no unit and granted no role.
 - `issued.Token` is the only place the token appears. A second read of the invitation has no token.
-- `AcceptAsync(...)` makes a seat of the invitation's kind, placed at no unit and granted no role. The acceptance raises
+- `AcceptAsync(...)` sets the identity of the invited seat and makes it active. The acceptance raises
   `tenancy.seat-added` and `tenancy.invitation-accepted`.
-- An acceptance checks the issuer again. When Ada no longer holds `tenancy.externals.invite` at North Coast, accepting
-  fails with `tenancy.invitation-unbacked`.
+- An acceptance does not check the issuer again. When Ada no longer holds `tenancy.externals.invite` at North Coast,
+  the invitation can still be accepted. Cancel it to take it back.
 
 ### Run it
 

@@ -522,10 +522,11 @@ Each of these commands follows the rule for giving a role. With containment on:
 | Change | The command requires | A role that manages access also requires |
 |---|---|---|
 | Take a role away (`SeatService.RevokeAsync`) | `tenancy.grants.manage` at the unit | The role's access-managing permissions at the unit, until at least the grant's end. A seat's current grant counts as the seat's hold, so a seat can take away its own roles. |
+| Change the end of a grant (`SeatService.ChangeGrantEndAsync`) | `tenancy.grants.manage` at the unit | A later end follows the rule for giving the role, until the new end. An earlier end follows the rule for taking it away, until the old end. The new end lies after now. |
 | Withdraw a placement and its grants (`SeatService.WithdrawAsync`) | `tenancy.seats.manage` at the unit, plus `tenancy.grants.manage` when the placement has grants | The same, for each grant. |
 | Suspend, deactivate or reactivate a seat (`SeatService.SuspendAsync`, `DeactivateAsync`, `ReactivateAsync`). This takes away or gives back the seat's grants. | `tenancy.seats.manage` for the whole tenant | The same, for each grant that has not ended. A seat can suspend or deactivate itself. A seat can never reactivate itself, because a suspended seat acts as nobody. |
 | Move a unit (`OrganizationService.MoveUnitAsync`). This changes which grants reach the unit. | `tenancy.units.manage` at the old parent and at the new parent | Every access-managing permission that the move gives to anyone or takes from anyone, held by the mover at the unit until at least the end of that grant. Even with containment off, the move gives the mover nothing that the mover lacks at the unit, or for longer. |
-| Add or remove an access-managing permission in a role, or archive a role that holds one (`RoleService.SetPermissionsAsync`, `ArchiveAsync`) | `tenancy.roles.manage` for the whole tenant | A caller who is an administrator, which means `tenancy.roles.manage` at the root with no end. |
+| Add or remove an access-managing permission in a role, or archive or reactivate a role that holds one (`RoleService.SetPermissionsAsync`, `ArchiveAsync`, `ReactivateAsync`) | `tenancy.roles.manage` for the whole tenant | A caller who is an administrator, which means `tenancy.roles.manage` at the root with no end. |
 
 - The refusal is `tenancy.grant-exceeds-own`, and it names what the seat lacks. The last administrator always stays.
 - Only an administrator changes an access-managing permission in a role, because the change reaches every holder at
@@ -533,6 +534,101 @@ Each of these commands follows the rule for giving a role. With containment on:
   before you add to it.
 - `RoleGrant.GrantedBy` records who gave each grant. `RolePermissionsChanged` names the permissions that were added
   and removed.
+
+### Preview of a grant
+
+A screen that gives a role shows what the grant does before the caller confirms. `SeatService.PreviewGrantAsync`
+returns that preview and writes nothing.
+
+The diagram shows the preview of Crew lead for Leo at North. Purple: the unit of the grant; green: the units in
+`Reaches`; grey: units the grant does not reach.
+
+```mermaid
+flowchart LR
+    root["<b>Harbor Works</b><br/><small>not reached</small>"]
+    north["<b>North</b><br/><small>Crew lead for Leo</small>"]
+    coast["<b>North Coast</b><br/><small>reached</small>"]
+    inland["<b>North Inland</b><br/><small>reached</small>"]
+    south["<b>South Bay</b><br/><small>not reached</small>"]
+    root --> north
+    root --> south
+    north --> coast
+    north --> inland
+    classDef strong fill:#5b2ec933,stroke:#5b2ec9,stroke-width:2px
+    classDef good fill:#1f8a5b26,stroke:#1f8a5b
+    classDef muted fill:none,stroke:#9a9ab5,stroke-dasharray:4 3,color:#9a9ab5
+    class north strong
+    class coast,inland good
+    class root,south muted
+```
+
+```csharp
+// Rhea previews Crew lead for Leo at North. until: null means a grant with no end.
+var preview = await seats.PreviewGrantAsync(crewLead, north, leo, until: null, cancellationToken);
+var reaches = preview.Reaches.Select(unit => unit.Path);          // "Harbor Works / North", "Harbor Works / North / North Coast"
+var blocked = preview.Refusal;                                     // null, or a code such as "tenancy.grant-exceeds-own"
+var missing = preview.Missing;                                     // the permissions Rhea lacks for this grant
+```
+
+- `Reaches` lists the unit and every active unit below it.
+- `Permissions` lists each live permission of the role. `ManagesAccess` marks the permissions that need containment.
+  `WorksHere` is false for a permission that applies to the whole tenant, such as `tenancy.roles.manage`, on a grant
+  below the root. `Held` is true when the seat holds the permission at the unit already.
+- `Refusal` is the code that `GrantAsync` would return now. `Missing` lists the permissions from
+  `tenancy.grant-exceeds-own` or `tenancy.not-permitted`.
+- Without a seat, the preview runs the checks of an invitation (`InvitationService.IssueAsync`), so it also asks
+  `tenancy.seats.invite` for the whole tenant.
+- The preview reads the roles, the organization the caller reads and the seat. The command checks everything again
+  when it runs.
+
+### Holders of a permission
+
+An empty state names who can help: "Ask Rhea or Ada to invite people." `SeatService.HoldersAsync` returns the active
+seats that hold a permission at a unit, or at the root without a unit. The application lists the permissions that
+any member may ask about in `ApplicationCatalogue.HoldersShown`.
+
+The diagram shows the holders of `tenancy.grants.manage` at North Coast. Purple: the unit asked about; green: grants
+that make a holder; grey: a unit whose grants do not count.
+
+```mermaid
+flowchart LR
+    root["<b>Harbor Works</b><br/><small>Ada, Access admin: holder</small>"]
+    north["<b>North</b><br/><small>Rhea, Area manager: holder</small>"]
+    coast["<b>North Coast</b><br/><small>asked here</small>"]
+    south["<b>South Bay</b><br/><small>not above North Coast</small>"]
+    root --> north
+    root --> south
+    north --> coast
+    classDef strong fill:#5b2ec933,stroke:#5b2ec9,stroke-width:2px
+    classDef good fill:#1f8a5b26,stroke:#1f8a5b
+    classDef muted fill:none,stroke:#9a9ab5,stroke-dasharray:4 3,color:#9a9ab5
+    class coast strong
+    class root,north good
+    class south muted
+```
+
+
+```csharp
+var catalogue = new ApplicationCatalogue(starterRoles, permissions)
+{
+    HoldersShown = [TenancyPermissions.SeatsInvite, TenancyPermissions.GrantsManage],
+};
+
+// Leo, a member without any management permission, asks who invites people.
+var holders = await seats.HoldersAsync([TenancyPermissions.SeatsInvite], at: null, cancellationToken);
+var ask = holders.Single().Seats;          // Ada's seat, and every other seat that invites for the whole tenant
+var me = holders.Single().CallerHolds;     // false for Leo
+```
+
+- A permission outside `HoldersShown` gets no entry. The default list is empty, so no member learns who holds what
+  until the application chooses.
+- Every member reads every holder of a listed permission, also holders whose grants the member cannot read. A seat
+  outside the organization gets no entry while the catalogue narrows such seats.
+- A holder holds the permission through a grant that applies now, at the unit or above it, on an active seat.
+- On Postgres the function `permission_holders` runs as its owner, because the policies show a seat only its own
+  rights. The export writes the list of `HoldersShown` into the function, so a change of the list needs a new
+  export.
+- `RoleService.HolderCountsAsync` counts the active holders per role. It counts the grants the caller reads.
 
 ### What grants managers can do
 
