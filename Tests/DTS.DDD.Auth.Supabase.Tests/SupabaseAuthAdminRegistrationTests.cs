@@ -163,6 +163,11 @@ public sealed class SupabaseAuthAdminRegistrationTests
         public Task<IdentityInvitation> InviteAccountAsync(Guid identity, Uri? signInRedirect, CancellationToken cancellationToken)
             => Task.FromResult(_byAddress.ContainsValue(identity) ? IdentityInvitation.Sent : IdentityInvitation.NoSuchAccount);
 
+        public Task<IdentityInvitationLink> CreateInvitationLinkAsync(Guid identity, Uri? signInRedirect, CancellationToken cancellationToken)
+            => Task.FromResult<IdentityInvitationLink>(_byAddress.ContainsValue(identity)
+                ? new IdentityInvitationLink.Made(signInRedirect ?? new Uri("https://example.test/"))
+                : new IdentityInvitationLink.NoSuchAccount());
+
         public Task<IdentityAccount?> FindAsync(Guid identity, CancellationToken cancellationToken)
             => Task.FromResult(_byAddress.ContainsValue(identity) ? new IdentityAccount(identity, HasSignedIn: false) : null);
 

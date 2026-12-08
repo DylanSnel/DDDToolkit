@@ -373,13 +373,20 @@ public sealed class SupabaseAuthServer
     /// The person opens the link of <paramref name="mail"/>, which proves the address is theirs. Answers the
     /// id of the account Auth signs them into.
     /// </summary>
-    public async Task<Guid> FollowLinkAsync(CaughtMail mail, CancellationToken cancellationToken)
+    public Task<Guid> FollowLinkAsync(CaughtMail mail, CancellationToken cancellationToken)
+        => FollowAsync(mail.Text, "The mail has no link to follow: " + mail.Text, cancellationToken);
+
+    /// <summary>Follows an invitation link that Auth answered without a mail, and answers whose session Auth then gives.</summary>
+    public Task<Guid> FollowLinkAsync(Uri link, CancellationToken cancellationToken)
+        => FollowAsync(link.OriginalString, "The link is not one of Auth's: " + link, cancellationToken);
+
+    private async Task<Guid> FollowAsync(string text, string noLink, CancellationToken cancellationToken)
     {
         // The link names the project's URL, where a gateway would pass it on to Auth. Here the test is the gateway.
-        var link = Regex.Match(mail.Text, Regex.Escape(_linkPrefix) + @"/(?<rest>verify\?[^\s)]+)");
+        var link = Regex.Match(text, Regex.Escape(_linkPrefix) + @"/(?<rest>verify\?[^\s)]+)");
         if (!link.Success)
         {
-            throw new InvalidOperationException("The mail has no link to follow: " + mail.Text);
+            throw new InvalidOperationException(noLink);
         }
 
         using var request = new HttpRequestMessage(HttpMethod.Get, new Uri(Url, WebUtility.HtmlDecode(link.Groups["rest"].Value)));

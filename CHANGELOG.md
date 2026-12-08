@@ -8,6 +8,21 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 [commit log](https://github.com/DylanSnel/DDDToolkit/commits/main) and the
 [git tags](https://github.com/DylanSnel/DDDToolkit/tags).
 
+## [Unreleased]
+
+### Added
+
+- `IIdentityAccounts.CreateInvitationLinkAsync(identity, signInRedirect, ct)` returns the invitation link of an account
+  and mails nobody. The application sends the link in a mail of its own.
+- The result is `IdentityInvitationLink`: `Made` with the link, `AlreadyProven` or `NoSuchAccount`. `Made.ToString()`
+  prints no link.
+- `SupabaseIdentityAccounts` implements it with `SupabaseAuthAdmin.CreateInvitationLinkAsync`, which calls
+  `POST admin/generate_link` with the type `invite` for the address Auth has for the id.
+
+### Changed
+
+- `IIdentityAccounts` has one more member. An adapter of your own implements `CreateInvitationLinkAsync`.
+
 ## [0.13.0] - 2026-12-08
 
 No change to the code. The docs describe DTS Pro 0.13.0: roles, units, grants, the grant preview, permission

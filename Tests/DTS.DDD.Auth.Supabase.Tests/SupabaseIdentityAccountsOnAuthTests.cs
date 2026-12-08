@@ -263,6 +263,26 @@ public sealed class SupabaseIdentityAccountsOnAuthTests(SupabaseAuthStack stack)
     }
 
     [Fact]
+    public async Task An_invitation_link_lets_the_person_in_under_the_id_and_auth_mails_nobody()
+    {
+        var auth = await stack.AuthAsync(Cancellation);
+        using var admin = auth.Admin();
+        var accounts = SupabaseAuthServer.Accounts(admin);
+        var address = NewAddress("own-mail");
+        var id = Guid.NewGuid();
+
+        (await accounts.CreateAsync(id, address, Cancellation)).Should().Be(new IdentityAccountOutcome.Created(id));
+        var made = (await accounts.CreateInvitationLinkAsync(id, signInRedirect: null, Cancellation))
+            .Should().BeOfType<IdentityInvitationLink.Made>().Subject;
+        (await auth.Mail.SentToAsync(address, atLeast: 0, Cancellation)).Should().BeEmpty("the application sends the link in a mail of its own");
+
+        (await auth.FollowLinkAsync(made.Link, Cancellation)).Should().Be(id);
+
+        (await accounts.CreateInvitationLinkAsync(id, signInRedirect: null, Cancellation)).Should().Be(new IdentityInvitationLink.AlreadyProven());
+        (await accounts.CreateInvitationLinkAsync(Guid.NewGuid(), signInRedirect: null, Cancellation)).Should().Be(new IdentityInvitationLink.NoSuchAccount());
+    }
+
+    [Fact]
     public async Task A_strangers_sign_up_between_making_an_account_and_inviting_it_does_not_let_them_in()
     {
         var auth = await stack.AuthAsync(Cancellation);
