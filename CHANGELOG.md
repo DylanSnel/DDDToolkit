@@ -8,6 +8,12 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 [commit log](https://github.com/DylanSnel/DDDToolkit/commits/main) and the
 [git tags](https://github.com/DylanSnel/DDDToolkit/tags).
 
+## [0.13.0] - 2026-12-08
+
+No change to the code. The docs describe DTS Pro 0.13.0: roles, units, grants, the grant preview, permission
+holders and the invited seat of an invitation. DTS Pro 0.13.0 is built on this release, so the core and DTS Pro keep the
+same version.
+
 ## [0.12.3] - 2026-12-08
 
 ### Fixed
