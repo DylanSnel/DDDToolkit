@@ -207,6 +207,8 @@ public class EntityNullabilityTests
             .AddGraphQL()
             .AddSourceSchemaDefaults()
             .AddGalleryTypes()
+            // The gallery has type classes whose resolvers answer a Result.
+            .AddDDDToolkitErrors()
             .AddDDDToolkitPermissionAuthorization();
 
         return nullability ? builder.AddDDDToolkitEntityNullability() : builder;

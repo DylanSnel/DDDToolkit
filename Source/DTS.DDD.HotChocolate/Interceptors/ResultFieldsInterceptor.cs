@@ -35,13 +35,26 @@ public sealed class ResultFieldsInterceptor : TypeInterceptor
 
         foreach (var field in type.Fields)
         {
-            if (field.IsIntrospectionField || field.Type is not ExtendedTypeReference inferred || ValueTypeOf(inferred.Type, discoveryContext.TypeInspector) is not { } value)
+            // HotChocolate's generator writes the field of a type class ([ObjectType<T>]) as a FactoryTypeReference around
+            // the inferred type. A field that HotChocolate infers by reflection, such as one of [Query], has the inferred
+            // type itself.
+            var inferred = field.Type switch
+            {
+                ExtendedTypeReference extended => extended,
+                FactoryTypeReference factory => factory.TypeDefinition,
+                _ => null,
+            };
+
+            if (field.IsIntrospectionField || inferred is null || ValueTypeOf(inferred.Type, discoveryContext.TypeInspector) is not { } value)
             {
                 continue;
             }
 
             field.Type = inferred.WithType(value);
             field.FormatterConfigurations.Add(Unwrap);
+            // The generator gives a synchronous resolver a pure resolver as well. The context of a pure resolver throws
+            // NotSupportedException on ReportError, so the field runs its normal resolver.
+            field.PureResolver = null;
         }
     }
 

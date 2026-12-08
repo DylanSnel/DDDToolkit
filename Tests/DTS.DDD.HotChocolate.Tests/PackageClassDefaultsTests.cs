@@ -82,7 +82,7 @@ public sealed partial class PackageClassDefaultsTests
     [Fact]
     public async Task A_generated_type_class_shows_personal_data_with_a_resolver_named_like_the_property()
     {
-        var sdl = await PrintAsync(graphql => graphql.AddGalleryTypes().AddDDDToolkitPermissionAuthorization(), services => services.AddGalleryServices());
+        var sdl = await PrintAsync(graphql => graphql.AddGalleryTypes().AddDDDToolkitErrors().AddDDDToolkitPermissionAuthorization(), services => services.AddGalleryServices());
 
         TypeBlock(sdl, "type CuratorProfile").Should().Contain("email: String!");
     }
@@ -92,7 +92,7 @@ public sealed partial class PackageClassDefaultsTests
     {
         // HotChocolate's generator ignores the bound member's field by its name, and the resolver has that name too.
         // This pins the behaviour that the GraphQL docs warn about. Without [BindMember], GetRoom would be the field.
-        var sdl = await PrintAsync(graphql => graphql.AddGalleryTypes().AddDDDToolkitPermissionAuthorization(), services => services.AddGalleryServices());
+        var sdl = await PrintAsync(graphql => graphql.AddGalleryTypes().AddDDDToolkitErrors().AddDDDToolkitPermissionAuthorization(), services => services.AddGalleryServices());
 
         var curator = TypeBlock(sdl, "type CuratorProfile");
         curator.Should().Contain("name: String!");

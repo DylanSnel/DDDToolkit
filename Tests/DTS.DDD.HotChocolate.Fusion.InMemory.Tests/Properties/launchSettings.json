@@ -1,0 +1,12 @@
+{
+  "profiles": {
+    "DTS.DDD.HotChocolate.Fusion.InMemory.Tests": {
+      "commandName": "Project",
+      "launchBrowser": true,
+      "environmentVariables": {
+        "ASPNETCORE_ENVIRONMENT": "Development"
+      },
+      "applicationUrl": "https://localhost:58152;http://localhost:58153"
+    }
+  }
+}

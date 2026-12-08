@@ -211,6 +211,8 @@ public class PermissionAuthorizationTests
             .AddGraphQL()
             .AddSourceSchemaDefaults()
             .AddGalleryTypes()
+            // The gallery has type classes whose resolvers answer a Result.
+            .AddDDDToolkitErrors()
             .AddDDDToolkitErrors()
             .AddDDDToolkitEntityNullability()
             .AddDDDToolkitPermissionAuthorization();
