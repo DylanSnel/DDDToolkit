@@ -126,6 +126,13 @@ const sidebars = {
             },
           ],
         },
+        {
+          type: 'category',
+          label: 'Communication',
+          collapsed: false,
+          link: { type: 'doc', id: 'communication/overview' },
+          items: [{ type: 'doc', id: 'communication/overview', label: 'Overview' }],
+        },
         'package-guarantees',
         'design-principles',
         'writing-a-supporting-domain',
