@@ -124,6 +124,24 @@ public interface IIdentityAccounts
     Task<IdentityInvitation> InviteAccountAsync(Guid identity, Uri? signInRedirect, CancellationToken cancellationToken);
 
     /// <summary>
+    /// Has the provider make the invitation link for the account with this id, and mails nobody. The
+    /// application sends the link in a mail of its own, for instance with a mail service of its own. Use it
+    /// in place of <see cref="InviteAccountAsync"/> when the application writes the invitation mail itself.
+    /// </summary>
+    /// <remarks>
+    /// The link lets the person in once, so it is a secret. Send it to the account's address only, and write
+    /// it to no log and no stored row.
+    /// </remarks>
+    /// <param name="identity">The account's id, which the application has because it made the account.</param>
+    /// <param name="signInRedirect">Where the link takes the person after the provider has let them in, or <see langword="null"/> for the provider's own default.</param>
+    /// <param name="cancellationToken">Stops waiting for the provider.</param>
+    /// <returns>
+    /// <see cref="IdentityInvitationLink.Made"/> with the link, <see cref="IdentityInvitationLink.AlreadyProven"/>
+    /// when the account's address is proven already, or <see cref="IdentityInvitationLink.NoSuchAccount"/>.
+    /// </returns>
+    Task<IdentityInvitationLink> CreateInvitationLinkAsync(Guid identity, Uri? signInRedirect, CancellationToken cancellationToken);
+
+    /// <summary>
     /// The account with this id, or <see langword="null"/> when the provider has none. "Waiting for the
     /// first sign-in" is read from here when it is shown, rather than kept as a status of the
     /// application's own that could drift from what the provider knows.
@@ -195,6 +213,33 @@ public enum IdentityInvitation
 
     /// <summary>The provider mailed the account's address a link that lets the person in.</summary>
     Sent,
+}
+
+/// <summary>
+/// What came of asking an identity provider for an invitation link, with
+/// <see cref="IIdentityAccounts.CreateInvitationLinkAsync"/>: <see cref="Made"/>, <see cref="AlreadyProven"/>
+/// or <see cref="NoSuchAccount"/>.
+/// </summary>
+public abstract record IdentityInvitationLink
+{
+    // Closed: an adapter answers with one of the three below, so a switch over them is complete.
+    private IdentityInvitationLink()
+    {
+    }
+
+    /// <summary>The provider made the link and mailed nobody.</summary>
+    /// <param name="Link">The link. Whoever holds it signs in as the account, so keep it out of logs.</param>
+    public sealed record Made(Uri Link) : IdentityInvitationLink
+    {
+        /// <summary>No link: a record prints every member, and the link signs a person in.</summary>
+        public override string ToString() => "Made";
+    }
+
+    /// <summary>The account's address is proven already, so the provider made no link. Its person signs in the ordinary way.</summary>
+    public sealed record AlreadyProven : IdentityInvitationLink;
+
+    /// <summary>The provider has no account with that id.</summary>
+    public sealed record NoSuchAccount : IdentityInvitationLink;
 }
 
 /// <summary>

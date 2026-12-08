@@ -568,8 +568,14 @@ The Tenants module turns [invitations](../invitations.md) on, in its own feature
 asks the toolkit's port `IIdentityAccounts` for an account only after the package has issued the invitation. So a
 caller who may not invite never causes an account or a mail.
 
+- `InvitedAccounts` makes the account with `CreateAsync` and asks for its link with `CreateInvitationLinkAsync`. The
+  provider mails nobody. The sample sends the link in a mail of its own with `MailService` of
+  [Communication](../../communication/overview.md). `InvitationMail.cs` holds the text.
+- `AddSampleMail` reads the mode from `Communication:Mail`. Without settings the mode is `Drop`, and nobody is mailed.
+  The AppHost sets the mode `Live` and points `Communication:Smtp` at the mail catcher, so the mail is in `mail`.
+
 - With `Supabase:SecretKey` set, the port is Supabase Auth's admin client. The AppHost sets the key. A new address
-  gets an account and a mailed sign-in link. Without the key, and with the dev login on, the port is
+  gets an account and a sign-in link, which the sample mails. Without the key, and with the dev login on, the port is
   `DevIdentityAccounts`, which knows the demonstration people.
 - The inviter gets the same answer whether the address already had an account or not. The account has no seat until
   the person accepts. If the provider cannot be reached, the handler cancels the invitation again and passes the
@@ -577,9 +583,9 @@ caller who may not invite never causes an account or a mail.
 - **The invitation keeps the account it created** (`Invitation.InvitedAccount`). A provider cannot find an account by
   address, and its link works once. Without the kept account, a person whose mail was lost would have an account, no
   way in, and no further mail.
-- So inviting the same address again mails the kept account again, if nobody has signed in with it yet. If someone
-  has, the inviter hands over the token instead. Cancelling deletes a kept account that nobody used, unless another
-  open invitation keeps it.
+- So inviting the same address again asks a new link for the kept account and mails it, if nobody has signed in with
+  it yet. If someone has, the inviter hands over the token instead. Cancelling deletes a kept account that nobody used,
+  unless another open invitation keeps it.
 
 **The mailed link.** With `Sample:Invitations:AcceptPage` set (`AddTenantsInvitationPage`), the mail leads to that
 page as `…/invitations/accept#<token>#access_token=…&type=invite`. Nothing after a `#` reaches a server. The page
@@ -593,8 +599,9 @@ then:
 
 - Auth redirects only to its site URL's host or to its redirect list. The sample names the UI as Auth's site, in the
   AppHost and in `supabase/config.toml` ([the samples' page](../../../Examples/README.md#on-the-stack-the-supabase-cli-starts)).
-- The sample hands Auth the token, in the request for the mail (`invite?redirect_to=…`). So Auth's logs, the logs of
-  any gateway and the mailbox hold the token. A mailed invitation therefore depends on the sign-in with the invited
-  address, which accepting also requires. To keep the token away from Auth, the application must send its own mail.
-- The sample leaves out the application's own mail, a way back for someone who followed the link and set no password,
-  inviting a deactivated seat back, and removing the account of an invitation that lapsed.
+- The sample hands Auth the token. The token is in the `redirect_to` of the request for the link
+  (`admin/generate_link`), and in the link itself. Opening the link sends it to Auth's `/verify` in the query, so the
+  logs of Auth and of any gateway can hold the token, and so does the mailbox. A mailed invitation therefore depends on
+  the sign-in with the invited address, which accepting also requires.
+- The sample leaves out a way back for someone who followed the link and set no password, inviting a deactivated seat
+  back, and removing the account of an invitation that lapsed.

@@ -109,6 +109,7 @@ public partial class Order { }
 | [Membership API: refusals](docs/membership/reference/refusals.md) | Generated from the code: every refusal code, the codes of one resource, and their texts |
 | [Membership API: Entity Framework](docs/membership/reference/entity-framework.md) | Generated from the code: the public API of the Entity Framework package |
 | [Membership API: Postgres](docs/membership/reference/postgres.md) | Generated from the code: the public API of the Postgres package |
+| [Communication](docs/communication/overview.md) | A supporting domain for the messages an application sends: `MailService`, the modes `Drop`, `CatchAll` and `Live`, your own `IMailTransport`, and the start-up checks |
 | [What the packages guarantee](docs/package-guarantees.md) | Each rule of Tenancy and Membership about kinds of seat, role sets and places, with the test class that proves it |
 | [Design principles](docs/design-principles.md) | The rules the toolkit's packages follow, each with its reason: what the application writes, how a package plugs in, the domain, access and names |
 | [Writing your own supporting domain](docs/writing-a-supporting-domain.md) | Shipping a domain as a package that applications extend with their own ids and classes, without losing its rules |
