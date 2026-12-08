@@ -662,7 +662,7 @@ using (access.BeginAs(requestUser))                               // access is t
 }
 ```
 
-```sql title="20261119150203_access.tenants.ddd.sql, the caller's seat and tenant, shortened"
+```sql title="20261208172908_access.tenants.ddd.sql, the caller's seat and tenant, shortened"
 CREATE OR REPLACE FUNCTION "tenancy".system_tenant() RETURNS uuid
     LANGUAGE sql STABLE SET search_path = '' AS $function$
 SELECT nullif(pg_catalog.current_setting('tenancy.current_tenant', true), '')::pg_catalog.uuid
@@ -766,7 +766,7 @@ The policies below are copied from the sample's export. The toolkit quotes schem
 insert policy on the units allows a new unit below a parent where the caller holds the permission that manages units.
 This is the same permission at the same unit that the check tested:
 
-```sql title="20261119150203_access.tenants.ddd.sql, the units' insert policy, shortened"
+```sql title="20261208172908_access.tenants.ddd.sql, the units' insert policy, shortened"
 CREATE POLICY "Unit managers add below their units (insert) for authenticated" ON "tenancy"."OrganizationUnits" FOR INSERT TO authenticated
     WITH CHECK (("TenantId" = (SELECT "tenancy".current_tenant())) AND ("ParentId" = ANY (ARRAY(SELECT "tenancy".units_where_i_hold_permission('tenancy.units.manage')))));
 ```
@@ -784,7 +784,7 @@ In both cases Postgres refuses the statement with 42501, `permission denied`, be
 <details>
 <summary>Show the code: the policies and functions the export writes for the units, the seats, the crew and the audit log</summary>
 
-```sql title="20261119150203_access.tenants.ddd.sql, the units' other policies and the function they ask, shortened"
+```sql title="20261208172908_access.tenants.ddd.sql, the units' other policies and the function they ask, shortened"
 CREATE OR REPLACE FUNCTION "tenancy".units_where_i_hold_permission(permission text) RETURNS SETOF uuid
     LANGUAGE sql STABLE SECURITY DEFINER SET search_path = '' AS $function$
 SELECT DISTINCT p."DescendantId" FROM "tenancy"."SeatRights" r
@@ -805,7 +805,7 @@ CREATE POLICY "Closed to anonymous callers (all) for anon" ON "tenancy"."Organiz
     WITH CHECK (false);
 ```
 
-```sql title="20261119150203_access.tenants.ddd.sql, the seats and the name's column rule, shortened"
+```sql title="20261208172908_access.tenants.ddd.sql, the seats and the name's column rule, shortened"
 CREATE OR REPLACE FUNCTION "tenancy".holds_at_tenant(permission text) RETURNS boolean
     LANGUAGE sql STABLE SECURITY DEFINER SET search_path = '' AS $function$
 SELECT EXISTS (SELECT 1 FROM "tenancy"."SeatRights" r
@@ -813,9 +813,9 @@ SELECT EXISTS (SELECT 1 FROM "tenancy"."SeatRights" r
                WHERE r."SeatId" = (SELECT "tenancy".current_seat()) AND r."Permission" = $1 AND "tenancy".permission_is_live($1) AND r."StartsAt" <= pg_catalog.now() AND (r."EndsAt" IS NULL OR r."EndsAt" > pg_catalog.now())
                  AND u."ParentId" IS NULL)
 $function$;
-CREATE POLICY "Managers and the seat change it (update) for authenticated" ON "tenancy"."Seats" FOR UPDATE TO authenticated
-    USING (("TenantId" = (SELECT "tenancy".current_tenant())) AND ((SELECT "tenancy".holds_permission('tenancy.seats.manage')) OR (SELECT "tenancy".holds_permission('tenancy.grants.manage')) OR "Id" = (SELECT "tenancy".current_seat())))
-    WITH CHECK (("TenantId" = (SELECT "tenancy".current_tenant())) AND ((SELECT "tenancy".holds_permission('tenancy.seats.manage')) OR (SELECT "tenancy".holds_permission('tenancy.grants.manage')) OR "Id" = (SELECT "tenancy".current_seat())));
+CREATE POLICY "Seats (update) for authenticated" ON "tenancy"."Seats" FOR UPDATE TO authenticated
+    USING ((("TenantId" = (SELECT "tenancy".current_tenant())) AND ((SELECT "tenancy".holds_permission('tenancy.seats.manage')) OR (SELECT "tenancy".holds_permission('tenancy.grants.manage')) OR "Id" = (SELECT "tenancy".current_seat()))) OR (("TenantId" = (SELECT "tenancy".current_tenant())) AND ("Status" = 'Invited') AND (("InOrganization" AND (SELECT "tenancy".holds_at_tenant('tenancy.seats.invite'))) OR (NOT "InOrganization" AND (SELECT "tenancy".holds_permission('tenancy.externals.invite'))))))
+    WITH CHECK ((("TenantId" = (SELECT "tenancy".current_tenant())) AND ((SELECT "tenancy".holds_permission('tenancy.seats.manage')) OR (SELECT "tenancy".holds_permission('tenancy.grants.manage')) OR "Id" = (SELECT "tenancy".current_seat()))) OR (("TenantId" = (SELECT "tenancy".current_tenant())) AND ("Status" IN ('Invited', 'Deactivated')) AND ("Identity" IS NULL) AND (("InOrganization" AND (SELECT "tenancy".holds_at_tenant('tenancy.seats.invite'))) OR (NOT "InOrganization" AND (SELECT "tenancy".holds_permission('tenancy.externals.invite'))))));
 CREATE POLICY "Tenancy work writes its tenant (update) for ddd_system_in" ON "tenancy"."Seats" FOR UPDATE TO ddd_system_in
     USING (("TenantId" = (SELECT "tenancy".system_tenant())) AND ((SELECT auth.jwt() ->> 'scope') = 'tenancy'))
     WITH CHECK (("TenantId" = (SELECT "tenancy".system_tenant())) AND ((SELECT auth.jwt() ->> 'scope') = 'tenancy'));
@@ -994,7 +994,7 @@ using (access.BeginSystem())                                      // system work
 }                                                                 // the user before it is current again
 ```
 
-```sql title="20261119150203_access.tenants.ddd.sql, the tenant the provisioning writes, shortened"
+```sql title="20261208172908_access.tenants.ddd.sql, the tenant the provisioning writes, shortened"
 CREATE POLICY "Tenancy work writes its tenant (insert) for ddd_system_in" ON "tenancy"."Tenants" FOR INSERT TO ddd_system_in
     WITH CHECK (("Id" = (SELECT "tenancy".system_tenant())) AND ((SELECT auth.jwt() ->> 'scope') = 'tenancy'));
 ```

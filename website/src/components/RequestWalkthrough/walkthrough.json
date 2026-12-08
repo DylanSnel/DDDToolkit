@@ -1754,9 +1754,9 @@
     "rows.seat-update": {
       "language": "sql",
       "lines": [
-        "CREATE POLICY \"Managers and the seat change it (update) for authenticated\" ON \"tenancy\".\"Seats\" FOR UPDATE TO authenticated",
-        "    USING ((\"TenantId\" = (SELECT \"tenancy\".current_tenant())) AND ((SELECT \"tenancy\".holds_permission('tenancy.seats.manage')) OR (SELECT \"tenancy\".holds_permission('tenancy.grants.manage')) OR \"Id\" = (SELECT \"tenancy\".current_seat())))",
-        "    WITH CHECK ((\"TenantId\" = (SELECT \"tenancy\".current_tenant())) AND ((SELECT \"tenancy\".holds_permission('tenancy.seats.manage')) OR (SELECT \"tenancy\".holds_permission('tenancy.grants.manage')) OR \"Id\" = (SELECT \"tenancy\".current_seat())));",
+        "CREATE POLICY \"Seats (update) for authenticated\" ON \"tenancy\".\"Seats\" FOR UPDATE TO authenticated",
+        "    USING (((\"TenantId\" = (SELECT \"tenancy\".current_tenant())) AND ((SELECT \"tenancy\".holds_permission('tenancy.seats.manage')) OR (SELECT \"tenancy\".holds_permission('tenancy.grants.manage')) OR \"Id\" = (SELECT \"tenancy\".current_seat()))) OR ((\"TenantId\" = (SELECT \"tenancy\".current_tenant())) AND (\"Status\" = 'Invited') AND ((\"InOrganization\" AND (SELECT \"tenancy\".holds_at_tenant('tenancy.seats.invite'))) OR (NOT \"InOrganization\" AND (SELECT \"tenancy\".holds_permission('tenancy.externals.invite'))))))",
+        "    WITH CHECK (((\"TenantId\" = (SELECT \"tenancy\".current_tenant())) AND ((SELECT \"tenancy\".holds_permission('tenancy.seats.manage')) OR (SELECT \"tenancy\".holds_permission('tenancy.grants.manage')) OR \"Id\" = (SELECT \"tenancy\".current_seat()))) OR ((\"TenantId\" = (SELECT \"tenancy\".current_tenant())) AND (\"Status\" IN ('Invited', 'Deactivated')) AND (\"Identity\" IS NULL) AND ((\"InOrganization\" AND (SELECT \"tenancy\".holds_at_tenant('tenancy.seats.invite'))) OR (NOT \"InOrganization\" AND (SELECT \"tenancy\".holds_permission('tenancy.externals.invite'))))));",
         "",
         "CREATE OR REPLACE FUNCTION \"tenancy\".seats_displayname_column_rule() RETURNS trigger",
         "    LANGUAGE plpgsql SET search_path = '' AS $body$",
