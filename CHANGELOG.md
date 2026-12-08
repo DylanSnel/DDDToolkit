@@ -8,6 +8,17 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 [commit log](https://github.com/DylanSnel/DDDToolkit/commits/main) and the
 [git tags](https://github.com/DylanSnel/DDDToolkit/tags).
 
+## [0.12.3] - 2026-12-08
+
+### Fixed
+
+- A field of a type class (`[ObjectType<T>]`) whose resolver returns `Result<T>` or `Result` now has the type of its value
+  in the schema. HotChocolate's source generator writes the type of such a field as a `FactoryTypeReference`, and
+  `ResultFieldsInterceptor` skipped that reference. The schema then showed the members of `Result<T>`.
+- A failure of a synchronous resolver of a type class becomes a coded GraphQL error. The generator gave such a resolver a
+  pure resolver, whose context throws `NotSupportedException` on `ReportError`. The interceptor now removes the pure
+  resolver of a field that returns a result.
+
 ## [0.12.2] - 2026-12-08
 
 No change to the code. DTS Pro 0.12.2 is built on this release, so the core and DTS Pro keep the same version.

@@ -99,6 +99,22 @@ public static partial class CuratorProfileType
     public static string GetRoom([Parent] CuratorProfile curator) => curator.Room;
 }
 
+/// <summary>A room of the gallery.</summary>
+public sealed record GalleryRoom(string Name);
+
+/// <summary>A type class whose resolvers answer a result, as a handler of a module answers one.</summary>
+[ObjectType<GalleryRoom>]
+public static partial class GalleryRoomType
+{
+    /// <summary>A result of a value. A closed room has no capacity.</summary>
+    public static DTS.DDD.Results.Result<int> GetCapacity([Parent] GalleryRoom room)
+        => room.Name == "closed" ? new DTS.DDD.Results.NotFoundError("room.closed", "The room is closed.") : 40;
+
+    /// <summary>A result of a list, in a task.</summary>
+    public static Task<DTS.DDD.Results.Result<IReadOnlyList<string>>> GetWallsAsync([Parent] GalleryRoom room)
+        => Task.FromResult(DTS.DDD.Results.Result<IReadOnlyList<string>>.Success(["north", "south"]));
+}
+
 public static class GalleryQueries
 {
     /// <summary>The curators of the staff list.</summary>
@@ -108,6 +124,10 @@ public static class GalleryQueries
     /// <summary>Every exhibit: a list, so a rule on a field of an exhibit is asked for all of them at once.</summary>
     [Query]
     public static IReadOnlyList<ExhibitOverview> GetExhibits([Service] GalleryDesk desk) => desk.Exhibits;
+
+    /// <summary>A room by its name.</summary>
+    [Query]
+    public static GalleryRoom GetRoom(string name) => new(name);
 
     /// <summary>The lookup a gateway resolves a reference to an exhibit by. It answers nothing for one that is not there.</summary>
     [Query]

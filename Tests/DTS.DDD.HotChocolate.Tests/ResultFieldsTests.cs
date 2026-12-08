@@ -1,6 +1,7 @@
 using System.Text.Json;
 using DTS.DDD.Results;
 using FluentAssertions;
+using Gallery.Api;
 using HotChocolate;
 using HotChocolate.Execution;
 using Microsoft.Extensions.DependencyInjection;
@@ -69,6 +70,43 @@ public sealed class ResultFieldsTests
         extensions.GetProperty("failures").EnumerateArray().Select(failure => failure.GetProperty("code").GetString())
             .Should().Equal("sku.required", "sku.short");
     }
+
+    [Fact]
+    public async Task A_field_of_a_type_class_that_returns_a_result_has_the_type_of_its_value()
+    {
+        var executor = await GalleryAsync();
+        var schema = executor.Schema.ToString();
+
+        schema.Should().Contain("capacity: Int!");
+        schema.Should().Contain("walls: [String!]!");
+        schema.Should().NotContain("ResultOf");
+
+        var answer = JsonDocument.Parse((await executor.ExecuteAsync("""{ room(name: "east") { capacity walls } }""", TestContext.Current.CancellationToken)).ToJson());
+        var room = answer.RootElement.GetProperty("data").GetProperty("room");
+        room.GetProperty("capacity").GetInt32().Should().Be(40);
+        room.GetProperty("walls").EnumerateArray().Select(wall => wall.GetString()).Should().Equal("north", "south");
+    }
+
+    [Fact]
+    public async Task A_failure_of_a_field_of_a_type_class_is_a_coded_error()
+    {
+        var executor = await GalleryAsync();
+
+        var answer = JsonDocument.Parse((await executor.ExecuteAsync("""{ room(name: "closed") { capacity } }""", TestContext.Current.CancellationToken)).ToJson());
+
+        var error = answer.RootElement.GetProperty("errors").EnumerateArray().Should().ContainSingle().Which;
+        error.GetProperty("extensions").GetProperty("code").GetString().Should().Be("room.closed");
+    }
+
+    // The gallery's type classes, which HotChocolate's generator writes.
+    private static async Task<IRequestExecutor> GalleryAsync()
+        => await new ServiceCollection()
+            .AddGalleryServices()
+            .AddGraphQL()
+            .AddDDDToolkitErrors()
+            .AddGalleryTypes()
+            .AddDDDToolkitPermissionAuthorization()
+            .BuildRequestExecutorAsync(cancellationToken: TestContext.Current.CancellationToken);
 
     private static async Task<IRequestExecutor> ExecutorAsync()
         => await new ServiceCollection()
