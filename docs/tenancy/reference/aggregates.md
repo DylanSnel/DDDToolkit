@@ -106,8 +106,9 @@ seat.Rename("Ada"); // the application's own field: a seat has no name in Tenanc
 | [`NewTenant(TTenantId, ValidTenantSlug, TenantShape, TenancyActor<TSeatId>?)`](#newtenantttenantid-validtenantslug-tenantshape-tenancyactortseatid) | A new tenant, being provisioned, with [`TenantProvisioned<TTenantId, TSeatId>`](#tenantprovisionedttenantid-tseatid) raised. |
 | [`NewOrganization(TTenantId, string, TUnitId, string, TenancyActor<TSeatId>?)`](#neworganizationttenantid-string-tunitid-string-tenancyactortseatid) | A new organization with its root, through the application's own unit class, and [`OrganizationUnitAdded<TTenantId, TUnitId, TSeatId>`](#organizationunitaddedttenantid-tunitid-tseatid) raised for the root. |
 | [`NewSeat(TSeatId, TTenantId, Guid, SeatKind?, TenancyActor<TSeatId>?)`](#newseattseatid-ttenantid-guid-seatkind-tenancyactortseatid) | A new active seat, placed nowhere yet, with [`SeatAdded<TTenantId, TSeatId>`](#seataddedttenantid-tseatid) raised. |
+| [`NewInvitedSeat(TSeatId, TTenantId, SeatKind, TenancyActor<TSeatId>?)`](#newinvitedseattseatid-ttenantid-seatkind-tenancyactortseatid) | A new invited seat, with no identity and placed nowhere yet, with [`SeatInvited<TTenantId, TSeatId>`](#seatinvitedttenantid-tseatid) raised. |
 | [`NewRole(TRoleId, TTenantId, RoleDraft, TenancyCatalogue, TenancyActor<TSeatId>?)`](#newroletroleid-ttenantid-roledraft-tenancycatalogue-tenancyactortseatid) | A new active role, its permissions expanded from the catalogue, with [`RoleCreated<TTenantId, TRoleId, TSeatId>`](#rolecreatedttenantid-troleid-tseatid) raised. |
-| [`NewInvitation(TInvitationId, TTenantId, string, TUnitId, IReadOnlyCollection<TRoleId>, DateTimeOffset?, DateTimeOffset, DateTimeOffset, SeatKind?, TSeatId?, bool, TenancyActor<TSeatId>?)`](#newinvitationtinvitationid-ttenantid-string-tunitid-ireadonlycollectiontroleid-datetimeoffset-datetimeoffset-datetimeoffset-seatkind-tseatid-bool-tenancyactortseatid) | A new open invitation, with [`InvitationIssued<TTenantId, TInvitationId, TUnitId, TRoleId, TSeatId>`](#invitationissuedttenantid-tinvitationid-tunitid-troleid-tseatid) raised. |
+| [`NewInvitation(TInvitationId, TTenantId, string, TUnitId, TSeatId, IReadOnlyCollection<TRoleId>, DateTimeOffset?, DateTimeOffset, DateTimeOffset, SeatKind?, TSeatId?, bool, TenancyActor<TSeatId>?)`](#newinvitationtinvitationid-ttenantid-string-tunitid-tseatid-ireadonlycollectiontroleid-datetimeoffset-datetimeoffset-datetimeoffset-seatkind-tseatid-bool-tenancyactortseatid) | A new open invitation, with [`InvitationIssued<TTenantId, TInvitationId, TUnitId, TRoleId, TSeatId>`](#invitationissuedttenantid-tinvitationid-tunitid-troleid-tseatid) raised. |
 
 #### `NewTenant(TTenantId, ValidTenantSlug, TenantShape, TenancyActor<TSeatId>?)`
 
@@ -213,6 +214,38 @@ A new active seat, placed nowhere yet, with [`SeatAdded<TTenantId, TSeatId>`](#s
 
 - `RefusalException`: `tenancy.identity-required`.
 
+#### `NewInvitedSeat(TSeatId, TTenantId, SeatKind, TenancyActor<TSeatId>?)`
+
+```csharp
+public static TSeat NewInvitedSeat<TSeat, TSeatId, TTenantId, TUnitId, TRoleId>(
+    TSeatId id,
+    TTenantId tenantId,
+    SeatKind kind,
+    TenancyActor<TSeatId>? by = null)
+    where TSeat : SeatAggregate<TSeatId, TTenantId, TUnitId, TRoleId>
+    where TSeatId : struct, IEntityId, IEquatable<TSeatId>
+    where TTenantId : struct, IEntityId, IEquatable<TTenantId>
+    where TUnitId : struct, IEntityId, IEquatable<TUnitId>
+    where TRoleId : struct, IEntityId, IEquatable<TRoleId>
+```
+
+A new invited seat, with no identity and placed nowhere yet, with [`SeatInvited<TTenantId, TSeatId>`](#seatinvitedttenantid-tseatid) raised. [`SeatAggregate.Admit`](#admitguid-tenancyactortseatid) makes it active when its invitation is accepted.
+
+**Parameters**
+
+- `id`: Its id.
+- `tenantId`: The tenant it is in.
+- `kind`: Its kind, one of the catalogue's [`TenancyCatalogue.SeatKinds`](catalogue.md#tenancycatalogue), which it keeps.
+- `by`: Who makes it, for its creation event; `null` when nobody is named.
+
+**Type parameters**
+
+- `TSeat`: The application's seat class.
+- `TSeatId`: The application's seat id.
+- `TTenantId`: The application's tenant id.
+- `TUnitId`: The application's unit id.
+- `TRoleId`: The application's role id.
+
 #### `NewRole(TRoleId, TTenantId, RoleDraft, TenancyCatalogue, TenancyActor<TSeatId>?)`
 
 ```csharp
@@ -249,7 +282,7 @@ A new active role, its permissions expanded from the catalogue, with [`RoleCreat
 
 - `RefusalException`: `tenancy.name-invalid` or `tenancy.unknown-permission`.
 
-#### `NewInvitation(TInvitationId, TTenantId, string, TUnitId, IReadOnlyCollection<TRoleId>, DateTimeOffset?, DateTimeOffset, DateTimeOffset, SeatKind?, TSeatId?, bool, TenancyActor<TSeatId>?)`
+#### `NewInvitation(TInvitationId, TTenantId, string, TUnitId, TSeatId, IReadOnlyCollection<TRoleId>, DateTimeOffset?, DateTimeOffset, DateTimeOffset, SeatKind?, TSeatId?, bool, TenancyActor<TSeatId>?)`
 
 ```csharp
 public static TInvitation NewInvitation<TInvitation, TInvitationId, TTenantId, TUnitId, TRoleId, TSeatId>(
@@ -257,6 +290,7 @@ public static TInvitation NewInvitation<TInvitation, TInvitationId, TTenantId, T
     TTenantId tenantId,
     string address,
     TUnitId unitId,
+    TSeatId seatId,
     IReadOnlyCollection<TRoleId> roleIds,
     DateTimeOffset? grantUntil,
     DateTimeOffset issuedAt,
@@ -281,8 +315,9 @@ A new open invitation, with [`InvitationIssued<TTenantId, TInvitationId, TUnitId
 - `tenantId`: The tenant it is into.
 - `address`: The address it is for.
 - `unitId`: For a kind inside the organization, the unit the seat is placed in. For a kind outside it, the unit the invitation is issued at, where its issuer holds [`TenancyPermissions.ExternalsInvite`](catalogue.md#tenancypermissions).
-- `roleIds`: The roles the seat is granted at the unit, at least one for a kind inside the organization; none for a kind outside it, whose seat holds no organization role. A role named twice is offered once.
-- `grantUntil`: When those grants end, later than `expiresAt`, or `null` for no end.
+- `seatId`: The invited seat made for whoever accepts it, with its placement and grants.
+- `roleIds`: The roles the seat was granted at the unit, for the event; none for a kind outside the organization.
+- `grantUntil`: When those grants end, for the event, or `null` for no end.
 - `issuedAt`: When it is issued.
 - `expiresAt`: The first moment it can no longer be accepted.
 - `kind`: The kind of the seat it makes; `null` for [`SeatKind.Member`](entity-framework.md#seatkind).
@@ -301,7 +336,7 @@ A new open invitation, with [`InvitationIssued<TTenantId, TInvitationId, TUnitId
 
 **Exceptions**
 
-- `RefusalException`: `tenancy.address-invalid`, `tenancy.invitation-grant-ends-first`, or `tenancy.invitation-kind` for roles that do not fit the kind.
+- `RefusalException`: `tenancy.address-invalid`.
 - `ArgumentException`: `expiresAt` is not after `issuedAt`.
 
 ## Tenant
@@ -1760,14 +1795,15 @@ Every method that changes the seat takes who makes the change, `by`, and puts it
 | `MaxReasonLength = 500` | The longest reason a grant may give. |
 | [`SeatAggregate()`](#seataggregate) | Parameterless constructor for persistence frameworks and serializers. |
 | `TTenantId TenantId { get; }` | The tenant the seat is in. |
-| `Guid Identity { get; }` | The verified identity the seat belongs to: the subject of its token. Never changes. |
+| `Guid? Identity { get; }` | The verified identity the seat belongs to: the subject of its token. `null` while the seat is [`SeatStatus.Invited`](#seatstatus); set when the invitation is accepted, and never changed after that. |
 | `SeatStatus Status { get; }` | Whether the seat's grants count. |
 | `string Kind { get; }` | The kind of seat, one of the catalogue's [`TenancyCatalogue.SeatKinds`](catalogue.md#tenancycatalogue), as its name. Set when the seat is made and never changed: a person who changes kind gets a new account, and so a new seat. |
 | `bool InOrganization { get; }` | Whether the seat's kind is inside the organization, as the catalogue said when the seat was made. Set with [`Kind`](#seat-seataggregatetseatid-ttenantid-tunitid-troleid) and never changed. A seat outside the organization has no placement, and so no organization role. |
 | `IReadOnlyList<Placement<TSeatId, TUnitId, TRoleId>> Placements { get; }` | The units the seat is placed in, with the roles it holds at each. A read-only view. |
+| [`Admit(Guid, TenancyActor<TSeatId>?)`](#admitguid-tenancyactortseatid) | Gives an invited seat the identity that accepted its invitation and makes it active, with the placements and grants the invitation gave it. |
 | [`Suspend(TenancyActor<TSeatId>?)`](#suspendtenancyactortseatid) | Stops an active seat for now. |
 | [`Reactivate(TenancyActor<TSeatId>?)`](#reactivatetenancyactortseatid-1) | Makes a suspended seat active again. |
-| [`Deactivate(TenancyActor<TSeatId>?)`](#deactivatetenancyactortseatid) | Stops an active or suspended seat for good. |
+| [`Deactivate(TenancyActor<TSeatId>?)`](#deactivatetenancyactortseatid) | Stops an active, suspended or invited seat for good. |
 | [`Place(TUnitId, bool, DateTimeOffset, TSeatId?, TenancyActor<TSeatId>?)`](#placetunitid-bool-datetimeoffset-tseatid-tenancyactortseatid) | Places the seat in a unit. |
 | [`Withdraw(TUnitId, TenancyActor<TSeatId>?)`](#withdrawtunitid-tenancyactortseatid) | Withdraws the seat from a unit: every role it holds there is revoked first, each with its own event, and then the placement goes. |
 | [`MakePrimary(TUnitId, TenancyActor<TSeatId>?)`](#makeprimarytunitid-tenancyactortseatid) | Makes the placement in `unit` the seat's primary one. |
@@ -1787,6 +1823,23 @@ protected SeatAggregate()
 ```
 
 Parameterless constructor for persistence frameworks and serializers.
+
+#### `Admit(Guid, TenancyActor<TSeatId>?)`
+
+```csharp
+public void Admit(Guid identity, TenancyActor<TSeatId>? by = null)
+```
+
+Gives an invited seat the identity that accepted its invitation and makes it active, with the placements and grants the invitation gave it. Raises [`SeatAdded<TTenantId, TSeatId>`](#seataddedttenantid-tseatid), as a seat added directly does.
+
+**Parameters**
+
+- `identity`: The verified identity that accepted.
+- `by`: Who makes the change, for the event; `null` when nobody is named.
+
+**Exceptions**
+
+- `RefusalException`: `tenancy.identity-required` for an empty identity, `tenancy.seat-state` when the seat is not invited.
 
 #### `Suspend(TenancyActor<TSeatId>?)`
 
@@ -1826,7 +1879,7 @@ Makes a suspended seat active again.
 public void Deactivate(TenancyActor<TSeatId>? by = null)
 ```
 
-Stops an active or suspended seat for good.
+Stops an active, suspended or invited seat for good.
 
 **Parameters**
 
@@ -1859,7 +1912,7 @@ Places the seat in a unit. Whether the unit is an active unit of the organizatio
 
 **Exceptions**
 
-- `RefusalException`: `tenancy.seat-outside-organization` for a seat of a kind outside the organization, `tenancy.seat-state` when the seat is not active, `tenancy.self-assignment` when it would place itself, `tenancy.duplicate-placement`, `tenancy.second-primary`.
+- `RefusalException`: `tenancy.seat-outside-organization` for a seat of a kind outside the organization, `tenancy.seat-state` when the seat is neither active nor invited, `tenancy.self-assignment` when it would place itself, `tenancy.duplicate-placement`, `tenancy.second-primary`.
 
 #### `Withdraw(TUnitId, TenancyActor<TSeatId>?)`
 
@@ -1922,7 +1975,7 @@ Grants the seat a role at a unit where it is placed. Whether the granting seat m
 
 **Exceptions**
 
-- `RefusalException`: `tenancy.seat-state` when the seat is not active, `tenancy.placement-not-found`, `tenancy.role-not-active`, `tenancy.duplicate-grant`, `tenancy.name-invalid` for a reason that is too long.
+- `RefusalException`: `tenancy.seat-state` when the seat is neither active nor invited, `tenancy.placement-not-found`, `tenancy.role-not-active`, `tenancy.duplicate-grant`, `tenancy.name-invalid` for a reason that is too long.
 
 #### `Revoke(TUnitId, TRoleId, TenancyActor<TSeatId>?)`
 
@@ -2104,13 +2157,14 @@ Whether the grant applies at `moment`: it has started, and has not ended.
 public enum SeatStatus
 ```
 
-Whether a seat's grants count. Only an active seat holds rights; a suspended one can be reactivated, and a deactivated one is final.
+Whether a seat's grants count. Only an active seat holds rights; a suspended one can be reactivated, and a deactivated one is final. An invited seat waits for the person who accepts its invitation.
 
 | Member | Summary |
 |---|---|
 | `Active = 0` | In use: its grants give it rights. |
 | `Suspended = 1` | Stopped for now. Its placements and grants stay, and give it nothing until it is reactivated. |
 | `Deactivated = 2` | Stopped for good. |
+| `Invited = 3` | Made by an invitation and not accepted yet. It has no identity, and its placements and grants give nobody anything. Accepting the invitation makes it active. Cancelling the invitation deactivates it. When the invitation runs out, the seat stays invited until somebody cancels the invitation. |
 
 ### `SeatAggregate.AtMostOnePrimary`
 
@@ -2172,7 +2226,7 @@ Not an `InvariantViolation` so that holding is free: this runs for every changed
 public sealed class IdentityIsSet : IInvariant<SeatAggregate<TSeatId, TTenantId, TUnitId, TRoleId>>
 ```
 
-A seat belongs to a verified identity.
+An invited seat has no identity yet. An active or suspended seat belongs to a verified identity. A deactivated seat may have none: a cancelled invitation deactivates its seat before anybody accepted it.
 
 | Member | Summary |
 |---|---|
@@ -2522,6 +2576,39 @@ The primary constructor: the type's summary says what it makes.
 
 - `TenantId`: The tenant.
 - `SeatId`: The seat deactivated.
+- `By`: Who made the change: the actor of the caller whose command raised it, a seat as itself, or the system, an operator or a token the work was begun for ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)). `null` only where the aggregate was changed outside the package's services, with no actor handed to it.
+
+### `SeatInvited<TTenantId, TSeatId>`
+
+```csharp
+public sealed record SeatInvited<TTenantId, TSeatId> : DomainEvent
+    where TTenantId : struct, IEntityId, IEquatable<TTenantId>
+    where TSeatId : struct, IEntityId, IEquatable<TSeatId>
+```
+
+An invitation made a seat for the person who will accept it. The seat has no identity yet, and holds no rights. Accepting the invitation raises [`SeatAdded<TTenantId, TSeatId>`](#seataddedttenantid-tseatid) for the same seat.
+
+| Member | Summary |
+|---|---|
+| [`SeatInvited(TTenantId, TSeatId, string, TenancyActor<TSeatId>?)`](#seatinvitedttenantid-tseatid-string-tenancyactortseatid) | The primary constructor: the type's summary says what it makes. |
+| `TTenantId TenantId { get; init; }` | The tenant. |
+| `TSeatId SeatId { get; init; }` | The invited seat. |
+| `string Kind { get; init; }` | The seat's kind, as it stores it: one of the catalogue's kinds, which the seat keeps. |
+| `TenancyActor<TSeatId>? By { get; init; }` | Who made the change: the actor of the caller whose command raised it, a seat as itself, or the system, an operator or a token the work was begun for ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)). `null` only where the aggregate was changed outside the package's services, with no actor handed to it. |
+
+#### `SeatInvited(TTenantId, TSeatId, string, TenancyActor<TSeatId>?)`
+
+```csharp
+public SeatInvited(TTenantId TenantId, TSeatId SeatId, string Kind, TenancyActor<TSeatId>? By)
+```
+
+The primary constructor: the type's summary says what it makes.
+
+**Parameters**
+
+- `TenantId`: The tenant.
+- `SeatId`: The invited seat.
+- `Kind`: The seat's kind, as it stores it: one of the catalogue's kinds, which the seat keeps.
 - `By`: Who made the change: the actor of the caller whose command raised it, a seat as itself, or the system, an operator or a token the work was begun for ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)). `null` only where the aggregate was changed outside the package's services, with no actor handed to it.
 
 ### `SeatPlaced<TTenantId, TSeatId, TUnitId>`
@@ -3269,7 +3356,7 @@ public abstract class InvitationAggregate<TInvitationId, TTenantId, TUnitId, TRo
 
 An invitation into a tenant: an offer, to whoever holds its token, of a seat placed in one unit with one or more roles there. The application declares its own class with [`InvitationAggregateAttribute<TInvitationId>`](#invitationaggregateattributetinvitationid).
 
-No seat exists until the invitation is accepted. Accepting it makes the seat for the verified identity of the person who accepts, places it in [`UnitId`](#invitation-invitationaggregatetinvitationid-ttenantid-tunitid-troleid-tseatid) and grants it each role of [`RoleIds`](#invitation-invitationaggregatetinvitationid-ttenantid-tunitid-troleid-tseatid) there until [`GrantUntil`](#invitation-invitationaggregatetinvitationid-ttenantid-tunitid-troleid-tseatid), all in one save. Until then the invitation is the only thing there is, and cancelling it leaves nothing behind.
+Issuing the invitation also makes its seat, [`SeatId`](#invitation-invitationaggregatetinvitationid-ttenantid-tunitid-troleid-tseatid), with the status [`SeatStatus.Invited`](#seatstatus) and no identity. The service places that seat and grants it the offered roles in the same save. A seat that is invited gets no rights. Accepting the invitation sets the verified identity of the person who accepts on the seat and makes the seat active. Cancelling the invitation deactivates the seat.
 
 It is for an address, the one it is sent to, and that is all the address is: where to send it, and what the people who manage seats recognize it by. It never finds a person. What accepts an invitation is its token and a verified identity; an application that knows the verified address of that identity may pass it along, and an invitation sent elsewhere is then refused. The address is forgotten once the invitation is accepted or cancelled.
 
@@ -3277,9 +3364,9 @@ It suggests no name for the seat: a seat has none in Tenancy. What the seat is s
 
 The token is not here, and neither is its digest: the repositories keep the digest apart from the invitation, so reading invitations never reads it.
 
-It names the kind of seat it makes. An invitation for a kind inside the organization offers a placement at [`UnitId`](#invitation-invitationaggregatetinvitationid-ttenantid-tunitid-troleid-tseatid) and the roles [`RoleIds`](#invitation-invitationaggregatetinvitationid-ttenantid-tunitid-troleid-tseatid) there, at least one. An invitation for a kind outside it offers a seat with no placement and no role: [`UnitId`](#invitation-invitationaggregatetinvitationid-ttenantid-tunitid-troleid-tseatid) is the unit it was issued at, and [`RoleIds`](#invitation-invitationaggregatetinvitationid-ttenantid-tunitid-troleid-tseatid) is empty. What such a seat is for is the application's, on its own invitation class.
+It names the kind of seat it makes. A seat of a kind inside the organization is placed at [`UnitId`](#invitation-invitationaggregatetinvitationid-ttenantid-tunitid-troleid-tseatid) and holds one or more roles there. A seat of a kind outside the organization has no placement and no role, and [`UnitId`](#invitation-invitationaggregatetinvitationid-ttenantid-tunitid-troleid-tseatid) is the unit the invitation was issued at. What such a seat is for is the application's, on its own invitation class.
 
-What it offers does not change after it was issued: the tenant, the kind, the unit, the roles, the end of the grants, when it ends itself and who issued it. An issuer's rights are asked again when it is accepted, by the service.
+The tenant, the kind, the unit, the seat, the end of the invitation and its issuer do not change after it was issued. The roles and their end are grants on the seat, and change as any grant does.
 
 **Type parameters**
 
@@ -3298,15 +3385,13 @@ What it offers does not change after it was issued: the tenant, the kind, the un
 | `string Kind { get; }` | The kind of the seat the invitation makes, one of the catalogue's kinds, as a seat stores it. |
 | `bool InOrganization { get; }` | Whether [`Kind`](#invitation-invitationaggregatetinvitationid-ttenantid-tunitid-troleid-tseatid) is inside the organization, as the catalogue said when the invitation was issued: whether it offers a placement and a role. |
 | `TUnitId UnitId { get; }` | For a kind inside the organization, the unit the seat is placed in, as its primary placement. For a kind outside it, the unit the invitation was issued at, where the issuer held [`TenancyPermissions.ExternalsInvite`](catalogue.md#tenancypermissions); the seat is placed nowhere. |
-| `IReadOnlyList<TRoleId> RoleIds { get; }` | The roles the seat is granted at [`UnitId`](#invitation-invitationaggregatetinvitationid-ttenantid-tunitid-troleid-tseatid), in the order they were offered, each once: at least one for a kind inside the organization, none for a kind outside it. |
-| `DateTimeOffset? GrantUntil { get; }` | When the grants end, or `null` for no end. Later than [`ExpiresAt`](#invitation-invitationaggregatetinvitationid-ttenantid-tunitid-troleid-tseatid). |
+| `TSeatId? SeatId { get; }` | The seat the invitation made for whoever accepts it: [`SeatStatus.Invited`](#seatstatus) while the invitation is open, with its placement and grants, active once it is accepted, and deactivated once it is cancelled. What the invitation offers is what that seat holds. `null` only for an invitation that was cancelled before invitations made seats. |
 | `InvitationState State { get; }` | Whether it is open, accepted or cancelled. |
 | `DateTimeOffset IssuedAt { get; }` | When it was issued. |
 | `DateTimeOffset ExpiresAt { get; }` | The first moment it can no longer be accepted. |
 | `TSeatId? IssuedBy { get; }` | The seat that issued it, or the seat system work issued it for; `null` when system work issued it with no seat acting. The seat a placement and a grant made from it keep as who made them. |
 | `bool IssuedAsSystem { get; }` | Whether system work issued it. An invitation a seat issued gives no more than that seat may still give when it is accepted; one system work issued is not held to a seat. |
 | `DateTimeOffset? AcceptedAt { get; }` | When it was accepted, or `null`. |
-| `TSeatId? AcceptedAs { get; }` | The seat it made, or `null` while nobody accepted it. |
 | `DateTimeOffset? ClosedAt { get; }` | When it was cancelled, or `null`. |
 | [`IsOpenAt(DateTimeOffset)`](#isopenatdatetimeoffset) | Whether the invitation can be accepted at `moment`: it is open and its time has not run out. |
 | [`IsFor(string?)`](#isforstring) | Whether the invitation is for `address`: the same address, whatever the case of its letters and the space around it. |
@@ -3354,7 +3439,7 @@ Whether the invitation is for `address`: the same address, whatever the case of 
 public void Cancel(DateTimeOffset at, TenancyActor<TSeatId>? by = null)
 ```
 
-Cancels an open invitation, one whose time ran out included: it can no longer be accepted, and forgets the address it was for.
+Cancels an open invitation, one whose time ran out included: it can no longer be accepted, and forgets the address it was for. Deactivating its seat is the service's, in the same save.
 
 **Parameters**
 
@@ -3458,45 +3543,18 @@ Not an `InvariantViolation` so that holding is free: this runs for every changed
 
 - `entity`: The object to check. Never `null`.
 
-### `InvitationAggregate.GrantOutlastsTheInvitation`
+### `InvitationAggregate.SeatIsSet`
 
 ```csharp
-public sealed class GrantOutlastsTheInvitation : IInvariant<InvitationAggregate<TInvitationId, TTenantId, TUnitId, TRoleId, TSeatId>>
+public sealed class SeatIsSet : IInvariant<InvitationAggregate<TInvitationId, TTenantId, TUnitId, TRoleId, TSeatId>>
 ```
 
-The grant an invitation offers does not end before the invitation does.
+An open or accepted invitation has its seat. Only an invitation that was cancelled before invitations made seats has none.
 
 | Member | Summary |
 |---|---|
 | `string Code { get; }` | A stable machine-readable identifier for this rule, so a caller can branch on it without matching on text and without the message becoming part of your API. It is also what `DTS.DDD.Analyzers` reads to report two rules on one entity sharing a code. |
 | [`Check(InvitationAggregate<TInvitationId, TTenantId, TUnitId, TRoleId, TSeatId>)`](#checkinvitationaggregatetinvitationid-ttenantid-tunitid-troleid-tseatid-1) | Runs the rule. |
-
-#### `Check(InvitationAggregate<TInvitationId, TTenantId, TUnitId, TRoleId, TSeatId>)`
-
-```csharp
-public InvariantFailure? Check(InvitationAggregate<TInvitationId, TTenantId, TUnitId, TRoleId, TSeatId> entity)
-```
-
-Runs the rule. Returns `null` when it holds, and otherwise what is wrong in the domain's own words, free to name the values that broke it. A string converts to `InvariantFailure`, so a rule with only a message returns the message; one that names values adds them with `InvariantFailure.With` so the message can be translated.
-
-Not an `InvariantViolation` so that holding is free: this runs for every changed entity on every save, and the happy path returns `null` and allocates nothing. The caller pairs the failure with `IInvariant.Code`, so the code lives in one place.
-
-**Parameters**
-
-- `entity`: The object to check. Never `null`.
-
-### `InvitationAggregate.RoleFitsTheKind`
-
-```csharp
-public sealed class RoleFitsTheKind : IInvariant<InvitationAggregate<TInvitationId, TTenantId, TUnitId, TRoleId, TSeatId>>
-```
-
-An invitation for a kind inside the organization offers at least one role. An invitation for a kind outside it offers no role and no end of a grant.
-
-| Member | Summary |
-|---|---|
-| `string Code { get; }` | A stable machine-readable identifier for this rule, so a caller can branch on it without matching on text and without the message becoming part of your API. It is also what `DTS.DDD.Analyzers` reads to report two rules on one entity sharing a code. |
-| [`Check(InvitationAggregate<TInvitationId, TTenantId, TUnitId, TRoleId, TSeatId>)`](#checkinvitationaggregatetinvitationid-ttenantid-tunitid-troleid-tseatid-2) | Runs the rule. |
 
 #### `Check(InvitationAggregate<TInvitationId, TTenantId, TUnitId, TRoleId, TSeatId>)`
 
@@ -3596,21 +3654,23 @@ public sealed record InvitationIssued<TTenantId, TInvitationId, TUnitId, TRoleId
     where TSeatId : struct, IEntityId, IEquatable<TSeatId>
 ```
 
-An invitation was issued: an offer of a seat of a kind, placed in a unit with roles there for a kind inside the organization, and placed nowhere for a kind outside it.
+An invitation was issued, with the invited seat it made: placed in a unit with roles there for a kind inside the organization, and placed nowhere for a kind outside it.
 
 | Member | Summary |
 |---|---|
-| [`InvitationIssued(TTenantId, TInvitationId, string, TUnitId, IReadOnlyList<TRoleId>, DateTimeOffset, TSeatId?, TenancyActor<TSeatId>?)`](#invitationissuedttenantid-tinvitationid-string-tunitid-ireadonlylisttroleid-datetimeoffset-tseatid-tenancyactortseatid) | The primary constructor: the type's summary says what it makes. |
+| [`InvitationIssued(TTenantId, TInvitationId, string, TUnitId, TSeatId?, IReadOnlyList<TRoleId>, DateTimeOffset?, DateTimeOffset, TSeatId?, TenancyActor<TSeatId>?)`](#invitationissuedttenantid-tinvitationid-string-tunitid-tseatid-ireadonlylisttroleid-datetimeoffset-datetimeoffset-tseatid-tenancyactortseatid) | The primary constructor: the type's summary says what it makes. |
 | `TTenantId TenantId { get; init; }` | The tenant the invitation is into. |
 | `TInvitationId InvitationId { get; init; }` | The invitation. |
 | `string Kind { get; init; }` | The kind of the seat it would make. |
 | `TUnitId UnitId { get; init; }` | The unit the seat would be placed in; for a kind outside the organization, the unit the invitation was issued at. |
-| `IReadOnlyList<TRoleId> RoleIds { get; init; }` | The roles the seat would hold there, in the order offered; empty for a kind outside the organization. |
+| `TSeatId? SeatId { get; init; }` | The invited seat the invitation made, with its placement and grants; `null` in an event stored before invitations made seats. |
+| `IReadOnlyList<TRoleId> RoleIds { get; init; }` | The roles the seat was granted at the unit, in the order offered; empty for a kind outside the organization. |
+| `DateTimeOffset? GrantUntil { get; init; }` | When those grants end, or `null` for no end. |
 | `DateTimeOffset ExpiresAt { get; init; }` | The first moment it can no longer be accepted. |
-| `TSeatId? IssuedBy { get; init; }` | The seat the invitation keeps as its issuer, whose rights are asked again when it is accepted, or `null` when system work issued it with no seat acting. |
+| `TSeatId? IssuedBy { get; init; }` | The seat the invitation keeps as its issuer, or `null` when system work issued it with no seat acting. |
 | `TenancyActor<TSeatId>? By { get; init; }` | Who made the change. |
 
-#### `InvitationIssued(TTenantId, TInvitationId, string, TUnitId, IReadOnlyList<TRoleId>, DateTimeOffset, TSeatId?, TenancyActor<TSeatId>?)`
+#### `InvitationIssued(TTenantId, TInvitationId, string, TUnitId, TSeatId?, IReadOnlyList<TRoleId>, DateTimeOffset?, DateTimeOffset, TSeatId?, TenancyActor<TSeatId>?)`
 
 ```csharp
 public InvitationIssued(
@@ -3618,7 +3678,9 @@ public InvitationIssued(
     TInvitationId InvitationId,
     string Kind,
     TUnitId UnitId,
+    TSeatId? SeatId,
     IReadOnlyList<TRoleId> RoleIds,
+    DateTimeOffset? GrantUntil,
     DateTimeOffset ExpiresAt,
     TSeatId? IssuedBy,
     TenancyActor<TSeatId>? By)
@@ -3632,9 +3694,11 @@ The primary constructor: the type's summary says what it makes.
 - `InvitationId`: The invitation.
 - `Kind`: The kind of the seat it would make.
 - `UnitId`: The unit the seat would be placed in; for a kind outside the organization, the unit the invitation was issued at.
-- `RoleIds`: The roles the seat would hold there, in the order offered; empty for a kind outside the organization.
+- `SeatId`: The invited seat the invitation made, with its placement and grants; `null` in an event stored before invitations made seats.
+- `RoleIds`: The roles the seat was granted at the unit, in the order offered; empty for a kind outside the organization.
+- `GrantUntil`: When those grants end, or `null` for no end.
 - `ExpiresAt`: The first moment it can no longer be accepted.
-- `IssuedBy`: The seat the invitation keeps as its issuer, whose rights are asked again when it is accepted, or `null` when system work issued it with no seat acting.
+- `IssuedBy`: The seat the invitation keeps as its issuer, or `null` when system work issued it with no seat acting.
 - `By`: Who made the change.
 
 ## Shared value objects
