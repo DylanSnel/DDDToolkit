@@ -29,8 +29,8 @@ class that proves it. The test classes are in the DTS Pro repository, under `Tes
 | A seat outside the organization is placed at no unit, so it is granted no role. | `SeatKindTests`, `SeatKindManagerTests` | C# |
 | No statement places a seat outside the organization, system work included. | `OutsideSeatTests` | Postgres |
 | An invitation from outside needs `tenancy.externals.invite` at its unit, and offers no role. | `OutsideInvitationTests`, `OutsideSeatTests` | C#, Postgres |
-| Accepting such an invitation makes a seat of its kind, placed at no unit. | `OutsideInvitationTests`, `SeatKindStoreTests` | C#, SQLite |
-| An invitation whose issuer no longer holds `tenancy.externals.invite` at the unit is refused on acceptance. | `OutsideInvitationTests` | C# |
+| Issuing such an invitation makes an invited seat of its kind, placed at no unit. Accepting makes that seat active. | `OutsideInvitationTests`, `SeatKindStoreTests` | C#, SQLite |
+| An invitation whose issuer no longer holds `tenancy.externals.invite` at the unit is still accepted. | `OutsideInvitationTests` | C# |
 
 ## What a seat outside the organization reads
 

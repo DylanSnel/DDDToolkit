@@ -31,15 +31,16 @@ public static ApplicationCatalogue Application { get; } = new(
 
 | Member | Summary |
 |---|---|
-| [`ApplicationCatalogue(IReadOnlyList<StarterRole>?, IReadOnlyList<Permission>?, IReadOnlyList<string>?, bool, IReadOnlyList<SeatKind>?, bool)`](#applicationcatalogueireadonlyliststarterrole-ireadonlylistpermission-ireadonlyliststring-bool-ireadonlylistseatkind-bool) | The primary constructor: the type's summary says what it makes. |
+| [`ApplicationCatalogue(IReadOnlyList<StarterRole>?, IReadOnlyList<Permission>?, IReadOnlyList<string>?, bool, IReadOnlyList<SeatKind>?, bool, IReadOnlyList<string>?)`](#applicationcatalogueireadonlyliststarterrole-ireadonlylistpermission-ireadonlyliststring-bool-ireadonlylistseatkind-bool-ireadonlyliststring) | The primary constructor: the type's summary says what it makes. |
 | `IReadOnlyList<Permission>? Permissions { get; init; }` | The permissions the application owns itself, besides Tenancy's and the modules' contributions. A module's permissions are stated by the module, next to the code that asks for them, on a list it marks with `TenancyPermissionsAttribute`, and are not listed here. |
 | `IReadOnlyList<string>? AccessManagingPermissions { get; init; }` | Permissions that manage access besides those marked where they are declared ([`Permission.ManagesAccess`](#managesaccess)): the application's own or any module's. Listing a permission that is already marked, Tenancy's included, changes nothing, so a module that starts marking its own permission breaks no application. A listed retired permission counts once it is live again. |
 | [`ContainAccessManagingPermissions`](#containaccessmanagingpermissions) | Whether a seat hands on a permission that manages access only where it holds that permission itself: on unless the application turns it off. |
 | `IReadOnlyList<SeatKind>? SeatKinds { get; init; }` | The kinds of seat the tenants have, as the generator writes them into the class the application marks `[SeatKinds]`: `SeatKinds: HarborSeatKinds.All`. Each kind is inside the organization or outside it. A seat inside it is placed in units and holds organization roles. A seat outside it has neither, and reads what `NarrowOutsideSeats` says. Left out, the tenants have one kind, [`SeatKind.Member`](entity-framework.md#seatkind), inside the organization. The catalogue checks a list given here by the rules the generator checks, so a list written by hand is held to them too. |
 | `bool NarrowOutsideSeats { get; init; }` | Whether a seat outside the organization reads only its own seats and its tenant: on unless the application turns it off. While it is on, such a seat reads no unit, no path of the tree, no placement, no role and no other seat of its tenant. The services' reads answer so, and on Postgres restrictive policies do, which no read rule of the application's widens. Off, such a seat reads what any seat of the tenant reads. It holds no placement and no organization role either way. The export writes the setting into the access files, and on Postgres a start-up check refuses a database written with the other setting. |
+| `IReadOnlyList<string>? HoldersShown { get; init; }` | The permissions whose holders every seat of the organization may see, by name, through `SeatService.HoldersAsync`: such as [`TenancyPermissions.GrantsManage`](#tenancypermissions), so a screen that shows "nobody may do this here yet" also names who can change that. Left out or empty: no permission's holders are shown. On Postgres the export writes the list into the function that answers the question, which reads past the policies that give a seat no other seat's rights. Each must be a permission of the catalogue. |
 | `IReadOnlyList<StarterRole> StarterRoles { get; init; }` | The starter roles, none when none are given: what is read is never `null`. |
 
-#### `ApplicationCatalogue(IReadOnlyList<StarterRole>?, IReadOnlyList<Permission>?, IReadOnlyList<string>?, bool, IReadOnlyList<SeatKind>?, bool)`
+#### `ApplicationCatalogue(IReadOnlyList<StarterRole>?, IReadOnlyList<Permission>?, IReadOnlyList<string>?, bool, IReadOnlyList<SeatKind>?, bool, IReadOnlyList<string>?)`
 
 ```csharp
 public ApplicationCatalogue(
@@ -48,7 +49,8 @@ public ApplicationCatalogue(
     IReadOnlyList<string>? AccessManagingPermissions = null,
     bool ContainAccessManagingPermissions = true,
     IReadOnlyList<SeatKind>? SeatKinds = null,
-    bool NarrowOutsideSeats = true)
+    bool NarrowOutsideSeats = true,
+    IReadOnlyList<string>? HoldersShown = null)
 ```
 
 The primary constructor: the type's summary says what it makes.
@@ -72,6 +74,7 @@ The primary constructor: the type's summary says what it makes.
   It is about a seat handing permissions on, not about the application: system work in a tenant holds every permission there and is never held to it. A handler that checked a condition of the application's own, a quiz passed say, gives the role inside `TenancyWork.BeginSystemIn`, with it on, for the calling seat and with a role the application chose, never one the request named. The export writes the setting into the access files, as it writes the marks, and on Postgres a start-up check refuses a database written with the other setting.
 - `SeatKinds`: The kinds of seat the tenants have, as the generator writes them into the class the application marks `[SeatKinds]`: `SeatKinds: HarborSeatKinds.All`. Each kind is inside the organization or outside it. A seat inside it is placed in units and holds organization roles. A seat outside it has neither, and reads what `NarrowOutsideSeats` says. Left out, the tenants have one kind, [`SeatKind.Member`](entity-framework.md#seatkind), inside the organization. The catalogue checks a list given here by the rules the generator checks, so a list written by hand is held to them too.
 - `NarrowOutsideSeats`: Whether a seat outside the organization reads only its own seats and its tenant: on unless the application turns it off. While it is on, such a seat reads no unit, no path of the tree, no placement, no role and no other seat of its tenant. The services' reads answer so, and on Postgres restrictive policies do, which no read rule of the application's widens. Off, such a seat reads what any seat of the tenant reads. It holds no placement and no organization role either way. The export writes the setting into the access files, and on Postgres a start-up check refuses a database written with the other setting.
+- `HoldersShown`: The permissions whose holders every seat of the organization may see, by name, through `SeatService.HoldersAsync`: such as [`TenancyPermissions.GrantsManage`](#tenancypermissions), so a screen that shows "nobody may do this here yet" also names who can change that. Left out or empty: no permission's holders are shown. On Postgres the export writes the list into the function that answers the question, which reads past the policies that give a seat no other seat's rights. Each must be a permission of the catalogue.
 
 #### `ContainAccessManagingPermissions`
 
@@ -105,7 +108,7 @@ A permission is retired with `Retired` and never removed. A retired permission g
 | Member | Summary |
 |---|---|
 | `MaxNameLength = 128` | The longest permission: what a storage keeps a stored right's permission in. |
-| [`Permission(string, string, string, IReadOnlyList<string>?, bool, int, bool)`](#permissionstring-string-string-ireadonlyliststring-bool-int-bool) | The primary constructor: the type's summary says what it makes. |
+| [`Permission(string, string, string, IReadOnlyList<string>?, bool, int, bool, bool)`](#permissionstring-string-string-ireadonlyliststring-bool-int-bool-bool) | The primary constructor: the type's summary says what it makes. |
 | `string Name { get; init; }` | The permission, such as `projects.edit`: lowercase, dotted, with at least one dot, and at most [`MaxNameLength`](#permission) characters. |
 | `string Module { get; init; }` | The module that owns it, such as `Projects`. |
 | `string Description { get; init; }` | What holding it lets a seat do, for the screens that assign roles. |
@@ -113,8 +116,9 @@ A permission is retired with `Retired` and never removed. A retired permission g
 | `bool Retired { get; init; }` | Whether the permission is retired. |
 | `int Order { get; init; }` | Where it is listed within its module; lower first. |
 | [`ManagesAccess`](#managesaccess) | Whether holding the permission gives power over other people's access. |
+| `bool TenantWide { get; init; }` | Whether the services ask the permission for the whole tenant only, as [`TenancyPermissions.RolesManage`](#tenancypermissions). A grant at a unit below the root gives such a permission nowhere it is asked. The preview of a grant shows that (`SeatService.PreviewGrantAsync`). It changes no right: the permission is stored at the unit of the grant as any other. |
 
-#### `Permission(string, string, string, IReadOnlyList<string>?, bool, int, bool)`
+#### `Permission(string, string, string, IReadOnlyList<string>?, bool, int, bool, bool)`
 
 ```csharp
 public Permission(
@@ -124,7 +128,8 @@ public Permission(
     IReadOnlyList<string>? Implies = null,
     bool Retired = false,
     int Order = 100,
-    bool ManagesAccess = false)
+    bool ManagesAccess = false,
+    bool TenantWide = false)
 ```
 
 The primary constructor: the type's summary says what it makes.
@@ -142,6 +147,7 @@ The primary constructor: the type's summary says what it makes.
   Mark a permission when it should be given only by someone who holds it: power over roles, placements or the tree, or a decision the organization keeps for itself, such as naming a project's owner. A permission whose power reaches no further than the permissions of roles that manage no access may stay unmarked. Managing a project's crew is such a permission: a crew gives only permissions that act on its project.
 
   A permission nobody marks is given by every grants manager, to anyone placed where they hold [`TenancyPermissions.GrantsManage`](#tenancypermissions), themselves included. The application marks permissions it does not declare, a module's among them, with [`ApplicationCatalogue.AccessManagingPermissions`](#applicationcatalogue).
+- `TenantWide`: Whether the services ask the permission for the whole tenant only, as [`TenancyPermissions.RolesManage`](#tenancypermissions). A grant at a unit below the root gives such a permission nowhere it is asked. The preview of a grant shows that (`SeatService.PreviewGrantAsync`). It changes no right: the permission is stored at the unit of the grant as any other.
 
 #### `ManagesAccess`
 
@@ -244,6 +250,8 @@ Some permissions manage access: they give power over other people's access, and 
 | `IReadOnlyList<SeatKind> SeatKinds { get; }` | The kinds of seat the tenants have, in the order the application lists them in [`ApplicationCatalogue.SeatKinds`](#applicationcatalogue): [`SeatKind.Member`](entity-framework.md#seatkind) alone when it lists none. Exactly one kind inside the organization has [`SeatKind.IsDefault`](entity-framework.md#seatkind) set, the one the application marks, or its only kind inside the organization. |
 | `SeatKind DefaultSeatKind { get; }` | The kind a seat added or invited without a kind gets: one inside the organization. |
 | `bool NarrowOutsideSeats { get; }` | Whether a seat outside the organization reads only its own seats and its tenant, as the application says in [`ApplicationCatalogue.NarrowOutsideSeats`](#applicationcatalogue): on unless it turns it off. The services' reads ask it, and the export writes it into the database's access files. |
+| `IReadOnlyList<string> HoldersShown { get; }` | The permissions whose holders every seat of the organization may see, in ordinal order, as the application lists them in [`ApplicationCatalogue.HoldersShown`](#applicationcatalogue): none when it lists none. `SeatService.HoldersAsync` answers these alone, and the export writes them into the database's access files. |
+| [`IsTenantWide(string)`](#istenantwidestring) | Whether the services ask `permission` for the whole tenant only ([`Permission.TenantWide`](#permission)). |
 | [`Build(IEnumerable<Permission>)`](#buildienumerablepermission) | Builds the catalogue of an application that adds nothing to it, from the modules' contributions alone, as the registration does when `TenancyOptions.Catalogue` is not set: Tenancy's permissions, the modules' permissions, and [`TenancyStarterRoles.DefaultAdministrators`](#defaultadministrators) as the one starter role. |
 | [`Build(ApplicationCatalogue, IEnumerable<Permission>)`](#buildapplicationcatalogue-ienumerablepermission) | Builds the catalogue from the application's part and the modules' contributions, and checks it as a whole. |
 | [`IsInOrganization(string)`](#isinorganizationstring) | Whether a seat of `kind` is inside the organization. |
@@ -255,6 +263,14 @@ Some permissions manage access: they give power over other people's access, and 
 | [`StarterRolesFor(TenantShape)`](#starterrolesfortenantshape) | The starter roles a newly provisioned tenant of `shape` gets a copy of, in their order: those seeded on provision whose [`StarterRole.SeededFor`](#starterrole) is that shape or every shape. |
 | [`AdministratorStarterRoleFor(TenantShape)`](#administratorstarterrolefortenantshape) | The starter role the first administrator of a tenant of `shape` is granted: the application's, or [`TenancyStarterRoles.DefaultAdministrators`](#defaultadministrators) when it declares none. |
 | [`RequireAskable(string)`](#requireaskablestring) | Checks a permission that code is about to ask about. |
+
+#### `IsTenantWide(string)`
+
+```csharp
+public bool IsTenantWide(string permission)
+```
+
+Whether the services ask `permission` for the whole tenant only ([`Permission.TenantWide`](#permission)). A permission the catalogue does not know is not.
 
 #### `Build(IEnumerable<Permission>)`
 
