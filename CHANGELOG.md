@@ -23,6 +23,12 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 
 - `IIdentityAccounts` has one more member. An adapter of your own implements `CreateInvitationLinkAsync`.
 
+## [0.13.1] - 2026-12-08
+
+No change to the code. The page "How a request is checked" and its walk-through show the newest access file of
+the DTS Pro sample (`20261208172908_access.tenants.ddd.sql`). DTS Pro releases its 0.13 work as 0.13.1 on this
+release, because its release checks that `core/` is the core's tag of the same version.
+
 ## [0.13.0] - 2026-12-08
 
 No change to the code. The docs describe DTS Pro 0.13.0: roles, units, grants, the grant preview, permission
