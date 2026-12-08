@@ -16,10 +16,10 @@ place. It holds:
 - the e-mail address it is for;
 - the kind of the seat ([Kinds of seat](your-module.md#kinds-of-seat));
 - the unit the seat will be placed at;
-- the role the seat will get at that unit;
-- optionally, an end for that role's grant.
+- one or more roles the seat will get at that unit, in `RoleIds`;
+- optionally, an end for those grants.
 
-Accepting the invitation creates the seat, its primary placement at the unit and the grant, in one save. An
+Accepting the invitation creates the seat, its primary placement at the unit and a grant for each role, in one save. An
 invitation for a kind outside the organization offers no placement and no role
 ([Invitations from outside the organization](#invitations-from-outside-the-organization)).
 
@@ -58,10 +58,10 @@ tenant.
 ```csharp
 public sealed class InviteColleague(InvitationService invitations, IShopMail mail)
 {
-    public async Task HandleAsync(string address, OrganizationUnitId unit, RoleId role, CancellationToken cancellationToken)
+    public async Task HandleAsync(string address, OrganizationUnitId unit, IReadOnlyList<RoleId> roles, CancellationToken cancellationToken)
     {
         var issued = await invitations.IssueAsync(
-            address, unit, role, grantUntil: null, lifetime: null, cancellationToken);
+            address, unit, roles, grantUntil: null, lifetime: null, cancellationToken);
 
         // The token goes in the link's fragment (after #). Browsers do not send the fragment, so no server log holds the token.
         await mail.SendAsync(address, $"https://shop.example/join#{issued.Token}", cancellationToken);
@@ -80,8 +80,10 @@ app.MapPost("/invitations/accept", async (
 });
 ```
 
-- `IssueAsync` takes the unit and the role as your objects or as their ids. It returns an `IssuedInvitation` with
-  your `Invitation` and its `Token`. The seat is of the default kind, or of the kind inside the organization that
+- `IssueAsync` takes the unit and a list of role ids, at least one. It checks each role as `SeatService.GrantAsync`
+  checks a role, in the order given, and offers a role named twice once. An overload takes one role, as an id or as
+  your object. It returns an `IssuedInvitation` with your `Invitation` and its `Token`. An empty list is refused with
+  `tenancy.invitation-kind`. The seat is of the default kind, or of the kind inside the organization that
   `kind` names.
 - `AcceptAsync` returns an `AcceptedInvitation` with your `Tenant` and the new `Seat`. The next request names the
   tenant by `Tenant.Slug`.
@@ -92,12 +94,12 @@ The reference lists every member of `InvitationService` ([Invitations](reference
 
 ## Who may issue an invitation
 
-Issuing requires what adding the seat and granting the role would require:
+Issuing requires what adding the seat and granting each role would require:
 
 - The issuer needs `tenancy.seats.invite` for the whole tenant, and `tenancy.grants.manage` at the unit.
   `tenancy.seats.manage` implies `tenancy.seats.invite`, so a seat that manages seats also invites. A role with
   `tenancy.seats.invite` and without `tenancy.seats.manage` invites people and suspends nobody.
-- For a role that manages access, while containment is on, the issuer needs each of the role's access-managing
+- For each role that manages access, while containment is on, the issuer needs each of the role's access-managing
   permissions at the unit, until at least the end of the grant
   ([Who may give a role](roles-and-permissions.md#who-may-give-a-role)).
 - A role that manages no access needs nothing more. Its grant may last longer than the issuer's grants.
@@ -110,12 +112,13 @@ Every other seat gets `tenancy.invitation-not-found`.
 ## Checked again on acceptance
 
 An invitation never gives more than its issuer could give at the moment it is accepted. Accepting checks the
-issuer's rights again, against the role as it is then.
+issuer's rights again, against each role as it is then.
 
-- When the issuer is suspended, or can no longer give the role, the acceptance fails with
+- When the issuer is suspended, or can no longer give one of the roles, the acceptance fails with
   `tenancy.invitation-unbacked`. The refusal says nothing about the issuer.
 - An invitation that system work issued is not checked again.
-- The unit, the role and the tenant must still be active.
+- The unit, every role and the tenant must still be active. One archived role stops the acceptance with
+  `tenancy.role-not-active`.
 
 ## Invitations from outside the organization
 
@@ -133,7 +136,7 @@ var issued = await invitations.IssueOutsideAsync(
 - The kind must be outside the organization. `IssueOutsideAsync` with a kind inside it, and `IssueAsync` with a kind
   outside it, are refused with `tenancy.invitation-kind`. A kind the catalogue does not declare is refused with
   `tenancy.seat-kind-unknown`.
-- The invitation keeps the unit it was issued at. It offers no role and no end of a grant.
+- The invitation keeps the unit it was issued at. It offers no role (`RoleIds` is empty) and no end of a grant.
 - Accepting creates a seat of the invitation's kind, with no placement and no grant. The acceptance raises
   `tenancy.seat-added` and `tenancy.invitation-accepted`.
 - Accepting checks the issuer again. An issuer that no longer holds `tenancy.externals.invite` at the unit makes the
@@ -210,7 +213,7 @@ public sealed class InviteGuestHandler(IBoardRepository boards, TenancyAccessMan
 - The rest of the acceptance runs as system work in the invitation's tenant, for the issuing seat. The grant records
   that seat as its giver.
 - `configure` sets the fields of your seat class. Tenancy stores no name for a seat, so this is where you set one.
-  `configure` runs after the seat holds the role and before anything is saved. If it throws, nothing is accepted,
+  `configure` runs after the seat holds the roles and before anything is saved. If it throws, nothing is accepted,
   and the invitation stays open.
 
 ## The e-mail address
@@ -268,7 +271,8 @@ argument names. [TenancyRefusals](reference/refusals.md#tenancyrefusals) in the 
 
 `tenancy.invitation-issued`, `tenancy.invitation-cancelled` and `tenancy.invitation-accepted` record
 [who acted](operators-and-history.md#access-history) and carry ids. They never carry the address.
-`tenancy.invitation-issued` carries the kind. Its role is null for an invitation from outside the organization. The access history
+`tenancy.invitation-issued` carries the kind and `RoleIds`. The list is empty for an invitation from outside the
+organization. The access history
 does not keep them, because an invitation changes nobody's access until someone accepts it. Accepting also raises the
 seat's events (seat added, seat placed, role granted), and the access history keeps those.
 
@@ -280,13 +284,15 @@ On Postgres, [row level security](postgres.md) (RLS) applies the same rules in t
   class can add readers within the tenant.
 - An invitation from outside the organization is also read by a seat with `tenancy.externals.invite` at its unit,
   and by its issuer.
-- A seat adds an invitation only when it could make the seat and the grant itself. A seat with
-  `tenancy.externals.invite` at the unit adds an invitation from outside the organization, with no role.
+- A seat adds an invitation only when it could make the seat and every grant itself. For each role in the `RoleIds`
+  column (`uuid[]`), the insert policy checks that the role is active and of the tenant, and that the seat holds the
+  role's contained permissions at the unit. A seat with `tenancy.externals.invite` at the unit adds an invitation from outside the
+  organization, with an empty `RoleIds`.
 - A seat that manages seats at the invitation's unit can change an open invitation, and only to cancel it. A seat
   with `tenancy.externals.invite` at the unit does the same for an invitation from outside the organization.
   Accepting runs as system work.
 - The kind of each invitation is one the catalogue declares, on the side of the organization that the row says.
-- A trigger keeps the offer fixed (kind, unit, role and grant end), for every database role.
+- A trigger keeps the offer fixed (kind, unit, roles and grant end), for every database role.
 - No caller's role reads the token digests, an operator's role included. The database function
   `invitation_of_digest` returns the invitation for one digest, and only to Tenancy's system work.
 - The start-up checks cover both tables and the function.

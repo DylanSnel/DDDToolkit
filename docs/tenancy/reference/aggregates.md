@@ -107,7 +107,7 @@ seat.Rename("Ada"); // the application's own field: a seat has no name in Tenanc
 | [`NewOrganization(TTenantId, string, TUnitId, string, TenancyActor<TSeatId>?)`](#neworganizationttenantid-string-tunitid-string-tenancyactortseatid) | A new organization with its root, through the application's own unit class, and [`OrganizationUnitAdded<TTenantId, TUnitId, TSeatId>`](#organizationunitaddedttenantid-tunitid-tseatid) raised for the root. |
 | [`NewSeat(TSeatId, TTenantId, Guid, SeatKind?, TenancyActor<TSeatId>?)`](#newseattseatid-ttenantid-guid-seatkind-tenancyactortseatid) | A new active seat, placed nowhere yet, with [`SeatAdded<TTenantId, TSeatId>`](#seataddedttenantid-tseatid) raised. |
 | [`NewRole(TRoleId, TTenantId, RoleDraft, TenancyCatalogue, TenancyActor<TSeatId>?)`](#newroletroleid-ttenantid-roledraft-tenancycatalogue-tenancyactortseatid) | A new active role, its permissions expanded from the catalogue, with [`RoleCreated<TTenantId, TRoleId, TSeatId>`](#rolecreatedttenantid-troleid-tseatid) raised. |
-| [`NewInvitation(TInvitationId, TTenantId, string, TUnitId, TRoleId?, DateTimeOffset?, DateTimeOffset, DateTimeOffset, SeatKind?, TSeatId?, bool, TenancyActor<TSeatId>?)`](#newinvitationtinvitationid-ttenantid-string-tunitid-troleid-datetimeoffset-datetimeoffset-datetimeoffset-seatkind-tseatid-bool-tenancyactortseatid) | A new open invitation, with [`InvitationIssued<TTenantId, TInvitationId, TUnitId, TRoleId, TSeatId>`](#invitationissuedttenantid-tinvitationid-tunitid-troleid-tseatid) raised. |
+| [`NewInvitation(TInvitationId, TTenantId, string, TUnitId, IReadOnlyCollection<TRoleId>, DateTimeOffset?, DateTimeOffset, DateTimeOffset, SeatKind?, TSeatId?, bool, TenancyActor<TSeatId>?)`](#newinvitationtinvitationid-ttenantid-string-tunitid-ireadonlycollectiontroleid-datetimeoffset-datetimeoffset-datetimeoffset-seatkind-tseatid-bool-tenancyactortseatid) | A new open invitation, with [`InvitationIssued<TTenantId, TInvitationId, TUnitId, TRoleId, TSeatId>`](#invitationissuedttenantid-tinvitationid-tunitid-troleid-tseatid) raised. |
 
 #### `NewTenant(TTenantId, ValidTenantSlug, TenantShape, TenancyActor<TSeatId>?)`
 
@@ -249,7 +249,7 @@ A new active role, its permissions expanded from the catalogue, with [`RoleCreat
 
 - `RefusalException`: `tenancy.name-invalid` or `tenancy.unknown-permission`.
 
-#### `NewInvitation(TInvitationId, TTenantId, string, TUnitId, TRoleId?, DateTimeOffset?, DateTimeOffset, DateTimeOffset, SeatKind?, TSeatId?, bool, TenancyActor<TSeatId>?)`
+#### `NewInvitation(TInvitationId, TTenantId, string, TUnitId, IReadOnlyCollection<TRoleId>, DateTimeOffset?, DateTimeOffset, DateTimeOffset, SeatKind?, TSeatId?, bool, TenancyActor<TSeatId>?)`
 
 ```csharp
 public static TInvitation NewInvitation<TInvitation, TInvitationId, TTenantId, TUnitId, TRoleId, TSeatId>(
@@ -257,7 +257,7 @@ public static TInvitation NewInvitation<TInvitation, TInvitationId, TTenantId, T
     TTenantId tenantId,
     string address,
     TUnitId unitId,
-    TRoleId? roleId,
+    IReadOnlyCollection<TRoleId> roleIds,
     DateTimeOffset? grantUntil,
     DateTimeOffset issuedAt,
     DateTimeOffset expiresAt,
@@ -281,8 +281,8 @@ A new open invitation, with [`InvitationIssued<TTenantId, TInvitationId, TUnitId
 - `tenantId`: The tenant it is into.
 - `address`: The address it is for.
 - `unitId`: For a kind inside the organization, the unit the seat is placed in. For a kind outside it, the unit the invitation is issued at, where its issuer holds [`TenancyPermissions.ExternalsInvite`](catalogue.md#tenancypermissions).
-- `roleId`: The role the seat is granted at the unit, for a kind inside the organization; `null` for a kind outside it, whose seat holds no organization role.
-- `grantUntil`: When that grant ends, later than `expiresAt`, or `null` for no end.
+- `roleIds`: The roles the seat is granted at the unit, at least one for a kind inside the organization; none for a kind outside it, whose seat holds no organization role. A role named twice is offered once.
+- `grantUntil`: When those grants end, later than `expiresAt`, or `null` for no end.
 - `issuedAt`: When it is issued.
 - `expiresAt`: The first moment it can no longer be accepted.
 - `kind`: The kind of the seat it makes; `null` for [`SeatKind.Member`](entity-framework.md#seatkind).
@@ -301,7 +301,7 @@ A new open invitation, with [`InvitationIssued<TTenantId, TInvitationId, TUnitId
 
 **Exceptions**
 
-- `RefusalException`: `tenancy.address-invalid`, `tenancy.invitation-grant-ends-first`, or `tenancy.invitation-kind` for a role that does not fit the kind.
+- `RefusalException`: `tenancy.address-invalid`, `tenancy.invitation-grant-ends-first`, or `tenancy.invitation-kind` for roles that do not fit the kind.
 - `ArgumentException`: `expiresAt` is not after `issuedAt`.
 
 ## Tenant
@@ -958,6 +958,7 @@ Every method that changes the organization takes who makes the change, `by`, and
 | [`RenameUnit(TUnitId, string, TenancyActor<TSeatId>?)`](#renameunittunitid-string-tenancyactortseatid) | Renames an active unit. |
 | [`MoveUnit(TUnitId, TUnitId, TenancyActor<TSeatId>?)`](#moveunittunitid-tunitid-tenancyactortseatid) | Moves a unit, and everything below it, under another active unit. |
 | [`ArchiveUnit(TUnitId, TenancyActor<TSeatId>?)`](#archiveunittunitid-tenancyactortseatid) | Archives a unit that has no active unit below it. |
+| [`ReactivateUnit(TUnitId, TenancyActor<TSeatId>?)`](#reactivateunittunitid-tenancyactortseatid) | Reactivates an archived unit under an active parent. |
 | [`FindUnit(TUnitId)`](#findunittunitid) | The unit with this id, archived or not, or `null` when the organization has none. |
 | [`IsActiveUnit(TUnitId)`](#isactiveunittunitid) | Whether the organization has an active unit with this id. |
 | [`DepthOf(TUnitId)`](#depthoftunitid) | How deep a unit is: 1 for the root, 2 for a unit right below it. |
@@ -1113,6 +1114,28 @@ Archives a unit that has no active unit below it. Seats placed there and rights 
 **Exceptions**
 
 - `RefusalException`: `tenancy.unit-not-found`, `tenancy.root-not-archivable`, `tenancy.unit-archived`, `tenancy.unit-has-active-children`.
+
+#### `ReactivateUnit(TUnitId, TenancyActor<TSeatId>?)`
+
+```csharp
+public void ReactivateUnit<TSeatId>(TUnitId id, TenancyActor<TSeatId>? by = null)
+    where TSeatId : struct, IEntityId, IEquatable<TSeatId>
+```
+
+Reactivates an archived unit under an active parent. New units, placements and grants go to it again. The units below it stay archived.
+
+**Parameters**
+
+- `id`: The unit.
+- `by`: Who makes the change, for the event; `null` when nobody is named.
+
+**Type parameters**
+
+- `TSeatId`: The application's seat id, which the actor is closed over: an organization does not know it by itself.
+
+**Exceptions**
+
+- `RefusalException`: `tenancy.unit-not-found`, `tenancy.unit-not-archived`, `tenancy.unit-not-active` when the parent is archived, naming the parent.
 
 #### `FindUnit(TUnitId)`
 
@@ -1633,6 +1656,38 @@ The primary constructor: the type's summary says what it makes.
 - `ToParentId`: The parent it hangs under now.
 - `By`: Who made the change: the actor of the caller whose command raised it, a seat as itself, or the system, an operator or a token the work was begun for ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)). `null` only where the aggregate was changed outside the package's services, with no actor handed to it.
 
+### `OrganizationUnitReactivated<TTenantId, TUnitId, TSeatId>`
+
+```csharp
+public sealed record OrganizationUnitReactivated<TTenantId, TUnitId, TSeatId> : DomainEvent
+    where TTenantId : struct, IEntityId, IEquatable<TTenantId>
+    where TUnitId : struct, IEntityId, IEquatable<TUnitId>
+    where TSeatId : struct, IEntityId, IEquatable<TSeatId>
+```
+
+An archived unit was reactivated. New units, placements and grants go to it again.
+
+| Member | Summary |
+|---|---|
+| [`OrganizationUnitReactivated(TTenantId, TUnitId, TenancyActor<TSeatId>?)`](#organizationunitreactivatedttenantid-tunitid-tenancyactortseatid) | The primary constructor: the type's summary says what it makes. |
+| `TTenantId TenantId { get; init; }` | The tenant. |
+| `TUnitId UnitId { get; init; }` | The unit reactivated. |
+| `TenancyActor<TSeatId>? By { get; init; }` | Who made the change: the actor of the caller whose command raised it, a seat as itself, or the system, an operator or a token the work was begun for ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)). `null` only where the aggregate was changed outside the package's services, with no actor handed to it. |
+
+#### `OrganizationUnitReactivated(TTenantId, TUnitId, TenancyActor<TSeatId>?)`
+
+```csharp
+public OrganizationUnitReactivated(TTenantId TenantId, TUnitId UnitId, TenancyActor<TSeatId>? By)
+```
+
+The primary constructor: the type's summary says what it makes.
+
+**Parameters**
+
+- `TenantId`: The tenant.
+- `UnitId`: The unit reactivated.
+- `By`: Who made the change: the actor of the caller whose command raised it, a seat as itself, or the system, an operator or a token the work was begun for ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)). `null` only where the aggregate was changed outside the package's services, with no actor handed to it.
+
 ### `OrganizationUnitRenamed<TTenantId, TUnitId, TSeatId>`
 
 ```csharp
@@ -1718,6 +1773,7 @@ Every method that changes the seat takes who makes the change, `by`, and puts it
 | [`MakePrimary(TUnitId, TenancyActor<TSeatId>?)`](#makeprimarytunitid-tenancyactortseatid) | Makes the placement in `unit` the seat's primary one. |
 | [`Grant(TUnitId, TRoleId, RoleFacts, GrantPeriod, TSeatId?, string?, TenancyActor<TSeatId>?)`](#granttunitid-troleid-rolefacts-grantperiod-tseatid-string-tenancyactortseatid) | Grants the seat a role at a unit where it is placed. |
 | [`Revoke(TUnitId, TRoleId, TenancyActor<TSeatId>?)`](#revoketunitid-troleid-tenancyactortseatid) | Revokes a role the seat holds at a unit. |
+| [`ChangeGrantEnd(TUnitId, TRoleId, DateTimeOffset?, string?, TenancyActor<TSeatId>?)`](#changegrantendtunitid-troleid-datetimeoffset-string-tenancyactortseatid) | Changes the end of a role the seat holds at a unit, and its reason. |
 | [`IsAdministratorAt(TUnitId, Func<TRoleId, RoleFacts?>, DateTimeOffset)`](#isadministratorattunitid-functroleid-rolefacts-datetimeoffset) | Whether this seat, as it is in memory, is an administrator of its tenant: it is active, placed at the root, and holds there, with no end date and applying now, an active role that grants [`TenancyPermissions.AdministratorPermission`](catalogue.md#tenancypermissions). |
 | [`GetOwnInvariantViolations()`](#getowninvariantviolations-3) | Runs the rules and `CheckInvariants()` seam of this aggregate, and returns every rule that is broken, without throwing. |
 | [`EnsureOwnInvariants()`](#ensureowninvariants-3) | Runs the rules and `CheckInvariants()` seam of this aggregate, and throws when it finds something broken. |
@@ -1885,6 +1941,31 @@ Revokes a role the seat holds at a unit.
 **Exceptions**
 
 - `RefusalException`: `tenancy.grant-not-found`: the seat does not hold the role there.
+
+#### `ChangeGrantEnd(TUnitId, TRoleId, DateTimeOffset?, string?, TenancyActor<TSeatId>?)`
+
+```csharp
+public void ChangeGrantEnd(
+    TUnitId unit,
+    TRoleId role,
+    DateTimeOffset? until,
+    string? reason,
+    TenancyActor<TSeatId>? by = null)
+```
+
+Changes the end of a role the seat holds at a unit, and its reason. The grant keeps its start and the seat that gave it. Whether the changing seat may give the grant a later end, or take part of it away with an earlier one, is the service's to check, as for [`Grant`](#granttunitid-troleid-rolefacts-grantperiod-tseatid-string-tenancyactortseatid) and [`Revoke`](#revoketunitid-troleid-tenancyactortseatid). The same end and reason change nothing and raise nothing.
+
+**Parameters**
+
+- `unit`: The unit of the placement.
+- `role`: The role.
+- `until`: The new end, or `null` for no end. It comes after the grant's start.
+- `reason`: Why, at most [`MaxReasonLength`](#seat-seataggregatetseatid-ttenantid-tunitid-troleid) characters; `null` keeps the grant's reason.
+- `by`: Who makes the change, for the event; `null` when nobody is named.
+
+**Exceptions**
+
+- `RefusalException`: `tenancy.grant-not-found`: the seat does not hold the role there; `tenancy.invalid-period` for an end at or before the start; `tenancy.name-invalid` for a reason that is too long.
 
 #### `IsAdministratorAt(TUnitId, Func<TRoleId, RoleFacts?>, DateTimeOffset)`
 
@@ -2192,6 +2273,54 @@ Not an `InvariantViolation` so that holding is free: this runs for every changed
 **Parameters**
 
 - `entity`: The object to check. Never `null`.
+
+### `OrganizationRoleGrantEndChanged<TTenantId, TSeatId, TUnitId, TRoleId>`
+
+```csharp
+public sealed record OrganizationRoleGrantEndChanged<TTenantId, TSeatId, TUnitId, TRoleId> : DomainEvent
+    where TTenantId : struct, IEntityId, IEquatable<TTenantId>
+    where TSeatId : struct, IEntityId, IEquatable<TSeatId>
+    where TUnitId : struct, IEntityId, IEquatable<TUnitId>
+    where TRoleId : struct, IEntityId, IEquatable<TRoleId>
+```
+
+The end or the reason of a seat's grant of a role at a unit changed.
+
+| Member | Summary |
+|---|---|
+| [`OrganizationRoleGrantEndChanged(TTenantId, TSeatId, TUnitId, TRoleId, DateTimeOffset?, DateTimeOffset?, TenancyActor<TSeatId>?)`](#organizationrolegrantendchangedttenantid-tseatid-tunitid-troleid-datetimeoffset-datetimeoffset-tenancyactortseatid) | The primary constructor: the type's summary says what it makes. |
+| `TTenantId TenantId { get; init; }` | The tenant. |
+| `TSeatId SeatId { get; init; }` | The seat that holds the role. |
+| `TUnitId UnitId { get; init; }` | The unit it holds the role at. |
+| `TRoleId RoleId { get; init; }` | The role. |
+| `DateTimeOffset? EndedAt { get; init; }` | The end the grant had before, or `null` when it had no end. |
+| `DateTimeOffset? EndsAt { get; init; }` | The end the grant has now, or `null` when it has no end. |
+| `TenancyActor<TSeatId>? By { get; init; }` | Who made the change. |
+
+#### `OrganizationRoleGrantEndChanged(TTenantId, TSeatId, TUnitId, TRoleId, DateTimeOffset?, DateTimeOffset?, TenancyActor<TSeatId>?)`
+
+```csharp
+public OrganizationRoleGrantEndChanged(
+    TTenantId TenantId,
+    TSeatId SeatId,
+    TUnitId UnitId,
+    TRoleId RoleId,
+    DateTimeOffset? EndedAt,
+    DateTimeOffset? EndsAt,
+    TenancyActor<TSeatId>? By)
+```
+
+The primary constructor: the type's summary says what it makes.
+
+**Parameters**
+
+- `TenantId`: The tenant.
+- `SeatId`: The seat that holds the role.
+- `UnitId`: The unit it holds the role at.
+- `RoleId`: The role.
+- `EndedAt`: The end the grant had before, or `null` when it had no end.
+- `EndsAt`: The end the grant has now, or `null` when it has no end.
+- `By`: Who made the change.
 
 ### `OrganizationRoleGranted<TTenantId, TSeatId, TUnitId, TRoleId>`
 
@@ -2578,6 +2707,7 @@ Every method that changes the role takes who makes the change, `by`, and puts it
 | [`SetPermissions(IReadOnlyCollection<string>, TenancyCatalogue, TenancyActor<TSeatId>?)`](#setpermissionsireadonlycollectionstring-tenancycatalogue-tenancyactortseatid) | Sets the permissions the role grants. |
 | [`FollowStarterRole(TenancyCatalogue, TenancyActor<TSeatId>?)`](#followstarterroletenancycatalogue-tenancyactortseatid) | Follows the starter role the role was made from, as `catalogue` builds it now. |
 | [`Archive(TenancyActor<TSeatId>?)`](#archivetenancyactortseatid) | Archives the role. |
+| [`Reactivate(TenancyActor<TSeatId>?)`](#reactivatetenancyactortseatid-2) | Reactivates an archived role. |
 | [`Holds(string)`](#holdsstring) | Whether the role holds `permission`, live or not. |
 | [`GetOwnInvariantViolations()`](#getowninvariantviolations-4) | Runs the rules and `CheckInvariants()` seam of this aggregate, and returns every rule that is broken, without throwing. |
 | [`EnsureOwnInvariants()`](#ensureowninvariants-4) | Runs the rules and `CheckInvariants()` seam of this aggregate, and throws when it finds something broken. |
@@ -2689,6 +2819,27 @@ Archives the role. It stays, granted wherever it was, and grants nothing from no
 **Exceptions**
 
 - `RefusalException`: `tenancy.role-archived`: it already is.
+
+#### `Reactivate(TenancyActor<TSeatId>?)`
+
+```csharp
+public void Reactivate<TSeatId>(TenancyActor<TSeatId>? by = null)
+    where TSeatId : struct, IEntityId, IEquatable<TSeatId>
+```
+
+Reactivates an archived role. It grants its permissions again at every grant of the role, and its permissions are those it held when it was archived.
+
+**Parameters**
+
+- `by`: Who makes the change, for the event; `null` when nobody is named.
+
+**Type parameters**
+
+- `TSeatId`: The application's seat id, which the actor is closed over: a role does not know it by itself.
+
+**Exceptions**
+
+- `RefusalException`: `tenancy.role-not-archived`: the role is active.
 
 #### `Holds(string)`
 
@@ -3035,6 +3186,38 @@ The primary constructor: the type's summary says what it makes.
 - `Removed`: The permissions the role granted before and no longer does, in ordinal order.
 - `By`: Who made the change.
 
+### `RoleReactivated<TTenantId, TRoleId, TSeatId>`
+
+```csharp
+public sealed record RoleReactivated<TTenantId, TRoleId, TSeatId> : DomainEvent
+    where TTenantId : struct, IEntityId, IEquatable<TTenantId>
+    where TRoleId : struct, IEntityId, IEquatable<TRoleId>
+    where TSeatId : struct, IEntityId, IEquatable<TSeatId>
+```
+
+An archived role was reactivated. It grants its permissions again wherever it is granted.
+
+| Member | Summary |
+|---|---|
+| [`RoleReactivated(TTenantId, TRoleId, TenancyActor<TSeatId>?)`](#rolereactivatedttenantid-troleid-tenancyactortseatid) | The primary constructor: the type's summary says what it makes. |
+| `TTenantId TenantId { get; init; }` | The tenant the role belongs to. |
+| `TRoleId RoleId { get; init; }` | The role reactivated. |
+| `TenancyActor<TSeatId>? By { get; init; }` | Who made the change: the actor of the caller whose command raised it, a seat as itself, or the system, an operator or a token the work was begun for ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)). `null` only where the aggregate was changed outside the package's services, with no actor handed to it. |
+
+#### `RoleReactivated(TTenantId, TRoleId, TenancyActor<TSeatId>?)`
+
+```csharp
+public RoleReactivated(TTenantId TenantId, TRoleId RoleId, TenancyActor<TSeatId>? By)
+```
+
+The primary constructor: the type's summary says what it makes.
+
+**Parameters**
+
+- `TenantId`: The tenant the role belongs to.
+- `RoleId`: The role reactivated.
+- `By`: Who made the change: the actor of the caller whose command raised it, a seat as itself, or the system, an operator or a token the work was begun for ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)). `null` only where the aggregate was changed outside the package's services, with no actor handed to it.
+
 ### `RoleRenamed<TTenantId, TRoleId, TSeatId>`
 
 ```csharp
@@ -3084,9 +3267,9 @@ public abstract class InvitationAggregate<TInvitationId, TTenantId, TUnitId, TRo
     where TSeatId : struct, IEntityId, IEquatable<TSeatId>
 ```
 
-An invitation into a tenant: an offer, to whoever holds its token, of a seat placed in one unit with one role there. The application declares its own class with [`InvitationAggregateAttribute<TInvitationId>`](#invitationaggregateattributetinvitationid).
+An invitation into a tenant: an offer, to whoever holds its token, of a seat placed in one unit with one or more roles there. The application declares its own class with [`InvitationAggregateAttribute<TInvitationId>`](#invitationaggregateattributetinvitationid).
 
-No seat exists until the invitation is accepted. Accepting it makes the seat for the verified identity of the person who accepts, places it in [`UnitId`](#invitation-invitationaggregatetinvitationid-ttenantid-tunitid-troleid-tseatid) and grants it [`RoleId`](#invitation-invitationaggregatetinvitationid-ttenantid-tunitid-troleid-tseatid) there until [`GrantUntil`](#invitation-invitationaggregatetinvitationid-ttenantid-tunitid-troleid-tseatid), all in one save. Until then the invitation is the only thing there is, and cancelling it leaves nothing behind.
+No seat exists until the invitation is accepted. Accepting it makes the seat for the verified identity of the person who accepts, places it in [`UnitId`](#invitation-invitationaggregatetinvitationid-ttenantid-tunitid-troleid-tseatid) and grants it each role of [`RoleIds`](#invitation-invitationaggregatetinvitationid-ttenantid-tunitid-troleid-tseatid) there until [`GrantUntil`](#invitation-invitationaggregatetinvitationid-ttenantid-tunitid-troleid-tseatid), all in one save. Until then the invitation is the only thing there is, and cancelling it leaves nothing behind.
 
 It is for an address, the one it is sent to, and that is all the address is: where to send it, and what the people who manage seats recognize it by. It never finds a person. What accepts an invitation is its token and a verified identity; an application that knows the verified address of that identity may pass it along, and an invitation sent elsewhere is then refused. The address is forgotten once the invitation is accepted or cancelled.
 
@@ -3094,9 +3277,9 @@ It suggests no name for the seat: a seat has none in Tenancy. What the seat is s
 
 The token is not here, and neither is its digest: the repositories keep the digest apart from the invitation, so reading invitations never reads it.
 
-It names the kind of seat it makes. An invitation for a kind inside the organization offers a placement at [`UnitId`](#invitation-invitationaggregatetinvitationid-ttenantid-tunitid-troleid-tseatid) and the role [`RoleId`](#invitation-invitationaggregatetinvitationid-ttenantid-tunitid-troleid-tseatid) there. An invitation for a kind outside it offers a seat with no placement and no role: [`UnitId`](#invitation-invitationaggregatetinvitationid-ttenantid-tunitid-troleid-tseatid) is the unit it was issued at, and [`RoleId`](#invitation-invitationaggregatetinvitationid-ttenantid-tunitid-troleid-tseatid) is `null`. What such a seat is for is the application's, on its own invitation class.
+It names the kind of seat it makes. An invitation for a kind inside the organization offers a placement at [`UnitId`](#invitation-invitationaggregatetinvitationid-ttenantid-tunitid-troleid-tseatid) and the roles [`RoleIds`](#invitation-invitationaggregatetinvitationid-ttenantid-tunitid-troleid-tseatid) there, at least one. An invitation for a kind outside it offers a seat with no placement and no role: [`UnitId`](#invitation-invitationaggregatetinvitationid-ttenantid-tunitid-troleid-tseatid) is the unit it was issued at, and [`RoleIds`](#invitation-invitationaggregatetinvitationid-ttenantid-tunitid-troleid-tseatid) is empty. What such a seat is for is the application's, on its own invitation class.
 
-What it offers does not change after it was issued: the tenant, the kind, the unit, the role, the end of the grant, when it ends itself and who issued it. An issuer's rights are asked again when it is accepted, by the service.
+What it offers does not change after it was issued: the tenant, the kind, the unit, the roles, the end of the grants, when it ends itself and who issued it. An issuer's rights are asked again when it is accepted, by the service.
 
 **Type parameters**
 
@@ -3115,8 +3298,8 @@ What it offers does not change after it was issued: the tenant, the kind, the un
 | `string Kind { get; }` | The kind of the seat the invitation makes, one of the catalogue's kinds, as a seat stores it. |
 | `bool InOrganization { get; }` | Whether [`Kind`](#invitation-invitationaggregatetinvitationid-ttenantid-tunitid-troleid-tseatid) is inside the organization, as the catalogue said when the invitation was issued: whether it offers a placement and a role. |
 | `TUnitId UnitId { get; }` | For a kind inside the organization, the unit the seat is placed in, as its primary placement. For a kind outside it, the unit the invitation was issued at, where the issuer held [`TenancyPermissions.ExternalsInvite`](catalogue.md#tenancypermissions); the seat is placed nowhere. |
-| `TRoleId? RoleId { get; }` | The role the seat is granted at [`UnitId`](#invitation-invitationaggregatetinvitationid-ttenantid-tunitid-troleid-tseatid), for a kind inside the organization; `null` for a kind outside it. |
-| `DateTimeOffset? GrantUntil { get; }` | When the grant ends, or `null` for no end. Later than [`ExpiresAt`](#invitation-invitationaggregatetinvitationid-ttenantid-tunitid-troleid-tseatid). |
+| `IReadOnlyList<TRoleId> RoleIds { get; }` | The roles the seat is granted at [`UnitId`](#invitation-invitationaggregatetinvitationid-ttenantid-tunitid-troleid-tseatid), in the order they were offered, each once: at least one for a kind inside the organization, none for a kind outside it. |
+| `DateTimeOffset? GrantUntil { get; }` | When the grants end, or `null` for no end. Later than [`ExpiresAt`](#invitation-invitationaggregatetinvitationid-ttenantid-tunitid-troleid-tseatid). |
 | `InvitationState State { get; }` | Whether it is open, accepted or cancelled. |
 | `DateTimeOffset IssuedAt { get; }` | When it was issued. |
 | `DateTimeOffset ExpiresAt { get; }` | The first moment it can no longer be accepted. |
@@ -3308,7 +3491,7 @@ Not an `InvariantViolation` so that holding is free: this runs for every changed
 public sealed class RoleFitsTheKind : IInvariant<InvitationAggregate<TInvitationId, TTenantId, TUnitId, TRoleId, TSeatId>>
 ```
 
-An invitation for a kind inside the organization offers a role. An invitation for a kind outside it offers no role and no end of a grant.
+An invitation for a kind inside the organization offers at least one role. An invitation for a kind outside it offers no role and no end of a grant.
 
 | Member | Summary |
 |---|---|
@@ -3413,21 +3596,21 @@ public sealed record InvitationIssued<TTenantId, TInvitationId, TUnitId, TRoleId
     where TSeatId : struct, IEntityId, IEquatable<TSeatId>
 ```
 
-An invitation was issued: an offer of a seat of a kind, placed in a unit with a role there for a kind inside the organization, and placed nowhere for a kind outside it.
+An invitation was issued: an offer of a seat of a kind, placed in a unit with roles there for a kind inside the organization, and placed nowhere for a kind outside it.
 
 | Member | Summary |
 |---|---|
-| [`InvitationIssued(TTenantId, TInvitationId, string, TUnitId, TRoleId?, DateTimeOffset, TSeatId?, TenancyActor<TSeatId>?)`](#invitationissuedttenantid-tinvitationid-string-tunitid-troleid-datetimeoffset-tseatid-tenancyactortseatid) | The primary constructor: the type's summary says what it makes. |
+| [`InvitationIssued(TTenantId, TInvitationId, string, TUnitId, IReadOnlyList<TRoleId>, DateTimeOffset, TSeatId?, TenancyActor<TSeatId>?)`](#invitationissuedttenantid-tinvitationid-string-tunitid-ireadonlylisttroleid-datetimeoffset-tseatid-tenancyactortseatid) | The primary constructor: the type's summary says what it makes. |
 | `TTenantId TenantId { get; init; }` | The tenant the invitation is into. |
 | `TInvitationId InvitationId { get; init; }` | The invitation. |
 | `string Kind { get; init; }` | The kind of the seat it would make. |
 | `TUnitId UnitId { get; init; }` | The unit the seat would be placed in; for a kind outside the organization, the unit the invitation was issued at. |
-| `TRoleId? RoleId { get; init; }` | The role the seat would hold there; `null` for a kind outside the organization. |
+| `IReadOnlyList<TRoleId> RoleIds { get; init; }` | The roles the seat would hold there, in the order offered; empty for a kind outside the organization. |
 | `DateTimeOffset ExpiresAt { get; init; }` | The first moment it can no longer be accepted. |
 | `TSeatId? IssuedBy { get; init; }` | The seat the invitation keeps as its issuer, whose rights are asked again when it is accepted, or `null` when system work issued it with no seat acting. |
 | `TenancyActor<TSeatId>? By { get; init; }` | Who made the change. |
 
-#### `InvitationIssued(TTenantId, TInvitationId, string, TUnitId, TRoleId?, DateTimeOffset, TSeatId?, TenancyActor<TSeatId>?)`
+#### `InvitationIssued(TTenantId, TInvitationId, string, TUnitId, IReadOnlyList<TRoleId>, DateTimeOffset, TSeatId?, TenancyActor<TSeatId>?)`
 
 ```csharp
 public InvitationIssued(
@@ -3435,7 +3618,7 @@ public InvitationIssued(
     TInvitationId InvitationId,
     string Kind,
     TUnitId UnitId,
-    TRoleId? RoleId,
+    IReadOnlyList<TRoleId> RoleIds,
     DateTimeOffset ExpiresAt,
     TSeatId? IssuedBy,
     TenancyActor<TSeatId>? By)
@@ -3449,7 +3632,7 @@ The primary constructor: the type's summary says what it makes.
 - `InvitationId`: The invitation.
 - `Kind`: The kind of the seat it would make.
 - `UnitId`: The unit the seat would be placed in; for a kind outside the organization, the unit the invitation was issued at.
-- `RoleId`: The role the seat would hold there; `null` for a kind outside the organization.
+- `RoleIds`: The roles the seat would hold there, in the order offered; empty for a kind outside the organization.
 - `ExpiresAt`: The first moment it can no longer be accepted.
 - `IssuedBy`: The seat the invitation keeps as its issuer, whose rights are asked again when it is accepted, or `null` when system work issued it with no seat acting.
 - `By`: Who made the change.
