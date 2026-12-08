@@ -8,6 +8,10 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 [commit log](https://github.com/DylanSnel/DDDToolkit/commits/main) and the
 [git tags](https://github.com/DylanSnel/DDDToolkit/tags).
 
+## [0.12.1] - 2026-12-08
+
+No change to the code. DTS Pro 0.12.1 is built on this release, so the core and DTS Pro keep the same version.
+
 ## [0.12.0] - 2026-12-07
 
 No change to the code. DTS Pro 0.12.0 is built on this release, so the core and DTS Pro keep the same version.
