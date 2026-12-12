@@ -8,6 +8,15 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 [commit log](https://github.com/DylanSnel/DDDToolkit/commits/main) and the
 [git tags](https://github.com/DylanSnel/DDDToolkit/tags).
 
+## [Unreleased]
+
+### Added
+
+- The Tenancy docs have a page on tenant domains (`docs/tenancy/domains.md`): adding a mail domain, verifying it with a
+  DNS TXT record, enforcing SSO and reading the login policy of an address.
+- The Tenancy API reference lists `TenantDomainAggregate`, `TenantDomainService`, `ITenantDomainRepository` and their
+  registration.
+
 ## [0.13.1] - 2026-12-08
 
 No change to the code. The page "How a request is checked" and its walk-through show the newest access file of
