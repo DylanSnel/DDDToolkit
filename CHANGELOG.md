@@ -8,7 +8,10 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 [commit log](https://github.com/DylanSnel/DDDToolkit/commits/main) and the
 [git tags](https://github.com/DylanSnel/DDDToolkit/tags).
 
-## [Unreleased]
+## [0.14.0] - 2026-12-12
+
+No change to the code. DTS Pro releases its setting `ApplicationCatalogue.MembersReadAllUnits` as 0.14.0 on this
+release.
 
 ### Changed
 
