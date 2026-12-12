@@ -7,7 +7,7 @@ sidebar_label: Aggregates and entities
 
 # Tenancy API: Aggregates and entities
 
-The templates the application's own classes derive from, in the order of the tree: the tenant, its organization and units, the seat with its placements and grants, the role, the invitation. Each section opens with the name the application sees, the template in brackets, and the attribute that declares the application's class. Its value objects, invariants and events follow it.
+The templates the application's own classes derive from, in the order of the tree: the tenant, its organization and units, the seat with its placements and grants, the role, the invitation, the tenant domain. Each section opens with the name the application sees, the template in brackets, and the attribute that declares the application's class. Its value objects, invariants and events follow it.
 
 ## Declaring the classes
 
@@ -109,6 +109,7 @@ seat.Rename("Ada"); // the application's own field: a seat has no name in Tenanc
 | [`NewInvitedSeat(TSeatId, TTenantId, SeatKind, TenancyActor<TSeatId>?)`](#newinvitedseattseatid-ttenantid-seatkind-tenancyactortseatid) | A new invited seat, with no identity and placed nowhere yet, with [`SeatInvited<TTenantId, TSeatId>`](#seatinvitedttenantid-tseatid) raised. |
 | [`NewRole(TRoleId, TTenantId, RoleDraft, TenancyCatalogue, TenancyActor<TSeatId>?)`](#newroletroleid-ttenantid-roledraft-tenancycatalogue-tenancyactortseatid) | A new active role, its permissions expanded from the catalogue, with [`RoleCreated<TTenantId, TRoleId, TSeatId>`](#rolecreatedttenantid-troleid-tseatid) raised. |
 | [`NewInvitation(TInvitationId, TTenantId, string, TUnitId, TSeatId, IReadOnlyCollection<TRoleId>, DateTimeOffset?, DateTimeOffset, DateTimeOffset, SeatKind?, TSeatId?, bool, TenancyActor<TSeatId>?)`](#newinvitationtinvitationid-ttenantid-string-tunitid-tseatid-ireadonlycollectiontroleid-datetimeoffset-datetimeoffset-datetimeoffset-seatkind-tseatid-bool-tenancyactortseatid) | A new open invitation, with [`InvitationIssued<TTenantId, TInvitationId, TUnitId, TRoleId, TSeatId>`](#invitationissuedttenantid-tinvitationid-tunitid-troleid-tseatid) raised. |
+| [`NewTenantDomain(TTenantDomainId, TTenantId, ValidDomainName, string, TenancyActor<TSeatId>?)`](#newtenantdomainttenantdomainid-ttenantid-validdomainname-string-tenancyactortseatid) | Makes a new domain of a tenant, unverified, with its token. |
 
 #### `NewTenant(TTenantId, ValidTenantSlug, TenantShape, TenancyActor<TSeatId>?)`
 
@@ -338,6 +339,23 @@ A new open invitation, with [`InvitationIssued<TTenantId, TInvitationId, TUnitId
 
 - `RefusalException`: `tenancy.address-invalid`.
 - `ArgumentException`: `expiresAt` is not after `issuedAt`.
+
+#### `NewTenantDomain(TTenantDomainId, TTenantId, ValidDomainName, string, TenancyActor<TSeatId>?)`
+
+```csharp
+public static TTenantDomain NewTenantDomain<TTenantDomain, TTenantDomainId, TTenantId, TSeatId>(
+    TTenantDomainId id,
+    TTenantId tenantId,
+    ValidDomainName domain,
+    string token,
+    TenancyActor<TSeatId>? by = null)
+    where TTenantDomain : TenantDomainAggregate<TTenantDomainId, TTenantId>
+    where TTenantDomainId : struct, IEntityId, IEquatable<TTenantDomainId>
+    where TTenantId : struct, IEntityId, IEquatable<TTenantId>
+    where TSeatId : struct, IEntityId, IEquatable<TSeatId>
+```
+
+Makes a new domain of a tenant, unverified, with its token.
 
 ## Tenant
 
@@ -3700,6 +3718,543 @@ The primary constructor: the type's summary says what it makes.
 - `ExpiresAt`: The first moment it can no longer be accepted.
 - `IssuedBy`: The seat the invitation keeps as its issuer, or `null` when system work issued it with no seat acting.
 - `By`: Who made the change.
+
+## Tenant domain
+
+Namespace `DTS.Tenancy`.
+
+### TenantDomain (`TenantDomainAggregate<TTenantDomainId, TTenantId>`)
+
+Declared in the application with `[TenantDomainAggregate<TenantDomainId>]`.
+
+```csharp
+public abstract class TenantDomainAggregate<TTenantDomainId, TTenantId> : AggregateRoot<TTenantDomainId>
+    where TTenantDomainId : struct, IEntityId, IEquatable<TTenantDomainId>
+    where TTenantId : struct, IEntityId, IEquatable<TTenantId>
+```
+
+A mail domain that a tenant claims, such as `harbor.example`, with the proof that the tenant owns it. The application declares its own class with [`TenantDomainAggregateAttribute<TTenantDomainId>`](#tenantdomainaggregateattributettenantdomainid).
+
+The tenant proves the domain with a DNS TXT record at the domain that holds [`VerificationToken`](#tenantdomain-tenantdomainaggregatettenantdomainid-ttenantid). `TenantDomainService.CheckAsync` looks the record up and sets [`VerifiedAt`](#tenantdomain-tenantdomainaggregatettenantdomainid-ttenantid) when it finds the token. A verified domain stays verified until the tenant removes it.
+
+Several tenants may claim one domain while it is unverified, for example a tenant and its test tenant. One tenant at most verifies it: the check of a second tenant stores [`DomainCheckResult.VerifiedElsewhere`](#domaincheckresult), and a unique index on the verified domains refuses a second verification that is saved at the same moment.
+
+[`IsSsoEnforced`](#tenantdomain-tenantdomainaggregatettenantdomainid-ttenantid) asks for a sign-in through an identity provider, such as Microsoft, for every address on the domain. It can be switched on for a verified domain only. Tenancy stores the setting and reads it in `TenantDomainService.LoginPolicyAsync`. Refusing a password sign-in is the job of the identity provider's hook.
+
+The tenant, the domain and the token do not change after the domain was added. To claim another domain, the tenant removes this one and adds the other.
+
+**Type parameters**
+
+- `TTenantDomainId`: The application's tenant domain id.
+- `TTenantId`: The application's tenant id.
+
+| Member | Summary |
+|---|---|
+| `MaxTokenLength = 64` | The longest verification token: the prefix, an equals sign and 32 hexadecimal characters fit in it. |
+| [`TenantDomainAggregate()`](#tenantdomainaggregate) | Parameterless constructor for persistence frameworks and serializers. |
+| `TTenantId TenantId { get; }` | The tenant that claims the domain. |
+| `DomainName Domain { get; }` | The domain, lowercase, such as `harbor.example`. |
+| `string VerificationToken { get; }` | The value that a TXT record at [`Domain`](#tenantdomain-tenantdomainaggregatettenantdomainid-ttenantid) holds to prove the claim, such as `dts-verify=3f9c0e7a…`. It is no secret: the person who manages the domain places it in public DNS. |
+| `DateTimeOffset? VerifiedAt { get; }` | When a check found the token, or `null` while the domain is unverified. |
+| `DateTimeOffset? LastCheckedAt { get; }` | When the last check ran, or `null` when nobody checked the domain yet. |
+| `DomainCheckResult? LastCheckResult { get; }` | What the last check found, or `null` when nobody checked the domain yet. |
+| `bool IsSsoEnforced { get; }` | Whether every address on the domain signs in through an identity provider. Only a verified domain has it. |
+| `bool IsVerified { get; }` | Whether a check found the token. |
+| [`CheckWaitAt(DateTimeOffset, TimeSpan)`](#checkwaitatdatetimeoffset-timespan) | How long a new check of the domain waits at `moment`, when checks are at least `interval` apart. |
+| [`RecordCheck(DomainCheckResult, DateTimeOffset, TenancyActor<TSeatId>?)`](#recordcheckdomaincheckresult-datetimeoffset-tenancyactortseatid) | Stores what a check found. |
+| [`ChangeSso(bool, TenancyActor<TSeatId>?)`](#changessobool-tenancyactortseatid) | Switches the sign-in through an identity provider on or off for the domain. |
+| [`GetOwnInvariantViolations()`](#getowninvariantviolations-6) | Runs the rules and `CheckInvariants()` seam of this aggregate, and returns every rule that is broken, without throwing. |
+| [`EnsureOwnInvariants()`](#ensureowninvariants-6) | Runs the rules and `CheckInvariants()` seam of this aggregate, and throws when it finds something broken. |
+| [`GetInvariantViolations()`](#getinvariantviolations-6) | Runs the rules and `CheckInvariants()` seam of this aggregate and of every child entity it holds, and returns every rule that is broken, without throwing. |
+| [`EnsureInvariants()`](#ensureinvariants-6) | Runs the rules and `CheckInvariants()` seam of this aggregate and of every child entity it holds, and throws when it finds something broken. |
+
+#### `TenantDomainAggregate()`
+
+```csharp
+protected TenantDomainAggregate()
+```
+
+Parameterless constructor for persistence frameworks and serializers.
+
+#### `CheckWaitAt(DateTimeOffset, TimeSpan)`
+
+```csharp
+public TimeSpan CheckWaitAt(DateTimeOffset moment, TimeSpan interval)
+```
+
+How long a new check of the domain waits at `moment`, when checks are at least `interval` apart. `TimeSpan.Zero` when a check may run now.
+
+**Parameters**
+
+- `moment`: The moment to ask about, usually now.
+- `interval`: The least time between two checks.
+
+#### `RecordCheck(DomainCheckResult, DateTimeOffset, TenancyActor<TSeatId>?)`
+
+```csharp
+public void RecordCheck<TSeatId>(
+    DomainCheckResult result,
+    DateTimeOffset at,
+    TenancyActor<TSeatId>? by = null)
+    where TSeatId : struct, IEntityId, IEquatable<TSeatId>
+```
+
+Stores what a check found. [`DomainCheckResult.Verified`](#domaincheckresult) sets [`VerifiedAt`](#tenantdomain-tenantdomainaggregatettenantdomainid-ttenantid) and raises [`TenantDomainVerified<TTenantId, TTenantDomainId, TSeatId>`](#tenantdomainverifiedttenantid-ttenantdomainid-tseatid). Any other result changes only the last check. Whether the token is there and whether another tenant verified the domain is the service's to find out.
+
+**Parameters**
+
+- `result`: What the check found.
+- `at`: When the check ran.
+- `by`: Who made the check, for the event; `null` when nobody is named.
+
+**Type parameters**
+
+- `TSeatId`: The application's seat id, which the actor is closed over.
+
+**Exceptions**
+
+- `InvalidOperationException`: The domain is verified already.
+
+#### `ChangeSso(bool, TenancyActor<TSeatId>?)`
+
+```csharp
+public void ChangeSso<TSeatId>(bool enforced, TenancyActor<TSeatId>? by = null)
+    where TSeatId : struct, IEntityId, IEquatable<TSeatId>
+```
+
+Switches the sign-in through an identity provider on or off for the domain. Asking for the setting it has already changes nothing and raises no event.
+
+**Parameters**
+
+- `enforced`: Whether every address on the domain signs in through an identity provider.
+- `by`: Who makes the change, for the event; `null` when nobody is named.
+
+**Type parameters**
+
+- `TSeatId`: The application's seat id, which the actor is closed over.
+
+**Exceptions**
+
+- `RefusalException`: `tenancy.domain-not-verified` to switch it on for an unverified domain.
+
+#### `GetOwnInvariantViolations()`
+
+```csharp
+public override IReadOnlyList<InvariantViolation> GetOwnInvariantViolations()
+```
+
+Runs the rules and `CheckInvariants()` seam of this aggregate, and returns every rule that is broken, without throwing. A class declared with this parent's template replaces this with its own, which runs these rules and then its own; this one is for a class derived by hand.
+
+#### `EnsureOwnInvariants()`
+
+```csharp
+public override void EnsureOwnInvariants()
+```
+
+Runs the rules and `CheckInvariants()` seam of this aggregate, and throws when it finds something broken. A class declared with this parent's template replaces this with its own, which runs these rules and then its own; this one is for a class derived by hand.
+
+#### `GetInvariantViolations()`
+
+```csharp
+public override IReadOnlyList<InvariantViolation> GetInvariantViolations()
+```
+
+Runs the rules and `CheckInvariants()` seam of this aggregate and of every child entity it holds, and returns every rule that is broken, without throwing. A class declared with this parent's template replaces this with its own, which runs these rules and then its own; this one is for a class derived by hand.
+
+#### `EnsureInvariants()`
+
+```csharp
+public override void EnsureInvariants()
+```
+
+Runs the rules and `CheckInvariants()` seam of this aggregate and of every child entity it holds, and throws when it finds something broken. A class declared with this parent's template replaces this with its own, which runs these rules and then its own; this one is for a class derived by hand.
+
+### `TenantDomainAggregateAttribute<TTenantDomainId>`
+
+```csharp
+[AttributeUsage(AttributeTargets.Class, Inherited = false)]
+public sealed class TenantDomainAggregateAttribute<TTenantDomainId> : Attribute
+```
+
+Declares the application's tenant domain class, for an application whose tenants prove that they own a mail domain. The generator derives it from [`TenantDomainAggregate<TTenantDomainId, TTenantId>`](#tenantdomain-tenantdomainaggregatettenantdomainid-ttenantid), closed over the id given here and the tenant id of the class declared with [`TenantAggregateAttribute<TTenantId>`](#tenantaggregateattributettenantid):
+
+```csharp
+[TenantDomainAggregate<TenantDomainId>]
+public sealed partial class ShopTenantDomain;
+```
+
+An application may leave the class out. Without it there are no tenant domains, and nothing else changes.
+
+**Type parameters**
+
+- `TTenantDomainId`: The application's tenant domain id, a `readonly partial record struct` marked `[EntityId<T>]`. Tenancy makes a new one with its `Create()`, which the generator writes for an id over a `Guid` and an id over anything else declares itself (DDD00067).
+
+### `DomainName`
+
+```csharp
+public record DomainName : SingleValueObject<string>, IValidatable<ValidDomainName>, IValueObject, ISingleValue<DomainName, string>
+```
+
+The mail domain of a tenant domain, such as `harbor.example`: at most 253 characters, lowercase letters, digits, dots and dashes, ending in a dot and a top-level domain of two or more letters.
+
+[`Create`](#createstring-1) trims and lowercases what it is given, so `" Harbor.Example "` and `harbor.example` are the same domain. [`OfAddress`](#ofaddressstring) takes the part of an address after the `@`. The generator adds `ValidDomainName`, the twin that is valid by construction.
+
+| Member | Summary |
+|---|---|
+| `MaxLength = 253` | The longest domain: 253 characters, the limit of a DNS name. |
+| `Pattern = "^[a-z0-9.-]+\\.[a-z]{2,}$"` | What a domain looks like: lowercase letters, digits, dots and hyphens, and a top-level domain of two letters or more. |
+| [`DomainName(string)`](#domainnamestring) | *No documentation.* |
+| [`DomainName()`](#domainname-1) | *No documentation.* |
+| `bool IsWellFormed { get; }` | Whether the domain follows [`Pattern`](#domainname) and is at most [`MaxLength`](#domainname) characters. |
+| [`Create(string)`](#createstring-1) | A domain from what a person typed: trimmed and lowercased, and not yet checked. |
+| [`OfAddress(string?)`](#ofaddressstring) | The domain of an e-mail address: the part after its last `@`, trimmed and lowercased. |
+| [`Validate(ValidationErrorBuilder)`](#validatevalidationerrorbuilder-1) | The rules, as a list of reasons. |
+| [`ToValid()`](#tovalid-1) | The always-valid twin. |
+| [`implicit operator string(DomainName)`](#implicit-operator-stringdomainname) | The value. |
+| [`implicit operator DomainName(string)`](#implicit-operator-domainnamestring) | A value object of the value, not validated: ToValid() checks it. |
+
+#### `DomainName(string)`
+
+```csharp
+protected DomainName(string value)
+```
+
+*No documentation.*
+
+#### `DomainName()`
+
+```csharp
+protected DomainName()
+```
+
+*No documentation.*
+
+#### `Create(string)`
+
+```csharp
+public static DomainName Create(string value)
+```
+
+A domain from what a person typed: trimmed and lowercased, and not yet checked.
+
+**Parameters**
+
+- `value`: The domain as given.
+
+#### `OfAddress(string?)`
+
+```csharp
+public static DomainName? OfAddress(string? address)
+```
+
+The domain of an e-mail address: the part after its last `@`, trimmed and lowercased. `null` for an address without an `@` or with nothing after it.
+
+**Parameters**
+
+- `address`: An address, such as `ada@harbor.example`.
+
+#### `Validate(ValidationErrorBuilder)`
+
+```csharp
+protected override void Validate(ValidationErrorBuilder errors)
+```
+
+The rules, as a list of reasons. Override this instead of `ValueObject.Validate` when a caller needs to know *why* a value was refused. A run that adds nothing to `errors` is a pass.
+
+Both overloads run, and both must be happy: the value is valid when `ValueObject.Validate` returned `true` and no failure was added here. Overriding only one is the normal case. With DTS.DDD.FluentValidation referenced this overload is generated for you, so override neither and write rules instead.
+
+**Parameters**
+
+- `errors`: Collects this run's failures.
+
+#### `ToValid()`
+
+```csharp
+public ValidDomainName ToValid()
+```
+
+The always-valid twin. Throws when the value is invalid; call TryToValid() to be handed the failures instead.
+
+#### `implicit operator string(DomainName)`
+
+```csharp
+public static implicit operator string(DomainName value)
+```
+
+The value. Set DDD\_ImplicitConversions to false for no conversions.
+
+#### `implicit operator DomainName(string)`
+
+```csharp
+public static implicit operator DomainName(string value)
+```
+
+A value object of the value, not validated: ToValid() checks it. Set DDD\_ImplicitConversions to false for no conversions.
+
+### `ValidDomainName`
+
+```csharp
+public record ValidDomainName : DomainName, IAlwaysValid, ISingleValue<ValidDomainName, string>
+```
+
+*No documentation.*
+
+| Member | Summary |
+|---|---|
+| [`ValidDomainName(DomainName)`](#validdomainnamedomainname) | *No documentation.* |
+| [`ValidDomainName(string)`](#validdomainnamestring) | *No documentation.* |
+| [`implicit operator ValidDomainName(string)`](#implicit-operator-validdomainnamestring) | The value, validated. |
+
+#### `ValidDomainName(DomainName)`
+
+```csharp
+public ValidDomainName(DomainName value)
+```
+
+*No documentation.*
+
+#### `ValidDomainName(string)`
+
+```csharp
+public ValidDomainName(string value)
+```
+
+*No documentation.*
+
+#### `implicit operator ValidDomainName(string)`
+
+```csharp
+public static implicit operator ValidDomainName(string value)
+```
+
+The value, validated. Throws InvalidValueObjectException when it is invalid. Set DDD\_ImplicitConversions to false for no conversions.
+
+### `DomainCheckResult`
+
+```csharp
+public enum DomainCheckResult
+```
+
+What the last check of a tenant domain found, as `TenantDomainService.CheckAsync` stores it.
+
+| Member | Summary |
+|---|---|
+| `Verified = 0` | A TXT record at the domain holds the verification token, and no other tenant verified the domain. |
+| `RecordNotFound = 1` | The resolvers answered, and no TXT record at the domain holds the token. |
+| `LookupFailed = 2` | No resolver answered, so the check found out nothing. |
+| `VerifiedElsewhere = 3` | The TXT record holds the token, and another tenant verified the domain first. |
+
+### `TenantDomainAggregate.DomainIsValid`
+
+```csharp
+public sealed class DomainIsValid : IInvariant<TenantDomainAggregate<TTenantDomainId, TTenantId>>
+```
+
+A tenant domain has a well-formed domain and a verification token.
+
+| Member | Summary |
+|---|---|
+| `string Code { get; }` | A stable machine-readable identifier for this rule, so a caller can branch on it without matching on text and without the message becoming part of your API. It is also what `DTS.DDD.Analyzers` reads to report two rules on one entity sharing a code. |
+| [`Check(TenantDomainAggregate<TTenantDomainId, TTenantId>)`](#checktenantdomainaggregatettenantdomainid-ttenantid) | Runs the rule. |
+
+#### `Check(TenantDomainAggregate<TTenantDomainId, TTenantId>)`
+
+```csharp
+public InvariantFailure? Check(TenantDomainAggregate<TTenantDomainId, TTenantId> entity)
+```
+
+Runs the rule. Returns `null` when it holds, and otherwise what is wrong in the domain's own words, free to name the values that broke it. A string converts to `InvariantFailure`, so a rule with only a message returns the message; one that names values adds them with `InvariantFailure.With` so the message can be translated.
+
+Not an `InvariantViolation` so that holding is free: this runs for every changed entity on every save, and the happy path returns `null` and allocates nothing. The caller pairs the failure with `IInvariant.Code`, so the code lives in one place.
+
+**Parameters**
+
+- `entity`: The object to check. Never `null`.
+
+### `TenantDomainAggregate.SsoNeedsVerification`
+
+```csharp
+public sealed class SsoNeedsVerification : IInvariant<TenantDomainAggregate<TTenantDomainId, TTenantId>>
+```
+
+A domain enforces sign-in through an identity provider only when a check verified it.
+
+| Member | Summary |
+|---|---|
+| `string Code { get; }` | A stable machine-readable identifier for this rule, so a caller can branch on it without matching on text and without the message becoming part of your API. It is also what `DTS.DDD.Analyzers` reads to report two rules on one entity sharing a code. |
+| [`Check(TenantDomainAggregate<TTenantDomainId, TTenantId>)`](#checktenantdomainaggregatettenantdomainid-ttenantid-1) | Runs the rule. |
+
+#### `Check(TenantDomainAggregate<TTenantDomainId, TTenantId>)`
+
+```csharp
+public InvariantFailure? Check(TenantDomainAggregate<TTenantDomainId, TTenantId> entity)
+```
+
+Runs the rule. Returns `null` when it holds, and otherwise what is wrong in the domain's own words, free to name the values that broke it. A string converts to `InvariantFailure`, so a rule with only a message returns the message; one that names values adds them with `InvariantFailure.With` so the message can be translated.
+
+Not an `InvariantViolation` so that holding is free: this runs for every changed entity on every save, and the happy path returns `null` and allocates nothing. The caller pairs the failure with `IInvariant.Code`, so the code lives in one place.
+
+**Parameters**
+
+- `entity`: The object to check. Never `null`.
+
+### `TenantDomainAdded<TTenantId, TTenantDomainId, TSeatId>`
+
+```csharp
+public sealed record TenantDomainAdded<TTenantId, TTenantDomainId, TSeatId> : DomainEvent
+    where TTenantId : struct, IEntityId, IEquatable<TTenantId>
+    where TTenantDomainId : struct, IEntityId, IEquatable<TTenantDomainId>
+    where TSeatId : struct, IEntityId, IEquatable<TSeatId>
+```
+
+A tenant claimed a mail domain. The domain is unverified.
+
+| Member | Summary |
+|---|---|
+| [`TenantDomainAdded(TTenantId, TTenantDomainId, string, TenancyActor<TSeatId>?)`](#tenantdomainaddedttenantid-ttenantdomainid-string-tenancyactortseatid) | The primary constructor: the type's summary says what it makes. |
+| `TTenantId TenantId { get; init; }` | The tenant that claims the domain. |
+| `TTenantDomainId TenantDomainId { get; init; }` | The tenant domain. |
+| `string Domain { get; init; }` | The domain, such as `harbor.example`. |
+| `TenancyActor<TSeatId>? By { get; init; }` | Who made the change: the actor of the caller whose command raised it, a seat as itself, or the system, an operator or a token the work was begun for ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)). `null` only where the aggregate was changed outside the package's services, with no actor handed to it. |
+
+#### `TenantDomainAdded(TTenantId, TTenantDomainId, string, TenancyActor<TSeatId>?)`
+
+```csharp
+public TenantDomainAdded(
+    TTenantId TenantId,
+    TTenantDomainId TenantDomainId,
+    string Domain,
+    TenancyActor<TSeatId>? By)
+```
+
+The primary constructor: the type's summary says what it makes.
+
+**Parameters**
+
+- `TenantId`: The tenant that claims the domain.
+- `TenantDomainId`: The tenant domain.
+- `Domain`: The domain, such as `harbor.example`.
+- `By`: Who made the change: the actor of the caller whose command raised it, a seat as itself, or the system, an operator or a token the work was begun for ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)). `null` only where the aggregate was changed outside the package's services, with no actor handed to it.
+
+### `TenantDomainRemoved<TTenantId, TTenantDomainId, TSeatId>`
+
+```csharp
+public sealed record TenantDomainRemoved<TTenantId, TTenantDomainId, TSeatId> : DomainEvent
+    where TTenantId : struct, IEntityId, IEquatable<TTenantId>
+    where TTenantDomainId : struct, IEntityId, IEquatable<TTenantDomainId>
+    where TSeatId : struct, IEntityId, IEquatable<TSeatId>
+```
+
+A tenant removed a mail domain. The row is deleted in the same save.
+
+| Member | Summary |
+|---|---|
+| [`TenantDomainRemoved(TTenantId, TTenantDomainId, string, bool, TenancyActor<TSeatId>?)`](#tenantdomainremovedttenantid-ttenantdomainid-string-bool-tenancyactortseatid) | The primary constructor: the type's summary says what it makes. |
+| `TTenantId TenantId { get; init; }` | The tenant that claimed the domain. |
+| `TTenantDomainId TenantDomainId { get; init; }` | The tenant domain. |
+| `string Domain { get; init; }` | The domain, such as `harbor.example`. |
+| `bool WasVerified { get; init; }` | Whether the domain was verified when it was removed. |
+| `TenancyActor<TSeatId>? By { get; init; }` | Who made the change: the actor of the caller whose command raised it, a seat as itself, or the system, an operator or a token the work was begun for ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)). `null` only where the aggregate was changed outside the package's services, with no actor handed to it. |
+
+#### `TenantDomainRemoved(TTenantId, TTenantDomainId, string, bool, TenancyActor<TSeatId>?)`
+
+```csharp
+public TenantDomainRemoved(
+    TTenantId TenantId,
+    TTenantDomainId TenantDomainId,
+    string Domain,
+    bool WasVerified,
+    TenancyActor<TSeatId>? By)
+```
+
+The primary constructor: the type's summary says what it makes.
+
+**Parameters**
+
+- `TenantId`: The tenant that claimed the domain.
+- `TenantDomainId`: The tenant domain.
+- `Domain`: The domain, such as `harbor.example`.
+- `WasVerified`: Whether the domain was verified when it was removed.
+- `By`: Who made the change: the actor of the caller whose command raised it, a seat as itself, or the system, an operator or a token the work was begun for ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)). `null` only where the aggregate was changed outside the package's services, with no actor handed to it.
+
+### `TenantDomainSsoChanged<TTenantId, TTenantDomainId, TSeatId>`
+
+```csharp
+public sealed record TenantDomainSsoChanged<TTenantId, TTenantDomainId, TSeatId> : DomainEvent
+    where TTenantId : struct, IEntityId, IEquatable<TTenantId>
+    where TTenantDomainId : struct, IEntityId, IEquatable<TTenantDomainId>
+    where TSeatId : struct, IEntityId, IEquatable<TSeatId>
+```
+
+The sign-in through an identity provider was switched on or off for a tenant domain.
+
+| Member | Summary |
+|---|---|
+| [`TenantDomainSsoChanged(TTenantId, TTenantDomainId, string, bool, TenancyActor<TSeatId>?)`](#tenantdomainssochangedttenantid-ttenantdomainid-string-bool-tenancyactortseatid) | The primary constructor: the type's summary says what it makes. |
+| `TTenantId TenantId { get; init; }` | The tenant of the domain. |
+| `TTenantDomainId TenantDomainId { get; init; }` | The tenant domain. |
+| `string Domain { get; init; }` | The domain, such as `harbor.example`. |
+| `bool IsSsoEnforced { get; init; }` | Whether every address on the domain now signs in through an identity provider. |
+| `TenancyActor<TSeatId>? By { get; init; }` | Who made the change: the actor of the caller whose command raised it, a seat as itself, or the system, an operator or a token the work was begun for ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)). `null` only where the aggregate was changed outside the package's services, with no actor handed to it. |
+
+#### `TenantDomainSsoChanged(TTenantId, TTenantDomainId, string, bool, TenancyActor<TSeatId>?)`
+
+```csharp
+public TenantDomainSsoChanged(
+    TTenantId TenantId,
+    TTenantDomainId TenantDomainId,
+    string Domain,
+    bool IsSsoEnforced,
+    TenancyActor<TSeatId>? By)
+```
+
+The primary constructor: the type's summary says what it makes.
+
+**Parameters**
+
+- `TenantId`: The tenant of the domain.
+- `TenantDomainId`: The tenant domain.
+- `Domain`: The domain, such as `harbor.example`.
+- `IsSsoEnforced`: Whether every address on the domain now signs in through an identity provider.
+- `By`: Who made the change: the actor of the caller whose command raised it, a seat as itself, or the system, an operator or a token the work was begun for ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)). `null` only where the aggregate was changed outside the package's services, with no actor handed to it.
+
+### `TenantDomainVerified<TTenantId, TTenantDomainId, TSeatId>`
+
+```csharp
+public sealed record TenantDomainVerified<TTenantId, TTenantDomainId, TSeatId> : DomainEvent
+    where TTenantId : struct, IEntityId, IEquatable<TTenantId>
+    where TTenantDomainId : struct, IEntityId, IEquatable<TTenantDomainId>
+    where TSeatId : struct, IEntityId, IEquatable<TSeatId>
+```
+
+A check found the verification token of a tenant domain in DNS. The domain is verified.
+
+| Member | Summary |
+|---|---|
+| [`TenantDomainVerified(TTenantId, TTenantDomainId, string, TenancyActor<TSeatId>?)`](#tenantdomainverifiedttenantid-ttenantdomainid-string-tenancyactortseatid) | The primary constructor: the type's summary says what it makes. |
+| `TTenantId TenantId { get; init; }` | The tenant that verified the domain. |
+| `TTenantDomainId TenantDomainId { get; init; }` | The tenant domain. |
+| `string Domain { get; init; }` | The domain, such as `harbor.example`. |
+| `TenancyActor<TSeatId>? By { get; init; }` | Who made the change: the actor of the caller whose command raised it, a seat as itself, or the system, an operator or a token the work was begun for ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)). `null` only where the aggregate was changed outside the package's services, with no actor handed to it. |
+
+#### `TenantDomainVerified(TTenantId, TTenantDomainId, string, TenancyActor<TSeatId>?)`
+
+```csharp
+public TenantDomainVerified(
+    TTenantId TenantId,
+    TTenantDomainId TenantDomainId,
+    string Domain,
+    TenancyActor<TSeatId>? By)
+```
+
+The primary constructor: the type's summary says what it makes.
+
+**Parameters**
+
+- `TenantId`: The tenant that verified the domain.
+- `TenantDomainId`: The tenant domain.
+- `Domain`: The domain, such as `harbor.example`.
+- `By`: Who made the change: the actor of the caller whose command raised it, a seat as itself, or the system, an operator or a token the work was begun for ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)). `null` only where the aggregate was changed outside the package's services, with no actor handed to it.
 
 ## Shared value objects
 

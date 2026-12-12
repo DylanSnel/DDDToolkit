@@ -7,7 +7,7 @@ sidebar_label: Services
 
 # Tenancy API: Services
 
-The services, one per aggregate: `TenantService`, `OrganizationService`, `SeatService`, `RoleService` and `InvitationService`. Your code takes each one by that name, with no type arguments. The generator writes each one into the project that declares the application's Tenancy classes, as a sealed class that derives from the package's class closed over those classes: `SeatService` derives from `SeatService<…>`. A type nested in the package's class is named through the generated class, such as `SeatService.SeatOverview`. This page names them that way. `InvitationService` is written only where the project declares an invitation class. `AddTenancy<TContext>()` registers the first four per scope, and `AddTenancyInvitations<TContext>()` registers `InvitationService`.
+The services, one per aggregate: `TenantService`, `OrganizationService`, `SeatService`, `RoleService` and `InvitationService`, with `TenantDomainService` for the tenant domains. Your code takes each one by that name, with no type arguments. The generator writes each one into the project that declares the application's Tenancy classes, as a sealed class that derives from the package's class closed over those classes: `SeatService` derives from `SeatService<…>`. A type nested in the package's class is named through the generated class, such as `SeatService.SeatOverview`. This page names them that way. `InvitationService` is written only where the project declares an invitation class, and `TenantDomainService` only where it declares a tenant domain class. `AddTenancy<TContext>()` registers the first four per scope, `AddTenancyInvitations<TContext>()` registers `InvitationService`, and `AddTenancyDomains<TContext>()` registers `TenantDomainService`.
 
 A command that works on an aggregate has two overloads: one takes the domain objects, the other their ids. Both load the aggregate and check the caller's permissions in the same way. A command that creates an aggregate returns it, and a command that changes one returns it as changed. A read returns the application's own classes.
 
@@ -3103,9 +3103,365 @@ public override string ToString()
 
 Says which invitation and not its token: a record prints its members, and this one must not end up in a log.
 
+## Tenant domains
+
+Namespace `DTS.Tenancy.Services`.
+
+### `TenantDomainService<TTenant, TTenantId, TOrganization, TUnit, TUnitId, TSeat, TSeatId, TRole, TRoleId, TTenantDomain, TTenantDomainId>`
+
+```csharp
+public class TenantDomainService<TTenant, TTenantId, TOrganization, TUnit, TUnitId, TSeat, TSeatId, TRole, TRoleId, TTenantDomain, TTenantDomainId>
+    where TTenant : TenantAggregate<TTenantId>
+    where TTenantId : struct, ICreatableEntityId<TTenantId>, IEquatable<TTenantId>
+    where TOrganization : OrganizationAggregate<TTenantId, TUnit, TUnitId>
+    where TUnit : OrganizationUnitEntity<TUnitId>
+    where TUnitId : struct, ICreatableEntityId<TUnitId>, IEquatable<TUnitId>
+    where TSeat : SeatAggregate<TSeatId, TTenantId, TUnitId, TRoleId>
+    where TSeatId : struct, ICreatableEntityId<TSeatId>, IEquatable<TSeatId>
+    where TRole : RoleAggregate<TRoleId, TTenantId>
+    where TRoleId : struct, ICreatableEntityId<TRoleId>, IEquatable<TRoleId>
+    where TTenantDomain : TenantDomainAggregate<TTenantDomainId, TTenantId>
+    where TTenantDomainId : struct, ICreatableEntityId<TTenantDomainId>, IEquatable<TTenantDomainId>
+```
+
+The domains of a tenant: adding one with a verification token, checking the TXT record of the token in DNS, switching the sign-in through an identity provider (SSO) on or off, removing one, and the login policy of an address. Your code takes it as `TenantDomainService`, a class the generator writes, closed over your classes and ids, in a project that declares a domain class with [`TenantDomainAggregateAttribute<TTenantDomainId>`](aggregates.md#tenantdomainaggregateattributettenantdomainid). The container makes it per scope.
+
+Every method except [`LoginPolicyAsync`](#loginpolicyasyncstring-cancellationtoken) needs [`TenancyPermissions.SettingsManage`](catalogue.md#tenancypermissions) for the whole tenant. System work in the tenant holds it. An operator reads the domains through RLS on Postgres and changes nothing through this service, unless the application runs the service in system work.
+
+| Member | Summary |
+|---|---|
+| [`TenantDomainService(ITenancyRepositories<TTenant, TTenantId, TOrganization, TUnit, TUnitId, TSeat, TSeatId, TRole, TRoleId>, ITenantDomainRepository<TTenantDomain, TTenantDomainId, TTenantId>, TenancyCatalogue, TenancyDomainOptions<TTenantDomainId>, IDomainTxtLookup, TimeProvider)`](#tenantdomainserviceitenancyrepositoriesttenant-ttenantid-torganization-tunit-tunitid-tseat-tseatid-trole-troleid-itenantdomainrepositoryttenantdomain-ttenantdomainid-ttenantid-tenancycatalogue-tenancydomainoptionsttenantdomainid-idomaintxtlookup-timeprovider) | The primary constructor: the type's summary says what it makes. |
+| [`ListAsync(CancellationToken)`](#listasynccancellationtoken-2) | The domains of the current tenant, ordered by domain name, read for the answer and tracked by nobody. |
+| [`LoginPolicyAsync(string, CancellationToken)`](#loginpolicyasyncstring-cancellationtoken) | The tenant that verified the domain of `address`, with its slug and whether it enforces SSO, or `null` when no tenant verified the domain or the address has no valid domain. |
+| [`AddAsync(string, CancellationToken, TTenantDomainId?, Action<TTenantDomain>?)`](#addasyncstring-cancellationtoken-ttenantdomainid-actionttenantdomain) | Adds an unverified domain to the current tenant, with a new verification token. |
+| [`CheckAsync(TTenantDomainId, CancellationToken)`](#checkasyncttenantdomainid-cancellationtoken) | Looks up the TXT record of the domain's token and stores the result. |
+| [`ChangeSsoAsync(TTenantDomainId, bool, CancellationToken)`](#changessoasyncttenantdomainid-bool-cancellationtoken) | Switches SSO on or off for a domain. |
+| [`RemoveAsync(TTenantDomainId, CancellationToken)`](#removeasyncttenantdomainid-cancellationtoken) | Removes a domain from the current tenant. |
+
+#### `TenantDomainService(ITenancyRepositories<TTenant, TTenantId, TOrganization, TUnit, TUnitId, TSeat, TSeatId, TRole, TRoleId>, ITenantDomainRepository<TTenantDomain, TTenantDomainId, TTenantId>, TenancyCatalogue, TenancyDomainOptions<TTenantDomainId>, IDomainTxtLookup, TimeProvider)`
+
+```csharp
+public TenantDomainService(
+    ITenancyRepositories<TTenant, TTenantId, TOrganization, TUnit, TUnitId, TSeat, TSeatId, TRole, TRoleId> repositories,
+    ITenantDomainRepository<TTenantDomain, TTenantDomainId, TTenantId> domains,
+    TenancyCatalogue catalogue,
+    TenancyDomainOptions<TTenantDomainId> domainOptions,
+    IDomainTxtLookup lookup,
+    TimeProvider clock)
+```
+
+The primary constructor: the type's summary says what it makes.
+
+**Parameters**
+
+- `repositories`: Where the tenant is loaded and where the unit of work is saved.
+- `domains`: Where domains are loaded and kept, in that unit of work.
+- `catalogue`: The permissions asked for.
+- `domainOptions`: The token prefix and the time between two checks.
+- `lookup`: The TXT lookup.
+- `clock`: What "now" is.
+
+#### `ListAsync(CancellationToken)`
+
+```csharp
+public Task<IReadOnlyList<TTenantDomain>> ListAsync(CancellationToken cancellationToken)
+```
+
+The domains of the current tenant, ordered by domain name, read for the answer and tracked by nobody. A seat without [`TenancyPermissions.SettingsManage`](catalogue.md#tenancypermissions) for the whole tenant gets an empty list.
+
+**Parameters**
+
+- `cancellationToken`: Cancels the read.
+
+**Returns**: The domains of the tenant.
+
+**Exceptions**
+
+- `RefusalException`: The caller is nobody.
+
+**Example**
+
+```csharp
+var list = await domains.ListAsync(cancellationToken);
+```
+
+#### `LoginPolicyAsync(string, CancellationToken)`
+
+```csharp
+public Task<LoginPolicy<TTenantId>?> LoginPolicyAsync(
+    string address,
+    CancellationToken cancellationToken)
+```
+
+The tenant that verified the domain of `address`, with its slug and whether it enforces SSO, or `null` when no tenant verified the domain or the address has no valid domain. It needs no caller, so a sign-in screen asks it before anybody signs in. It reads across tenants as system work and returns only the fields of [`LoginPolicy<TTenantId>`](#loginpolicyttenantid).
+
+**Parameters**
+
+- `address`: An e-mail address, such as `ada@harborworks.example`.
+- `cancellationToken`: Cancels the read.
+
+**Returns**: The login policy, or `null`.
+
+**Example**
+
+```csharp
+var policy = await domains.LoginPolicyAsync("ada@harborworks.example", cancellationToken);
+// policy.IsSsoEnforced: show only the button of the identity provider.
+```
+
+#### `AddAsync(string, CancellationToken, TTenantDomainId?, Action<TTenantDomain>?)`
+
+```csharp
+public Task<TTenantDomain> AddAsync(
+    string domain,
+    CancellationToken cancellationToken,
+    TTenantDomainId? id = null,
+    Action<TTenantDomain>? configure = null)
+```
+
+Adds an unverified domain to the current tenant, with a new verification token. The person who manages the domain places the token as a TXT record in DNS, and [`CheckAsync`](#checkasyncttenantdomainid-cancellationtoken) looks for it. Another tenant may hold the same unverified domain, for example a production tenant and its test tenant.
+
+**Parameters**
+
+- `domain`: The domain, such as `HarborWorks.example`. The service trims it and writes it lowercase.
+- `cancellationToken`: Cancels the work.
+- `id`: Its id, for imports and seeding; a new one otherwise.
+- `configure`: Sets the fields the application added to its domain class on the new domain before it is handed to the repositories, so they are saved in the same transaction. When it throws, nothing is added.
+
+**Returns**: The new domain, with its token.
+
+**Exceptions**
+
+- `RefusalException`: `tenancy.not-permitted`, `tenancy.domain-invalid`, `tenancy.tenant-inactive`, `tenancy.domain-taken` when the tenant has the domain already.
+
+**Example**
+
+```csharp
+var added = await domains.AddAsync("harborworks.example", cancellationToken);
+// Show added.VerificationToken. The person places it as a TXT record at harborworks.example.
+```
+
+#### `CheckAsync(TTenantDomainId, CancellationToken)`
+
+```csharp
+public Task<TTenantDomain> CheckAsync(TTenantDomainId domain, CancellationToken cancellationToken)
+```
+
+Looks up the TXT record of the domain's token and stores the result.
+
+- A verified domain is returned as it is, with no lookup.
+- A check within [`TenancyDomainOptions.CheckInterval`](#tenancydomainoptionsttenantdomainid) of the last one is refused.
+- A record with the token gives [`DomainCheckResult.Verified`](aggregates.md#domaincheckresult), unless another tenant verified the domain, which gives [`DomainCheckResult.VerifiedElsewhere`](aggregates.md#domaincheckresult).
+- No record gives [`DomainCheckResult.RecordNotFound`](aggregates.md#domaincheckresult), and no answer of any resolver [`DomainCheckResult.LookupFailed`](aggregates.md#domaincheckresult).
+
+**Parameters**
+
+- `domain`: The domain.
+- `cancellationToken`: Cancels the work.
+
+**Returns**: The domain, with the result of the check.
+
+**Exceptions**
+
+- `RefusalException`: `tenancy.not-permitted`, `tenancy.domain-not-found`, `tenancy.domain-check-too-soon` with `RetryAfterSeconds`, `tenancy.domain-verified-elsewhere` when another tenant verified the domain at the same moment.
+
+**Example**
+
+```csharp
+var checkedDomain = await domains.CheckAsync(command.Domain, cancellationToken);
+// checkedDomain.LastCheckResult is Verified once the record is in DNS.
+```
+
+#### `ChangeSsoAsync(TTenantDomainId, bool, CancellationToken)`
+
+```csharp
+public Task<TTenantDomain> ChangeSsoAsync(
+    TTenantDomainId domain,
+    bool enforced,
+    CancellationToken cancellationToken)
+```
+
+Switches SSO on or off for a domain. With SSO on, every address on the domain signs in through an identity provider. The application enforces that where tokens are issued, for example in an access token hook of its identity provider that reads [`LoginPolicyAsync`](#loginpolicyasyncstring-cancellationtoken) or its SQL function.
+
+**Parameters**
+
+- `domain`: The domain.
+- `enforced`: Whether SSO is on.
+- `cancellationToken`: Cancels the work.
+
+**Returns**: The domain, changed.
+
+**Exceptions**
+
+- `RefusalException`: `tenancy.not-permitted`, `tenancy.domain-not-found`, `tenancy.domain-not-verified` to switch it on for an unverified domain.
+
+**Example**
+
+```csharp
+var changed = await domains.ChangeSsoAsync(command.Domain, enforced: true, cancellationToken);
+```
+
+#### `RemoveAsync(TTenantDomainId, CancellationToken)`
+
+```csharp
+public Task<TTenantDomain> RemoveAsync(TTenantDomainId domain, CancellationToken cancellationToken)
+```
+
+Removes a domain from the current tenant. The save deletes its row.
+
+**Parameters**
+
+- `domain`: The domain.
+- `cancellationToken`: Cancels the work.
+
+**Returns**: The removed domain, as it was.
+
+**Exceptions**
+
+- `RefusalException`: `tenancy.not-permitted`, `tenancy.domain-not-found`.
+
+**Example**
+
+```csharp
+await domains.RemoveAsync(command.Domain, cancellationToken);
+```
+
+### `DnsOverHttpsTxtLookup`
+
+```csharp
+public sealed class DnsOverHttpsTxtLookup : IDomainTxtLookup
+```
+
+The default [`IDomainTxtLookup`](#idomaintxtlookup). It asks the JSON API of every resolver in [`TenancyDomainOptions.Resolvers`](#tenancydomainoptionsttenantdomainid) in parallel, with [`TenancyDomainOptions.ResolverTimeout`](#tenancydomainoptionsttenantdomainid) each. A record that one resolver returns counts. A second resolver lowers the chance that a cached answer from before the record was added hides the record.
+
+It uses the named `HttpClient` [`HttpClientName`](#dnsoverhttpstxtlookup), so the host needs outbound HTTPS to the resolvers. The host configures that client with `services.AddHttpClient(DnsOverHttpsTxtLookup.HttpClientName)`.
+
+| Member | Summary |
+|---|---|
+| `HttpClientName = "DTS.Tenancy.DnsOverHttps"` | The name of the `HttpClient` the lookup uses. |
+| [`DnsOverHttpsTxtLookup(IHttpClientFactory, IEnumerable<Uri>, TimeSpan, ILogger<DnsOverHttpsTxtLookup>)`](#dnsoverhttpstxtlookupihttpclientfactory-ienumerableuri-timespan-iloggerdnsoverhttpstxtlookup) | Makes the lookup. |
+| [`FindAsync(string, string, CancellationToken)`](#findasyncstring-string-cancellationtoken) | Looks up the TXT records of `domain` and compares each with `value`. |
+
+#### `DnsOverHttpsTxtLookup(IHttpClientFactory, IEnumerable<Uri>, TimeSpan, ILogger<DnsOverHttpsTxtLookup>)`
+
+```csharp
+public DnsOverHttpsTxtLookup(
+    IHttpClientFactory clients,
+    IEnumerable<Uri> resolvers,
+    TimeSpan timeout,
+    ILogger<DnsOverHttpsTxtLookup> logger)
+```
+
+Makes the lookup. `AddTenancyDomains` calls it with the options of the application.
+
+**Parameters**
+
+- `clients`: Makes the named `HttpClient`.
+- `resolvers`: The address of the JSON API of each resolver.
+- `timeout`: The time one resolver gets to answer.
+- `logger`: Logs a resolver that gives no answer.
+
+#### `FindAsync(string, string, CancellationToken)`
+
+```csharp
+public Task<DomainTxtLookupResult> FindAsync(
+    string domain,
+    string value,
+    CancellationToken cancellationToken)
+```
+
+Looks up the TXT records of `domain` and compares each with `value`.
+
+**Parameters**
+
+- `domain`: The domain, lowercase, such as `harborworks.example`.
+- `value`: The value of the record, such as `dts-verify=3f9c0e7a…`. The comparison is exact after trimming.
+- `cancellationToken`: Cancels the lookup.
+
+**Returns**: [`DomainTxtLookupResult.Found`](#domaintxtlookupresult) when a record has the value, [`DomainTxtLookupResult.LookupFailed`](#domaintxtlookupresult) when no resolver answered, and [`DomainTxtLookupResult.NotFound`](#domaintxtlookupresult) otherwise.
+
+### `IDomainTxtLookup`
+
+```csharp
+public interface IDomainTxtLookup
+```
+
+Looks up whether a domain publishes a TXT record with a given value. [`TenantDomainService.CheckAsync`](#checkasyncttenantdomainid-cancellationtoken) calls it. `AddTenancyDomains` registers [`DnsOverHttpsTxtLookup`](#dnsoverhttpstxtlookup). A test or a development host registers its own lookup after that call, because a test cannot place a record in public DNS.
+
+| Member | Summary |
+|---|---|
+| [`FindAsync(string, string, CancellationToken)`](#findasyncstring-string-cancellationtoken-1) | Looks up the TXT records of `domain` and compares each with `value`. |
+
+#### `FindAsync(string, string, CancellationToken)`
+
+```csharp
+Task<DomainTxtLookupResult> FindAsync(
+    string domain,
+    string value,
+    CancellationToken cancellationToken)
+```
+
+Looks up the TXT records of `domain` and compares each with `value`.
+
+**Parameters**
+
+- `domain`: The domain, lowercase, such as `harborworks.example`.
+- `value`: The value of the record, such as `dts-verify=3f9c0e7a…`. The comparison is exact after trimming.
+- `cancellationToken`: Cancels the lookup.
+
+**Returns**: [`DomainTxtLookupResult.Found`](#domaintxtlookupresult) when a record has the value, [`DomainTxtLookupResult.LookupFailed`](#domaintxtlookupresult) when no resolver answered, and [`DomainTxtLookupResult.NotFound`](#domaintxtlookupresult) otherwise.
+
+### `LoginPolicy<TTenantId>`
+
+```csharp
+public sealed record LoginPolicy<TTenantId>
+    where TTenantId : struct, IEntityId, IEquatable<TTenantId>
+```
+
+The tenant that verified the domain of an address, as `TenantDomainService.LoginPolicyAsync` returns it. A sign-in screen reads it before anybody is signed in: it shows the tenant and offers only the identity provider when [`IsSsoEnforced`](#loginpolicyttenantid) is `true`.
+
+**Type parameters**
+
+- `TTenantId`: The id of the tenant.
+
+| Member | Summary |
+|---|---|
+| [`LoginPolicy(TTenantId, string, bool)`](#loginpolicyttenantid-string-bool) | The primary constructor: the type's summary says what it makes. |
+| `TTenantId TenantId { get; init; }` | The tenant that verified the domain. |
+| `string TenantSlug { get; init; }` | The slug of that tenant. |
+| `bool IsSsoEnforced { get; init; }` | Whether the tenant allows only a sign-in through its identity provider for the domain. |
+
+#### `LoginPolicy(TTenantId, string, bool)`
+
+```csharp
+public LoginPolicy(TTenantId TenantId, string TenantSlug, bool IsSsoEnforced)
+```
+
+The primary constructor: the type's summary says what it makes.
+
+**Parameters**
+
+- `TenantId`: The tenant that verified the domain.
+- `TenantSlug`: The slug of that tenant.
+- `IsSsoEnforced`: Whether the tenant allows only a sign-in through its identity provider for the domain.
+
+### `DomainTxtLookupResult`
+
+```csharp
+public enum DomainTxtLookupResult
+```
+
+The result of a TXT lookup.
+
+| Member | Summary |
+|---|---|
+| `Found = 0` | A TXT record of the domain has the value. |
+| `NotFound = 1` | At least one resolver answered, and no TXT record has the value. |
+| `LookupFailed = 2` | No resolver answered, so the lookup does not know. |
+
 ## Repositories
 
-Where the services load and save: a repository per aggregate, `ITenancyRepositories` with all four and the reads, and `ITenancyUnitOfWork`, whose `SaveAsync` writes what the command changed. A storage package implements these interfaces and registers them: `DTS.Tenancy.EntityFramework` does, in `AddTenancy` and `AddTenancyInvitations`. Your code takes the services. A command of yours that changes a field of your own on one of the aggregates takes a repository by the name the generator gives it, such as `SeatRepository`, `TenancyRepositories` or, where you declare an invitation class, `InvitationRepository`. Each name is an alias closed over your classes.
+Where the services load and save: a repository per aggregate, `ITenancyRepositories` with all four and the reads, and `ITenancyUnitOfWork`, whose `SaveAsync` writes what the command changed. A storage package implements these interfaces and registers them: `DTS.Tenancy.EntityFramework` does, in `AddTenancy`, `AddTenancyInvitations` and `AddTenancyDomains`. Your code takes the services. A command of yours that changes a field of your own on one of the aggregates takes a repository by the name the generator gives it, such as `SeatRepository`, `TenancyRepositories` or, where you declare an invitation class, `InvitationRepository`, and where you declare a tenant domain class, `TenantDomainRepository`. Each name is an alias closed over your classes.
 
 Namespace `DTS.Tenancy.Services`.
 
@@ -3692,9 +4048,110 @@ The primary constructor: the type's summary says what it makes.
 - `Invitation`: The invitation.
 - `IssuedBy`: The seat that issued it, or that system work issued it for; `null` for none.
 
+### `ITenantDomainRepository<TTenantDomain, TTenantDomainId, TTenantId>`
+
+```csharp
+public interface ITenantDomainRepository<TTenantDomain, TTenantDomainId, TTenantId>
+    where TTenantDomain : TenantDomainAggregate<TTenantDomainId, TTenantId>
+    where TTenantDomainId : struct, IEntityId, IEquatable<TTenantDomainId>
+    where TTenantId : struct, IEntityId, IEquatable<TTenantId>
+```
+
+Loads and keeps the domains of tenants, in the unit of work of [`ITenancyRepositories<TTenant, TTenantId, TOrganization, TUnit, TUnitId, TSeat, TSeatId, TRole, TRoleId>`](#itenancyrepositoriesttenant-ttenantid-torganization-tunit-tunitid-tseat-tseatid-trole-troleid): its `SaveAsync` saves them. The storage package implements it. The two reads across tenants run as system work and return only what their names say.
+
+**Type parameters**
+
+- `TTenantDomain`: The application's domain class.
+- `TTenantDomainId`: Its id.
+- `TTenantId`: The id of the tenant.
+
+| Member | Summary |
+|---|---|
+| [`FindAsync(TTenantDomainId, CancellationToken)`](#findasyncttenantdomainid-cancellationtoken) | The domain with `id` in the current tenant, tracked, or `null`. |
+| [`ListAsync(TTenantId, CancellationToken)`](#listasyncttenantid-cancellationtoken-1) | The domains of `tenant`, untracked. |
+| [`VerifiedElsewhereAsync(DomainName, TTenantId, CancellationToken)`](#verifiedelsewhereasyncdomainname-ttenantid-cancellationtoken) | Whether a tenant other than `tenant` verified `domain`. |
+| [`LoginPolicyAsync(DomainName, CancellationToken)`](#loginpolicyasyncdomainname-cancellationtoken) | The tenant that verified `domain`, with its slug and whether it enforces SSO for the domain, or `null` when no tenant verified it. |
+| [`Add(TTenantDomain)`](#addttenantdomain) | Adds a new domain to the unit of work. |
+| [`Remove(TTenantDomain)`](#removettenantdomain) | Removes a domain from the unit of work. |
+
+#### `FindAsync(TTenantDomainId, CancellationToken)`
+
+```csharp
+Task<TTenantDomain?> FindAsync(TTenantDomainId id, CancellationToken cancellationToken)
+```
+
+The domain with `id` in the current tenant, tracked, or `null`.
+
+#### `ListAsync(TTenantId, CancellationToken)`
+
+```csharp
+Task<IReadOnlyList<TTenantDomain>> ListAsync(TTenantId tenant, CancellationToken cancellationToken)
+```
+
+The domains of `tenant`, untracked.
+
+#### `VerifiedElsewhereAsync(DomainName, TTenantId, CancellationToken)`
+
+```csharp
+Task<bool> VerifiedElsewhereAsync(
+    DomainName domain,
+    TTenantId tenant,
+    CancellationToken cancellationToken)
+```
+
+Whether a tenant other than `tenant` verified `domain`.
+
+#### `LoginPolicyAsync(DomainName, CancellationToken)`
+
+```csharp
+Task<LoginPolicy<TTenantId>?> LoginPolicyAsync(
+    DomainName domain,
+    CancellationToken cancellationToken)
+```
+
+The tenant that verified `domain`, with its slug and whether it enforces SSO for the domain, or `null` when no tenant verified it.
+
+#### `Add(TTenantDomain)`
+
+```csharp
+void Add(TTenantDomain domain)
+```
+
+Adds a new domain to the unit of work.
+
+#### `Remove(TTenantDomain)`
+
+```csharp
+void Remove(TTenantDomain domain)
+```
+
+Removes a domain from the unit of work. The save deletes its row.
+
 ## Registration
 
 What a host registers, from all three packages: Tenancy's services and options, the access checks of a module's requests, and Postgres. The calls in a context's model that map Tenancy's tables are with Entity Framework, under [Mapping](entity-framework.md#mapping).
+
+### `TenancyDomainOptions<TTenantDomainId>`
+
+```csharp
+public sealed class TenancyDomainOptions<TTenantDomainId>
+    where TTenantDomainId : struct, IEntityId, IEquatable<TTenantDomainId>
+```
+
+Namespace `DTS.Tenancy`.
+
+The settings of tenant domains, set in the configure callback of `AddTenancyDomains`. The type parameter is the id of the application's domain class, so two modules with a domain class each keep their own settings.
+
+**Type parameters**
+
+- `TTenantDomainId`: The id of the application's domain class.
+
+| Member | Summary |
+|---|---|
+| `string TokenPrefix { get; set; }` | The text before the `=` of a verification token. The default is `dts-verify`, which gives tokens such as `dts-verify=3f9c0e7a…`. An application that moves domains from an older system keeps that system's prefix, so the TXT records of its customers stay valid. |
+| `TimeSpan CheckInterval { get; set; }` | The time between two checks of one domain. The default is 30 seconds. |
+| `IList<Uri> Resolvers { get; }` | The DNS-over-HTTPS resolvers that [`DnsOverHttpsTxtLookup`](#dnsoverhttpstxtlookup) asks, each the address of its JSON API. The default asks Cloudflare and Google. A record that one of them returns counts. |
+| `TimeSpan ResolverTimeout { get; set; }` | The time one resolver gets to answer. The default is 5 seconds. |
 
 ### `TenancyInvitationOptions<TInvitationId>`
 
@@ -3806,6 +4263,7 @@ Registration of Tenancy's storage-agnostic parts. The storage package registers 
 |---|---|
 | [`AddTenancyCore(IServiceCollection, Action<TenancyOptions<TTenantId, TSeatId, TUnitId, TRoleId>>?)`](#addtenancycoreiservicecollection-actiontenancyoptionsttenantid-tseatid-tunitid-troleid) | Registers the catalogue, the access manager, tenant selection and the services, everything except the repositories and the seat directory. |
 | [`AddTenancyInvitationsCore(IServiceCollection, Action<TenancyInvitationOptions<TInvitationId>>?)`](#addtenancyinvitationscoreiservicecollection-actiontenancyinvitationoptionstinvitationid) | Registers the invitation service, closed over the application's invitation class, for an application that invites people into a tenant: everything of invitations except their repositories, which the storage package registers; that package calls this itself. |
+| [`AddTenancyDomainsCore(IServiceCollection, Action<TenancyDomainOptions<TTenantDomainId>>?)`](#addtenancydomainscoreiservicecollection-actiontenancydomainoptionsttenantdomainid) | Registers the domain service, closed over the application's domain class, for an application whose tenants verify their sign-in domains: everything of domains except their repository, which the storage package registers. |
 | [`AddTenancyOperatorAccess(IServiceCollection)`](#addtenancyoperatoraccessiservicecollection) | Registers the check of Tenancy's operator cases for the requests of `TRequests`: [`TenancyRequirement.Operator`](access.md#tenancyrequirementoperator) and [`TenancyRequirement.OperatorIn<TTenantId>`](access.md#tenancyrequirementoperatorinttenantid), which a request declares with [`OperatorAttribute`](access.md#operatorattribute). |
 | [`AddTenancyPermissions(IServiceCollection, IEnumerable<Permission>)`](#addtenancypermissionsiservicecollection-ienumerablepermission) | Adds permissions to the catalogue by hand. |
 | [`SyncStarterRoles(IServiceCollection)`](#syncstarterrolesiservicecollection) | Brings every tenant's roles up to the starter roles they were made from, in the background, once the host has started: after its start-up checks, when it runs them, and after every hosted service has started. |
@@ -3874,6 +4332,36 @@ Registers the invitation service, closed over the application's invitation class
 **Exceptions**
 
 - `InvalidOperationException`: Tenancy itself is not registered yet; or the lifetimes are out of order.
+
+#### `AddTenancyDomainsCore(IServiceCollection, Action<TenancyDomainOptions<TTenantDomainId>>?)`
+
+```csharp
+public static IServiceCollection AddTenancyDomainsCore<TTenant, TTenantId, TOrganization, TUnit, TUnitId, TSeat, TSeatId, TRole, TRoleId, TTenantDomain, TTenantDomainId>(
+    this IServiceCollection services,
+    Action<TenancyDomainOptions<TTenantDomainId>>? configure = null)
+    where TTenant : TenantAggregate<TTenantId>
+    where TTenantId : struct, ICreatableEntityId<TTenantId>, IEquatable<TTenantId>
+    where TOrganization : OrganizationAggregate<TTenantId, TUnit, TUnitId>
+    where TUnit : OrganizationUnitEntity<TUnitId>
+    where TUnitId : struct, ICreatableEntityId<TUnitId>, IEquatable<TUnitId>
+    where TSeat : SeatAggregate<TSeatId, TTenantId, TUnitId, TRoleId>
+    where TSeatId : struct, ICreatableEntityId<TSeatId>, IEquatable<TSeatId>
+    where TRole : RoleAggregate<TRoleId, TTenantId>
+    where TRoleId : struct, ICreatableEntityId<TRoleId>, IEquatable<TRoleId>
+    where TTenantDomain : TenantDomainAggregate<TTenantDomainId, TTenantId>
+    where TTenantDomainId : struct, ICreatableEntityId<TTenantDomainId>, IEquatable<TTenantDomainId>
+```
+
+Registers the domain service, closed over the application's domain class, for an application whose tenants verify their sign-in domains: everything of domains except their repository, which the storage package registers. That package calls this itself. Call it after [`AddTenancyCore<TTenant, TTenantId, TOrganization, TUnit, TUnitId, TSeat, TSeatId, TRole, TRoleId>`](#addtenancycoreiservicecollection-actiontenancyoptionsttenantid-tseatid-tunitid-troleid). It registers [`DnsOverHttpsTxtLookup`](#dnsoverhttpstxtlookup) as the [`IDomainTxtLookup`](#idomaintxtlookup), with its named `HttpClient`, unless a lookup is registered already.
+
+**Parameters**
+
+- `services`: The service collection.
+- `configure`: Changes the token prefix, the time between two checks or the resolvers; leave it out to keep the defaults.
+
+**Exceptions**
+
+- `InvalidOperationException`: Tenancy itself is not registered yet; or an option is invalid.
 
 #### `AddTenancyOperatorAccess(IServiceCollection)`
 
@@ -4002,6 +4490,7 @@ Registers Tenancy, stored with Entity Framework.
 |---|---|
 | [`AddTenancy(IServiceCollection, Action<TenancyOptions<TTenantId, TSeatId, TUnitId, TRoleId>>?)`](#addtenancyiservicecollection-actiontenancyoptionsttenantid-tseatid-tunitid-troleid) | Registers Tenancy over `TContext`, the context whose model calls `AddTenancy`: everything [`TenancyServiceCollectionExtensions.AddTenancyCore<TTenant, TTenantId, TOrganization, TUnit, TUnitId, TSeat, TSeatId, TRole, TRoleId>`](#addtenancycoreiservicecollection-actiontenancyoptionsttenantid-tseatid-tunitid-troleid) registers, the repositories the managers load and save through, the seat directory tenant selection asks, the save interceptor, brought to every context `UseDDDToolkit` wires as Tenancy's part ([`TenancySaveInterceptor.PartName`](entity-framework.md#tenancysaveinterceptor)), the query executor, and what an event log asks: who acted, as Tenancy knows the caller ([`TenancyActedByAccessor`](entity-framework.md#tenancyactedbyaccessor), put around the accessor registered before this call, or around the toolkit's default), and the tenant of each row of the log `AddTenancyEventLogTable` maps. |
 | [`AddTenancyInvitations(IServiceCollection, Action<TenancyInvitationOptions<TInvitationId>>?)`](#addtenancyinvitationsiservicecollection-actiontenancyinvitationoptionstinvitationid) | Registers invitations over `TContext`, the context whose model calls `AddTenancyInvitations`, for an application that invites people into a tenant: the invitation manager, `TInvitationService`, the application's `InvitationService`, and the repositories it loads and keeps invitations through. |
+| [`AddTenancyDomains(IServiceCollection, Action<TenancyDomainOptions<TTenantDomainId>>?)`](#addtenancydomainsiservicecollection-actiontenancydomainoptionsttenantdomainid) | Registers tenant domains over `TContext`, the context whose model calls `AddTenancyDomains`, for an application whose tenants verify their sign-in domains: the domain service, `TTenantDomainService`, the application's `TenantDomainService`, the repository, and the TXT lookup over DNS-over-HTTPS. |
 | [`AddTenancyAccess(IServiceCollection)`](#addtenancyaccessiservicecollection) | Adds Tenancy's access check to the checks the requests of one module are held to (`AccessChecks<TRequests>`): what decides the cases of [`TenancyRequirement`](access.md#tenancyrequirement) a request of that module declares, before its handler runs. |
 
 #### `AddTenancy(IServiceCollection, Action<TenancyOptions<TTenantId, TSeatId, TUnitId, TRoleId>>?)`
@@ -4101,6 +4590,46 @@ The repositories are scoped, and work in the unit of work of Tenancy's own repos
 - `ArgumentNullException`: `services` is null.
 - `InvalidOperationException`: Tenancy itself is not registered yet; or the lifetimes are out of order.
 
+#### `AddTenancyDomains(IServiceCollection, Action<TenancyDomainOptions<TTenantDomainId>>?)`
+
+```csharp
+public static IServiceCollection AddTenancyDomains<TTenant, TTenantId, TOrganization, TUnit, TUnitId, TSeat, TSeatId, TRole, TRoleId, TTenantDomain, TTenantDomainId, TTenantDomainService, TContext>(
+    this IServiceCollection services,
+    Action<TenancyDomainOptions<TTenantDomainId>>? configure = null)
+    where TTenant : TenantAggregate<TTenantId>
+    where TTenantId : struct, ICreatableEntityId<TTenantId>, IEquatable<TTenantId>
+    where TOrganization : OrganizationAggregate<TTenantId, TUnit, TUnitId>
+    where TUnit : OrganizationUnitEntity<TUnitId>
+    where TUnitId : struct, ICreatableEntityId<TUnitId>, IEquatable<TUnitId>
+    where TSeat : SeatAggregate<TSeatId, TTenantId, TUnitId, TRoleId>
+    where TSeatId : struct, ICreatableEntityId<TSeatId>, IEquatable<TSeatId>
+    where TRole : RoleAggregate<TRoleId, TTenantId>
+    where TRoleId : struct, ICreatableEntityId<TRoleId>, IEquatable<TRoleId>
+    where TTenantDomain : TenantDomainAggregate<TTenantDomainId, TTenantId>
+    where TTenantDomainId : struct, ICreatableEntityId<TTenantDomainId>, IEquatable<TTenantDomainId>
+    where TTenantDomainService : TenantDomainService<TTenant, TTenantId, TOrganization, TUnit, TUnitId, TSeat, TSeatId, TRole, TRoleId, TTenantDomain, TTenantDomainId>
+    where TContext : DbContext
+```
+
+Registers tenant domains over `TContext`, the context whose model calls `AddTenancyDomains`, for an application whose tenants verify their sign-in domains: the domain service, `TTenantDomainService`, the application's `TenantDomainService`, the repository, and the TXT lookup over DNS-over-HTTPS. Call it after `AddTenancy`, with the context:
+
+```csharp
+services.AddTenancy<TenancyContext>();
+services.AddTenancyDomains<TenancyContext>(options => options.TokenPrefix = "harbor-verify");
+```
+
+That call is generated into the project that declares Tenancy's classes, closed over them, domain class included. An application without a domain class gets no call. A test registers its own [`IDomainTxtLookup`](#idomaintxtlookup) after this call, because a test cannot place a record in public DNS.
+
+**Parameters**
+
+- `services`: The service collection.
+- `configure`: Changes the token prefix, the time between two checks or the resolvers; leave it out to keep the defaults.
+
+**Exceptions**
+
+- `ArgumentNullException`: `services` is null.
+- `InvalidOperationException`: Tenancy itself is not registered yet; or an option is invalid.
+
 #### `AddTenancyAccess(IServiceCollection)`
 
 ```csharp
@@ -4162,6 +4691,7 @@ Registers Tenancy's domain events with the outbox of Tenancy's context.
 |---|---|
 | [`AddTenancyDomainEvents(OutboxOptions)`](#addtenancydomaineventsoutboxoptions) | Registers every domain event Tenancy raises, closed over the application's ids, under the name its `[DomainEventName]` gives it (`tenancy.seat-placed` and the like), so the outbox stores and reads them. |
 | [`AddTenancyInvitationEvents(OutboxOptions)`](#addtenancyinvitationeventsoutboxoptions) | Registers the domain events of invitations, closed over the application's ids, under the names their `[DomainEventName]` gives them: `tenancy.invitation-issued`, `tenancy.invitation-accepted` and `tenancy.invitation-cancelled`. |
+| [`AddTenancyTenantDomainEvents(OutboxOptions)`](#addtenancytenantdomaineventsoutboxoptions) | Registers the events of tenant domains with Tenancy's outbox, next to [`AddTenancyDomainEvents<TTenantId, TSeatId, TUnitId, TRoleId>`](#addtenancydomaineventsoutboxoptions) in an application that maps domains: |
 
 #### `AddTenancyDomainEvents(OutboxOptions)`
 
@@ -4223,6 +4753,33 @@ options.UseOutbox<TenancyContext>(outbox => outbox
 That call is generated as [`AddTenancyDomainEvents<TTenantId, TSeatId, TUnitId, TRoleId>`](#addtenancydomaineventsoutboxoptions)'s is, closed over the four ids of the application's classes; the invitation's id is named, since an application may have no invitations, as it is named where invitations are registered. As the others, each one is kept off the sinks until the application maps it to an integration event, before or after this call. They carry ids and dates, and who made the change: never a token, a digest or an address.
 
 None of them is among the events the access history keeps: an invitation changes nobody's access until it is accepted, and then the seat's own events, added, placed and granted its role, say what changed.
+
+**Parameters**
+
+- `outbox`: The outbox of Tenancy's context.
+
+**Exceptions**
+
+- `ArgumentNullException`: `outbox` is null.
+
+#### `AddTenancyTenantDomainEvents(OutboxOptions)`
+
+```csharp
+public static OutboxOptions AddTenancyTenantDomainEvents<TTenantId, TTenantDomainId, TSeatId>(this OutboxOptions outbox)
+    where TTenantId : struct, IEntityId, IEquatable<TTenantId>
+    where TTenantDomainId : struct, IEntityId, IEquatable<TTenantDomainId>
+    where TSeatId : struct, IEntityId, IEquatable<TSeatId>
+```
+
+Registers the events of tenant domains with Tenancy's outbox, next to [`AddTenancyDomainEvents<TTenantId, TSeatId, TUnitId, TRoleId>`](#addtenancydomaineventsoutboxoptions) in an application that maps domains:
+
+```csharp
+options.UseOutbox<TenancyContext>(outbox => outbox
+    .AddTenancyDomainEvents()
+    .AddTenancyTenantDomainEvents<TenantDomainId>());
+```
+
+The domain's id is named, since an application may have no domains. Each event is kept off the sinks until the application maps it to an integration event. None of them is among the events the access history keeps, because a domain changes no seat's permissions.
 
 **Parameters**
 
