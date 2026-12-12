@@ -3356,9 +3356,9 @@ public abstract class InvitationAggregate<TInvitationId, TTenantId, TUnitId, TRo
 
 An invitation into a tenant: an offer, to whoever holds its token, of a seat placed in one unit with one or more roles there. The application declares its own class with [`InvitationAggregateAttribute<TInvitationId>`](#invitationaggregateattributetinvitationid).
 
-Issuing the invitation also makes its seat, [`SeatId`](#invitation-invitationaggregatetinvitationid-ttenantid-tunitid-troleid-tseatid), with the status [`SeatStatus.Invited`](#seatstatus) and no identity. The service places that seat and grants it the offered roles in the same save. A seat that is invited gets no rights. Accepting the invitation sets the verified identity of the person who accepts on the seat and makes the seat active. Cancelling the invitation deactivates the seat.
+Issuing the invitation also makes its seat, [`SeatId`](#invitation-invitationaggregatetinvitationid-ttenantid-tunitid-troleid-tseatid), with the status [`SeatStatus.Invited`](#seatstatus) and no identity. The service places that seat and grants it the offered roles in the same save. A seat that is invited gets no rights. Accepting the invitation sets the verified identity of the person who accepts on the seat and makes the seat active. Cancelling or declining the invitation deactivates the seat.
 
-It is for an address, the one it is sent to, and that is all the address is: where to send it, and what the people who manage seats recognize it by. It never finds a person. What accepts an invitation is its token and a verified identity; an application that knows the verified address of that identity may pass it along, and an invitation sent elsewhere is then refused. The address is forgotten once the invitation is accepted or cancelled.
+It is for an address, the one it is sent to, and that is all the address is: where to send it, and what the people who manage seats recognize it by. It never finds a person. What accepts an invitation is its token and a verified identity; an application that knows the verified address of that identity may pass it along, and an invitation sent elsewhere is then refused. The address is forgotten once the invitation is accepted, cancelled or declined.
 
 It suggests no name for the seat: a seat has none in Tenancy. What the seat is shown by is the application's, set in the callback of `InvitationService.AcceptAsync`.
 
@@ -3381,18 +3381,18 @@ The tenant, the kind, the unit, the seat, the end of the invitation and its issu
 | `MaxAddressLength = 254` | The longest address an invitation may be for: the longest an e-mail address may be. |
 | [`InvitationAggregate()`](#invitationaggregate) | Parameterless constructor for persistence frameworks and serializers. |
 | `TTenantId TenantId { get; }` | The tenant the invitation is into. |
-| `string? Address { get; }` | The address the invitation is for, as it was given, while the invitation is open; `null` once it was accepted or cancelled. Not marked `[PersonalData]`, because whoever may read invitations needs it. |
+| `string? Address { get; }` | The address the invitation is for, as it was given, while the invitation is open; `null` once it was accepted, cancelled or declined. Not marked `[PersonalData]`, because whoever may read invitations needs it. |
 | `string Kind { get; }` | The kind of the seat the invitation makes, one of the catalogue's kinds, as a seat stores it. |
 | `bool InOrganization { get; }` | Whether [`Kind`](#invitation-invitationaggregatetinvitationid-ttenantid-tunitid-troleid-tseatid) is inside the organization, as the catalogue said when the invitation was issued: whether it offers a placement and a role. |
 | `TUnitId UnitId { get; }` | For a kind inside the organization, the unit the seat is placed in, as its primary placement. For a kind outside it, the unit the invitation was issued at, where the issuer held [`TenancyPermissions.ExternalsInvite`](catalogue.md#tenancypermissions); the seat is placed nowhere. |
-| `TSeatId? SeatId { get; }` | The seat the invitation made for whoever accepts it: [`SeatStatus.Invited`](#seatstatus) while the invitation is open, with its placement and grants, active once it is accepted, and deactivated once it is cancelled. What the invitation offers is what that seat holds. `null` only for an invitation that was cancelled before invitations made seats. |
-| `InvitationState State { get; }` | Whether it is open, accepted or cancelled. |
+| `TSeatId? SeatId { get; }` | The seat the invitation made for whoever accepts it: [`SeatStatus.Invited`](#seatstatus) while the invitation is open, with its placement and grants, active once it is accepted, and deactivated once it is cancelled or declined. What the invitation offers is what that seat holds. `null` only for an invitation that was cancelled before invitations made seats. |
+| `InvitationState State { get; }` | Whether it is open, accepted, cancelled or declined. |
 | `DateTimeOffset IssuedAt { get; }` | When it was issued. |
 | `DateTimeOffset ExpiresAt { get; }` | The first moment it can no longer be accepted. |
 | `TSeatId? IssuedBy { get; }` | The seat that issued it, or the seat system work issued it for; `null` when system work issued it with no seat acting. The seat a placement and a grant made from it keep as who made them. |
 | `bool IssuedAsSystem { get; }` | Whether system work issued it. An invitation a seat issued gives no more than that seat may still give when it is accepted; one system work issued is not held to a seat. |
 | `DateTimeOffset? AcceptedAt { get; }` | When it was accepted, or `null`. |
-| `DateTimeOffset? ClosedAt { get; }` | When it was cancelled, or `null`. |
+| `DateTimeOffset? ClosedAt { get; }` | When it was cancelled or declined, or `null`. |
 | [`IsOpenAt(DateTimeOffset)`](#isopenatdatetimeoffset) | Whether the invitation can be accepted at `moment`: it is open and its time has not run out. |
 | [`IsFor(string?)`](#isforstring) | Whether the invitation is for `address`: the same address, whatever the case of its letters and the space around it. |
 | [`Cancel(DateTimeOffset, TenancyActor<TSeatId>?)`](#canceldatetimeoffset-tenancyactortseatid) | Cancels an open invitation, one whose time ran out included: it can no longer be accepted, and forgets the address it was for. |
@@ -3502,19 +3502,37 @@ It is the one class of Tenancy's an application may leave out: without it there 
 
 - `TInvitationId`: The application's invitation id, a `readonly partial record struct` marked `[EntityId<T>]`. Tenancy makes a new one with its `Create()`, which the generator writes for an id over a `Guid` and an id over anything else declares itself (DDD00067).
 
+### `InvitationPreviewState`
+
+```csharp
+public enum InvitationPreviewState
+```
+
+What `InvitationService.PreviewAsync` and `DeclineAsync` answer about a token. It is the stored [`InvitationState`](#invitationstate), with [`Lapsed`](#invitationpreviewstate) for an open invitation whose time ran out and [`Unknown`](#invitationpreviewstate) for a text that is no token of an invitation.
+
+| Member | Summary |
+|---|---|
+| `Unknown = 0` | The token is of no invitation, or the text is no token. |
+| `Open = 1` | Open, and its time has not run out: it can be accepted or declined. |
+| `Lapsed = 2` | Open, and its time ran out: it can no longer be accepted or declined. |
+| `Accepted = 3` | Accepted. |
+| `Cancelled = 4` | Cancelled. |
+| `Declined = 5` | Declined with its token. |
+
 ### `InvitationState`
 
 ```csharp
 public enum InvitationState
 ```
 
-Where an invitation is in its life. It starts open and ends once: accepted, by the person who then has the seat, or cancelled. An open invitation whose time ran out stays open in this column; whether it can still be accepted is decided when somebody tries, from its end and the clock.
+Where an invitation is in its life. It starts open and ends once: accepted, by the person who then has the seat, cancelled, or declined by the person it was sent to. An open invitation whose time ran out stays open in this column; whether it can still be accepted is decided when somebody tries, from its end and the clock.
 
 | Member | Summary |
 |---|---|
 | `Open = 0` | Issued, and not accepted or cancelled since. |
 | `Accepted = 1` | Accepted: it made a seat, and makes no other. |
 | `Cancelled = 2` | Cancelled before anybody accepted it. |
+| `Declined = 3` | Declined with its token by the person it was sent to, before anybody accepted it. |
 
 ### `InvitationAggregate.AddressIsValid`
 
@@ -3633,6 +3651,38 @@ public InvitationCancelled(
     TTenantId TenantId,
     TInvitationId InvitationId,
     TenancyActor<TSeatId>? By)
+```
+
+The primary constructor: the type's summary says what it makes.
+
+**Parameters**
+
+- `TenantId`: The tenant the invitation was into.
+- `InvitationId`: The invitation.
+- `By`: Who made the change: the actor of the caller whose command raised it, a seat as itself, or the system, an operator or a token the work was begun for ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)). `null` only where the aggregate was changed outside the package's services, with no actor handed to it.
+
+### `InvitationDeclined<TTenantId, TInvitationId, TSeatId>`
+
+```csharp
+public sealed record InvitationDeclined<TTenantId, TInvitationId, TSeatId> : DomainEvent
+    where TTenantId : struct, IEntityId, IEquatable<TTenantId>
+    where TInvitationId : struct, IEntityId, IEquatable<TInvitationId>
+    where TSeatId : struct, IEntityId, IEquatable<TSeatId>
+```
+
+An open invitation was declined with its token, and can no longer be accepted.
+
+| Member | Summary |
+|---|---|
+| [`InvitationDeclined(TTenantId, TInvitationId, TenancyActor<TSeatId>?)`](#invitationdeclinedttenantid-tinvitationid-tenancyactortseatid) | The primary constructor: the type's summary says what it makes. |
+| `TTenantId TenantId { get; init; }` | The tenant the invitation was into. |
+| `TInvitationId InvitationId { get; init; }` | The invitation. |
+| `TenancyActor<TSeatId>? By { get; init; }` | Who made the change: the actor of the caller whose command raised it, a seat as itself, or the system, an operator or a token the work was begun for ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)). `null` only where the aggregate was changed outside the package's services, with no actor handed to it. |
+
+#### `InvitationDeclined(TTenantId, TInvitationId, TenancyActor<TSeatId>?)`
+
+```csharp
+public InvitationDeclined(TTenantId TenantId, TInvitationId InvitationId, TenancyActor<TSeatId>? By)
 ```
 
 The primary constructor: the type's summary says what it makes.

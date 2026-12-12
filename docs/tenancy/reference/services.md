@@ -2634,9 +2634,13 @@ The token is returned once, by [`IssueAsync`](#issueasyncstring-tunitid-troleid-
 | [`IssueAsync(string, TUnit, TRole, DateTimeOffset?, TimeSpan?, CancellationToken, TInvitationId?, string?, Action<TInvitation>?, TSeatId?, Action<TSeat>?)`](#issueasyncstring-tunit-trole-datetimeoffset-timespan-cancellationtoken-tinvitationid-string-actiontinvitation-tseatid-actiontseat) | Issues an invitation for an address, as [`IssueAsync`](#issueasyncstring-tunitid-troleid-datetimeoffset-timespan-cancellationtoken-tinvitationid-string-actiontinvitation-tseatid-actiontseat) does with the ids of the unit and the role. |
 | [`CancelAsync(TInvitationId, CancellationToken)`](#cancelasynctinvitationid-cancellationtoken) | Cancels an open invitation, so its token no longer works, and deactivates its invited seat. |
 | [`CancelAsync(TInvitation, CancellationToken)`](#cancelasynctinvitation-cancellationtoken) | Cancels an open invitation, as [`CancelAsync`](#cancelasynctinvitationid-cancellationtoken) does with its id. |
+| [`DeclineAsync(string, CancellationToken, Action<TInvitation>?)`](#declineasyncstring-cancellationtoken-actiontinvitation) | Declines the invitation `token` is for, for the person it was sent to: in one save it marks an open invitation whose time has not run out as declined, forgets its address, and deactivates its invited seat. |
+| [`ReissueAsync(TInvitationId, TimeSpan?, CancellationToken, Action<TInvitation, TInvitation>?)`](#reissueasynctinvitationid-timespan-cancellationtoken-actiontinvitation-tinvitation) | Cancels an open invitation, one whose time ran out included, and issues a new one in its place, in one save: the same address, unit, kind, roles and end of the roles, with a new token and a new invited seat. |
 | [`AcceptAsync(string, string?, CancellationToken, Action<TSeat>?)`](#acceptasyncstring-string-cancellationtoken-actiontseat) | Accepts the invitation `token` is for, as the signed-in identity that is calling: in one save it gives the invitation's invited seat that identity, which makes the seat active with the placement and grants the invitation gave it, and marks the invitation as accepted. |
 | [`AcceptAsync(string, string?, CancellationToken, Action<TSeat, TInvitation>)`](#acceptasyncstring-string-cancellationtoken-actiontseat-tinvitation) | Accepts the invitation `token` is for, as [`AcceptAsync`](#acceptasyncstring-string-cancellationtoken-actiontseat) does, and hands `configure` the invitation as well: an application that added fields to its invitation class, such as the name the person was invited under, copies them to the seat there. |
 | [`ListOpenAsync(CancellationToken)`](#listopenasynccancellationtoken) | The tenant's invitations that can still be accepted, the soonest to end first, the application's own class: for a seat, those into the units where it holds [`TenancyPermissions.SeatsInvite`](catalogue.md#tenancypermissions), which may be none, the invitations from outside the organization at the units where it holds [`TenancyPermissions.ExternalsInvite`](catalogue.md#tenancypermissions), and those from outside it issued itself; for system work in the tenant, all of them. |
+| [`ListAsync(bool, CancellationToken)`](#listasyncbool-cancellationtoken) | The tenant's invitations the caller manages, as [`ListOpenAsync`](#listopenasynccancellationtoken) chooses them, and with `includeClosed` also those whose time ran out and those that were accepted, cancelled or declined. |
+| [`PreviewAsync(string, CancellationToken)`](#previewasyncstring-cancellationtoken) | What the invitation `token` is for says to the person who holds the link, before anybody signs in: its state, the name of the tenant, the invitation and the seat that issued it. |
 
 #### `InvitationService(ITenancyRepositories<TTenant, TTenantId, TOrganization, TUnit, TUnitId, TSeat, TSeatId, TRole, TRoleId>, IInvitationRepository<TInvitation, TInvitationId, TTenantId, TUnitId, TRoleId, TSeatId>, TenancyCatalogue, TenancyOptions<TTenantId, TSeatId, TUnitId, TRoleId>, TenancyInvitationOptions<TInvitationId>, ICurrentUser, TimeProvider)`
 
@@ -2942,6 +2946,74 @@ Cancels an open invitation, as [`CancelAsync`](#cancelasynctinvitationid-cancell
 var cancelled = await invitations.CancelAsync(issued.Invitation, cancellationToken);
 ```
 
+#### `DeclineAsync(string, CancellationToken, Action<TInvitation>?)`
+
+```csharp
+public Task<InvitationPreview> DeclineAsync(
+    string token,
+    CancellationToken cancellationToken,
+    Action<TInvitation>? configure = null)
+```
+
+Declines the invitation `token` is for, for the person it was sent to: in one save it marks an open invitation whose time has not run out as declined, forgets its address, and deactivates its invited seat.
+
+Any caller may decline, signed in or not: the token is the proof, as it is for accepting. The work runs as system work in the invitation's tenant for the seat that issued it, as accepting does, so the events name the system acting for that seat.
+
+An invitation in any other state is left as it is, and the answer says its state. A second decline changes nothing and raises no event. A text that is no token is answered [`InvitationPreviewState.Unknown`](aggregates.md#invitationpreviewstate).
+
+**Parameters**
+
+- `token`: The token, as `IssueAsync` returned it.
+- `cancellationToken`: Cancels the work.
+- `configure`: Changes the fields the application added to its invitation class, after the invitation is declined and before the save. It runs only when this call declines the invitation.
+
+**Returns**: The invitation as [`PreviewAsync`](#previewasyncstring-cancellationtoken) reads it after the save. [`InvitationService.InvitationPreview.Declined`](#invitationserviceinvitationpreview) says whether this call declined it.
+
+**Exceptions**
+
+- `ConcurrencyConflictException`: Another change of the invitation was saved first.
+
+**Example**
+
+```csharp
+var declined = await invitations.DeclineAsync(command.Token, cancellationToken);
+if (declined.Declined) { /* tell declined.Issuer */ }
+```
+
+#### `ReissueAsync(TInvitationId, TimeSpan?, CancellationToken, Action<TInvitation, TInvitation>?)`
+
+```csharp
+public Task<IssuedInvitation> ReissueAsync(
+    TInvitationId invitation,
+    TimeSpan? lifetime,
+    CancellationToken cancellationToken,
+    Action<TInvitation, TInvitation>? configure = null)
+```
+
+Cancels an open invitation, one whose time ran out included, and issues a new one in its place, in one save: the same address, unit, kind, roles and end of the roles, with a new token and a new invited seat. The roles are the grants that the old invited seat holds at the invitation's unit now. Use it to send an invitation again: the old token stops working, since only its digest is kept.
+
+The caller needs what [`CancelAsync`](#cancelasynctinvitationid-cancellationtoken) and `IssueAsync` (or `IssueOutsideAsync` for a kind outside the organization) need, and the new invitation is checked as a new one is.
+
+**Parameters**
+
+- `invitation`: The open invitation.
+- `lifetime`: How long the new invitation stays open, or `null` for the default.
+- `cancellationToken`: Cancels the work.
+- `configure`: Copies the fields the application added to its invitation class from the old invitation (first argument) to the new one (second argument), before the save.
+
+**Returns**: The new invitation and its token, shown once.
+
+**Exceptions**
+
+- `RefusalException`: `tenancy.invitation-not-found` for an invitation the caller may not cancel; `tenancy.invitation-state` for one that was accepted, cancelled or declined; and what `IssueAsync` refuses, such as `tenancy.invitation-kind` when the old seat holds no role any more.
+
+**Example**
+
+```csharp
+var issued = await invitations.ReissueAsync(command.Invitation, lifetime: null, cancellationToken,
+    configure: (old, fresh) => fresh.CopyInviteeFrom(old));
+```
+
 #### `AcceptAsync(string, string?, CancellationToken, Action<TSeat>?)`
 
 ```csharp
@@ -2971,7 +3043,7 @@ Accepting again as the same identity answers the same seat. Two acceptances at t
 
 **Exceptions**
 
-- `RefusalException`: `tenancy.identity-required` for a caller that is no signed-in identity that may hold a seat; `tenancy.invitation-not-found`, for a text that is no token too; `tenancy.invitation-cancelled`; `tenancy.invitation-used` when somebody else accepted it; `tenancy.invitation-lapsed` when its time ran out; `tenancy.address-mismatch`; `tenancy.tenant-inactive`; `tenancy.identity-has-seat`; `tenancy.unit-not-found` and `tenancy.unit-not-active`; `tenancy.seat-kind-unknown` for a kind the catalogue no longer declares, and `tenancy.invitation-kind` for one that is now on the other side of the organization.
+- `RefusalException`: `tenancy.identity-required` for a caller that is no signed-in identity that may hold a seat; `tenancy.invitation-not-found`, for a text that is no token too; `tenancy.invitation-cancelled`; `tenancy.invitation-declined`; `tenancy.invitation-used` when somebody else accepted it; `tenancy.invitation-lapsed` when its time ran out; `tenancy.address-mismatch`; `tenancy.tenant-inactive`; `tenancy.identity-has-seat`; `tenancy.unit-not-found` and `tenancy.unit-not-active`; `tenancy.seat-kind-unknown` for a kind the catalogue no longer declares, and `tenancy.invitation-kind` for one that is now on the other side of the organization.
 - `ConcurrencyConflictException`: Another change of access in the tenant, another acceptance included, was saved first.
 
 **Example**
@@ -3040,6 +3112,55 @@ The tenant's invitations that can still be accepted, the soonest to end first, t
 var open = await invitations.ListOpenAsync(cancellationToken);
 ```
 
+#### `ListAsync(bool, CancellationToken)`
+
+```csharp
+public Task<IReadOnlyList<TInvitation>> ListAsync(
+    bool includeClosed,
+    CancellationToken cancellationToken)
+```
+
+The tenant's invitations the caller manages, as [`ListOpenAsync`](#listopenasynccancellationtoken) chooses them, and with `includeClosed` also those whose time ran out and those that were accepted, cancelled or declined. The open ones come first, the soonest to end first; the others follow, the last to close first.
+
+**Parameters**
+
+- `includeClosed`: Whether to add the invitations that can no longer be accepted.
+- `cancellationToken`: Cancels the read.
+
+**Returns**: The invitations the caller manages.
+
+**Exceptions**
+
+- `RefusalException`: The caller is nobody.
+
+**Example**
+
+```csharp
+var history = await invitations.ListAsync(includeClosed: true, cancellationToken);
+```
+
+#### `PreviewAsync(string, CancellationToken)`
+
+```csharp
+public Task<InvitationPreview> PreviewAsync(string token, CancellationToken cancellationToken)
+```
+
+What the invitation `token` is for says to the person who holds the link, before anybody signs in: its state, the name of the tenant, the invitation and the seat that issued it. Any caller may ask, signed in or not: the token is the proof. It reads as system work in the invitation's tenant, and changes nothing.
+
+**Parameters**
+
+- `token`: The token, as `IssueAsync` returned it.
+- `cancellationToken`: Cancels the read.
+
+**Returns**: The preview. A text that is no token, or the token of no invitation, is answered [`InvitationPreviewState.Unknown`](aggregates.md#invitationpreviewstate) with nothing else, and never refused.
+
+**Example**
+
+```csharp
+var preview = await invitations.PreviewAsync(query.Token, cancellationToken);
+// preview.State, preview.TenantName, preview.Invitation?.Address
+```
+
 ### `InvitationService.AcceptedInvitation`
 
 ```csharp
@@ -3066,6 +3187,45 @@ The primary constructor: the type's summary says what it makes.
 
 - `Tenant`: The tenant they now have a seat in, whose slug the next request selects it by.
 - `Seat`: Their seat, the application's own class.
+
+### `InvitationService.InvitationPreview`
+
+```csharp
+public sealed record InvitationPreview
+```
+
+What [`InvitationService.PreviewAsync`](#previewasyncstring-cancellationtoken) and [`InvitationService.DeclineAsync`](#declineasyncstring-cancellationtoken-actiontinvitation) answer about a token.
+
+| Member | Summary |
+|---|---|
+| [`InvitationPreview(InvitationPreviewState, string?, TInvitation?, TSeat?, bool)`](#invitationpreviewinvitationpreviewstate-string-tinvitation-tseat-bool) | The primary constructor: the type's summary says what it makes. |
+| `InvitationPreviewState State { get; init; }` | The state, with [`InvitationPreviewState.Lapsed`](aggregates.md#invitationpreviewstate) for an open invitation whose time ran out. |
+| `string? TenantName { get; init; }` | The name of the tenant, its organization's name; `null` for an unknown token. |
+| `TInvitation? Invitation { get; init; }` | The invitation, the application's own class, or `null` for an unknown token. Its address is `null` once it was accepted, cancelled or declined. |
+| `TSeat? Issuer { get; init; }` | The seat that issued it, or `null` when system work issued it with no seat acting. |
+| `bool Declined { get; init; }` | Whether the call that answered declined the invitation. Always false for a preview. |
+| `static InvitationPreview None { get; }` | The answer for a text that is no token of an invitation. |
+
+#### `InvitationPreview(InvitationPreviewState, string?, TInvitation?, TSeat?, bool)`
+
+```csharp
+public InvitationPreview(
+    InvitationPreviewState State,
+    string? TenantName,
+    TInvitation? Invitation,
+    TSeat? Issuer,
+    bool Declined)
+```
+
+The primary constructor: the type's summary says what it makes.
+
+**Parameters**
+
+- `State`: The state, with [`InvitationPreviewState.Lapsed`](aggregates.md#invitationpreviewstate) for an open invitation whose time ran out.
+- `TenantName`: The name of the tenant, its organization's name; `null` for an unknown token.
+- `Invitation`: The invitation, the application's own class, or `null` for an unknown token. Its address is `null` once it was accepted, cancelled or declined.
+- `Issuer`: The seat that issued it, or `null` when system work issued it with no seat acting.
+- `Declined`: Whether the call that answered declined the invitation. Always false for a preview.
 
 ### `InvitationService.IssuedInvitation`
 
@@ -3598,6 +3758,7 @@ Where the application declares an invitation class, the project that declares it
 |---|---|
 | [`FindAsync(TInvitationId, CancellationToken)`](#findasynctinvitationid-cancellationtoken) | The invitation, or `null` when it is not in the current caller's tenant. |
 | [`ListOpenAsync(TTenantId, DateTimeOffset, CancellationToken)`](#listopenasyncttenantid-datetimeoffset-cancellationtoken) | The tenant's invitations that can still be accepted at `now`: open, and not run out. |
+| [`ListAsync(TTenantId, CancellationToken)`](#listasyncttenantid-cancellationtoken-1) | Every invitation of the tenant, open, run out, accepted, cancelled and declined. |
 | [`FindByDigestAsync(byte[], CancellationToken)`](#findbydigestasyncbyte-cancellationtoken) | Which invitation the token with this digest is for, in whatever tenant, as ids only; or `null` when there is none. |
 | [`Add(TInvitation, byte[])`](#addtinvitation-byte) | Adds a new invitation to the unit of work, with the digest of its token. |
 
@@ -3624,6 +3785,19 @@ The tenant's invitations that can still be accepted at `now`: open, and not run 
 
 - `tenant`: The tenant, which is the current caller's.
 - `now`: The moment an invitation must still be open at.
+- `cancellationToken`: Cancels the read.
+
+#### `ListAsync(TTenantId, CancellationToken)`
+
+```csharp
+Task<IReadOnlyList<TInvitation>> ListAsync(TTenantId tenant, CancellationToken cancellationToken)
+```
+
+Every invitation of the tenant, open, run out, accepted, cancelled and declined. For reading only: they are not part of the unit of work.
+
+**Parameters**
+
+- `tenant`: The tenant, which is the current caller's.
 - `cancellationToken`: Cancels the read.
 
 #### `FindByDigestAsync(byte[], CancellationToken)`
