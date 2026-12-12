@@ -8,6 +8,13 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 [commit log](https://github.com/DylanSnel/DDDToolkit/commits/main) and the
 [git tags](https://github.com/DylanSnel/DDDToolkit/tags).
 
+## [Unreleased]
+
+### Changed
+
+- The Tenancy docs describe `ApplicationCatalogue.MembersReadAllUnits` of DTS Pro: the overview's table of choices,
+  "Who may do what" and the API reference.
+
 ## [0.13.1] - 2026-12-08
 
 No change to the code. The page "How a request is checked" and its walk-through show the newest access file of

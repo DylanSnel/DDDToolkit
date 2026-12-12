@@ -499,7 +499,7 @@ The reads answer units as the application's own class, whole, with every field o
 | [`ArchiveUnitAsync(TUnit, CancellationToken)`](#archiveunitasynctunit-cancellationtoken) | Archives a unit, as [`ArchiveUnitAsync`](#archiveunitasynctunitid-cancellationtoken) does with its id. |
 | [`ReactivateUnitAsync(TUnitId, CancellationToken)`](#reactivateunitasynctunitid-cancellationtoken) | Reactivates an archived unit under an active parent. |
 | [`ReactivateUnitAsync(TUnit, CancellationToken)`](#reactivateunitasynctunit-cancellationtoken) | Reactivates an archived unit, as [`ReactivateUnitAsync`](#reactivateunitasynctunitid-cancellationtoken) does with its id. |
-| [`ListUnitsAsync(CancellationToken)`](#listunitsasynccancellationtoken) | The units the caller reads, by path: for a seat, the units it is placed in and every unit below them; for system work in the tenant, every unit. |
+| [`ListUnitsAsync(CancellationToken)`](#listunitsasynccancellationtoken) | The units the caller reads, by path: for a seat, the units it is placed in and every unit below them, or every unit of the tenant while the catalogue lets members read them all ([`ApplicationCatalogue.MembersReadAllUnits`](catalogue.md#applicationcatalogue)); for system work in the tenant, every unit. |
 | [`UnitsByIdAsync(IReadOnlyCollection<TUnitId>, CancellationToken)`](#unitsbyidasyncireadonlycollectiontunitid-cancellationtoken) | What the units among `ids` that are the caller's tenant's are called, by path, whichever of them the caller is placed under: a seat that works on something at a unit it is not placed under still reads what that unit is called, and so does one an application's restrictive rule keeps out of the organization. |
 
 #### `OrganizationService(ITenancyRepositories<TTenant, TTenantId, TOrganization, TUnit, TUnitId, TSeat, TSeatId, TRole, TRoleId>, TenancyCatalogue, TimeProvider)`
@@ -829,7 +829,7 @@ var reactivated = await organization.ReactivateUnitAsync(northCoast, cancellatio
 public Task<IReadOnlyList<UnitInTree>> ListUnitsAsync(CancellationToken cancellationToken)
 ```
 
-The units the caller reads, by path: for a seat, the units it is placed in and every unit below them; for system work in the tenant, every unit. Each is the application's own unit, whole, with its path and depth beside it ([`OrganizationService.UnitInTree`](#organizationserviceunitintree)), so a field the application added to its unit class, such as what kind of unit it is, is shown from the units read here, with no statement more.
+The units the caller reads, by path: for a seat, the units it is placed in and every unit below them, or every unit of the tenant while the catalogue lets members read them all ([`ApplicationCatalogue.MembersReadAllUnits`](catalogue.md#applicationcatalogue)); for system work in the tenant, every unit. Each is the application's own unit, whole, with its path and depth beside it ([`OrganizationService.UnitInTree`](#organizationserviceunitintree)), so a field the application added to its unit class, such as what kind of unit it is, is shown from the units read here, with no statement more.
 
 **Parameters**
 
