@@ -8,6 +8,18 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 [commit log](https://github.com/DylanSnel/DDDToolkit/commits/main) and the
 [git tags](https://github.com/DylanSnel/DDDToolkit/tags).
 
+## [Unreleased]
+
+### Added
+
+- New package `DylansTechStack.DDD.Storage.Supabase`. `SupabaseStorage` calls Supabase Storage with the project's
+  secret key. `CreateUploadUrlAsync` signs an upload URL, `SignUrlsAsync` signs read URLs with one request per bucket,
+  `ReadStartAsync` reads the first bytes of an object with a range request, and `DeleteAsync` deletes an object.
+- `StorageObject` names a bucket and a path, and checks the rules of both. `ToString()` writes `bucket/path`.
+- `PngHeader.TryRead` reads the width and height of a PNG from its first 24 bytes.
+- `AddSupabaseStorage` registers the client and checks the address and the key at start-up.
+- New page [Supabase Storage](docs/supabase-storage.md).
+
 ## [0.13.1] - 2026-12-08
 
 No change to the code. The page "How a request is checked" and its walk-through show the newest access file of
