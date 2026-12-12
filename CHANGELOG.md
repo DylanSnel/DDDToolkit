@@ -10,12 +10,11 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 
 ## [0.14.0] - 2026-12-12
 
-No change to the code. DTS Pro releases its setting `ApplicationCatalogue.MembersReadAllUnits` as 0.14.0 on this
-release.
+No change to the code. DTS Pro releases `OrganizationService.ListAllUnitsAsync` as 0.14.0 on this release.
 
 ### Changed
 
-- The Tenancy docs describe `ApplicationCatalogue.MembersReadAllUnits` of DTS Pro: the overview's table of choices,
+- The Tenancy docs describe `OrganizationService.ListAllUnitsAsync` of DTS Pro: the overview's table of choices,
   "Who may do what" and the API reference.
 
 ## [0.13.1] - 2026-12-08

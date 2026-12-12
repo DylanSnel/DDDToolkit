@@ -59,10 +59,9 @@ Who the caller is, and in which tenant, comes from `TenancyAccessManager`: `acce
 - A permission that is not in the catalogue throws an `ArgumentException`. A typo fails at the first call.
 - System work in a tenant holds every permission in that tenant. A query from system work outside any tenant throws
   an `InvalidOperationException`.
-- `Units()` returns every unit of the tenant. `OrganizationService.ListUnitsAsync` returns the units where the seat is
-  placed and every unit below them. With `MembersReadAllUnits: true` on the catalogue, `ListUnitsAsync` returns every
-  unit of the tenant to every seat inside the organization. `ReadableUnits()` returns the units of the placements and
-  below with either setting.
+- `OrganizationService.ListUnitsAsync` returns the units where the seat is placed and every unit below them, as
+  `ReadableUnits()` does. `OrganizationService.ListAllUnitsAsync` returns every unit of the tenant. Your handler
+  chooses which of the two it calls.
 - While `NarrowOutsideSeats` is on, a caller of a kind outside the organization gets no units, paths or roles from
   these queries, and no seat but its own. `SeatService` also returns the seats of its fellow members, without their
   placements and grants
