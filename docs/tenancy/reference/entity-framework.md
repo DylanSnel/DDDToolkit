@@ -438,7 +438,9 @@ The tables are named here, and the two indexes `AddTenancy` names itself ([`Root
 | `string? RootIndex { get; init; }` | The unique index that keeps a tenant's organization to a single root, which `AddTenancy` makes when it is given the context's database. Named after the units' table when not given: `IX_OrganizationUnits_TenantId_WhereRoot`. It is on the same column as the plain index on a unit's tenant, so it has a name of its own, which a naming convention leaves as it is. |
 | `string? PrimaryIndex { get; init; }` | The unique index that keeps a seat to a single primary placement, made with [`RootIndex`](#tenancytablenames). Named after the placements' table when not given: `IX_SeatPlacements_SeatId_WherePrimary`. |
 | `string? VerifiedDomainIndex { get; init; }` | The unique index that allows one verified row per domain, which `AddTenancyDomains` makes when it is given the context's database. Named after the domains' table when not given: `IX_TenantDomains_Domain_WhereVerified`. |
-| [`SnakeCase`](#snakecase) | The same tables, and the three indexes, in snake\_case, for a context that names its columns that way with a naming convention, such as `UseSnakeCaseNamingConvention()`. |
+| `string? SsoNeedsVerificationCheck { get; init; }` | The check constraint that allows SSO only on a verified domain. Named after the domains' table when not given: `CK_TenantDomains_SsoNeedsVerification`. |
+| `string? LastCheckCheck { get; init; }` | The check constraint that keeps the time and the result of a domain's last check both set or both empty. Named after the domains' table when not given: `CK_TenantDomains_LastCheck`. |
+| [`SnakeCase`](#snakecase) | The same tables, the three indexes and the two check constraints, in snake\_case, for a context that names its columns that way with a naming convention, such as `UseSnakeCaseNamingConvention()`. |
 
 #### `TenancyTableNames(string, string, string, string, string, string, string, string, string, string, string, string, string)`
 
@@ -483,7 +485,7 @@ The primary constructor: the type's summary says what it makes.
 public static TenancyTableNames SnakeCase { get; }
 ```
 
-The same tables, and the three indexes, in snake\_case, for a context that names its columns that way with a naming convention, such as `UseSnakeCaseNamingConvention()`. A convention renames only what was left to it, and `AddTenancy` gives these their names, so they are named here:
+The same tables, the three indexes and the two check constraints, in snake\_case, for a context that names its columns that way with a naming convention, such as `UseSnakeCaseNamingConvention()`. A convention renames only what was left to it, and `AddTenancy` gives these their names, so they are named here:
 
 ```csharp
 modelBuilder.AddTenancy(TenancyTableNames.SnakeCase, Database);
