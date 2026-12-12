@@ -22,7 +22,8 @@ The roles are grants of the invited seat. `IssueAsync` places the seat at the un
 there, optionally until an end. The seat, its placement, its grants and the invitation are written in one save. An
 invited seat gets no rights, so it reaches nothing until the person accepts.
 
-Accepting sets the identity of the invited seat and makes it `Active`. Cancelling the invitation deactivates the seat.
+Accepting sets the identity of the invited seat and makes it `Active`. Cancelling or declining the invitation
+deactivates the seat.
 An invitation for a kind outside the organization makes an invited seat with no placement and no role
 ([Invitations from outside the organization](#invitations-from-outside-the-organization)).
 
@@ -32,7 +33,7 @@ The diagram shows the states of the invited seat (purple: the invited seat; gree
 flowchart LR
     issue["<b>IssueAsync</b><br/><small>seat, placement, grants</small>"] --> invited["<b>Invited</b><br/><small>no identity, no rights</small>"]
     invited -->|AcceptAsync| active["<b>Active</b><br/><small>identity set, rights apply</small>"]
-    invited -->|CancelAsync| deactivated["<b>Deactivated</b><br/><small>no identity</small>"]
+    invited -->|CancelAsync or DeclineAsync| deactivated["<b>Deactivated</b><br/><small>no identity</small>"]
     classDef strong fill:#5b2ec933,stroke:#5b2ec9,stroke-width:2px
     classDef good fill:#1f8a5b26,stroke:#1f8a5b
     classDef bad fill:#c93c3c24,stroke:#c93c3c
@@ -113,6 +114,47 @@ app.MapPost("/invitations/accept", async (
 - `CancelAsync` cancels one invitation, deactivates its invited seat and returns the invitation.
 
 The reference lists every member of `InvitationService` ([Invitations](reference/services.md#invitations)).
+
+## Previewing, declining and sending again
+
+A person opens the link with the token before they sign in, and often before they have an account. Ada invites
+wren@example.test into North. Wren opens the link, reads "Harbor Works invites you", and either accepts or declines.
+
+- `PreviewAsync(token)` returns an `InvitationPreview`: the `State`, the `TenantName` (the organization's name), the
+  invitation and the `Issuer` seat. It writes nothing. Any caller may call it, signed in or not, because the token is
+  the proof.
+- `DeclineAsync(token)` declines an open invitation whose time has not run out. In one save it sets the state to
+  `Declined`, sets `ClosedAt`, forgets the address and deactivates the invited seat. It returns the same
+  `InvitationPreview` with `Declined` set to `true`. Any caller may call it, signed in or not.
+- `DeclineAsync` on an invitation in any other state writes nothing and returns its state with `Declined` set to
+  `false`. A second decline is such a call. Your code tells the issuer only when `Declined` is `true`.
+- `PreviewAsync` and `DeclineAsync` return `State` `Unknown` for a text that is no token, or the token of no
+  invitation. They never refuse a token.
+- `ReissueAsync(invitation, lifetime)` sends an invitation again. In one save it cancels the old invitation, which
+  deactivates the old invited seat, and issues a new one with a new token. The new invitation has the same address,
+  unit and kind, and the roles that the old invited seat holds at the unit, with the same end. The caller needs what
+  `CancelAsync` and `IssueAsync` need. A refusal of the new invitation leaves the old one open.
+- `ListAsync(includeClosed: true)` returns the invitations that `ListOpenAsync` would choose, and also the ones that
+  lapsed or were accepted, cancelled or declined. The open ones come first, the soonest to end first. The closed ones
+  follow, the last to close first. `ListAsync(includeClosed: false)` returns what `ListOpenAsync` returns.
+
+`PreviewAsync` and `DeclineAsync` run as system work in the invitation's tenant, for the seat that issued it, as
+`AcceptAsync` does. `InvitationPreview` holds the invitation and the issuer seat. Show a caller who is not signed in
+only what the link already told them, such as the state and the tenant's name.
+
+`DeclineAsync` and `ReissueAsync` take a `configure` callback, as `IssueAsync` does. It runs before the save, so the
+fields your invitation class adds change in the same save. `ReissueAsync` passes the old and the new invitation, to
+copy such a field.
+
+**Program.cs**
+
+```csharp
+app.MapPost("/invitations/decline", async (DeclineRequest request, InvitationService invitations, CancellationToken cancellationToken) =>
+{
+    var declined = await invitations.DeclineAsync(request.Token, cancellationToken);
+    return Results.Ok(new { state = declined.State, tenant = declined.TenantName, declined = declined.Declined });
+}).AllowAnonymous();
+```
 
 ## Who may issue an invitation
 
@@ -241,7 +283,7 @@ public sealed class InviteGuestHandler(IBoardRepository boards, TenancyAccessMan
 ## The e-mail address
 
 - The package sends nothing to the address, and finds no person by it.
-- The package forgets the address once the invitation is accepted or cancelled.
+- The package forgets the address once the invitation is accepted, cancelled or declined.
 - Pass the address that your identity provider verified as `verifiedAddress`. Then an invitation for another
   address fails with `tenancy.address-mismatch`. The comparison ignores case.
 - With `verifiedAddress: null`, anyone who holds the token and is signed in can accept.
@@ -271,7 +313,8 @@ public sealed class InviteGuestHandler(IBoardRepository boards, TenancyAccessMan
 | `tenancy.invitation-lapsed` | Conflict | The invitation's time ran out. |
 | `tenancy.invitation-used` | Conflict | Somebody else accepted the invitation. |
 | `tenancy.invitation-cancelled` | Conflict | The invitation was cancelled. |
-| `tenancy.invitation-state` | Conflict | `CancelAsync` was called on an invitation that is no longer open. |
+| `tenancy.invitation-declined` | Conflict | The invitation was declined. |
+| `tenancy.invitation-state` | Conflict | `CancelAsync` or `ReissueAsync` was called on an invitation that is no longer open. |
 | `tenancy.address-invalid` | Invalid | `IssueAsync` got an address that is not one e-mail address of at most 254 characters. The `Field` argument is `address`. |
 | `tenancy.invitation-lifetime` | Invalid | `IssueAsync` got a lifetime outside `MinLifetime` to `MaxLifetime`. The `Field` argument is `lifetime`. |
 | `tenancy.invitation-grant-ends-first` | Invalid | `IssueAsync` got a grant that would end before the invitation. The `Field` argument is `grantUntil`. |
@@ -292,12 +335,13 @@ argument names. [TenancyRefusals](reference/refusals.md#tenancyrefusals) in the 
 
 ## Events
 
-`tenancy.invitation-issued`, `tenancy.invitation-cancelled` and `tenancy.invitation-accepted` record
+`tenancy.invitation-issued`, `tenancy.invitation-cancelled`, `tenancy.invitation-declined` and
+`tenancy.invitation-accepted` record
 [who acted](operators-and-history.md#access-history) and carry ids. They never carry the address.
 `tenancy.invitation-issued` carries the kind, `SeatId`, `RoleIds` and `GrantUntil`. The list is empty for an invitation
 from outside the organization. The access history does not keep the invitation events. Issuing also raises
 `tenancy.seat-invited` and the events of the placement and the grants. Accepting raises `tenancy.seat-added`, and
-cancelling raises `tenancy.seat-deactivated`. The access history keeps the seat's events.
+cancelling and declining raise `tenancy.seat-deactivated`. The access history keeps the seat's events.
 
 ## Row level security on Postgres
 
@@ -315,7 +359,7 @@ On Postgres, [row level security](postgres.md) (RLS) applies the same rules in t
   `tenancy.externals.invite` at the unit adds an invitation from outside the organization.
 - A seat that manages seats at the invitation's unit can change an open invitation, and only to cancel it. A seat
   with `tenancy.externals.invite` at the unit does the same for an invitation from outside the organization.
-  Accepting runs as system work.
+  Accepting and declining run as system work.
 - The kind of each invitation is one the catalogue declares, on the side of the organization that the row says.
 - A trigger keeps the invitation fixed (tenant, kind, unit, seat, end and issuer), for every database role.
 - No caller's role reads the token digests, an operator's role included. The database function
