@@ -735,8 +735,8 @@ public sealed class PassQuizHandler(SeatService seats, TenancyAccessManager acce
     public async ValueTask<Seat> Handle(PassQuiz command, CancellationToken cancellationToken)
     {
         // The tenant the request names, and the caller's seat in it. System work in the tenant has no seat here.
-        var current = access.CurrentTenant.Require();
-        var seat = current.Seat ?? throw QuizRefusals.Refuse(QuizRefusals.SeatsOnly);
+        var current = access.CurrentTenant;
+        var seat = current.IsSystem ? throw QuizRefusals.Refuse(QuizRefusals.SeatsOnly) : current.Seat;
 
         var quiz = await quizzes.FindAsync(command.Quiz, cancellationToken) ?? throw QuizRefusals.Refuse(QuizRefusals.NotFound);
         if (!quiz.Passes(command.Answers))

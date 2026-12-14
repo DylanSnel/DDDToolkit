@@ -8,6 +8,19 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 [commit log](https://github.com/DylanSnel/DDDToolkit/commits/main) and the
 [git tags](https://github.com/DylanSnel/DDDToolkit/tags).
 
+## [0.16.0] - 2026-12-14
+
+No change to the code of DTS.DDD. DTS Pro releases a breaking change to `CurrentTenant` of Tenancy as 0.16.0 on this
+release.
+
+### Changed
+
+- The Tenancy docs read the tenant and the seat as `access.CurrentTenant.Id` and `access.CurrentTenant.Seat`. Both
+  throw the caller's refusal outside a tenant.
+- The Tenancy docs use `IdOrNull` and `SeatOrNull` where work outside a tenant is valid.
+- The Tenancy docs read `IsSystem`, `SeatKind` and `InOrganization` from `access.CurrentTenant`.
+- The Tenancy API reference drops `Require()`, `RequireSeat()`, `TenantInScope` and `SeatInScope`.
+
 ## [0.15.0] - 2026-12-12
 
 No change to the code. DTS Pro releases tenant domains as 0.15.0 on this release.

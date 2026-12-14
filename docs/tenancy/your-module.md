@@ -306,7 +306,7 @@ var mira = await seats.AddAsync(identity, cancellationToken, kind: HarborSeatKin
   placement, so a seat outside the organization holds no role of the organization.
 - A person from outside the organization usually arrives through an invitation
   ([Invitations from outside the organization](invitations.md#invitations-from-outside-the-organization)).
-- A handler reads the caller's kind from `access.CurrentTenant.RequireSeat()`, which has `Kind` and `InOrganization`.
+- A handler reads the caller's kind from `access.CurrentTenant.SeatKind` and `access.CurrentTenant.InOrganization`.
   A row access rule asks `user.IsInOrganization()` or `user.SeatKind()`
   ([The caller's kind of seat](who-may-do-what.md#the-callers-kind-of-seat)).
 - The seats and the invitations tables have the columns `Kind`, at most 64 characters, and `InOrganization`. A
@@ -579,8 +579,9 @@ using (access.BeginSystemIn(tenant, administrator))
     await seeder.SeedAsync(cancellationToken);
 }
 
-var tenant = access.CurrentTenant.Id;                 // null outside any tenant
-var scope = access.CurrentTenant.RequireSeat();       // the tenant and a seat that is never null, for work a seat does
+var tenant = access.CurrentTenant.Id;                 // throws the caller's refusal outside any tenant
+var seat = access.CurrentTenant.Seat;                 // a seat that is never null, for work a seat does
+var maybe = access.CurrentTenant.IdOrNull;            // null outside any tenant
 
 // In another module: the line, once, in its application project
 [assembly: TenancyIds<TenantId, SeatId, OrganizationUnitId, RoleId>]

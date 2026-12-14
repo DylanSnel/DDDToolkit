@@ -1249,8 +1249,8 @@ operator through. The work is recorded as that operator.
 - **The handler refuses everyone except system work.** The handler, or the service of the package it calls, checks
   which caller it runs as. It refuses every other caller with `access.system-only` (`ToolkitRefusals.SystemOnly`).
   - `user.RequireSystemWork()` on `ICurrentUser` does this in any host.
-  - In a tenant, Tenancy's access manager returns it together with the tenant:
-    `access.CurrentTenant.Require().BySystem`. The sample's `MarkTenantAsDemo` uses this.
+  - In a tenant, Tenancy's access manager has `access.CurrentTenant.IsSystem`. The sample's `MarkTenantAsDemo` reads
+    `access.CurrentTenant.Id` first, so a caller without a seat gets its own refusal, and then reads `IsSystem`.
   - Tenancy's provisioning refuses every other caller itself.
 
   The caller who sent the request gets no extra permissions from it, because only the handler decides what the system
@@ -1271,7 +1271,7 @@ sequenceDiagram
     Seeder->>Seeder: starts system work in the tenant
     Seeder->>Check: MarkTenantAsDemo
     Check->>Handler: [InTenant] lets it through
-    Handler->>Handler: checks BySystem, which is true
+    Handler->>Handler: checks IsSystem, which is true
     Handler-->>Seeder: the tenant is marked
     end
     Seeder->>Seeder: the scope ends
@@ -1295,8 +1295,9 @@ public sealed class MarkTenantAsDemoHandler(TenancyRepositories store, TenancyAc
 {
     public async ValueTask<Tenant> Handle(MarkTenantAsDemo command, CancellationToken cancellationToken)
     {
-        var scope = access.CurrentTenant.Require();
-        if (!scope.BySystem)
+        var current = access.CurrentTenant;
+        var tenant = current.Id;
+        if (!current.IsSystem)
         {
             throw ToolkitRefusals.Refuse(ToolkitRefusals.SystemOnly);           // what only system work may do
         }

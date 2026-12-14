@@ -624,7 +624,7 @@ public sealed class ReportTemplateStarterRoles(ReportRoles roles, TenancyAccessM
 {
     public async Task<TenantStarterRolesFollowed> FollowAsync(CancellationToken cancellationToken)
     {
-        var made = await roles.MakeMissingAsync(access.CurrentTenant.Require().Id, cancellationToken);
+        var made = await roles.MakeMissingAsync(access.CurrentTenant.Id, cancellationToken);
         return new TenantStarterRolesFollowed(made, RolesChanged: 0, RolesWithoutTheirStarterRole: 0);
     }
 }
