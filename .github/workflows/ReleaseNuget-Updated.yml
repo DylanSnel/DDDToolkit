@@ -146,22 +146,28 @@ jobs:
       cancel-in-progress: true
 
     steps:
+      # The full history with the tags, so git describe finds the release tag that this commit is built on.
       - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
 
       - name: Setup .NET
         uses: actions/setup-dotnet@v5
         with:
           global-json-file: global.json
 
-      # The base is the next minor version after the highest release tag: v0.15.0 gives 0.16.0. The run number goes
-      # up with every run of this workflow, so a later push to the same pull request gets a higher preview.
+      # The base is the next minor version after the nearest release tag in the history: v0.15.0 gives 0.16.0. The
+      # highest tag is the wrong base, because the repository keeps the tags v1.0.0 to v3.2.0-preview.15 of an older
+      # numbering. The run number goes up with every run of this workflow, so a later push to the same pull request
+      # gets a higher preview.
       # Build and Test runs the tests on the same pull request, so this job only builds and packs.
       - name: Choose the preview version
         id: get_version
         env:
           PR_NUMBER: ${{ github.event.pull_request.number }}
         run: |
-          latest="$(git ls-remote --tags --refs origin 'v*' | sed 's|.*refs/tags/v||' | grep -E '^[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -n 1)"
+          latest="$(git describe --tags --abbrev=0 --match 'v[0-9]*' --exclude '*-*' HEAD)"
+          latest="${latest#v}"
           IFS=. read -r major minor _ <<< "${latest:-0.0.0}"
           version="$major.$((minor + 1)).0-pr.$PR_NUMBER.$GITHUB_RUN_NUMBER"
           echo "VERSION=$version" >> "$GITHUB_OUTPUT"
