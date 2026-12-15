@@ -48,7 +48,7 @@ public sealed class SupabaseStorageSettingsTests
             .Should().Throw<ArgumentException>();
 
     [Fact]
-    public void The_registration_checks_the_settings_at_start_up()
+    public void The_registration_checks_the_settings_at_start_up_and_registers_the_IObjectStorage()
     {
         var services = new ServiceCollection();
 
@@ -58,5 +58,6 @@ public sealed class SupabaseStorageSettingsTests
         services.AddSupabaseStorage(new SupabaseStorageOptions { ProjectUrl = "https://ref.supabase.co" }, Key);
         using var provider = services.BuildServiceProvider();
         provider.GetRequiredService<SupabaseStorage>().Address.Should().Be(new Uri("https://ref.supabase.co/storage/v1/"));
+        provider.GetRequiredService<IObjectStorage>().Should().BeSameAs(provider.GetRequiredService<SupabaseStorage>());
     }
 }

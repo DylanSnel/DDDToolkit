@@ -1,7 +1,7 @@
-namespace DTS.DDD.Storage.Supabase;
+namespace DTS.DDD.Storage;
 
 /// <summary>
-/// An object in Supabase Storage: the bucket and the path inside the bucket, such as bucket <c>profile-media</c> and
+/// An object in object storage: the bucket and the path inside the bucket, such as bucket <c>profile-media</c> and
 /// path <c>3f2a.../9b1c.../avatar.png</c>.
 /// </summary>
 /// <remarks>
@@ -14,7 +14,7 @@ namespace DTS.DDD.Storage.Supabase;
 /// </remarks>
 public readonly record struct StorageObject
 {
-    /// <summary>The longest path that Supabase Storage stores.</summary>
+    /// <summary>The longest path, the limit of Supabase Storage. S3 and Azure Blob take longer keys.</summary>
     public const int MaxPathLength = 1024;
 
     /// <summary>The longest bucket name.</summary>
@@ -79,7 +79,4 @@ public readonly record struct StorageObject
 
     /// <summary><c>bucket/path</c>.</summary>
     public override string ToString() => Bucket is null ? "" : Bucket + "/" + Path;
-
-    /// <summary>The path with each segment escaped for a URL, for the routes of Storage.</summary>
-    internal string EscapedPath => string.Join('/', Path.Split('/').Select(Uri.EscapeDataString));
 }

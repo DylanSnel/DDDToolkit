@@ -10,6 +10,23 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 
 ## [Unreleased]
 
+## [0.20.0] - 2026-12-15
+
+DTS Pro releases 0.20.0 on this release with no change of its own.
+
+### Added
+
+- New package `DylansTechStack.DDD.Storage` with `IObjectStorage`: `CreateUploadUrlAsync`, `SignUrlsAsync`,
+  `ReadStartAsync`, `CopyAsync` and `DeleteAsync`. The package has no dependencies.
+- `ObjectStorageException` is the base of every refusal of an `IObjectStorage`, with `Status` and `Code`.
+
+### Changed
+
+- `StorageObject`, `SignedUpload` and `PngHeader` move to `DylansTechStack.DDD.Storage`. Their namespace is
+  `DTS.DDD.Storage` instead of `DTS.DDD.Storage.Supabase`.
+- `SupabaseStorage` implements `IObjectStorage`. `AddSupabaseStorage` also registers the instance as `IObjectStorage`.
+- `SupabaseStorageException` derives from `ObjectStorageException`.
+
 ## [0.19.0] - 2026-12-15
 
 DTS Pro releases 0.19.0 on this release with no change of its own.

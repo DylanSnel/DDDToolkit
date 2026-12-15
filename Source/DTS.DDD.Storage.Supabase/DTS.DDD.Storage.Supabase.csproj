@@ -5,12 +5,16 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <Title>Domain Driven Design Toolkit - Supabase Storage</Title>
     <PackageTags>ddd;domain;driven;design;toolkit;supabase;storage;signed-url;upload</PackageTags>
-    <Description>A server-side client for Supabase Storage with the project's secret key: signed upload URLs, signed read URLs for many objects in one call, the first bytes of an object, and delete. PngHeader reads the width and height of a PNG from its first 33 bytes.</Description>
+    <Description>SupabaseStorage implements IObjectStorage of DTS.DDD.Storage for Supabase Storage with the project's secret key: signed upload URLs, signed read URLs for many objects in one call, the first bytes of an object, copy and delete.</Description>
   </PropertyGroup>
 
   <!-- HttpClient and System.Text.Json come with the framework. The client makes its own HttpClient. -->
   <ItemGroup>
     <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\DTS.DDD.Storage\DTS.DDD.Storage.csproj" />
   </ItemGroup>
 
 </Project>

@@ -19,7 +19,7 @@ namespace DTS.DDD.Storage.Supabase;
 /// key travels in the headers <c>apikey</c> and <c>Authorization</c>, and never in a URL.
 /// </para>
 /// </remarks>
-public sealed class SupabaseStorage : IDisposable
+public sealed class SupabaseStorage : IObjectStorage, IDisposable
 {
     private readonly HttpClient _http;
     private readonly Uri _storage;
@@ -58,7 +58,7 @@ public sealed class SupabaseStorage : IDisposable
     /// <exception cref="SupabaseStorageException">Storage refused, for example because the bucket does not exist.</exception>
     public async Task<SignedUpload> CreateUploadUrlAsync(StorageObject storageObject, bool overwrite, CancellationToken cancellationToken)
     {
-        using var request = new HttpRequestMessage(HttpMethod.Post, Route($"object/upload/sign/{storageObject.Bucket}/{storageObject.EscapedPath}"));
+        using var request = new HttpRequestMessage(HttpMethod.Post, Route($"object/upload/sign/{storageObject.Bucket}/{Escaped(storageObject)}"));
         request.Headers.TryAddWithoutValidation("x-upsert", overwrite ? "true" : "false");
         var answer = await SendAsync(request, cancellationToken).ConfigureAwait(false);
         answer.ThrowUnlessSucceeded("signing an upload URL");
@@ -113,7 +113,7 @@ public sealed class SupabaseStorage : IDisposable
     {
         ArgumentOutOfRangeException.ThrowIfLessThan(length, 1);
 
-        using var request = new HttpRequestMessage(HttpMethod.Get, Route($"object/authenticated/{storageObject.Bucket}/{storageObject.EscapedPath}"));
+        using var request = new HttpRequestMessage(HttpMethod.Get, Route($"object/authenticated/{storageObject.Bucket}/{Escaped(storageObject)}"));
         request.Headers.Range = new RangeHeaderValue(0, length - 1);
         using var response = await _http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancellationToken).ConfigureAwait(false);
         if (response.StatusCode is HttpStatusCode.OK or HttpStatusCode.PartialContent)
@@ -179,6 +179,9 @@ public sealed class SupabaseStorage : IDisposable
     public void Dispose() => _http.Dispose();
 
     private Uri Route(string relative) => new(_storage, relative);
+
+    // The path with each segment escaped for a URL, for the routes of Storage.
+    private static string Escaped(StorageObject storageObject) => string.Join('/', storageObject.Path.Split('/').Select(Uri.EscapeDataString));
 
     // Storage answers with a path below its own root, such as /object/sign/bucket/path?token=...
     private Uri Absolute(string relative) => new(_storage, relative.TrimStart('/'));
