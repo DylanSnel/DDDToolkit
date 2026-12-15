@@ -11,9 +11,14 @@ on:
         description: "The version without the v, such as 0.10.0"
         required: true
         type: string
+  # A push to a pull request from this repository publishes a preview, such as 0.16.0-pr.126.3, so an application
+  # can restore work that is not released yet. A pull request from a fork gets no id-token and publishes nothing.
+  pull_request:
+    types: [opened, synchronize, reopened]
 
 jobs:
   publish-nuget:
+    if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
 
     # id-token lets the job ask GitHub for the token that trusted publishing trades for an API key.
@@ -124,3 +129,68 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ steps.get_version.outputs.TAG }}
         run: gh release create "$TAG" --target "$GITHUB_SHA" --title "$TAG" --notes "See [CHANGELOG.md](https://github.com/${GITHUB_REPOSITORY}/blob/$TAG/CHANGELOG.md)."
+
+  # The preview job lives in this file because the nuget.org trusted publishing policy names this file. A new file
+  # would need a second policy.
+  publish-preview:
+    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+
+    permissions:
+      contents: read
+      id-token: write
+
+    # A new push to the pull request cancels the preview of the previous push.
+    concurrency:
+      group: preview-${{ github.event.pull_request.number }}
+      cancel-in-progress: true
+
+    steps:
+      # The full history with the tags, so git describe finds the release tag that this commit is built on.
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v5
+        with:
+          global-json-file: global.json
+
+      # The base is the next minor version after the nearest release tag in the history: v0.15.0 gives 0.16.0. The
+      # highest tag is the wrong base, because the repository keeps the tags v1.0.0 to v3.2.0-preview.15 of an older
+      # numbering. The run number goes up with every run of this workflow, so a later push to the same pull request
+      # gets a higher preview.
+      # Build and Test runs the tests on the same pull request, so this job only builds and packs.
+      - name: Choose the preview version
+        id: get_version
+        env:
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          latest="$(git describe --tags --abbrev=0 --match 'v[0-9]*' --exclude '*-*' HEAD)"
+          latest="${latest#v}"
+          IFS=. read -r major minor _ <<< "${latest:-0.0.0}"
+          version="$major.$((minor + 1)).0-pr.$PR_NUMBER.$GITHUB_RUN_NUMBER"
+          echo "VERSION=$version" >> "$GITHUB_OUTPUT"
+          echo "Preview $version after release v$latest"
+
+      - name: Build
+        run: dotnet build DDDToolkit.slnx --configuration Release -p:Version=${{ steps.get_version.outputs.VERSION }} -p:PackageVersion=${{ steps.get_version.outputs.VERSION }}
+
+      - name: Pack
+        run: |
+          for csproj in $(find ./Source -name '*.csproj'); do
+            dotnet pack "$csproj" --configuration Release --no-build --output nupkgs -p:PackageVersion=${{ steps.get_version.outputs.VERSION }}
+          done
+
+      - name: Log in to NuGet
+        id: nuget_login
+        uses: NuGet/login@v1
+        with:
+          user: DylanTheVillain
+
+      - name: Publish the preview to NuGet
+        run: dotnet nuget push "./nupkgs/*.nupkg" --source https://api.nuget.org/v3/index.json --api-key ${{ steps.nuget_login.outputs.NUGET_API_KEY }} --skip-duplicate
+
+      - name: Write the version to the summary
+        run: |
+          echo "Preview **${{ steps.get_version.outputs.VERSION }}** is on nuget.org. Set this version in Directory.Packages.props to restore it." >> "$GITHUB_STEP_SUMMARY"
