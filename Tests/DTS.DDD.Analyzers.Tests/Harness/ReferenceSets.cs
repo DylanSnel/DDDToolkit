@@ -39,6 +39,8 @@ public static partial class ReferenceSets
         .. Framework,
         MetadataReference.CreateFromFile(typeof(ValueObject).Assembly.Location),
         MetadataReference.CreateFromFile(typeof(ValueObjectAttribute).Assembly.Location),
+        // DataClassificationAttribute, the base of [Secret].
+        FromType(typeof(Microsoft.Extensions.Compliance.Classification.DataClassificationAttribute)),
     ]);
 
     private static readonly Lazy<PortableExecutableReference> LazyEntityFrameworkAbstractions =

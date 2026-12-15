@@ -8,6 +8,21 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 [commit log](https://github.com/DylanSnel/DDDToolkit/commits/main) and the
 [git tags](https://github.com/DylanSnel/DDDToolkit/tags).
 
+## [Unreleased]
+
+### Added
+
+- `[Secret]` marks a positional parameter, a property or a field whose value must not appear in a log.
+- The generator writes `PrintMembers` for a `partial record` with a member marked `[Secret]`. `ToString()` prints
+  `***` for the value of the marked member.
+- The generator writes nothing for a record that declares `ToString()` or `PrintMembers` itself.
+- A record with a marked member that is not `partial` gets DDD00005.
+- `SecretAttribute` derives from `DataClassificationAttribute` with the classification `DTS:Secret`. A
+  `[LoggerMessage]` with `[LogProperties]` writes `<omitted>` for the marked property.
+- `DylansTechStack.DDD.Abstractions` depends on `Microsoft.Extensions.Compliance.Abstractions` 10.0.0 or later.
+- `BearerToken.Token` has `[Secret]`.
+- The docs have a page on secrets in logs (`docs/secrets.md`).
+
 ## [0.16.0] - 2026-12-14
 
 No change to the code of DTS.DDD. DTS Pro releases a breaking change to `CurrentTenant` of Tenancy as 0.16.0 on this
