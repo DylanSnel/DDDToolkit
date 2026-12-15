@@ -10,6 +10,20 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 
 ## [Unreleased]
 
+### Added
+
+- `[Mask]`, `[Mask(n)]` and `[MaskEmail]` mark a record member that `ToString()` shows in part. `[Mask(4)]` prints
+  `Rhea***`, `[Mask]` keeps 3 characters, and `[MaskEmail]` prints `a***@harborworks.test`.
+- `MaskAttribute` derives from `DataClassificationAttribute` with the classification `DTS:Masked`.
+  `MaskEmailAttribute` has `DTS:MaskedEmail`.
+- The static class `Masking` holds the two forms, `Masking.Start` and `Masking.Email`.
+- The generator of `[Secret]` writes `PrintMembers` for a `partial record` with `[Mask]` or `[MaskEmail]` too.
+  `[Secret]` wins over a mask on the same member.
+- `SetDDDToolkitRedactors` on the builder of `AddRedaction` registers `SecretRedactor` (`***`), `MaskRedactor` and
+  `EmailMaskRedactor`. A `[LoggerMessage]` with `[LogProperties]` then writes the same text as `ToString()`.
+  `MaskRedactor` keeps 3 characters by default, and `SetDDDToolkitRedactors(keep: n)` changes the number.
+- `DylansTechStack.DDD` depends on `Microsoft.Extensions.Compliance.Redaction`.
+
 ## [0.20.0] - 2026-12-15
 
 DTS Pro releases 0.20.0 on this release with no change of its own.

@@ -104,6 +104,8 @@
     <PackageVersion Include="Microsoft.Extensions.DependencyInjection" Version="$(MicrosoftExtensionsVersion)" />
     <!-- DataClassificationAttribute, the base of [Secret]. Released from dotnet/extensions, with its own version numbers. -->
     <PackageVersion Include="Microsoft.Extensions.Compliance.Abstractions" Version="$(ComplianceVersion)" />
+    <!-- AddRedaction, for the redactors of [Secret] and [Mask] in DTS.DDD. Released with Compliance.Abstractions. -->
+    <PackageVersion Include="Microsoft.Extensions.Compliance.Redaction" Version="$(ComplianceVersion)" />
     <PackageVersion Include="Microsoft.EntityFrameworkCore" Version="$(EntityFrameworkCoreVersion)" />
     <PackageVersion Include="Microsoft.EntityFrameworkCore.Abstractions" Version="$(EntityFrameworkCoreVersion)" />
     <PackageVersion Include="Microsoft.EntityFrameworkCore.Relational" Version="$(EntityFrameworkCoreVersion)" />
