@@ -195,7 +195,7 @@
           },
           "door": {
             "pass": true,
-            "say": "Ada has a seat in harbor, so `CurrentTenant.Require()` answers her tenant and seat."
+            "say": "Ada has a seat in harbor, so `CurrentTenant.Id` and `CurrentTenant.Seat` return her tenant and seat."
           },
           "statement": {
             "snippet": null,
@@ -239,7 +239,7 @@
             "pass": false,
             "status": 403,
             "code": "tenancy.not-seated",
-            "say": "No seat in harbor: the host found none for this identity, so the caller is nobody there, and `CurrentTenant.Require()` refuses with that reason."
+            "say": "No seat in harbor: the host found none for this identity, so the caller is nobody there, and `CurrentTenant.Id` refuses with that reason."
           },
           "statement": {
             "snippet": null,
@@ -309,7 +309,7 @@
           },
           "door": {
             "pass": true,
-            "say": "System work in harbor works in the tenant: `CurrentTenant.Require()` answers harbor, by system work."
+            "say": "System work in harbor works in the tenant: `CurrentTenant.Id` returns harbor, and `CurrentTenant.IsSystem` is true."
           },
           "statement": {
             "snippet": null,
@@ -1589,15 +1589,15 @@
         "switch (requirement)",
         "{",
         "    case TenancyRequirement.InTenant:",
-        "        access.CurrentTenant.Require();                          // a seat here, or system work here",
+        "        _ = access.CurrentTenant.Id;                          // a seat here, or system work here",
         "        break;",
         "    case TenancyRequirement.AtTenant required:",
-        "        access.CurrentTenant.Require();                          // nobody is refused without a statement",
+        "        _ = access.CurrentTenant.Id;                          // nobody is refused without a statement",
         "        if (!await HoldsAtTenantAsync(required.Permission, cancellationToken))",
         "            throw TenancyRefusals.Refuse(TenancyRefusals.NotPermitted, (\"Permission\", required.Permission));",
         "        break;",
         "    case TenancyRequirement.AtUnit<TUnitId> required:",
-        "        access.CurrentTenant.Require();",
+        "        _ = access.CurrentTenant.Id;",
         "        if (!await HoldsAtAsync(required.Permission, required.Unit, cancellationToken))",
         "            throw TenancyRefusals.Refuse(TenancyRefusals.NotPermitted, (\"Permission\", required.Permission), (\"Unit\", required.Unit));",
         "        break;",

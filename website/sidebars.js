@@ -15,13 +15,13 @@ const sidebars = {
       type: 'category',
       label: 'Building blocks',
       collapsed: false,
-      items: ['identifiers', 'value-objects', 'validation-rules', 'entities-and-aggregates', 'invariants', 'domain-events', 'results', 'aggregate-design', 'testing'],
+      items: ['identifiers', 'value-objects', 'validation-rules', 'entities-and-aggregates', 'invariants', 'domain-events', 'results', 'secrets', 'aggregate-design', 'testing'],
     },
     {
       type: 'category',
       label: 'Persistence',
       collapsed: false,
-      items: ['entity-framework', 'composite-keys', 'event-delivery', 'row-level-security', 'supabase', 'startup-checks'],
+      items: ['entity-framework', 'composite-keys', 'event-delivery', 'row-level-security', 'supabase', 'supabase-storage', 'startup-checks'],
     },
     {
       type: 'category',
@@ -53,6 +53,7 @@ const sidebars = {
                 'tenancy/keeping-tenants-apart',
                 'tenancy/names-and-languages',
                 'tenancy/invitations',
+                'tenancy/domains',
                 'tenancy/operators-and-history',
                 'tenancy/postgres',
                 {

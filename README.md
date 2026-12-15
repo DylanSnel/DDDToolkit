@@ -55,6 +55,7 @@ public partial class Order { }
 | [Invariants](docs/invariants.md) | Named `IInvariant<T>` rules and the `CheckInvariants()` seam, the two stages, and the save that runs them |
 | [Domain events](docs/domain-events.md) | Declaring, raising and draining events, and their stable names |
 | [Results](docs/results.md) | `Result<T>` and the error records, how the mediator and GraphQL read them, and the log line of a failure |
+| [Secrets in logs](docs/secrets.md) | `[Secret]`, the generated `PrintMembers` of a record, and `[LogProperties]` of Microsoft.Extensions.Logging |
 | [Designing aggregates](docs/aggregate-design.md) | The four rules of aggregate design, and how the toolkit holds each one |
 | [Testing](docs/testing.md) | The aggregate testing kit: acting on an aggregate and asserting on what it raised |
 | [Failure handling](docs/value-objects.md#failure-handling) | Validating without exceptions, and when to throw anyway |
@@ -63,6 +64,7 @@ public partial class Order { }
 | [Delivering domain events](docs/event-delivery.md) | In-process dispatch or the outbox, how to choose, and sending requests through the toolkit's mediator |
 | [Row level security](docs/row-level-security.md) | Running a context's queries as the caller, and row access rules written in C# as Postgres policies |
 | [Supabase](docs/supabase.md) | Exporting each module's migrations for `supabase db push`, as part of the build |
+| [Supabase Storage](docs/supabase-storage.md) | Signed upload and read URLs for private buckets of Supabase Storage, and the PNG header check |
 | [Start-up checks](docs/startup-checks.md) | What the registrations check before the host serves anything, run with one call, in a fixed order, and turned off by name |
 | [Modules](docs/modules.md) | `DDD_Module`, `[assembly: Module]` and the boundary the analyzer checks |
 | [Module contracts](docs/module-contracts.md) | What a module publishes, why, and where to keep it |
@@ -78,6 +80,7 @@ public partial class Order { }
 | [Tenancy: keeping tenants apart](docs/tenancy/keeping-tenants-apart.md) | The query filter and the save check that keep every read and save in the caller's tenant, and system work |
 | [Tenancy: names and languages](docs/tenancy/names-and-languages.md) | Turning the ids a module answers into names, how a seat is shown, and refusals and role names in the reader's language |
 | [Tenancy: invitations](docs/tenancy/invitations.md) | Inviting a person without an account yet into a tenant, with a unit and a role waiting |
+| [Tenancy: tenant domains](docs/tenancy/domains.md) | A mail domain that a tenant verifies with a DNS TXT record, SSO for that domain, and the login policy for an address |
 | [Tenancy: operators and history](docs/tenancy/operators-and-history.md) | The application's operators across tenants, who wrote and changed each row, and the access history |
 | [Tenancy on Postgres](docs/tenancy/postgres.md) | Tenancy's rules as row level security policies and functions in Postgres, how to set them up, and what they stop |
 | [Tenancy: the sample](docs/tenancy/the-sample.md) | The Tenancy sample: what is in it, the people and units of its seed, and its parts |
@@ -86,8 +89,8 @@ public partial class Order { }
 | [Tenancy sample: try it](docs/tenancy/sample/try-it.md) | Running the sample, its UI, one call followed to its refusal, and the presets that each break one rule |
 | [Tenancy sample: design choices](docs/tenancy/sample/design-choices.md) | Every Tenancy design choice with its code, something to try in the sample, and the test that holds it |
 | [Tenancy: design and limits](docs/tenancy/design.md) | Why Tenancy is shaped the way it is, what it does not do, and upgrading from key to permission |
-| [Tenancy API: aggregates and entities](docs/tenancy/reference/aggregates.md) | Generated from the code: the templates of tenant, organization, unit, seat, role and invitation, with their value objects, invariants and events |
-| [Tenancy API: services](docs/tenancy/reference/services.md) | Generated from the code: `TenantService`, `OrganizationService`, `SeatService`, `RoleService` and `InvitationService`, the repositories a storage package implements, and the registration a host calls |
+| [Tenancy API: aggregates and entities](docs/tenancy/reference/aggregates.md) | Generated from the code: the templates of tenant, organization, unit, seat, role, invitation and tenant domain, with their value objects, invariants and events |
+| [Tenancy API: services](docs/tenancy/reference/services.md) | Generated from the code: `TenantService`, `OrganizationService`, `SeatService`, `RoleService`, `InvitationService` and `TenantDomainService`, the repositories a storage package implements, and the registration a host calls |
 | [Tenancy API: catalogue and starter roles](docs/tenancy/reference/catalogue.md) | Generated from the code: permissions, the catalogue, starter roles and their sync |
 | [Tenancy API: access manager and users](docs/tenancy/reference/access.md) | Generated from the code: `TenancyAccessManager`, the Tenancy user, actors, tenant selection and the requirement attributes, `[Operator]` among them |
 | [Tenancy API: queries and row access](docs/tenancy/reference/queries.md) | Generated from the code: `db.Tenancy()` and its queries, the read model, the projection and the row access rules |

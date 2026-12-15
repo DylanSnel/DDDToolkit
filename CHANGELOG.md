@@ -23,6 +23,101 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 
 - `IIdentityAccounts` has one more member. An adapter of your own implements `CreateInvitationLinkAsync`.
 
+## [0.20.0] - 2026-12-15
+
+DTS Pro releases 0.20.0 on this release with no change of its own.
+
+### Added
+
+- New package `DylansTechStack.DDD.Storage` with `IObjectStorage`: `CreateUploadUrlAsync`, `SignUrlsAsync`,
+  `ReadStartAsync`, `CopyAsync` and `DeleteAsync`. The package has no dependencies.
+- `ObjectStorageException` is the base of every refusal of an `IObjectStorage`, with `Status` and `Code`.
+
+### Changed
+
+- `StorageObject`, `SignedUpload` and `PngHeader` move to `DylansTechStack.DDD.Storage`. Their namespace is
+  `DTS.DDD.Storage` instead of `DTS.DDD.Storage.Supabase`.
+- `SupabaseStorage` implements `IObjectStorage`. `AddSupabaseStorage` also registers the instance as `IObjectStorage`.
+- `SupabaseStorageException` derives from `ObjectStorageException`.
+
+## [0.19.0] - 2026-12-15
+
+DTS Pro releases 0.19.0 on this release with no change of its own.
+
+### Added
+
+- `SupabaseStorage.CopyAsync` copies an object, also into another bucket. With `overwrite` the copy replaces an
+  object at the destination. The method returns `false` when Storage has no object at the source.
+- The page [Supabase Storage](docs/supabase-storage.md) uploads to a path of its own and copies the checked file to
+  the path that the aggregate keeps. A refused upload leaves the old object as it was.
+
+## [0.18.0] - 2026-12-15
+
+### Added
+
+- `[Secret]` marks a positional parameter, a property or a field whose value must not appear in a log.
+- The generator writes `PrintMembers` for a `partial record` with a member marked `[Secret]`. `ToString()` prints
+  `***` for the value of the marked member.
+- The generator writes nothing for a record that declares `ToString()` or `PrintMembers` itself.
+- A record with a marked member that is not `partial` gets DDD00005.
+- `SecretAttribute` derives from `DataClassificationAttribute` with the classification `DTS:Secret`. A
+  `[LoggerMessage]` with `[LogProperties]` writes `<omitted>` for the marked property.
+- `DylansTechStack.DDD.Abstractions` depends on `Microsoft.Extensions.Compliance.Abstractions` 10.0.0 or later.
+- `BearerToken.Token` has `[Secret]`.
+- The docs have a page on secrets in logs (`docs/secrets.md`).
+
+## [0.17.0] - 2026-12-15
+
+DTS Pro releases invitation decline, preview and reissue in Tenancy as 0.17.0 on this release.
+
+### Added
+
+- New package `DylansTechStack.DDD.Storage.Supabase`. `SupabaseStorage` calls Supabase Storage with the project's
+  secret key. `CreateUploadUrlAsync` signs an upload URL, `SignUrlsAsync` signs read URLs with one request per bucket,
+  `ReadStartAsync` reads the first bytes of an object with a range request, and `DeleteAsync` deletes an object.
+- `StorageObject` names a bucket and a path, and checks the rules of both. `ToString()` writes `bucket/path`.
+- `PngHeader.TryRead` reads the width and height of a PNG from its first 24 bytes.
+- `AddSupabaseStorage` registers the client and checks the address and the key at start-up.
+- New page [Supabase Storage](docs/supabase-storage.md).
+- The Tenancy docs describe `InvitationService.DeclineAsync`, `PreviewAsync`, `ReissueAsync` and
+  `ListAsync(includeClosed)` of DTS Pro. `docs/tenancy/invitations.md` has a section on previewing, declining and
+  sending an invitation again.
+- The Tenancy refusal table lists `tenancy.invitation-declined`, and the API reference lists `InvitationPreview` and
+  `InvitationPreviewState`.
+
+## [0.16.0] - 2026-12-14
+
+No change to the code of DTS.DDD. DTS Pro releases a breaking change to `CurrentTenant` of Tenancy as 0.16.0 on this
+release.
+
+### Changed
+
+- The Tenancy docs read the tenant and the seat as `access.CurrentTenant.Id` and `access.CurrentTenant.Seat`. Both
+  throw the caller's refusal outside a tenant.
+- The Tenancy docs use `IdOrNull` and `SeatOrNull` where work outside a tenant is valid.
+- The Tenancy docs read `IsSystem`, `SeatKind` and `InOrganization` from `access.CurrentTenant`.
+- The Tenancy API reference drops `Require()`, `RequireSeat()`, `TenantInScope` and `SeatInScope`.
+
+## [0.15.0] - 2026-12-12
+
+No change to the code. DTS Pro releases tenant domains as 0.15.0 on this release.
+
+### Added
+
+- The Tenancy docs have a page on tenant domains (`docs/tenancy/domains.md`): adding a mail domain, verifying it with a
+  DNS TXT record, enforcing SSO and reading the login policy of an address.
+- The Tenancy API reference lists `TenantDomainAggregate`, `TenantDomainService`, `ITenantDomainRepository` and their
+  registration.
+
+## [0.14.0] - 2026-12-12
+
+No change to the code. DTS Pro releases `OrganizationService.ListAllUnitsAsync` as 0.14.0 on this release.
+
+### Changed
+
+- The Tenancy docs describe `OrganizationService.ListAllUnitsAsync` of DTS Pro: the overview's table of choices,
+  "Who may do what" and the API reference.
+
 ## [0.13.1] - 2026-12-08
 
 No change to the code. The page "How a request is checked" and its walk-through show the newest access file of

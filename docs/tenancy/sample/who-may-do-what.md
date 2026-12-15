@@ -605,3 +605,26 @@ then:
   the sign-in with the invited address, which accepting also requires.
 - The sample leaves out a way back for someone who followed the link and set no password, inviting a deactivated seat
   back, and removing the account of an invitation that lapsed.
+
+## Tenant domains and the login policy
+
+The Tenants module turns [tenant domains](../domains.md) on, in its own feature folder, `Domains`. The registration sets
+`TokenPrefix` to `harbor-verify`, so a token reads `harbor-verify=` followed by 32 hexadecimal characters.
+
+| Route | Sends | Returns |
+|---|---|---|
+| `GET /tenancy/domains` | `TenantDomains` | The tenant's domains. A caller without `tenancy.settings.manage` gets an empty list. |
+| `POST /tenancy/domains` | `AddDomain` | The new domain with its verification token. The body is `{ domain }`. |
+| `POST /tenancy/domains/{id}/check` | `CheckDomain` | The domain with the result of the TXT lookup. |
+| `PUT /tenancy/domains/{id}/sso` | `ChangeDomainSso` | The domain with SSO on or off. The body is `{ enforced }`. |
+| `DELETE /tenancy/domains/{id}` | `RemoveDomain` | The domain as it was before the removal. |
+| `POST /sign-in/policy` | `GetLoginPolicy` | The tenant's id and slug and `isSsoEnforced`, or 204 when no active tenant verified the domain. The body is `{ address }`. |
+
+- The four commands require `tenancy.settings.manage` for the whole tenant. Ada holds it as Harbor Works'
+  administrator. Rhea does not, so `POST /tenancy/domains` refuses her with `tenancy.not-permitted`.
+- `GetLoginPolicy` declares `[AllowAnonymous]`. The host maps `POST /sign-in/policy` outside every group that requires
+  a token, because the sign-in screen sends it before the person signs in. It is the one route of the sample without a
+  token.
+- The address travels in the request body. A server's log keeps the path and the query string.
+- The GraphQL schema has the field `tenantDomains` and the mutations `domainAdd`, `domainCheck`, `domainSsoChange` and
+  `domainRemove`. The login policy has no GraphQL field, because `/graphql` requires a token.

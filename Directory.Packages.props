@@ -43,6 +43,8 @@
     <!-- The first release of the isolated worker's 2.x line, which has the middleware API used here. -->
     <AzureFunctionsWorkerVersion>2.0.0</AzureFunctionsWorkerVersion>
     <NpgsqlVersion>10.0.0</NpgsqlVersion>
+    <!-- The first release for .NET 10. Earlier ones target netstandard2.0 too and have the same DataClassificationAttribute. -->
+    <ComplianceVersion>10.0.0</ComplianceVersion>
     <!--
       Not older than this, and the same in both sets. HotChocolate asks that all of its packages in one
       application are the same version, and DTS.DDD.HotChocolate.Fusion.InMemory is written against the
@@ -70,6 +72,8 @@
     <IdentityModelVersion>8.19.2</IdentityModelVersion>
     <AzureFunctionsWorkerVersion>2.52.0</AzureFunctionsWorkerVersion>
     <NpgsqlVersion>10.0.3</NpgsqlVersion>
+    <!-- The newest release that asks for no Microsoft.Extensions above MicrosoftExtensionsVersion. 10.11.0 asks for 10.0.13. -->
+    <ComplianceVersion>10.10.0</ComplianceVersion>
     <!-- The floor's, always: the repository has one HotChocolate. See there. -->
     <HotChocolateVersion>16.6.9</HotChocolateVersion>
     <FluentValidationVersion>12.1.1</FluentValidationVersion>
@@ -98,6 +102,8 @@
     <!-- The resx-backed IStringLocalizerFactory. Tests and examples only: the toolkit asks for the abstraction. -->
     <PackageVersion Include="Microsoft.Extensions.Localization" Version="$(MicrosoftExtensionsVersion)" />
     <PackageVersion Include="Microsoft.Extensions.DependencyInjection" Version="$(MicrosoftExtensionsVersion)" />
+    <!-- DataClassificationAttribute, the base of [Secret]. Released from dotnet/extensions, with its own version numbers. -->
+    <PackageVersion Include="Microsoft.Extensions.Compliance.Abstractions" Version="$(ComplianceVersion)" />
     <PackageVersion Include="Microsoft.EntityFrameworkCore" Version="$(EntityFrameworkCoreVersion)" />
     <PackageVersion Include="Microsoft.EntityFrameworkCore.Abstractions" Version="$(EntityFrameworkCoreVersion)" />
     <PackageVersion Include="Microsoft.EntityFrameworkCore.Relational" Version="$(EntityFrameworkCoreVersion)" />

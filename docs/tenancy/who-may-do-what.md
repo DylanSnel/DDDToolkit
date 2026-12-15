@@ -59,6 +59,9 @@ Who the caller is, and in which tenant, comes from `TenancyAccessManager`: `acce
 - A permission that is not in the catalogue throws an `ArgumentException`. A typo fails at the first call.
 - System work in a tenant holds every permission in that tenant. A query from system work outside any tenant throws
   an `InvalidOperationException`.
+- `OrganizationService.ListUnitsAsync` returns the units where the seat is placed and every unit below them, as
+  `ReadableUnits()` does. `OrganizationService.ListAllUnitsAsync` returns every unit of the tenant. Your handler
+  chooses which of the two it calls.
 - While `NarrowOutsideSeats` is on, a caller of a kind outside the organization gets no units, paths or roles from
   these queries, and no seat but its own. `SeatService` also returns the seats of its fellow members, without their
   placements and grants
@@ -89,11 +92,10 @@ flowchart LR
 Every seat has a kind, inside the organization or outside it ([Kinds of seat](your-module.md#kinds-of-seat)). Mira,
 the site manager of a client, has a seat of the kind `guest` in Harbor Works. A module reads the kind in two places:
 
-- **In a handler**, `access.CurrentTenant.RequireSeat()` returns the caller's seat with `Kind` and `InOrganization`:
+- **In a handler**, `access.CurrentTenant` has the caller's `SeatKind` and `InOrganization`:
 
   ```csharp
-  var seat = access.CurrentTenant.RequireSeat();
-  if (!seat.InOrganization)
+  if (!access.CurrentTenant.InOrganization)
   {
       return [];   // a guest gets no list of the tenant's sites
   }

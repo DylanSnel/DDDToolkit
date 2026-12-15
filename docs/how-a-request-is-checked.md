@@ -437,15 +437,15 @@ public bool Decides(AccessRequirement requirement) => requirement is TenancyRequ
 switch (requirement)
 {
     case TenancyRequirement.InTenant:
-        access.CurrentTenant.Require();                          // a seat here, or system work here
+        _ = access.CurrentTenant.Id;                          // a seat here, or system work here
         break;
     case TenancyRequirement.AtTenant required:
-        access.CurrentTenant.Require();                          // nobody is refused without a statement
+        _ = access.CurrentTenant.Id;                          // nobody is refused without a statement
         if (!await HoldsAtTenantAsync(required.Permission, cancellationToken))
             throw TenancyRefusals.Refuse(TenancyRefusals.NotPermitted, ("Permission", required.Permission));
         break;
     case TenancyRequirement.AtUnit<TUnitId> required:
-        access.CurrentTenant.Require();
+        _ = access.CurrentTenant.Id;
         if (!await HoldsAtAsync(required.Permission, required.Unit, cancellationToken))
             throw TenancyRefusals.Refuse(TenancyRefusals.NotPermitted, ("Permission", required.Permission), ("Unit", required.Unit));
         break;
@@ -662,7 +662,7 @@ using (access.BeginAs(requestUser))                               // access is t
 }
 ```
 
-```sql title="20261208172908_access.tenants.ddd.sql, the caller's seat and tenant, shortened"
+```sql title="20261212155734_access.tenants.ddd.sql, the caller's seat and tenant, shortened"
 CREATE OR REPLACE FUNCTION "tenancy".system_tenant() RETURNS uuid
     LANGUAGE sql STABLE SET search_path = '' AS $function$
 SELECT nullif(pg_catalog.current_setting('tenancy.current_tenant', true), '')::pg_catalog.uuid
@@ -766,7 +766,7 @@ The policies below are copied from the sample's export. The toolkit quotes schem
 insert policy on the units allows a new unit below a parent where the caller holds the permission that manages units.
 This is the same permission at the same unit that the check tested:
 
-```sql title="20261208172908_access.tenants.ddd.sql, the units' insert policy, shortened"
+```sql title="20261212155734_access.tenants.ddd.sql, the units' insert policy, shortened"
 CREATE POLICY "Unit managers add below their units (insert) for authenticated" ON "tenancy"."OrganizationUnits" FOR INSERT TO authenticated
     WITH CHECK (("TenantId" = (SELECT "tenancy".current_tenant())) AND ("ParentId" = ANY (ARRAY(SELECT "tenancy".units_where_i_hold_permission('tenancy.units.manage')))));
 ```
@@ -784,7 +784,7 @@ In both cases Postgres refuses the statement with 42501, `permission denied`, be
 <details>
 <summary>Show the code: the policies and functions the export writes for the units, the seats, the crew and the audit log</summary>
 
-```sql title="20261208172908_access.tenants.ddd.sql, the units' other policies and the function they ask, shortened"
+```sql title="20261212155734_access.tenants.ddd.sql, the units' other policies and the function they ask, shortened"
 CREATE OR REPLACE FUNCTION "tenancy".units_where_i_hold_permission(permission text) RETURNS SETOF uuid
     LANGUAGE sql STABLE SECURITY DEFINER SET search_path = '' AS $function$
 SELECT DISTINCT p."DescendantId" FROM "tenancy"."SeatRights" r
@@ -805,7 +805,7 @@ CREATE POLICY "Closed to anonymous callers (all) for anon" ON "tenancy"."Organiz
     WITH CHECK (false);
 ```
 
-```sql title="20261208172908_access.tenants.ddd.sql, the seats and the name's column rule, shortened"
+```sql title="20261212155734_access.tenants.ddd.sql, the seats and the name's column rule, shortened"
 CREATE OR REPLACE FUNCTION "tenancy".holds_at_tenant(permission text) RETURNS boolean
     LANGUAGE sql STABLE SECURITY DEFINER SET search_path = '' AS $function$
 SELECT EXISTS (SELECT 1 FROM "tenancy"."SeatRights" r
@@ -994,7 +994,7 @@ using (access.BeginSystem())                                      // system work
 }                                                                 // the user before it is current again
 ```
 
-```sql title="20261208172908_access.tenants.ddd.sql, the tenant the provisioning writes, shortened"
+```sql title="20261212155734_access.tenants.ddd.sql, the tenant the provisioning writes, shortened"
 CREATE POLICY "Tenancy work writes its tenant (insert) for ddd_system_in" ON "tenancy"."Tenants" FOR INSERT TO ddd_system_in
     WITH CHECK (("Id" = (SELECT "tenancy".system_tenant())) AND ((SELECT auth.jwt() ->> 'scope') = 'tenancy'));
 ```
@@ -1046,7 +1046,7 @@ public sealed class PlanCheck(TenancyAccessManager access, ITenantPlans plans) :
     public async ValueTask RequireAsync(AccessRequirement requirement, IRequireAccess request, CancellationToken cancellationToken)
     {
         var required = (PlanAtLeast)requirement;
-        var tenant = access.CurrentTenant.Require().Id;          // nobody in the tenant: refused with its own reason
+        var tenant = access.CurrentTenant.Id;                  // nobody in the tenant: refused with its own reason
         if (await plans.CurrentAsync(tenant, cancellationToken) < required.Plan)
         {
             throw new RefusalException("boards.plan-too-low", RefusalKind.NotPermitted, "That takes a higher plan.");
@@ -1087,8 +1087,8 @@ checked first.
 
 - **Who is calling comes first.** Like the packages' checks, `PlanCheck` looks at the caller before it reads anything.
   It takes `TenancyAccessManager`, closed over the application's ids, as the sample's checks do.
-  `CurrentTenant.Require()` reads nothing, because the seat was found when the request came in. For a caller who is
-  nobody in the tenant, it throws that caller's reason, `tenancy.not-seated`. So the new sign-in, an operator and an anonymous caller never learn a tenant's plan.
+  `CurrentTenant.Id` reads nothing from the database, because the seat was found when the request came in. For a caller who is
+  nobody in the tenant, `Id` throws that caller's reason, `tenancy.not-seated`. So the new sign-in, an operator and an anonymous caller never learn a tenant's plan.
 - **Then the plan, then the permission.** A seat of a tenant on the Free plan is refused with `boards.plan-too-low`, and
   the permission is not checked. On the Pro plan the permission is checked next, and a refusal there is Tenancy's.
 - **Each case goes to its own check.** The set gives `PlanAtLeast` to `PlanCheck`, because `PlanCheck`'s type test
