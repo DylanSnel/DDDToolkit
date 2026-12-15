@@ -10,6 +10,11 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 
 ## [Unreleased]
 
+### Added
+
+- The Tenancy docs describe role keys (`RoleAggregate.Key`, `RoleKeys`) and the refusals `tenancy.role-key-taken`
+  and `tenancy.role-key-invalid` of DTS Pro.
+
 ## [0.21.0] - 2026-12-15
 
 DTS Pro releases 0.21.0 on this release with no change of its own.

@@ -157,6 +157,34 @@ builder.Services.AddTenancyPermissionsOfModules();
   with no end.
 - [`StarterRole`](reference/catalogue.md#starterrole) lists every member.
 
+## Role keys
+
+Every role has a key, such as `site-lead`. The key is unique in the tenant and never changes, also when the role is
+renamed. A role id exists in one database only. Configuration that moves between environments, for example from a
+test environment to production, refers to a role by its key.
+
+- A key is 1 to 64 lowercase letters `a` to `z`, digits and single hyphens, with no hyphen at the start or the end.
+  `RoleKeys.IsValid` checks the rule.
+- A copy of a starter role gets the key of the starter role. Harbor Works's copy of the starter role `viewer` has the
+  key `viewer`.
+- A role made with `RoleService.CreateAsync` gets the key of its name. `RoleKeys.FromText` removes accents, writes
+  lowercase and replaces every run of other characters with one hyphen, so "Chef de chantier" gets
+  `chef-de-chantier`. When another role of the tenant has the key, the service adds `-2`, `-3` and so on.
+- An import passes the key in the argument `key` of `CreateAsync`. A key that does not follow the rule is refused
+  with `tenancy.role-key-invalid`, and a key that another role of the tenant has with `tenancy.role-key-taken`.
+- A unique index on `TenantId` and `Key` refuses a second role with the same key with `tenancy.role-key-taken`.
+- On Postgres, the trigger `tenancy_role_key_is_fixed` refuses a statement that changes a key.
+
+### Roles stored before roles had keys
+
+The migration that adds the column `Key` leaves it empty in existing rows. The access SQL of `DTS.Tenancy.Postgres`
+fills the empty keys with the steps of `RoleKeys.FromText`, from the starter role key or else from the name. Two roles
+of a tenant with the same key get `-2`, `-3` and so on, in the order of their ids. The statement changes no row that
+has a key, so the access SQL runs on every database, also on one that is several releases behind. The role that runs
+the access SQL must see every row of `Roles`. That role is a superuser, a `BYPASSRLS` role, or the table's owner
+while the table does not force RLS on its owner. Any other role fills only the rows that its policies show. On
+another database than Postgres, fill the empty keys in your own migration.
+
 ## The administrators' starter role
 
 A tenant's first seat gets the administrators' starter role at the root. That role holds the permissions that manage

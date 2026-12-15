@@ -2802,6 +2802,7 @@ Every method that changes the role takes who makes the change, `by`, and puts it
 | [`RoleAggregate()`](#roleaggregate) | Parameterless constructor for persistence frameworks and serializers. |
 | `TTenantId TenantId { get; }` | The tenant the role belongs to. |
 | `string Name { get; }` | The role's name, unique in its tenant. |
+| `string Key { get; }` | The role's key, such as `site-lead`: unique in its tenant, the same in every environment, and fixed when the role is made. Configuration that moves between environments refers to a role by its key, because the id exists in one database only. A rename leaves the key as it is. |
 | `string Description { get; }` | What the role is for. |
 | `string? FromStarterRole { get; }` | The key of the starter role the role was copied from, or `null` for a role made by hand. Set when it is made. |
 | `RoleStatus Status { get; }` | Whether the role is in use. An archived role grants nothing. |
@@ -3004,6 +3005,37 @@ public sealed partial class ShopRole;
 
 - `TRoleId`: The application's role id, a `readonly partial record struct` marked `[EntityId<T>]`. Tenancy makes a new one with its `Create()`, which the generator writes for an id over a `Guid` and an id over anything else declares itself (DDD00067).
 
+### `RoleKeys`
+
+```csharp
+public static class RoleKeys
+```
+
+The rule for a role key, such as `site-lead`: 1 to 64 lowercase letters `a` to `z`, digits and single hyphens, with no hyphen at the start or the end. A key is the same in every environment, so configuration that moves between environments refers to a role by its key.
+
+| Member | Summary |
+|---|---|
+| `MaxLength = 64` | The longest key. |
+| `Fallback = "role"` | The key that [`FromText`](#fromtextstring) gives for text without a letter or a digit. |
+| [`IsValid(string?)`](#isvalidstring) | Whether `key` follows the rule. |
+| [`FromText(string?)`](#fromtextstring) | The key for a name or a starter role key: accents removed, lowercase, every run of other characters one hyphen, at most 60 characters. |
+
+#### `IsValid(string?)`
+
+```csharp
+public static bool IsValid(string? key)
+```
+
+Whether `key` follows the rule.
+
+#### `FromText(string?)`
+
+```csharp
+public static string FromText(string? text)
+```
+
+The key for a name or a starter role key: accents removed, lowercase, every run of other characters one hyphen, at most 60 characters. `Chef de chantier` gives `chef-de-chantier`, `Café` gives `cafe`. Text without a letter or a digit gives [`Fallback`](#rolekeys). The SQL that fills the key of a role stored before roles had keys follows the same steps.
+
 ### `RoleDraft`
 
 ```csharp
@@ -3014,20 +3046,22 @@ What a new role is made from.
 
 | Member | Summary |
 |---|---|
-| [`RoleDraft(string, string, IReadOnlyCollection<string>, string?)`](#roledraftstring-string-ireadonlycollectionstring-string) | The primary constructor: the type's summary says what it makes. |
+| [`RoleDraft(string, string, IReadOnlyCollection<string>, string?, string?)`](#roledraftstring-string-ireadonlycollectionstring-string-string) | The primary constructor: the type's summary says what it makes. |
 | `string Name { get; init; }` | The role's name, 1 to 120 characters, unique in its tenant. |
 | `string Description { get; init; }` | What the role is for, at most 1000 characters. |
 | `IReadOnlyCollection<string> Permissions { get; init; }` | The permissions it grants; the permissions they imply are added. |
 | `string? FromStarterRole { get; init; }` | The key of the starter role it was copied from, or `null` for a role made by hand. |
+| `string? Key { get; init; }` | The role's key, unique in its tenant ([`RoleKeys`](#rolekeys)). `null` gives the key from `FromStarterRole`, or else from `Name`, with [`RoleKeys.FromText`](#fromtextstring). The services make the key unique before they make the role. |
 
-#### `RoleDraft(string, string, IReadOnlyCollection<string>, string?)`
+#### `RoleDraft(string, string, IReadOnlyCollection<string>, string?, string?)`
 
 ```csharp
 public RoleDraft(
     string Name,
     string Description,
     IReadOnlyCollection<string> Permissions,
-    string? FromStarterRole = null)
+    string? FromStarterRole = null,
+    string? Key = null)
 ```
 
 The primary constructor: the type's summary says what it makes.
@@ -3038,6 +3072,7 @@ The primary constructor: the type's summary says what it makes.
 - `Description`: What the role is for, at most 1000 characters.
 - `Permissions`: The permissions it grants; the permissions they imply are added.
 - `FromStarterRole`: The key of the starter role it was copied from, or `null` for a role made by hand.
+- `Key`: The role's key, unique in its tenant ([`RoleKeys`](#rolekeys)). `null` gives the key from `FromStarterRole`, or else from `Name`, with [`RoleKeys.FromText`](#fromtextstring). The services make the key unique before they make the role.
 
 ### `RoleFacts`
 
