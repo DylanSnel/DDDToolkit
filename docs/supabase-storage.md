@@ -5,6 +5,11 @@ upload URLs, signs read URLs for many objects in one call, reads the first bytes
 deletes objects.
 `PngHeader` reads the width and height of a PNG from its first 24 bytes.
 
+`SupabaseStorage` implements `IObjectStorage` of the package `DTS.DDD.Storage`. That package holds the interface,
+`StorageObject`, `SignedUpload`, `PngHeader` and `ObjectStorageException`, and has no dependencies. Application code
+takes `IObjectStorage`, so only the host's registration names Supabase. Another backend, such as S3, implements the same
+interface.
+
 The application checks access in its own code before it calls the client. The bucket has no policy on
 `storage.objects` for the role `authenticated`, so a browser reaches an object only through a URL that the server
 signed.
@@ -15,11 +20,14 @@ signed.
 dotnet add package DylansTechStack.DDD.Storage.Supabase --prerelease
 ```
 
-The package needs only the framework and the dependency injection abstractions.
+The package brings `DylansTechStack.DDD.Storage` along. A project that only calls the storage, such as an
+application layer, references `DylansTechStack.DDD.Storage` alone. The package needs only the framework and the
+dependency injection abstractions.
 
 ## Register the client
 
-The host reads the project URL and the secret key from its configuration and registers one `SupabaseStorage`:
+The host reads the project URL and the secret key from its configuration and registers one `SupabaseStorage`. The
+registration also registers the same instance as `IObjectStorage`:
 
 **Program.cs**
 
@@ -157,7 +165,8 @@ the next upload to the same path overwrites it.
 
 ## Refusals
 
-A refusal of Storage is a `SupabaseStorageException` with the HTTP status and Storage's `error`, such as
+A refusal of Storage is a `SupabaseStorageException`, which derives from `ObjectStorageException`. Code that takes
+`IObjectStorage` catches `ObjectStorageException`. The exception has the HTTP status and Storage's `error`, such as
 `InvalidRequest` for a bucket that does not exist. The message has no key, no token and no path. A failure to reach
 Storage is the `HttpRequestException` of the client.
 

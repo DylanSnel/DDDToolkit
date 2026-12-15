@@ -1,6 +1,6 @@
 using System.Buffers.Binary;
 
-namespace DTS.DDD.Storage.Supabase;
+namespace DTS.DDD.Storage;
 
 /// <summary>
 /// The width and height of a PNG, read from its first <see cref="Length"/> bytes: the 8-byte signature and the
