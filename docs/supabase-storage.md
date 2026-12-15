@@ -1,7 +1,8 @@
 # Supabase Storage
 
 `DTS.DDD.Storage.Supabase` calls Supabase Storage from server code with the project's secret key. The client signs
-upload URLs, signs read URLs for many objects in one call, reads the first bytes of an object and deletes objects.
+upload URLs, signs read URLs for many objects in one call, reads the first bytes of an object, copies objects and
+deletes objects.
 `PngHeader` reads the width and height of a PNG from its first 24 bytes.
 
 The application checks access in its own code before it calls the client. The bucket has no policy on
@@ -60,37 +61,41 @@ var avatar = new StorageObject("profile-media", $"{tenantId}/{seatId}/avatar.png
 
 ## Upload through a signed URL
 
-The bytes go from the browser to Storage. The server signs the upload, and after the upload it checks the file. The
-diagram shows Ada's upload of her photo. Purple: the calls of the server. Green: the upload of the browser.
+The bytes go from the browser to Storage. The server signs the upload to a path of its own, such as
+`avatar.upload.png` next to `avatar.png`. After the upload the server checks the file and copies it to the path that
+the aggregate keeps. A refused upload leaves Ada's old photo at `avatar.png` as it was. The diagram shows Ada's upload
+of her photo. Purple: the calls of the server. Green: the upload of the browser.
 
 ```mermaid
 flowchart LR
     start["<b>1. Sign</b><br/><small>CreateUploadUrlAsync</small>"]
     put["<b>2. PUT</b><br/><small>the browser sends the PNG</small>"]
     check["<b>3. Check</b><br/><small>ReadStartAsync and PngHeader</small>"]
-    save["<b>4. Save</b><br/><small>the aggregate keeps the object</small>"]
-    start --> put --> check --> save
+    copy["<b>4. Copy</b><br/><small>CopyAsync and DeleteAsync</small>"]
+    save["<b>5. Save</b><br/><small>the aggregate keeps the object</small>"]
+    start --> put --> check --> copy --> save
     classDef strong fill:#5b2ec933,stroke:#5b2ec9,stroke-width:2px
     classDef good fill:#1f8a5b26,stroke:#1f8a5b
-    class start,check strong
+    class start,check,copy strong
     class put good
 ```
 
-1. Your command checks that the caller may change the photo. Then it calls `CreateUploadUrlAsync`:
+1. Your command checks that the caller may change the photo. Then it calls `CreateUploadUrlAsync` for the upload path:
 
    ```csharp
-   var upload = await storage.CreateUploadUrlAsync(avatar, overwrite: true, cancellationToken);
+   var avatarUpload = new StorageObject("profile-media", $"{tenantId}/{seatId}/avatar.upload.png");
+   var upload = await storage.CreateUploadUrlAsync(avatarUpload, overwrite: true, cancellationToken);
    // upload.Url: https://ref.supabase.co/storage/v1/object/upload/sign/profile-media/...?token=...
    // upload.ExpiresAt: two hours from now, the platform default
    ```
 
 2. The browser sends the file with `PUT` to `upload.Url`, with the header `Content-Type: image/png`. The URL needs no
    key. Storage applies the bucket's `file_size_limit` and `allowed_mime_types` to the upload. With
-   `overwrite: true` the upload replaces an object at the same path.
+   `overwrite: true` a second upload replaces an earlier upload at the same path.
 3. A second command reads the start of the file and checks it:
 
    ```csharp
-   var start = await storage.ReadStartAsync(avatar, PngHeader.Length, cancellationToken);
+   var start = await storage.ReadStartAsync(avatarUpload, PngHeader.Length, cancellationToken);
    if (start is null)
    {
        return new ImageNotUploaded();
@@ -109,7 +114,24 @@ flowchart LR
 
    `ReadStartAsync` sends a range request, so Storage sends 24 bytes. The method returns `null` when Storage has no
    object at the path.
-4. The command stores the object on the aggregate and saves.
+4. The command copies the checked file to the path that the aggregate keeps, and deletes the upload:
+
+   ```csharp
+   if (!await storage.CopyAsync(avatarUpload, avatar, overwrite: true, cancellationToken))
+   {
+       return new ImageNotUploaded();
+   }
+
+   await storage.DeleteAsync(avatarUpload, cancellationToken);
+   ```
+
+   `CopyAsync` returns `false` when Storage has no object at the source. Without `overwrite` Storage refuses a copy
+   onto an object that is there, and the call throws `SupabaseStorageException`. The destination can be in another
+   bucket.
+5. The command stores the object on the aggregate and saves.
+
+The upload URL stays valid for two hours. A caller who sends a second file between the check and the copy gets that
+file copied unchecked. The bucket still applies its size limit and content types to that file.
 
 A bucket accepts the content type that the browser sends. `PngHeader` checks the bytes. A JPEG that the browser sends
 as `image/png` fails `TryRead`.

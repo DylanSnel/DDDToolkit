@@ -8,6 +8,15 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 [commit log](https://github.com/DylanSnel/DDDToolkit/commits/main) and the
 [git tags](https://github.com/DylanSnel/DDDToolkit/tags).
 
+## [Unreleased]
+
+### Added
+
+- `SupabaseStorage.CopyAsync` copies an object, also into another bucket. With `overwrite` the copy replaces an
+  object at the destination. The method returns `false` when Storage has no object at the source.
+- The page [Supabase Storage](docs/supabase-storage.md) uploads to a path of its own and copies the checked file to
+  the path that the aggregate keeps. A refused upload leaves the old object as it was.
+
 ## [0.18.0] - 2026-12-15
 
 ### Added
