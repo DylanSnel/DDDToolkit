@@ -1204,7 +1204,7 @@ not see it yet.
   member, adds the board and saves it. With Tenancy, the owner must be an active seat of the tenant. The service asks
   no permission for a new board, because the request's check asked `boards.create` at the unit.
 - **The owner is the caller**: the handler takes `TenancyAccessManager`, Tenancy's access manager. Its
-  `CurrentTenant.RequireSeat()` returns the caller's tenant and seat. The create rule of step 4 makes the database check
+  `CurrentTenant.Id` and `CurrentTenant.Seat` return the caller's tenant and seat. The create rule of step 4 makes the database check
   the same.
 - **The order of the members**: `Include` sets no order, so `board.People` lists the members in the order the database
   returns them. `BoardMemberService.ListAsync(board)` returns the owner first, then the others by when each membership
@@ -1316,10 +1316,10 @@ public sealed class OpenBoardHandler(
     public async ValueTask<Board> Handle(OpenBoardCommand command, CancellationToken cancellationToken)
     {
         // The caller's tenant and seat: the board is the tenant's, and the caller owns it.
-        var scope = access.CurrentTenant.RequireSeat();
+        var current = access.CurrentTenant;
 
         // The member service checks the owner's seat with the tenant, adds the board and saves it.
-        var board = new Board(BoardId.Create(), scope.Id, command.Unit, command.Name, scope.Seat, clock.GetUtcNow());
+        var board = new Board(BoardId.Create(), current.Id, command.Unit, command.Name, current.Seat, clock.GetUtcNow());
         return await members.OpenAsync(board, cancellationToken);
     }
 }
@@ -1438,8 +1438,8 @@ public static class BoardsModule
   The marker names the permission, so the request needs no other attribute.
 - `TenancyAccessManager`: the class the generator wrote into this project from the `TenancyIds` line. It is the same
   access manager the Tenancy module's handlers take.
-- `access.CurrentTenant.RequireSeat()` returns the caller's tenant, as `Id`, and the caller's seat, as `Seat`, which is
-  never `null`. A caller without a tenant gets the refusal its request got. System work in the tenant answers the seat it
+- `access.CurrentTenant` has the caller's tenant, as `Id`, and the caller's seat, as `Seat`, which is never `null`. A
+  caller without a tenant gets the refusal its request got. For system work in the tenant, `Seat` is the seat the work
   acts for. System work that acts for no seat gets an `InvalidOperationException`, which names the overload of
   `BeginSystemIn` that takes a seat.
 - `TimeProvider`: .NET's clock. Tenancy registers `TimeProvider.System` unless the host registered another one, such

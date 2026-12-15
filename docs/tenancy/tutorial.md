@@ -1618,10 +1618,10 @@ units of Harbor Works. Rhea gets North and North Coast.
 - **Who acts.** `TenancyAccessManager` (step 6) answers two questions in any handler:
   - `access.CurrentUser`: who acts. `Id` is the signed-in user's id, and `null` for system work and for a caller
     without a sign-in.
-  - `access.CurrentTenant`: the tenant the request names, and the caller's seat there. `Require()` returns both. For
-    a caller without a seat, it throws the refusal the tenant selection gave, such as `tenancy.not-seated`.
-    `RequireSeat()` returns the same with a seat that is never `null`, for work a seat does (Membership's tutorial
-    opens a board with it). System work that acts for no seat gets an `InvalidOperationException` there.
+  - `access.CurrentTenant`: the tenant the request names, and the caller's seat there. `Id` returns the tenant and
+    `Seat` returns the seat. For a caller without a seat, both throw the refusal the tenant selection gave, such as
+    `tenancy.not-seated`. System work that acts for no seat gets an `InvalidOperationException` from `Seat`.
+  - `IdOrNull` and `SeatOrNull` return `null` instead of throwing. Use them where work outside a tenant is valid.
 - **Tenancy's queries.** `db.Tenancy()` returns Tenancy's queries for the current caller over a context. The
   generator writes this extension for your ids into the project that holds the context.
   `UnitsWhereIHold(permission)` returns an `IQueryable`. Entity Framework puts it into your own query as a subquery,
@@ -1632,7 +1632,7 @@ units of Harbor Works. Rhea gets North and North Coast.
   ([Who may do what](who-may-do-what.md)).
 
 **What this looks like in a handler.** This request is not part of Harbor; you do not write it. It shows the access
-manager in a handler. `[InTenant]` lets only a seat of the tenant through, so `Require()` finds the tenant and the
+manager in a handler. `[InTenant]` lets only a seat of the tenant through, so `Id` and `Seat` find the tenant and the
 seat:
 
 ```csharp
@@ -1643,7 +1643,7 @@ public sealed class WhereAmIHandler(TenancyAccessManager access) : IQueryHandler
 {
     public ValueTask<string> Handle(WhereAmIQuery query, CancellationToken cancellationToken)
     {
-        var current = access.CurrentTenant.Require();   // the tenant the Tenant header names, and the caller's seat
+        var current = access.CurrentTenant;              // the tenant the Tenant header names, and the caller's seat
         var user = access.CurrentUser.Id;                // the X-Dev-User id
         return ValueTask.FromResult($"User {user}, seat {current.Seat}, tenant {current.Id}");
     }

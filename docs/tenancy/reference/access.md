@@ -39,7 +39,7 @@ public sealed class AddMemberHandler(IBoardRepository boards, TenancyAccessManag
 {
     public async ValueTask<Unit> Handle(AddMember command, CancellationToken cancellationToken)
     {
-        var tenant = access.CurrentTenant.Require();
+        var tenant = access.CurrentTenant.Id;
         // ...
     }
 }
@@ -98,12 +98,13 @@ The access manager over the application's services. The container makes it; your
 public CurrentTenant<TTenantId, TSeatId> CurrentTenant { get; }
 ```
 
-The tenant the current work acts in, and the seat in it. It reads the current flow of work each time it is asked. `Require()` returns the tenant, or throws the refusal the request got.
+The tenant the current work acts in, and the seat in it. Each property reads the current flow of work when it is read. `Id` and `Seat` throw the refusal the request got. `IdOrNull` and `SeatOrNull` return `null` instead.
 
 **Example**
 
 ```csharp
-var current = access.CurrentTenant.Require();   // current.Id is the tenant, current.Seat the caller's seat
+var tenant = access.CurrentTenant.Id;
+var seat = access.CurrentTenant.Seat;
 ```
 
 #### `BeginSystem()`
@@ -200,10 +201,10 @@ It does what [`TenancyWork.BeginSystemIn<TTenantId, TSeatId>`](#beginsystemintte
 A seat that passed a course gets the role the course gives. The seat holds no `tenancy.grants.manage`, so the handler grants the role as system work, for the calling seat and with the role from the application's own records:
 
 ```csharp
-var current = access.CurrentTenant.Require();
-using (access.BeginSystemIn(current.Id, actingSeat: current.Seat))
+var (tenant, seat) = (access.CurrentTenant.Id, access.CurrentTenant.Seat);
+using (access.BeginSystemIn(tenant, actingSeat: seat))
 {
-    await seats.GrantAsync(current.Seat!.Value, course.Role, course.Unit, until: null, reason: "Course passed", cancellationToken);
+    await seats.GrantAsync(seat, course.Role, course.Unit, until: null, reason: "Course passed", cancellationToken);
 }
 ```
 
@@ -315,10 +316,11 @@ public sealed class CurrentTenant<TTenantId, TSeatId>
     where TSeatId : struct, IEntityId, IEquatable<TSeatId>
 ```
 
-The tenant the current work acts in, and the seat in it. A request acts in the tenant it names, through the user's seat there. System work acts in the tenant it was begun in. It reads the current flow of work each time it is asked, so it follows every `Begin`.
+The tenant the current work acts in, and the seat in it. A request acts in the tenant it names, through the user's seat there. System work acts in the tenant it was begun in. Each property reads the current flow of work when it is read, so it follows every `Begin`.
 
 ```csharp
-board.AddMember(command.Seat, command.Role, MemberPeriod.Open(now), now, addedBy: access.CurrentTenant.Seat);
+var current = access.CurrentTenant;
+var board = Board.Open(BoardId.Create(), current.Id, command.Name, openedBy: current.Seat);
 ```
 
 **Type parameters**
@@ -326,13 +328,20 @@ board.AddMember(command.Seat, command.Role, MemberPeriod.Open(now), now, addedBy
 - `TTenantId`: The application's tenant id.
 - `TSeatId`: The application's seat id.
 
+**Remarks**
+
+[`Id`](#id) and [`Seat`](#seat) throw when the work has no tenant or no seat. [`IdOrNull`](#idornull) and [`SeatOrNull`](#seatornull) return `null` in those cases.
+
 | Member | Summary |
 |---|---|
 | [`IsAvailable`](#isavailable) | Whether the current work acts in a tenant: through a seat, or as system work in the tenant. |
-| [`Id`](#id) | The tenant the current work acts in; `null` when it acts in none. |
-| [`Seat`](#seat) | The user's seat in the tenant. |
-| [`Require()`](#require) | The tenant the current work acts in, with the seat, for work that only makes sense inside one. |
-| [`RequireSeat()`](#requireseat) | The tenant the current work acts in, with the seat, for work that a seat does. |
+| [`Id`](#id) | The tenant the current work acts in, for work that only makes sense inside one. |
+| [`IdOrNull`](#idornull) | The tenant the current work acts in; `null` when it acts in none. |
+| [`Seat`](#seat) | The seat the current work is done by: the user's seat, or for system work in the tenant the seat it acts for. |
+| [`SeatOrNull`](#seatornull) | The user's seat in the tenant. |
+| [`IsSystem`](#issystem) | Whether the current work is system work, in a tenant or outside any tenant. |
+| [`SeatKind`](#seatkind) | The kind of the user's seat, as the seat stores it, such as [`SeatKinds.Member`](entity-framework.md#seatkinds). |
+| [`InOrganization`](#inorganization) | Whether the current work acts inside the organization. |
 
 #### `IsAvailable`
 
@@ -348,7 +357,7 @@ Whether the current work acts in a tenant: through a seat, or as system work in 
 
 **Example**
 
-A read that shows nothing outside a tenant, where [`Require`](#require) would throw:
+A read that returns nothing outside a tenant, where [`Id`](#id) would throw:
 
 ```csharp
 if (!access.CurrentTenant.IsAvailable)
@@ -360,7 +369,26 @@ if (!access.CurrentTenant.IsAvailable)
 #### `Id`
 
 ```csharp
-public TTenantId? Id { get; }
+public TTenantId Id { get; }
+```
+
+The tenant the current work acts in, for work that only makes sense inside one. It reads nothing from the database. A user who is nobody gets the refusal that tenant selection gave the request.
+
+**Exceptions**
+
+- `RefusalException`: The user is nobody, with the refusal tenant selection gave: `tenancy.tenant-required`, `tenancy.not-seated`, `tenancy.tenant-inactive` or `tenancy.seat-suspended`. Outside any request, `tenancy.not-seated`.
+- `InvalidOperationException`: The work is system work outside any tenant, or the current user was made with other id types.
+
+**Example**
+
+```csharp
+var settings = await tenants.LoadRequiredAsync(access.CurrentTenant.Id, cancellationToken);
+```
+
+#### `IdOrNull`
+
+```csharp
+public TTenantId? IdOrNull { get; }
 ```
 
 The tenant the current work acts in; `null` when it acts in none.
@@ -372,98 +400,80 @@ The tenant the current work acts in; `null` when it acts in none.
 #### `Seat`
 
 ```csharp
-public TSeatId? Seat { get; }
+public TSeatId Seat { get; }
 ```
 
-The user's seat in the tenant. For system work in the tenant, the seat it acts for, which is only recorded in the history and gives no rights; `null` when it acts for none. `null` as well when the work acts in no tenant.
+The seat the current work is done by: the user's seat, or for system work in the tenant the seat it acts for. It reads nothing from the database. A user who is nobody gets the refusal [`Id`](#id) gives.
+
+**Exceptions**
+
+- `RefusalException`: The user is nobody, with the refusal [`Id`](#id) gives: `tenancy.tenant-required`, `tenancy.not-seated`, `tenancy.tenant-inactive` or `tenancy.seat-suspended`. Outside any request, `tenancy.not-seated`.
+- `InvalidOperationException`: The work is system work that acts for no seat: begin it with the overload of `BeginSystemIn` that takes a seat. Or the work is system work outside any tenant, or the current user was made with other id types.
+
+**Example**
+
+```csharp
+board.AddMember(command.Seat, command.Role, MemberPeriod.Open(now), now, addedBy: access.CurrentTenant.Seat);
+```
+
+#### `SeatOrNull`
+
+```csharp
+public TSeatId? SeatOrNull { get; }
+```
+
+The user's seat in the tenant. For system work in the tenant, the seat it acts for, which is only recorded in the history and gives no permissions; `null` when it acts for none. `null` as well when the work acts in no tenant.
 
 **Exceptions**
 
 - `InvalidOperationException`: The current user was made with other id types: two Tenancy registrations with different ids.
 
-#### `Require()`
+#### `IsSystem`
 
 ```csharp
-public TenantInScope<TTenantId, TSeatId> Require()
+public bool IsSystem { get; }
 ```
 
-The tenant the current work acts in, with the seat, for work that only makes sense inside one. It reads nothing. A user who is nobody gets the refusal that tenant selection gave the request.
-
-**Returns**: The tenant and the seat: the user's seat, or for system work in the tenant the seat it acts for, if any, with [`TenantInScope.BySystem`](#tenantinscopettenantid-tseatid) set.
+Whether the current work is system work, in a tenant or outside any tenant.
 
 **Exceptions**
 
-- `RefusalException`: The user is nobody, with the refusal tenant selection gave: `tenancy.tenant-required`, `tenancy.not-seated`, `tenancy.tenant-inactive` or `tenancy.seat-suspended`. Outside any request, `tenancy.not-seated`.
-- `InvalidOperationException`: The work is system work outside any tenant; or the current user was made with other id types.
+- `InvalidOperationException`: The current user was made with other id types: two Tenancy registrations with different ids.
 
-**Example**
-
-```csharp
-var current = access.CurrentTenant.Require();
-var board = Board.Open(BoardId.Create(), current.Id, command.Name, openedBy: current.Seat);
-```
-
-#### `RequireSeat()`
+#### `SeatKind`
 
 ```csharp
-public SeatInScope<TTenantId, TSeatId> RequireSeat()
+public string? SeatKind { get; }
 ```
 
-The tenant the current work acts in, with the seat, for work that a seat does. It reads nothing. A user who is nobody gets the refusal [`Require`](#require) gives.
-
-**Returns**: The tenant and the seat: the user's seat with its kind and whether it is inside the organization, or for system work in the tenant the seat it acts for, with [`SeatInScope.BySystem`](#seatinscopettenantid-tseatid) set, no kind, and inside the organization.
+The kind of the user's seat, as the seat stores it, such as [`SeatKinds.Member`](entity-framework.md#seatkinds). `null` for system work and for nobody.
 
 **Exceptions**
 
-- `RefusalException`: The user is nobody, with the refusal [`Require`](#require) gives: `tenancy.tenant-required`, `tenancy.not-seated`, `tenancy.tenant-inactive` or `tenancy.seat-suspended`. Outside any request, `tenancy.not-seated`.
-- `InvalidOperationException`: The work is system work that acts for no seat: begin it with the overload of `BeginSystemIn` that takes a seat. Or it is system work outside any tenant; or the current user was made with other id types.
+- `InvalidOperationException`: The current user was made with other id types: two Tenancy registrations with different ids.
+
+#### `InOrganization`
+
+```csharp
+public bool InOrganization { get; }
+```
+
+Whether the current work acts inside the organization. True for a seat of a kind inside it and for system work. False for a seat of a kind outside it and for nobody.
+
+**Exceptions**
+
+- `InvalidOperationException`: The current user was made with other id types: two Tenancy registrations with different ids.
 
 **Example**
 
-```csharp
-var scope = access.CurrentTenant.RequireSeat();
-var board = new Board(BoardId.Create(), scope.Id, command.Unit, command.Name, scope.Seat, clock.GetUtcNow());
-```
-
-A handler that answers a seat outside the organization less:
+A handler that returns less to a seat outside the organization:
 
 ```csharp
-if (!access.CurrentTenant.RequireSeat().InOrganization)
+if (!access.CurrentTenant.InOrganization)
 {
     return [];
 }
 ```
-
-### `TenantInScope<TTenantId, TSeatId>`
-
-```csharp
-public readonly record struct TenantInScope<TTenantId, TSeatId>
-    where TTenantId : struct, IEntityId, IEquatable<TTenantId>
-    where TSeatId : struct, IEntityId, IEquatable<TSeatId>
-```
-
-The tenant a caller acts in, as [`CurrentTenant.Require`](#require) answers it.
-
-| Member | Summary |
-|---|---|
-| [`TenantInScope(TTenantId, TSeatId?, bool)`](#tenantinscopettenantid-tseatid-bool) | The primary constructor: the type's summary says what it makes. |
-| `TTenantId Id { get; init; }` | The tenant. |
-| `TSeatId? Seat { get; init; }` | The caller's seat, or the seat system work acts for, if any. |
-| `bool BySystem { get; init; }` | Whether this is system work in the tenant rather than a seat. |
-
-#### `TenantInScope(TTenantId, TSeatId?, bool)`
-
-```csharp
-public TenantInScope(TTenantId Id, TSeatId? Seat, bool BySystem)
-```
-
-The primary constructor: the type's summary says what it makes.
-
-**Parameters**
-
-- `Id`: The tenant.
-- `Seat`: The caller's seat, or the seat system work acts for, if any.
-- `BySystem`: Whether this is system work in the tenant rather than a seat.
 
 ### `ITenantsToSweep<TTenantId>`
 
@@ -500,46 +510,6 @@ The ids of the active and the suspended tenants, in no order. The read is no sea
 **Exceptions**
 
 - `ArgumentException`: `scope` is not a scope. Nothing is read then.
-
-### `SeatInScope<TTenantId, TSeatId>`
-
-```csharp
-public readonly record struct SeatInScope<TTenantId, TSeatId>
-    where TTenantId : struct, IEntityId, IEquatable<TTenantId>
-    where TSeatId : struct, IEntityId, IEquatable<TSeatId>
-```
-
-The tenant a caller acts in and its seat, as [`CurrentTenant.RequireSeat`](#requireseat) answers them.
-
-| Member | Summary |
-|---|---|
-| [`SeatInScope(TTenantId, TSeatId, bool, string?, bool)`](#seatinscopettenantid-tseatid-bool-string-bool) | The primary constructor: the type's summary says what it makes. |
-| `TTenantId Id { get; init; }` | The tenant. |
-| `TSeatId Seat { get; init; }` | The caller's seat, or the seat system work acts for. |
-| `bool BySystem { get; init; }` | Whether this is system work in the tenant rather than a seat. |
-| `string? Kind { get; init; }` | The kind of the caller's seat, as the seat stores it; `null` for system work, which acts as no seat of its own. |
-| `bool InOrganization { get; init; }` | Whether the caller acts inside the organization: a seat of a kind inside it, and system work. False for a seat of a kind outside it. |
-
-#### `SeatInScope(TTenantId, TSeatId, bool, string?, bool)`
-
-```csharp
-public SeatInScope(
-    TTenantId Id,
-    TSeatId Seat,
-    bool BySystem,
-    string? Kind = null,
-    bool InOrganization = true)
-```
-
-The primary constructor: the type's summary says what it makes.
-
-**Parameters**
-
-- `Id`: The tenant.
-- `Seat`: The caller's seat, or the seat system work acts for.
-- `BySystem`: Whether this is system work in the tenant rather than a seat.
-- `Kind`: The kind of the caller's seat, as the seat stores it; `null` for system work, which acts as no seat of its own.
-- `InOrganization`: Whether the caller acts inside the organization: a seat of a kind inside it, and system work. False for a seat of a kind outside it.
 
 ## Users
 
