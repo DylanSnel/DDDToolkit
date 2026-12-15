@@ -92,11 +92,10 @@ flowchart LR
 Every seat has a kind, inside the organization or outside it ([Kinds of seat](your-module.md#kinds-of-seat)). Mira,
 the site manager of a client, has a seat of the kind `guest` in Harbor Works. A module reads the kind in two places:
 
-- **In a handler**, `access.CurrentTenant.RequireSeat()` returns the caller's seat with `Kind` and `InOrganization`:
+- **In a handler**, `access.CurrentTenant` has the caller's `SeatKind` and `InOrganization`:
 
   ```csharp
-  var seat = access.CurrentTenant.RequireSeat();
-  if (!seat.InOrganization)
+  if (!access.CurrentTenant.InOrganization)
   {
       return [];   // a guest gets no list of the tenant's sites
   }

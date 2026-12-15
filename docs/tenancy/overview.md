@@ -189,6 +189,7 @@ Every choice has a default. An application that changes none of them works.
 | What a seat outside the organization reads | `NarrowOutsideSeats` is on. The seat reads its own seats and its tenant, and no unit, role or other seat. | Set `NarrowOutsideSeats: false` on your catalogue. The seat then reads what every seat of the tenant reads ([What a seat outside the organization reads](postgres.md#what-a-seat-outside-the-organization-reads)). |
 | Which units a seat lists | `OrganizationService.ListUnitsAsync` returns the units where the seat is placed and every unit below them. Rhea, placed at North, lists North and North Coast. | Call `ListAllUnitsAsync` in your handler. It returns every unit of the tenant, for example for an organization chart that every member sees. A permission still reaches only the units below its grant. To narrow the reads in the database, add a [restrictive rule](postgres.md#restrictive-rules) on your organization class. |
 | Invitations | Off. | Declare an invitation class ([Invitations](invitations.md)). |
+| Tenant domains | Off. | Declare a tenant domain class ([Tenant domains](domains.md)). |
 | The database | Any database Entity Framework supports. Every check runs in C#. | On Postgres, the database also checks the same rules, with row level security ([Postgres](postgres.md)). |
 
 ## Where to go next
@@ -203,6 +204,7 @@ Every choice has a default. An application that changes none of them works.
   - [Keeping tenants apart](keeping-tenants-apart.md): the query filter, the save check, and system work.
   - [Names and languages](names-and-languages.md): how a seat, a unit or a role is named, and in which language.
   - [Invitations](invitations.md): inviting a person who has no account yet, with a unit and a role ready for them.
+  - [Tenant domains](domains.md): a mail domain a tenant verifies with a DNS TXT record, and SSO for its addresses.
   - [Operators and history](operators-and-history.md): your staff who work across tenants, who changed a row, and
     the history of access changes.
   - [Postgres](postgres.md): row level security.

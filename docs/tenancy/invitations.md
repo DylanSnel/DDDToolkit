@@ -242,7 +242,7 @@ public sealed class InviteGuestHandler(IBoardRepository boards, TenancyAccessMan
     {
         // The request's check let the caller through, so the caller manages the board's guests.
         var board = await boards.FindAsync(command.Board, cancellationToken) ?? throw Board.Codes.Refuse(MembershipRefusals.NotFound);
-        var caller = access.CurrentTenant.RequireSeat();
+        var caller = access.CurrentTenant;
 
         // Tenancy's own work in the caller's tenant, done for the caller's seat.
         using (access.BeginSystemIn(caller.Id, actingSeat: caller.Seat))

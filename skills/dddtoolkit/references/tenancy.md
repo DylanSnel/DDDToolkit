@@ -223,7 +223,7 @@ public sealed partial class ShopSeat
   its fellow members on the resources it is a member of, without their placements and grants: Membership's join marks
   each such resource `[TenancyFellowSeats]`, Tenancy's services ask `ISeatFellows`, and on Postgres `fellow_seats()`
   widens the seats policy. A handler reads the
-  caller's kind from `access.CurrentTenant.RequireSeat()` (`Kind`, `InOrganization`); a row rule asks
+  caller's kind from `access.CurrentTenant.SeatKind` and `access.CurrentTenant.InOrganization`; a row rule asks
   `user.IsInOrganization()` or `user.SeatKind()`. The seats and invitations tables get `Kind` and `InOrganization`:
   add a migration that gives the rows stored before the default kind and `InOrganization` true.
 - Tenancy's queries are about the organization and nothing else, `db.Tenancy()` over a context. The module that
@@ -280,7 +280,7 @@ public sealed partial class ShopSeat
   reaches, in C# and in the exported SQL alike (a seat's grant to itself still ends when its grants permission does).
   Leave it on when the database can be reached without the handlers (Supabase's Data API). A handler that gives a
   role after a check of its own (a quiz) keeps it on and grants inside `access.BeginSystemIn(tenant)`, which
-  containment never holds: the seat comes from `access.CurrentTenant.Require()` and the role from the application,
+  containment never holds: the seat comes from `access.CurrentTenant.Seat` and the role from the application,
   never from the request. The setting is on the part marked `[TenancyCatalogue]`, so the host and the
   export read one value. On Postgres export and apply the access files after changing it:
   `tenancy.policies-in-place` refuses a database written the other way round.
