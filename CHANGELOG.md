@@ -10,6 +10,10 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 
 ## [Unreleased]
 
+## [0.21.0] - 2026-12-15
+
+DTS Pro releases 0.21.0 on this release with no change of its own.
+
 ### Added
 
 - `[Mask]`, `[Mask(n)]` and `[MaskEmail]` mark a record member that `ToString()` shows in part. `[Mask(4)]` prints
