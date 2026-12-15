@@ -10,6 +10,10 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 
 ## [Unreleased]
 
+## [0.19.0] - 2026-12-15
+
+DTS Pro releases 0.19.0 on this release with no change of its own.
+
 ### Added
 
 - `SupabaseStorage.CopyAsync` copies an object, also into another bucket. With `overwrite` the copy replaces an
