@@ -103,6 +103,37 @@ public sealed class SmtpMailTransport(SmtpSettings settings) : IMailTransport
 The example uses `System.Net.Mail`. A transport for a provider's HTTP API, or one with MailKit, has the same shape.
 When more than one `IMailTransport` is registered, `MailService` uses the last one.
 
+## A mail provider per tenant
+
+An application can let each tenant set up its own mail server or provider. DTS Pro needs no extra interface for
+this. The application registers its transport as scoped, and the transport reads the tenant of the scope.
+
+**TenantMailTransport.cs**
+
+```csharp
+public sealed class TenantMailTransport(
+    CurrentTenant tenant, TenantMailSettings settings, SmtpMailTransport fallback) : IMailTransport
+{
+    public async Task SendAsync(RoutedMail mail, CancellationToken cancellationToken)
+    {
+        var own = await settings.FindAsync(tenant.IdOrNull, cancellationToken);
+        if (own is null)
+        {
+            await fallback.SendAsync(mail, cancellationToken);
+            return;
+        }
+
+        await own.Transport.SendAsync(mail with { From = own.From }, cancellationToken);
+    }
+}
+```
+
+- `services.AddScoped<IMailTransport, TenantMailTransport>()` registers the transport per scope.
+- A tenant without settings, such as South Bay, sends through the application's server with `MailOptions.From`.
+- A tenant with settings, such as North, sends through its own provider with its own sender in `From`.
+- `MailOptions.Mode` applies to the whole host. In `CatchAll` the mail of North also goes to the catch-all address.
+- The application stores the provider settings and their secrets. DTS Pro has no table for them.
+
 ## Send a mail
 
 Ada invites Leo to Harbor Works. The handler sends the mail and reads the outcome.
