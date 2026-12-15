@@ -21,4 +21,9 @@
     <NoWarn>$(NoWarn);CS1591</NoWarn>
   </PropertyGroup>
 
+  <ItemGroup>
+    <!-- DataClassificationAttribute, which [Secret] derives from, so a [LogProperties] logger leaves the value out. -->
+    <PackageReference Include="Microsoft.Extensions.Compliance.Abstractions" />
+  </ItemGroup>
+
 </Project>

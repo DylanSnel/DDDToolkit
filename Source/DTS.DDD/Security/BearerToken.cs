@@ -1,3 +1,5 @@
+using DTS.DDD.Abstractions.Attributes;
+
 namespace DTS.DDD.Security;
 
 /// <summary>
@@ -12,11 +14,11 @@ namespace DTS.DDD.Security;
 /// The SHA-256 digest of the token's bytes, <see cref="BearerTokens.DigestLength"/> bytes: what a module stores,
 /// and finds the token's row by.
 /// </param>
-public readonly record struct BearerToken(string Token, byte[] Digest)
+public readonly record struct BearerToken([Secret] string Token, byte[] Digest)
 {
     /// <summary>
-    /// Says that this is a token and not which: a record prints its members by default, and a token that ends up
-    /// in a log line through an interpolated string is a token given away.
+    /// Prints only the type name, so a token in an interpolated log line stays out of the log. DTS.DDD does not run
+    /// the generator of <c>[Secret]</c>, so the record declares <c>ToString</c> itself.
     /// </summary>
     public override string ToString() => nameof(BearerToken);
 }
