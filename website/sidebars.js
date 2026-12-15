@@ -53,6 +53,7 @@ const sidebars = {
                 'tenancy/keeping-tenants-apart',
                 'tenancy/names-and-languages',
                 'tenancy/invitations',
+                'tenancy/domains',
                 'tenancy/operators-and-history',
                 'tenancy/postgres',
                 {

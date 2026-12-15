@@ -213,7 +213,8 @@ shows what the work holds, how Tenancy records it, and which database role it ru
 - A request that system work sends inside a tenant declares who may send it with `[InTenant]`. A second check, after
   that requirement, refuses everything that only system work may do:
   - The handler checks the caller. The handler of the sample's `MarkTenantAsDemo` calls
-    `access.CurrentTenant.Require()` and refuses the caller with `access.system-only` unless `BySystem` is true.
+    `access.CurrentTenant.Id` and refuses the caller with `access.system-only` unless `access.CurrentTenant.IsSystem` is
+    true.
   - Tenancy's system-only manager methods refuse every other caller with `access.system-only`. These are
     `TenantService.ProvisionAsync`, `SuspendAsync`, `ReactivateAsync` and `CloseAsync`.
 - Code that runs without a started Tenancy user is nobody to Tenancy. This holds where the toolkit's current user is

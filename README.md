@@ -79,6 +79,7 @@ public partial class Order { }
 | [Tenancy: keeping tenants apart](docs/tenancy/keeping-tenants-apart.md) | The query filter and the save check that keep every read and save in the caller's tenant, and system work |
 | [Tenancy: names and languages](docs/tenancy/names-and-languages.md) | Turning the ids a module answers into names, how a seat is shown, and refusals and role names in the reader's language |
 | [Tenancy: invitations](docs/tenancy/invitations.md) | Inviting a person without an account yet into a tenant, with a unit and a role waiting |
+| [Tenancy: tenant domains](docs/tenancy/domains.md) | A mail domain that a tenant verifies with a DNS TXT record, SSO for that domain, and the login policy for an address |
 | [Tenancy: operators and history](docs/tenancy/operators-and-history.md) | The application's operators across tenants, who wrote and changed each row, and the access history |
 | [Tenancy on Postgres](docs/tenancy/postgres.md) | Tenancy's rules as row level security policies and functions in Postgres, how to set them up, and what they stop |
 | [Tenancy: the sample](docs/tenancy/the-sample.md) | The Tenancy sample: what is in it, the people and units of its seed, and its parts |
@@ -87,8 +88,8 @@ public partial class Order { }
 | [Tenancy sample: try it](docs/tenancy/sample/try-it.md) | Running the sample, its UI, one call followed to its refusal, and the presets that each break one rule |
 | [Tenancy sample: design choices](docs/tenancy/sample/design-choices.md) | Every Tenancy design choice with its code, something to try in the sample, and the test that holds it |
 | [Tenancy: design and limits](docs/tenancy/design.md) | Why Tenancy is shaped the way it is, what it does not do, and upgrading from key to permission |
-| [Tenancy API: aggregates and entities](docs/tenancy/reference/aggregates.md) | Generated from the code: the templates of tenant, organization, unit, seat, role and invitation, with their value objects, invariants and events |
-| [Tenancy API: services](docs/tenancy/reference/services.md) | Generated from the code: `TenantService`, `OrganizationService`, `SeatService`, `RoleService` and `InvitationService`, the repositories a storage package implements, and the registration a host calls |
+| [Tenancy API: aggregates and entities](docs/tenancy/reference/aggregates.md) | Generated from the code: the templates of tenant, organization, unit, seat, role, invitation and tenant domain, with their value objects, invariants and events |
+| [Tenancy API: services](docs/tenancy/reference/services.md) | Generated from the code: `TenantService`, `OrganizationService`, `SeatService`, `RoleService`, `InvitationService` and `TenantDomainService`, the repositories a storage package implements, and the registration a host calls |
 | [Tenancy API: catalogue and starter roles](docs/tenancy/reference/catalogue.md) | Generated from the code: permissions, the catalogue, starter roles and their sync |
 | [Tenancy API: access manager and users](docs/tenancy/reference/access.md) | Generated from the code: `TenancyAccessManager`, the Tenancy user, actors, tenant selection and the requirement attributes, `[Operator]` among them |
 | [Tenancy API: queries and row access](docs/tenancy/reference/queries.md) | Generated from the code: `db.Tenancy()` and its queries, the read model, the projection and the row access rules |

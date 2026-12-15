@@ -20,6 +20,39 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 - `AddSupabaseStorage` registers the client and checks the address and the key at start-up.
 - New page [Supabase Storage](docs/supabase-storage.md).
 
+## [0.16.0] - 2026-12-14
+
+No change to the code of DTS.DDD. DTS Pro releases a breaking change to `CurrentTenant` of Tenancy as 0.16.0 on this
+release.
+
+### Changed
+
+- The Tenancy docs read the tenant and the seat as `access.CurrentTenant.Id` and `access.CurrentTenant.Seat`. Both
+  throw the caller's refusal outside a tenant.
+- The Tenancy docs use `IdOrNull` and `SeatOrNull` where work outside a tenant is valid.
+- The Tenancy docs read `IsSystem`, `SeatKind` and `InOrganization` from `access.CurrentTenant`.
+- The Tenancy API reference drops `Require()`, `RequireSeat()`, `TenantInScope` and `SeatInScope`.
+
+## [0.15.0] - 2026-12-12
+
+No change to the code. DTS Pro releases tenant domains as 0.15.0 on this release.
+
+### Added
+
+- The Tenancy docs have a page on tenant domains (`docs/tenancy/domains.md`): adding a mail domain, verifying it with a
+  DNS TXT record, enforcing SSO and reading the login policy of an address.
+- The Tenancy API reference lists `TenantDomainAggregate`, `TenantDomainService`, `ITenantDomainRepository` and their
+  registration.
+
+## [0.14.0] - 2026-12-12
+
+No change to the code. DTS Pro releases `OrganizationService.ListAllUnitsAsync` as 0.14.0 on this release.
+
+### Changed
+
+- The Tenancy docs describe `OrganizationService.ListAllUnitsAsync` of DTS Pro: the overview's table of choices,
+  "Who may do what" and the API reference.
+
 ## [0.13.1] - 2026-12-08
 
 No change to the code. The page "How a request is checked" and its walk-through show the newest access file of
