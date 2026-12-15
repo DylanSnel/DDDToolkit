@@ -12,7 +12,7 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 
 ## [0.17.0] - 2026-12-15
 
-DTS Pro releases 0.17.0 on this release with no change of its own.
+DTS Pro releases invitation decline, preview and reissue in Tenancy as 0.17.0 on this release.
 
 ### Added
 
@@ -23,6 +23,11 @@ DTS Pro releases 0.17.0 on this release with no change of its own.
 - `PngHeader.TryRead` reads the width and height of a PNG from its first 24 bytes.
 - `AddSupabaseStorage` registers the client and checks the address and the key at start-up.
 - New page [Supabase Storage](docs/supabase-storage.md).
+- The Tenancy docs describe `InvitationService.DeclineAsync`, `PreviewAsync`, `ReissueAsync` and
+  `ListAsync(includeClosed)` of DTS Pro. `docs/tenancy/invitations.md` has a section on previewing, declining and
+  sending an invitation again.
+- The Tenancy refusal table lists `tenancy.invitation-declined`, and the API reference lists `InvitationPreview` and
+  `InvitationPreviewState`.
 
 ## [0.16.0] - 2026-12-14
 
