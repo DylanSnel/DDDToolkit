@@ -82,6 +82,9 @@
     <Project Path="Source/DTS.DDD.Auth.Supabase.AzureFunctions/DTS.DDD.Auth.Supabase.AzureFunctions.csproj" />
     <Project Path="Source/DTS.DDD.Auth.Supabase/DTS.DDD.Auth.Supabase.csproj" />
   </Folder>
+  <Folder Name="/Source/Storage/">
+    <Project Path="Source/DTS.DDD.Storage.Supabase/DTS.DDD.Storage.Supabase.csproj" />
+  </Folder>
   <Folder Name="/Source/Core/">
     <Project Path="Source/DTS.DDD.Abstractions/DTS.DDD.Abstractions.csproj" />
     <Project Path="Source/DTS.DDD.Analyzers.CodeFixes/DTS.DDD.Analyzers.CodeFixes.csproj" />
@@ -115,6 +118,7 @@
   <Folder Name="/Tests/" />
   <Folder Name="/Tests/Auth/">
     <Project Path="Tests/DTS.DDD.Auth.Supabase.Tests/DTS.DDD.Auth.Supabase.Tests.csproj" />
+    <Project Path="Tests/DTS.DDD.Storage.Supabase.Tests/DTS.DDD.Storage.Supabase.Tests.csproj" />
   </Folder>
   <Folder Name="/Tests/Core/">
     <Project Path="Tests/DTS.DDD.Analyzers.Tests/DTS.DDD.Analyzers.Tests.csproj" />
