@@ -318,8 +318,8 @@ public partial class Order { }
 
 The generator generates nothing for the type until it is `partial`.
 
-The generator of [`[Secret]`](secrets.md) reports DDD00005 on a record with a marked member that is not `partial`. The
-generator writes `PrintMembers` into a second declaration of the record.
+The generator of [`[Secret]`, `[Mask]` and `[MaskEmail]`](secrets.md) reports DDD00005 on a record with a marked member that is not
+`partial`. The generator writes `PrintMembers` into a second declaration of the record.
 
 ---
 

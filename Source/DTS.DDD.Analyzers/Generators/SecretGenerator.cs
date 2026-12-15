@@ -11,15 +11,18 @@ using Microsoft.CodeAnalysis.Text;
 namespace DTS.DDD.Analyzers;
 
 /// <summary>
-/// Writes <c>PrintMembers</c> for a <c>partial record</c> with a member marked <c>[Secret]</c>:
+/// Writes <c>PrintMembers</c> for a <c>partial record</c> with a member marked <c>[Secret]</c>, <c>[Mask]</c> or
+/// <c>[MaskEmail]</c>:
 /// <code>
-/// public sealed partial record AcceptInvitationCommand([Secret] string Token, string Source);
+/// public sealed partial record AcceptInvitationCommand([Secret] string Token, [MaskEmail] string Email);
 /// </code>
 /// <para>
 /// The compiler builds <c>ToString()</c> of a record from <c>PrintMembers</c>. The generated method prints the same
-/// members in the same order as the compiler's method, and prints <c>***</c> for the value of a member with
-/// <c>[Secret]</c>: <c>AcceptInvitationCommand { Token = ***, Source = mail }</c>. A record that derives from another
-/// record prints the base's members first, through <c>base.PrintMembers</c>.
+/// members in the same order as the compiler's method. It prints <c>***</c> for the value of a member with
+/// <c>[Secret]</c>, and the form of <c>Masking</c> for a member with <c>[Mask]</c> or <c>[MaskEmail]</c>:
+/// <c>AcceptInvitationCommand { Token = ***, Email = a***@harborworks.test }</c>. <c>[Secret]</c> wins over a mask on
+/// the same member, and <c>[MaskEmail]</c> wins over <c>[Mask]</c>. A record that derives from another record prints the base's members first, through
+/// <c>base.PrintMembers</c>.
 /// </para>
 /// <para>
 /// The generator writes nothing for a type that is no record, for a record that declares <c>ToString</c> or
@@ -32,22 +35,17 @@ namespace DTS.DDD.Analyzers;
 [Generator(LanguageNames.CSharp)]
 public sealed class SecretGenerator : IIncrementalGenerator
 {
-    private const string AttributeName = "Secret";
-
     /// <inheritdoc />
     public void Initialize(IncrementalGeneratorInitializationContext context)
     {
-        var records = context.SyntaxProvider.ForAttributeWithMetadataName(
-            KnownTypes.SecretAttribute,
-            predicate: static (node, _) => node is PropertyDeclarationSyntax or VariableDeclaratorSyntax or ParameterSyntax,
-            transform: static (syntaxContext, cancellationToken) => Describe(syntaxContext.TargetSymbol, cancellationToken))
-            .Where(static record => record is not null)
-            .Select(static (record, _) => record!);
+        var secrets = Marked(context, KnownTypes.SecretAttribute);
+        var masks = Marked(context, KnownTypes.MaskAttribute);
+        var emails = Marked(context, KnownTypes.MaskEmailAttribute);
 
         // Each marked member of a record gives the same definition, so the record is written once.
-        context.RegisterSourceOutput(records.Collect(), static (production, all) =>
+        context.RegisterSourceOutput(secrets.Combine(masks).Combine(emails), static (production, all) =>
         {
-            foreach (var record in all.Distinct())
+            foreach (var record in all.Left.Left.Concat(all.Left.Right).Concat(all.Right).Distinct())
             {
                 record.Diagnostics.ReportAll(production);
                 if (record.CanGenerate)
@@ -57,6 +55,17 @@ public sealed class SecretGenerator : IIncrementalGenerator
             }
         });
     }
+
+    private static IncrementalValueProvider<ImmutableArray<SecretRecordDefinition>> Marked(
+        IncrementalGeneratorInitializationContext context,
+        string attribute)
+        => context.SyntaxProvider.ForAttributeWithMetadataName(
+                attribute,
+                predicate: static (node, _) => node is PropertyDeclarationSyntax or VariableDeclaratorSyntax or ParameterSyntax,
+                transform: static (syntaxContext, cancellationToken) => Describe(syntaxContext.TargetSymbol, cancellationToken))
+            .Where(static record => record is not null)
+            .Select(static (record, _) => record!)
+            .Collect();
 
     private static SecretRecordDefinition? Describe(ISymbol member, CancellationToken cancellationToken)
     {
@@ -73,7 +82,7 @@ public sealed class SecretGenerator : IIncrementalGenerator
         }
 
         var members = PrintedMembers(symbol);
-        if (!members.Any(static printed => printed.IsSecret))
+        if (members.All(static printed => printed.Form == PrintForm.Plain))
         {
             return null;
         }
@@ -90,7 +99,8 @@ public sealed class SecretGenerator : IIncrementalGenerator
         var diagnostics = new List<DiagnosticInfo>();
         if (!type.IsPartial)
         {
-            diagnostics.Add(DiagnosticInfo.Create(DiagnosticDescriptors.TypeShouldBePartial, type.Location, type.Name, AttributeName));
+            var attributeName = members.Any(static printed => printed.Form == PrintForm.Secret) ? "Secret" : "Mask";
+            diagnostics.Add(DiagnosticInfo.Create(DiagnosticDescriptors.TypeShouldBePartial, type.Location, type.Name, attributeName));
         }
 
         return new SecretRecordDefinition(
@@ -110,13 +120,18 @@ public sealed class SecretGenerator : IIncrementalGenerator
 
     // The members the compiler prints, in the order of declaration: every public instance field, and every public
     // instance property with a get accessor that is no indexer and no override. EqualityContract is protected.
+    // An attribute on a positional parameter counts for the property of the same name.
     private static List<PrintedMember> PrintedMembers(INamedTypeSymbol symbol)
     {
-        var secrets = new HashSet<string>(
-            symbol.InstanceConstructors
-                .SelectMany(static constructor => constructor.Parameters)
-                .Where(IsSecret)
-                .Select(static parameter => parameter.Name));
+        var parameters = new Dictionary<string, PrintedMember>();
+        foreach (var parameter in symbol.InstanceConstructors.SelectMany(static constructor => constructor.Parameters))
+        {
+            var printed = Describe(parameter.Name, parameter);
+            if (printed.Form != PrintForm.Plain && !parameters.ContainsKey(parameter.Name))
+            {
+                parameters.Add(parameter.Name, printed);
+            }
+        }
 
         var members = new List<PrintedMember>();
         foreach (var member in symbol.GetMembers())
@@ -126,22 +141,44 @@ public sealed class SecretGenerator : IIncrementalGenerator
                 continue;
             }
 
-            switch (member)
+            if (member is IFieldSymbol { AssociatedSymbol: null } or IPropertySymbol { IsIndexer: false, IsOverride: false, GetMethod: not null })
             {
-                case IFieldSymbol { AssociatedSymbol: null } field:
-                    members.Add(new PrintedMember(field.Name, IsSecret(field) || secrets.Contains(field.Name)));
-                    break;
-                case IPropertySymbol { IsIndexer: false, IsOverride: false, GetMethod: not null } property:
-                    members.Add(new PrintedMember(property.Name, IsSecret(property) || secrets.Contains(property.Name)));
-                    break;
+                var printed = Describe(member.Name, member);
+                members.Add(printed.Form == PrintForm.Plain && parameters.TryGetValue(member.Name, out var fromParameter)
+                    ? fromParameter
+                    : printed);
             }
         }
 
         return members;
     }
 
-    private static bool IsSecret(ISymbol symbol)
-        => symbol.GetAttributes().Any(static attribute => attribute.AttributeClass?.ToDisplayString() == KnownTypes.SecretAttribute);
+    // [Secret] wins over the masks on the same member, and [MaskEmail] wins over [Mask]. [Mask] keeps 3 characters.
+    private static PrintedMember Describe(string name, ISymbol symbol)
+    {
+        var attributes = symbol.GetAttributes();
+        if (Has(attributes, KnownTypes.SecretAttribute))
+        {
+            return new PrintedMember(name, PrintForm.Secret, 0);
+        }
+
+        if (Has(attributes, KnownTypes.MaskEmailAttribute))
+        {
+            return new PrintedMember(name, PrintForm.MaskEmail, 0);
+        }
+
+        var mask = attributes.FirstOrDefault(static attribute => attribute.AttributeClass?.ToDisplayString() == KnownTypes.MaskAttribute);
+        if (mask is null)
+        {
+            return new PrintedMember(name, PrintForm.Plain, 0);
+        }
+
+        var keep = mask.ConstructorArguments.Length == 1 && mask.ConstructorArguments[0].Value is int value ? System.Math.Max(0, value) : 3;
+        return new PrintedMember(name, PrintForm.MaskStart, keep);
+    }
+
+    private static bool Has(ImmutableArray<AttributeData> attributes, string name)
+        => attributes.Any(attribute => attribute.AttributeClass?.ToDisplayString() == name);
 
     // The signature the compiler asks of a declared PrintMembers: private in a sealed record or a record struct,
     // protected virtual in a record without a base record, and protected override in a record with a base record.
@@ -156,6 +193,8 @@ public sealed class SecretGenerator : IIncrementalGenerator
         return symbol.IsValueType || symbol.IsSealed ? "private " + Rest : "protected virtual " + Rest;
     }
 
+    private const string Masking = "global::DTS.DDD.Abstractions.Attributes.Masking";
+
     private static string Write(SecretRecordDefinition record)
     {
         var writer = new CodeWriter().Header();
@@ -163,7 +202,7 @@ public sealed class SecretGenerator : IIncrementalGenerator
         {
             using (writer.Block(record.Type.PartialHeader))
             {
-                writer.Line("/// <summary>Prints the members as the compiler does, with *** for each member marked [Secret].</summary>");
+                writer.Line("/// <summary>Prints the members as the compiler does, with *** for [Secret] and the masked form for [Mask].</summary>");
                 using (writer.Block(record.Signature))
                 {
                     writer.Line("global::System.Runtime.CompilerServices.RuntimeHelpers.EnsureSufficientExecutionStack();");
@@ -181,9 +220,13 @@ public sealed class SecretGenerator : IIncrementalGenerator
                         var member = record.Members[index];
                         var separator = index == 0 ? string.Empty : ", ";
                         writer.Line("builder.Append(\"" + separator + member.Name + " = \");");
-                        writer.Line(member.IsSecret
-                            ? "builder.Append(\"***\");"
-                            : "builder.Append((object?)this.@" + member.Name + ");");
+                        writer.Line(member.Form switch
+                        {
+                            PrintForm.Secret => "builder.Append(\"***\");",
+                            PrintForm.MaskStart => "builder.Append(" + Masking + ".Start(((object?)this.@" + member.Name + ")?.ToString(), " + member.Keep + "));",
+                            PrintForm.MaskEmail => "builder.Append(" + Masking + ".Email(((object?)this.@" + member.Name + ")?.ToString()));",
+                            _ => "builder.Append((object?)this.@" + member.Name + ");",
+                        });
                     }
 
                     writer.Line("return true;");
@@ -204,5 +247,14 @@ internal sealed record SecretRecordDefinition(
     bool CanGenerate,
     EquatableArray<DiagnosticInfo> Diagnostics);
 
-/// <summary>A member that <c>PrintMembers</c> prints, and whether it prints <c>***</c> for its value.</summary>
-internal sealed record PrintedMember(string Name, bool IsSecret);
+/// <summary>A member that <c>PrintMembers</c> prints, and the form of its value.</summary>
+internal sealed record PrintedMember(string Name, PrintForm Form, int Keep);
+
+/// <summary>The form in which <c>PrintMembers</c> prints the value of a member.</summary>
+internal enum PrintForm
+{
+    Plain,
+    Secret,
+    MaskStart,
+    MaskEmail,
+}
