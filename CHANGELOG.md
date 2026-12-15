@@ -23,6 +23,25 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 - `BearerToken.Token` has `[Secret]`.
 - The docs have a page on secrets in logs (`docs/secrets.md`).
 
+## [0.17.0] - 2026-12-15
+
+DTS Pro releases invitation decline, preview and reissue in Tenancy as 0.17.0 on this release.
+
+### Added
+
+- New package `DylansTechStack.DDD.Storage.Supabase`. `SupabaseStorage` calls Supabase Storage with the project's
+  secret key. `CreateUploadUrlAsync` signs an upload URL, `SignUrlsAsync` signs read URLs with one request per bucket,
+  `ReadStartAsync` reads the first bytes of an object with a range request, and `DeleteAsync` deletes an object.
+- `StorageObject` names a bucket and a path, and checks the rules of both. `ToString()` writes `bucket/path`.
+- `PngHeader.TryRead` reads the width and height of a PNG from its first 24 bytes.
+- `AddSupabaseStorage` registers the client and checks the address and the key at start-up.
+- New page [Supabase Storage](docs/supabase-storage.md).
+- The Tenancy docs describe `InvitationService.DeclineAsync`, `PreviewAsync`, `ReissueAsync` and
+  `ListAsync(includeClosed)` of DTS Pro. `docs/tenancy/invitations.md` has a section on previewing, declining and
+  sending an invitation again.
+- The Tenancy refusal table lists `tenancy.invitation-declined`, and the API reference lists `InvitationPreview` and
+  `InvitationPreviewState`.
+
 ## [0.16.0] - 2026-12-14
 
 No change to the code of DTS.DDD. DTS Pro releases a breaking change to `CurrentTenant` of Tenancy as 0.16.0 on this

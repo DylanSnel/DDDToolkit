@@ -21,7 +21,7 @@ const sidebars = {
       type: 'category',
       label: 'Persistence',
       collapsed: false,
-      items: ['entity-framework', 'composite-keys', 'event-delivery', 'row-level-security', 'supabase', 'startup-checks'],
+      items: ['entity-framework', 'composite-keys', 'event-delivery', 'row-level-security', 'supabase', 'supabase-storage', 'startup-checks'],
     },
     {
       type: 'category',
