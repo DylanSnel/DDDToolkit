@@ -10,6 +10,10 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 
 ## [Unreleased]
 
+## [0.17.0] - 2026-12-15
+
+DTS Pro releases 0.17.0 on this release with no change of its own.
+
 ### Added
 
 - New package `DylansTechStack.DDD.Storage.Supabase`. `SupabaseStorage` calls Supabase Storage with the project's
