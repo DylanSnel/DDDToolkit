@@ -134,6 +134,37 @@ public sealed class SupabaseStorage : IDisposable
         return null;
     }
 
+    /// <summary>
+    /// Copies <paramref name="source"/> to <paramref name="destination"/>, also into another bucket. With
+    /// <paramref name="overwrite"/> the copy replaces an object at the destination. Returns <see langword="false"/> when
+    /// Storage has no object at <paramref name="source"/>.
+    /// </summary>
+    /// <remarks>
+    /// Check an upload at a path of its own, and copy it to the path that the aggregate keeps after the check. A refused
+    /// upload then leaves the object at the destination as it was. Delete the source after the copy.
+    /// </remarks>
+    /// <exception cref="SupabaseStorageException">Storage refused, for example because an object is at the destination and <paramref name="overwrite"/> is <see langword="false"/>.</exception>
+    public async Task<bool> CopyAsync(StorageObject source, StorageObject destination, bool overwrite, CancellationToken cancellationToken)
+    {
+        var body = JsonSerializer.SerializeToUtf8Bytes(new
+        {
+            bucketId = source.Bucket,
+            sourceKey = source.Path,
+            destinationBucket = destination.Bucket,
+            destinationKey = destination.Path,
+        });
+        using var request = new HttpRequestMessage(HttpMethod.Post, Route("object/copy")) { Content = JsonContent(body) };
+        request.Headers.TryAddWithoutValidation("x-upsert", overwrite ? "true" : "false");
+        var answer = await SendAsync(request, cancellationToken).ConfigureAwait(false);
+        if (answer.IsNotFound)
+        {
+            return false;
+        }
+
+        answer.ThrowUnlessSucceeded("copying an object");
+        return true;
+    }
+
     /// <summary>Deletes <paramref name="storageObject"/>. Deleting an object that is not there is no error.</summary>
     /// <exception cref="SupabaseStorageException">Storage refused.</exception>
     public async Task DeleteAsync(StorageObject storageObject, CancellationToken cancellationToken)

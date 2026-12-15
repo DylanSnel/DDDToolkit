@@ -99,6 +99,49 @@ public sealed class SupabaseStorageOnStorageTests(SupabaseStorageStack stack)
     }
 
     [Fact]
+    public async Task Copy_with_overwrite_replaces_the_destination_and_keeps_the_source()
+    {
+        var cancellation = TestContext.Current.CancellationToken;
+        using var storage = await stack.ClientAsync(cancellation);
+        var avatar = NewObject();
+        var upload = new StorageObject(avatar.Bucket, avatar.Path.Replace("avatar.png", "avatar.upload.png"));
+        await PutAsync((await storage.CreateUploadUrlAsync(avatar, true, cancellation)).Url, Png.Of(10, 10), "image/png");
+        await PutAsync((await storage.CreateUploadUrlAsync(upload, true, cancellation)).Url, Png.Of(30, 20), "image/png");
+
+        (await storage.CopyAsync(upload, avatar, overwrite: true, cancellation)).Should().BeTrue();
+
+        PngHeader.TryRead(await storage.ReadStartAsync(avatar, PngHeader.Length, cancellation), out var copied).Should().BeTrue();
+        copied.Should().Be(new PngHeader(30, 20));
+        (await storage.ReadStartAsync(upload, PngHeader.Length, cancellation)).Should().NotBeNull();
+    }
+
+    [Fact]
+    public async Task Copy_without_overwrite_onto_an_object_is_a_refusal()
+    {
+        var cancellation = TestContext.Current.CancellationToken;
+        using var storage = await stack.ClientAsync(cancellation);
+        var first = NewObject();
+        var second = NewObject();
+        await PutAsync((await storage.CreateUploadUrlAsync(first, true, cancellation)).Url, Png.Of(2, 2), "image/png");
+        await PutAsync((await storage.CreateUploadUrlAsync(second, true, cancellation)).Url, Png.Of(3, 3), "image/png");
+
+        var act = () => storage.CopyAsync(first, second, overwrite: false, cancellation);
+
+        await act.Should().ThrowAsync<SupabaseStorageException>();
+        PngHeader.TryRead(await storage.ReadStartAsync(second, PngHeader.Length, cancellation), out var kept).Should().BeTrue();
+        kept.Should().Be(new PngHeader(3, 3));
+    }
+
+    [Fact]
+    public async Task Copying_a_missing_object_gives_false()
+    {
+        var cancellation = TestContext.Current.CancellationToken;
+        using var storage = await stack.ClientAsync(cancellation);
+
+        (await storage.CopyAsync(NewObject("missing.png"), NewObject(), overwrite: true, cancellation)).Should().BeFalse();
+    }
+
+    [Fact]
     public async Task A_bucket_that_does_not_exist_is_a_refusal()
     {
         var cancellation = TestContext.Current.CancellationToken;
