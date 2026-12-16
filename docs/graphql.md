@@ -1661,6 +1661,19 @@ A module's GraphQL code is the same in the monolith and in a separate service be
 do not reference each other's classes. They share only a type's name and its key. `Examples/ModularMonolith.*`
 register every module this way (see the examples' README).
 
+`AddDDDToolkitSourceSchemaDefaults()` registers a module's source schema with the toolkit's conventions in one call. The
+call runs `AddSourceSchemaDefaults()`, `AddDDDToolkitErrors()` and `AddDDDToolkitTypes()`:
+
+```csharp
+builder.Services.AddGraphQLServer("inventory")
+    .AddDDDToolkitSourceSchemaDefaults()
+    .AddInventoryGraphQlRuntimeBindings()
+    .AddInventoryTypes();
+```
+
+The call takes the same `schemaKind` argument as `AddDDDToolkitTypes()`. Mutation conventions, enum spelling, entity
+nullability and node ids change the shape of the schema, so the application adds those calls itself.
+
 `AddInMemoryFusionGateway()` without a name registers one gateway over every schema that the application registers.
 An application with more than one surface, such as one for every caller and one for administrators, names a gateway per
 surface and lists the schemas of each ([Several gateways](#several-gateways)). Every gateway is an endpoint. The host
