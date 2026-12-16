@@ -21,7 +21,7 @@ public static class TenancyRefusals
 
 Every way Tenancy refuses a command, as codes a caller branches on, and the one place their kind and English text are written down.
 
-An argument a message shows is a value, such as a permission or an id, never a word: the English and the Dutch texts are whole sentences of their own. Where a client wants to say more, it reads the stable tokens the arguments carry. A refusal of kind `RefusalKind.Invalid` that is about one input names it in the argument `RefusalException.FieldArgument`, in the word the services call that input by, such as `name` or `until`, so a form puts the text under the input; an edge whose input is called otherwise maps the word. `tenancy.tenant-required` carries none, because the tenant is no input of the command: a request names it beside the command, in a header or in its address.
+An argument a message shows is a value, such as a permission or an id, never a word: the English and the Dutch texts are whole sentences of their own. Where a client wants to say more, it reads the stable tokens the arguments carry. A refusal of kind `ErrorKind.Invalid` that is about one input names it in the argument `Error.FieldArgument`, in the word the services call that input by, such as `name` or `until`, so a form puts the text under the input; an edge whose input is called otherwise maps the word. `tenancy.tenant-required` carries none, because the tenant is no input of the command: a request names it beside the command, in a header or in its address.
 
 The Dutch texts have no word for the reader. Dutch makes a writer choose between a familiar and a formal word for "you", and that choice is the application's, so a Dutch sentence says what is the case or what is needed and leaves the word out. An application that wants another tone, or other words, registers a resx of its own in front of this one.
 
@@ -108,12 +108,12 @@ services.AddDDDToolkitLocalization(options => options.AddResource<TenancyFailure
 | `static IReadOnlyCollection<string> Codes { get; }` | Every code, in the order the table lists them. |
 | [`KindOf(string)`](#kindofstring) | The kind of refusal a code is. |
 | [`TemplateOf(string)`](#templateofstring) | The English text of a code, as a template: a placeholder such as `{Max}` is filled from the argument of that name. |
-| [`Refuse(string, params (string Name, object? Value)[])`](#refusestring-params-string-name-object-value) | The refusal for `code`, with its kind, its English message filled from `arguments`, and the arguments themselves for a translation to use. |
+| [`Refuse(string, params (string Name, object? Value)[])`](#refusestring-params-string-name-object-value) | The error for `code`, with its kind, its English message filled from `arguments`, and the arguments themselves for a translation to use. |
 
 #### `KindOf(string)`
 
 ```csharp
-public static RefusalKind KindOf(string code)
+public static ErrorKind KindOf(string code)
 ```
 
 The kind of refusal a code is.
@@ -145,10 +145,10 @@ The English text of a code, as a template: a placeholder such as `{Max}` is fill
 #### `Refuse(string, params (string Name, object? Value)[])`
 
 ```csharp
-public static RefusalException Refuse(string code, params (string Name, object? Value)[] arguments)
+public static Error Refuse(string code, params (string Name, object? Value)[] arguments)
 ```
 
-The refusal for `code`, with its kind, its English message filled from `arguments`, and the arguments themselves for a translation to use. A code that is always about the same input also carries that input's name, as the argument `RefusalException.FieldArgument`, unless `arguments` name one themselves.
+The error for `code`, with its kind, its English message filled from `arguments`, and the arguments themselves for a translation to use. A code that is always about the same input also carries that input's name, as the argument `Error.FieldArgument`, unless `arguments` name one themselves.
 
 **Parameters**
 

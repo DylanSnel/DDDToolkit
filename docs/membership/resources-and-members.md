@@ -65,7 +65,7 @@ public sealed partial class Document
     {
         if (Archived)
         {
-            throw new RefusalException("documents.archived", RefusalKind.Conflict, "The document is archived.");
+            throw new ConflictError("documents.archived", "The document is archived.").ToException();
         }
     }
 }
