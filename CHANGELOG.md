@@ -17,6 +17,8 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 - `[StoredAsNumber]` on an enum keeps it as a number in the database.
 - `ICurrentUser.Email` returns the `email` claim of a signed-in user's token, and null for system work and anonymous
   callers.
+  A class that implements `ICurrentUser` itself must add the property, because `netstandard2.0` has no default
+  interface members. `CurrentUser` implements it.
 
 ### Changed
 

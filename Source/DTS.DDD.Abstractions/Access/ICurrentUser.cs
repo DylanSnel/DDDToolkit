@@ -147,7 +147,7 @@ public interface ICurrentUser
     /// <exception cref="InvalidOperationException">
     /// <c>NoCurrentUserException</c>: nothing began a user for the work, and the host requires every flow of work to begin one.
     /// </exception>
-    string? Email => IsAuthenticated ? FindClaim("email") : null;
+    string? Email { get; }
 
     /// <summary>
     /// The signed-in user's id, for code that only a signed-in user may run. A handler behind <c>[SignedIn]</c> reads

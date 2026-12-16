@@ -53,6 +53,16 @@ public sealed class CurrentUser(CurrentUserOptions? options = null, ICurrentUser
     public string? FindClaim(string path) => Snapshot.FindClaim(path);
 
     /// <inheritdoc />
+    public string? Email
+    {
+        get
+        {
+            var snapshot = Snapshot;
+            return snapshot.IsAuthenticated ? snapshot.FindClaim("email") : null;
+        }
+    }
+
+    /// <inheritdoc />
     /// <exception cref="Results.ErrorException"><see cref="ToolkitRefusals.NotSignedIn"/> for anyone but a signed-in user, as <see cref="CurrentUserAccessCheck"/> refuses them for <c>[SignedIn]</c>.</exception>
     /// <exception cref="NoCurrentUserException">Nothing began a user for the work, and the host requires every flow of work to begin one.</exception>
     public Guid RequireId()
