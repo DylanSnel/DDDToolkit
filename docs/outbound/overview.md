@@ -7,7 +7,7 @@ slug: /outbound
 # Outbound check
 
 The outbound check decides for each message that leaves the product where it goes. A message is a mail, a Slack
-post, a webhook call or any other call to a recipient outside the host. The check reads the kind of the environment,
+post, a webhook call or any other call to a recipient outside the host. The check reads the environment of the host from `IHostEnvironment`,
 so a sandbox or a developer's machine never reaches a real customer.
 
 The package is `DylansTechStack.Pro.Outbound`. Its namespace is `DTS.Outbound`. It depends on no supporting domain.
@@ -18,7 +18,7 @@ Communication uses it for every mail, and any other module that sends outside th
 - `IOutboundPolicy.DecideAsync(channel, recipient, tenant)` returns an `OutboundDecision` with one of four actions:
   `Send`, `Redirect`, `Capture` or `Drop`.
 - `OutboundPolicy` is the default policy. An application with other rules registers its own `IOutboundPolicy`.
-- `IOutboundAllowlist` says which recipients get their own message outside `Live`. The default reads the settings.
+- `IOutboundAllowlist` says which recipients get their own message outside `Production`. The default reads the settings.
   An application can keep the allowlist in its own tables.
 - `IOutboundCapture` keeps a message that did not leave the host, such as in a virtual inbox that a sandbox shows.
   The application implements it. DTS Pro has no table for captured messages.
@@ -51,11 +51,7 @@ flowchart LR
 **Program.cs**
 
 ```csharp
-builder.Services.AddOutbound(outbound =>
-{
-    outbound.Kind = builder.Configuration.GetValue("Environment:Kind", EnvironmentKind.Development);
-    builder.Configuration.GetSection("Outbound").Bind(outbound);
-});
+builder.Services.AddOutbound(outbound => builder.Configuration.GetSection("Outbound").Bind(outbound));
 ```
 
 `AddOutbound` registers `OutboundOptions` as a singleton, and the default `IOutboundPolicy` and `IOutboundAllowlist`
@@ -66,7 +62,6 @@ the same `OutboundOptions`. `AddCommunication` calls `AddOutbound()` too.
 
 ```json
 {
-  "Environment": { "Kind": "Development" },
   "Outbound": {
     "Allowlist": [ "@harborworks.test", "C0HARBORDEV" ],
     "CatchAll": { "Mail": "test@harborworks.test", "Slack": "C0TESTCHANNEL" }
@@ -74,21 +69,24 @@ the same `OutboundOptions`. `AddCommunication` calls `AddOutbound()` too.
 }
 ```
 
-## Kinds of environment
+## Environments
 
-The setting `Environment:Kind` names the kind of the environment. The default is `Development`.
+The policy reads `IHostEnvironment.EnvironmentName`, which every .NET host registers. The host sets the name with
+`ASPNETCORE_ENVIRONMENT` or `DOTNET_ENVIRONMENT`.
 
-| Kind | A message to a recipient on the allowlist | Any other message |
+| Environment name | A message to a recipient on the allowlist | Any other message |
 |---|---|---|
-| `Development` (default) | `Send` | `Redirect` to the catch-all recipient of its channel, or `Drop` when the channel has none |
-| `Sandbox` | `Send` | `Capture`, or `Drop` when no `IOutboundCapture` is registered |
-| `Live` | `Send` | `Send` |
+| `Production` | `Send` | `Send` |
+| `Sandbox` (`SandboxEnvironment.Name`) | `Send` | `Capture`, or `Drop` when no `IOutboundCapture` is registered |
+| Any other name, such as `Development` or `Staging` | `Send` | `Redirect` to the catch-all recipient of its channel, or `Drop` when the channel has none |
 
-- A sandbox is an environment where a customer tries the product with sample data.
-- An on-premise installation is of the kind `Live`.
-- The default allowlist reads `OutboundOptions.Allowlist` in `Development` only. In a sandbox it allows nobody, so
-  the developers' addresses in the settings never reach a sandbox.
-- `CatchAll` holds in `Development` only. A sandbox captures instead.
+- A sandbox is a host where customers try the product with sample data. `IHostEnvironment.IsSandbox()` tells a
+  module that it runs there.
+- An on-premise installation runs as `Production`.
+- The environment name also selects `appsettings.{name}.json`. A sandbox host reads `appsettings.Sandbox.json`.
+- The default allowlist reads `OutboundOptions.Allowlist` in a development environment only. In `Production` and
+  `Sandbox` it allows nobody, so the developers' addresses in the settings never reach a sandbox.
+- `CatchAll` holds in a development environment only. A sandbox captures instead.
 
 ## Channels
 
@@ -116,7 +114,7 @@ switch (decision.Action)
 }
 ```
 
-With the settings above, in `Development` a post to `C0NORTHCOAST` goes to `C0TESTCHANNEL`, and a post to
+With the settings above, in a development environment a post to `C0NORTHCOAST` goes to `C0TESTCHANNEL`, and a post to
 `C0HARBORDEV` goes to `C0HARBORDEV`.
 
 ## An allowlist in your own tables
@@ -141,7 +139,8 @@ public sealed class TestAddressAllowlist(TestAddresses addresses) : IOutboundAll
 - `services.AddScoped<IOutboundAllowlist, TestAddressAllowlist>()` replaces the default.
 - `CanAllow` tells the start-up checks of a module that a message can leave the host. Return `true` when the
   allowlist can allow anybody.
-- Your allowlist decides for every kind except `Live`. Check the kind yourself when it must allow less in `Development`.
+- Your allowlist decides in every environment except `Production`. Check `IHostEnvironment` yourself when it must
+  allow less in a development environment.
 
 ## A virtual inbox
 

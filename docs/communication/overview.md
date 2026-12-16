@@ -45,25 +45,20 @@ flowchart LR
 **Program.cs**
 
 ```csharp
-builder.Services.AddOutbound(outbound =>
-{
-    outbound.Kind = builder.Configuration.GetValue("Environment:Kind", EnvironmentKind.Development);
-    builder.Configuration.GetSection("Outbound").Bind(outbound);
-});
+builder.Services.AddOutbound(outbound => builder.Configuration.GetSection("Outbound").Bind(outbound));
 builder.Services.AddCommunication(mail => builder.Configuration.GetSection("Communication:Mail").Bind(mail));
 builder.Services.AddSingleton<IMailTransport, SmtpMailTransport>();
 ```
 
 `AddCommunication` registers `MailService` as a scoped service and `MailOptions` as a singleton. It calls
-`AddOutbound()` too. The order of the calls does not matter. Without settings the kind is `Development` with an
-empty allowlist, and no mail leaves the host. The [outbound check](../outbound/overview.md) describes the kinds, the
+`AddOutbound()` too. The order of the calls does not matter. Without settings a development host has an empty
+allowlist, and no mail leaves the host. The [outbound check](../outbound/overview.md) describes the environments, the
 allowlist and the virtual inbox.
 
 **appsettings.Development.json**
 
 ```json
 {
-  "Environment": { "Kind": "Development" },
   "Outbound": {
     "Allowlist": [ "@harborworks.test" ],
     "CatchAll": { "Mail": "test@harborworks.test" }
