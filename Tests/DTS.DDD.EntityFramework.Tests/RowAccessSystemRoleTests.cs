@@ -304,7 +304,7 @@ public sealed class RowAccessSystemRoleTests(ExplicitCurrentUserPostgres postgre
             CREATE ROLE {login} LOGIN INHERIT PASSWORD '{login}';
             GRANT authenticated TO {login} WITH INHERIT TRUE;
             GRANT anon, ddd_system TO {login} WITH INHERIT FALSE;
-            ALTER TABLE apiary."HiveBox" OWNER TO {login};
+            ALTER TABLE apiary."HiveBoxes" OWNER TO {login};
             GRANT SELECT, DELETE ON apiary."Hives" TO {login};
             GRANT UPDATE ("Label") ON apiary."Hives" TO {login};
             GRANT SELECT ON ddd."InboxMessages" TO PUBLIC;
@@ -321,13 +321,13 @@ public sealed class RowAccessSystemRoleTests(ExplicitCurrentUserPostgres postgre
             (await check.Should().ThrowAsync<InvalidOperationException>()).Which.Message.Should().Be(
                 $"The role '{login}' that 'ApiaryContext' logs in as is meant to hold nothing, and it does:\n" +
                 $"- it has the privileges of authenticated without switching to it. Fix: ALTER ROLE {login} NOINHERIT; GRANT authenticated TO {login} WITH INHERIT FALSE;\n" +
-                $"- it owns the table \"apiary\".\"HiveBox\". Fix: ALTER TABLE \"apiary\".\"HiveBox\" OWNER TO <the role that runs the migrations>;\n" +
+                $"- it owns the table \"apiary\".\"HiveBoxes\". Fix: ALTER TABLE \"apiary\".\"HiveBoxes\" OWNER TO <the role that runs the migrations>;\n" +
                 $"- it has SELECT on the table \"ddd\".\"InboxMessages\" through PUBLIC. Fix: REVOKE ALL ON TABLE \"ddd\".\"InboxMessages\" FROM PUBLIC;\n" +
                 $"- it holds DELETE, SELECT, UPDATE of a column on the table \"apiary\".\"Hives\". Fix: REVOKE ALL ON TABLE \"apiary\".\"Hives\" FROM {login};\n" +
                 LoginCheckCloses);
         }
 
-        await database.RunAsOwnerAsync($"ALTER TABLE apiary.\"HiveBox\" OWNER TO postgres; DROP OWNED BY {login}; DROP ROLE {login};", Cancellation);
+        await database.RunAsOwnerAsync($"ALTER TABLE apiary.\"HiveBoxes\" OWNER TO postgres; DROP OWNED BY {login}; DROP ROLE {login};", Cancellation);
     }
 
     [Fact]
@@ -353,7 +353,7 @@ public sealed class RowAccessSystemRoleTests(ExplicitCurrentUserPostgres postgre
             GRANT anon, authenticated, ddd_system, {owner}, {bypassing}, {between} TO {login} WITH INHERIT FALSE;
             GRANT {beyond} TO {between} WITH INHERIT FALSE;
             ALTER TABLE apiary."Hives" OWNER TO {owner};
-            ALTER TABLE apiary."HiveBox" OWNER TO {owner};
+            ALTER TABLE apiary."HiveBoxes" OWNER TO {owner};
             ALTER FUNCTION ddd.current_user_id() OWNER TO {beyond};
             """,
             Cancellation);
@@ -388,7 +388,7 @@ public sealed class RowAccessSystemRoleTests(ExplicitCurrentUserPostgres postgre
             await database.RunAsOwnerAsync(
                 $"""
                 ALTER TABLE apiary."Hives" OWNER TO postgres;
-                ALTER TABLE apiary."HiveBox" OWNER TO postgres;
+                ALTER TABLE apiary."HiveBoxes" OWNER TO postgres;
                 ALTER FUNCTION ddd.current_user_id() OWNER TO postgres;
                 DROP OWNED BY {login}, {owner}, {bypassing}, {between}, {beyond};
                 DROP ROLE {login}, {owner}, {bypassing}, {between}, {beyond};

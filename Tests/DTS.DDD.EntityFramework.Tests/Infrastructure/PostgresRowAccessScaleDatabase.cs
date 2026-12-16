@@ -71,7 +71,7 @@ public sealed class PostgresRowAccessScaleDatabase : IAsyncLifetime
                    n % 2, false, 1
             FROM generate_series(1, {{TicketCount}}) n;
 
-            INSERT INTO desk_scale."TicketWatcher" ("Id", "TicketId", "User")
+            INSERT INTO desk_scale."TicketWatchers" ("Id", "TicketId", "User")
             SELECT md5('first watcher ' || n)::uuid, md5('ticket ' || n)::uuid, md5('person ' || (n % 1000))::uuid
             FROM generate_series(1, {{TicketCount}}) n
             UNION ALL
@@ -82,7 +82,7 @@ public sealed class PostgresRowAccessScaleDatabase : IAsyncLifetime
             FROM generate_series(200, {{TicketCount}}, 200) n;
 
             ANALYZE desk_scale."Tickets";
-            ANALYZE desk_scale."TicketWatcher";
+            ANALYZE desk_scale."TicketWatchers";
             """,
             cancellation);
 

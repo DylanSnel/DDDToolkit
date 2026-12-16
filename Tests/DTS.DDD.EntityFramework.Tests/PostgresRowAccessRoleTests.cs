@@ -45,7 +45,7 @@ public sealed class PostgresRowAccessRoleTests
                 "Owners have their tickets (delete) for desk_user",
             ],
             "a rule without To is for the user and the anonymous caller, whatever the host calls them");
-        PoliciesOn(script, "TicketComment").Should().Contain(["TicketComment (select) for desk_scoped", "TicketComment (insert) for desk_user"]);
+        PoliciesOn(script, "TicketComments").Should().Contain(["TicketComments (select) for desk_scoped", "TicketComments (insert) for desk_user"]);
         script.Should().NotContain(" authenticated").And.NotContain(" anon\n").And.NotContain("ddd_system_in");
     }
 

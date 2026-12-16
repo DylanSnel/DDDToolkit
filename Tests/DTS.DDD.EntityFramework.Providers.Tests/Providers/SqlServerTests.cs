@@ -34,7 +34,7 @@ public sealed class SqlServerMappingTests(SqlServerFixture fixture) : ProviderMa
     /// runs on PostgreSQL.
     /// </summary>
     protected override string TagsContainSevenSql
-        => """SELECT COUNT(*) FROM "Book" WHERE EXISTS (SELECT 1 FROM OPENJSON("Tags") WHERE CAST([value] AS int) = 7)""";
+        => """SELECT COUNT(*) FROM "ShelfBooks" WHERE EXISTS (SELECT 1 FROM OPENJSON("Tags") WHERE CAST([value] AS int) = 7)""";
 }
 
 /// <summary>The concurrency suite against SQL Server.</summary>

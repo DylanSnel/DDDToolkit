@@ -72,7 +72,7 @@ public sealed class PalletDepotDatabase : IAsyncLifetime
             await RunAsOwnerAsync(
                 $"""
                 ALTER TABLE {PalletContext.Schema}."Pallets" OWNER TO {LoginRole};
-                ALTER TABLE {PalletContext.Schema}."PalletStamp" OWNER TO {LoginRole};
+                ALTER TABLE {PalletContext.Schema}."PalletStamps" OWNER TO {LoginRole};
                 ALTER SCHEMA {PalletContext.Schema} OWNER TO {LoginRole};
                 GRANT USAGE ON SCHEMA {PalletContext.Schema} TO anon, authenticated;
                 GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA {PalletContext.Schema} TO anon, authenticated;
@@ -80,7 +80,7 @@ public sealed class PalletDepotDatabase : IAsyncLifetime
                 cancellation);
             await RunAsOwnerAsync(PostgresRowAccess.Script(model, [PalletRules.Owners, PalletRules.SignedIn], []), cancellation);
             await RunAsOwnerAsync(
-                $"""CREATE POLICY "A stamp stays as it was made" ON {PalletContext.Schema}."PalletStamp" AS RESTRICTIVE FOR UPDATE TO authenticated USING (false);""",
+                $"""CREATE POLICY "A stamp stays as it was made" ON {PalletContext.Schema}."PalletStamps" AS RESTRICTIVE FOR UPDATE TO authenticated USING (false);""",
                 cancellation);
         }
 

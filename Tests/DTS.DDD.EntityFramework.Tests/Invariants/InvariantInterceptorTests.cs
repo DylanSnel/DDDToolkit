@@ -256,7 +256,7 @@ public sealed class InvariantInterceptorTests : IDisposable
 
         (await act.Should().ThrowAsync<InvariantViolationException>()).Which.AggregateId.Should().Be(comped.Id);
         comped.Checks.Should().Be(1);
-        _db.CountRows("TabLine").Should().Be(1, "the free drink was never written");
+        _db.CountRows("TabLines").Should().Be(1, "the free drink was never written");
     }
 
     [Fact]
@@ -286,7 +286,7 @@ public sealed class InvariantInterceptorTests : IDisposable
         await context.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         line.Checks.Should().Be(0, "a line on its way out has no state left to be consistent about");
-        _db.CountRows("TabLine").Should().Be(1);
+        _db.CountRows("TabLines").Should().Be(1);
     }
 
     [Fact]

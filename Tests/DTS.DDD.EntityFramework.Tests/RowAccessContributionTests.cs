@@ -47,14 +47,14 @@ public sealed class RowAccessContributionTests
         var script = PostgresRowAccess.Script(desk, [], [], With(new DutyRowAccess(), watchers));
 
         script.Should().Contain("ALTER TABLE \"desk\".\"Tickets\" ENABLE ROW LEVEL SECURITY;", "the duty's policy is on the tickets");
-        script.Should().Contain("ALTER TABLE \"desk\".\"TicketWatcher\" ENABLE ROW LEVEL SECURITY;", "a table of an aggregate's entities, which no rule of the script is about");
-        script.Should().Contain("ALTER TABLE \"desk\".\"CommentReaction\" ENABLE ROW LEVEL SECURITY;", "a table a contribution keeps to itself has it too, with or without a policy");
+        script.Should().Contain("ALTER TABLE \"desk\".\"TicketWatchers\" ENABLE ROW LEVEL SECURITY;", "a table of an aggregate's entities, which no rule of the script is about");
+        script.Should().Contain("ALTER TABLE \"desk\".\"TicketCommentReactions\" ENABLE ROW LEVEL SECURITY;", "a table a contribution keeps to itself has it too, with or without a policy");
         script.Should().Contain(
             "-- Watchers see themselves (select) for authenticated asks the policy 'Watchers see themselves' of the row access contribution DTS.DDD.EntityFramework.Tests.Infrastructure.SpotContribution in ");
         script.Should().Contain(
-            "CREATE POLICY \"Watchers see themselves (select) for authenticated\" ON \"desk\".\"TicketWatcher\" FOR SELECT TO authenticated\n" +
+            "CREATE POLICY \"Watchers see themselves (select) for authenticated\" ON \"desk\".\"TicketWatchers\" FOR SELECT TO authenticated\n" +
             "    USING (\"User\" = (SELECT \"ddd\".current_user_id()));\n" +
-            "COMMENT ON POLICY \"Watchers see themselves (select) for authenticated\" ON \"desk\".\"TicketWatcher\" IS 'DDDToolkit row access rule';",
+            "COMMENT ON POLICY \"Watchers see themselves (select) for authenticated\" ON \"desk\".\"TicketWatchers\" IS 'DDDToolkit row access rule';",
             "a contributed policy is named like a rule's, and carries the comment the next script drops it by");
     }
 
@@ -95,7 +95,7 @@ public sealed class RowAccessContributionTests
         another.Should().Throw<InvalidOperationException>().WithMessage(
             "The row access contribution DTS.DDD.EntityFramework.Tests.Infrastructure.DutyRowAccess writes the policy 'On duty reads the open tickets' on desk.Tickets, which the row access contribution DTS.DDD.EntityFramework.Tests.Infrastructure.SpotContribution keeps to itself*");
         entity.Should().Throw<InvalidOperationException>().WithMessage(
-            "The rule 'Public tickets are everyones' would add a policy to desk.TicketComment*",
+            "The rule 'Public tickets are everyones' would add a policy to desk.TicketComments*",
             "a rule adds the policies of its aggregate's entities too");
     }
 
@@ -136,10 +136,10 @@ public sealed class RowAccessContributionTests
         // The comments, their reactions and the watchers are the aggregate's entities, which the contribution keeps as
         // well: the rule adds nothing to their tables, which keep the contribution's own policies, and no policy that
         // reads with the ticket.
-        script.Should().Contain("CREATE POLICY \"Comments are read by everyone (select) for authenticated\" ON \"desk\".\"TicketComment\" FOR SELECT TO authenticated\n    USING (TRUE);");
+        script.Should().Contain("CREATE POLICY \"Comments are read by everyone (select) for authenticated\" ON \"desk\".\"TicketComments\" FOR SELECT TO authenticated\n    USING (TRUE);");
         script.Should().NotContain("TicketComment belongs to the aggregate");
         Regex.Matches(script, "^CREATE POLICY .* ON \"desk\"\\.\"(CommentReaction|TicketWatcher)\" ", RegexOptions.Multiline).Should().BeEmpty();
-        Regex.Matches(script, "^CREATE POLICY .* ON \"desk\"\\.\"TicketComment\" ", RegexOptions.Multiline).Should().HaveCount(1);
+        Regex.Matches(script, "^CREATE POLICY .* ON \"desk\"\\.\"TicketComments\" ", RegexOptions.Multiline).Should().HaveCount(1);
     }
 
     [Fact]
@@ -215,8 +215,8 @@ public sealed class RowAccessContributionTests
 
         script.Should().Throw<InvalidOperationException>().WithMessage(
             "The rule 'Members read the public tickets' would take the place of a default read on desk.Tickets, which the row access contribution DTS.DDD.EntityFramework.Tests.Infrastructure.SpotContribution keeps to itself, " +
-            "and add a policy to desk.TicketComment, a table of the aggregate's entities that no contribution keeps: there it would let the rule's roles read and nothing else, and no row of it could be written. " +
-            "Ask the contribution to keep desk.TicketComment as well, or leave the rule out.",
+            "and add a policy to desk.TicketComments, a table of the aggregate's entities that no contribution keeps: there it would let the rule's roles read and nothing else, and no row of it could be written. " +
+            "Ask the contribution to keep desk.TicketComments as well, or leave the rule out.",
             "a read rule takes the place of the read of the aggregate's own table alone, and would leave the comments readable and nothing else");
     }
 
@@ -918,10 +918,10 @@ public sealed class RowAccessContributionTests
         RowAccessModel.Literal("it's").Should().Be("'it''s'");
         RowAccessModel.EntityTablesOf(tickets).Should().ContainEquivalentOf(new
         {
-            Table = "\"desk\".\"CommentReaction\"",
+            Table = "\"desk\".\"TicketCommentReactions\"",
             Links = new[]
             {
-                new { Parent = "\"desk\".\"TicketComment\"", ParentColumns = new[] { "\"TicketId\"", "\"Id\"" }, Columns = new[] { "\"TicketCommentTicketId\"", "\"TicketCommentId\"" } },
+                new { Parent = "\"desk\".\"TicketComments\"", ParentColumns = new[] { "\"TicketId\"", "\"Id\"" }, Columns = new[] { "\"TicketCommentTicketId\"", "\"TicketCommentId\"" } },
                 new { Parent = "\"desk\".\"Tickets\"", ParentColumns = new[] { "\"Id\"" }, Columns = new[] { "\"TicketId\"" } },
             },
         });

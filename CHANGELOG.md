@@ -14,6 +14,19 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 
 - `AddDDDToolkitSourceSchemaDefaults(schemaKind)` registers a Fusion source schema with `AddSourceSchemaDefaults()`,
   `AddDDDToolkitErrors()` and `AddDDDToolkitTypes(schemaKind)` in one call.
+- `[StoredAsNumber]` on an enum keeps it as a number in the database.
+
+### Changed
+
+- **Breaking.** `AddDDDToolkitConventions()` stores an enum as the name of its value, such as `Placed`, in a text
+  column with the length of the longest name. An enum marked `[StoredAsNumber]` or `[Flags]` stays a number. A property
+  with a converter or a column type of its own keeps it. A database with enums stored as numbers needs a migration
+  that maps each number to its name. The examples' migrations `EnumNamesAndChildTables` show the SQL for Postgres and
+  SQL Server.
+- **Breaking.** `AddDDDToolkitConventions()` names the table of an owned collection after the aggregate and the
+  navigation, such as `OrderLines` for `Order.Lines`. Entity Framework named it after the class, `OrderLine`. A table
+  named with `ToTable` keeps that name. A database with the old names needs a migration that renames the tables and
+  their keys.
 
 ## [0.23.0] - 2026-12-16
 

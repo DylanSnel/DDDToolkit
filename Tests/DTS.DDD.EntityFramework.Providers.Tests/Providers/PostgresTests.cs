@@ -33,7 +33,7 @@ public sealed class PostgresMappingTests(PostgresFixture fixture) : ProviderMapp
     /// <c>Tags</c> is a real <c>integer[]</c>, so the array operators answer directly. Nothing in this
     /// line runs on SQL Server.
     /// </summary>
-    protected override string TagsContainSevenSql => """SELECT COUNT(*) FROM "Book" WHERE 7 = ANY("Tags")""";
+    protected override string TagsContainSevenSql => """SELECT COUNT(*) FROM "ShelfBooks" WHERE 7 = ANY("Tags")""";
 }
 
 /// <summary>The concurrency suite against PostgreSQL.</summary>
