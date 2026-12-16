@@ -43,6 +43,7 @@ that release.
 - `ErrorKind` names the five error bases: `Invalid`, `NotPermitted`, `NotFound`, `Conflict` and `Unexpected`.
 - `Errors.Create(kind, code, message, arguments)` builds an error of the base for that kind.
 - `Errors.KindOf(error)` and the extension `error.Kind()` return the `ErrorKind` of an error.
+- `[ErrorCode]` takes `Field = "name"`. The generator adds the argument `Field` with that value to `Arguments`.
 
 ## [0.22.0] - 2026-12-16
 

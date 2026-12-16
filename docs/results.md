@@ -102,6 +102,8 @@ public sealed partial record OutOfStock(string Sku, int Available) : ConflictErr
   and its five kinds are no arguments, so `Failures` of `InvalidError` is not among them. Here those
   are `Sku` and `Available`. A localizer fills its translated template for `stock.out-of-stock` from them.
 - The kind comes from the base record, here `ConflictError`.
+- `Field = "sku"` on the attribute adds the argument `Field` with the value `sku`. `Error.Field` then returns `sku`,
+  and a form shows the message under that input. Without `Field` the error names no input.
 
 The record is a `partial record` that derives from `Error` or from one of the five kinds. A handler returns it as any
 other error: `return new OutOfStock(command.Sku, stock.Available);`.

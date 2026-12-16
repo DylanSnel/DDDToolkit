@@ -79,6 +79,8 @@ public sealed class ErrorCodeGenerator : IIncrementalGenerator
         var code = attribute.ConstructorArguments.Length > 0 ? attribute.ConstructorArguments[0].Value as string ?? string.Empty : string.Empty;
         var message = attribute.ConstructorArguments.Length > 1 ? attribute.ConstructorArguments[1].Value as string ?? string.Empty : string.Empty;
 
+        var field = attribute.NamedArguments.FirstOrDefault(static named => named.Key == "Field").Value.Value as string;
+
         var diagnostics = new List<DiagnosticInfo>();
         var canGenerate = true;
 
@@ -97,7 +99,7 @@ public sealed class ErrorCodeGenerator : IIncrementalGenerator
         if (type.Kind != DeclarationKind.RecordClass || !DerivesFromError(symbol))
         {
             diagnostics.Add(DiagnosticInfo.Create(DiagnosticDescriptors.ErrorCodeNotOnError, type.Location, type.Name));
-            return new ErrorCodeDefinition(type, code, string.Empty, EquatableArray<string>.Empty, CanGenerate: false, diagnostics.ToEquatableArray());
+            return new ErrorCodeDefinition(type, code, string.Empty, field, EquatableArray<string>.Empty, CanGenerate: false, diagnostics.ToEquatableArray());
         }
 
         var properties = PropertiesOf(symbol);
@@ -110,7 +112,7 @@ public sealed class ErrorCodeGenerator : IIncrementalGenerator
             }
         }
 
-        return new ErrorCodeDefinition(type, code, message, properties.ToEquatableArray(), canGenerate, diagnostics.ToEquatableArray());
+        return new ErrorCodeDefinition(type, code, message, field, properties.ToEquatableArray(), canGenerate, diagnostics.ToEquatableArray());
     }
 
     private static bool DerivesFromError(INamedTypeSymbol symbol)
@@ -219,7 +221,7 @@ public sealed class ErrorCodeGenerator : IIncrementalGenerator
                 writer.Line("public override string Message => global::System.FormattableString.Invariant($" + Literal(error.Message) + ");");
                 writer.Line();
                 writer.Line("/// <summary>The properties of the record, by name.</summary>");
-                if (error.Properties.Count == 0)
+                if (error.Properties.Count == 0 && error.Field is null)
                 {
                     writer.Line("public override global::System.Collections.Generic.IReadOnlyDictionary<string, object?> Arguments => ArgumentsFrom(global::System.Array.Empty<global::System.Collections.Generic.KeyValuePair<string, object?>>());");
                 }
@@ -227,6 +229,11 @@ public sealed class ErrorCodeGenerator : IIncrementalGenerator
                 {
                     writer.Line("public override global::System.Collections.Generic.IReadOnlyDictionary<string, object?> Arguments => ArgumentsFrom(new global::System.Collections.Generic.KeyValuePair<string, object?>[]");
                     writer.Line("{");
+                    if (error.Field is not null)
+                    {
+                        writer.Line("    new(\"Field\", " + Literal(error.Field) + "),");
+                    }
+
                     foreach (var property in error.Properties)
                     {
                         writer.Line("    new(" + Literal(property) + ", " + property + "),");
@@ -267,6 +274,7 @@ internal sealed record ErrorCodeDefinition(
     TypeDeclarationInfo Type,
     string Code,
     string Message,
+    string? Field,
     EquatableArray<string> Properties,
     bool CanGenerate,
     EquatableArray<DiagnosticInfo> Diagnostics);
