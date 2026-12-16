@@ -140,6 +140,13 @@ internal sealed record RequestRequirement(
 
         var markers = MarkersOf(type, cancellationToken);
 
+        // [Own] on a member of the request itself states [OwnOnly] where the request does not carry it.
+        if (!stated.Any(static each => each.Kind == StatedKind.OwnOnly)
+            && markers.FirstOrDefault(each => each.Kind == MarkerKind.Own && DeclaredOn(each, type)) is { Written: { AttributeClass: { } ownClass } written })
+        {
+            stated.Add(new Stated(written, ownClass, null, "", false, StatedKind.OwnOnly, ImmutableArray<INamedTypeSymbol>.Empty));
+        }
+
         // A request with requirements of its own holds to those of the requests it derives from as well, theirs first, as
         // several [Authorize] do on a controller and the one it derives from: what it carries adds to what its base
         // requires, and never takes its place. A permission marker is a requirement wherever it is declared. So a request
@@ -360,7 +367,7 @@ internal sealed record RequestRequirement(
                 {
                     if (MarkerOf(attribute) is { } marker)
                     {
-                        found.Add(OnCollection(marker with { Name = property.Name, Type = property.Type, Property = property, Declaring = current, Location = WhereWritten(attribute, cancellationToken), Position = PositionOf(attribute, cancellationToken) }));
+                        found.Add(OnCollection(marker with { Name = property.Name, Type = property.Type, Property = property, Declaring = current, Location = WhereWritten(attribute, cancellationToken), Position = PositionOf(attribute, cancellationToken), Written = attribute }));
                     }
                 }
             }
@@ -400,7 +407,7 @@ internal sealed record RequestRequirement(
                         }
 
                         var property = current.IsRecord ? PropertyNamed(type, parameter.Name) : null;
-                        found.Add(OnCollection(marker with { Name = parameter.Name, Type = parameter.Type, Property = property, OnParameter = here, Declaring = current, Location = WhereWritten(attribute, cancellationToken), Position = PositionOf(attribute, cancellationToken) }));
+                        found.Add(OnCollection(marker with { Name = parameter.Name, Type = parameter.Type, Property = property, OnParameter = here, Declaring = current, Location = WhereWritten(attribute, cancellationToken), Position = PositionOf(attribute, cancellationToken), Written = attribute }));
                     }
                 }
             }
@@ -948,6 +955,9 @@ internal sealed record RequestRequirement(
 
         public LocationInfo? Location { get; init; }
 
+        /// <summary>The attribute as the member carries it.</summary>
+        public AttributeData? Written { get; init; }
+
         /// <summary>The permission argument of a permission marker, as C# writes it. Null where the marker has none.</summary>
         public string? Permission { get; init; }
 
@@ -1493,7 +1503,7 @@ internal sealed record RequestRequirement(
 
             if (!type.IsAbstract)
             {
-                var unread = orOwn.Where(marker => permissions.Count == 0 && !ReadWithABase(marker, StatedKind.Permission)).Select(marker => (marker, "requires no permission. [OrOwn] makes the caller's own an alternative to a permission. Put a permission on the request, on a permission marker such as [OnResource(permission)] or with [RequiresPermission(permission)]. For the caller's own alone, put [OwnOnly] on the request and mark the member [Own]"))
+                var unread = orOwn.Where(marker => permissions.Count == 0 && !ReadWithABase(marker, StatedKind.Permission)).Select(marker => (marker, "requires no permission. [OrOwn] makes the caller's own an alternative to a permission. Put a permission on the request, on a permission marker such as [OnResource(permission)] or with [RequiresPermission(permission)]. For the caller's own alone, mark the member [Own]"))
                     .Concat(own.Where(marker => ownOnly is null && !ReadWithABase(marker, StatedKind.OwnOnly)).Select(marker => (marker, "is not [OwnOnly]. [Own] names the value of a request about the caller's own alone. Put [OwnOnly] on the request. For the caller's own or a permission, mark the member [OrOwn] beside the permission")))
                     .ToList();
                 if (unread.Count > 0)

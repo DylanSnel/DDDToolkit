@@ -6,8 +6,10 @@ using System.Reflection;
 namespace DTS.DDD.HotChocolate.Interceptors;
 
 /// <summary>
-/// Leaves the members marked <see cref="PersonalDataAttribute">[PersonalData]</see> or
-/// <see cref="BookkeepingAttribute">[Bookkeeping]</see> out of a type that binds its fields by convention.
+/// Leaves the members marked <see cref="PersonalDataAttribute">[PersonalData]</see>,
+/// <see cref="BookkeepingAttribute">[Bookkeeping]</see> or <see cref="NotInSchemaAttribute">[NotInSchema]</see> out
+/// of a type that binds its fields by convention. A member also counts as <c>[NotInSchema]</c> when one of its
+/// attributes has <c>[NotInSchema]</c> on its class, such as Tenancy's <c>[OfTenant]</c>.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -71,5 +73,7 @@ public sealed class PersonalDataAndBookkeepingFieldsInterceptor : TypeIntercepto
     private static bool IsMarked(MemberInfo? member)
         => member is not null
             && (Attribute.IsDefined(member, typeof(PersonalDataAttribute), inherit: true)
-                || Attribute.IsDefined(member, typeof(BookkeepingAttribute), inherit: true));
+                || Attribute.IsDefined(member, typeof(BookkeepingAttribute), inherit: true)
+                || Attribute.IsDefined(member, typeof(NotInSchemaAttribute), inherit: true)
+                || Attribute.GetCustomAttributes(member, inherit: true).Any(static attribute => Attribute.IsDefined(attribute.GetType(), typeof(NotInSchemaAttribute), inherit: true)));
 }

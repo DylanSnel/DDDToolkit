@@ -343,7 +343,7 @@ own classes and for the classes of its packages, such as Tenancy and Membership:
 |---|---|---|
 | A member marked `[Internal]` | Removed | Nothing. It is never part of an API. |
 | A method of an entity, an aggregate, a value object or a package class | Removed | A resolver in the type class |
-| A member marked `[PersonalData]` or `[Bookkeeping]` | Removed | A resolver in the type class, or `BindFieldsExplicitly()` that lists it |
+| A member marked `[PersonalData]`, `[Bookkeeping]` or `[NotInSchema]` | Removed | A resolver in the type class, or `BindFieldsExplicitly()` that lists it |
 | A generic package class with `[DisplayName]` | Named after the display name | `descriptor.Name(...)` |
 
 The sections below explain each row. A type class over an application's own aggregate uses two more tools:
@@ -484,14 +484,17 @@ application's own records, which are no entities, stay fields.
 
 ## Personal data and bookkeeping are left out
 
-Some stored members do not belong in an API unless the application chooses to show them. The packages mark them
-with two attributes from `DTS.DDD.Abstractions.Attributes`:
+Some stored members do not belong in an API unless the application chooses to show them. The packages and the application mark them
+with three attributes from `DTS.DDD.Abstractions.Attributes`:
 
 - `[PersonalData]` marks data about a person that no reader of the object needs. Tenancy marks the seat's `Identity`,
   the id of the person's account at the identity provider. The invitation's `Address` is not marked, because whoever
   may read invitations needs it. The query's access check decides who that is.
 - `[Bookkeeping]` marks a record that a package keeps for its own work. Tenancy's role and Membership's custom role
   mark `FromStarterRole` and `PermissionsFromStarterRole`, which they keep to follow their starter role.
+- `[NotInSchema]` marks a member that a request names in another way, such as the tenant id that the `Tenant` header
+  names. On an attribute class, `[NotInSchema]` marks every member that carries that attribute. Tenancy of DTS Pro puts
+  it on `[OfTenant]`, so the tenant id of a tenant-owned class is no field.
 
 `AddDDDToolkitTypes()` registers `PersonalDataAndBookkeepingFieldsInterceptor`. On an object type, an interface type
 or an input object type that binds by convention, it removes the fields of the marked members. The members are still

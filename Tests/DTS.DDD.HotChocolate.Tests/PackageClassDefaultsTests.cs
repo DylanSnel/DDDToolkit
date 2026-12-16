@@ -15,7 +15,7 @@ namespace DTS.DDD.HotChocolate.Tests;
 
 /// <summary>
 /// The defaults for the classes of the toolkit's packages in a type that binds by convention. The methods of the
-/// packages' entities are no fields. Members marked <c>[PersonalData]</c> or <c>[Bookkeeping]</c> are left out
+/// packages' entities are no fields. Members marked <c>[PersonalData]</c>, <c>[Bookkeeping]</c> or <c>[NotInSchema]</c> are left out
 /// unless the application lists them or resolves them. A class with <c>[DisplayName]</c> names its type, unless the
 /// application names it.
 /// </summary>
@@ -46,6 +46,17 @@ public sealed partial class PackageClassDefaultsTests
         input.Should().Contain("name: String!");
         input.Should().NotContain("identity");
         input.Should().NotContain("ledger");
+    }
+
+    [Fact]
+    public async Task NotInSchema_on_a_member_or_on_the_class_of_its_attribute_leaves_the_member_out()
+    {
+        var sdl = await PrintAsync(graphql => graphql.AddQueryType<BoardQuery>());
+
+        var board = TypeBlock(sdl, "type Board");
+        board.Should().Contain("name: String!");
+        board.Should().NotContain("tenantId");
+        board.Should().NotContain("harbor");
     }
 
     [Fact]
@@ -104,6 +115,33 @@ public sealed partial class PackageClassDefaultsTests
     {
         /// <summary>How many nights the stay lasts.</summary>
         public int Nights() => Until.DayNumber - From.DayNumber;
+    }
+
+    /// <summary>A query that reads a board.</summary>
+    public sealed class BoardQuery
+    {
+        /// <summary>A board.</summary>
+        public Board Board() => new(Guid.Empty, Guid.Empty, "North");
+    }
+
+    /// <summary>An attribute whose class carries [NotInSchema], as Tenancy's [OfTenant] does.</summary>
+    [NotInSchema]
+    [AttributeUsage(AttributeTargets.Property)]
+    public sealed class OfHarborAttribute : Attribute;
+
+    /// <summary>A class with a member marked [NotInSchema] and a member marked with an attribute that carries it.</summary>
+    public sealed class Board(Guid tenantId, Guid harbor, string name)
+    {
+        /// <summary>The tenant, which the Tenant header names.</summary>
+        [NotInSchema]
+        public Guid TenantId { get; set; } = tenantId;
+
+        /// <summary>The harbor of the board.</summary>
+        [OfHarbor]
+        public Guid Harbor { get; set; } = harbor;
+
+        /// <summary>A name the application shows.</summary>
+        public string Name { get; set; } = name;
     }
 
     /// <summary>A query that reads an account and takes one as an argument.</summary>

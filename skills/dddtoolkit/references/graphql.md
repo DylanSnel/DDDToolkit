@@ -15,7 +15,7 @@ using Ordering.Domain.GraphQl;                       // generated: {AssemblyName
 
 builder.Services
     .AddGraphQLServer()
-    .AddDDDToolkitTypes()                            // once per schema: [Internal], [PersonalData], [Bookkeeping] and methods are no fields
+    .AddDDDToolkitTypes()                            // once per schema: [Internal], [PersonalData], [Bookkeeping], [NotInSchema] and methods are no fields
     .AddOrderingGraphQlRuntimeBindings()             // generated, per assembly that declares ids or single value objects
     .AddDDDToolkitErrors()                           // failures as coded errors
     .AddDDDToolkitMutationConventions()              // refusals as typed errors in a mutation's payload
@@ -115,7 +115,8 @@ public static async Task<IReadOnlyDictionary<ProjectId, ProjectCrew>> GetCrewByP
   mapping. The exception is a reference to another module's entity, which is a record of its key alone.
 - A type class binds by convention unless it says otherwise. `AddDDDToolkitTypes()` leaves out `[Internal]` members,
   the methods of entities and value objects (the packages' `RoleGrant` and `MemberRole` included), and members marked
-  `[PersonalData]` or `[Bookkeeping]`. A package class with `[DisplayName]` names its type, as `Placement`. Write only
+  `[PersonalData]`, `[Bookkeeping]` or `[NotInSchema]` (also through an attribute whose class carries `[NotInSchema]`,
+  such as Tenancy's `[OfTenant]`). A package class with `[DisplayName]` names its type, as `Placement`. Write only
   the differences: `descriptor.Ignore(...)` for a property the application does not show, a resolver for a marked
   member it does show, and `descriptor.Name(...)` for Membership's `MemberRole`, which has no display name.
 - `[BindMember(nameof(Board.UnitId))]` on `GetUnit` puts `unit` in the place of `unitId`. Never put `[BindMember]` on

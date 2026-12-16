@@ -20,8 +20,8 @@ public static class DependencyInjection
     /// <item><see cref="IgnoreInternalFieldsInterceptor"/> hides every member marked <c>[Internal]</c>.</item>
     /// <item><see cref="DomainBehaviourFieldsInterceptor"/> leaves the methods of entities, aggregates, value objects and
     /// the toolkit's package classes out of a type that binds by convention.</item>
-    /// <item><see cref="PersonalDataAndBookkeepingFieldsInterceptor"/> leaves members marked <c>[PersonalData]</c> or
-    /// <c>[Bookkeeping]</c> out of a type that binds by convention.</item>
+    /// <item><see cref="PersonalDataAndBookkeepingFieldsInterceptor"/> leaves members marked <c>[PersonalData]</c>,
+    /// <c>[Bookkeeping]</c> or <c>[NotInSchema]</c> out of a type that binds by convention.</item>
     /// <item><see cref="DisplayNameTypesInterceptor"/> names a type after the <c>[DisplayName]</c> of its class, unless
     /// the application names it.</item>
     /// <item><see cref="ShareableValueObjectsInterceptor"/> marks value objects <c>@shareable</c> in a Fusion source
