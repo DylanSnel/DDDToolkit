@@ -65,6 +65,9 @@ public partial interface ILettersRequest : IRequireAccess;
 [OwnOnly]
 public sealed record DeliverLetter([Own] LetterId Letter) : ILettersRequest;
 
+/// <summary>Only the letter's postman returns it. [Own] alone states [OwnOnly].</summary>
+public sealed record ReturnLetter([Own] LetterId Letter) : ILettersRequest;
+
 /// <summary>A request about the owner of a hub, which names none: what a hand-written requirement could say.</summary>
 public sealed record CloseHub(HubId Hub) : ILettersRequest
 {
@@ -163,6 +166,12 @@ public sealed class AggregateOwnerTests : IDisposable
     {
         // Written by the generator from [OwnOnly] and [Own] LetterId: the letter's id has no own, and the letter marks its owner.
         ((IRequireAccess)new DeliverLetter(AnnsLetter)).RequiredAccess.Should().Be(AccessRequirement.OwnerOf(AnnsLetter));
+    }
+
+    [Fact]
+    public void Own_without_OwnOnly_writes_the_same_line()
+    {
+        ((IRequireAccess)new ReturnLetter(AnnsLetter)).RequiredAccess.Should().Be(AccessRequirement.OwnerOf(AnnsLetter));
     }
 
     [Fact]

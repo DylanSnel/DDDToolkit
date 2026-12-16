@@ -10,6 +10,18 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 
 ## [Unreleased]
 
+### Added
+
+- `[NotInSchema]` marks a stored property or field that `AddDDDToolkitTypes()` leaves out of a type that binds by
+  convention, such as a tenant id that the `Tenant` header names.
+- `[NotInSchema]` on an attribute class applies to every member that carries that attribute. DTS Pro puts it on
+  Tenancy's `[OfTenant]`.
+
+### Changed
+
+- `[Own]` on a member that the request declares states `[OwnOnly]`. `[OwnOnly]` on the request is optional.
+- DDD00085 reports `[Own]` without `[OwnOnly]` only for a member that the request inherits from a base record.
+
 ## [0.23.0] - 2026-12-16
 
 DTS Pro releases 0.23.0 on this release. Tenancy and Membership of DTS Pro return `Result<T>` with error records in

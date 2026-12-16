@@ -2,7 +2,9 @@ namespace DTS.DDD.Access;
 
 /// <summary>
 /// Says on a request that it is about the caller's own alone: the member marked <see cref="OwnAttribute"/> names a value
-/// the caller has, and no permission stands in for it.
+/// the caller has, and no permission stands in for it. <c>[Own]</c> on a member that the request declares states
+/// <c>[OwnOnly]</c> as well, so this attribute is optional there. It is required where <c>[Own]</c> is on a member
+/// that the request inherits from a base record.
 /// <code>
 /// [OwnOnly]
 /// public sealed record LeaveTenant([Own] SeatId Seat) : ITenantsRequest;
