@@ -238,6 +238,32 @@ public static class DependencyInjection
     }
 
     /// <summary>
+    /// Publishes every field, argument and input field over a toolkit identifier as a Relay node id: registers the
+    /// <see cref="IdentifierNodeIdsInterceptor"/>. A <c>SeatId</c> becomes an <c>ID</c> of the node type <c>Seat</c>.
+    /// <code>
+    /// services
+    ///     .AddGraphQLServer()
+    ///     .AddGlobalObjectIdentification()
+    ///     .AddDDDToolkitTypes()
+    ///     .AddDDDToolkitNodeIds();
+    /// </code>
+    /// <para>
+    /// Without this call a member over a <c>SeatId</c> prints as <c>UUID</c>, and each argument needs <c>[ID&lt;Seat&gt;]</c>
+    /// to take a node id. Call <c>AddGlobalObjectIdentification</c> too, because HotChocolate writes and reads node ids
+    /// only with it. Calling this method more than once on the same builder is harmless.
+    /// </para>
+    /// </summary>
+    /// <param name="builder">The request executor builder to configure.</param>
+    /// <returns>The same builder, so calls can be chained.</returns>
+    public static IRequestExecutorBuilder AddDDDToolkitNodeIds(this IRequestExecutorBuilder builder)
+    {
+        ArgumentNullException.ThrowIfNull(builder);
+
+        builder.TryAddTypeInterceptor(typeof(IdentifierNodeIdsInterceptor));
+        return builder;
+    }
+
+    /// <summary>
     /// Reads the policy of HotChocolate's <c>[Authorize]</c> as a permission key: registers HotChocolate's
     /// authorization with the <see cref="PermissionAuthorizationHandler"/>, which asks the
     /// <see cref="IFieldPermissions{TParent}"/> of the object a field belongs to.
