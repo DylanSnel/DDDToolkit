@@ -111,7 +111,7 @@ public sealed class ForcedRowLevelSecurityTests(ExplicitCurrentUserPostgres post
         await using var host = database.BuildHost();
 
         (await database.ListAsOwnerAsync("SELECT c.relname || ' ' || c.relforcerowsecurity::text FROM pg_catalog.pg_class c WHERE c.relnamespace = 'apiary'::regnamespace AND c.relkind = 'r' ORDER BY 1", Cancellation))
-            .Should().Equal("HiveBox true", "Hives true");
+            .Should().Equal("HiveBoxes true", "Hives true");
 
         // Both hives are closed to visitors, and one carries honey. The policy asks the function, the function
         // reads the boxes as its owner, and its owner may bypass row level security, forced or not.
