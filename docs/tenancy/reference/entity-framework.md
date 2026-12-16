@@ -816,7 +816,7 @@ A package for one database registers one, as a singleton or scoped; the reposito
 #### `Translate(Exception, DbContext)`
 
 ```csharp
-RefusalException? Translate(Exception failure, DbContext context)
+ErrorException? Translate(Exception failure, DbContext context)
 ```
 
 A refusal for `failure`, the exception the save of `context` failed with (a constraint a trigger checks at commit), or `null` when it is not one this knows.

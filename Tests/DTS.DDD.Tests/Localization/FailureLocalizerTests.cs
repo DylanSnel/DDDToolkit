@@ -1,7 +1,9 @@
 using System.Globalization;
+using DTS.DDD.Access;
 using DTS.DDD.Exceptions;
 using DTS.DDD.Invariants;
 using DTS.DDD.Localization;
+using DTS.DDD.Results;
 using DTS.DDD.Tests.Domain;
 using DTS.DDD.Tests.Validation;
 using DTS.DDD.Validation;
@@ -51,7 +53,7 @@ public class FailureLocalizerTests
 
         public string Localize(InvariantViolation violation) => violation.Message;
 
-        public string Localize(RefusalException refusal) => refusal.Message;
+        public string Localize(DTS.DDD.Results.Error error) => error.Message;
     }
 
     [Fact]
@@ -223,11 +225,7 @@ public class FailureLocalizerTests
     public void A_refusal_is_localized_by_code_with_its_arguments()
     {
         var localizer = Localizer(("subscription.plan-closed", "Het abonnement {Plan} is gesloten ({Code}, {Kind})."));
-        var refusal = new RefusalException(
-            "subscription.plan-closed",
-            RefusalKind.Conflict,
-            "The gold plan is closed.",
-            new Dictionary<string, object?> { ["Plan"] = "gold" });
+        var refusal = new ConflictError("subscription.plan-closed", "The gold plan is closed.", new Dictionary<string, object?> { ["Plan"] = "gold" });
 
         localizer.Localize(refusal).Should().Be("Het abonnement gold is gesloten (subscription.plan-closed, Conflict).");
     }
@@ -235,7 +233,7 @@ public class FailureLocalizerTests
     [Fact]
     public void A_refusal_without_a_template_keeps_its_message()
     {
-        var refusal = new RefusalException("subscription.plan-closed", RefusalKind.Conflict, "The gold plan is closed.");
+        var refusal = new ConflictError("subscription.plan-closed", "The gold plan is closed.");
 
         Localizer().Localize(refusal).Should().Be("The gold plan is closed.");
         FailureLocalizer.Default.Localize(refusal).Should().Be("The gold plan is closed.");
@@ -246,13 +244,13 @@ public class FailureLocalizerTests
     {
         // Written before refusals existed: it implements the two failure methods and nothing else.
         IFailureLocalizer localizer = new WrittenBeforeRefusals();
-        var refusal = new RefusalException("subscription.plan-closed", RefusalKind.Conflict, "The gold plan is closed.");
+        var refusal = new ConflictError("subscription.plan-closed", "The gold plan is closed.");
 
         localizer.Localize(refusal).Should().Be("The gold plan is closed.", "the interface's default answers with the domain's own message");
         localizer.Localize(new ValidationError("m", code: "C")).Should().Be("OLD C");
     }
 
-    /// <summary>A localizer of the shape every implementation had before <see cref="RefusalException"/> was added.</summary>
+    /// <summary>A localizer of the shape every implementation had before <see cref="DTS.DDD.Results.Error"/> was added to it.</summary>
     private sealed class WrittenBeforeRefusals : IFailureLocalizer
     {
         public string Localize(ValidationError error) => "OLD " + error.Code;
@@ -390,8 +388,8 @@ public class FailureLocalizerTests
             .BuildServiceProvider();
         var localizer = provider.GetRequiredService<IFailureLocalizer>();
 
-        var drawer = new RefusalException("cash.drawer-full", RefusalKind.Conflict, "The drawer is full.", new Dictionary<string, object?> { ["Limit"] = 100m, ["Cash"] = 150m });
-        var safe = new RefusalException("cash.safe-full", RefusalKind.Conflict, "The safe is full.", new Dictionary<string, object?> { ["Limit"] = 5m, ["Cash"] = 6m });
+        var drawer = new ConflictError("cash.drawer-full", "The drawer is full.", new Dictionary<string, object?> { ["Limit"] = 100m, ["Cash"] = 150m });
+        var safe = new ConflictError("cash.safe-full", "The safe is full.", new Dictionary<string, object?> { ["Limit"] = 5m, ["Cash"] = 6m });
 
         using (new Culture("nl-NL"))
         {
@@ -419,11 +417,11 @@ public class FailureLocalizerTests
         var localizer = provider.GetRequiredService<IFailureLocalizer>();
 
         // The entry's own name is not one of the codes, so a failure that carries it keeps its own sentence.
-        localizer.Localize(new RefusalException("Till.OverLimit", RefusalKind.Conflict, "Own sentence.")).Should().Be("Own sentence.");
-        localizer.Localize(new RefusalException("cash.other", RefusalKind.Conflict, "Own sentence.")).Should().Be("Own sentence.");
+        localizer.Localize(new ConflictError("Till.OverLimit", "Own sentence.")).Should().Be("Own sentence.");
+        localizer.Localize(new ConflictError("cash.other", "Own sentence.")).Should().Be("Own sentence.");
 
         // A code that reads an entry the resx does not have is not found either, rather than shown as its name.
-        localizer.Localize(new RefusalException("cash.unknown", RefusalKind.Conflict, "Own sentence.")).Should().Be("Own sentence.");
+        localizer.Localize(new ConflictError("cash.unknown", "Own sentence.")).Should().Be("Own sentence.");
     }
 
     [Fact]
@@ -464,8 +462,8 @@ public class FailureLocalizerTests
 
         using (new Culture("nl-NL"))
         {
-            localizer.Localize(new RefusalException("drawers.full", RefusalKind.Conflict, "m", arguments)).Should().StartWith("In deze kassa");
-            localizer.Localize(new RefusalException("safes.full", RefusalKind.Conflict, "m", arguments)).Should().StartWith("In deze kassa");
+            localizer.Localize(new ConflictError("drawers.full", "m", arguments)).Should().StartWith("In deze kassa");
+            localizer.Localize(new ConflictError("safes.full", "m", arguments)).Should().StartWith("In deze kassa");
         }
     }
 
@@ -482,7 +480,7 @@ public class FailureLocalizerTests
         codes["cash.safe-full"] = "Till.OverLimit";
         var localizer = provider.GetRequiredService<IFailureLocalizer>();
 
-        localizer.Localize(new RefusalException("cash.safe-full", RefusalKind.Conflict, "Own sentence.")).Should().Be("Own sentence.");
+        localizer.Localize(new ConflictError("cash.safe-full", "Own sentence.")).Should().Be("Own sentence.");
 
         var options = new FailureLocalizationOptions();
         FluentActions.Invoking(() => options.AddResource<TestFailures>(null!)).Should().Throw<ArgumentNullException>();
@@ -516,7 +514,7 @@ public class FailureLocalizerTests
             .AddDDDToolkitLocalization()
             .BuildServiceProvider();
         var localizer = provider.GetRequiredService<IFailureLocalizer>();
-        var drawer = new RefusalException("cash.drawer-full", RefusalKind.Conflict, "The drawer is full.", new Dictionary<string, object?> { ["Limit"] = 100m, ["Cash"] = 150m });
+        var drawer = new ConflictError("cash.drawer-full", "The drawer is full.", new Dictionary<string, object?> { ["Limit"] = 100m, ["Cash"] = 150m });
 
         using (new Culture("nl-NL"))
         {
@@ -534,7 +532,7 @@ public class FailureLocalizerTests
         }
 
         // Only the codes it was offered for: the entry's own name is not one of them.
-        localizer.Localize(new RefusalException("Till.OverLimit", RefusalKind.Conflict, "Own sentence.")).Should().Be("Own sentence.");
+        localizer.Localize(new ConflictError("Till.OverLimit", "Own sentence.")).Should().Be("Own sentence.");
     }
 
     [Fact]
@@ -548,7 +546,7 @@ public class FailureLocalizerTests
 
         using (new Culture("nl-NL"))
         {
-            localizer.Localize(new RefusalException("Till.OverLimit", RefusalKind.Conflict, "m", new Dictionary<string, object?> { ["Limit"] = 1m, ["Cash"] = 2m }))
+            localizer.Localize(new ConflictError("Till.OverLimit", "m", new Dictionary<string, object?> { ["Limit"] = 1m, ["Cash"] = 2m }))
                 .Should().StartWith("In deze kassa", "an offer made after localization was turned on is read as well");
         }
     }
@@ -558,7 +556,7 @@ public class FailureLocalizerTests
     {
         var offered = new Dictionary<string, string> { ["cash.drawer-full"] = "Till.OverLimit" };
         var own = Source(("cash.drawer-full", "A full drawer, in the application's own words."));
-        var drawer = new RefusalException("cash.drawer-full", RefusalKind.Conflict, "The drawer is full.");
+        var drawer = new ConflictError("cash.drawer-full", "The drawer is full.");
 
         // The application's source added after the package registered, and before it: the application answers first either way.
         using var after = new ServiceCollection()
@@ -590,7 +588,7 @@ public class FailureLocalizerTests
 
         using (new Culture("en-GB"))
         {
-            localizer.Localize(new RefusalException("shared", RefusalKind.Conflict, "m", new Dictionary<string, object?> { ["Limit"] = 1m, ["Cash"] = 2m }))
+            localizer.Localize(new ConflictError("shared", "m", new Dictionary<string, object?> { ["Limit"] = 1m, ["Cash"] = 2m }))
                 .Should().StartWith("A till holds at most", "the first offer that knows a code answers");
 
             toolkitAlone.GetRequiredService<IFailureLocalizer>().Localize(unspecified).Should().Be("City is not valid.", "without the offer, the toolkit's own message answers");

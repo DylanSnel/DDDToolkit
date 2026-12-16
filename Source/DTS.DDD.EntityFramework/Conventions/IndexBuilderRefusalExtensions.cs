@@ -1,5 +1,5 @@
 using DTS.DDD.EntityFramework.Interceptors;
-using DTS.DDD.Exceptions;
+using DTS.DDD.Results;
 using Microsoft.EntityFrameworkCore.Metadata;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
@@ -26,8 +26,8 @@ public static class IndexBuilderRefusalExtensions
     /// placeholders stay as written and the refusal has no arguments.
     /// </para>
     /// <para>
-    /// <see cref="DatabaseRefusalInterceptor"/>, which <c>UseDDDToolkit</c> adds, makes the refusal; the failure
-    /// the database gave is its inner exception. This is configuration of the mapping and changes nothing in
+    /// <see cref="DatabaseRefusalInterceptor"/>, which <c>UseDDDToolkit</c> adds, throws the refusal as an
+    /// <see cref="ErrorException"/> of the kind's error type. The failure that the database gave is its inner exception. This is configuration of the mapping and changes nothing in
     /// the database: it needs no migration. With <c>AddDDDToolkitConventions</c>, a message that names a
     /// property the entity type does not have, or an index that is not unique, fails when the model is built.
     /// </para>
@@ -38,15 +38,15 @@ public static class IndexBuilderRefusalExtensions
     /// <param name="kind">The refusal's kind: a conflict, unless said otherwise.</param>
     /// <exception cref="ArgumentNullException"><paramref name="index"/> or <paramref name="message"/> is null.</exception>
     /// <exception cref="ArgumentException"><paramref name="code"/> is null or blank.</exception>
-    /// <exception cref="ArgumentOutOfRangeException"><paramref name="kind"/> is not one of the four kinds.</exception>
-    public static IndexBuilder RefusesAs(this IndexBuilder index, string code, string message, RefusalKind kind = RefusalKind.Conflict)
+    /// <exception cref="ArgumentOutOfRangeException"><paramref name="kind"/> is <see cref="ErrorKind.Unexpected"/>, or no kind.</exception>
+    public static IndexBuilder RefusesAs(this IndexBuilder index, string code, string message, ErrorKind kind = ErrorKind.Conflict)
     {
         ArgumentNullException.ThrowIfNull(index);
         ArgumentException.ThrowIfNullOrWhiteSpace(code);
         ArgumentNullException.ThrowIfNull(message);
-        if (!Enum.IsDefined(kind))
+        if (!Enum.IsDefined(kind) || kind == ErrorKind.Unexpected)
         {
-            throw new ArgumentOutOfRangeException(nameof(kind), kind, "A refusal is Invalid, NotPermitted, NotFound or Conflict.");
+            throw new ArgumentOutOfRangeException(nameof(kind), kind, "An index refuses as Invalid, NotPermitted, NotFound or Conflict.");
         }
 
         index.Metadata.SetAnnotation(IndexRefusal.CodeAnnotation, code);
@@ -55,8 +55,8 @@ public static class IndexBuilderRefusalExtensions
         return index;
     }
 
-    /// <inheritdoc cref="RefusesAs(IndexBuilder, string, string, RefusalKind)"/>
-    public static IndexBuilder<TEntity> RefusesAs<TEntity>(this IndexBuilder<TEntity> index, string code, string message, RefusalKind kind = RefusalKind.Conflict)
+    /// <inheritdoc cref="RefusesAs(IndexBuilder, string, string, ErrorKind)"/>
+    public static IndexBuilder<TEntity> RefusesAs<TEntity>(this IndexBuilder<TEntity> index, string code, string message, ErrorKind kind = ErrorKind.Conflict)
     {
         RefusesAs((IndexBuilder)index, code, message, kind);
         return index;
@@ -67,7 +67,7 @@ public static class IndexBuilderRefusalExtensions
 /// <param name="Code">The refusal's code.</param>
 /// <param name="Message">The refusal's text, with its placeholders as written.</param>
 /// <param name="Kind">The refusal's kind.</param>
-internal sealed record IndexRefusal(string Code, string Message, RefusalKind Kind)
+internal sealed record IndexRefusal(string Code, string Message, ErrorKind Kind)
 {
     /// <summary>The annotation that holds the code. The three are plain strings, so a model snapshot writes them as they are.</summary>
     internal const string CodeAnnotation = "DDDToolkit:RefusesAs:Code";
@@ -87,9 +87,9 @@ internal sealed record IndexRefusal(string Code, string Message, RefusalKind Kin
         }
 
         var message = index.FindAnnotation(MessageAnnotation)?.Value as string ?? string.Empty;
-        var kind = Enum.TryParse<RefusalKind>(index.FindAnnotation(KindAnnotation)?.Value as string, out var parsed) && Enum.IsDefined(parsed)
+        var kind = Enum.TryParse<ErrorKind>(index.FindAnnotation(KindAnnotation)?.Value as string, out var parsed) && Enum.IsDefined(parsed) && parsed != ErrorKind.Unexpected
             ? parsed
-            : RefusalKind.Conflict;
+            : ErrorKind.Conflict;
         return new IndexRefusal(code, message, kind);
     }
 

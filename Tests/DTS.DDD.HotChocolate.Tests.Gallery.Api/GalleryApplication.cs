@@ -1,6 +1,7 @@
 using System.Collections.Concurrent;
 using DTS.DDD.Abstractions.Attributes;
 using DTS.DDD.Exceptions;
+using DTS.DDD.Results;
 
 namespace Gallery.Application;
 
@@ -29,10 +30,9 @@ public static class GalleryRefusals
     public const string NotPermitted = "gallery.not-permitted";
 
     /// <summary>The refusal for a permission the caller does not hold on an exhibit, as a refused request of the gallery would give it.</summary>
-    public static RefusalException NotPermittedFor(string permission, int exhibit)
+    public static NotPermittedError NotPermittedFor(string permission, int exhibit)
         => new(
             NotPermitted,
-            RefusalKind.NotPermitted,
             "The caller may not do this here.",
             new Dictionary<string, object?> { ["Permission"] = permission, ["Exhibit"] = exhibit });
 }

@@ -1,3 +1,4 @@
+using DTS.DDD.Access;
 using DTS.DDD.Exceptions;
 using DTS.DDD.Invariants;
 using DTS.DDD.Localization;

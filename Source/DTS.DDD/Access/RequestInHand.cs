@@ -102,7 +102,7 @@ public sealed class RequestInHand
     /// <summary>
     /// Asks the check the request passed again, now, as the caller of this flow, about the same requirement of the
     /// same request: <see langword="true"/> when it lets the caller through still, <see langword="false"/> when it
-    /// refuses now, with a <see cref="RefusalException"/>. A request anyone may send
+    /// refuses now, with a <see cref="Results.ErrorException"/>. A request anyone may send
     /// (<see cref="AccessRequirement.AllowAnonymous"/>) passed by asking nobody, and passes again the same way.
     /// </summary>
     /// <remarks>
@@ -128,7 +128,7 @@ public sealed class RequestInHand
             await _check.RequireAsync(Requirement, Request, cancellationToken).ConfigureAwait(false);
             return true;
         }
-        catch (RefusalException)
+        catch (Results.ErrorException)
         {
             return false;
         }

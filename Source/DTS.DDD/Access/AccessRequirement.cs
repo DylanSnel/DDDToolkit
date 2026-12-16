@@ -70,7 +70,7 @@ public abstract partial record AccessRequirement
     /// <summary>
     /// The caller is a signed-in user (<see cref="Abstractions.Access.ICurrentUser.IsAuthenticated"/>), who need not hold
     /// anything yet: accepting an invitation, listing the caller's own seats, registering a first tenant. Anyone
-    /// else is refused with <see cref="Exceptions.ToolkitRefusals.NotSignedIn"/>: a caller who did not sign in,
+    /// else is refused with <see cref="ToolkitRefusals.NotSignedIn"/>: a caller who did not sign in,
     /// and the application's own work, which is nobody's sign-in. A request says it with
     /// <see cref="SignedInAttribute"/> as well. The handler reads the caller's id with
     /// <see cref="Abstractions.Access.ICurrentUser.RequireId"/>.
@@ -109,8 +109,8 @@ public abstract partial record AccessRequirement
 
     /// <summary>
     /// One of <paramref name="requirements"/> holds: the first case the caller meets lets it through, and the cases
-    /// after it are not asked. When none does, the refusal is one <see cref="Exceptions.ToolkitRefusals.Refused"/>,
-    /// whose argument <see cref="Exceptions.ToolkitRefusals.ReasonsArgument"/> holds each case's own refusal, its code
+    /// after it are not asked. When none does, the refusal is one <see cref="ToolkitRefusals.Refused"/>,
+    /// whose argument <see cref="ToolkitRefusals.ReasonsArgument"/> holds each case's own refusal, its code
     /// and its arguments, in the order of the cases. A combination may hold another, and cases of different owners
     /// combine.
     /// <code>
@@ -142,7 +142,7 @@ public abstract partial record AccessRequirement
 
     /// <summary>
     /// The request is about the caller's own <typeparamref name="TValue"/>: <paramref name="value"/> is the one the
-    /// caller has. Anyone else is refused with <see cref="Exceptions.ToolkitRefusals.NotOwn"/>. The request names the
+    /// caller has. Anyone else is refused with <see cref="ToolkitRefusals.NotOwn"/>. The request names the
     /// value, and the check compares it with the caller's at the door, so the request need not know who sends it.
     /// <code>
     /// AccessRequirement IRequireAccess.RequiredAccess =&gt; AccessRequirement.Any(

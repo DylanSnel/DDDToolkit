@@ -155,7 +155,7 @@ public interface ICurrentUser
     /// </summary>
     /// <returns>The value of <see cref="Id"/>.</returns>
     /// <exception cref="Exception">
-    /// <c>RefusalException</c> with <c>access.not-signed-in</c> for somebody who has not signed in, for system work, and
+    /// an <c>ErrorException</c> with <c>access.not-signed-in</c> for somebody who has not signed in, for system work, and
     /// for a token whose <c>sub</c> is no <see cref="Guid"/>.
     /// </exception>
     /// <exception cref="InvalidOperationException">
@@ -179,7 +179,7 @@ public interface ICurrentUser
     /// </summary>
     /// <returns>The system work the flow runs as.</returns>
     /// <exception cref="Exception">
-    /// <c>RefusalException</c> with <c>access.system-only</c> for a user, for somebody who has not signed in, and for work
+    /// an <c>ErrorException</c> with <c>access.system-only</c> for a user, for somebody who has not signed in, and for work
     /// that began no system work.
     /// </exception>
     /// <exception cref="InvalidOperationException">

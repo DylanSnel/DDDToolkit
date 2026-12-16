@@ -1,5 +1,6 @@
 using DTS.DDD.Access;
 using DTS.DDD.Exceptions;
+using DTS.DDD.Results;
 using FluentAssertions;
 
 namespace DTS.DDD.Tests.Access;
@@ -65,7 +66,7 @@ public class RequestInHandAskedAgainTests
             var required = (OnShelf)requirement;
             if (!permissions.Held.Contains((required.Key, required.Shelf)))
             {
-                throw new RefusalException("shelves.not-permitted", RefusalKind.NotPermitted, "That takes a permission on the shelf.");
+                throw new NotPermittedError("shelves.not-permitted", "That takes a permission on the shelf.").ToException();
             }
 
             checkedShelf.KeepFor(request, required.Shelf);

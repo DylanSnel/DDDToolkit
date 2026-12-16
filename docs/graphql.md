@@ -552,7 +552,7 @@ input object type keeps HotChocolate's name.
 ## Failures as GraphQL errors
 
 Without the toolkit, a resolver that throws `InvalidValueObjectException`, `InvariantViolationException` or
-`RefusalException` returns "Unexpected Execution Error" to the client. The error has no code and does not say which
+`ErrorException` returns "Unexpected Execution Error" to the client. The error has no code and does not say which
 field or which rule failed. `AddDDDToolkitErrors()` registers an error filter that fixes this:
 
 ```csharp
@@ -587,7 +587,7 @@ Each exception becomes one error. The error has the code, message and arguments 
 | --- | --- | --- |
 | `InvalidValueObjectException` | one | `code`, `field` and `arguments` of the first `ValidationError`, and `failures` with every `ValidationError` |
 | `InvariantViolationException` | one | `code`, `entity`, `entityId` and `arguments` of the first `InvariantViolation`, and `violations` with every violation, children included |
-| `RefusalException` | one | `code`, `kind`, `arguments`, and `field` when the refusal names the input it is about (`RefusalException.FieldArgument`) |
+| `ErrorException` | one | `code`, `kind`, `arguments`, and `field` when the error names the input it is about (`Error.FieldArgument`). An `InvalidError` with failures gives the same error as an `InvalidValueObjectException`. |
 
 A form reads `failures` and shows each message under its `field`. The list has one entry when there is one failure.
 The filter makes one error per exception because a Fusion gateway keeps one error per path. Two errors for the same
@@ -631,7 +631,7 @@ A resolver declares nothing about errors. It takes its arguments, calls the use 
 ```csharp
 public static class OrderMutations
 {
-    // Refuses with a RefusalException when the order has shipped already.
+    // Throws an ErrorException with a ConflictError when the order has shipped already.
     [Mutation]
     public static Task<Order> OrderCancelAsync(OrderId id, string? reason, [Service] CancelOrder cancel, CancellationToken cancellationToken)
         => cancel.RunAsync(id, reason, cancellationToken);
@@ -675,7 +675,7 @@ type RefusalError implements CodedError {
   code: String!
   message: String!
   arguments: [FailureArgument!]!
-  kind: RefusalKind!
+  kind: ErrorKind!
   field: String
 }
 
@@ -715,7 +715,7 @@ type ConcurrencyConflictError implements CodedError {
 }
 ```
 
-The schema also has a description for each of these types, each of their fields and each value of `RefusalKind`.
+The schema also has a description for each of these types, each of their fields and each value of `ErrorKind`.
 The listing above leaves the descriptions out. The toolkit writes these descriptions itself, for the client that
 reads the schema. Otherwise HotChocolate would describe a type from the XML documentation next to its assembly. That
 documentation is written for C# readers, and one build has the file while another build does not. The source
@@ -725,7 +725,7 @@ documentation, as usual.
 
 | Thrown | In `errors` | Content |
 | --- | --- | --- |
-| `RefusalException` | `RefusalError` | The refusal code and the kind. `field` is the refusal's `Field` argument (`RefusalException.FieldArgument`). A form shows the message under that input. |
+| `ErrorException` | `RefusalError` | The code and the kind of the error. `field` is the error's `Field` argument (`Error.FieldArgument`). A form shows the message under that input. |
 | `InvalidValueObjectException` | `InvalidValuesError` | Code `invalid-value`, and one `ValueFailure` per `ValidationError`, each with its property. |
 | `InvariantViolationException` | `BrokenRulesError` | The code, message and arguments of the first violation, and every violation in `violations`, children included. |
 | `ConcurrencyConflictException` | `ConcurrencyConflictError` | Code `concurrency-conflict`. Another request changed the row first, or the [expected version](entity-framework.md#the-version-the-client-saw) differs from the stored version. |
@@ -785,7 +785,7 @@ sequenceDiagram
     Conventions->>Resolver: id, reason
     Resolver->>UseCase: cancel the order
     rect rgba(201, 60, 60, 0.14)
-        UseCase--xResolver: throws RefusalException
+        UseCase--xResolver: throws ErrorException
         Resolver--xConventions: the exception
     end
     rect rgba(91, 46, 201, 0.14)
@@ -854,9 +854,9 @@ How the mutation conventions behave:
 - **Arguments are a list of names and text values.** GraphQL has no type for a map of mixed values. A string stays
   as it is. A boolean is `true` or `false`. A number is written as JSON writes it, in every culture. Any other value,
   such as an id, is its text. The rejected value is never in the list.
-- **HotChocolate matches an error type by the exception's exact type.** A class derived from `RefusalException` is
-  therefore not a typed error. It passes the conventions and reaches the client as a top-level coded error, through
-  `AddDDDToolkitErrors()`. Throw `RefusalException` itself, with a refusal code. A class derived from
+- **HotChocolate matches an error type by the exception's exact type.** `ErrorException` is sealed, so every error
+  that a mutation throws as `error.ToException()` becomes a `RefusalError`. A resolver that returns a failed
+  `Result<T>` throws nothing, and its error reaches the client as a top-level coded error. A class derived from
   `InvalidValueObjectException` or `InvariantViolationException` also arrives as a top-level coded error. A class
   derived from `ConcurrencyConflictException` arrives as a top-level error without a code.
 - **Queries do not change.** A refused query returns a top-level error with `extensions.code`, as described
@@ -864,8 +864,8 @@ How the mutation conventions behave:
 - **`CodedError` is the interface of every error type in the schema**, your own types included. HotChocolate adds
   the interface's fields to an error type that lacks them. An error type that does not implement `ICodedError`
   therefore builds, and then fails at run time when a mutation returns it.
-- **The schema declares the types that the errors use** (`RefusalKind`, `FailureArgument`, `ValueFailure`,
-  `RuleViolation`) as soon as the conventions are on, also in a schema without mutations. `RefusalKind` is also the
+- **The schema declares the types that the errors use** (`ErrorKind`, `FailureArgument`, `ValueFailure`,
+  `RuleViolation`) as soon as the conventions are on, also in a schema without mutations. `ErrorKind` is also the
   type of the `kind` in a refused query's extensions.
 - A second call of `AddDDDToolkitMutationConventions()` changes nothing. In a Fusion source schema the error types
   are `@shareable`. See [The conventions in a composed schema](#the-conventions-in-a-composed-schema).
@@ -873,7 +873,7 @@ How the mutation conventions behave:
 ### A check in front of every mutation
 
 A check that runs before every mutation, such as "the caller is not suspended", is a field middleware that
-a type interceptor adds. The check refuses by throwing a `RefusalException`, as a use case does. The conventions wrap
+a type interceptor adds. The check refuses by throwing an `ErrorException`, as a use case does. The conventions wrap
 each mutation field in their own middleware, and only an exception thrown inside that middleware becomes a typed
 error. So the place where the interceptor adds the check decides where the refusal arrives:
 
@@ -888,7 +888,7 @@ public sealed class AccountGate : TypeInterceptor
     public override void OnBeforeCompleteMutationField(ITypeCompletionContext completionContext, ObjectFieldConfiguration mutationField)
         => mutationField.MiddlewareConfigurations.Insert(0, new FieldMiddlewareConfiguration(next => async context =>
         {
-            context.Services.GetRequiredService<AccountCheck>().RequireActive();   // yours: throws RefusalException
+            context.Services.GetRequiredService<AccountCheck>().RequireActive();   // yours: throws ErrorException
             await next(context);
         }));
 }
@@ -918,11 +918,10 @@ under a rule, the module writes a small class that implements `IFieldPermissions
 ```csharp
 internal sealed class ProductFieldPermissions : IFieldPermissions<ProductOverview>
 {
-    public async ValueTask<RefusalException?> RefusedAsync(ProductOverview parent, string permission, IResolverContext context, CancellationToken cancellationToken)
+    public async ValueTask<Error?> RefusedAsync(ProductOverview parent, string permission, IResolverContext context, CancellationToken cancellationToken)
         => await context.Service<IHeldPermissionsByProductIdDataLoader>().LoadAsync(parent.Id, cancellationToken) is { } held && held.Contains(permission)
             ? null                                                                  // the caller holds it: the field is resolved
-            : new RefusalException("catalog.not-permitted", RefusalKind.NotPermitted, "You may not see this.",
-                new Dictionary<string, object?> { ["Permission"] = permission });
+            : new NotPermittedError("catalog.not-permitted", "You may not see this.", [new("Permission", permission)]);
 }
 
 builder.Services.AddScoped<IFieldPermissions<ProductOverview>, ProductFieldPermissions>();
@@ -1004,11 +1003,12 @@ services
 ```
 
 ```graphql
-enum RefusalKind {
+enum ErrorKind {
   invalid
   not_permitted
   not_found
   conflict
+  unexpected
 }
 ```
 
@@ -1021,7 +1021,7 @@ enum RefusalKind {
 
 `AddDDDToolkitErrors()` spells the `kind` in a refused query's extensions as the schema spells its enums. The order
 of the two calls does not matter. With the call above, `kind` is `not_permitted`. In a schema without
-`AddDDDToolkitEnumValues`, `kind` is `NOT_PERMITTED`. A client therefore reads one spelling of `RefusalKind`, in a
+`AddDDDToolkitEnumValues`, `kind` is `NOT_PERMITTED`. A client therefore reads one spelling of `ErrorKind`, in a
 query's extensions and in a mutation's `RefusalError`.
 
 - A member with `[GraphQLName]` keeps that name.
@@ -1764,9 +1764,9 @@ builder.Services.AddGraphQLServer("inventory").AddSourceSchemaDefaults().AddHost
   `InvalidValuesError`, `BrokenRulesError` and `ConcurrencyConflictError`. To the gateway, each is one type that
   several schemas return. In a source schema the toolkit marks these types `@shareable`, as it does value objects.
   The gateway's schema has each of them once.
-- **One spelling.** An enum that two modules declare, such as `RefusalKind`, is one type to the gateway. The composer
+- **One spelling.** An enum that two modules declare, such as `ErrorKind`, is one type to the gateway. The composer
   requires every schema to define every value of that enum. Modules with different spellings do not compose, and the
-  application's start fails with a message like "The enum type 'RefusalKind' in schema 'catalog' must define the
+  application's start fails with a message like "The enum type 'ErrorKind' in schema 'catalog' must define the
   value 'NOT_PERMITTED'."
 - **Failures pass through the gateway unchanged.** A refused mutation returns its `RefusalError` in the payload. A
   refused query returns its top-level error with `extensions.code`, `kind`, `arguments` and, when the refusal names

@@ -51,7 +51,7 @@ public static class OrderQueries
   the feature's route sends and takes no `DbContext`, so what a caller may do is checked where it is for a
   route.
 - A mutation takes its arguments and answers what it changed, read after the save. It declares nothing
-  about errors: with the mutation conventions a `RefusalException` is a `RefusalError` in the payload, and
+  about errors: with the mutation conventions an `ErrorException` is a `RefusalError` in the payload, and
   a stale version a `ConcurrencyConflictError`. A client sends the version it read as `expectedVersion`.
 
 ## A field for one schema only

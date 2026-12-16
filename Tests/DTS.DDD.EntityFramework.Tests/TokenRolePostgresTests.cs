@@ -5,6 +5,7 @@ using DTS.DDD.Access;
 using DTS.DDD.EntityFramework.Postgres;
 using DTS.DDD.EntityFramework.Tests.Infrastructure;
 using DTS.DDD.Exceptions;
+using DTS.DDD.Results;
 using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
@@ -100,7 +101,7 @@ public sealed class TokenRolePostgresTests(PalletDepotDatabase database) : IAsyn
         // A host that maps nothing refuses the same token: the role is on its list or it is on none.
         caller.Current = Signed(Carol, Analyst);
         await using var unmapped = database.CreateContext(caller, new PostgresRowLevelSecurityOptions());
-        await FluentActions.Awaiting(() => unmapped.Pallets.CountAsync(Cancellation)).Should().ThrowAsync<RefusalException>();
+        await FluentActions.Awaiting(() => unmapped.Pallets.CountAsync(Cancellation)).Should().ThrowAsync<ErrorException>();
     }
 
     [Fact]
@@ -120,9 +121,9 @@ public sealed class TokenRolePostgresTests(PalletDepotDatabase database) : IAsyn
 
         // Without the host's say-so the same token is refused, and nothing runs for it.
         await using var refusing = database.CreateContext(caller, Mapped());
-        var refused = (await FluentActions.Awaiting(() => refusing.Pallets.CountAsync(Cancellation)).Should().ThrowAsync<RefusalException>()).Which;
-        refused.Code.Should().Be(ToolkitRefusals.RoleNotAllowed);
-        refused.Arguments["Role"].Should().Be("intern");
+        var refused = (await FluentActions.Awaiting(() => refusing.Pallets.CountAsync(Cancellation)).Should().ThrowAsync<ErrorException>()).Which;
+        refused.Error.Code.Should().Be(ToolkitRefusals.RoleNotAllowed);
+        refused.Error.Arguments["Role"].Should().Be("intern");
         refusing.Database.GetDbConnection().State.Should().Be(ConnectionState.Closed);
     }
 
@@ -145,9 +146,9 @@ public sealed class TokenRolePostgresTests(PalletDepotDatabase database) : IAsyn
         var caller = new UserOfTheTest { Current = Signed(PalletDepotDatabase.AliceId, forged) };
         await using var refusing = database.CreateContext(caller, Mapped());
 
-        var refused = (await FluentActions.Awaiting(() => refusing.Pallets.CountAsync(Cancellation)).Should().ThrowAsync<RefusalException>()).Which;
-        refused.Code.Should().Be(ToolkitRefusals.RoleNotAllowed);
-        refused.Kind.Should().Be(RefusalKind.NotPermitted);
+        var refused = (await FluentActions.Awaiting(() => refusing.Pallets.CountAsync(Cancellation)).Should().ThrowAsync<ErrorException>()).Which;
+        refused.Error.Code.Should().Be(ToolkitRefusals.RoleNotAllowed);
+        refused.Error.Kind().Should().Be(ErrorKind.NotPermitted);
         refusing.Database.GetDbConnection().State.Should().Be(ConnectionState.Closed, "nothing connected for it");
 
         await using var lenient = database.CreateContext(caller, Mapped(UnknownTokenRole.Anonymous));
@@ -168,10 +169,10 @@ public sealed class TokenRolePostgresTests(PalletDepotDatabase database) : IAsyn
 
         // The caller changes while the connection stays open, as a host that keeps one for several pieces of work has it.
         caller.Current = Signed(PalletDepotDatabase.BobId, "postgres");
-        var refused = (await FluentActions.Awaiting(() => context.Pallets.CountAsync(Cancellation)).Should().ThrowAsync<RefusalException>()).Which;
-        refused.Code.Should().Be(ToolkitRefusals.RoleNotAllowed);
-        FluentActions.Invoking(() => context.Pallets.Count()).Should().Throw<RefusalException>("the command without await is refused before it is sent as well");
-        await FluentActions.Awaiting(() => context.Database.BeginTransactionAsync(Cancellation)).Should().ThrowAsync<RefusalException>("and so is a transaction");
+        var refused = (await FluentActions.Awaiting(() => context.Pallets.CountAsync(Cancellation)).Should().ThrowAsync<ErrorException>()).Which;
+        refused.Error.Code.Should().Be(ToolkitRefusals.RoleNotAllowed);
+        FluentActions.Invoking(() => context.Pallets.Count()).Should().Throw<ErrorException>("the command without await is refused before it is sent as well");
+        await FluentActions.Awaiting(() => context.Database.BeginTransactionAsync(Cancellation)).Should().ThrowAsync<ErrorException>("and so is a transaction");
 
         // Nothing was set for the refused caller: the connection is still the caller's it was opened for.
         caller.Current = PalletDepotDatabase.Alice;
@@ -195,9 +196,9 @@ public sealed class TokenRolePostgresTests(PalletDepotDatabase database) : IAsyn
         // A caller that changes inside a transaction is not set, and the transaction goes on as the caller it
         // began with. One whose role is on no list does not go on as that caller: its command is refused.
         caller.Current = Signed(PalletDepotDatabase.BobId, "postgres");
-        var refused = (await FluentActions.Awaiting(() => context.Pallets.CountAsync(Cancellation)).Should().ThrowAsync<RefusalException>()).Which;
-        refused.Code.Should().Be(ToolkitRefusals.RoleNotAllowed);
-        FluentActions.Invoking(() => context.Pallets.Count()).Should().Throw<RefusalException>();
+        var refused = (await FluentActions.Awaiting(() => context.Pallets.CountAsync(Cancellation)).Should().ThrowAsync<ErrorException>()).Which;
+        refused.Error.Code.Should().Be(ToolkitRefusals.RoleNotAllowed);
+        FluentActions.Invoking(() => context.Pallets.Count()).Should().Throw<ErrorException>();
 
         // Nothing was sent for it, so the transaction is whole and still the caller's who began it.
         caller.Current = PalletDepotDatabase.Alice;
@@ -217,9 +218,9 @@ public sealed class TokenRolePostgresTests(PalletDepotDatabase database) : IAsyn
         {
             context.Pallets.Add(new Pallet(PalletId.CreateSequential(), PalletDepotDatabase.South, 91, "Smuggled", PalletDepotDatabase.AliceId));
 
-            var refused = (await FluentActions.Awaiting(() => context.SaveChangesAsync(Cancellation)).Should().ThrowAsync<RefusalException>()).Which;
-            refused.Code.Should().Be(ToolkitRefusals.RoleNotAllowed, "the caller is told its role gives no access, not that the database refused a change");
-            FluentActions.Invoking(() => context.SaveChanges()).Should().Throw<RefusalException>().Which.Code.Should().Be(ToolkitRefusals.RoleNotAllowed);
+            var refused = (await FluentActions.Awaiting(() => context.SaveChangesAsync(Cancellation)).Should().ThrowAsync<ErrorException>()).Which;
+            refused.Error.Code.Should().Be(ToolkitRefusals.RoleNotAllowed, "the caller is told its role gives no access, not that the database refused a change");
+            FluentActions.Invoking(() => context.SaveChanges()).Should().Throw<ErrorException>().Which.Error.Code.Should().Be(ToolkitRefusals.RoleNotAllowed);
             context.Database.GetDbConnection().State.Should().Be(ConnectionState.Closed, "the save never connected");
         }
 
@@ -234,8 +235,8 @@ public sealed class TokenRolePostgresTests(PalletDepotDatabase database) : IAsyn
             open.Pallets.Add(new Pallet(PalletId.CreateSequential(), PalletDepotDatabase.South, 92, "Smuggled too", PalletDepotDatabase.AliceId));
 
             var failed = (await FluentActions.Awaiting(() => open.SaveChangesAsync(Cancellation)).Should().ThrowAsync<Exception>()).Which;
-            (failed as RefusalException ?? failed.InnerException as RefusalException).Should().NotBeNull("the save failed because of the role, not for a reason of the database's")
-                .And.Subject.As<RefusalException>().Code.Should().Be(ToolkitRefusals.RoleNotAllowed);
+            (failed as ErrorException ?? failed.InnerException as ErrorException).Should().NotBeNull("the save failed because of the role, not for a reason of the database's")
+                .And.Subject.As<ErrorException>().Error.Code.Should().Be(ToolkitRefusals.RoleNotAllowed);
 
             caller.Current = PalletDepotDatabase.Alice;
             (await open.Pallets.AsNoTracking().CountAsync(Cancellation)).Should().Be(2, "inside the transaction there is nothing new either");

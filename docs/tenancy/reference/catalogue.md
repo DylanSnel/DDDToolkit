@@ -369,7 +369,7 @@ The permissions a role made of `permissions` grants: trimmed, with the live perm
 
 **Exceptions**
 
-- `RefusalException`: `tenancy.unknown-permission`, with the offending permissions in `Permissions`: a permission the catalogue does not know, or has retired.
+- `ErrorException`: `tenancy.unknown-permission`, with the offending permissions in `Permissions`: a permission the catalogue does not know, or has retired.
 
 #### `StarterRolesFor(TenantShape)`
 

@@ -1,6 +1,7 @@
 using DTS.DDD.EntityFramework.Interceptors;
 using DTS.DDD.EntityFramework.Providers.Tests.Infrastructure;
 using DTS.DDD.Exceptions;
+using DTS.DDD.Results;
 using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
@@ -47,14 +48,14 @@ public abstract class ProviderRefusalTests(ProviderFixture fixture) : ProviderTe
         await using var context = CreateContext();
         context.Dockets.Add(new Docket { Id = Guid.NewGuid(), Shelf = "A", Number = 7, Code = "A-7 again" });
 
-        var refusal = (await FluentActions.Awaiting(() => context.SaveChangesAsync(Cancellation)).Should().ThrowAsync<RefusalException>()).Which;
-        refusal.Code.Should().Be(DocketContext.NumberTaken);
-        refusal.Kind.Should().Be(RefusalKind.Conflict);
+        var refusal = (await FluentActions.Awaiting(() => context.SaveChangesAsync(Cancellation)).Should().ThrowAsync<ErrorException>()).Which;
+        refusal.Error.Code.Should().Be(DocketContext.NumberTaken);
+        refusal.Error.Kind().Should().Be(ErrorKind.Conflict);
         refusal.Message.Should().Be("Shelf A already has a docket numbered 7.");
-        refusal.Arguments.Should().BeEquivalentTo(new Dictionary<string, object?> { ["Shelf"] = "A", ["Number"] = 7 });
+        refusal.Error.Arguments.Should().BeEquivalentTo(new Dictionary<string, object?> { ["Shelf"] = "A", ["Number"] = 7 });
         refusal.InnerException.Should().BeOfType<DbUpdateException>("the refusal keeps the failure it stands for");
 
-        FluentActions.Invoking(() => context.SaveChanges()).Should().Throw<RefusalException>().Which.Code.Should().Be(DocketContext.NumberTaken);
+        FluentActions.Invoking(() => context.SaveChanges()).Should().Throw<ErrorException>().Which.Error.Code.Should().Be(DocketContext.NumberTaken);
         (await Database.CountRowsAsync("Dockets", schema: null, Cancellation)).Should().Be(1, "nothing was written");
     }
 

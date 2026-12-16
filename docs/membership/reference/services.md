@@ -120,7 +120,7 @@ Opens a new resource: the owner its constructor put on its member list is admitt
 
 **Exceptions**
 
-- `RefusalException`: `member-not-active` for an owner the application's directory does not admit; `owner-outside-organization` for an owner whose kind is outside the organization; `kind-in-no-set` for an owner whose kind no role set holds.
+- `ErrorException`: `member-not-active` for an owner the application's directory does not admit; `owner-outside-organization` for an owner whose kind is outside the organization; `kind-in-no-set` for an owner whose kind no role set holds.
 
 **Example**
 
@@ -155,7 +155,7 @@ Adds a member, from now until `until` or for good, with `role` for the same peri
 
 **Exceptions**
 
-- `RefusalException`: `not-found`, `not-permitted` without the permission that manages the members of the member's role set, `member-not-active`, `kind-in-no-set`, `role-not-for-members`, `role-not-in-set`, what the resource's guard refuses, `invalid-period` and `already-member`, under the resource's codes.
+- `ErrorException`: `not-found`, `not-permitted` without the permission that manages the members of the member's role set, `member-not-active`, `kind-in-no-set`, `role-not-for-members`, `role-not-in-set`, what the resource's guard refuses, `invalid-period` and `already-member`, under the resource's codes.
 - `ConcurrencyConflictException`: The resource is not at `expectedVersion`, or changed while this was saved.
 
 **Remarks**
@@ -195,7 +195,7 @@ Adds a member, as [`AddAsync`](#addasynctresourceid-tmemberid-troleid-datetimeof
 
 **Exceptions**
 
-- `RefusalException`: `not-found`, `not-permitted` without the permission that manages the members of the member's role set, `member-not-active`, `kind-in-no-set`, `role-not-for-members`, `role-not-in-set`, what the resource's guard refuses, `invalid-period` and `already-member`, under the resource's codes.
+- `ErrorException`: `not-found`, `not-permitted` without the permission that manages the members of the member's role set, `member-not-active`, `kind-in-no-set`, `role-not-for-members`, `role-not-in-set`, what the resource's guard refuses, `invalid-period` and `already-member`, under the resource's codes.
 - `ConcurrencyConflictException`: The resource is not at `expectedVersion`, or changed while this was saved.
 
 **Remarks**
@@ -235,7 +235,7 @@ Gives a member a role, from now until `until` or for good, next to whatever role
 
 **Exceptions**
 
-- `RefusalException`: `not-found`, `not-permitted` without the permission that manages the members of the role's set, `role-not-for-members`, `role-not-in-set` for a role of another set than the member's, what the resource's guard refuses, `invalid-period`, `member-not-found`, `role-held`, and `owner-protected` for the owner, under the resource's codes.
+- `ErrorException`: `not-found`, `not-permitted` without the permission that manages the members of the role's set, `role-not-for-members`, `role-not-in-set` for a role of another set than the member's, what the resource's guard refuses, `invalid-period`, `member-not-found`, `role-held`, and `owner-protected` for the owner, under the resource's codes.
 - `ConcurrencyConflictException`: The resource is not at `expectedVersion`, or changed while this was saved.
 
 #### `GiveRoleAsync(TResource, TMemberId, TRoleId, DateTimeOffset?, CancellationToken, long?)`
@@ -265,7 +265,7 @@ Gives a member a role, as [`GiveRoleAsync`](#giveroleasynctresourceid-tmemberid-
 
 **Exceptions**
 
-- `RefusalException`: `not-found`, `not-permitted` without the permission that manages the members of the role's set, `role-not-for-members`, `role-not-in-set` for a role of another set than the member's, what the resource's guard refuses, `invalid-period`, `member-not-found`, `role-held`, and `owner-protected` for the owner, under the resource's codes.
+- `ErrorException`: `not-found`, `not-permitted` without the permission that manages the members of the role's set, `role-not-for-members`, `role-not-in-set` for a role of another set than the member's, what the resource's guard refuses, `invalid-period`, `member-not-found`, `role-held`, and `owner-protected` for the owner, under the resource's codes.
 - `ConcurrencyConflictException`: The resource is not at `expectedVersion`, or changed while this was saved.
 
 #### `TakeRoleAsync(TResourceId, TMemberId, TRoleId, CancellationToken, long?)`
@@ -293,7 +293,7 @@ Takes a role from a member, who stays a member with whatever else it holds. Any 
 
 **Exceptions**
 
-- `RefusalException`: `not-found`, `not-permitted` without the permission that manages the members of the member's role set, what the resource's guard refuses, `member-not-found` and `role-not-held`, under the resource's codes.
+- `ErrorException`: `not-found`, `not-permitted` without the permission that manages the members of the member's role set, what the resource's guard refuses, `member-not-found` and `role-not-held`, under the resource's codes.
 - `ConcurrencyConflictException`: The resource is not at `expectedVersion`, or changed while this was saved.
 
 #### `TakeRoleAsync(TResource, TMemberId, TRoleId, CancellationToken, long?)`
@@ -321,7 +321,7 @@ Takes a role from a member, as [`TakeRoleAsync`](#takeroleasynctresourceid-tmemb
 
 **Exceptions**
 
-- `RefusalException`: `not-found`, `not-permitted` without the permission that manages the members of the member's role set, what the resource's guard refuses, `member-not-found` and `role-not-held`, under the resource's codes.
+- `ErrorException`: `not-found`, `not-permitted` without the permission that manages the members of the member's role set, what the resource's guard refuses, `member-not-found` and `role-not-held`, under the resource's codes.
 - `ConcurrencyConflictException`: The resource is not at `expectedVersion`, or changed while this was saved.
 
 #### `RemoveAsync(TResourceId, TMemberId, CancellationToken, long?)`
@@ -347,7 +347,7 @@ Takes a member off the resource, with every role it holds. The owner stays until
 
 **Exceptions**
 
-- `RefusalException`: `not-found`, `not-permitted` without the permission that manages the members of the member's role set, what the resource's guard refuses, `member-not-found` and `owner-protected`, under the resource's codes.
+- `ErrorException`: `not-found`, `not-permitted` without the permission that manages the members of the member's role set, what the resource's guard refuses, `member-not-found` and `owner-protected`, under the resource's codes.
 - `ConcurrencyConflictException`: The resource is not at `expectedVersion`, or changed while this was saved.
 
 #### `RemoveAsync(TResource, TMemberId, CancellationToken, long?)`
@@ -373,7 +373,7 @@ Takes a member off the resource, as [`RemoveAsync`](#removeasynctresourceid-tmem
 
 **Exceptions**
 
-- `RefusalException`: `not-found`, `not-permitted` without the permission that manages the members of the member's role set, what the resource's guard refuses, `member-not-found` and `owner-protected`, under the resource's codes.
+- `ErrorException`: `not-found`, `not-permitted` without the permission that manages the members of the member's role set, what the resource's guard refuses, `member-not-found` and `owner-protected`, under the resource's codes.
 - `ConcurrencyConflictException`: The resource is not at `expectedVersion`, or changed while this was saved.
 
 #### `LeaveAsync(TResourceId, CancellationToken, long?)`
@@ -397,7 +397,7 @@ Takes the caller off the resource, with every role it holds there. It needs no p
 
 **Exceptions**
 
-- `RefusalException`: The caller's own refusal when it is nobody; `not-found` for a resource it does not see; what the resource's guard refuses; `member-not-found` for a caller that is no member; `owner-protected` for the owner. Under the resource's codes.
+- `ErrorException`: The caller's own refusal when it is nobody; `not-found` for a resource it does not see; what the resource's guard refuses; `member-not-found` for a caller that is no member; `owner-protected` for the owner. Under the resource's codes.
 - `ConcurrencyConflictException`: The resource is not at `expectedVersion`, or changed while this was saved.
 
 #### `LeaveAsync(TResource, CancellationToken, long?)`
@@ -421,7 +421,7 @@ Takes the caller off the resource, as [`LeaveAsync`](#leaveasynctresourceid-canc
 
 **Exceptions**
 
-- `RefusalException`: The caller's own refusal when it is nobody; `not-found` for a resource it does not see; what the resource's guard refuses; `member-not-found` for a caller that is no member; `owner-protected` for the owner. Under the resource's codes.
+- `ErrorException`: The caller's own refusal when it is nobody; `not-found` for a resource it does not see; what the resource's guard refuses; `member-not-found` for a caller that is no member; `owner-protected` for the owner. Under the resource's codes.
 - `ConcurrencyConflictException`: The resource is not at `expectedVersion`, or changed while this was saved.
 
 #### `NameOwnerAsync(TResourceId, TMemberId, FormerOwner<TRoleId>, CancellationToken, long?)`
@@ -449,7 +449,7 @@ Names another owner: a member from now on and with no end, added when not a memb
 
 **Exceptions**
 
-- `RefusalException`: `not-found`, `not-permitted` without the permission that names the owner, `member-not-active` for the new owner, `owner-outside-organization` and `kind-in-no-set` for the new owner's kind, `role-not-for-members` and `role-not-in-set` for the role the owner before stays in, what the resource's guard refuses, and `already-owner`, under the resource's codes.
+- `ErrorException`: `not-found`, `not-permitted` without the permission that names the owner, `member-not-active` for the new owner, `owner-outside-organization` and `kind-in-no-set` for the new owner's kind, `role-not-for-members` and `role-not-in-set` for the role the owner before stays in, what the resource's guard refuses, and `already-owner`, under the resource's codes.
 - `ConcurrencyConflictException`: The resource is not at `expectedVersion`, or changed while this was saved.
 
 #### `NameOwnerAsync(TResource, TMemberId, FormerOwner<TRoleId>, CancellationToken, long?)`
@@ -477,7 +477,7 @@ Names another owner, as [`NameOwnerAsync`](#nameownerasynctresourceid-tmemberid-
 
 **Exceptions**
 
-- `RefusalException`: `not-found`, `not-permitted` without the permission that names the owner, `member-not-active` for the new owner, `owner-outside-organization` and `kind-in-no-set` for the new owner's kind, `role-not-for-members` and `role-not-in-set` for the role the owner before stays in, what the resource's guard refuses, and `already-owner`, under the resource's codes.
+- `ErrorException`: `not-found`, `not-permitted` without the permission that names the owner, `member-not-active` for the new owner, `owner-outside-organization` and `kind-in-no-set` for the new owner's kind, `role-not-for-members` and `role-not-in-set` for the role the owner before stays in, what the resource's guard refuses, and `already-owner`, under the resource's codes.
 - `ConcurrencyConflictException`: The resource is not at `expectedVersion`, or changed while this was saved.
 
 #### `ListAsync(TResourceId, CancellationToken)`
@@ -499,7 +499,7 @@ The members of a resource the caller sees, read for showing: the owner first, th
 
 **Exceptions**
 
-- `RefusalException`: The caller's own refusal when it is nobody; `not-found` for a resource it does not see.
+- `ErrorException`: The caller's own refusal when it is nobody; `not-found` for a resource it does not see.
 
 #### `ListAsync(TResource, CancellationToken)`
 
@@ -520,7 +520,7 @@ The members of a resource, as [`ListAsync`](#listasynctresourceid-cancellationto
 
 **Exceptions**
 
-- `RefusalException`: The caller's own refusal when it is nobody; `not-found` for a resource it does not see.
+- `ErrorException`: The caller's own refusal when it is nobody; `not-found` for a resource it does not see.
 
 #### `ListAsync(IReadOnlyCollection<TResourceId>, CancellationToken)`
 
@@ -542,7 +542,7 @@ The members of each of `resources` the caller sees, in one statement whatever th
 **Exceptions**
 
 - `ArgumentException`: More than [`MostResources`](#memberservicetresource-tresourceid-tmember-tid-tmemberid-troleid) different resources are asked about.
-- `RefusalException`: The caller's own refusal when it is nobody.
+- `ErrorException`: The caller's own refusal when it is nobody.
 
 ### `IMemberRepository<TResource, TResourceId, TMemberId>`
 
@@ -772,7 +772,7 @@ Adds a role made with your class's constructor, and saves it.
 
 **Exceptions**
 
-- `RefusalException`: `not-permitted` without the permission that changes the roles; whatever your context refuses a second role of one name with.
+- `ErrorException`: `not-permitted` without the permission that changes the roles; whatever your context refuses a second role of one name with.
 
 **Example**
 
@@ -801,7 +801,7 @@ Makes the starter roles the rules declare that the roles there are for the calle
 
 **Exceptions**
 
-- `RefusalException`: `not-permitted` without the permission that changes the roles.
+- `ErrorException`: `not-permitted` without the permission that changes the roles.
 
 **Example**
 
@@ -834,7 +834,7 @@ An application with no such package calls [`CreateStarterRolesAsync`](#createsta
 
 **Exceptions**
 
-- `RefusalException`: `access.system-only` for anyone but begun system work.
+- `ErrorException`: `access.system-only` for anyone but begun system work.
 
 **Example**
 
@@ -868,7 +868,7 @@ Renames a role and says again what it is for. The same name and description agai
 
 **Exceptions**
 
-- `RefusalException`: `not-permitted` without the permission that changes the roles; `role-not-found`, `role-archived`, `role-name-invalid`, under the resource's codes; whatever your context refuses a second role of one name with.
+- `ErrorException`: `not-permitted` without the permission that changes the roles; `role-not-found`, `role-archived`, `role-name-invalid`, under the resource's codes; whatever your context refuses a second role of one name with.
 
 #### `RenameAsync(TRole, string, string?, CancellationToken)`
 
@@ -893,7 +893,7 @@ Renames a role, as [`RenameAsync`](#renameasynctroleid-string-string-cancellatio
 
 **Exceptions**
 
-- `RefusalException`: `not-permitted` without the permission that changes the roles; `role-not-found`, `role-archived`, `role-name-invalid`, under the resource's codes; whatever your context refuses a second role of one name with.
+- `ErrorException`: `not-permitted` without the permission that changes the roles; `role-not-found`, `role-archived`, `role-name-invalid`, under the resource's codes; whatever your context refuses a second role of one name with.
 
 #### `SetPermissionsAsync(TRoleId, IReadOnlyCollection<string>, CancellationToken)`
 
@@ -916,7 +916,7 @@ Sets the permissions a role gives, for every member that holds it. The same perm
 
 **Exceptions**
 
-- `RefusalException`: `not-permitted` without the permission that changes the roles; `role-not-found`, `role-archived`, `permission-not-for-members`, under the resource's codes.
+- `ErrorException`: `not-permitted` without the permission that changes the roles; `role-not-found`, `role-archived`, `permission-not-for-members`, under the resource's codes.
 
 #### `SetPermissionsAsync(TRole, IReadOnlyCollection<string>, CancellationToken)`
 
@@ -939,7 +939,7 @@ Sets the permissions a role gives, as [`SetPermissionsAsync`](#setpermissionsasy
 
 **Exceptions**
 
-- `RefusalException`: `not-permitted` without the permission that changes the roles; `role-not-found`, `role-archived`, `permission-not-for-members`, under the resource's codes.
+- `ErrorException`: `not-permitted` without the permission that changes the roles; `role-not-found`, `role-archived`, `permission-not-for-members`, under the resource's codes.
 
 #### `ArchiveAsync(TRoleId, CancellationToken)`
 
@@ -958,7 +958,7 @@ Archives a role: it stays on every member that holds it, gives nothing from now 
 
 **Exceptions**
 
-- `RefusalException`: `not-permitted` without the permission that changes the roles; `role-not-found` and `role-archived`, under the resource's codes.
+- `ErrorException`: `not-permitted` without the permission that changes the roles; `role-not-found` and `role-archived`, under the resource's codes.
 
 #### `ArchiveAsync(TRole, CancellationToken)`
 
@@ -977,7 +977,7 @@ Archives a role, as [`ArchiveAsync`](#archiveasynctroleid-cancellationtoken) doe
 
 **Exceptions**
 
-- `RefusalException`: `not-permitted` without the permission that changes the roles; `role-not-found` and `role-archived`, under the resource's codes.
+- `ErrorException`: `not-permitted` without the permission that changes the roles; `role-not-found` and `role-archived`, under the resource's codes.
 
 #### `ListAsync(CancellationToken, Expression<Func<TRole, bool>>?)`
 
@@ -1139,7 +1139,7 @@ Requires the caller to hold `permission` for the whole of what the roles are kep
 
 **Exceptions**
 
-- `RefusalException`: The caller does not hold it.
+- `ErrorException`: The caller does not hold it.
 
 ### `StarterRolesFollowed<TRole, TRoleId>`
 
@@ -1348,7 +1348,7 @@ Refuses a caller nothing can be answered for at all, with that caller's own refu
 
 **Exceptions**
 
-- `RefusalException`: The caller is nobody the questions can be asked about.
+- `ErrorException`: The caller is nobody the questions can be asked about.
 
 #### `Reach(string)`
 
@@ -1414,7 +1414,7 @@ Requires the caller to hold `permission` on `resource`: what a command about one
 
 **Exceptions**
 
-- `RefusalException`: The caller's own refusal when it is nobody; `not-found` when it may not see the resource; `not-permitted`, with the `Permission`, when it sees the resource but does not hold the permission on it.
+- `ErrorException`: The caller's own refusal when it is nobody; `not-found` when it may not see the resource; `not-permitted`, with the `Permission`, when it sees the resource but does not hold the permission on it.
 
 #### `ViaAsync(TResource, string, CancellationToken)`
 
@@ -1435,7 +1435,7 @@ How the caller holds `permission` on a resource it may see, or `null` when it do
 
 **Exceptions**
 
-- `RefusalException`: The caller's own refusal when it is nobody; `not-found` when the caller may not see the resource.
+- `ErrorException`: The caller's own refusal when it is nobody; `not-found` when the caller may not see the resource.
 
 #### `PermissionsOnAsync(IReadOnlyCollection<TResource>, IReadOnlyCollection<string>, CancellationToken)`
 
@@ -1541,7 +1541,7 @@ Requires the caller to hold `permission` on the resource `resource` names: what 
 
 **Exceptions**
 
-- `RefusalException`: The caller's own refusal when it is nobody; `not-found` when it may not see the resource, for a missing one too; `not-permitted`, with the `Permission`, when it sees the resource but does not hold the permission.
+- `ErrorException`: The caller's own refusal when it is nobody; `not-found` when it may not see the resource, for a missing one too; `not-permitted`, with the `Permission`, when it sees the resource but does not hold the permission.
 
 #### `HoldEachAsync(MembershipAccessManager<TResource>, IReadOnlyCollection<TResourceId>, string, CancellationToken)`
 
@@ -1603,7 +1603,7 @@ Requires the caller to hold `permission` on each of the resources `resources` na
 
 **Exceptions**
 
-- `RefusalException`: The caller's own refusal when it is nobody; `not-found` when it may not see one of the resources, for a missing one too; `not-permitted`, with the `Permission`, when it sees all of them but does not hold the permission on one.
+- `ErrorException`: The caller's own refusal when it is nobody; `not-found` when it may not see one of the resources, for a missing one too; `not-permitted`, with the `Permission`, when it sees all of them but does not hold the permission on one.
 
 #### `ViaAsync(MembershipAccessManager<TResource>, TResourceId, string, CancellationToken)`
 
@@ -1633,7 +1633,7 @@ How the caller holds `permission` on the resource `resource` names, or `null` wh
 
 **Exceptions**
 
-- `RefusalException`: The caller's own refusal when it is nobody; `not-found` when the caller may not see the resource.
+- `ErrorException`: The caller's own refusal when it is nobody; `not-found` when the caller may not see the resource.
 
 #### `PermissionsOnAsync(MembershipAccessManager<TResource>, IReadOnlyCollection<TResourceId>, IReadOnlyCollection<string>, CancellationToken)`
 
@@ -1844,7 +1844,7 @@ Refuses a caller nothing can be answered for at all, with that caller's own refu
 
 **Exceptions**
 
-- `RefusalException`: The caller is nobody the questions can be asked about.
+- `ErrorException`: The caller is nobody the questions can be asked about.
 
 #### `Reach(string)`
 
@@ -2445,7 +2445,7 @@ Holds the caller to `requirement`: returns when the caller meets it, and throws 
 
 **Exceptions**
 
-- `RefusalException`: The caller is not who the request requires.
+- `ErrorException`: The caller is not who the request requires.
 - `ConcurrencyConflictException`: The resource is not at the version the request expects.
 - `InvalidOperationException`: The requirement is not one of this check's cases.
 

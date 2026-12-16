@@ -1,5 +1,4 @@
 using DTS.DDD.Abstractions.Access;
-using DTS.DDD.Exceptions;
 
 namespace DTS.DDD.Access;
 
@@ -62,7 +61,7 @@ public sealed class CurrentUserAccessCheck(ICurrentUser user, IServiceProvider? 
            || (requirement is IOwnedAggregateRequirement aggregate && aggregate.CanBeAnswered(services));
 
     /// <inheritdoc />
-    /// <exception cref="RefusalException">
+    /// <exception cref="Results.ErrorException">
     /// <see cref="ToolkitRefusals.NotSignedIn"/> for a caller that is no signed-in user where one is required,
     /// <see cref="ToolkitRefusals.NotOwn"/> for one the request's value is not the own of, or the aggregate it names not
     /// the caller's, and <see cref="ToolkitRefusals.NotFound"/> for an aggregate there is no row of for the caller.
@@ -125,7 +124,7 @@ public sealed class CurrentUserAccessCheck(ICurrentUser user, IServiceProvider? 
             case AccessRequirement.SignedInUser:
                 if (!user.IsAuthenticated)
                 {
-                    throw ToolkitRefusals.Refuse(ToolkitRefusals.NotSignedIn);
+                    throw ToolkitRefusals.Refuse(ToolkitRefusals.NotSignedIn).ToException();
                 }
 
                 return;
@@ -134,7 +133,7 @@ public sealed class CurrentUserAccessCheck(ICurrentUser user, IServiceProvider? 
                 // Compared at the door with what the caller has: the request names the value, and never says whose it is.
                 if (!owned.IsTheCurrentUsers(user, services))
                 {
-                    throw ToolkitRefusals.Refuse(ToolkitRefusals.NotOwn);
+                    throw ToolkitRefusals.Refuse(ToolkitRefusals.NotOwn).ToException();
                 }
 
                 return;

@@ -1,4 +1,5 @@
 using DTS.DDD.Exceptions;
+using DTS.DDD.Results;
 using HotChocolate.Resolvers;
 
 namespace DTS.DDD.HotChocolate.Errors;
@@ -48,5 +49,5 @@ public sealed class ConcurrencyConflictError : ICodedError
     /// <inheritdoc />
     [GraphQLDescription(ErrorDescriptions.Message)]
     public string GetMessage(IResolverContext context)
-        => FailureValues.UnderCode(context, ConcurrencyConflict, RefusalKind.Conflict, _conflict.Message);
+        => FailureValues.UnderCode(context, ConcurrencyConflict, ErrorKind.Conflict, _conflict.Message);
 }

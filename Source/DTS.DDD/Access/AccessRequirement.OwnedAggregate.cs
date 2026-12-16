@@ -1,6 +1,5 @@
 using DTS.DDD.Abstractions.Access;
 using DTS.DDD.Abstractions.Interfaces;
-using DTS.DDD.Exceptions;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace DTS.DDD.Access;
@@ -80,17 +79,17 @@ public abstract partial record AccessRequirement
             // every row may refuse such a caller the table outright, rather than answer that it sees no row.
             if (handle.Find(user, services) is not { } own)
             {
-                throw ToolkitRefusals.Refuse(ToolkitRefusals.NotOwn);
+                throw ToolkitRefusals.Refuse(ToolkitRefusals.NotOwn).ToException();
             }
 
             // One column of one row, read as the caller: a row the caller does not see is as missing as one never made.
             var read = await owners.ReadAsync(Aggregate, cancellationToken).ConfigureAwait(false)
-                ?? throw ToolkitRefusals.Refuse(ToolkitRefusals.NotFound);
+                ?? throw ToolkitRefusals.Refuse(ToolkitRefusals.NotFound).ToException();
 
             // A row whose owner is null is nobody's: whoever it is about, it is not the caller.
             if (read.Owner is not { } owner || !own.Equals(owner))
             {
-                throw ToolkitRefusals.Refuse(ToolkitRefusals.NotOwn);
+                throw ToolkitRefusals.Refuse(ToolkitRefusals.NotOwn).ToException();
             }
         }
     }
@@ -107,7 +106,7 @@ internal interface IOwnedAggregateRequirement
     /// <param name="user">Who is calling.</param>
     /// <param name="services">The scope's services, where the reader and the caller's own of the owner's type are registered.</param>
     /// <param name="cancellationToken">Stops the reading.</param>
-    /// <exception cref="RefusalException"><see cref="ToolkitRefusals.NotOwn"/> or <see cref="ToolkitRefusals.NotFound"/>.</exception>
+    /// <exception cref="Results.ErrorException"><see cref="ToolkitRefusals.NotOwn"/> or <see cref="ToolkitRefusals.NotFound"/>.</exception>
     /// <exception cref="InvalidOperationException">Nothing reads the owner, or nothing says what the caller's own of its type is.</exception>
     ValueTask RequireAsync(ICurrentUser user, IServiceProvider services, CancellationToken cancellationToken);
 }

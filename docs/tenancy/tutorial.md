@@ -656,7 +656,7 @@ the database before it starts.
 - **Tenant**: the request names the tenant. In Harbor it uses the header `Tenant: harbor`.
 - **Seat**: Tenancy looks up the caller's seat in that tenant. For the rest of the request, the checks, the services
   and the database role (RLS) all use that seat.
-- **Refusal**: when a rule refuses a request, it throws a `RefusalException` with a code, such as
+- **Refusal**: when a rule refuses a request, it throws an `ErrorException` with a code, such as
   `tenancy.not-permitted`. The host turns the exception into a status code: 404, 403, 409 or 400.
 
 ### What you write
@@ -740,8 +740,8 @@ public static class RequestPipeline
 
 **`src/Harbor.Host/Requests/RefusalsAsProblems.cs`**
 
-```csharp {16-23}
-using DTS.DDD.Exceptions;
+```csharp {16-24}
+using DTS.DDD.Results;
 using Microsoft.AspNetCore.Diagnostics;
 
 namespace Harbor.Host.Requests;
@@ -751,19 +751,20 @@ public sealed class RefusalsAsProblems : IExceptionHandler
 {
     public async ValueTask<bool> TryHandleAsync(HttpContext context, Exception exception, CancellationToken cancellationToken)
     {
-        if (exception is not RefusalException refusal)
+        if (exception is not ErrorException refusal)
         {
             return false;
         }
 
-        context.Response.StatusCode = refusal.Kind switch
+        context.Response.StatusCode = refusal.Error.Kind() switch
         {
-            RefusalKind.NotFound => StatusCodes.Status404NotFound,
-            RefusalKind.NotPermitted => StatusCodes.Status403Forbidden,
-            RefusalKind.Conflict => StatusCodes.Status409Conflict,
-            _ => StatusCodes.Status400BadRequest,
+            ErrorKind.NotFound => StatusCodes.Status404NotFound,
+            ErrorKind.NotPermitted => StatusCodes.Status403Forbidden,
+            ErrorKind.Conflict => StatusCodes.Status409Conflict,
+            ErrorKind.Invalid => StatusCodes.Status400BadRequest,
+            _ => StatusCodes.Status500InternalServerError,
         };
-        await context.Response.WriteAsJsonAsync(new { code = refusal.Code, detail = refusal.Message }, cancellationToken);
+        await context.Response.WriteAsJsonAsync(new { code = refusal.Error.Code, detail = refusal.Error.Message }, cancellationToken);
         return true;
     }
 }
@@ -782,7 +783,7 @@ public sealed class RefusalsAsProblems : IExceptionHandler
   check that the database has every migration and policy, and that the login role may switch to the callers' roles.
   A failed check says how to fix the problem.
 - `AddProblemDetails()`, `AddExceptionHandler<RefusalsAsProblems>()` and `UseExceptionHandler()`: ASP.NET Core's
-  exception handling. `RefusalsAsProblems` handles a `RefusalException`. Any other exception becomes a `500`.
+  exception handling. `RefusalsAsProblems` handles an `ErrorException`. Any other exception becomes a `500`.
 - `CurrentUserSnapshot.User(user)` is a signed-in user with that id. `CurrentUserSnapshot.Anonymous` is a caller
   without a user.
 - `BeginAs` on the toolkit's `AccessManager` makes the caller the current user for the rest of the request.
@@ -790,8 +791,8 @@ public sealed class RefusalsAsProblems : IExceptionHandler
 - `ITenantSelection.ResolveAsync` looks up the caller's active seat in the tenant the `Tenant` header names. It throws
   nothing. When there is no seat, it returns "nobody" with the refusal's code, such as `tenancy.not-seated`. A
   request that needs a seat is then refused with that code.
-- `RefusalKind`: every refusal has one of four kinds. `NotFound` becomes `404`, `NotPermitted` `403`, `Conflict` `409`
-  and `Invalid` `400`. The response body holds the refusal's `code` and its message as `detail`.
+- `ErrorKind`: every error has one of five kinds. `NotFound` becomes `404`, `NotPermitted` `403`, `Conflict` `409`,
+  `Invalid` `400` and `Unexpected` `500`. The response body holds the refusal's `code` and its message as `detail`.
 - `SupabaseLoginRole`: the API logs in as `harbor_api`. This role owns no tables, so RLS applies to it.
 
 ### Run it
@@ -1228,7 +1229,7 @@ public sealed class AddUnitHandler(OrganizationService organization)
 **`Harbor.Tenancy.Application/Units/UnitRefusals.cs`**: Harbor's refusal, with a code that a client can read.
 
 ```csharp {7,9-11}
-using DTS.DDD.Exceptions;
+using DTS.DDD.Results;
 
 namespace Harbor.Tenancy.Application.Units;
 
@@ -1236,9 +1237,9 @@ public static class UnitRefusals
 {
     public const string NameTaken = "units.name-taken";
 
-    internal static RefusalException NameTakenBelow(string name)
-        => new(NameTaken, RefusalKind.Conflict, $"The unit has a unit named {name} below it already.",
-            new Dictionary<string, object?>(StringComparer.OrdinalIgnoreCase) { ["Name"] = name });
+    internal static ErrorException NameTakenBelow(string name)
+        => new ConflictError(NameTaken, $"The unit has a unit named {name} below it already.",
+            new Dictionary<string, object?>(StringComparer.OrdinalIgnoreCase) { ["Name"] = name }).ToException();
 }
 ```
 
@@ -1391,7 +1392,7 @@ public static class TenancyModule
   your `OrganizationUnit` class. The command returns the unit, and the route answers its id, its parent and its name.
 - `UnitStatus.Active`: a unit is `Active` or `Archived`. Nothing new is added to an archived unit, so Harbor's rule
   compares names with active units only.
-- `new RefusalException(code, kind, message, arguments)`: `RefusalKind.Conflict` becomes `409` (step 5). The
+- `new ConflictError(code, message, arguments).ToException()`: the kind `Conflict` becomes `409` (step 5). The
   arguments dictionary carries values a client may show, here the `Name`.
 - `ListUnitsAsync` returns the units this seat can read: the units where it is placed, and every unit below them.
   `Depth` is how deep a unit is in the tree: the root has depth 1, North has depth 2.
