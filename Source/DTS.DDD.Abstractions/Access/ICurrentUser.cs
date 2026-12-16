@@ -140,6 +140,16 @@ public interface ICurrentUser
     string? FindClaim(string path);
 
     /// <summary>
+    /// The <c>email</c> claim of the user's token, such as <c>ada@harbor.example</c>. <see langword="null"/> for system
+    /// work, for somebody who has not signed in, and for a token without that claim. Supabase Auth writes the address of
+    /// the user's account into the claim.
+    /// </summary>
+    /// <exception cref="InvalidOperationException">
+    /// <c>NoCurrentUserException</c>: nothing began a user for the work, and the host requires every flow of work to begin one.
+    /// </exception>
+    string? Email => IsAuthenticated ? FindClaim("email") : null;
+
+    /// <summary>
     /// The signed-in user's id, for code that only a signed-in user may run. A handler behind <c>[SignedIn]</c> reads
     /// the id with it and checks nothing itself.
     /// <code>
