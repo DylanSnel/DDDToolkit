@@ -134,6 +134,13 @@ const sidebars = {
           link: { type: 'doc', id: 'communication/overview' },
           items: [{ type: 'doc', id: 'communication/overview', label: 'Overview' }],
         },
+        {
+          type: 'category',
+          label: 'Outbound check',
+          collapsed: false,
+          link: { type: 'doc', id: 'outbound/overview' },
+          items: [{ type: 'doc', id: 'outbound/overview', label: 'Overview' }],
+        },
         'package-guarantees',
         'design-principles',
         'writing-a-supporting-domain',
