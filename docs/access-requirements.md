@@ -601,10 +601,10 @@ flowchart LR
 
 - **`All` refuses with the refusal of the failing case.** A client reads the same refusal code as when the request
   requires only that case.
-- **`Any` refuses with one `access.refused`.** Its kind is `RefusalKind.NotPermitted`, a 403 at the edge, because no
+- **`Any` refuses with one `access.refused`.** It is a `NotPermittedError`, a 403 at the edge, because no
   single case's reason is the answer. Its argument `Reasons` lists each case's reason with its refusal code and
   arguments. Its message names them for a log.
-- **Another exception ends the combination.** When a case fails with something other than a refusal, such as a
+- **Another exception ends the combination.** When a case fails with something other than an `ErrorException`, such as a
   version conflict, that exception is the result, and the cases after it are not asked.
 - **`RequestInHand.ToString()` names a combination by the types of its cases**, for example
   `RenameSeat (AccessRequirement.Any(AccessRequirement.Owned<SeatId>, TenancyRequirement.AtTenant))`.
@@ -619,7 +619,7 @@ AccessRequirement IRequireAccess.RequiredAccess => AccessRequirement.Any(
     TenancyAccess.AtTenant(TenancyPermissions.SeatsManage));
 
 // A client that wants each reason reads them from the refusal's arguments
-catch (RefusalException refused) when (refused.Code == ToolkitRefusals.Refused
+if (result.Error is { Code: ToolkitRefusals.Refused } refused
     && refused.Arguments.TryGetValue(ToolkitRefusals.ReasonsArgument, out var value)
     && value is IReadOnlyList<RefusalReason> reasons)
 {
@@ -1369,7 +1369,7 @@ public sealed class BillingAccessCheck(IInvoiceAccess invoices) : IAccessCheck
         var required = (BillingAccess.OnInvoice)requirement;
         if (!await invoices.HoldsPermissionAsync(required.Permission, required.Invoice, cancellationToken))
         {
-            throw new RefusalException("billing.not-permitted", RefusalKind.NotPermitted, "That takes a permission on the invoice.");
+            throw new NotPermittedError("billing.not-permitted", "That takes a permission on the invoice.").ToException();
         }
     }
 }

@@ -4,6 +4,7 @@ using DTS.DDD.Access;
 using DTS.DDD.EntityFramework.Postgres;
 using DTS.DDD.EntityFramework.Tests.Infrastructure;
 using DTS.DDD.Exceptions;
+using DTS.DDD.Results;
 using FluentAssertions;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -38,10 +39,10 @@ public sealed class AggregateOwnerPostgresTests(ExplicitCurrentUserPostgres post
         await AskAsync(host, ApiaryDatabase.Alice, new SmokeHive(alices));
 
         var hidden = await RefusedAsync(host, ApiaryDatabase.Bob, new SmokeHive(alices));
-        hidden.Code.Should().Be(ToolkitRefusals.NotFound, "the statement ran as Bob, and the policies keep Alice's hive from him");
-        hidden.Kind.Should().Be(RefusalKind.NotFound);
+        hidden.Error.Code.Should().Be(ToolkitRefusals.NotFound, "the statement ran as Bob, and the policies keep Alice's hive from him");
+        hidden.Error.Kind().Should().Be(ErrorKind.NotFound);
 
-        (await RefusedAsync(host, ApiaryDatabase.Alice, new SmokeHive(HiveId.CreateSequential()))).Code.Should().Be(ToolkitRefusals.NotFound, "a hive nobody settled reads the same");
+        (await RefusedAsync(host, ApiaryDatabase.Alice, new SmokeHive(HiveId.CreateSequential()))).Error.Code.Should().Be(ToolkitRefusals.NotFound, "a hive nobody settled reads the same");
     }
 
     [Fact]
@@ -52,11 +53,11 @@ public sealed class AggregateOwnerPostgresTests(ExplicitCurrentUserPostgres post
         await using var host = database.BuildHost(services => services.AddAccessChecks<IHivesRequest>());
         var alices = await SettleAsync(host, ApiaryDatabase.Alice, ApiaryDatabase.AliceId);
 
-        (await RefusedAsync(host, ApiaryDatabase.Bob, new SmokeHive(alices))).Code.Should().Be(ToolkitRefusals.NotOwn);
+        (await RefusedAsync(host, ApiaryDatabase.Bob, new SmokeHive(alices))).Error.Code.Should().Be(ToolkitRefusals.NotOwn);
         await AskAsync(host, ApiaryDatabase.Alice, new SmokeHive(alices));
 
         // A visitor keeps no hive, and is refused before anything is sent: the hive is closed to visitors besides.
-        (await RefusedAsync(host, CurrentUserSnapshot.Anonymous, new SmokeHive(alices))).Code.Should().Be(ToolkitRefusals.NotOwn);
+        (await RefusedAsync(host, CurrentUserSnapshot.Anonymous, new SmokeHive(alices))).Error.Code.Should().Be(ToolkitRefusals.NotOwn);
     }
 
     /// <summary>Settles a hive kept by <paramref name="keeper"/>, as <paramref name="caller"/>, and answers its id.</summary>
@@ -79,6 +80,6 @@ public sealed class AggregateOwnerPostgresTests(ExplicitCurrentUserPostgres post
         await scope.ServiceProvider.GetRequiredService<AccessChecks<IHivesRequest>>().RequireAsync(request, Cancellation);
     }
 
-    private static async Task<RefusalException> RefusedAsync(IServiceProvider host, CurrentUserSnapshot caller, IHivesRequest request)
-        => (await FluentActions.Awaiting(() => AskAsync(host, caller, request)).Should().ThrowAsync<RefusalException>()).Which;
+    private static async Task<ErrorException> RefusedAsync(IServiceProvider host, CurrentUserSnapshot caller, IHivesRequest request)
+        => (await FluentActions.Awaiting(() => AskAsync(host, caller, request)).Should().ThrowAsync<ErrorException>()).Which;
 }

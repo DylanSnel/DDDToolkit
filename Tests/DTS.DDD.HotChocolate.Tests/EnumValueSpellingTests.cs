@@ -3,6 +3,7 @@ using System.Text.Json;
 using DTS.DDD.Exceptions;
 using DTS.DDD.HotChocolate.Errors;
 using DTS.DDD.HotChocolate.Tests.Domain;
+using DTS.DDD.Results;
 using FluentAssertions;
 using HotChocolate;
 using HotChocolate.Execution;
@@ -32,13 +33,13 @@ public sealed class EnumValueSpellingTests : IDisposable
 
         // In the schema: every enum, the toolkit's and the application's own.
         var sdl = executor.Schema.ToString();
-        Values(sdl, "enum RefusalKind").Should().Equal("invalid", "not_permitted", "not_found", "conflict");
+        Values(sdl, "enum ErrorKind").Should().Equal("invalid", "not_permitted", "not_found", "conflict", "unexpected");
         Values(sdl, "enum Signal").Should().Equal("go", "slow_down", "STOP");
 
         // In an answer, in an argument and in a variable.
         var answer = await ExecuteAsync(executor,
             """
-            query ($kind: RefusalKind!) {
+            query ($kind: ErrorKind!) {
               written: echo(kind: not_permitted)
               sent: echo(kind: $kind)
               signals
@@ -67,7 +68,7 @@ public sealed class EnumValueSpellingTests : IDisposable
         var untouched = (await BuildAsync()).Schema.ToString();
         var upper = (await BuildAsync(graphql => graphql.AddDDDToolkitEnumValues(EnumValueSpelling.UpperSnakeCase))).Schema.ToString();
 
-        Values(upper, "enum RefusalKind").Should().Equal("INVALID", "NOT_PERMITTED", "NOT_FOUND", "CONFLICT");
+        Values(upper, "enum ErrorKind").Should().Equal("INVALID", "NOT_PERMITTED", "NOT_FOUND", "CONFLICT", "UNEXPECTED");
         Values(upper, "enum Signal").Should().Equal("GO", "SLOW_DOWN", "STOP");
         upper.Should().Be(untouched, "nothing else about the schema changes: its names, and the descriptions it reads from XML documentation");
     }
@@ -119,7 +120,7 @@ public sealed class EnumValueSpellingTests : IDisposable
         sdl.Should().Contain("type: STRING").And.NotContain("type: string");
 
         // The application's own, and the toolkit's, are still spelled the host's way beside it.
-        Values(sdl, "enum RefusalKind").Should().Contain("not_permitted");
+        Values(sdl, "enum ErrorKind").Should().Contain("not_permitted");
     }
 
     [Fact]
@@ -169,7 +170,7 @@ public sealed class EnumValueSpellingTests : IDisposable
     {
         // HotChocolate's own spelling where the schema chose none, as RefusalError.kind is spelled there.
         var unspelled = await BuildAsync();
-        Values(unspelled.Schema.ToString(), "enum RefusalKind").Should().Contain("NOT_PERMITTED");
+        Values(unspelled.Schema.ToString(), "enum ErrorKind").Should().Contain("NOT_PERMITTED");
         (await KindAsync(unspelled, "NOT_PERMITTED")).Should().Be("NOT_PERMITTED", "the schema spells its enums as HotChocolate does");
 
         // The schema's spelling, chosen once, whether the errors were registered before it or after.
@@ -180,13 +181,13 @@ public sealed class EnumValueSpellingTests : IDisposable
                 "not_permitted"))
             .Should().Be("not_permitted", "AddDDDToolkitEnumValues came first");
 
-        // The same word as the schema's enum has, in both spellings: a client reads one RefusalKind.
+        // The same word as the schema's enum has, in both spellings: a client reads one ErrorKind.
         foreach (var spelling in Enum.GetValues<EnumValueSpelling>())
         {
             var executor = await BuildAsync(graphql => graphql.AddDDDToolkitEnumValues(spelling));
-            var kinds = Values(executor.Schema.ToString(), "enum RefusalKind");
+            var kinds = Values(executor.Schema.ToString(), "enum ErrorKind");
 
-            foreach (var (kind, index) in Enum.GetValues<RefusalKind>().Select((kind, index) => (kind, index)))
+            foreach (var (kind, index) in Enum.GetValues<ErrorKind>().Select((kind, index) => (kind, index)))
             {
                 (await KindAsync(executor, kinds[index])).Should().Be(kinds[index], "{0} is spelled {1} in the schema", kind, kinds[index]);
             }
@@ -254,11 +255,11 @@ public sealed class EnumValueSpellingTests : IDisposable
     /// <summary>A query root with enums in every position: an answer, an argument, a list, and a refusal of each kind.</summary>
     public sealed class Spelled
     {
-        public RefusalKind Echo(RefusalKind kind) => kind;
+        public ErrorKind Echo(ErrorKind kind) => kind;
 
         public Signal[] Signals() => [Signal.Go, Signal.SlowDown, Signal.Halt];
 
-        public string Refuse(RefusalKind kind) => throw new RefusalException("spelled.refused", kind, "Refused.");
+        public string Refuse(ErrorKind kind) => throw DTS.DDD.Results.Errors.Create(kind, "spelled.refused", "Refused.").ToException();
     }
 
     /// <summary>An enum whose members, in lower case, are GraphQL's literals.</summary>

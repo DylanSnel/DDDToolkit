@@ -1,5 +1,6 @@
 using DTS.DDD.Access;
 using DTS.DDD.Exceptions;
+using DTS.DDD.Results;
 using FluentAssertions;
 
 namespace DTS.DDD.Tests.Access;
@@ -52,7 +53,7 @@ public class RequestInHandTests
             var invoice = ((OnInvoice)requirement).Invoice;
             if (invoice == 13)
             {
-                throw new RefusalException("billing.not-permitted", RefusalKind.NotPermitted, "Not that one.");
+                throw new NotPermittedError("billing.not-permitted", "Not that one.").ToException();
             }
 
             kept.KeepFor(request, new SeenInvoice(invoice, invoice * 10));
@@ -147,12 +148,12 @@ public class RequestInHandTests
         (RequestInHand.Current?.Request).Should().BeSameAs(passed);
 
         // Asked the same way, a request they refuse is not, and the one before it is not in hand any more either.
-        RefusalException? refusal = null;
+        ErrorException? refusal = null;
         try
         {
             await _checks.RequireAsync(refused, Cancellation);
         }
-        catch (RefusalException thrown)
+        catch (ErrorException thrown)
         {
             refusal = thrown;
         }

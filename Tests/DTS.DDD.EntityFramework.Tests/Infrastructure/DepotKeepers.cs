@@ -1,6 +1,7 @@
 using DTS.DDD.Abstractions.Access;
 using DTS.DDD.Access;
 using DTS.DDD.Exceptions;
+using DTS.DDD.Results;
 using Microsoft.Extensions.Logging;
 
 namespace DTS.DDD.EntityFramework.Tests.Infrastructure;
@@ -83,7 +84,7 @@ public sealed class KeeperCheck(CurrentUserSnapshot caller, IDepotKeepers keeper
     {
         if (caller.Id is not { } user || !await keepers.KeepsAsync(user, ((KeepsDepot)requirement).Depot, cancellationToken))
         {
-            throw new RefusalException(NotAKeeper, RefusalKind.NotPermitted, "Only a keeper of the depot does that.");
+            throw new NotPermittedError(NotAKeeper, "Only a keeper of the depot does that.").ToException();
         }
     }
 

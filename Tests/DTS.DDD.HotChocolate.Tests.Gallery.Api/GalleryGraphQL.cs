@@ -1,5 +1,6 @@
 using DTS.DDD.Exceptions;
 using DTS.DDD.HotChocolate.Authorization;
+using DTS.DDD.Results;
 using Gallery.Application;
 using GreenDonut;
 using HotChocolate;
@@ -151,7 +152,7 @@ public static class GalleryDataLoaders
 /// <summary>Who answers for a permission on an exhibit: the loader, so the exhibits of a list are asked together.</summary>
 public sealed class ExhibitFieldPermissions : IFieldPermissions<ExhibitOverview>
 {
-    public async ValueTask<RefusalException?> RefusedAsync(ExhibitOverview parent, string permission, IResolverContext context, CancellationToken cancellationToken)
+    public async ValueTask<DTS.DDD.Results.Error?> RefusedAsync(ExhibitOverview parent, string permission, IResolverContext context, CancellationToken cancellationToken)
         => await context.Service<IHeldPermissionsByExhibitIdDataLoader>().LoadAsync(parent.Id, cancellationToken) is { } held && held.Contains(permission)
             ? null
             : GalleryRefusals.NotPermittedFor(permission, parent.Id);

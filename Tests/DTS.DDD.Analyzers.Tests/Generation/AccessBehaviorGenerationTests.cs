@@ -1,4 +1,5 @@
 using DTS.DDD.Mediator;
+using DTS.DDD.Results;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace DTS.DDD.Analyzers.Tests.Generation;
@@ -36,6 +37,7 @@ public class AccessBehaviorGenerationTests
         using System.Threading.Tasks;
         using DTS.DDD.Access;
         using DTS.DDD.Exceptions;
+        using DTS.DDD.Results;
         using DTS.DDD.Mediator;
 
         namespace Shop.Billing;
@@ -57,7 +59,7 @@ public class AccessBehaviorGenerationTests
             {
                 steps.Add("check " + ((CloseInvoice)request).Invoice);
                 return ((CloseInvoice)request).Invoice < 0
-                    ? throw new RefusalException("billing.not-permitted", RefusalKind.NotPermitted, "Only its owner closes an invoice.")
+                    ? throw new NotPermittedError("billing.not-permitted", "Only its owner closes an invoice.").ToException()
                     : ValueTask.CompletedTask;
             }
         }
@@ -198,6 +200,7 @@ public class AccessBehaviorGenerationTests
         using System.Threading.Tasks;
         using DTS.DDD.Access;
         using DTS.DDD.Exceptions;
+        using DTS.DDD.Results;
         using DTS.DDD.Mediator;
 
         namespace Shop.Billing;
@@ -219,7 +222,7 @@ public class AccessBehaviorGenerationTests
             {
                 steps.Add("check " + ((ExportInvoices)request).Year);
                 return ((ExportInvoices)request).Year < 0
-                    ? throw new RefusalException("billing.not-permitted", RefusalKind.NotPermitted, "Only the bookkeeper exports invoices.")
+                    ? throw new NotPermittedError("billing.not-permitted", "Only the bookkeeper exports invoices.").ToException()
                     : ValueTask.CompletedTask;
             }
         }
@@ -552,7 +555,7 @@ public class AccessBehaviorGenerationTests
         var mayClose = emitted.New("Shop.Billing.MayClose");
 
         (await RunThroughAsync(emitted, 7, mayClose)).Should().Be("check 7, handler 7");
-        (await RunThroughAsync(emitted, -1, mayClose)).Should().Be("check -1, RefusalException", "a refused caller never reaches the handler");
+        (await RunThroughAsync(emitted, -1, mayClose)).Should().Be("check -1, ErrorException", "a refused caller never reaches the handler");
         (await RunThroughAsync(emitted, 7, global::DTS.DDD.Access.AccessRequirement.AllowAnonymous())).Should().Be("handler 7", "nobody has to decide that anyone may send it");
         (await RunThroughAsync(emitted, 7, null)).Should().Be("InvalidOperationException", "a request that declares nothing lets nobody through");
 
@@ -622,7 +625,7 @@ public class AccessBehaviorGenerationTests
 
         // "asked" is where the caller holds the stream and has read nothing of it: nothing runs before the first read.
         (await RunThroughAsync(emitted, 2026, mayExport)).Should().Be("asked, check 2026, handler 2026, invoice 1, invoice 2");
-        (await RunThroughAsync(emitted, -1, mayExport)).Should().Be("asked, check -1, RefusalException", "a refused caller never reaches the handler, and reads nothing");
+        (await RunThroughAsync(emitted, -1, mayExport)).Should().Be("asked, check -1, ErrorException", "a refused caller never reaches the handler, and reads nothing");
         (await RunThroughAsync(emitted, 2026, global::DTS.DDD.Access.AccessRequirement.AllowAnonymous()))
             .Should().Be("asked, handler 2026, invoice 1, invoice 2", "nobody has to decide that anyone may send it");
         (await RunThroughAsync(emitted, 2026, null)).Should().Be("asked, InvalidOperationException", "a stream query that declares nothing lets nobody through");

@@ -1,7 +1,9 @@
 using System.Globalization;
+using DTS.DDD.Access;
 using DTS.DDD.Exceptions;
 using DTS.DDD.Invariants;
 using DTS.DDD.Localization;
+using DTS.DDD.Results;
 using DTS.DDD.Tests.Validation;
 using DTS.DDD.Validation;
 using FluentAssertions;
@@ -241,7 +243,7 @@ public class CultureScopeTests
 
         using (CultureScope.Use(British))
         {
-            localizer.Localize(new RefusalException("c", RefusalKind.Conflict, "m"), Dutch).Should().Be("nl-NL/nl-NL");
+            localizer.Localize(new ConflictError("c", "m"), Dutch).Should().Be("nl-NL/nl-NL");
             localizer.Localize(new ValidationError("m", code: "c"), Dutch).Should().Be("nl-NL/nl-NL");
             localizer.Localize(new InvariantViolation("c", "m", typeof(Till), null), Dutch).Should().Be("nl-NL/nl-NL");
         }
@@ -251,12 +253,12 @@ public class CultureScopeTests
     public void Localize_with_a_culture_needs_all_three()
     {
         var localizer = FailureLocalizer.Default;
-        var refusal = new RefusalException("c", RefusalKind.Conflict, "m");
+        var refusal = new ConflictError("c", "m");
         var error = new ValidationError("m", code: "c");
         var violation = new InvariantViolation("c", "m", typeof(Till), null);
 
         FluentActions.Invoking(() => ((IFailureLocalizer)null!).Localize(refusal, Dutch)).Should().Throw<ArgumentNullException>();
-        FluentActions.Invoking(() => localizer.Localize((RefusalException)null!, Dutch)).Should().Throw<ArgumentNullException>();
+        FluentActions.Invoking(() => localizer.Localize((DTS.DDD.Results.Error)null!, Dutch)).Should().Throw<ArgumentNullException>();
         FluentActions.Invoking(() => localizer.Localize(refusal, null!)).Should().Throw<ArgumentNullException>();
         FluentActions.Invoking(() => localizer.Localize((ValidationError)null!, Dutch)).Should().Throw<ArgumentNullException>();
         FluentActions.Invoking(() => localizer.Localize(error, null!)).Should().Throw<ArgumentNullException>();
@@ -271,7 +273,7 @@ public class CultureScopeTests
 
         public string Localize(InvariantViolation violation) => Cultures();
 
-        public string Localize(RefusalException refusal) => Cultures();
+        public string Localize(DTS.DDD.Results.Error error) => Cultures();
 
         private static string Cultures() => CultureInfo.CurrentCulture.Name + "/" + CultureInfo.CurrentUICulture.Name;
     }

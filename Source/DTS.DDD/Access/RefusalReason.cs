@@ -1,14 +1,14 @@
 using System.Globalization;
 using DTS.DDD.Validation;
 
-namespace DTS.DDD.Exceptions;
+namespace DTS.DDD.Access;
 
 /// <summary>
 /// Why one case of a combined requirement refused the caller: the code and the arguments of its own refusal. A
 /// <see cref="ToolkitRefusals.Refused"/> made at the door, of a request that lets one caller or another through and met
 /// neither, carries one for each case, in their order, as its <see cref="ToolkitRefusals.ReasonsArgument"/>:
 /// <code>
-/// catch (RefusalException refused) when (refused.Code == ToolkitRefusals.Refused
+/// if (result.Error is { Code: ToolkitRefusals.Refused } refused
 ///     &amp;&amp; refused.Arguments.TryGetValue(ToolkitRefusals.ReasonsArgument, out var value)
 ///     &amp;&amp; value is IReadOnlyList&lt;RefusalReason&gt; reasons)
 /// {
@@ -46,7 +46,7 @@ public sealed record RefusalReason
     /// <summary>The reason of <paramref name="refusal"/>: its code and its arguments.</summary>
     /// <param name="refusal">A case's refusal.</param>
     /// <exception cref="ArgumentNullException"><paramref name="refusal"/> is null.</exception>
-    public static RefusalReason From(RefusalException refusal)
+    public static RefusalReason From(Results.Error refusal)
     {
         ArgumentNullException.ThrowIfNull(refusal);
         return new RefusalReason(refusal.Code, refusal.Arguments);

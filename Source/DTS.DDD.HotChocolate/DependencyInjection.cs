@@ -87,7 +87,7 @@ public static class DependencyInjection
     /// <para>
     /// A refusal's <c>kind</c> extension is spelled as the schema spells its enum values: as
     /// <see cref="AddDDDToolkitEnumValues"/> spells them where the schema calls it, before this call or after it,
-    /// and <c>NOT_PERMITTED</c>, HotChocolate's own spelling, where it does not. So <c>RefusalKind</c> reads the
+    /// and <c>NOT_PERMITTED</c>, HotChocolate's own spelling, where it does not. So <c>ErrorKind</c> reads the
     /// same wherever a client meets it: in the extensions of a refused query, and in the <c>RefusalError</c> of a
     /// refused mutation.
     /// </para>
@@ -129,8 +129,8 @@ public static class DependencyInjection
     /// }
     /// </code>
     /// <para>
-    /// A resolver declares nothing: it calls the use case, and what the use case throws is the error. A
-    /// <c>RefusalException</c> becomes a <see cref="RefusalError"/>, an <c>InvalidValueObjectException</c> an
+    /// A resolver declares nothing: it calls the use case, and what the use case throws is the error. An
+    /// <c>ErrorException</c> becomes a <see cref="RefusalError"/>, an <c>InvalidValueObjectException</c> an
     /// <see cref="InvalidValuesError"/>, an <c>InvariantViolationException</c> a <see cref="BrokenRulesError"/>
     /// and a <c>ConcurrencyConflictException</c> a <see cref="ConcurrencyConflictError"/>. All four implement
     /// the interface <c>CodedError</c> (<see cref="ICodedError"/>), which becomes the interface of the schema's
@@ -149,7 +149,7 @@ public static class DependencyInjection
     /// Calling it more than once on the same builder is harmless.
     /// </para>
     /// <para>
-    /// The error types, <c>CodedError</c> and <c>RefusalKind</c> carry descriptions of their own, written for
+    /// The error types, <c>CodedError</c> and <c>ErrorKind</c> carry descriptions of their own, written for
     /// the client that reads the schema, and not these comments: every schema with the conventions describes
     /// them alike, whether it reads XML documentation or not, so the source schemas of a gateway agree on them.
     /// </para>
@@ -186,7 +186,7 @@ public static class DependencyInjection
     /// </para>
     /// <para>
     /// <b>In a composed schema every source schema needs the same spelling.</b> An enum two source schemas
-    /// share, such as <c>RefusalKind</c>, is one type to the gateway, and its values have to agree.
+    /// share, such as <c>ErrorKind</c>, is one type to the gateway, and its values have to agree.
     /// </para>
     /// </summary>
     /// <param name="builder">The request executor builder to configure.</param>

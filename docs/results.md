@@ -73,7 +73,9 @@ public sealed record RateLimitedError(DateTimeOffset NextAttemptAt)
     : ConflictError("api.rate-limited", "Too many requests.", [new("NextAttemptAt", NextAttemptAt)]);
 ```
 
-The signature stays `Result<T>`. Code that wants the kind tests the type: `if (result.Error is NotFoundError)`.
+The signature stays `Result<T>`. Code that wants the kind tests the type, `if (result.Error is NotFoundError)`, or
+reads `error.Kind()`, which returns an `ErrorKind` such as `ErrorKind.NotFound`. `Errors.Create(kind, code, message)`
+makes an error of a kind that the code reads from data, such as the kind that a unique index declares.
 
 `InvalidError.ForField(code, message, field)` makes an error about one input.
 
@@ -127,11 +129,10 @@ A `Result<T>` converts to a `Result` with the same success or failure.
 A request whose response is a `Result` or `Result<T>` passes the toolkit's mediator like any other. The mediator adds
 two things for such a request:
 
-- **A thrown refusal becomes a failed result.** An access check that refuses, a service of a package that throws a
-  `RefusalException`, or an invalid value object that throws an `InvalidValueObjectException` gives a failed result.
-  The handler does not run after a refused check. A `RefusalException` keeps its code, message and arguments, and its
-  kind decides the error type. An `InvalidValueObjectException` becomes an `InvalidError` with the code
-  `ddd.value-invalid`, the name of the value object as the argument `ValueObject`, and its failures.
+- **A thrown error becomes a failed result.** An access check that refuses, a save that the database refuses, or other
+  code that throws an `ErrorException` gives a failed result with the error of the exception. The handler does not run
+  after a refused check. An invalid value object that throws an `InvalidValueObjectException` gives an `InvalidError`
+  with the code `ddd.value-invalid`, the name of the value object as the argument `ValueObject`, and its failures.
 - **Every failure is logged.** The line names the request, the error type and the code:
   `ReserveStock gave NotFoundError stock.unknown`. It leaves out the message and the arguments, because they may hold
   personal data such as an address.
@@ -183,5 +184,6 @@ failure does not matter.
 
 - Return a result for an answer the caller can act on: not found, not allowed, taken, invalid.
 - Throw for a bug, such as an argument that may not be null or a state the code never reaches.
-- The services of Tenancy and Membership throw `RefusalException`. Inside a request with a result the mediator turns
-  the refusal into a failed result, so a handler calls them without a try.
+- Code without a result to return throws the error as an `ErrorException`: `throw error.ToException();`. The access
+  checks and the database interceptor do this. Inside a request with a result the mediator turns the exception into a
+  failed result, so a handler calls such code without a try.

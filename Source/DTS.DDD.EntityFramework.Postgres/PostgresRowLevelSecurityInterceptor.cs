@@ -8,7 +8,7 @@ using System.Text.Json;
 using System.Text.RegularExpressions;
 using DTS.DDD.Abstractions.Access;
 using DTS.DDD.Access;
-using DTS.DDD.Exceptions;
+using DTS.DDD.Results;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.EntityFrameworkCore.Storage;
@@ -90,7 +90,7 @@ namespace DTS.DDD.EntityFramework.Postgres;
 /// <b>A token's role picks the database role only through a list.</b> A signed-in user runs as
 /// <see cref="PostgresRowLevelSecurityOptions.UserRole"/> when the token says <c>authenticated</c> or names no
 /// role, and as the role <see cref="PostgresRowLevelSecurityOptions.TokenRoles"/> maps the token's role to. A
-/// role on no list is refused with a <see cref="RefusalException"/>, <c>access.role-not-allowed</c>, before the
+/// role on no list is refused with a <see cref="ErrorException"/>, <c>access.role-not-allowed</c>, before the
 /// context connects, and before the next command where the caller changed on an open connection, so nothing
 /// runs for it as any role; see <see cref="PostgresRowLevelSecurityOptions.UnknownTokenRole"/>. The roles are
 /// read once, when the interceptor is built.
@@ -718,7 +718,7 @@ public sealed class PostgresRowLevelSecurityInterceptor : DbConnectionIntercepto
     /// </summary>
     /// <exception cref="InvalidOperationException">The connection string would hand the settings on, or the caller has no role to run as.</exception>
     /// <exception cref="NoCurrentUserException">Nobody is calling, in a host that requires an explicit current user.</exception>
-    /// <exception cref="RefusalException">The caller's token carries a role that is on no list.</exception>
+    /// <exception cref="ErrorException">The caller's token carries a role that is on no list.</exception>
     internal void EnsureConnects(DbConnection connection)
     {
         EnsureSettingsStayWithTheUser(connection);

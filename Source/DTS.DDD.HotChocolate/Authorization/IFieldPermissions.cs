@@ -1,5 +1,6 @@
-using DTS.DDD.Exceptions;
+using DTS.DDD.Results;
 using HotChocolate.Resolvers;
+using Error = DTS.DDD.Results.Error;
 
 namespace DTS.DDD.HotChocolate.Authorization;
 
@@ -10,10 +11,10 @@ namespace DTS.DDD.HotChocolate.Authorization;
 /// <code>
 /// internal sealed class ShelfFieldPermissions : IFieldPermissions&lt;Shelf&gt;
 /// {
-///     public async ValueTask&lt;RefusalException?&gt; RefusedAsync(Shelf parent, string permission, IResolverContext context, CancellationToken cancellationToken)
+///     public async ValueTask&lt;Error?&gt; RefusedAsync(Shelf parent, string permission, IResolverContext context, CancellationToken cancellationToken)
 ///         =&gt; (await context.Service&lt;HeldPermissionsByShelfLoader&gt;().LoadAsync(parent.Id, cancellationToken))?.Contains(permission) is true
 ///             ? null
-///             : new RefusalException("library.not-permitted", RefusalKind.NotPermitted, "The caller may not read this.", new Dictionary&lt;string, object?&gt; { ["Permission"] = permission });
+///             : new NotPermittedError("library.not-permitted", "The caller may not read this.", [new("Permission", permission)]);
 /// }
 /// </code>
 /// <para>
@@ -40,9 +41,9 @@ public interface IFieldPermissions<in TParent>
     /// <param name="context">The field's resolver context, for its services and data loaders.</param>
     /// <param name="cancellationToken">Ends with the request.</param>
     /// <returns>
-    /// <see langword="null"/> when the caller holds the permission. Otherwise the refusal to answer the field with: the
+    /// <see langword="null"/> when the caller holds the permission. Otherwise the error to answer the field with: the
     /// one the module's access check gives for the same permission, so a client reads one code whether a request or a
     /// field was refused.
     /// </returns>
-    ValueTask<RefusalException?> RefusedAsync(TParent parent, string permission, IResolverContext context, CancellationToken cancellationToken);
+    ValueTask<Error?> RefusedAsync(TParent parent, string permission, IResolverContext context, CancellationToken cancellationToken);
 }

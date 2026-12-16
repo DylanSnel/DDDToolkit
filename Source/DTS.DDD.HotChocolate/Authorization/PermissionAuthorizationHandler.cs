@@ -1,9 +1,10 @@
 using System.Collections.Concurrent;
-using DTS.DDD.Exceptions;
 using DTS.DDD.HotChocolate.Errors;
+using DTS.DDD.Results;
 using HotChocolate;
 using HotChocolate.Authorization;
 using HotChocolate.Resolvers;
+using Error = DTS.DDD.Results.Error;
 
 namespace DTS.DDD.HotChocolate.Authorization;
 
@@ -50,7 +51,7 @@ public sealed class PermissionAuthorizationHandler : IAuthorizationHandler
     /// <param name="directive">The field's <c>@authorize</c>.</param>
     /// <param name="cancellationToken">Ends with the request.</param>
     /// <returns><see cref="AuthorizeResult.Allowed"/> when the caller holds the permission.</returns>
-    /// <exception cref="RefusalException">The caller does not hold the permission: the refusal the module gave.</exception>
+    /// <exception cref="ErrorException">The caller does not hold the permission: the error the module gave.</exception>
     /// <exception cref="GraphQLException">Nobody can answer for the permission on this field.</exception>
     public async ValueTask<AuthorizeResult> AuthorizeAsync(IMiddlewareContext context, AuthorizeDirective directive, CancellationToken cancellationToken = default)
     {
@@ -83,7 +84,7 @@ public sealed class PermissionAuthorizationHandler : IAuthorizationHandler
             {
                 // Thrown, not answered as "not allowed": HotChocolate has one error for that, and the module's
                 // refusal has a code, a kind and arguments a client already knows from its requests.
-                return await answer.ConfigureAwait(false) is { } refusal ? throw refusal : AuthorizeResult.Allowed;
+                return await answer.ConfigureAwait(false) is { } refusal ? throw refusal.ToException() : AuthorizeResult.Allowed;
             }
         }
 
@@ -133,12 +134,12 @@ public sealed class PermissionAuthorizationHandler : IAuthorizationHandler
         public static ParentPermissions For(Type parentType) => (ParentPermissions)Activator.CreateInstance(typeof(ParentPermissions<>).MakeGenericType(parentType))!;
 
         /// <summary>The answer, or <see langword="null"/> when nothing is registered for this type.</summary>
-        public abstract ValueTask<RefusalException?>? Ask(object parent, string permission, IMiddlewareContext context, CancellationToken cancellationToken);
+        public abstract ValueTask<Error?>? Ask(object parent, string permission, IMiddlewareContext context, CancellationToken cancellationToken);
     }
 
     private sealed class ParentPermissions<TParent> : ParentPermissions
     {
-        public override ValueTask<RefusalException?>? Ask(object parent, string permission, IMiddlewareContext context, CancellationToken cancellationToken)
+        public override ValueTask<Error?>? Ask(object parent, string permission, IMiddlewareContext context, CancellationToken cancellationToken)
             => context.Services.GetService(typeof(IFieldPermissions<TParent>)) is IFieldPermissions<TParent> permissions
                 ? permissions.RefusedAsync((TParent)parent, permission, context, cancellationToken)
                 : null;

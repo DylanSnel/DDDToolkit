@@ -1,10 +1,12 @@
 using System.Data.Common;
+using DTS.DDD.Access;
 using DTS.DDD.EntityFramework.Conventions;
 using DTS.DDD.EntityFramework.Interceptors;
 using DTS.DDD.EntityFramework.Tests.Converters;
 using DTS.DDD.EntityFramework.Tests.Domain;
 using DTS.DDD.EntityFramework.Tests.Infrastructure;
 using DTS.DDD.Exceptions;
+using DTS.DDD.Results;
 using FluentAssertions;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
@@ -55,15 +57,15 @@ public sealed class DatabaseRefusalTests : IDisposable
         await using var context = Context();
         context.Pallets.Add(new Pallet(PalletId.CreateSequential(), North, 2, "The second", owner: null));
 
-        var refusal = (await FluentActions.Awaiting(() => context.SaveChangesAsync(Cancellation)).Should().ThrowAsync<RefusalException>()).Which;
-        refusal.Code.Should().Be(PalletContext.NumberTaken);
-        refusal.Kind.Should().Be(RefusalKind.Conflict, "a conflict, unless the index says otherwise");
+        var refusal = (await FluentActions.Awaiting(() => context.SaveChangesAsync(Cancellation)).Should().ThrowAsync<ErrorException>()).Which;
+        refusal.Error.Code.Should().Be(PalletContext.NumberTaken);
+        refusal.Error.Kind().Should().Be(ErrorKind.Conflict, "a conflict, unless the index says otherwise");
         refusal.Message.Should().Be("Depot 1 already has a pallet numbered 2, so 'The second' cannot take it.");
         refusal.InnerException.Should().BeOfType<DbUpdateException>("the refusal keeps the failure it stands for")
             .Which.InnerException.Should().BeOfType<SqliteException>();
 
         // The save without await answers the same.
-        FluentActions.Invoking(() => context.SaveChanges()).Should().Throw<RefusalException>().Which.Code.Should().Be(PalletContext.NumberTaken);
+        FluentActions.Invoking(() => context.SaveChanges()).Should().Throw<ErrorException>().Which.Error.Code.Should().Be(PalletContext.NumberTaken);
 
         _db.CountRows("Pallets").Should().Be(1, "nothing was written");
     }
@@ -89,8 +91,8 @@ public sealed class DatabaseRefusalTests : IDisposable
             typeof(DatabaseRefusalInterceptor));
 
         context.Pallets.Add(new Pallet(PalletId.CreateSequential(), North, 2, "The second", owner: null));
-        (await FluentActions.Awaiting(() => context.SaveChangesAsync(Cancellation)).Should().ThrowAsync<RefusalException>())
-            .Which.Code.Should().Be(PalletContext.NumberTaken);
+        (await FluentActions.Awaiting(() => context.SaveChangesAsync(Cancellation)).Should().ThrowAsync<ErrorException>())
+            .Which.Error.Code.Should().Be(PalletContext.NumberTaken);
     }
 
     [Fact]
@@ -107,11 +109,11 @@ public sealed class DatabaseRefusalTests : IDisposable
                 new Pallet(PalletId.CreateSequential(), South, 7, "A free number", owner: null),
                 new Pallet(PalletId.CreateSequential(), North, 2, "The second", owner: null));
 
-            var refusal = (await FluentActions.Awaiting(() => context.SaveChangesAsync(Cancellation)).Should().ThrowAsync<RefusalException>()).Which;
-            refusal.Arguments.Should().BeEquivalentTo(
+            var refusal = (await FluentActions.Awaiting(() => context.SaveChangesAsync(Cancellation)).Should().ThrowAsync<ErrorException>()).Which;
+            refusal.Error.Arguments.Should().BeEquivalentTo(
                 new Dictionary<string, object?> { ["Depot"] = 1, ["Number"] = 2, ["Label"] = "The second" },
                 "SQLite saves row by row, so the row that broke the index is the one the failure names");
-            refusal.Arguments["depot"].Should().Be(1, "arguments are matched without regard to case, like every failure's");
+            refusal.Error.Arguments["depot"].Should().Be(1, "arguments are matched without regard to case, like every failure's");
             refusal.Message.Should().Be("Depot 1 already has a pallet numbered 2, so 'The second' cannot take it.");
         }
 
@@ -122,8 +124,8 @@ public sealed class DatabaseRefusalTests : IDisposable
             moving.Renumber(2);
             context.Entry(moving).Property(pallet => pallet.Depot).CurrentValue = North;
 
-            var refusal = (await FluentActions.Awaiting(() => context.SaveChangesAsync(Cancellation)).Should().ThrowAsync<RefusalException>()).Which;
-            refusal.Arguments.Should().BeEquivalentTo(new Dictionary<string, object?> { ["Depot"] = 1, ["Number"] = 2, ["Label"] = "Elsewhere" });
+            var refusal = (await FluentActions.Awaiting(() => context.SaveChangesAsync(Cancellation)).Should().ThrowAsync<ErrorException>()).Which;
+            refusal.Error.Arguments.Should().BeEquivalentTo(new Dictionary<string, object?> { ["Depot"] = 1, ["Number"] = 2, ["Label"] = "Elsewhere" });
         }
     }
 
@@ -140,12 +142,12 @@ public sealed class DatabaseRefusalTests : IDisposable
         await context.SaveChangesAsync(Cancellation);
 
         context.Pallets.Add(new Pallet(PalletId.CreateSequential(), North, 2, "Fragile", owner: null));
-        var refusal = (await FluentActions.Awaiting(() => context.SaveChangesAsync(Cancellation)).Should().ThrowAsync<RefusalException>()).Which;
+        var refusal = (await FluentActions.Awaiting(() => context.SaveChangesAsync(Cancellation)).Should().ThrowAsync<ErrorException>()).Which;
 
-        refusal.Code.Should().Be("pallets.label-taken");
-        refusal.Kind.Should().Be(RefusalKind.Invalid);
+        refusal.Error.Code.Should().Be("pallets.label-taken");
+        refusal.Error.Kind().Should().Be(ErrorKind.Invalid);
         refusal.Message.Should().Be("That label is in use {here}.", "doubled braces are braces");
-        refusal.Arguments.Should().BeEmpty("the message names no property");
+        refusal.Error.Arguments.Should().BeEmpty("the message names no property");
     }
 
     [Fact]
@@ -210,8 +212,8 @@ public sealed class DatabaseRefusalTests : IDisposable
         {
             context.Pallets.Add(new Pallet(PalletId.CreateSequential(), North, 3, "The first", owner: null));
 
-            var refusal = (await FluentActions.Awaiting(() => context.SaveChangesAsync(Cancellation)).Should().ThrowAsync<RefusalException>()).Which;
-            refusal.Code.Should().Be("pallets.label-taken");
+            var refusal = (await FluentActions.Awaiting(() => context.SaveChangesAsync(Cancellation)).Should().ThrowAsync<ErrorException>()).Which;
+            refusal.Error.Code.Should().Be("pallets.label-taken");
             refusal.Message.Should().Be("The label 'The first' is in use.");
         }
     }
@@ -262,13 +264,13 @@ public sealed class DatabaseRefusalTests : IDisposable
         var kept = await context.Pallets.SingleAsync(row => row.Id == pallet.Id, Cancellation);
         kept.Retitle("Changed");
 
-        var refusal = (await FluentActions.Awaiting(() => context.SaveChangesAsync(Cancellation)).Should().ThrowAsync<RefusalException>()).Which;
-        refusal.Code.Should().Be(ToolkitRefusals.Refused);
-        refusal.Kind.Should().Be(RefusalKind.NotPermitted);
+        var refusal = (await FluentActions.Awaiting(() => context.SaveChangesAsync(Cancellation)).Should().ThrowAsync<ErrorException>()).Which;
+        refusal.Error.Code.Should().Be(ToolkitRefusals.Refused);
+        refusal.Error.Kind().Should().Be(ErrorKind.NotPermitted);
         refusal.InnerException.Should().BeOfType<ConcurrencyConflictException>("the refusal keeps what the save looked like")
             .Which.AggregateId.Should().Be(pallet.Id);
 
-        FluentActions.Invoking(() => context.SaveChanges()).Should().Throw<RefusalException>().Which.Code.Should().Be(ToolkitRefusals.Refused);
+        FluentActions.Invoking(() => context.SaveChanges()).Should().Throw<ErrorException>().Which.Error.Code.Should().Be(ToolkitRefusals.Refused);
     }
 
     [Fact]
@@ -293,7 +295,7 @@ public sealed class DatabaseRefusalTests : IDisposable
 
         // The same save with a read that works is the refusal.
         reads.Fail = false;
-        await FluentActions.Awaiting(() => context.SaveChangesAsync(Cancellation)).Should().ThrowAsync<RefusalException>();
+        await FluentActions.Awaiting(() => context.SaveChangesAsync(Cancellation)).Should().ThrowAsync<ErrorException>();
     }
 
     [Fact]
@@ -337,8 +339,8 @@ public sealed class DatabaseRefusalTests : IDisposable
         await using var context = Surveys();
         var kept = await context.Surveys.SingleAsync(row => row.Id == survey.Id, Cancellation);
         kept.Retitle("Changed");
-        (await FluentActions.Awaiting(() => context.SaveChangesAsync(Cancellation)).Should().ThrowAsync<RefusalException>())
-            .Which.Code.Should().Be(ToolkitRefusals.Refused);
+        (await FluentActions.Awaiting(() => context.SaveChangesAsync(Cancellation)).Should().ThrowAsync<ErrorException>())
+            .Which.Error.Code.Should().Be(ToolkitRefusals.Refused);
     }
 
     [Fact]
@@ -388,7 +390,7 @@ public sealed class DatabaseRefusalTests : IDisposable
 
         FluentActions.Invoking(() => index.RefusesAs(" ", "A text.")).Should().Throw<ArgumentException>();
         FluentActions.Invoking(() => index.RefusesAs("pallets.number-taken", null!)).Should().Throw<ArgumentNullException>();
-        FluentActions.Invoking(() => index.RefusesAs("pallets.number-taken", "A text.", (RefusalKind)42)).Should().Throw<ArgumentOutOfRangeException>();
+        FluentActions.Invoking(() => index.RefusesAs("pallets.number-taken", "A text.", (ErrorKind)42)).Should().Throw<ArgumentOutOfRangeException>();
         index.RefusesAs("pallets.number-taken", "A text.").Should().BeSameAs(index, "it chains like the rest of the builder");
     }
 
@@ -493,7 +495,7 @@ public sealed class DatabaseRefusalTests : IDisposable
         public DbSet<Pallet> Pallets => Set<Pallet>();
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
-            => modelBuilder.Entity<Pallet>().HasIndex(pallet => pallet.Label).IsUnique().RefusesAs("pallets.label-taken", "That label is in use {{here}}.", RefusalKind.Invalid);
+            => modelBuilder.Entity<Pallet>().HasIndex(pallet => pallet.Label).IsUnique().RefusesAs("pallets.label-taken", "That label is in use {{here}}.", ErrorKind.Invalid);
 
         protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
         {
