@@ -1085,8 +1085,9 @@ builder.AddNodeIdValueSerializer<OrderId.NodeIdValueSerializer>();
 ```
 
 The serializer derives from HotChocolate's `CompositeNodeIdValueSerializer<OrderId>`, and writes the wrapped value
-with HotChocolate's helpers. The node id is therefore byte for byte the node id that HotChocolate writes for the bare
-`Guid`: `Order:` followed by the value. Any HotChocolate server reads it. A Fusion gateway reads it too. The gateway
+with HotChocolate's helpers. The node id is `Order:` followed by the value, as HotChocolate writes it for the bare
+`Guid`. The helpers put a backslash in front of each byte of the `Guid` that is a colon (`0x3A`), so for such a `Guid`
+the node id differs from the node id of the bare `Guid` by that byte. Any HotChocolate server reads it. A Fusion gateway reads it too. The gateway
 routes `node(id:)` by the type name at the start, and does not read the value. A single value object gets no
 serializer, because it is not an identity. [How the bindings work](#how-the-bindings-work) shows the generated class.
 
@@ -1095,6 +1096,41 @@ generator reads the members of the type. The toolkit's generator writes an ident
 generators do not see each other's output. HotChocolate's generator therefore finds no member. It writes a
 serializer that writes nothing and reads every node id back as an empty id. The code compiles, and the toolkit
 reports the call with diagnostic [DDD00032](diagnostics.md#ddd00032), a warning.
+
+### Node ids for every identifier
+
+`AddDDDToolkitNodeIds()` publishes every field, argument and input field over a toolkit identifier as a node id. The
+node type is the name of the identifier without the suffix `Id`. An `OrderId` becomes an `ID` of the node type
+`Order`:
+
+```csharp
+builder.Services
+    .AddGraphQLServer()
+    .AddGlobalObjectIdentification()
+    .AddDDDToolkitTypes()
+    .AddDDDToolkitNodeIds()
+    .AddOrderingGraphQlRuntimeBindings();
+```
+
+| Member | Without the call | With the call |
+|---|---|---|
+| `Shipment.Order`, an `OrderId` | `order: UUID!` | `order: ID!`, a node id of type `Order` |
+| the argument `OrderId order` | `order: UUID!` | `order: ID!`, refuses a node id of another type |
+| the argument `IReadOnlyList<OrderId> orders` | `orders: [UUID!]!` | `orders: [ID!]!` |
+| an input field `OrderId? Order` | `order: UUID` | `order: ID` |
+
+The call applies HotChocolate's `.ID("Order")` to each member, so a resolver receives the `OrderId` inside the node
+id. The call needs no attribute on an argument. The rules:
+
+- A member that HotChocolate already publishes as `ID` keeps its configuration. The `id` of a node type and an
+  argument with `[ID<Pet>]` are examples.
+- An identifier whose name does not end in `Id` stays a scalar.
+- The call reads the name only. An identifier that names another type, such as a `CatId` as the id of `Pet`, needs
+  `[ID<Pet>]` by hand.
+- The node type does not have to be in the same schema. In a Fusion source schema, an argument over a `SeatId` of
+  another module takes the node id of `Seat`, and the gateway routes `node(id:)` to the module that owns `Seat`.
+
+Give every source schema of a gateway the call, so all modules publish the same identifier in the same way.
 
 ## Binding ids from other projects
 

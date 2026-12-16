@@ -10,6 +10,25 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 
 ## [Unreleased]
 
+## [0.22.0] - 2026-12-16
+
+DTS Pro releases 0.22.0 on this release with no change of its own.
+
+### Added
+
+- `AddDDDToolkitNodeIds()` on `IRequestExecutorBuilder` registers `IdentifierNodeIdsInterceptor`.
+- The interceptor publishes every field, argument and input field over a toolkit identifier as a Relay node id. A
+  `SeatId` becomes an `ID` of the node type `Seat`.
+- The interceptor reads the CLR type of a field of an `[ObjectType<T>]` class too, where HotChocolate's source generator
+  writes a type reference without it.
+- A member that HotChocolate already publishes as `ID` keeps its configuration. An identifier whose name does not end
+  in `Id` stays a scalar.
+
+### Fixed
+
+- The docs no longer say that the node id of a `Guid` identifier is byte for byte the node id of the bare `Guid`. The
+  serializer puts a backslash in front of a colon byte of the `Guid`.
+
 ## [0.21.0] - 2026-12-15
 
 DTS Pro releases 0.21.0 on this release with no change of its own.
