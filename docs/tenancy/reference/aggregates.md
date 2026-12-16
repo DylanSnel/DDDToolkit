@@ -2802,7 +2802,7 @@ Every method that changes the role takes who makes the change, `by`, and puts it
 | [`RoleAggregate()`](#roleaggregate) | Parameterless constructor for persistence frameworks and serializers. |
 | `TTenantId TenantId { get; }` | The tenant the role belongs to. |
 | `string Name { get; }` | The role's name, unique in its tenant. |
-| `string Key { get; }` | The role's key, such as `site-lead`: unique in its tenant, the same in every environment, and fixed when the role is made. Configuration that moves between environments refers to a role by its key, because the id exists in one database only. A rename leaves the key as it is. |
+| `RoleKey Key { get; }` | The role's key, such as `site-lead`: unique in its tenant, the same in every environment, and fixed when the role is made. Configuration that moves between environments refers to a role by its key, because the id exists in one database only. A rename leaves the key as it is. |
 | `string Description { get; }` | What the role is for. |
 | `string? FromStarterRole { get; }` | The key of the starter role the role was copied from, or `null` for a role made by hand. Set when it is made. |
 | `RoleStatus Status { get; }` | Whether the role is in use. An archived role grants nothing. |
@@ -3005,37 +3005,6 @@ public sealed partial class ShopRole;
 
 - `TRoleId`: The application's role id, a `readonly partial record struct` marked `[EntityId<T>]`. Tenancy makes a new one with its `Create()`, which the generator writes for an id over a `Guid` and an id over anything else declares itself (DDD00067).
 
-### `RoleKeys`
-
-```csharp
-public static class RoleKeys
-```
-
-The rule for a role key, such as `site-lead`: 1 to 64 lowercase letters `a` to `z`, digits and single hyphens, with no hyphen at the start or the end. A key is the same in every environment, so configuration that moves between environments refers to a role by its key.
-
-| Member | Summary |
-|---|---|
-| `MaxLength = 64` | The longest key. |
-| `Fallback = "role"` | The key that [`FromText`](#fromtextstring) gives for text without a letter or a digit. |
-| [`IsValid(string?)`](#isvalidstring) | Whether `key` follows the rule. |
-| [`FromText(string?)`](#fromtextstring) | The key for a name or a starter role key: accents removed, lowercase, every run of other characters one hyphen, at most 60 characters. |
-
-#### `IsValid(string?)`
-
-```csharp
-public static bool IsValid(string? key)
-```
-
-Whether `key` follows the rule.
-
-#### `FromText(string?)`
-
-```csharp
-public static string FromText(string? text)
-```
-
-The key for a name or a starter role key: accents removed, lowercase, every run of other characters one hyphen, at most 60 characters. `Chef de chantier` gives `chef-de-chantier`, `Café` gives `cafe`. Text without a letter or a digit gives [`Fallback`](#rolekeys). The SQL that fills the key of a role stored before roles had keys follows the same steps.
-
 ### `RoleDraft`
 
 ```csharp
@@ -3046,14 +3015,14 @@ What a new role is made from.
 
 | Member | Summary |
 |---|---|
-| [`RoleDraft(string, string, IReadOnlyCollection<string>, string?, string?)`](#roledraftstring-string-ireadonlycollectionstring-string-string) | The primary constructor: the type's summary says what it makes. |
+| [`RoleDraft(string, string, IReadOnlyCollection<string>, string?, RoleKey?)`](#roledraftstring-string-ireadonlycollectionstring-string-rolekey) | The primary constructor: the type's summary says what it makes. |
 | `string Name { get; init; }` | The role's name, 1 to 120 characters, unique in its tenant. |
 | `string Description { get; init; }` | What the role is for, at most 1000 characters. |
 | `IReadOnlyCollection<string> Permissions { get; init; }` | The permissions it grants; the permissions they imply are added. |
 | `string? FromStarterRole { get; init; }` | The key of the starter role it was copied from, or `null` for a role made by hand. |
-| `string? Key { get; init; }` | The role's key, unique in its tenant ([`RoleKeys`](#rolekeys)). `null` gives the key from `FromStarterRole`, or else from `Name`, with [`RoleKeys.FromText`](#fromtextstring). The services make the key unique before they make the role. |
+| `RoleKey? Key { get; init; }` | The role's key, unique in its tenant ([`RoleKey`](#rolekey)). `null` gives the key from `FromStarterRole`, or else from `Name`, with [`RoleKey.FromText`](#fromtextstring). The services make the key unique before they make the role. |
 
-#### `RoleDraft(string, string, IReadOnlyCollection<string>, string?, string?)`
+#### `RoleDraft(string, string, IReadOnlyCollection<string>, string?, RoleKey?)`
 
 ```csharp
 public RoleDraft(
@@ -3061,7 +3030,7 @@ public RoleDraft(
     string Description,
     IReadOnlyCollection<string> Permissions,
     string? FromStarterRole = null,
-    string? Key = null)
+    RoleKey? Key = null)
 ```
 
 The primary constructor: the type's summary says what it makes.
@@ -3072,7 +3041,7 @@ The primary constructor: the type's summary says what it makes.
 - `Description`: What the role is for, at most 1000 characters.
 - `Permissions`: The permissions it grants; the permissions they imply are added.
 - `FromStarterRole`: The key of the starter role it was copied from, or `null` for a role made by hand.
-- `Key`: The role's key, unique in its tenant ([`RoleKeys`](#rolekeys)). `null` gives the key from `FromStarterRole`, or else from `Name`, with [`RoleKeys.FromText`](#fromtextstring). The services make the key unique before they make the role.
+- `Key`: The role's key, unique in its tenant ([`RoleKey`](#rolekey)). `null` gives the key from `FromStarterRole`, or else from `Name`, with [`RoleKey.FromText`](#fromtextstring). The services make the key unique before they make the role.
 
 ### `RoleFacts`
 
@@ -3100,6 +3069,148 @@ The primary constructor: the type's summary says what it makes.
 
 - `IsActive`: Whether the role is active; an archived role grants nothing.
 - `Permissions`: The role's permissions, expanded.
+
+### `RoleKey`
+
+```csharp
+public record RoleKey : SingleValueObject<string>, IValidatable<ValidRoleKey>, IValueObject, ISingleValue<RoleKey, string>
+```
+
+The key of a role, such as `site-lead`: 1 to 64 lowercase letters `a` to `z`, digits and single hyphens, with no hyphen at the start or the end. A key is unique in its tenant and the same in every environment, so configuration that moves between environments refers to a role by its key.
+
+[`Create`](#createstring-1) trims and lowercases what it is given, so `" Site-Lead "` and `site-lead` are the same key. [`FromText`](#fromtextstring) turns a name into a key. The generator adds `ValidRoleKey`, the twin that is valid by construction.
+
+| Member | Summary |
+|---|---|
+| `MaxLength = 64` | The longest key. |
+| `Pattern = "^[a-z0-9]+(-[a-z0-9]+)*$"` | What a key looks like: runs of lowercase letters and digits, joined by single hyphens. |
+| `Fallback = "role"` | The key that [`FromText`](#fromtextstring) gives for text without a letter or a digit. |
+| `MaxDerivedLength = 60` | The longest key that [`FromText`](#fromtextstring) gives. The 4 characters left leave room for a suffix such as `-12`, which the services add when the key is taken. |
+| [`RoleKey(string)`](#rolekeystring) | *No documentation.* |
+| [`RoleKey()`](#rolekey-1) | *No documentation.* |
+| `bool IsWellFormed { get; }` | Whether the key follows [`Pattern`](#rolekey) and is at most [`MaxLength`](#rolekey) characters. |
+| [`Create(string)`](#createstring-1) | A key from what a person typed: trimmed and lowercased, and not yet checked. |
+| [`FromText(string?)`](#fromtextstring) | The key for a name or a starter role key: accents removed, lowercase, every run of other characters one hyphen, at most 60 characters. |
+| [`Validate(ValidationErrorBuilder)`](#validatevalidationerrorbuilder-1) | The rules, as a list of reasons. |
+| [`ToValid()`](#tovalid-1) | The always-valid twin. |
+| [`implicit operator string(RoleKey)`](#implicit-operator-stringrolekey) | The value. |
+| [`implicit operator RoleKey(string)`](#implicit-operator-rolekeystring) | A value object of the value, not validated: ToValid() checks it. |
+
+#### `RoleKey(string)`
+
+```csharp
+protected RoleKey(string value)
+```
+
+*No documentation.*
+
+#### `RoleKey()`
+
+```csharp
+protected RoleKey()
+```
+
+*No documentation.*
+
+#### `Create(string)`
+
+```csharp
+public static RoleKey Create(string value)
+```
+
+A key from what a person typed: trimmed and lowercased, and not yet checked.
+
+**Parameters**
+
+- `value`: The key as given.
+
+#### `FromText(string?)`
+
+```csharp
+public static RoleKey FromText(string? text)
+```
+
+The key for a name or a starter role key: accents removed, lowercase, every run of other characters one hyphen, at most 60 characters. `Chef de chantier` gives `chef-de-chantier`, `Café` gives `cafe`. Text without a letter or a digit gives [`Fallback`](#rolekey). The SQL that fills the key of a role stored before roles had keys follows the same steps.
+
+**Parameters**
+
+- `text`: The name or the starter role key.
+
+#### `Validate(ValidationErrorBuilder)`
+
+```csharp
+protected override void Validate(ValidationErrorBuilder errors)
+```
+
+The rules, as a list of reasons. Override this instead of `ValueObject.Validate` when a caller needs to know *why* a value was refused. A run that adds nothing to `errors` is a pass.
+
+Both overloads run, and both must be happy: the value is valid when `ValueObject.Validate` returned `true` and no failure was added here. Overriding only one is the normal case. With DTS.DDD.FluentValidation referenced this overload is generated for you, so override neither and write rules instead.
+
+**Parameters**
+
+- `errors`: Collects this run's failures.
+
+#### `ToValid()`
+
+```csharp
+public ValidRoleKey ToValid()
+```
+
+The always-valid twin. Throws when the value is invalid; call TryToValid() to be handed the failures instead.
+
+#### `implicit operator string(RoleKey)`
+
+```csharp
+public static implicit operator string(RoleKey value)
+```
+
+The value. Set DDD\_ImplicitConversions to false for no conversions.
+
+#### `implicit operator RoleKey(string)`
+
+```csharp
+public static implicit operator RoleKey(string value)
+```
+
+A value object of the value, not validated: ToValid() checks it. Set DDD\_ImplicitConversions to false for no conversions.
+
+### `ValidRoleKey`
+
+```csharp
+public record ValidRoleKey : RoleKey, IAlwaysValid, ISingleValue<ValidRoleKey, string>
+```
+
+*No documentation.*
+
+| Member | Summary |
+|---|---|
+| [`ValidRoleKey(RoleKey)`](#validrolekeyrolekey) | *No documentation.* |
+| [`ValidRoleKey(string)`](#validrolekeystring) | *No documentation.* |
+| [`implicit operator ValidRoleKey(string)`](#implicit-operator-validrolekeystring) | The value, validated. |
+
+#### `ValidRoleKey(RoleKey)`
+
+```csharp
+public ValidRoleKey(RoleKey value)
+```
+
+*No documentation.*
+
+#### `ValidRoleKey(string)`
+
+```csharp
+public ValidRoleKey(string value)
+```
+
+*No documentation.*
+
+#### `implicit operator ValidRoleKey(string)`
+
+```csharp
+public static implicit operator ValidRoleKey(string value)
+```
+
+The value, validated. Throws InvalidValueObjectException when it is invalid. Set DDD\_ImplicitConversions to false for no conversions.
 
 ### `RoleStatus`
 
@@ -3982,7 +4093,7 @@ public record DomainName : SingleValueObject<string>, IValidatable<ValidDomainNa
 
 The mail domain of a tenant domain, such as `harbor.example`: at most 253 characters, lowercase letters, digits, dots and dashes, ending in a dot and a top-level domain of two or more letters.
 
-[`Create`](#createstring-1) trims and lowercases what it is given, so `" Harbor.Example "` and `harbor.example` are the same domain. [`OfAddress`](#ofaddressstring) takes the part of an address after the `@`. The generator adds `ValidDomainName`, the twin that is valid by construction.
+[`Create`](#createstring-2) trims and lowercases what it is given, so `" Harbor.Example "` and `harbor.example` are the same domain. [`OfAddress`](#ofaddressstring) takes the part of an address after the `@`. The generator adds `ValidDomainName`, the twin that is valid by construction.
 
 | Member | Summary |
 |---|---|
@@ -3991,10 +4102,10 @@ The mail domain of a tenant domain, such as `harbor.example`: at most 253 charac
 | [`DomainName(string)`](#domainnamestring) | *No documentation.* |
 | [`DomainName()`](#domainname-1) | *No documentation.* |
 | `bool IsWellFormed { get; }` | Whether the domain follows [`Pattern`](#domainname) and is at most [`MaxLength`](#domainname) characters. |
-| [`Create(string)`](#createstring-1) | A domain from what a person typed: trimmed and lowercased, and not yet checked. |
+| [`Create(string)`](#createstring-2) | A domain from what a person typed: trimmed and lowercased, and not yet checked. |
 | [`OfAddress(string?)`](#ofaddressstring) | The domain of an e-mail address: the part after its last `@`, trimmed and lowercased. |
-| [`Validate(ValidationErrorBuilder)`](#validatevalidationerrorbuilder-1) | The rules, as a list of reasons. |
-| [`ToValid()`](#tovalid-1) | The always-valid twin. |
+| [`Validate(ValidationErrorBuilder)`](#validatevalidationerrorbuilder-2) | The rules, as a list of reasons. |
+| [`ToValid()`](#tovalid-2) | The always-valid twin. |
 | [`implicit operator string(DomainName)`](#implicit-operator-stringdomainname) | The value. |
 | [`implicit operator DomainName(string)`](#implicit-operator-domainnamestring) | A value object of the value, not validated: ToValid() checks it. |
 

@@ -164,10 +164,11 @@ renamed. A role id exists in one database only. Configuration that moves between
 test environment to production, refers to a role by its key.
 
 - A key is 1 to 64 lowercase letters `a` to `z`, digits and single hyphens, with no hyphen at the start or the end.
-  `RoleKeys.IsValid` checks the rule.
+  The value object `RoleKey` holds a key. `RoleKey.IsWellFormed` checks the rule, and `RoleKey.Create` trims and
+  lowercases a typed key.
 - A copy of a starter role gets the key of the starter role. Harbor Works's copy of the starter role `viewer` has the
   key `viewer`.
-- A role made with `RoleService.CreateAsync` gets the key of its name. `RoleKeys.FromText` removes accents, writes
+- A role made with `RoleService.CreateAsync` gets the key of its name. `RoleKey.FromText` removes accents, writes
   lowercase and replaces every run of other characters with one hyphen, so "Chef de chantier" gets
   `chef-de-chantier`. When another role of the tenant has the key, the service adds `-2`, `-3` and so on.
 - An import passes the key in the argument `key` of `CreateAsync`. A key that does not follow the rule is refused
@@ -178,7 +179,7 @@ test environment to production, refers to a role by its key.
 ### Roles stored before roles had keys
 
 The migration that adds the column `Key` leaves it empty in existing rows. The access SQL of `DTS.Tenancy.Postgres`
-fills the empty keys with the steps of `RoleKeys.FromText`, from the starter role key or else from the name. Two roles
+fills the empty keys with the steps of `RoleKey.FromText`, from the starter role key or else from the name. Two roles
 of a tenant with the same key get `-2`, `-3` and so on, in the order of their ids. The statement changes no row that
 has a key, so the access SQL runs on every database, also on one that is several releases behind. The role that runs
 the access SQL must see every row of `Roles`. That role is a superuser, a `BYPASSRLS` role, or the table's owner

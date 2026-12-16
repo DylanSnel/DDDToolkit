@@ -12,7 +12,7 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 
 ### Added
 
-- The Tenancy docs describe role keys (`RoleAggregate.Key`, `RoleKeys`) and the refusals `tenancy.role-key-taken`
+- The Tenancy docs describe role keys (`RoleAggregate.Key`, `RoleKey`) and the refusals `tenancy.role-key-taken`
   and `tenancy.role-key-invalid` of DTS Pro.
 
 ## [0.21.0] - 2026-12-15
