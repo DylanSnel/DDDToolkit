@@ -17,9 +17,11 @@ supporting domain, so an application without Tenancy can use it.
 
 - `MailService` sends one mail and returns a `MailOutcome`. The service writes no row, so a mail with a secret, such
   as an invitation link, is not stored.
-- `OutboundPolicy` decides for each message whether it goes to its recipient, to a catch-all address or nowhere. The
+- `OutboundPolicy` decides for each message whether it goes to its recipient, to the catch-all recipient of its
+  channel or nowhere. The
   policy reads the kind of the environment: `Live`, `Sandbox` or `Development`. `MailService` calls the policy for
-  every mail. Later channels, such as push and webhooks, call the same policy.
+  every mail. A transport of the application for another channel, such as Slack or Microsoft Teams, calls the same
+  policy.
 - The application sends the mail with its own transport. The package has the interface `IMailTransport` and no
   implementation, so it adds no SMTP library or mail provider to your application.
 
@@ -67,7 +69,7 @@ and no mail leaves the host.
   "Communication": {
     "Outbound": {
       "Allowlist": [ "@harborworks.test" ],
-      "CatchAllAddress": "test@harborworks.test"
+      "CatchAll": { "Mail": "test@harborworks.test" }
     },
     "Mail": { "From": "app@harborworks.test" }
   }
@@ -81,12 +83,13 @@ returns an `OutboundDecision` with the action `Send`, `Redirect` or `Drop` and t
 
 | Kind | Where a mail to `leo@example.test` goes | Needs |
 |---|---|---|
-| `Development` (default) | To `leo@example.test` when the address is on `Allowlist`. Otherwise to `CatchAllAddress`, with the subject `[leo@example.test] Welcome`. Without `CatchAllAddress` nowhere. | `From` and a transport, when a mail can leave the host |
-| `Sandbox` | To `CatchAllAddress`, also for an address on `Allowlist`. Without `CatchAllAddress` nowhere. | `From` and a transport, when `CatchAllAddress` is set |
+| `Development` (default) | To `leo@example.test` when the address is on `Allowlist`. Otherwise to `CatchAll:Mail`, with the subject `[leo@example.test] Welcome`. Without `CatchAll:Mail` nowhere. | `From` and a transport, when a mail can leave the host |
+| `Sandbox` | To `CatchAll:Mail`, also for an address on `Allowlist`. Without `CatchAll:Mail` nowhere. | `From` and a transport, when `CatchAll:Mail` is set |
 | `Live` | To `leo@example.test`. | `From`, a transport |
 
-- An entry on `Allowlist` that starts with `@` allows a domain. `@harborworks.test` allows `ada@harborworks.test`
-  and `rhea@harborworks.test`. The comparison ignores case.
+- An entry on `Allowlist` that starts with `@` allows every recipient that ends with it. `@harborworks.test` allows
+  `ada@harborworks.test` and `rhea@harborworks.test`. Any other entry allows one recipient. The comparison ignores
+  case. The allowlist holds for every channel.
 - A sandbox is an environment where customers try the product with sample data. No message from a sandbox reaches a
   real recipient.
 - An on-premise installation is of the kind `Live`.
@@ -98,18 +101,40 @@ environment, `Sandbox` for a customer sandbox, and `Live` in production.
 
 ## Other channels
 
-Code that sends a message outside the product without `MailService` calls `OutboundPolicy` before it sends. The example checks one recipient of a mail that the application sends itself.
+`OutboundChannel` is a name. `OutboundChannel.Mail` is the channel of `MailService`. An application that sends
+through another channel makes its own value, such as `new OutboundChannel("Slack")`. Two channels with the same name,
+in any case, are equal.
+
+The application's Slack transport asks the policy before it posts a message to a Slack channel.
+
+**SlackNotifier.cs**
 
 ```csharp
-var decision = policy.Decide(OutboundChannel.Mail, recipient, tenant: tenantId.ToString());
-if (decision.Action == OutboundAction.Drop)
+var slack = new OutboundChannel("Slack");
+var decision = policy.Decide(slack, "C0NORTHCOAST", tenant: tenantId.ToString());
+if (decision.To is { } channelId)
 {
-    return;
+    await client.PostMessageAsync(channelId, text, cancellationToken);
 }
 ```
 
-`OutboundChannel` has the value `Mail` today. Only a mail can go to `CatchAllAddress`. A later channel without a
-catch-all address drops a message that may not reach its recipient.
+`OutboundOptions.CatchAll` holds one catch-all recipient per channel name. A channel without an entry drops a message
+that may not reach its recipient. Only the entry for `Mail` must be a mail address.
+
+**appsettings.Development.json**
+
+```json
+{
+  "Communication": {
+    "Outbound": {
+      "Allowlist": [ "@harborworks.test", "C0HARBORDEV" ],
+      "CatchAll": { "Mail": "test@harborworks.test", "Slack": "C0TESTCHANNEL" }
+    }
+  }
+}
+```
+
+In this example a post to `C0NORTHCOAST` goes to `C0TESTCHANNEL`, and a post to `C0HARBORDEV` goes to `C0HARBORDEV`.
 
 ## Write a transport
 
@@ -165,7 +190,7 @@ public sealed class TenantMailTransport(
 - A tenant without settings, such as South Bay, sends through the application's server with `MailOptions.From`.
 - A tenant with settings, such as North, sends through its own provider with its own sender in `From`.
 - `OutboundPolicy` decides the address before the transport gets the mail. When the policy redirects, the mail of
-  North also goes to the catch-all address.
+  North also goes to `CatchAll:Mail`.
 - The application stores the provider settings and their secrets. DTS Pro has no table for them.
 
 ## Send a mail
@@ -189,7 +214,7 @@ if (!outcome.Delivered)
 
 - `Delivered` is `true` when the transport accepted the mail.
 - `Action` is the decision of `OutboundPolicy`: `Send`, `Redirect` or `Drop`.
-- `RedirectedTo` is the catch-all address when the policy redirected the mail, and `null` otherwise.
+- `RedirectedTo` is `CatchAll:Mail` when the policy redirected the mail, and `null` otherwise.
 
 `SendAsync` catches the exception of a failing transport. It writes a warning with the subject to the log and
 returns `Delivered: false`. The log names no address. A cancelled `cancellationToken` throws
@@ -197,9 +222,9 @@ returns `Delivered: false`. The log names no address. A cancelled `cancellationT
 
 ## Start-up checks
 
-- `AddCommunication` throws `InvalidOperationException` when `CatchAllAddress` is set and is no valid address.
+- `AddCommunication` throws `InvalidOperationException` when `CatchAll:Mail` is set and is no valid address.
 - `AddCommunication` throws `InvalidOperationException` when a mail can leave the host and `From` is no valid
-  address. A mail can leave the host when the kind is `Live`, when `CatchAllAddress` is set, or when the kind is
+  address. A mail can leave the host when the kind is `Live`, when `CatchAll:Mail` is set, or when the kind is
   `Development` and `Allowlist` has an entry.
 - At start-up, a hosted service stops the host when a mail can leave the host and no `IMailTransport` is registered.
   Without this check, every mail would return `Delivered: false`.
