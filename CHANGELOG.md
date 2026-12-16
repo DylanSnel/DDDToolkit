@@ -10,6 +10,16 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 
 ## [Unreleased]
 
+## [0.23.1] - 2026-12-16
+
+DTS Pro releases 0.23.1 on this release.
+
+### Fixed
+
+- The docs append `.ToException()` where a snippet throws the result of `TenancyRefusals.Refuse`,
+  `ToolkitRefusals.Refuse` or `Codes.Refuse`. These methods return an `Error` since 0.23.0, and the tutorials did not
+  build.
+
 ## [0.23.0] - 2026-12-16
 
 DTS Pro releases 0.23.0 on this release. Tenancy and Membership of DTS Pro return `Result<T>` with error records in

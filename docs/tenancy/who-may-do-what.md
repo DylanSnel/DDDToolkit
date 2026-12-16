@@ -332,7 +332,7 @@ public sealed class RegisterOrganizationHandler(TenantService tenants, TenancyAc
         var administrator = access.CurrentUser.RequireId();
         if (string.Equals(access.CurrentUser.FindClaim("is_anonymous"), "true", StringComparison.OrdinalIgnoreCase))
         {
-            throw TenancyRefusals.Refuse(TenancyRefusals.IdentityRequired);
+            throw TenancyRefusals.Refuse(TenancyRefusals.IdentityRequired).ToException();
         }
 
         using (access.BeginSystem())
