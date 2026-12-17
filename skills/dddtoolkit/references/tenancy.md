@@ -294,8 +294,8 @@ public sealed partial class ShopSeat
 - **A refusal is an `ErrorException` with a code**: `tenancy.not-permitted`, `tenancy.not-seated`,
   `tenancy.grant-exceeds-own`, `tenancy.last-admin`. Branch on `Error.Code`, never on the message. A refusal
   about one input names it in its `Field` argument. A class of codes makes its refusal with `Refuse`,
-  `throw TenancyRefusals.Refuse(TenancyRefusals.SeatNotFound)`, and a module's own does the same,
-  `throw ProjectRefusals.Refuse(ProjectRefusals.NotFound)`; a method that converts is `From`, one that looks up `For`.
+  `throw TenancyRefusals.Refuse(TenancyRefusals.SeatNotFound).ToException()`, and a module's own does the same,
+  `throw ProjectRefusals.Refuse(ProjectRefusals.NotFound).ToException()`; a method that converts is `From`, one that looks up `For`.
 - **Operators** are the application's own staff: a token role listed in `TenancyOptions.OperatorTokenRoles`.
   They hold no seat and no permission. A request for them carries `[Operator]`; every other caller is refused with
   `tenancy.operators-only`. On a query nothing begins: an operator reads across tenants through its token's database

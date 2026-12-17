@@ -444,7 +444,7 @@ public sealed class RenameSeatHandler(TenancyRepositories repositories) : IComma
     // The repositories keeps to the caller's tenant. A seat of another tenant is not found.
     public async ValueTask<Seat> Handle(RenameSeat command, CancellationToken cancellationToken)
     {
-        var seat = await repositories.Seats.FindAsync(command.Seat, cancellationToken) ?? throw TenancyRefusals.Refuse(TenancyRefusals.SeatNotFound);
+        var seat = await repositories.Seats.FindAsync(command.Seat, cancellationToken) ?? throw TenancyRefusals.Refuse(TenancyRefusals.SeatNotFound).ToException();
         seat.Rename(command.DisplayName);
         await repositories.SaveAsync(cancellationToken);
         return seat;

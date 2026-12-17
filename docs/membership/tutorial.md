@@ -904,7 +904,7 @@ public sealed class EditBoardHandler(IBoardRepository boards) : ICommandHandler<
     public async ValueTask<Board> Handle(EditBoardCommand command, CancellationToken cancellationToken)
     {
         var board = await boards.FindAsync(command.Board, cancellationToken)
-            ?? throw Board.Codes.Refuse(MembershipRefusals.NotFound);
+            ?? throw Board.Codes.Refuse(MembershipRefusals.NotFound).ToException();
         board.Rename(command.Name);
         await boards.SaveAsync(cancellationToken);
         return board;
@@ -1340,7 +1340,7 @@ public sealed class GetBoardHandler(IBoardRepository boards) : IQueryHandler<Get
 {
     public async ValueTask<Board> Handle(GetBoardQuery query, CancellationToken cancellationToken)
         => await boards.FindAsync(query.Board, cancellationToken)
-            ?? throw Board.Codes.Refuse(MembershipRefusals.NotFound);
+            ?? throw Board.Codes.Refuse(MembershipRefusals.NotFound).ToException();
 }
 ```
 
@@ -1642,7 +1642,7 @@ public sealed class EditBoardHandler(IBoardRepository boards) : ICommandHandler<
     public async ValueTask<Board> Handle(EditBoardCommand command, CancellationToken cancellationToken)
     {
         var board = await boards.FindAsync(command.Board, cancellationToken)
-            ?? throw Board.Codes.Refuse(MembershipRefusals.NotFound);
+            ?? throw Board.Codes.Refuse(MembershipRefusals.NotFound).ToException();
 
         board.Rename(command.Name);
         await boards.SaveAsync(cancellationToken);
@@ -2065,7 +2065,7 @@ public sealed class GetBoardHandler(
     public async ValueTask<BoardWithPermissions> Handle(GetBoardQuery query, CancellationToken cancellationToken)
     {
         var board = await boards.FindAsync(query.Board, cancellationToken)
-            ?? throw Board.Codes.Refuse(MembershipRefusals.NotFound);
+            ?? throw Board.Codes.Refuse(MembershipRefusals.NotFound).ToException();
 
         // Which of the two permissions the caller holds on this board: one statement, for the screen's buttons.
         var held = await boardAccess.PermissionsOnAsync([board], [BoardPermissions.Edit, BoardPermissions.ManageMembers], cancellationToken);

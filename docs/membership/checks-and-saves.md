@@ -165,7 +165,7 @@ public sealed class ShowDocumentHandler(FilingContext db, MembershipAccessManage
     public async Task<DocumentView> HandleAsync(ShowDocument query, CancellationToken cancellationToken)
     {
         var document = await db.Documents.SingleOrDefaultAsync(row => row.Id == query.Document, cancellationToken)
-            ?? throw Document.Codes.Refuse(MembershipRefusals.NotFound);
+            ?? throw Document.Codes.Refuse(MembershipRefusals.NotFound).ToException();
 
         // How the caller holds documents.edit on this document, or null when the caller does not hold it
         var edit = await documentAccess.ViaAsync(document, DocumentPermissions.Edit, cancellationToken);
