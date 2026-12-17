@@ -3,6 +3,7 @@ using DTS.DDD.Abstractions.Attributes;
 using DTS.DDD.Access;
 using DTS.DDD.Exceptions;
 using DTS.DDD.Mediator.Tests.Domain;
+using DTS.DDD.Results;
 
 namespace DTS.DDD.Mediator.Tests.Requests;
 
@@ -77,7 +78,7 @@ public sealed class BasketAccessCheck(StepLog steps, Checked<BasketId> checkedBa
         steps.Add("check");
         if (!steps.Owned.Contains(basket))
         {
-            throw new RefusalException(NotYours, RefusalKind.NotPermitted, "The basket is not the caller's.");
+            throw new NotPermittedError(NotYours, "The basket is not the caller's.").ToException();
         }
 
         checkedBasket.KeepFor(request, basket);

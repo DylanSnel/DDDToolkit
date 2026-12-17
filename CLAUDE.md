@@ -73,7 +73,7 @@ Does one of them need a second read? Does a colon join two clauses? Fix those.
 - The subject line says what changed, with an active verb and the API names: "[OnResource] and [AtUnit] take the
   permission as an argument". A slogan with a personified subject ("A save walks only what it writes") is wrong.
 - The body is a bullet list with one fact per bullet.
-- A code comment says only what the code does not show. "// Turns a RefusalException into a GraphQL error with the
+- A code comment says only what the code does not show. "// Turns an ErrorException into a GraphQL error with the
   refusal code in extensions.code." replaces "// A refusal is an error with its code, as a route answers it."
 - To fix the text of a pushed commit, rebuild the change on a new branch and open a new PR. Do not force-push.
 
@@ -104,6 +104,9 @@ Does one of them need a second read? Does a colon join two clauses? Fix those.
   block the "Generated" badge.
 - Facts come from the code. When a page and the code disagree, fix the page.
 - A new feature also goes into the samples and gets a diagram in the docs, in the same PR.
+- A new feature also goes into the agent skill `skills/dddtoolkit/SKILL.md`, or into a page of its `references/`, in
+  the same PR. `AgentSkillTests` fails when a public attribute is missing from the skill. A changed API also changes
+  the skill's examples.
 
 ### Diagrams
 

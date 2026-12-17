@@ -1,8 +1,10 @@
 using System.Data.Common;
+using DTS.DDD.Access;
 using DTS.DDD.EntityFramework.Interceptors;
 using DTS.DDD.EntityFramework.Postgres;
 using DTS.DDD.EntityFramework.Tests.Infrastructure;
 using DTS.DDD.Exceptions;
+using DTS.DDD.Results;
 using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
@@ -152,16 +154,16 @@ public sealed class GuardRefusalTests : IDisposable
             .AddInterceptors(new AggregateVersionInterceptor(), new DatabaseRefusalInterceptor(), database)));
         context.Pallets.Add(new Pallet(PalletId.CreateSequential(), North, 1, "Fragile", owner: null));
 
-        var refusal = (await FluentActions.Awaiting(() => context.SaveChangesAsync(Cancellation)).Should().ThrowAsync<RefusalException>()).Which;
-        refusal.Code.Should().Be(ToolkitRefusals.Refused);
-        refusal.Kind.Should().Be(RefusalKind.NotPermitted);
+        var refusal = (await FluentActions.Awaiting(() => context.SaveChangesAsync(Cancellation)).Should().ThrowAsync<ErrorException>()).Which;
+        refusal.Error.Code.Should().Be(ToolkitRefusals.Refused);
+        refusal.Error.Kind().Should().Be(ErrorKind.NotPermitted);
         refusal.Message.Should().Be("Access to this was refused.", "the caller is told it may not, and nothing of the guard");
-        refusal.Arguments.Should().BeEmpty();
+        refusal.Error.Arguments.Should().BeEmpty();
         refusal.InnerException.Should().BeOfType<DbUpdateException>("the refusal keeps the failure it stands for")
             .Which.InnerException.Should().BeOfType<PostgresException>().Which.ConstraintName.Should().Be("pallets_depot_is_held");
 
         // The save without await answers the same.
-        FluentActions.Invoking(() => context.SaveChanges()).Should().Throw<RefusalException>().Which.Code.Should().Be(ToolkitRefusals.Refused);
+        FluentActions.Invoking(() => context.SaveChanges()).Should().Throw<ErrorException>().Which.Error.Code.Should().Be(ToolkitRefusals.Refused);
 
         var warned = logs.Kept.Should().HaveCount(2).And.AllSatisfy(warning => warning.Level.Should().Be(LogLevel.Warning)).And.Subject.First();
         warned.Message.Should().Be("The database refused a save the application allowed: the guard pallets_depot_is_held on depot.Pallets. C# and the guards disagree.");

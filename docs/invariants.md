@@ -572,10 +572,9 @@ hold the aggregate, which is the usual case, and when your domain code should no
 
 ## Putting the violations in your own result type
 
-The toolkit returns the failures and ships no `Result<T>`, for the same reasons as
-[value objects](value-objects.md#why-not-a-result-type). Teams already use FluentResults, ErrorOr, OneOf or a type of
-their own. A result type spreads into every signature, and a codebase with its own result type would end up with two.
-Wrapping the call takes a few lines of your own:
+`GetInvariantViolations()` returns the failures and no `Result<T>`, for the same reason as
+[value objects](value-objects.md#value-objects-and-results). A codebase with a result type of its own, such as
+FluentResults, wraps the call in a few lines:
 
 ```csharp
 public static Result Consistency(this IHasInvariants entity)

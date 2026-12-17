@@ -98,8 +98,8 @@ public sealed record AdmitStaff([OnResource("folders.staff")] FolderId Folder, S
 var hold = await folderAccess.RequireAsync(command.Folder, "folders.staff", cancellationToken);
 if (hold.Until is { } mine && (command.Until is not { } theirs || theirs > mine))
 {
-    throw new RefusalException("folders.longer-than-held", RefusalKind.NotPermitted,
-        "Nobody is put on a folder for longer than you hold the permission to put them there.");
+    throw new NotPermittedError("folders.longer-than-held",
+        "Nobody is put on a folder for longer than you hold the permission to put them there.").ToException();
 }
 
 return await staff.AddAsync(command.Folder, command.Staff, command.Role, command.Until, cancellationToken, command.ExpectedVersion);

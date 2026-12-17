@@ -1,5 +1,6 @@
 using DTS.DDD.Abstractions.Attributes;
 using DTS.DDD.Exceptions;
+using DTS.DDD.Results;
 using Examples.Webshop.Ordering.Contracts;
 using Examples.Webshop.SharedKernel;
 
@@ -114,14 +115,14 @@ public partial class Order
     /// question about the order before the change, and a moved order that was confirmed is a state the order
     /// keeps nothing of to tell afterwards. So it is decided first, and the order is as it was.
     /// </remarks>
-    /// <exception cref="RefusalException"><see cref="NoLongerPlaced"/>, for an order that is confirmed or cancelled.</exception>
+    /// <exception cref="ErrorException"><see cref="NoLongerPlaced"/>, for an order that is confirmed or cancelled.</exception>
     public void DeliverTo(ValidAddress shipTo)
     {
         ArgumentNullException.ThrowIfNull(shipTo);
 
         if (Status is not OrderStatus.Placed)
         {
-            throw new RefusalException(NoLongerPlaced, RefusalKind.Conflict, "An order is sent elsewhere only while it is placed: a confirmed order has its van booked, and a cancelled one goes nowhere.");
+            throw new ConflictError(NoLongerPlaced, "An order is sent elsewhere only while it is placed: a confirmed order has its van booked, and a cancelled one goes nowhere.").ToException();
         }
 
         ShipTo = shipTo;

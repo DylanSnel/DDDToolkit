@@ -2,6 +2,7 @@ using System.Reflection;
 using DTS.DDD.Abstractions.Access;
 using DTS.DDD.Access;
 using DTS.DDD.Exceptions;
+using DTS.DDD.Results;
 using FluentAssertions;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -99,9 +100,9 @@ public class CurrentUserRequirementTests
             return;
         }
 
-        var refusal = (await require.Should().ThrowAsync<RefusalException>(kind)).Which;
-        refusal.Code.Should().Be(ToolkitRefusals.NotSignedIn, "{0} is no signed-in user, and the application's own work is nobody's sign-in", kind);
-        refusal.Kind.Should().Be(RefusalKind.NotPermitted);
+        var refusal = (await require.Should().ThrowAsync<ErrorException>(kind)).Which;
+        refusal.Error.Code.Should().Be(ToolkitRefusals.NotSignedIn, "{0} is no signed-in user, and the application's own work is nobody's sign-in", kind);
+        refusal.Error.Kind().Should().Be(ErrorKind.NotPermitted);
         refusal.Message.Should().Be("Only a signed-in user can do this.");
     }
 
@@ -121,7 +122,7 @@ public class CurrentUserRequirementTests
             {
                 await Checks(scope).RequireAsync(anyone, TestContext.Current.CancellationToken);
                 (await FluentActions.Awaiting(() => Checks(scope).RequireAsync(signedIn, TestContext.Current.CancellationToken).AsTask())
-                    .Should().ThrowAsync<RefusalException>("the application's own work is nobody's sign-in")).Which.Code.Should().Be(ToolkitRefusals.NotSignedIn);
+                    .Should().ThrowAsync<ErrorException>("the application's own work is nobody's sign-in")).Which.Error.Code.Should().Be(ToolkitRefusals.NotSignedIn);
                 BegunUser.Should().Be(CurrentUserSnapshot.System);
             }
 
@@ -198,7 +199,7 @@ public class CurrentUserRequirementTests
         using var scope = provider.CreateScope();
 
         await FluentActions.Awaiting(() => Checks(scope).RequireAsync(new Checkout(AccessRequirement.SignedIn()), TestContext.Current.CancellationToken).AsTask())
-            .Should().ThrowAsync<RefusalException>();
+            .Should().ThrowAsync<ErrorException>();
         asked.Should().BeEmpty();
 
         await Checks(scope).RequireAsync(new Checkout(new OnBasket(4)), TestContext.Current.CancellationToken);
@@ -220,13 +221,13 @@ public class CurrentUserRequirementTests
         using (TestAccess.BeginAs(CurrentUserSnapshot.Anonymous))
         {
             (await FluentActions.Awaiting(() => Checks(scope).RequireAsync(signedIn, TestContext.Current.CancellationToken).AsTask())
-                .Should().ThrowAsync<RefusalException>()).Which.Code.Should().Be(ToolkitRefusals.NotSignedIn);
+                .Should().ThrowAsync<ErrorException>()).Which.Error.Code.Should().Be(ToolkitRefusals.NotSignedIn);
         }
 
         // Outside any caller, a host that requires nothing answers the application itself, as in every 3.x host,
         // and that is nobody's sign-in.
         (await FluentActions.Awaiting(() => Checks(scope).RequireAsync(signedIn, TestContext.Current.CancellationToken).AsTask())
-            .Should().ThrowAsync<RefusalException>()).Which.Code.Should().Be(ToolkitRefusals.NotSignedIn);
+            .Should().ThrowAsync<ErrorException>()).Which.Error.Code.Should().Be(ToolkitRefusals.NotSignedIn);
     }
 
     [Fact]
@@ -301,9 +302,9 @@ public class CurrentUserRequirementTests
             return;
         }
 
-        var refusal = require.Should().Throw<RefusalException>(kind).Which;
-        refusal.Code.Should().Be(ToolkitRefusals.SystemOnly, "{0} is not the application, whatever it holds", kind);
-        refusal.Kind.Should().Be(RefusalKind.NotPermitted);
+        var refusal = require.Should().Throw<ErrorException>(kind).Which;
+        refusal.Error.Code.Should().Be(ToolkitRefusals.SystemOnly, "{0} is not the application, whatever it holds", kind);
+        refusal.Error.Kind().Should().Be(ErrorKind.NotPermitted);
         refusal.Message.Should().Be("Only the application itself can do this.");
     }
 
@@ -364,9 +365,9 @@ public class CurrentUserRequirementTests
             return;
         }
 
-        var refusal = require.Should().Throw<RefusalException>(kind).Which;
-        refusal.Code.Should().Be(ToolkitRefusals.NotSignedIn, "{0} is refused as [SignedIn] refuses it", kind);
-        refusal.Kind.Should().Be(RefusalKind.NotPermitted);
+        var refusal = require.Should().Throw<ErrorException>(kind).Which;
+        refusal.Error.Code.Should().Be(ToolkitRefusals.NotSignedIn, "{0} is refused as [SignedIn] refuses it", kind);
+        refusal.Error.Kind().Should().Be(ErrorKind.NotPermitted);
         refusal.Message.Should().Be("Only a signed-in user can do this.");
     }
 
@@ -394,10 +395,10 @@ public class CurrentUserRequirementTests
     }
 
     private static void RefusedAsNotSignedIn(Func<Guid> require, string because)
-        => require.Should().Throw<RefusalException>(because).Which.Code.Should().Be(ToolkitRefusals.NotSignedIn, because);
+        => require.Should().Throw<ErrorException>(because).Which.Error.Code.Should().Be(ToolkitRefusals.NotSignedIn, because);
 
     private static void RefusedAsSystemOnly(Func<CurrentUserSnapshot> require, string because)
-        => require.Should().Throw<RefusalException>(because).Which.Code.Should().Be(ToolkitRefusals.SystemOnly, because);
+        => require.Should().Throw<ErrorException>(because).Which.Error.Code.Should().Be(ToolkitRefusals.SystemOnly, because);
 
     private static AccessChecks<IShopRequest> Checks(IServiceScope scope) => scope.ServiceProvider.GetRequiredService<AccessChecks<IShopRequest>>();
 

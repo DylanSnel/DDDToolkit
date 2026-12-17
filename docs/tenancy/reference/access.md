@@ -376,7 +376,7 @@ The tenant the current work acts in, for work that only makes sense inside one. 
 
 **Exceptions**
 
-- `RefusalException`: The user is nobody, with the refusal tenant selection gave: `tenancy.tenant-required`, `tenancy.not-seated`, `tenancy.tenant-inactive` or `tenancy.seat-suspended`. Outside any request, `tenancy.not-seated`.
+- `ErrorException`: The user is nobody, with the refusal tenant selection gave: `tenancy.tenant-required`, `tenancy.not-seated`, `tenancy.tenant-inactive` or `tenancy.seat-suspended`. Outside any request, `tenancy.not-seated`.
 - `InvalidOperationException`: The work is system work outside any tenant, or the current user was made with other id types.
 
 **Example**
@@ -407,7 +407,7 @@ The seat the current work is done by: the user's seat, or for system work in the
 
 **Exceptions**
 
-- `RefusalException`: The user is nobody, with the refusal [`Id`](#id) gives: `tenancy.tenant-required`, `tenancy.not-seated`, `tenancy.tenant-inactive` or `tenancy.seat-suspended`. Outside any request, `tenancy.not-seated`.
+- `ErrorException`: The user is nobody, with the refusal [`Id`](#id) gives: `tenancy.tenant-required`, `tenancy.not-seated`, `tenancy.tenant-inactive` or `tenancy.seat-suspended`. Outside any request, `tenancy.not-seated`.
 - `InvalidOperationException`: The work is system work that acts for no seat: begin it with the overload of `BeginSystemIn` that takes a seat. Or the work is system work outside any tenant, or the current user was made with other id types.
 
 **Example**

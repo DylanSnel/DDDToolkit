@@ -10,13 +10,62 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 
 ## [Unreleased]
 
+## [0.24.0] - 2026-12-17
+
+DTS Pro releases 0.24.0 on this release. Membership of DTS Pro answers `HoldAsync` on Postgres with a
+PL/pgSQL function per resource in that release.
+
+### Changed
+
+- The agent skill `skills/dddtoolkit/SKILL.md` has new sections "Who the work runs as", "Who may send a request",
+  "Results and errors", "Secrets and masked values", "Files" and "Attributes that an application rarely writes".
+- The skill names `AddDDDToolkitNodeIds()`, `IObjectStorage`, `[Secret]`, `[Mask]`, `[MaskEmail]` and the error
+  types of 0.23.0.
+- The namespace table of the skill has one short row per namespace. The access facts moved to their own sections.
+
 ### Added
 
+- `AgentSkillTests` fails when a public attribute class under `Source/` is not named in `skills/dddtoolkit`.
 - `ContributedFunction` takes `Language`, `sql` or `plpgsql`. The default is `sql`. The export writes
   `LANGUAGE plpgsql` for a PL/pgSQL function and grants it like any contributed function.
 - The export refuses a language other than `sql` or `plpgsql`, and an `Inlinable` function that is not `sql`.
 - The Membership docs describe `<resource>_hold`, the function `HoldAsync` calls on Postgres, and
   `MembershipFilterInDatabase`.
+
+## [0.23.0] - 2026-12-16
+
+DTS Pro releases 0.23.0 on this release. Tenancy and Membership of DTS Pro return `Result<T>` with error records in
+that release.
+
+### Removed
+
+- **Breaking.** `RefusalException` and `RefusalKind` are gone. Code that threw
+  `new RefusalException(code, RefusalKind.Conflict, message)` throws `new SomeConflict().ToException()` with an
+  `[ErrorCode]` record, or returns the record as a failed `Result<T>`.
+- **Breaking.** `Errors.FromRefusal` and `IFailureLocalizer.Localize(RefusalException)` are gone.
+
+### Changed
+
+- **Breaking.** `ErrorException` is sealed and carries an `Error`. A thrown error reads as `exception.Error.Code`.
+- **Breaking.** `ToolkitRefusals` and `RefusalReason` moved from `DTS.DDD.Exceptions` to `DTS.DDD.Access`.
+- **Breaking.** `ToolkitRefusals.Refuse(code)` returns an `Error`. A caller that throws it writes
+  `throw ToolkitRefusals.Refuse(code).ToException();`.
+- **Breaking.** The access checks throw an `ErrorException`. `CombinedAccessCheck` catches it and reads the reasons
+  with `RefusalReason.From(exception.Error)`.
+- **Breaking.** `IFieldPermissions.RefusedAsync` returns `ValueTask<Error?>`.
+- **Breaking.** The GraphQL enum `RefusalKind` is now `ErrorKind`, with a fifth value `UNEXPECTED`.
+  `RefusalError.kind` is of type `ErrorKind`.
+- **Breaking.** `RefusesAs` on an index takes an `ErrorKind`. The default stays `Conflict`, and `Unexpected` is
+  refused.
+- The database refusals of the EF interceptor throw an `ErrorException` with the same codes as before.
+- `FailureLocalizer` fills `{Kind}` in a template with the kind of the error.
+
+### Added
+
+- `ErrorKind` names the five error bases: `Invalid`, `NotPermitted`, `NotFound`, `Conflict` and `Unexpected`.
+- `Errors.Create(kind, code, message, arguments)` builds an error of the base for that kind.
+- `Errors.KindOf(error)` and the extension `error.Kind()` return the `ErrorKind` of an error.
+- `[ErrorCode]` takes `Field = "name"`. The generator adds the argument `Field` with that value to `Arguments`.
 
 ## [0.22.0] - 2026-12-16
 

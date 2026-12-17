@@ -6,6 +6,7 @@ using DTS.DDD.HotChocolate.Tests.Infrastructure;
 using DTS.DDD.HotChocolate.Tests.InternalTypes;
 using DTS.DDD.Invariants;
 using DTS.DDD.Localization;
+using DTS.DDD.Results;
 using DTS.DDD.Validation;
 using FluentAssertions;
 using HotChocolate;
@@ -37,7 +38,7 @@ public sealed class FusionProbeTests
     [
         "interface CodedError ", "type RefusalError ", "type InvalidValuesError ", "type ValueFailure ",
         "type BrokenRulesError ", "type RuleViolation ", "type ConcurrencyConflictError ", "type FailureArgument ",
-        "enum RefusalKind ",
+        "enum ErrorKind ",
     ];
 
     private static CancellationToken Cancellation => TestContext.Current.CancellationToken;
@@ -45,7 +46,7 @@ public sealed class FusionProbeTests
     [Fact]
     public async Task Two_source_schemas_with_the_conventions_and_one_spelling_compose()
     {
-        // Both modules declare the same error types, the same interface and the same RefusalKind. They compose
+        // Both modules declare the same error types, the same interface and the same ErrorKind. They compose
         // because the error types say they are shared, and the gateway has each of them once.
         await using var shop = await GatewayHost.StartAsync(builder => builder.AddShop());
 
@@ -58,7 +59,7 @@ public sealed class FusionProbeTests
             Occurrences(declarations, declaration).Should().Be(1, "the gateway has one '{0}'", declaration.Trim());
         }
 
-        Values(sdl, "enum RefusalKind").Should().Equal("invalid", "not_permitted", "not_found", "conflict");
+        Values(sdl, "enum ErrorKind").Should().Equal("invalid", "not_permitted", "not_found", "conflict", "unexpected");
         sdl.Should().Contain("type RefusalError implements CodedError");
 
         // Each module's mutation has its own payload and its own union of the shared errors.
@@ -119,8 +120,8 @@ public sealed class FusionProbeTests
         Record("Two spellings: " + refused.Message);
 
         refused.Message.Should().Contain("could not be composed");
-        refused.Message.Should().Contain("The enum type 'RefusalKind' in schema 'catalog' must define the value 'NOT_PERMITTED'.");
-        refused.Message.Should().Contain("The enum type 'RefusalKind' in schema 'inventory' must define the value 'not_permitted'.");
+        refused.Message.Should().Contain("The enum type 'ErrorKind' in schema 'catalog' must define the value 'NOT_PERMITTED'.");
+        refused.Message.Should().Contain("The enum type 'ErrorKind' in schema 'inventory' must define the value 'not_permitted'.");
     }
 
     [Fact]
@@ -687,7 +688,7 @@ public sealed class FusionProbeTests
 
         public string Localize(InvariantViolation violation) => Language + " " + violation.Code;
 
-        public string Localize(RefusalException refusal) => Language + " " + refusal.Code;
+        public string Localize(DTS.DDD.Results.Error error) => Language + " " + error.Code;
     }
 
     /// <summary>A thing without a key of its own, so whatever key it has was inferred.</summary>

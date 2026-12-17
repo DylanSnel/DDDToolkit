@@ -1,9 +1,10 @@
 using DTS.DDD.Abstractions.Access;
 using DTS.DDD.Access;
 using DTS.DDD.Exceptions;
-using Examples.Webshop.Ordering.Contracts;
 using DTS.DDD.Invariants;
+using DTS.DDD.Results;
 using DTS.DDD.Validation;
+using Examples.Webshop.Ordering.Contracts;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
@@ -136,7 +137,7 @@ public static class OrderingEndpoints
             {
                 await checks.RequireAsync(request, cancellationToken);
             }
-            catch (RefusalException refused)
+            catch (ErrorException refused)
             {
                 return Refused(refused);
             }
@@ -158,7 +159,7 @@ public static class OrderingEndpoints
                 order.DeliverTo(shipTo!);
                 await orders.SaveChangesAsync(cancellationToken);
             }
-            catch (RefusalException refused)
+            catch (ErrorException refused)
             {
                 return Refused(refused);
             }
@@ -177,17 +178,17 @@ public static class OrderingEndpoints
     /// A refusal as a problem, by its kind, with its code to branch on: the door's, <c>access.not-own</c> and
     /// <c>access.not-found</c>, and the order's own, <c>ordering.no-longer-placed</c>.
     /// </summary>
-    private static IResult Refused(RefusalException refused)
+    private static IResult Refused(ErrorException refused)
         => Results.Problem(
             title: refused.Message,
-            statusCode: refused.Kind switch
+            statusCode: refused.Error.Kind() switch
             {
-                RefusalKind.NotFound => StatusCodes.Status404NotFound,
-                RefusalKind.NotPermitted => StatusCodes.Status403Forbidden,
-                RefusalKind.Conflict => StatusCodes.Status409Conflict,
+                ErrorKind.NotFound => StatusCodes.Status404NotFound,
+                ErrorKind.NotPermitted => StatusCodes.Status403Forbidden,
+                ErrorKind.Conflict => StatusCodes.Status409Conflict,
                 _ => StatusCodes.Status400BadRequest,
             },
-            extensions: new Dictionary<string, object?> { ["code"] = refused.Code });
+            extensions: new Dictionary<string, object?> { ["code"] = refused.Error.Code });
 
     /// <summary>
     /// The check stage of the two, asked of the aggregate. The order has already been changed; this is

@@ -112,7 +112,7 @@ public sealed partial class Seat
     public void Rename(string? displayName)
     {
         var name = displayName?.Trim() ?? string.Empty;
-        DisplayName = name.Length is > 0 and <= 200 ? name : throw new RefusalException("shop.seat.name", RefusalKind.Invalid, "A seat's name is 1 to 200 characters.");
+        DisplayName = name.Length is > 0 and <= 200 ? name : throw new InvalidError("shop.seat.name", "A seat's name is 1 to 200 characters.").ToException();
     }
 }
 

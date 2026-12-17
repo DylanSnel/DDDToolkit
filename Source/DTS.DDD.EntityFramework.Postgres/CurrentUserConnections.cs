@@ -1,6 +1,6 @@
 using System.Data.Common;
 using DTS.DDD.Access;
-using DTS.DDD.Exceptions;
+using DTS.DDD.Results;
 
 namespace DTS.DDD.EntityFramework.Postgres;
 
@@ -62,7 +62,7 @@ public sealed class CurrentUserConnections
     /// hand the settings on to another caller, or the current user has no role to run as.
     /// </exception>
     /// <exception cref="NoCurrentUserException">Nobody is calling, in a host that requires an explicit current user.</exception>
-    /// <exception cref="RefusalException">The caller's token carries a role that is on no list.</exception>
+    /// <exception cref="ErrorException">The caller's token carries a role that is on no list.</exception>
     public async ValueTask<DbConnection> OpenAsync(CancellationToken cancellationToken = default)
     {
         if (_interceptor.Scope == RowLevelSecurityScope.Transaction)
@@ -100,7 +100,7 @@ public sealed class CurrentUserConnections
     /// <param name="cancellationToken">Cancels the opening and the first statement.</param>
     /// <exception cref="InvalidOperationException">The data source's connection string is refused in this scope, or the current user has no role to run as.</exception>
     /// <exception cref="NoCurrentUserException">Nobody is calling, in a host that requires an explicit current user.</exception>
-    /// <exception cref="RefusalException">The caller's token carries a role that is on no list.</exception>
+    /// <exception cref="ErrorException">The caller's token carries a role that is on no list.</exception>
     public async ValueTask<DbTransaction> BeginTransactionAsync(CancellationToken cancellationToken = default)
     {
         var connection = _dataSource.CreateConnection();

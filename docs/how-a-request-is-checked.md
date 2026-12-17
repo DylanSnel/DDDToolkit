@@ -493,7 +493,7 @@ case AccessRequirement.AnyOf any:
     foreach (var each in any.Cases)
     {
         try { await Require(each, request, cancellationToken); return; }   // the first that lets the caller through
-        catch (RefusalException refused) { reasons.Add(RefusalReason.From(refused)); }
+        catch (ErrorException refused) { reasons.Add(RefusalReason.From(refused.Error)); }
     }
     throw ToolkitRefusals.NoneMet(reasons);                      // one access.refused, every reason in it
 case AccessRequirement.AllOf all:
@@ -695,7 +695,7 @@ of operators refuses such a command before the handler runs. A caller who is no 
 and a header that names another tenant than the command gets `tenancy.tenant-mismatch`
 ([An operator's request](access-requirements.md#an-operators-request)).
 
-When the check refuses, it throws a `RefusalException` with a refusal code, a kind, and arguments such as the
+When the check refuses, it throws an `ErrorException`. Its error has a refusal code, a kind, and arguments such as the
 permission. The edge turns the kind into an HTTP status: 400 for invalid, 403 for not permitted, 404 for not found. A
 changed version throws a `ConcurrencyConflictException`, which the edge answers with 409. The client reads the refusal
 code. The handler of a refused request does not run, so nothing it would read or write reaches a table.
@@ -1056,7 +1056,7 @@ public sealed class PlanCheck(TenancyAccessManager access, ITenantPlans plans) :
         var tenant = access.CurrentTenant.Id;                  // nobody in the tenant: refused with its own reason
         if (await plans.CurrentAsync(tenant, cancellationToken) < required.Plan)
         {
-            throw new RefusalException("boards.plan-too-low", RefusalKind.NotPermitted, "That takes a higher plan.");
+            throw new NotPermittedError("boards.plan-too-low", "That takes a higher plan.").ToException();
         }
     }
 }

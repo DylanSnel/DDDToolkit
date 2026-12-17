@@ -1,6 +1,7 @@
 using DTS.DDD.Abstractions.Access;
 using DTS.DDD.Access;
 using DTS.DDD.Exceptions;
+using DTS.DDD.Results;
 using FluentAssertions;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -99,7 +100,7 @@ public class AccessChecksTests
                     return ValueTask.CompletedTask;
 
                 case BillingAccess.OnInvoice required:
-                    throw new RefusalException("billing.not-permitted", RefusalKind.NotPermitted, $"The permission '{required.Key}' is not held.");
+                    throw new NotPermittedError("billing.not-permitted", $"The permission '{required.Key}' is not held.").ToException();
 
                 default:
                     return ValueTask.CompletedTask;
@@ -176,9 +177,9 @@ public class AccessChecksTests
 
         await checks.RequireAsync(allowed, TestContext.Current.CancellationToken);
         var refusal = await FluentActions.Awaiting(() => checks.RequireAsync(refused, TestContext.Current.CancellationToken).AsTask())
-            .Should().ThrowAsync<RefusalException>();
+            .Should().ThrowAsync<ErrorException>();
 
-        refusal.Which.Code.Should().Be("billing.not-permitted", "a check refuses with the code of whoever the request belongs to");
+        refusal.Which.Error.Code.Should().Be("billing.not-permitted", "a check refuses with the code of whoever the request belongs to");
         asked.Entries.Should().Equal("billing", "billing");
         kept.TakeFor(allowed).Should().Be(7, "the check was handed the very request, and kept what it read under it");
         FluentActions.Invoking(() => kept.TakeFor(refused)).Should().Throw<InvalidOperationException>("nothing is kept for a caller that was refused");

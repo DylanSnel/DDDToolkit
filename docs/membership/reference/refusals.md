@@ -23,7 +23,7 @@ Every way Membership refuses, named once, with its kind and its English text: th
 
 A caller is never refused with one of these as it stands. Members belong to a resource of the application, and an application may have several kinds of resource with members, each with its own codes: a refusal carries the code that resource's [`MembershipCodes`](#membershipcodes) give the rule, `documents.already-member` for the rule named [`AlreadyMember`](#membershiprefusals) here. The names below are what a code map is written over, what the entries of `MembershipFailures.resx` and its Dutch sibling are called, and what the one rule a member checks by itself reports ([`RoleHeld`](#membershiprefusals)), since a member does not know whose it is. A role kept for a resource reports the two rules it checks by itself the same way ([`RoleNameInvalid`](#membershiprefusals), [`RolePermissionsNotNormalized`](#membershiprefusals)).
 
-An argument a message shows is a value, such as a permission or an id, never a word: the English and the Dutch texts are whole sentences of their own. A refusal of kind `RefusalKind.Invalid` names the input it is about in the argument `RefusalException.FieldArgument`, in the word the member list calls that input by, `role` or `until`, or the word a role calls it by, `name`, `description` or `permissions`, so a form puts the text under the input; an edge whose input is called otherwise maps the word.
+An argument a message shows is a value, such as a permission or an id, never a word: the English and the Dutch texts are whole sentences of their own. A refusal of kind `ErrorKind.Invalid` names the input it is about in the argument `Error.FieldArgument`, in the word the member list calls that input by, `role` or `until`, or the word a role calls it by, `name`, `description` or `permissions`, so a form puts the text under the input; an edge whose input is called otherwise maps the word.
 
 Where a rule below says its argument is `Member`, a resource with a word of its own for a member carries it under that word ([`MembershipCodes.WithMemberArgument`](#withmemberargumentstring)).
 
@@ -60,7 +60,7 @@ The texts say "member" and "role" and never what the resource is: a resource tha
 #### `KindOf(string)`
 
 ```csharp
-public static RefusalKind KindOf(string code)
+public static ErrorKind KindOf(string code)
 ```
 
 The kind of refusal a rule is.
@@ -134,7 +134,7 @@ It never changes: [`With`](#withstring-string) and [`WithMemberArgument`](#withm
 | [`Under(string)`](#understring) | The codes of a resource whose codes start with `prefix`: each rule's own name, under that prefix. |
 | [`With(string, string)`](#withstring-string) | The same codes, but for the rule `code`, which this resource calls `suffix`: for a resource whose codes were there before, or that has a word of its own for its members. |
 | [`WithMemberArgument(string)`](#withmemberargumentstring) | The same codes, for a resource whose refusals carry the member in an argument called `name` instead of [`DefaultMemberArgument`](#membershipcodes): a resource that has a word of its own for a member, or whose clients read that argument already. |
-| [`Refuse(string, params (string Name, object? Value)[])`](#refusestring-params-string-name-object-value) | The refusal for the rule `code`, under this resource's code for it, with the rule's kind, its English message filled from `arguments`, and the arguments themselves for a translation to use. |
+| [`Refuse(string, params (string Name, object? Value)[])`](#refusestring-params-string-name-object-value) | The error for the rule `code`, under this resource's code for it, with the rule's kind, its English message filled from `arguments`, and the arguments themselves for a translation to use. |
 
 #### `this[string]`
 
@@ -206,10 +206,10 @@ Every refusal of this resource then carries the member under that name, whoever 
 #### `Refuse(string, params (string Name, object? Value)[])`
 
 ```csharp
-public RefusalException Refuse(string code, params (string Name, object? Value)[] arguments)
+public Error Refuse(string code, params (string Name, object? Value)[] arguments)
 ```
 
-The refusal for the rule `code`, under this resource's code for it, with the rule's kind, its English message filled from `arguments`, and the arguments themselves for a translation to use. A rule that is about one input also carries that input's name, as the argument `RefusalException.FieldArgument`, unless `arguments` name one themselves. The member, given as [`DefaultMemberArgument`](#membershipcodes), is carried as this resource's [`MemberArgument`](#membershipcodes).
+The error for the rule `code`, under this resource's code for it, with the rule's kind, its English message filled from `arguments`, and the arguments themselves for a translation to use. A rule that is about one input also carries that input's name, as the argument `Error.FieldArgument`, unless `arguments` name one themselves. The member, given as [`DefaultMemberArgument`](#membershipcodes), is carried as this resource's [`MemberArgument`](#membershipcodes).
 
 **Parameters**
 

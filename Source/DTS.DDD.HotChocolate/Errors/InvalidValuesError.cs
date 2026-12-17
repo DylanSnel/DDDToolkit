@@ -1,4 +1,5 @@
 using DTS.DDD.Exceptions;
+using DTS.DDD.Results;
 using DTS.DDD.Validation;
 using HotChocolate.Resolvers;
 
@@ -65,7 +66,7 @@ public sealed class InvalidValuesError : ICodedError
     /// <inheritdoc />
     [GraphQLDescription(ErrorDescriptions.Message)]
     public string GetMessage(IResolverContext context)
-        => FailureValues.UnderCode(context, InvalidValue, RefusalKind.Invalid, _invalid.Message);
+        => FailureValues.UnderCode(context, InvalidValue, ErrorKind.Invalid, _invalid.Message);
 }
 
 /// <summary>

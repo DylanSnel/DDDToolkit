@@ -12,7 +12,7 @@ namespace DTS.DDD.Access;
 /// the requirement, and <see cref="RequireAsync"/> then holds the caller to it, which may read.
 /// <para>
 /// Passing is returning; refusing is throwing, with the code of whoever the request belongs to
-/// (<see cref="Exceptions.RefusalException"/>). So a branch a check forgets lets the caller through: a
+/// (<see cref="Results.ErrorException"/>). So a branch a check forgets lets the caller through: a
 /// <c>switch</c> over the cases <see cref="Decides"/> accepts ends in <c>default: throw</c>, and a case added
 /// later without its branch refuses rather than passes.
 /// </para>
@@ -38,6 +38,6 @@ public interface IAccessCheck
     /// <param name="requirement">What the request declared, read from it once.</param>
     /// <param name="request">The very request being handled, which is what anything kept for its handler is kept under.</param>
     /// <param name="cancellationToken">Stops the reading.</param>
-    /// <exception cref="Exceptions.RefusalException">The caller is not who the request requires.</exception>
+    /// <exception cref="Results.ErrorException">The caller is not who the request requires.</exception>
     ValueTask RequireAsync(AccessRequirement requirement, IRequireAccess request, CancellationToken cancellationToken);
 }

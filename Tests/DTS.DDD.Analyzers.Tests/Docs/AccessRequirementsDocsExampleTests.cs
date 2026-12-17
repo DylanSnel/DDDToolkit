@@ -2,6 +2,7 @@ using System.Reflection;
 using DTS.DDD.Abstractions.Access;
 using DTS.DDD.Access;
 using DTS.DDD.Exceptions;
+using DTS.DDD.Results;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace DTS.DDD.Analyzers.Tests.Docs;
@@ -29,6 +30,7 @@ public class AccessRequirementsDocsExampleTests
         using DTS.DDD.Abstractions.Attributes;
         using DTS.DDD.Access;
         using DTS.DDD.Exceptions;
+        using DTS.DDD.Results;
         using Microsoft.Extensions.DependencyInjection;
 
         namespace Billing;
@@ -116,7 +118,7 @@ public class AccessRequirementsDocsExampleTests
 
         var command = emitted.New("Billing.CloseInvoice", emitted.CallStatic("Billing.InvoiceId", "CreateUnique"));
         FluentActions.Invoking(() => Await(require.Invoke(checks, [command, CancellationToken.None])!))
-            .Should().Throw<RefusalException>().Which.Code.Should().Be("billing.not-permitted");
+            .Should().Throw<ErrorException>().Which.Error.Code.Should().Be("billing.not-permitted");
 
         Await(require.Invoke(checks, [emitted.New("Billing.ListPlans"), CancellationToken.None])!);
     }
@@ -141,7 +143,7 @@ public class AccessRequirementsDocsExampleTests
         using (access.BeginAs(CurrentUserSnapshot.Anonymous))
         {
             FluentActions.Invoking(() => Await(require.Invoke(checks, [mine, CancellationToken.None])!))
-                .Should().Throw<RefusalException>().Which.Code.Should().Be("access.not-signed-in");
+                .Should().Throw<ErrorException>().Which.Error.Code.Should().Be("access.not-signed-in");
         }
     }
 

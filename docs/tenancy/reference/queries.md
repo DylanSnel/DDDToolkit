@@ -1408,7 +1408,7 @@ Checks one changed row against the current Tenancy user.
 **Exceptions**
 
 - `ArgumentNullException`: `entryTenant` is null.
-- `RefusalException`: `tenancy.other-tenant` when the row belongs to another tenant than the caller's, and for every row when the caller is system work outside any tenant; `tenancy.not-seated` when there is no caller Tenancy lets in.
+- `ErrorException`: `tenancy.other-tenant` when the row belongs to another tenant than the caller's, and for every row when the caller is system work outside any tenant; `tenancy.not-seated` when there is no caller Tenancy lets in.
 
 ## Fellow members
 

@@ -28,7 +28,7 @@ namespace DTS.DDD.Access;
 /// decided here too: each case by the check that decides it alone, so cases of different owners combine, Tenancy's
 /// with Membership's, and every case needs a check before any is asked. All of them, in their order, the first refusal
 /// ending it; or the first that lets the caller through, and when none does one refusal,
-/// <see cref="Exceptions.ToolkitRefusals.Refused"/>, with each case's own reason.
+/// <see cref="ToolkitRefusals.Refused"/>, with each case's own reason.
 /// </para>
 /// <para>
 /// It keeps nothing between two requests and nothing during one, so requests sent side by side within one
@@ -103,7 +103,7 @@ public sealed class AccessChecks<TRequests>
     /// <param name="request">The very request the handler is about to be handed.</param>
     /// <param name="cancellationToken">Stops the reading a check does.</param>
     /// <exception cref="ArgumentNullException"><paramref name="request"/> is null.</exception>
-    /// <exception cref="Exceptions.RefusalException">The caller is not who the request requires.</exception>
+    /// <exception cref="Results.ErrorException">The caller is not who the request requires.</exception>
     /// <exception cref="InvalidOperationException">
     /// The request declares nothing, or a requirement none of the checks registered for
     /// <typeparamref name="TRequests"/> decides.

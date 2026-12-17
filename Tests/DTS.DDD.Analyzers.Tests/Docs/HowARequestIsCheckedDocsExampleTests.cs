@@ -4,6 +4,7 @@ using System.Text.Json;
 using System.Text.RegularExpressions;
 using DTS.DDD.Access;
 using DTS.DDD.Exceptions;
+using DTS.DDD.Results;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace DTS.DDD.Analyzers.Tests.Docs;
@@ -173,8 +174,8 @@ public partial class HowARequestIsCheckedDocsExampleTests
         }
     }
 
-    private static RefusalException Refusal(ServiceProvider provider, EmittedAssembly emitted, object request)
-        => FluentActions.Invoking(() => Require(provider, emitted, request)).Should().Throw<RefusalException>().Which;
+    private static ErrorException Refusal(ServiceProvider provider, EmittedAssembly emitted, object request)
+        => FluentActions.Invoking(() => Require(provider, emitted, request)).Should().Throw<ErrorException>().Which;
 
     private static AccessRequirement Required(object? request) => ((IRequireAccess)request!).RequiredAccess;
 

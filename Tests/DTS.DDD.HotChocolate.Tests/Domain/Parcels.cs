@@ -1,6 +1,7 @@
 using DTS.DDD.Exceptions;
 using DTS.DDD.HotChocolate.Errors;
 using DTS.DDD.Invariants;
+using DTS.DDD.Results;
 using DTS.DDD.Validation;
 using HotChocolate;
 using HotChocolate.Resolvers;
@@ -29,18 +30,14 @@ public sealed class Parcels
     /// <summary>Relabels a parcel, or refuses a blank label, naming the input and the values its message was built from.</summary>
     public Parcel ParcelRelabel(int id, string label)
         => string.IsNullOrWhiteSpace(label)
-            ? throw new RefusalException(
-                LabelRequired,
-                RefusalKind.Invalid,
-                "A parcel needs a label of at most 40 characters.",
-                new Dictionary<string, object?>
+            ? throw new InvalidError(LabelRequired, "A parcel needs a label of at most 40 characters.", arguments: new Dictionary<string, object?>
                 {
-                    [RefusalException.FieldArgument] = "label",
+                    [DTS.DDD.Results.Error.FieldArgument] = "label",
                     ["MaxLength"] = LongestLabel,
                     ["Weight"] = 1.5m,
                     ["Fragile"] = true,
                     ["Depot"] = null,
-                })
+                }).ToException()
             : new Parcel(id, label);
 
     /// <summary>Refuses an address for two reasons at once.</summary>
@@ -68,8 +65,8 @@ public sealed class Parcels
     /// <summary>Loses a race with somebody else's change.</summary>
     public Parcel ParcelMove(int id) => throw new ConcurrencyConflictException(typeof(Parcel), id);
 
-    /// <summary>Refuses with a class derived from the refusal, which the conventions do not recognize.</summary>
-    public Parcel ParcelReturn(int id) => throw new ReturnRefused();
+    /// <summary>Refuses with an error record of the application's own.</summary>
+    public Parcel ParcelReturn(int id) => throw new ReturnRefused().ToException();
 
     /// <summary>Fails in a way that has nothing to do with the toolkit.</summary>
     public Parcel ParcelLose(int id) => throw new InvalidOperationException("boom");
@@ -113,5 +110,5 @@ public sealed class OutOfReachError : ICodedError
 /// <summary>A child of a parcel, to report a violation from.</summary>
 public sealed record Stamp(string Text);
 
-/// <summary>A refusal of a type of its own: an application may derive one, and the conventions match exact types.</summary>
-public sealed class ReturnRefused() : RefusalException("parcels.return-closed", RefusalKind.Conflict, "Returns are closed for this parcel.");
+/// <summary>An error record of the application's own, derived from <see cref="ConflictError"/>.</summary>
+public sealed record ReturnRefused() : ConflictError("parcels.return-closed", "Returns are closed for this parcel.");

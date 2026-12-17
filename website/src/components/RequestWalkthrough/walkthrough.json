@@ -1632,7 +1632,7 @@
         "    foreach (var each in any.Cases)",
         "    {",
         "        try { await Require(each, request, cancellationToken); return; }   // the first that lets the caller through",
-        "        catch (RefusalException refused) { reasons.Add(RefusalReason.From(refused)); }",
+        "        catch (ErrorException refused) { reasons.Add(RefusalReason.From(refused.Error)); }",
         "    }",
         "    throw ToolkitRefusals.NoneMet(reasons);                      // one access.refused, every reason in it",
         "case AccessRequirement.AllOf all:",

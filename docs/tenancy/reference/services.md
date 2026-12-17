@@ -116,7 +116,7 @@ After the save, still as system work in the new tenant, every registered [`ITena
 
 **Exceptions**
 
-- `RefusalException`: `access.system-only` for a seat, `tenancy.slug-taken`, `tenancy.role-name-taken` when two starter roles are named alike in the tenant's language, and what the aggregates refuse: an invalid name, a starter role's translated one included, or an empty identity.
+- `ErrorException`: `access.system-only` for a seat, `tenancy.slug-taken`, `tenancy.role-name-taken` when two starter roles are named alike in the tenant's language, and what the aggregates refuse: an invalid name, a starter role's translated one included, or an empty identity.
 - `InvalidValueObjectException`: The slug does not follow [`TenantSlug.Pattern`](aggregates.md#tenantslug).
 - `ArgumentException`: The command's role ids name a starter role the tenant is not given, or give one id twice.
 - `InvalidOperationException`: The caller is system work in a tenant rather than outside any.
@@ -158,7 +158,7 @@ Changes a flat tenant into a hierarchical one, and gives it a copy of every star
 
 **Exceptions**
 
-- `RefusalException`: `tenancy.not-permitted` without [`TenancyPermissions.SettingsManage`](catalogue.md#tenancypermissions) for the whole tenant, `tenancy.shape-change`, `tenancy.tenant-state` for a closed tenant, `tenancy.role-name-taken` when a role of the tenant, or another new role, already has a new role's name, `tenancy.name-invalid` for a starter role's translated name or description.
+- `ErrorException`: `tenancy.not-permitted` without [`TenancyPermissions.SettingsManage`](catalogue.md#tenancypermissions) for the whole tenant, `tenancy.shape-change`, `tenancy.tenant-state` for a closed tenant, `tenancy.role-name-taken` when a role of the tenant, or another new role, already has a new role's name, `tenancy.name-invalid` for a starter role's translated name or description.
 - `ArgumentException`: `roleIds` names a starter role of no role that would be made, or gives one id twice.
 
 **Example**
@@ -184,7 +184,7 @@ Suspends the caller's tenant: system work in that tenant only.
 
 **Exceptions**
 
-- `RefusalException`: `access.system-only` for a seat, `tenancy.tenant-state`, `tenancy.reason-required`.
+- `ErrorException`: `access.system-only` for a seat, `tenancy.tenant-state`, `tenancy.reason-required`.
 - `InvalidOperationException`: The caller is system work outside any tenant.
 
 **Example**
@@ -215,7 +215,7 @@ Puts the caller's suspended tenant back in use: system work in that tenant only.
 
 **Exceptions**
 
-- `RefusalException`: `access.system-only` for a seat, `tenancy.tenant-state`.
+- `ErrorException`: `access.system-only` for a seat, `tenancy.tenant-state`.
 - `InvalidOperationException`: The caller is system work outside any tenant.
 
 **Example**
@@ -246,7 +246,7 @@ Closes the caller's tenant for good: system work in that tenant only.
 
 **Exceptions**
 
-- `RefusalException`: `access.system-only` for a seat, `tenancy.tenant-state`, `tenancy.reason-required`.
+- `ErrorException`: `access.system-only` for a seat, `tenancy.tenant-state`, `tenancy.reason-required`.
 - `InvalidOperationException`: The caller is system work outside any tenant.
 
 **Example**
@@ -279,7 +279,7 @@ The application's own work that has to visit every tenant, a sweep say, does not
 
 **Exceptions**
 
-- `RefusalException`: `tenancy.operators-only` for anyone but an operator, checked before anything else, so nobody else learns what a page holds; `tenancy.page-size-invalid`, with `Max`; `tenancy.cursor-invalid` for a marker the service did not make. Each of the last two names its input in the argument `Field`: `size` and `after`.
+- `ErrorException`: `tenancy.operators-only` for anyone but an operator, checked before anything else, so nobody else learns what a page holds; `tenancy.page-size-invalid`, with `Max`; `tenancy.cursor-invalid` for a marker the service did not make. Each of the last two names its input in the argument `Field`: `size` and `after`.
 
 **Example**
 
@@ -537,7 +537,7 @@ Renames the organization, which is the tenant's name.
 
 **Exceptions**
 
-- `RefusalException`: `tenancy.not-permitted` without [`TenancyPermissions.SettingsManage`](catalogue.md#tenancypermissions) for the whole tenant, `tenancy.name-invalid`.
+- `ErrorException`: `tenancy.not-permitted` without [`TenancyPermissions.SettingsManage`](catalogue.md#tenancypermissions) for the whole tenant, `tenancy.name-invalid`.
 
 **Example**
 
@@ -570,7 +570,7 @@ Adds a unit below `parent`.
 
 **Exceptions**
 
-- `RefusalException`: `tenancy.not-permitted` without [`TenancyPermissions.UnitsManage`](catalogue.md#tenancypermissions) at the parent, and what the organization refuses, `tenancy.flat-tenant` first.
+- `ErrorException`: `tenancy.not-permitted` without [`TenancyPermissions.UnitsManage`](catalogue.md#tenancypermissions) at the parent, and what the organization refuses, `tenancy.flat-tenant` first.
 - `ArgumentException`: `id` is already a unit's: a mistake in the import or seeding that gave it, not a refusal.
 
 **Example**
@@ -606,7 +606,7 @@ Adds a unit below `parent`, as [`AddUnitAsync`](#addunitasynctunitid-string-canc
 
 **Exceptions**
 
-- `RefusalException`: `tenancy.not-permitted` without [`TenancyPermissions.UnitsManage`](catalogue.md#tenancypermissions) at the parent, and what the organization refuses, `tenancy.flat-tenant` first.
+- `ErrorException`: `tenancy.not-permitted` without [`TenancyPermissions.UnitsManage`](catalogue.md#tenancypermissions) at the parent, and what the organization refuses, `tenancy.flat-tenant` first.
 - `ArgumentException`: `id` is already a unit's: a mistake in the import or seeding that gave it, not a refusal.
 
 **Example**
@@ -633,7 +633,7 @@ Renames a unit.
 
 **Exceptions**
 
-- `RefusalException`: `tenancy.not-permitted` without [`TenancyPermissions.UnitsManage`](catalogue.md#tenancypermissions) at the unit, and what the organization refuses.
+- `ErrorException`: `tenancy.not-permitted` without [`TenancyPermissions.UnitsManage`](catalogue.md#tenancypermissions) at the unit, and what the organization refuses.
 
 **Example**
 
@@ -659,7 +659,7 @@ Renames a unit, as [`RenameUnitAsync`](#renameunitasynctunitid-string-cancellati
 
 **Exceptions**
 
-- `RefusalException`: `tenancy.not-permitted` without [`TenancyPermissions.UnitsManage`](catalogue.md#tenancypermissions) at the unit, and what the organization refuses.
+- `ErrorException`: `tenancy.not-permitted` without [`TenancyPermissions.UnitsManage`](catalogue.md#tenancypermissions) at the unit, and what the organization refuses.
 
 **Example**
 
@@ -688,7 +688,7 @@ Moves a unit, and everything below it, under another unit. The caller needs the 
 
 **Exceptions**
 
-- `RefusalException`: `tenancy.unit-not-found`, `tenancy.not-permitted` without [`TenancyPermissions.UnitsManage`](catalogue.md#tenancypermissions) at the current parent and at the new one, what the organization refuses, and `tenancy.grant-exceeds-own` naming the permissions the move would give the calling seat, or, while containment is on, give or take away from anyone, that it lacks at the unit, or lacks for long enough.
+- `ErrorException`: `tenancy.unit-not-found`, `tenancy.not-permitted` without [`TenancyPermissions.UnitsManage`](catalogue.md#tenancypermissions) at the current parent and at the new one, what the organization refuses, and `tenancy.grant-exceeds-own` naming the permissions the move would give the calling seat, or, while containment is on, give or take away from anyone, that it lacks at the unit, or lacks for long enough.
 
 **Example**
 
@@ -714,7 +714,7 @@ Moves a unit under another unit, as [`MoveUnitAsync`](#moveunitasynctunitid-tuni
 
 **Exceptions**
 
-- `RefusalException`: `tenancy.unit-not-found`, `tenancy.not-permitted` without [`TenancyPermissions.UnitsManage`](catalogue.md#tenancypermissions) at the current parent and at the new one, what the organization refuses, and `tenancy.grant-exceeds-own` naming the permissions the move would give the calling seat, or, while containment is on, give or take away from anyone, that it lacks at the unit, or lacks for long enough.
+- `ErrorException`: `tenancy.unit-not-found`, `tenancy.not-permitted` without [`TenancyPermissions.UnitsManage`](catalogue.md#tenancypermissions) at the current parent and at the new one, what the organization refuses, and `tenancy.grant-exceeds-own` naming the permissions the move would give the calling seat, or, while containment is on, give or take away from anyone, that it lacks at the unit, or lacks for long enough.
 
 **Example**
 
@@ -741,7 +741,7 @@ Archives a unit. The caller needs the permission at its parent: archiving takes 
 
 **Exceptions**
 
-- `RefusalException`: `tenancy.unit-not-found`, `tenancy.not-permitted` without [`TenancyPermissions.UnitsManage`](catalogue.md#tenancypermissions) at the parent, and what the organization refuses.
+- `ErrorException`: `tenancy.unit-not-found`, `tenancy.not-permitted` without [`TenancyPermissions.UnitsManage`](catalogue.md#tenancypermissions) at the parent, and what the organization refuses.
 
 **Example**
 
@@ -766,7 +766,7 @@ Archives a unit, as [`ArchiveUnitAsync`](#archiveunitasynctunitid-cancellationto
 
 **Exceptions**
 
-- `RefusalException`: `tenancy.unit-not-found`, `tenancy.not-permitted` without [`TenancyPermissions.UnitsManage`](catalogue.md#tenancypermissions) at the parent, and what the organization refuses.
+- `ErrorException`: `tenancy.unit-not-found`, `tenancy.not-permitted` without [`TenancyPermissions.UnitsManage`](catalogue.md#tenancypermissions) at the parent, and what the organization refuses.
 
 **Example**
 
@@ -791,7 +791,7 @@ Reactivates an archived unit under an active parent. The caller needs the permis
 
 **Exceptions**
 
-- `RefusalException`: `tenancy.unit-not-found`, `tenancy.not-permitted` without [`TenancyPermissions.UnitsManage`](catalogue.md#tenancypermissions) at the parent, `tenancy.unit-not-archived`, `tenancy.unit-not-active` when the parent is archived.
+- `ErrorException`: `tenancy.unit-not-found`, `tenancy.not-permitted` without [`TenancyPermissions.UnitsManage`](catalogue.md#tenancypermissions) at the parent, `tenancy.unit-not-archived`, `tenancy.unit-not-active` when the parent is archived.
 
 **Example**
 
@@ -816,7 +816,7 @@ Reactivates an archived unit, as [`ReactivateUnitAsync`](#reactivateunitasynctun
 
 **Exceptions**
 
-- `RefusalException`: `tenancy.unit-not-found`, `tenancy.not-permitted` without [`TenancyPermissions.UnitsManage`](catalogue.md#tenancypermissions) at the parent, `tenancy.unit-not-archived`, `tenancy.unit-not-active` when the parent is archived.
+- `ErrorException`: `tenancy.unit-not-found`, `tenancy.not-permitted` without [`TenancyPermissions.UnitsManage`](catalogue.md#tenancypermissions) at the parent, `tenancy.unit-not-archived`, `tenancy.unit-not-active` when the parent is archived.
 
 **Example**
 
@@ -840,7 +840,7 @@ The units the caller reads, by path: for a seat, the units it is placed in and e
 
 **Exceptions**
 
-- `RefusalException`: The caller is nobody.
+- `ErrorException`: The caller is nobody.
 - `InvalidOperationException`: The caller is system work outside any tenant.
 
 **Example**
@@ -868,7 +868,7 @@ Every unit of the caller's tenant, by path, whichever units the caller is placed
 
 **Exceptions**
 
-- `RefusalException`: The caller is nobody.
+- `ErrorException`: The caller is nobody.
 - `InvalidOperationException`: The caller is system work outside any tenant.
 
 **Remarks**
@@ -901,7 +901,7 @@ What the units among `ids` that are the caller's tenant's are called, by path, w
 
 **Exceptions**
 
-- `RefusalException`: The caller is nobody, with its own code; or `tenancy.too-many-ids`.
+- `ErrorException`: The caller is nobody, with its own code; or `tenancy.too-many-ids`.
 - `InvalidOperationException`: The caller is system work outside any tenant.
 
 **Example**
@@ -1055,7 +1055,7 @@ Adds a seat for a verified identity, placed nowhere yet, of a kind the catalogue
 
 **Exceptions**
 
-- `RefusalException`: `tenancy.not-permitted` without [`TenancyPermissions.SeatsManage`](catalogue.md#tenancypermissions) for the whole tenant, `tenancy.seat-kind-unknown`, `tenancy.identity-has-seat`, `tenancy.identity-required`.
+- `ErrorException`: `tenancy.not-permitted` without [`TenancyPermissions.SeatsManage`](catalogue.md#tenancypermissions) for the whole tenant, `tenancy.seat-kind-unknown`, `tenancy.identity-has-seat`, `tenancy.identity-required`.
 
 **Example**
 
@@ -1094,7 +1094,7 @@ Places a seat in an active unit.
 
 **Exceptions**
 
-- `RefusalException`: `tenancy.not-permitted` without [`TenancyPermissions.SeatsManage`](catalogue.md#tenancypermissions) at the unit, `tenancy.seat-not-found`, `tenancy.unit-not-found`, `tenancy.unit-not-active`, and what the seat refuses: `tenancy.seat-outside-organization` for a seat of a kind outside the organization, placing itself, a second placement in the unit, a second primary.
+- `ErrorException`: `tenancy.not-permitted` without [`TenancyPermissions.SeatsManage`](catalogue.md#tenancypermissions) at the unit, `tenancy.seat-not-found`, `tenancy.unit-not-found`, `tenancy.unit-not-active`, and what the seat refuses: `tenancy.seat-outside-organization` for a seat of a kind outside the organization, placing itself, a second placement in the unit, a second primary.
 
 **Example**
 
@@ -1125,7 +1125,7 @@ Places a seat in an active unit, as [`PlaceAsync`](#placeasynctseatid-tunitid-bo
 
 **Exceptions**
 
-- `RefusalException`: `tenancy.not-permitted` without [`TenancyPermissions.SeatsManage`](catalogue.md#tenancypermissions) at the unit, `tenancy.seat-not-found`, `tenancy.unit-not-found`, `tenancy.unit-not-active`, and what the seat refuses: `tenancy.seat-outside-organization` for a seat of a kind outside the organization, placing itself, a second placement in the unit, a second primary.
+- `ErrorException`: `tenancy.not-permitted` without [`TenancyPermissions.SeatsManage`](catalogue.md#tenancypermissions) at the unit, `tenancy.seat-not-found`, `tenancy.unit-not-found`, `tenancy.unit-not-active`, and what the seat refuses: `tenancy.seat-outside-organization` for a seat of a kind outside the organization, placing itself, a second placement in the unit, a second primary.
 
 **Example**
 
@@ -1151,7 +1151,7 @@ Withdraws a seat from a unit, revoking every role it holds there. When it holds 
 
 **Exceptions**
 
-- `RefusalException`: `tenancy.not-permitted`, `tenancy.seat-not-found`, `tenancy.placement-not-found`, `tenancy.grant-exceeds-own`, `tenancy.last-admin`.
+- `ErrorException`: `tenancy.not-permitted`, `tenancy.seat-not-found`, `tenancy.placement-not-found`, `tenancy.grant-exceeds-own`, `tenancy.last-admin`.
 
 **Example**
 
@@ -1177,7 +1177,7 @@ Withdraws a seat from a unit, as [`WithdrawAsync`](#withdrawasynctseatid-tunitid
 
 **Exceptions**
 
-- `RefusalException`: `tenancy.not-permitted`, `tenancy.seat-not-found`, `tenancy.placement-not-found`, `tenancy.grant-exceeds-own`, `tenancy.last-admin`.
+- `ErrorException`: `tenancy.not-permitted`, `tenancy.seat-not-found`, `tenancy.placement-not-found`, `tenancy.grant-exceeds-own`, `tenancy.last-admin`.
 
 **Example**
 
@@ -1205,7 +1205,7 @@ Makes a seat's placement in a unit its primary one.
 
 **Exceptions**
 
-- `RefusalException`: `tenancy.not-permitted` without [`TenancyPermissions.SeatsManage`](catalogue.md#tenancypermissions) at the unit, `tenancy.seat-not-found`, `tenancy.placement-not-found`.
+- `ErrorException`: `tenancy.not-permitted` without [`TenancyPermissions.SeatsManage`](catalogue.md#tenancypermissions) at the unit, `tenancy.seat-not-found`, `tenancy.placement-not-found`.
 
 **Example**
 
@@ -1231,7 +1231,7 @@ Makes a seat's placement in a unit its primary one, as [`MakePrimaryAsync`](#mak
 
 **Exceptions**
 
-- `RefusalException`: `tenancy.not-permitted` without [`TenancyPermissions.SeatsManage`](catalogue.md#tenancypermissions) at the unit, `tenancy.seat-not-found`, `tenancy.placement-not-found`.
+- `ErrorException`: `tenancy.not-permitted` without [`TenancyPermissions.SeatsManage`](catalogue.md#tenancypermissions) at the unit, `tenancy.seat-not-found`, `tenancy.placement-not-found`.
 
 **Example**
 
@@ -1268,7 +1268,7 @@ Grants a seat a role at an active unit where it is placed, from now until `until
 
 **Exceptions**
 
-- `RefusalException`: `tenancy.start-system-only`, `tenancy.not-permitted` without [`TenancyPermissions.GrantsManage`](catalogue.md#tenancypermissions) at the unit, `tenancy.role-not-found`, `tenancy.self-appointment` for a role that manages access given to the caller itself while containment is on, `tenancy.grant-exceeds-own`, `tenancy.seat-not-found`, `tenancy.unit-not-found`, `tenancy.unit-not-active` for an archived unit, `tenancy.invalid-period`, and what the seat refuses.
+- `ErrorException`: `tenancy.start-system-only`, `tenancy.not-permitted` without [`TenancyPermissions.GrantsManage`](catalogue.md#tenancypermissions) at the unit, `tenancy.role-not-found`, `tenancy.self-appointment` for a role that manages access given to the caller itself while containment is on, `tenancy.grant-exceeds-own`, `tenancy.seat-not-found`, `tenancy.unit-not-found`, `tenancy.unit-not-active` for an archived unit, `tenancy.invalid-period`, and what the seat refuses.
 
 **Example**
 
@@ -1305,7 +1305,7 @@ Grants a seat a role at a unit, as [`GrantAsync`](#grantasynctseatid-troleid-tun
 
 **Exceptions**
 
-- `RefusalException`: `tenancy.start-system-only`, `tenancy.not-permitted` without [`TenancyPermissions.GrantsManage`](catalogue.md#tenancypermissions) at the unit, `tenancy.role-not-found`, `tenancy.self-appointment` for a role that manages access given to the caller itself while containment is on, `tenancy.grant-exceeds-own`, `tenancy.seat-not-found`, `tenancy.unit-not-found`, `tenancy.unit-not-active` for an archived unit, `tenancy.invalid-period`, and what the seat refuses.
+- `ErrorException`: `tenancy.start-system-only`, `tenancy.not-permitted` without [`TenancyPermissions.GrantsManage`](catalogue.md#tenancypermissions) at the unit, `tenancy.role-not-found`, `tenancy.self-appointment` for a role that manages access given to the caller itself while containment is on, `tenancy.grant-exceeds-own`, `tenancy.seat-not-found`, `tenancy.unit-not-found`, `tenancy.unit-not-active` for an archived unit, `tenancy.invalid-period`, and what the seat refuses.
 
 **Example**
 
@@ -1338,7 +1338,7 @@ Revokes a role a seat holds at a unit. With [`TenancyPermissions.GrantsManage`](
 
 **Exceptions**
 
-- `RefusalException`: `tenancy.not-permitted` without [`TenancyPermissions.GrantsManage`](catalogue.md#tenancypermissions) at the unit, `tenancy.role-not-found`, `tenancy.seat-not-found`, `tenancy.grant-exceeds-own`, `tenancy.last-admin`, `tenancy.grant-not-found`.
+- `ErrorException`: `tenancy.not-permitted` without [`TenancyPermissions.GrantsManage`](catalogue.md#tenancypermissions) at the unit, `tenancy.role-not-found`, `tenancy.seat-not-found`, `tenancy.grant-exceeds-own`, `tenancy.last-admin`, `tenancy.grant-not-found`.
 
 **Example**
 
@@ -1369,7 +1369,7 @@ Revokes a role a seat holds at a unit, as [`RevokeAsync`](#revokeasynctseatid-tr
 
 **Exceptions**
 
-- `RefusalException`: `tenancy.not-permitted` without [`TenancyPermissions.GrantsManage`](catalogue.md#tenancypermissions) at the unit, `tenancy.role-not-found`, `tenancy.seat-not-found`, `tenancy.grant-exceeds-own`, `tenancy.last-admin`, `tenancy.grant-not-found`.
+- `ErrorException`: `tenancy.not-permitted` without [`TenancyPermissions.GrantsManage`](catalogue.md#tenancypermissions) at the unit, `tenancy.role-not-found`, `tenancy.seat-not-found`, `tenancy.grant-exceeds-own`, `tenancy.last-admin`, `tenancy.grant-not-found`.
 
 **Example**
 
@@ -1404,7 +1404,7 @@ Changes the end of a role a seat holds at a unit, and its reason. The caller nee
 
 **Exceptions**
 
-- `RefusalException`: `tenancy.not-permitted` without [`TenancyPermissions.GrantsManage`](catalogue.md#tenancypermissions) at the unit, `tenancy.role-not-found`, `tenancy.seat-not-found`, `tenancy.grant-not-found`, `tenancy.invalid-period` for an end at or before now, `tenancy.role-not-active` for a later end of a grant of an archived role, `tenancy.self-appointment`, `tenancy.grant-exceeds-own` and `tenancy.last-admin`.
+- `ErrorException`: `tenancy.not-permitted` without [`TenancyPermissions.GrantsManage`](catalogue.md#tenancypermissions) at the unit, `tenancy.role-not-found`, `tenancy.seat-not-found`, `tenancy.grant-not-found`, `tenancy.invalid-period` for an end at or before now, `tenancy.role-not-active` for a later end of a grant of an archived role, `tenancy.self-appointment`, `tenancy.grant-exceeds-own` and `tenancy.last-admin`.
 
 **Example**
 
@@ -1439,7 +1439,7 @@ Changes the end of a role a seat holds at a unit, as [`ChangeGrantEndAsync`](#ch
 
 **Exceptions**
 
-- `RefusalException`: `tenancy.not-permitted` without [`TenancyPermissions.GrantsManage`](catalogue.md#tenancypermissions) at the unit, `tenancy.role-not-found`, `tenancy.seat-not-found`, `tenancy.grant-not-found`, `tenancy.invalid-period` for an end at or before now, `tenancy.role-not-active` for a later end of a grant of an archived role, `tenancy.self-appointment`, `tenancy.grant-exceeds-own` and `tenancy.last-admin`.
+- `ErrorException`: `tenancy.not-permitted` without [`TenancyPermissions.GrantsManage`](catalogue.md#tenancypermissions) at the unit, `tenancy.role-not-found`, `tenancy.seat-not-found`, `tenancy.grant-not-found`, `tenancy.invalid-period` for an end at or before now, `tenancy.role-not-active` for a later end of a grant of an archived role, `tenancy.self-appointment`, `tenancy.grant-exceeds-own` and `tenancy.last-admin`.
 
 **Example**
 
@@ -1466,7 +1466,7 @@ Suspends a seat: its grants give it nothing until it is reactivated. Suspending 
 
 **Exceptions**
 
-- `RefusalException`: `tenancy.not-permitted` without [`TenancyPermissions.SeatsManage`](catalogue.md#tenancypermissions) for the whole tenant, `tenancy.seat-not-found`, `tenancy.grant-exceeds-own`, `tenancy.last-admin`, `tenancy.seat-state`.
+- `ErrorException`: `tenancy.not-permitted` without [`TenancyPermissions.SeatsManage`](catalogue.md#tenancypermissions) for the whole tenant, `tenancy.seat-not-found`, `tenancy.grant-exceeds-own`, `tenancy.last-admin`, `tenancy.seat-state`.
 
 **Example**
 
@@ -1491,7 +1491,7 @@ Suspends a seat, as [`SuspendAsync`](#suspendasynctseatid-cancellationtoken) doe
 
 **Exceptions**
 
-- `RefusalException`: `tenancy.not-permitted` without [`TenancyPermissions.SeatsManage`](catalogue.md#tenancypermissions) for the whole tenant, `tenancy.seat-not-found`, `tenancy.grant-exceeds-own`, `tenancy.last-admin`, `tenancy.seat-state`.
+- `ErrorException`: `tenancy.not-permitted` without [`TenancyPermissions.SeatsManage`](catalogue.md#tenancypermissions) for the whole tenant, `tenancy.seat-not-found`, `tenancy.grant-exceeds-own`, `tenancy.last-admin`, `tenancy.seat-state`.
 
 **Example**
 
@@ -1516,7 +1516,7 @@ Makes a suspended seat active again. Reactivating gives back every grant that ha
 
 **Exceptions**
 
-- `RefusalException`: `tenancy.not-permitted` without [`TenancyPermissions.SeatsManage`](catalogue.md#tenancypermissions) for the whole tenant, `tenancy.seat-not-found`, `tenancy.grant-exceeds-own`, `tenancy.seat-state`.
+- `ErrorException`: `tenancy.not-permitted` without [`TenancyPermissions.SeatsManage`](catalogue.md#tenancypermissions) for the whole tenant, `tenancy.seat-not-found`, `tenancy.grant-exceeds-own`, `tenancy.seat-state`.
 
 **Example**
 
@@ -1541,7 +1541,7 @@ Makes a suspended seat active again, as [`ReactivateAsync`](#reactivateasynctsea
 
 **Exceptions**
 
-- `RefusalException`: `tenancy.not-permitted` without [`TenancyPermissions.SeatsManage`](catalogue.md#tenancypermissions) for the whole tenant, `tenancy.seat-not-found`, `tenancy.grant-exceeds-own`, `tenancy.seat-state`.
+- `ErrorException`: `tenancy.not-permitted` without [`TenancyPermissions.SeatsManage`](catalogue.md#tenancypermissions) for the whole tenant, `tenancy.seat-not-found`, `tenancy.grant-exceeds-own`, `tenancy.seat-state`.
 
 **Example**
 
@@ -1566,7 +1566,7 @@ Deactivates a seat for good, which takes away every grant that has not ended, by
 
 **Exceptions**
 
-- `RefusalException`: `tenancy.not-permitted` without [`TenancyPermissions.SeatsManage`](catalogue.md#tenancypermissions) for the whole tenant, `tenancy.seat-not-found`, `tenancy.grant-exceeds-own`, `tenancy.last-admin`, `tenancy.seat-state`.
+- `ErrorException`: `tenancy.not-permitted` without [`TenancyPermissions.SeatsManage`](catalogue.md#tenancypermissions) for the whole tenant, `tenancy.seat-not-found`, `tenancy.grant-exceeds-own`, `tenancy.last-admin`, `tenancy.seat-state`.
 
 **Example**
 
@@ -1591,7 +1591,7 @@ Deactivates a seat for good, as [`DeactivateAsync`](#deactivateasynctseatid-canc
 
 **Exceptions**
 
-- `RefusalException`: `tenancy.not-permitted` without [`TenancyPermissions.SeatsManage`](catalogue.md#tenancypermissions) for the whole tenant, `tenancy.seat-not-found`, `tenancy.grant-exceeds-own`, `tenancy.last-admin`, `tenancy.seat-state`.
+- `ErrorException`: `tenancy.not-permitted` without [`TenancyPermissions.SeatsManage`](catalogue.md#tenancypermissions) for the whole tenant, `tenancy.seat-not-found`, `tenancy.grant-exceeds-own`, `tenancy.last-admin`, `tenancy.seat-state`.
 
 **Example**
 
@@ -1615,7 +1615,7 @@ Who the calling seat is, and what it may do where: its own seat, whole, as the a
 
 **Exceptions**
 
-- `RefusalException`: `tenancy.not-seated` for every caller that is not a seat: nobody, whatever it was refused for, and system work, which has no seat of its own to show.
+- `ErrorException`: `tenancy.not-seated` for every caller that is not a seat: nobody, whatever it was refused for, and system work, which has no seat of its own to show.
 
 **Remarks**
 
@@ -1647,7 +1647,7 @@ Any seat of the caller's tenant and what it may do where, as [`WhoAmIAsync`](#wh
 
 **Exceptions**
 
-- `RefusalException`: The caller is nobody, with its own code; or `tenancy.seat-not-found` for a seat the caller does not read: one of another tenant, one that does not exist, one a read rule of the application's leaves out, or, for a seat outside the organization while the catalogue narrows such seats, any seat but its own and its fellow members' ([`ISeatFellows<TSeatId>`](queries.md#iseatfellowstseatid)), which the answer does not tell apart.
+- `ErrorException`: The caller is nobody, with its own code; or `tenancy.seat-not-found` for a seat the caller does not read: one of another tenant, one that does not exist, one a read rule of the application's leaves out, or, for a seat outside the organization while the catalogue narrows such seats, any seat but its own and its fellow members' ([`ISeatFellows<TSeatId>`](queries.md#iseatfellowstseatid)), which the answer does not tell apart.
 - `InvalidOperationException`: The caller is system work outside any tenant.
 
 **Remarks**
@@ -1684,7 +1684,7 @@ Any seat of the caller's tenant and what it may do where, as [`OverviewAsync`](#
 
 **Exceptions**
 
-- `RefusalException`: The caller is nobody, with its own code; or `tenancy.seat-not-found` for a seat the caller does not read: one of another tenant, one that does not exist, one a read rule of the application's leaves out, or, for a seat outside the organization while the catalogue narrows such seats, any seat but its own and its fellow members' ([`ISeatFellows<TSeatId>`](queries.md#iseatfellowstseatid)), which the answer does not tell apart.
+- `ErrorException`: The caller is nobody, with its own code; or `tenancy.seat-not-found` for a seat the caller does not read: one of another tenant, one that does not exist, one a read rule of the application's leaves out, or, for a seat outside the organization while the catalogue narrows such seats, any seat but its own and its fellow members' ([`ISeatFellows<TSeatId>`](queries.md#iseatfellowstseatid)), which the answer does not tell apart.
 - `InvalidOperationException`: The caller is system work outside any tenant.
 
 **Remarks**
@@ -1717,7 +1717,7 @@ The tenant's seats, the application's own class, each whole and in the order of 
 
 **Exceptions**
 
-- `RefusalException`: The caller is nobody.
+- `ErrorException`: The caller is nobody.
 - `InvalidOperationException`: The caller is system work outside any tenant.
 
 **Remarks**
@@ -1753,7 +1753,7 @@ The seats among `ids` that are in the caller's tenant, as [`ListAsync`](#listasy
 
 **Exceptions**
 
-- `RefusalException`: The caller is nobody, with its own code; or `tenancy.too-many-ids`.
+- `ErrorException`: The caller is nobody, with its own code; or `tenancy.too-many-ids`.
 - `InvalidOperationException`: The caller is system work outside any tenant.
 
 **Remarks**
@@ -1793,7 +1793,7 @@ What a grant of `role` at `at` would give, and whether the caller may make it, w
 
 **Exceptions**
 
-- `RefusalException`: The caller is nobody, with its own code; `tenancy.role-not-found`, `tenancy.unit-not-found` for a unit the caller does not read, `tenancy.seat-not-found` for a seat the caller does not read.
+- `ErrorException`: The caller is nobody, with its own code; `tenancy.role-not-found`, `tenancy.unit-not-found` for a unit the caller does not read, `tenancy.seat-not-found` for a seat the caller does not read.
 - `InvalidOperationException`: The caller is system work outside any tenant.
 
 **Remarks**
@@ -1831,7 +1831,7 @@ Who holds each permission at a unit: the active seats with a right that applies 
 
 **Exceptions**
 
-- `RefusalException`: `tenancy.tenant-required` outside a tenant.
+- `ErrorException`: `tenancy.tenant-required` outside a tenant.
 
 **Remarks**
 
@@ -2183,7 +2183,7 @@ Makes a role by hand; it comes from no starter role.
 
 **Exceptions**
 
-- `RefusalException`: `tenancy.not-permitted` without [`TenancyPermissions.RolesManage`](catalogue.md#tenancypermissions) for the whole tenant, `tenancy.role-name-taken`, `tenancy.name-invalid`, `tenancy.unknown-permission`.
+- `ErrorException`: `tenancy.not-permitted` without [`TenancyPermissions.RolesManage`](catalogue.md#tenancypermissions) for the whole tenant, `tenancy.role-name-taken`, `tenancy.name-invalid`, `tenancy.unknown-permission`.
 
 **Example**
 
@@ -2214,7 +2214,7 @@ Renames a role and describes it again.
 
 **Exceptions**
 
-- `RefusalException`: `tenancy.not-permitted` without [`TenancyPermissions.RolesManage`](catalogue.md#tenancypermissions) for the whole tenant, `tenancy.role-not-found`, `tenancy.role-name-taken`, `tenancy.role-archived`, `tenancy.name-invalid`.
+- `ErrorException`: `tenancy.not-permitted` without [`TenancyPermissions.RolesManage`](catalogue.md#tenancypermissions) for the whole tenant, `tenancy.role-not-found`, `tenancy.role-name-taken`, `tenancy.role-archived`, `tenancy.name-invalid`.
 
 **Example**
 
@@ -2245,7 +2245,7 @@ Renames a role and describes it again, as [`RenameAsync`](#renameasynctroleid-st
 
 **Exceptions**
 
-- `RefusalException`: `tenancy.not-permitted` without [`TenancyPermissions.RolesManage`](catalogue.md#tenancypermissions) for the whole tenant, `tenancy.role-not-found`, `tenancy.role-name-taken`, `tenancy.role-archived`, `tenancy.name-invalid`.
+- `ErrorException`: `tenancy.not-permitted` without [`TenancyPermissions.RolesManage`](catalogue.md#tenancypermissions) for the whole tenant, `tenancy.role-not-found`, `tenancy.role-name-taken`, `tenancy.role-archived`, `tenancy.name-invalid`.
 
 **Example**
 
@@ -2274,7 +2274,7 @@ Sets the permissions a role grants, for every seat that holds it. While containm
 
 **Exceptions**
 
-- `RefusalException`: `tenancy.not-permitted` without [`TenancyPermissions.RolesManage`](catalogue.md#tenancypermissions) for the whole tenant, `tenancy.role-not-found`, `tenancy.role-archived`, `tenancy.unknown-permission`, `tenancy.grant-exceeds-own` when a seat that is not an administrator adds or takes out a permission that manages access while containment is on, naming [`TenancyPermissions.AdministratorPermission`](catalogue.md#tenancypermissions), and `tenancy.last-admin` when the last administrators' role would lose the administrator permission.
+- `ErrorException`: `tenancy.not-permitted` without [`TenancyPermissions.RolesManage`](catalogue.md#tenancypermissions) for the whole tenant, `tenancy.role-not-found`, `tenancy.role-archived`, `tenancy.unknown-permission`, `tenancy.grant-exceeds-own` when a seat that is not an administrator adds or takes out a permission that manages access while containment is on, naming [`TenancyPermissions.AdministratorPermission`](catalogue.md#tenancypermissions), and `tenancy.last-admin` when the last administrators' role would lose the administrator permission.
 
 **Example**
 
@@ -2303,7 +2303,7 @@ Sets the permissions a role grants, as [`SetPermissionsAsync`](#setpermissionsas
 
 **Exceptions**
 
-- `RefusalException`: `tenancy.not-permitted` without [`TenancyPermissions.RolesManage`](catalogue.md#tenancypermissions) for the whole tenant, `tenancy.role-not-found`, `tenancy.role-archived`, `tenancy.unknown-permission`, `tenancy.grant-exceeds-own` when a seat that is not an administrator adds or takes out a permission that manages access while containment is on, naming [`TenancyPermissions.AdministratorPermission`](catalogue.md#tenancypermissions), and `tenancy.last-admin` when the last administrators' role would lose the administrator permission.
+- `ErrorException`: `tenancy.not-permitted` without [`TenancyPermissions.RolesManage`](catalogue.md#tenancypermissions) for the whole tenant, `tenancy.role-not-found`, `tenancy.role-archived`, `tenancy.unknown-permission`, `tenancy.grant-exceeds-own` when a seat that is not an administrator adds or takes out a permission that manages access while containment is on, naming [`TenancyPermissions.AdministratorPermission`](catalogue.md#tenancypermissions), and `tenancy.last-admin` when the last administrators' role would lose the administrator permission.
 
 **Example**
 
@@ -2328,7 +2328,7 @@ Archives a role: it stays where it was granted, and grants nothing from now on. 
 
 **Exceptions**
 
-- `RefusalException`: `tenancy.not-permitted` without [`TenancyPermissions.RolesManage`](catalogue.md#tenancypermissions) for the whole tenant, `tenancy.role-not-found`, `tenancy.role-archived`, `tenancy.grant-exceeds-own` when a seat that is not an administrator archives a role that manages access while containment is on, naming [`TenancyPermissions.AdministratorPermission`](catalogue.md#tenancypermissions), and `tenancy.last-admin`.
+- `ErrorException`: `tenancy.not-permitted` without [`TenancyPermissions.RolesManage`](catalogue.md#tenancypermissions) for the whole tenant, `tenancy.role-not-found`, `tenancy.role-archived`, `tenancy.grant-exceeds-own` when a seat that is not an administrator archives a role that manages access while containment is on, naming [`TenancyPermissions.AdministratorPermission`](catalogue.md#tenancypermissions), and `tenancy.last-admin`.
 
 **Example**
 
@@ -2353,7 +2353,7 @@ Archives a role, as [`ArchiveAsync`](#archiveasynctroleid-cancellationtoken) doe
 
 **Exceptions**
 
-- `RefusalException`: `tenancy.not-permitted` without [`TenancyPermissions.RolesManage`](catalogue.md#tenancypermissions) for the whole tenant, `tenancy.role-not-found`, `tenancy.role-archived`, `tenancy.grant-exceeds-own` when a seat that is not an administrator archives a role that manages access while containment is on, naming [`TenancyPermissions.AdministratorPermission`](catalogue.md#tenancypermissions), and `tenancy.last-admin`.
+- `ErrorException`: `tenancy.not-permitted` without [`TenancyPermissions.RolesManage`](catalogue.md#tenancypermissions) for the whole tenant, `tenancy.role-not-found`, `tenancy.role-archived`, `tenancy.grant-exceeds-own` when a seat that is not an administrator archives a role that manages access while containment is on, naming [`TenancyPermissions.AdministratorPermission`](catalogue.md#tenancypermissions), and `tenancy.last-admin`.
 
 **Example**
 
@@ -2378,7 +2378,7 @@ Reactivates an archived role. The role grants its permissions again at every gra
 
 **Exceptions**
 
-- `RefusalException`: `tenancy.not-permitted` without [`TenancyPermissions.RolesManage`](catalogue.md#tenancypermissions) for the whole tenant, `tenancy.role-not-found`, `tenancy.role-not-archived`, `tenancy.grant-exceeds-own` when a seat that is not an administrator reactivates a role that manages access while containment is on, naming [`TenancyPermissions.AdministratorPermission`](catalogue.md#tenancypermissions).
+- `ErrorException`: `tenancy.not-permitted` without [`TenancyPermissions.RolesManage`](catalogue.md#tenancypermissions) for the whole tenant, `tenancy.role-not-found`, `tenancy.role-not-archived`, `tenancy.grant-exceeds-own` when a seat that is not an administrator reactivates a role that manages access while containment is on, naming [`TenancyPermissions.AdministratorPermission`](catalogue.md#tenancypermissions).
 
 **Example**
 
@@ -2403,7 +2403,7 @@ Reactivates an archived role, as [`ReactivateAsync`](#reactivateasynctroleid-can
 
 **Exceptions**
 
-- `RefusalException`: `tenancy.not-permitted` without [`TenancyPermissions.RolesManage`](catalogue.md#tenancypermissions) for the whole tenant, `tenancy.role-not-found`, `tenancy.role-not-archived`, `tenancy.grant-exceeds-own` when a seat that is not an administrator reactivates a role that manages access while containment is on, naming [`TenancyPermissions.AdministratorPermission`](catalogue.md#tenancypermissions).
+- `ErrorException`: `tenancy.not-permitted` without [`TenancyPermissions.RolesManage`](catalogue.md#tenancypermissions) for the whole tenant, `tenancy.role-not-found`, `tenancy.role-not-archived`, `tenancy.grant-exceeds-own` when a seat that is not an administrator reactivates a role that manages access while containment is on, naming [`TenancyPermissions.AdministratorPermission`](catalogue.md#tenancypermissions).
 
 **Example**
 
@@ -2431,7 +2431,7 @@ It takes the tenant's access revision first, as every change of rights does, and
 
 **Exceptions**
 
-- `RefusalException`: `access.system-only` for a seat.
+- `ErrorException`: `access.system-only` for a seat.
 - `InvalidOperationException`: The caller is system work outside any tenant.
 
 **Example**
@@ -2459,7 +2459,7 @@ The tenant's roles, the application's own class, the active ones first, each by 
 
 **Exceptions**
 
-- `RefusalException`: The caller is nobody.
+- `ErrorException`: The caller is nobody.
 - `InvalidOperationException`: The caller is system work outside any tenant.
 
 **Example**
@@ -2487,7 +2487,7 @@ The roles among `ids` that are the caller's tenant's, the application's own clas
 
 **Exceptions**
 
-- `RefusalException`: The caller is nobody, with its own code; or `tenancy.too-many-ids`.
+- `ErrorException`: The caller is nobody, with its own code; or `tenancy.too-many-ids`.
 - `InvalidOperationException`: The caller is system work outside any tenant.
 
 **Example**
@@ -2518,7 +2518,7 @@ How many seats hold each role in `ids`: the active seats with a grant of the rol
 
 **Exceptions**
 
-- `RefusalException`: The caller is nobody, with its own code; or `tenancy.too-many-ids`.
+- `ErrorException`: The caller is nobody, with its own code; or `tenancy.too-many-ids`.
 - `InvalidOperationException`: The caller is system work outside any tenant.
 
 **Remarks**
@@ -2704,7 +2704,7 @@ Issues an invitation for an address. In one save it makes an invited seat, place
 
 **Exceptions**
 
-- `RefusalException`: `tenancy.not-permitted` without [`TenancyPermissions.SeatsInvite`](catalogue.md#tenancypermissions) for the whole tenant or [`TenancyPermissions.GrantsManage`](catalogue.md#tenancypermissions) at the unit, `tenancy.seat-kind-unknown`, `tenancy.invitation-kind` for a kind outside the organization or no role, `tenancy.invitation-lifetime`, `tenancy.tenant-inactive`, `tenancy.role-not-found`, `tenancy.grant-exceeds-own` for a role that manages access the caller could not give there for that long, while containment is on ([`ApplicationCatalogue.ContainAccessManagingPermissions`](catalogue.md#containaccessmanagingpermissions)), `tenancy.unit-not-found`, `tenancy.unit-not-active`, `tenancy.role-not-active`, `tenancy.address-invalid`, `tenancy.invitation-grant-ends-first`.
+- `ErrorException`: `tenancy.not-permitted` without [`TenancyPermissions.SeatsInvite`](catalogue.md#tenancypermissions) for the whole tenant or [`TenancyPermissions.GrantsManage`](catalogue.md#tenancypermissions) at the unit, `tenancy.seat-kind-unknown`, `tenancy.invitation-kind` for a kind outside the organization or no role, `tenancy.invitation-lifetime`, `tenancy.tenant-inactive`, `tenancy.role-not-found`, `tenancy.grant-exceeds-own` for a role that manages access the caller could not give there for that long, while containment is on ([`ApplicationCatalogue.ContainAccessManagingPermissions`](catalogue.md#containaccessmanagingpermissions)), `tenancy.unit-not-found`, `tenancy.unit-not-active`, `tenancy.role-not-active`, `tenancy.address-invalid`, `tenancy.invitation-grant-ends-first`.
 
 **Example**
 
@@ -2751,7 +2751,7 @@ Issues an invitation for an address with one role, as [`IssueAsync`](#issueasync
 
 **Exceptions**
 
-- `RefusalException`: `tenancy.not-permitted` without [`TenancyPermissions.SeatsInvite`](catalogue.md#tenancypermissions) for the whole tenant or [`TenancyPermissions.GrantsManage`](catalogue.md#tenancypermissions) at the unit, `tenancy.seat-kind-unknown`, `tenancy.invitation-kind` for a kind outside the organization or no role, `tenancy.invitation-lifetime`, `tenancy.tenant-inactive`, `tenancy.role-not-found`, `tenancy.grant-exceeds-own` for a role that manages access the caller could not give there for that long, while containment is on ([`ApplicationCatalogue.ContainAccessManagingPermissions`](catalogue.md#containaccessmanagingpermissions)), `tenancy.unit-not-found`, `tenancy.unit-not-active`, `tenancy.role-not-active`, `tenancy.address-invalid`, `tenancy.invitation-grant-ends-first`.
+- `ErrorException`: `tenancy.not-permitted` without [`TenancyPermissions.SeatsInvite`](catalogue.md#tenancypermissions) for the whole tenant or [`TenancyPermissions.GrantsManage`](catalogue.md#tenancypermissions) at the unit, `tenancy.seat-kind-unknown`, `tenancy.invitation-kind` for a kind outside the organization or no role, `tenancy.invitation-lifetime`, `tenancy.tenant-inactive`, `tenancy.role-not-found`, `tenancy.grant-exceeds-own` for a role that manages access the caller could not give there for that long, while containment is on ([`ApplicationCatalogue.ContainAccessManagingPermissions`](catalogue.md#containaccessmanagingpermissions)), `tenancy.unit-not-found`, `tenancy.unit-not-active`, `tenancy.role-not-active`, `tenancy.address-invalid`, `tenancy.invitation-grant-ends-first`.
 
 **Example**
 
@@ -2793,7 +2793,7 @@ Issues an invitation for an address to a person from outside the organization: a
 
 **Exceptions**
 
-- `RefusalException`: `tenancy.not-permitted` without [`TenancyPermissions.ExternalsInvite`](catalogue.md#tenancypermissions) at the unit, `tenancy.seat-kind-unknown`, `tenancy.invitation-kind` for a kind inside the organization, `tenancy.invitation-lifetime`, `tenancy.tenant-inactive`, `tenancy.unit-not-found`, `tenancy.unit-not-active`, `tenancy.address-invalid`.
+- `ErrorException`: `tenancy.not-permitted` without [`TenancyPermissions.ExternalsInvite`](catalogue.md#tenancypermissions) at the unit, `tenancy.seat-kind-unknown`, `tenancy.invitation-kind` for a kind inside the organization, `tenancy.invitation-lifetime`, `tenancy.tenant-inactive`, `tenancy.unit-not-found`, `tenancy.unit-not-active`, `tenancy.address-invalid`.
 
 **Example**
 
@@ -2837,7 +2837,7 @@ Issues an invitation to a person from outside the organization, as [`IssueOutsid
 
 **Exceptions**
 
-- `RefusalException`: `tenancy.not-permitted` without [`TenancyPermissions.ExternalsInvite`](catalogue.md#tenancypermissions) at the unit, `tenancy.seat-kind-unknown`, `tenancy.invitation-kind` for a kind inside the organization, `tenancy.invitation-lifetime`, `tenancy.tenant-inactive`, `tenancy.unit-not-found`, `tenancy.unit-not-active`, `tenancy.address-invalid`.
+- `ErrorException`: `tenancy.not-permitted` without [`TenancyPermissions.ExternalsInvite`](catalogue.md#tenancypermissions) at the unit, `tenancy.seat-kind-unknown`, `tenancy.invitation-kind` for a kind inside the organization, `tenancy.invitation-lifetime`, `tenancy.tenant-inactive`, `tenancy.unit-not-found`, `tenancy.unit-not-active`, `tenancy.address-invalid`.
 
 **Example**
 
@@ -2886,7 +2886,7 @@ Issues an invitation for an address, as [`IssueAsync`](#issueasyncstring-tunitid
 
 **Exceptions**
 
-- `RefusalException`: `tenancy.not-permitted` without [`TenancyPermissions.SeatsInvite`](catalogue.md#tenancypermissions) for the whole tenant or [`TenancyPermissions.GrantsManage`](catalogue.md#tenancypermissions) at the unit, `tenancy.seat-kind-unknown`, `tenancy.invitation-kind` for a kind outside the organization or no role, `tenancy.invitation-lifetime`, `tenancy.tenant-inactive`, `tenancy.role-not-found`, `tenancy.grant-exceeds-own` for a role that manages access the caller could not give there for that long, while containment is on ([`ApplicationCatalogue.ContainAccessManagingPermissions`](catalogue.md#containaccessmanagingpermissions)), `tenancy.unit-not-found`, `tenancy.unit-not-active`, `tenancy.role-not-active`, `tenancy.address-invalid`, `tenancy.invitation-grant-ends-first`.
+- `ErrorException`: `tenancy.not-permitted` without [`TenancyPermissions.SeatsInvite`](catalogue.md#tenancypermissions) for the whole tenant or [`TenancyPermissions.GrantsManage`](catalogue.md#tenancypermissions) at the unit, `tenancy.seat-kind-unknown`, `tenancy.invitation-kind` for a kind outside the organization or no role, `tenancy.invitation-lifetime`, `tenancy.tenant-inactive`, `tenancy.role-not-found`, `tenancy.grant-exceeds-own` for a role that manages access the caller could not give there for that long, while containment is on ([`ApplicationCatalogue.ContainAccessManagingPermissions`](catalogue.md#containaccessmanagingpermissions)), `tenancy.unit-not-found`, `tenancy.unit-not-active`, `tenancy.role-not-active`, `tenancy.address-invalid`, `tenancy.invitation-grant-ends-first`.
 
 **Example**
 
@@ -2913,7 +2913,7 @@ Cancels an open invitation, so its token no longer works, and deactivates its in
 
 **Exceptions**
 
-- `RefusalException`: `tenancy.invitation-not-found`, `tenancy.invitation-state` for one that was accepted or cancelled already.
+- `ErrorException`: `tenancy.invitation-not-found`, `tenancy.invitation-state` for one that was accepted or cancelled already.
 
 **Example**
 
@@ -2938,7 +2938,7 @@ Cancels an open invitation, as [`CancelAsync`](#cancelasynctinvitationid-cancell
 
 **Exceptions**
 
-- `RefusalException`: `tenancy.invitation-not-found`, `tenancy.invitation-state` for one that was accepted or cancelled already.
+- `ErrorException`: `tenancy.invitation-not-found`, `tenancy.invitation-state` for one that was accepted or cancelled already.
 
 **Example**
 
@@ -3005,7 +3005,7 @@ The caller needs what [`CancelAsync`](#cancelasynctinvitationid-cancellationtoke
 
 **Exceptions**
 
-- `RefusalException`: `tenancy.invitation-not-found` for an invitation the caller may not cancel; `tenancy.invitation-state` for one that was accepted, cancelled or declined; and what `IssueAsync` refuses, such as `tenancy.invitation-kind` when the old seat holds no role any more.
+- `ErrorException`: `tenancy.invitation-not-found` for an invitation the caller may not cancel; `tenancy.invitation-state` for one that was accepted, cancelled or declined; and what `IssueAsync` refuses, such as `tenancy.invitation-kind` when the old seat holds no role any more.
 
 **Example**
 
@@ -3043,7 +3043,7 @@ Accepting again as the same identity answers the same seat. Two acceptances at t
 
 **Exceptions**
 
-- `RefusalException`: `tenancy.identity-required` for a caller that is no signed-in identity that may hold a seat; `tenancy.invitation-not-found`, for a text that is no token too; `tenancy.invitation-cancelled`; `tenancy.invitation-declined`; `tenancy.invitation-used` when somebody else accepted it; `tenancy.invitation-lapsed` when its time ran out; `tenancy.address-mismatch`; `tenancy.tenant-inactive`; `tenancy.identity-has-seat`; `tenancy.unit-not-found` and `tenancy.unit-not-active`; `tenancy.seat-kind-unknown` for a kind the catalogue no longer declares, and `tenancy.invitation-kind` for one that is now on the other side of the organization.
+- `ErrorException`: `tenancy.identity-required` for a caller that is no signed-in identity that may hold a seat; `tenancy.invitation-not-found`, for a text that is no token too; `tenancy.invitation-cancelled`; `tenancy.invitation-declined`; `tenancy.invitation-used` when somebody else accepted it; `tenancy.invitation-lapsed` when its time ran out; `tenancy.address-mismatch`; `tenancy.tenant-inactive`; `tenancy.identity-has-seat`; `tenancy.unit-not-found` and `tenancy.unit-not-active`; `tenancy.seat-kind-unknown` for a kind the catalogue no longer declares, and `tenancy.invitation-kind` for one that is now on the other side of the organization.
 - `ConcurrencyConflictException`: Another change of access in the tenant, another acceptance included, was saved first.
 
 **Example**
@@ -3078,7 +3078,7 @@ Accepts the invitation `token` is for, as [`AcceptAsync`](#acceptasyncstring-str
 
 **Exceptions**
 
-- `RefusalException`: As [`AcceptAsync`](#acceptasyncstring-string-cancellationtoken-actiontseat).
+- `ErrorException`: As [`AcceptAsync`](#acceptasyncstring-string-cancellationtoken-actiontseat).
 - `ConcurrencyConflictException`: Another change of access in the tenant, another acceptance included, was saved first.
 
 **Example**
@@ -3103,7 +3103,7 @@ The tenant's invitations that can still be accepted, the soonest to end first, t
 
 **Exceptions**
 
-- `RefusalException`: The caller is nobody.
+- `ErrorException`: The caller is nobody.
 - `InvalidOperationException`: The caller is system work outside any tenant.
 
 **Example**
@@ -3131,7 +3131,7 @@ The tenant's invitations the caller manages, as [`ListOpenAsync`](#listopenasync
 
 **Exceptions**
 
-- `RefusalException`: The caller is nobody.
+- `ErrorException`: The caller is nobody.
 
 **Example**
 
@@ -3337,7 +3337,7 @@ The domains of the current tenant, ordered by domain name, read for the answer a
 
 **Exceptions**
 
-- `RefusalException`: The caller is nobody.
+- `ErrorException`: The caller is nobody.
 
 **Example**
 
@@ -3392,7 +3392,7 @@ Adds an unverified domain to the current tenant, with a new verification token. 
 
 **Exceptions**
 
-- `RefusalException`: `tenancy.not-permitted`, `tenancy.domain-invalid`, `tenancy.tenant-inactive`, `tenancy.domain-taken` when the tenant has the domain already.
+- `ErrorException`: `tenancy.not-permitted`, `tenancy.domain-invalid`, `tenancy.tenant-inactive`, `tenancy.domain-taken` when the tenant has the domain already.
 
 **Example**
 
@@ -3423,7 +3423,7 @@ Looks up the TXT record of the domain's token and stores the result.
 
 **Exceptions**
 
-- `RefusalException`: `tenancy.not-permitted`, `tenancy.domain-not-found`, `tenancy.domain-check-too-soon` with `RetryAfterSeconds`, `tenancy.domain-verified-elsewhere` when another tenant verified the domain at the same moment.
+- `ErrorException`: `tenancy.not-permitted`, `tenancy.domain-not-found`, `tenancy.domain-check-too-soon` with `RetryAfterSeconds`, `tenancy.domain-verified-elsewhere` when another tenant verified the domain at the same moment.
 
 **Example**
 
@@ -3453,7 +3453,7 @@ Switches SSO on or off for a domain. With SSO on, every address on the domain si
 
 **Exceptions**
 
-- `RefusalException`: `tenancy.not-permitted`, `tenancy.domain-not-found`, `tenancy.domain-not-verified` to switch it on for an unverified domain.
+- `ErrorException`: `tenancy.not-permitted`, `tenancy.domain-not-found`, `tenancy.domain-not-verified` to switch it on for an unverified domain.
 
 **Example**
 
@@ -3478,7 +3478,7 @@ Removes a domain from the current tenant. The save deletes its row.
 
 **Exceptions**
 
-- `RefusalException`: `tenancy.not-permitted`, `tenancy.domain-not-found`.
+- `ErrorException`: `tenancy.not-permitted`, `tenancy.domain-not-found`.
 
 **Example**
 

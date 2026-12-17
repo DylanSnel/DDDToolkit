@@ -5,6 +5,7 @@ using DTS.DDD.Access;
 using DTS.DDD.EntityFramework.Supabase;
 using DTS.DDD.EntityFramework.Tests.Infrastructure;
 using DTS.DDD.Exceptions;
+using DTS.DDD.Results;
 using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
@@ -246,7 +247,7 @@ public sealed class PooledContextRowLevelSecurityTests(SupabaseRowLevelSecurityD
             context.Notes.Add(new PrivateNote { Id = Guid.CreateVersion7(), Text = "Alice's, says Bob", Owner = Alice });
 
             var save = () => context.SaveChangesAsync(Cancellation);
-            (await save.Should().ThrowAsync<RefusalException>()).Which.Code.Should().Be(ToolkitRefusals.Refused);
+            (await save.Should().ThrowAsync<ErrorException>()).Which.Error.Code.Should().Be(ToolkitRefusals.Refused);
         }
     }
 

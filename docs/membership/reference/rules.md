@@ -1228,7 +1228,7 @@ Refuses a caller the questions cannot be asked about at all, with the applicatio
 
 **Exceptions**
 
-- `RefusalException`: The caller is nobody the questions can be asked about.
+- `ErrorException`: The caller is nobody the questions can be asked about.
 
 ### `MemberKind`
 

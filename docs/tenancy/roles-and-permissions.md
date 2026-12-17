@@ -441,9 +441,9 @@ try
 {
     await seats.GrantAsync(leo, crewLead, northCoast, until: null, reason: null, cancellationToken);   // until: null, for good
 }
-catch (RefusalException refusal) when (refusal.Code == TenancyRefusals.GrantExceedsOwn)
+catch (ErrorException refusal) when (refusal.Error.Code == TenancyRefusals.GrantExceedsOwn)
 {
-    var missing = refusal.Arguments["Missing"];   // what the caller lacks there, or lacks for long enough
+    var missing = refusal.Error.Arguments["Missing"];   // what the caller lacks there, or lacks for long enough
 }
 ```
 
