@@ -10,6 +10,14 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 
 ## [Unreleased]
 
+### Added
+
+- `ContributedFunction` takes `Language`, `sql` or `plpgsql`. The default is `sql`. The export writes
+  `LANGUAGE plpgsql` for a PL/pgSQL function and grants it like any contributed function.
+- The export refuses a language other than `sql` or `plpgsql`, and an `Inlinable` function that is not `sql`.
+- The Membership docs describe `<resource>_hold`, the function `HoldAsync` calls on Postgres, and
+  `MembershipFilterInDatabase`.
+
 ## [0.22.0] - 2026-12-16
 
 DTS Pro releases 0.22.0 on this release with no change of its own.
