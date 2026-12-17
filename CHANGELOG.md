@@ -10,6 +10,8 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 
 ## [Unreleased]
 
+## [0.23.1] - 2026-12-17
+
 ### Changed
 
 - The agent skill `skills/dddtoolkit/SKILL.md` has new sections "Who the work runs as", "Who may send a request",
