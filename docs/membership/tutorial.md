@@ -1151,7 +1151,7 @@ dotnet sln Harbor.slnx add --solution-folder src/Modules/Boards src/Modules/Boar
    - `<v>_Boards.boards.ddd.sql`: the migration of step 3;
    - `<v>_access.tenancy.ddd.sql`: a new version of Tenancy's access file, because Tenancy's catalogue now has
      Boards' permissions;
-   - `<v>_access.boards.ddd.sql`: five functions for boards, the policies of step 4, and the lock.
+   - `<v>_access.boards.ddd.sql`: six functions for boards, the policies of step 4, and the lock.
 2. Apply them: `npx supabase migration up --local`.
 3. Run the host as in the Tenancy tutorial. The start-up checks pass, including `membership.functions-in-place`. The
    log shows:

@@ -558,6 +558,39 @@ public sealed class RowAccessContributionTests
     }
 
     [Fact]
+    public void A_plpgsql_function_is_written_in_plpgsql_and_granted_as_any_other()
+    {
+        using var desk = DeskContext.Create();
+        const string Body = "BEGIN\nRETURN QUERY SELECT t.\"Id\" FROM desk.\"Tickets\" t WHERE t.\"Status\" = 0;\nEND";
+        var script = PostgresRowAccess.Script(desk, [], [], With(new SpotContribution("reading", _ => new(
+            [new ContributedFunction("open_ids", "", "SETOF uuid", Body, SecurityDefiner: true, GrantTo: [RowAccessRoles.User], Language: "plpgsql")],
+            [],
+            []))));
+
+        script.Should().Contain(
+            "CREATE OR REPLACE FUNCTION \"desk\".open_ids() RETURNS SETOF uuid\n    LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = '' AS $function$\n" + Body + "\n$function$;\n");
+        script.Should().Contain("REVOKE ALL ON FUNCTION \"desk\".open_ids() FROM PUBLIC;\n");
+        script.Should().Contain("GRANT EXECUTE ON FUNCTION \"desk\".open_ids() TO authenticated;\n");
+    }
+
+    [Fact]
+    public void A_function_in_another_language_or_an_inlinable_plpgsql_function_is_refused()
+    {
+        using var desk = DeskContext.Create();
+        const string Select = "SELECT t.\"Id\" FROM desk.\"Tickets\" t";
+
+        Problem(new ContributedFunction("ids", "", "SETOF uuid", Select, Language: "plv8")).Should().Contain("is written in 'plv8', and a function is written in sql or plpgsql.");
+        Problem(new ContributedFunction("ids", "", "SETOF uuid", "BEGIN RETURN QUERY " + Select + "; END", Inlinable: true, Language: "plpgsql"))
+            .Should().Contain("is Inlinable").And.Contain("Postgres folds only a sql function");
+
+        string Problem(ContributedFunction function)
+        {
+            var script = () => PostgresRowAccess.Script(desk, [], [], With(new SpotContribution("x", _ => new([function], [], []))));
+            return script.Should().Throw<InvalidOperationException>().Which.Message;
+        }
+    }
+
+    [Fact]
     public void An_inlinable_definer_or_volatile_function_is_refused()
     {
         using var desk = DeskContext.Create();

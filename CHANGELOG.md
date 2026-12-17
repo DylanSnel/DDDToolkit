@@ -10,6 +10,11 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 
 ## [Unreleased]
 
+## [0.24.0] - 2026-12-17
+
+DTS Pro releases 0.24.0 on this release. Membership of DTS Pro answers `HoldAsync` on Postgres with a
+PL/pgSQL function per resource in that release.
+
 ### Changed
 
 - The agent skill `skills/dddtoolkit/SKILL.md` has new sections "Who the work runs as", "Who may send a request",
@@ -21,6 +26,11 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 ### Added
 
 - `AgentSkillTests` fails when a public attribute class under `Source/` is not named in `skills/dddtoolkit`.
+- `ContributedFunction` takes `Language`, `sql` or `plpgsql`. The default is `sql`. The export writes
+  `LANGUAGE plpgsql` for a PL/pgSQL function and grants it like any contributed function.
+- The export refuses a language other than `sql` or `plpgsql`, and an `Inlinable` function that is not `sql`.
+- The Membership docs describe `<resource>_hold`, the function `HoldAsync` calls on Postgres, and
+  `MembershipFilterInDatabase`.
 
 ### Fixed
 
