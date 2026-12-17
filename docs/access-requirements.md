@@ -1299,7 +1299,7 @@ public sealed class MarkTenantAsDemoHandler(TenancyRepositories store, TenancyAc
         var tenant = current.Id;
         if (!current.IsSystem)
         {
-            throw ToolkitRefusals.Refuse(ToolkitRefusals.SystemOnly);           // what only system work may do
+            throw ToolkitRefusals.Refuse(ToolkitRefusals.SystemOnly).ToException();           // what only system work may do
         }
 
         // ... load the tenant, mark it, save, and return it

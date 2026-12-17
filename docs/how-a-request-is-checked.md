@@ -421,11 +421,11 @@ switch (requirement)
 {
     case AccessRequirement.SignedInUser:
         if (!user.IsAuthenticated)                               // a token that names a user
-            throw ToolkitRefusals.Refuse(ToolkitRefusals.NotSignedIn);
+            throw ToolkitRefusals.Refuse(ToolkitRefusals.NotSignedIn).ToException();
         return;
     case IOwnedRequirement owned:                                // the request names the value, never whose it is
         if (!owned.IsTheCurrentUsers(user, services))
-            throw ToolkitRefusals.Refuse(ToolkitRefusals.NotOwn);
+            throw ToolkitRefusals.Refuse(ToolkitRefusals.NotOwn).ToException();
         return;
 }
 ```
@@ -442,12 +442,12 @@ switch (requirement)
     case TenancyRequirement.AtTenant required:
         _ = access.CurrentTenant.Id;                          // nobody is refused without a statement
         if (!await HoldsAtTenantAsync(required.Permission, cancellationToken))
-            throw TenancyRefusals.Refuse(TenancyRefusals.NotPermitted, ("Permission", required.Permission));
+            throw TenancyRefusals.Refuse(TenancyRefusals.NotPermitted, ("Permission", required.Permission)).ToException();
         break;
     case TenancyRequirement.AtUnit<TUnitId> required:
         _ = access.CurrentTenant.Id;
         if (!await HoldsAtAsync(required.Permission, required.Unit, cancellationToken))
-            throw TenancyRefusals.Refuse(TenancyRefusals.NotPermitted, ("Permission", required.Permission), ("Unit", required.Unit));
+            throw TenancyRefusals.Refuse(TenancyRefusals.NotPermitted, ("Permission", required.Permission), ("Unit", required.Unit)).ToException();
         break;
     default:
         throw new InvalidOperationException("... which Tenancy's access check does not decide ...");
@@ -460,10 +460,10 @@ public bool Decides(AccessRequirement requirement) => IsOperatorCase(requirement
 
 // RequireAsync
 if (!options.IsOperator(user.Snapshot))                         // the token's role, never a seat
-    throw TenancyRefusals.Refuse(TenancyRefusals.OperatorsOnly);
+    throw TenancyRefusals.Refuse(TenancyRefusals.OperatorsOnly).ToException();
 if (requirement is TenancyRequirement.OperatorIn<TTenantId> required
     && TenancyUsers.Current<TTenantId, TSeatId>().NamedTenant is { } named && !named.Equals(required.Tenant))
-    throw TenancyRefusals.Refuse(TenancyRefusals.TenantMismatch);   // the request names another tenant
+    throw TenancyRefusals.Refuse(TenancyRefusals.TenantMismatch).ToException();   // the request names another tenant
 
 // BeginWork, once the request was let through: operator work around a command's handler
 if (isQuery)
@@ -990,7 +990,7 @@ its handler refuses everyone else ([System work](access-requirements.md#system-w
 var administrator = access.CurrentUser.RequireId();               // read before the system work begins
 if (access.CurrentUser.FindClaim("is_anonymous") == "true")
 {
-    throw TenancyRefusals.Refuse(TenancyRefusals.IdentityRequired);
+    throw TenancyRefusals.Refuse(TenancyRefusals.IdentityRequired).ToException();
 }
 
 using (access.BeginSystem())                                      // system work outside any tenant, begun here

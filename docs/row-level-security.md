@@ -2550,7 +2550,7 @@ try
 }
 catch (PostgresException failure) when (DatabaseRefusal.From(failure)?.Kind == DatabaseRefusalKind.GuardRefused)
 {
-    throw ToolkitRefusals.Refuse(ToolkitRefusals.Refused, failure);
+    throw ToolkitRefusals.Refuse(ToolkitRefusals.Refused).ToException(failure);
 }
 ```
 
