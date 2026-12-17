@@ -104,6 +104,9 @@ Does one of them need a second read? Does a colon join two clauses? Fix those.
   block the "Generated" badge.
 - Facts come from the code. When a page and the code disagree, fix the page.
 - A new feature also goes into the samples and gets a diagram in the docs, in the same PR.
+- A new feature also goes into the agent skill `skills/dddtoolkit/SKILL.md`, or into a page of its `references/`, in
+  the same PR. `AgentSkillTests` fails when a public attribute is missing from the skill. A changed API also changes
+  the skill's examples.
 
 ### Diagrams
 
