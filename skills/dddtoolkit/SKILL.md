@@ -28,8 +28,9 @@ Three consequences for how you work:
 - Read the project files for which DDDToolkit packages are referenced, and use only their APIs. Each
   integration is a package of its own that brings its own generator: `DylansTechStack.DDD` (core, always),
   `DylansTechStack.DDD.EntityFramework`, `.FluentValidation`, `.HotChocolate`, `.Localization`,
-  `.Testing`, `.Messaging.*`, `.EntityFramework.Postgres`, `.EntityFramework.Supabase`, `.Auth.Supabase.*`.
-  The packages are `DylansTechStack.DDD.*` and their namespaces are `DTS.DDD.*`: the package
+  `.Testing`, `.Messaging.*`, `.EntityFramework.Postgres`, `.EntityFramework.Supabase`, `.Auth.Supabase.*`,
+  `.Storage`, `.Storage.Supabase`, `.HotChocolate.Fusion.InMemory`, `.NewtonSoft.Json`.
+  The packages are `DylansTechStack.DDD.*`, and their namespaces are `DTS.DDD.*`. For example, the package
   `DylansTechStack.DDD.EntityFramework` holds `DTS.DDD.EntityFramework`. Add packages by their id.
 - A contracts project that must carry no runtime references `DTS.DDD.Abstractions` and
   `DTS.DDD.Analyzers` without `DylansTechStack.DDD`. That is supported: the generators run there, and the
@@ -49,8 +50,11 @@ Namespaces:
 | `DTS.DDD.Invariants` | `IInvariant<T>`, `InvariantFailure`, `InvariantViolation` |
 | `DTS.DDD.Validation` | `ValidationErrorBuilder`, `ValidationError`, `TryToValid`, `Prefixed`, `ToErrorDictionary` |
 | `DTS.DDD.Exceptions` | `ConcurrencyConflictException`, `InvariantViolationException`, `InvalidValueObjectException` |
-| `DTS.DDD.Abstractions.Access` | `ICurrentUser`, who the current work runs as (`Id`, `IsAuthenticated`, after which the compiler knows `Id` has a value, `IsSystem`, `SystemScope`, `Role`, `FindClaim(path)`, and `RequireId()`, the id in a handler behind `[SignedIn]`, which writes no check of its own, and `access.not-signed-in` for anyone else; it only answers, and `AccessManager` begins); `IRowUser`, the parameter of a `[RowAccess]` rule (`Id`, `IsAuthenticated`, `Role`, `FindClaim(path)`, and the questions only the database answers as extension methods, so none of them compiles on `ICurrentUser`; `RowUser.From(snapshot)` makes one for a test); `CurrentUserSnapshot`, that answer fixed at one moment (`FromClaims(claims)`, `System`, `Anonymous`); and `Sql.Call`/`Sql.Raw` |
-| `DTS.DDD.Access` | `CurrentUser`, the toolkit's `ICurrentUser`, a singleton every registration that needs it adds (`services.AddCurrentUser()`), which answers a begun user first, then the host's `ICurrentUserSource`, then system work; `AccessManager`, registered beside it as a singleton, which code that begins work takes: `access.CurrentUser`, `access.BeginAs(userId)`, `access.BeginAs(snapshot)`, `access.BeginSystem(scope)` (the scope is required, and the row access rules hold the work), `access.BeginSystemBypassingRowAccess()` (system work past every row access rule, for the application's own bookkeeping; what the host answers where nothing was begun) and `access.BeginNone()`, each until its result is disposed (a supporting domain's manager derives from it, Tenancy's `TenancyAccessManager`, whose `BeginSystem(scope)` is outside every tenant, and whose `BeginSystem()` begins Tenancy's own scope, `tenancy`); `services.RequireExplicitCurrentUser()` makes it throw `NoCurrentUserException` instead of answering system work. And who may send a request: `IRequireAccess`, the attributes a request states it with (`[AllowAnonymous]`, `[SignedIn]`, `[RequiresPermission(permission)]` for a permission without a marker, a package's permission marker on the member where the permission is held (`[AtUnit(permission)]`, `[OnResource(permission)]`; a request requires every marker on it), `[OrOwn]` on the member for the caller's own or the request's only permission (`[OrOwn<TResource>]` beside several permissions), `[OwnOnly]` with `[Own]` for the caller's own alone; stacked attributes all hold, `AccessRequirement.All` in the order written, a derived request's after its base's; which the generator turns into `RequiredAccess` in the module's partial `[AccessRequests]` interface; one on that interface itself, `[AccessRequests, InTenant]`, is the module's default for a request that states none, on its own generated line, never stacked onto a request's own, and never `[AllowAnonymous]`, a queries-only one or `[OwnOnly]` (DDD00089); `[AllowAnonymous]` beside another is DDD00079; in a file that imports ASP.NET Core's or HotChocolate's `AllowAnonymous` too, write `[DTS.DDD.Access.AllowAnonymous]` or alias it), `AccessRequirement` (the core's `AllowAnonymous()`, `SignedIn()` and `Own(value)`, which `CurrentUserAccessCheck` decides in every module, and `All(...)`/`Any(...)`, which the set of checks decides case by case: `All` refuses with the first failing case's reason, `Any` with one `access.refused` whose `Reasons` argument lists each case's; what a case's check keeps is kept only once the whole combination let the caller through; beside `[OnResource]` the caller's own way through still sees the resource, `MemberAccess.Sees`, which compares the version and keeps the hold, and the generated member service saves a change to the caller's own place as the resource's own work, for the request whose check read the resource; what the caller's own value of a type is says an `IOwnedByCurrentUser<T>`, the core's for a `Guid`, Tenancy's for its seat id, an application's own registered with `services.AddOwnedByCurrentUser<T, THandle>()`; each way of an `Any` onto the application's own table needs a row rule of its own; system work is no requirement but a scope, `access.BeginSystem(scope)`, begun around the work, and `user.RequireSystemWork()` refuses everyone but that begun work after the access check, `access.system-only`), `IAccessCheck`, `AccessChecks<TRequests>` (`RequireAsync`, then the handler inside `BeginWork(request, isQuery)`, the work a check that is `IBeginsWork` begins: Tenancy's operator work for an `[Operator]` command, nothing for a query), `Checked<T>` (an answer a check worked out, kept for the code after it), `RequestInHand` (the request whose checks let it through, in the flow its handler and save run in, with the requirement it passed; `StillPassesAsync()` asks its check again); a handler acts on its request and takes nothing from the check; `[AccessRequests]` on a module's request interface has the pipeline behaviors of the toolkit's mediator written that ask the checks (one for requests, one for stream queries) |
+| `DTS.DDD.Abstractions.Access` | `ICurrentUser`, `IRowUser`, `CurrentUserSnapshot`, `Sql.Call`, `Sql.Raw` (see [Who the work runs as](#who-the-work-runs-as)) |
+| `DTS.DDD.Access` | `CurrentUser`, `AccessManager`, the access attributes, `AccessRequirement`, `IAccessCheck`, `AccessChecks<TRequests>`, `Checked<T>`, `RequestInHand` (see [Who may send a request](#who-may-send-a-request)) |
+| `DTS.DDD.Results` | `Result`, `Result<T>`, `Error` and its five kinds, `ErrorException`, `ErrorKind`, `Errors` (see [Results and errors](#results-and-errors)) |
+| `DTS.DDD.Mediator` | `IResultCommand<T>`, `IResultQuery<T>`, `IResultCommandHandler<TCommand, T>`, `IResultQueryHandler<TQuery, T>` |
+| `DTS.DDD.Storage` | `IObjectStorage`, `StorageObject`, `SignedUpload`, `PngHeader`, `ObjectStorageException` (package `DylansTechStack.DDD.Storage`) |
 
 ## Identifiers
 
@@ -137,9 +141,6 @@ public partial record Address
   `email.Value`.
 - Change a value with the generated `money.With(amount: 12.50m)`. A `with { }` expression only compiles
   inside the type (CS0272). That is intended, so do not widen the setters to make `with` work.
-- A handler answers with `Result<T>` of `DTS.DDD.Results` (`ICommand<Result<T>>`) and returns an error record
-  (`InvalidError`, `NotPermittedError`, `NotFoundError`, `ConflictError`, `UnexpectedError`) instead of throwing.
-  The mediator turns a thrown refusal or invalid value object into a failed result. See `docs/results.md`.
 
 ## Entities and aggregates
 
@@ -326,6 +327,134 @@ Assert.Single(order.GetInvariantViolations(), v => v.Code == Order.MustHaveLines
   project's own test framework; the kit adds none.
 - To assert on event timestamps: `using var clock = DomainEventClock.Use(timeProvider);`.
 
+## Who the work runs as
+
+`ICurrentUser` returns who the current work runs as. `AccessManager` begins work as someone.
+
+- `ICurrentUser` has `Id`, `IsAuthenticated`, `IsSystem`, `SystemScope`, `Role`, `FindClaim(path)` and `RequireId()`.
+- After `user.IsAuthenticated` is true, the compiler knows that `user.Id` has a value.
+- A handler behind `[SignedIn]` reads the caller's id with `user.RequireId()` and writes no check of its own.
+  `RequireId()` throws `access.not-signed-in` for a caller without an id.
+- `ICurrentUser` only returns the user. Code that begins work as someone takes `AccessManager`.
+- `CurrentUser` is the toolkit's `ICurrentUser`. It is a singleton, and every registration that needs it adds it with
+  `services.AddCurrentUser()`. It returns a begun user first, then the host's `ICurrentUserSource`, then system work.
+- `services.RequireExplicitCurrentUser()` makes `CurrentUser` throw `NoCurrentUserException` where it would return
+  system work.
+- `AccessManager` is a singleton next to `CurrentUser`. Each of these calls begins work until its result is disposed:
+  - `access.BeginAs(userId)` and `access.BeginAs(snapshot)` begin work as a user.
+  - `access.BeginSystem(scope)` begins system work. The scope is required, and the row access rules apply to the work.
+  - `access.BeginSystemBypassingRowAccess()` begins system work that no row access rule limits, for the application's
+    bookkeeping. The host returns this where nothing was begun.
+  - `access.BeginNone()` begins work as nobody.
+  - `access.CurrentUser` returns the current user.
+- A supporting domain derives its manager from `AccessManager`. Tenancy has `TenancyAccessManager`. Its
+  `BeginSystem(scope)` is outside every tenant, and its `BeginSystem()` begins Tenancy's scope `tenancy`.
+- `CurrentUserSnapshot` holds the user at one moment: `FromClaims(claims)`, `System` and `Anonymous`.
+- A `[RowAccess]` rule takes an `IRowUser`, with `Id`, `IsAuthenticated`, `Role` and `FindClaim(path)`. The questions
+  that only the database answers are extension methods on `IRowUser`, so they do not compile on `ICurrentUser`.
+  `RowUser.From(snapshot)` makes an `IRowUser` for a test.
+
+## Who may send a request
+
+A request states who may send it with attributes. The generator turns them into `RequiredAccess` in the module's
+partial `[AccessRequests]` interface. `[AccessRequests]` also makes the generator write the pipeline behaviors of the
+toolkit's mediator that ask the checks: one for requests and one for stream queries. A handler acts on its request
+and takes nothing from the check. Do not write an access check in a handler.
+
+| The request requires | Attribute |
+|---|---|
+| anyone, also a caller who did not sign in | `[AllowAnonymous]` |
+| a signed-in user | `[SignedIn]` |
+| a permission without a marker | `[RequiresPermission(permission)]` |
+| a permission at the place the member names | a package's permission marker on the member: `[AtUnit(permission)]`, `[OnResource(permission)]` |
+| the caller's own value, or the request's only permission | `[OrOwn]` on the member |
+| the caller's own value, or one of several permissions | `[OrOwn<TResource>]` on the member |
+| the caller's own value only | `[OwnOnly]` on the request and `[Own]` on the member |
+| an operator of the application | `[Operator]`, with `[ForTenant]` on the tenant the request names |
+
+- Use `[OwnOnly]` and `[OrOwn]` for "the caller's own". A handler that compares `user.RequireId()` or the caller's
+  seat with a member of the request by hand repeats what the check does. Example:
+  `[OwnOnly] public sealed record CloseAccount([Own] UserId User) : IAccountsRequest;`.
+- An `IOwnedByCurrentUser<T>` returns the caller's own value of a type. The core has one for a `Guid`, Tenancy has one
+  for its seat id, and an application registers its own with `services.AddOwnedByCurrentUser<T, THandle>()`.
+- A request requires every attribute and every marker on it. Stacked attributes give `AccessRequirement.All` in the
+  order written. A derived request's attributes come after those of its base.
+- `[AccessRequests, InTenant]` on the interface is the module's default for a request that states nothing. The
+  default goes on its own generated line and is never added to a request's own attributes. The default cannot be
+  `[AllowAnonymous]`, a queries-only attribute or `[OwnOnly]` (DDD00089).
+- `[AllowAnonymous]` next to another attribute is DDD00079. In a file that also imports the `AllowAnonymous` of
+  ASP.NET Core or HotChocolate, write `[DTS.DDD.Access.AllowAnonymous]` or use an alias.
+- `AccessRequirement` holds the cases. `CurrentUserAccessCheck` decides `AllowAnonymous()`, `SignedIn()` and
+  `Own(value)` in every module. The set of checks decides `All(...)` and `Any(...)` case by case.
+  - `All` refuses with the reason of the first case that fails.
+  - `Any` refuses with one `access.refused`. Its `Reasons` argument lists the reason of each case.
+  - What the check of a case keeps is kept only after the whole combination let the caller through.
+- Next to `[OnResource]`, the caller's own way through still needs to see the resource (`MemberAccess.Sees`).
+  `MemberAccess.Sees` compares the version and keeps the hold. The generated member service saves a change to the
+  caller's own place as work of the resource, for the request whose check read the resource.
+- Each way of an `Any` onto the application's table needs a row rule of its own.
+- System work is a scope that trusted code begins with `access.BeginSystem(scope)`. No attribute requires system work.
+  `user.RequireSystemWork()` refuses everyone but begun system work after the access check, with `access.system-only`.
+- `IAccessCheck` decides cases. `AccessChecks<TRequests>` runs `RequireAsync`, then runs the handler inside
+  `BeginWork(request, isQuery)`. A check that is `IBeginsWork` begins work there: Tenancy begins operator work for an
+  `[Operator]` command, and nothing for a query.
+- `Checked<T>` holds an answer that a check worked out, for the code after it.
+- `RequestInHand` holds the request that the checks let through, with the requirement it passed, in the flow where
+  its handler and save run. `StillPassesAsync()` asks its check again.
+
+## Results and errors
+
+A handler returns a `Result<T>` (or `Result` without a value) of `DTS.DDD.Results` and does not throw for an answer
+the caller can act on. Full page: `results`.
+
+```csharp
+[ErrorCode("stock.out-of-stock", "Only {Available} left of {Sku}.", Field = "sku")]
+public sealed partial record OutOfStock(string Sku, int Available) : ConflictError;
+
+public sealed record ReserveStock(string Sku, int Quantity) : IResultCommand<Reservation>;
+
+// in the handler
+return new OutOfStock(command.Sku, item.Available);   // an error converts to Result<Reservation>
+return item.Reserve(command.Quantity);                // so does a value
+```
+
+- An error derives from one of five kinds: `InvalidError`, `NotPermittedError`, `NotFoundError`, `ConflictError`,
+  `UnexpectedError`. `error.Kind()` returns the `ErrorKind`.
+- `[ErrorCode(code, message)]` on a `partial record` writes `Code`, `Message` and `Arguments`. `Field = "sku"` names
+  the input, and `Error.Field` returns it. DDD00112 to DDD00114 report a wrong record.
+- Code without a result to return throws `error.ToException()`, an `ErrorException`. The access checks and the
+  database interceptor do this. Inside a request with a result, the mediator turns the `ErrorException` into a failed
+  result. An `InvalidValueObjectException` becomes an `InvalidError` with the code `ddd.value-invalid`.
+- `default(Result<T>)` is a failure with the code `ddd.result-not-set`. A DataLoader over `Result<T>` returns `default`
+  for a key it did not fill, so a handler reads it with `LoadRequiredAsync`.
+- A dropped result is DDD00111. Return it, read it, call `ThrowIfFailure()` or assign it to `_`.
+- With `AddDDDToolkitErrors()` a GraphQL resolver returns the `Result<T>`. A failure becomes a GraphQL error with
+  `code`, `kind`, `field` and `arguments` in its extensions.
+
+## Secrets and masked values
+
+Mark a member whose value must not reach a log. The record is `partial`, and the generator writes `PrintMembers`.
+Full page: `secrets`.
+
+```csharp
+public sealed partial record AcceptInvitationCommand([Secret] string Token, string Source) : IResultCommand<Seat>;
+public sealed partial record InviteSeatCommand([MaskEmail] string Email, [Mask(4)] string Name) : IResultCommand<Invitation>;
+// ToString(): AcceptInvitationCommand { Token = ***, Source = mail }
+// ToString(): InviteSeatCommand { Email = r***@harborworks.test, Name = Rhea*** }
+```
+
+- `[Secret]` prints `***`. Use it for a token, a key, or a link that carries one.
+- `[Mask(n)]` prints the first `n` characters, 3 by default. `[MaskEmail]` prints the first character and the domain.
+- The attributes also work in a source-generated `[LoggerMessage]` with `[LogProperties]`.
+  `builder.Services.AddRedaction(redaction => redaction.SetDDDToolkitRedactors())` makes the log properties print the
+  same text as `ToString()`.
+
+## Files
+
+Application code takes `IObjectStorage` of `DylansTechStack.DDD.Storage` and does not call a storage API directly.
+The host registers a backend, such as `AddSupabaseStorage(...)` of `DylansTechStack.DDD.Storage.Supabase`. The
+application checks access before it calls the storage. Full page: `supabase-storage`.
+
 ## Persistence, event delivery and modules
 
 Wiring Entity Framework, choosing in-process dispatch or the outbox, declaring modules and publishing or
@@ -335,14 +464,16 @@ The mistakes it prevents most often:
 - `UseDDDToolkit(services)` takes the provider the registration's callback hands it,
   `AddDbContext((services, options) => ...)` or a pool's, never one built or kept by hand. A pool hands it
   the root provider, and `AddScopedFromPool<TContext>()` binds each rental to the scope that rents it.
-- `UseDDDToolkit` is the one call per context: it adds the toolkit's interceptors and what the registered
-  packages bring, row level security on Postgres and Tenancy's save check, each in its place, the save check
-  last. Do not write `UseSupabaseRowLevelSecurity` or `UseTenancy` next to it. A context that should do without
-  a part, one that runs as the login role, takes `UseDDDToolkitCore` and the `Use...` calls it does want; a
-  context whose model keeps rows to a tenant is refused at its first save without Tenancy's save check, so a
-  host whose classes mark their tenant `[OfTenant]` (or that uses `ScopeToTenant`) registers `AddTenancy`. The one call after it is Membership's expert hold,
-  `.UseMemberHolds(services)`, and only on a context the host wants every save of a resource with members held to
-  its request's check; without it the default path holds the change (`ExpectVersion`).
+- A context makes one call, `UseDDDToolkit`. The call adds the toolkit's interceptors and what the registered
+  packages bring: row level security on Postgres, and Tenancy's save check as the last one. Do not write
+  `UseSupabaseRowLevelSecurity` or `UseTenancy` next to it.
+- A context that leaves out a part, such as a context that runs as the login role, calls `UseDDDToolkitCore` and the
+  `Use...` calls it needs.
+- A context whose model keeps rows to a tenant refuses its first save without Tenancy's save check. So a host whose
+  classes mark their tenant with `[OfTenant]`, or that uses `ScopeToTenant`, registers `AddTenancy`.
+- The only call after `UseDDDToolkit` is Membership's `.UseMemberHolds(services)`. A host adds it only to a context
+  where every save of a resource with members must hold to the check of its request. Without it, `ExpectVersion`
+  holds the change.
 - `ConfigureConventions` calls `AddDDDToolkitConventions()` and one generated `Add{Module}Converters()`
   per module, plus one per assembly that is no module and declares identifiers or single value objects.
   The conventions map a package's markers on the domain classes (Tenancy's `[OfTenant]`, Membership's member and
@@ -377,15 +508,17 @@ composed over several: [references/graphql.md](references/graphql.md). The mista
 - A role a tenant got from a starter role follows a starter role you change later only where the host calls
   `builder.Services.SyncStarterRoles()`, beside `RunStartupChecks()` and not among the checks. Without it a permission
   added to a starter role, or a module's new permissions, reach the tenants provisioned afterwards alone.
-- Members and custom roles change only through the services Membership's generator writes, in the global
-  namespace, named after the member class and the role class: `BoardMemberService` (`OpenAsync`, `AddAsync`,
-  `GiveRoleAsync`, `TakeRoleAsync`, `RemoveAsync`, `LeaveAsync`, `NameOwnerAsync`, `ListAsync`) and
-  `BoardRoleService` (`CreateStarterRolesAsync`, `RenameAsync`, `SetPermissionsAsync`, `ArchiveAsync`,
-  `ListAsync`). A handler returns what the service returns. The resource writes no member-changing method; a guard
-  goes in its `partial void OnChangingMembers()`, events in `OnMemberAdded` and the other hooks. The member service
-  requires the permission marked `[On<T>(ManagesMembers = true)]` (`NamesOwner = true` to hand a resource on), and a
-  role service the one the rules name, `Roles.Custom(managedWith: ...)`, held for the whole tenant with Tenancy.
-  Without a `ManagesMembers` permission only system work changes the members, in the service and on Postgres.
+- Members and custom roles change only through the services that Membership's generator writes. The services are in
+  the global namespace and take the names of the member class and the role class:
+  - `BoardMemberService`: `OpenAsync`, `AddAsync`, `GiveRoleAsync`, `TakeRoleAsync`, `RemoveAsync`, `LeaveAsync`,
+    `NameOwnerAsync`, `ListAsync`.
+  - `BoardRoleService`: `CreateStarterRolesAsync`, `RenameAsync`, `SetPermissionsAsync`, `ArchiveAsync`, `ListAsync`.
+- A handler returns what the service returns. The resource has no method that changes members. A guard goes in its
+  `partial void OnChangingMembers()`, and events go in `OnMemberAdded` and the other hooks.
+- The member service requires the permission marked `[On<T>(ManagesMembers = true)]`. `NamesOwner = true` marks the
+  permission to hand a resource on. A role service requires the permission that the rules name in
+  `Roles.Custom(managedWith: ...)`, held for the whole tenant with Tenancy.
+- Without a `ManagesMembers` permission, only system work changes the members, in the service and on Postgres.
 - A row rule takes `IRowUser`, not `ICurrentUser`, and asks a resource with members by its id, which is all a module's
   contracts publish of it: `user.Sees<ProjectId>().Contains(row.ProjectId)`, `user.Holds<ProjectId>(permission)` and
   `user.FellowMembers<ProjectId, SeatId>()`. No rule names the SQL function: the Membership contribution says which of
@@ -399,8 +532,31 @@ composed over several: [references/graphql.md](references/graphql.md). The mista
   until the exporting project lists it). Marks in a library are public (DDD00070).
 - In a module whose use cases are commands and queries, a route and a GraphQL resolver only send one.
   Neither decides who may do what, and neither takes a `DbContext`.
-- A GraphQL type is `[ObjectType<T>]` over the application's own record, a list is paged by HotChocolate's
-  own paging, and a nested list is a resolver behind a generated `[DataLoader]`.
+- A GraphQL type is `[ObjectType<T>]` over the application's own record. HotChocolate's paging pages a list. A nested
+  list is a resolver behind a generated `[DataLoader]`.
+- `AddDDDToolkitNodeIds()` on the GraphQL server publishes every field, argument and input field over a toolkit
+  identifier as a Relay node id. An `OrderId` becomes an `ID` of the node type `Order`. Register it next to
+  `AddGlobalObjectIdentification()`. Every source schema of a Fusion gateway makes the call.
+
+## Attributes that an application rarely writes
+
+These attributes are for row access rules in SQL, for GraphQL scalars and for authors of a supporting domain. Read
+the page in the last column before you use one.
+
+| Attribute | What it does | Page |
+|---|---|---|
+| `[AccessRow("function")]` | A row access question that returns the caller's row of a table. A rule reads a field of the row. | `row-level-security` |
+| `[AccessFunctionContract]` | A module's contracts declare a SQL access function by name, so a rule in another module can call it. | `row-level-security` |
+| `[GraphQLType<TSchemaType>]` | Replaces the default GraphQL type of an id or a single value object. | `graphql` |
+| `[AccessBehavior]` | A request interface names the access behaviors that the generator wrote and their registration. | `access-requirements` |
+| `[AccessCheckRegistration]` | A requirement names the registration of the check that decides it. | `access-requirements` |
+| `[AsksOwnerOf]` | An assembly lists the aggregates whose owner a request asks, for the start-up check `entity-framework.owners-mapped`. | `access-requirements` |
+| `[PermissionLevel]` | The base of a permission's level, such as Tenancy's `[AtTenant]`. | `writing-a-supporting-domain` |
+| `[PermissionMarkerArgument]` | Marks the member that fills a parameter of a permission marker's call. A wrong type is DDD00081. | `writing-a-supporting-domain` |
+| `[PermissionWithoutMarker]` | A package says which call `[RequiresPermission]` becomes. Without one package that says it, `[RequiresPermission]` is DDD00080. | `writing-a-supporting-domain` |
+| `[ModelConvention]` | A marker on a domain class names the Entity Framework convention that maps it. | `writing-a-supporting-domain` |
+| `[FromApplication(typeof(TMarker))]` | A parameter of a package's row access contribution takes the static member that the application marks with `TMarker`. | `writing-a-supporting-domain` |
+| `[TemplateDefaults]`, `[TemplateIds]`, `[TemplateRegistrations]` | Defaults, ids and registrations of a package's templates. | `writing-a-supporting-domain` |
 
 ## Further reading
 
@@ -423,12 +579,17 @@ this skill:
 | In-process dispatch versus the outbox | `event-delivery` |
 | Modules, contracts, integration events, versioning | `modules`, `module-contracts`, `integration-events` |
 | What a request requires of its caller, access checks, the generated behavior | `access-requirements` |
+| `Result<T>`, the five error kinds, `[ErrorCode]`, errors in GraphQL | `results` |
+| `[Secret]`, `[Mask]`, `[MaskEmail]`, redaction in logs | `secrets` |
+| Files through `IObjectStorage` and Supabase Storage | `supabase-storage` |
+| Validation rules for value objects without FluentValidation (`Rules<T>`) | `validation-rules` |
+| Every diagnostic, its cause and its fix | `diagnostics` |
 | One request from its attribute to the rows: the generated line, the check that decides, the statement of the access check, the policies | `how-a-request-is-checked` |
 | pgmq, Wolverine, MassTransit, a custom sink | `transports` |
 | Tenants, the organization tree, seats and roles | `tenancy` |
 | Access to a resource through its members, their roles and its owner | `membership/overview`, then its topic pages: `membership/resources-and-members`, `membership/permissions-and-roles`, `membership/checks-and-saves`, `membership/postgres`, `membership/beside-an-organization` |
 | Extending a supporting domain's aggregate, or writing one (`[AggregateRootBase]`, templates) | `writing-a-supporting-domain` |
-| GraphQL with HotChocolate, Fusion across modules | `graphql` |
+| GraphQL with HotChocolate, Fusion across modules, node ids | `graphql` |
 | Value object rules as FluentValidation validators | `fluent-validation` |
 | Failures in the reader's language | `localization` |
 | Supabase migrations from Entity Framework | `supabase` |

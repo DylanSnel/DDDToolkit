@@ -10,9 +10,17 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 
 ## [Unreleased]
 
-## [0.23.1] - 2026-12-16
+### Changed
 
-DTS Pro releases 0.23.1 on this release.
+- The agent skill `skills/dddtoolkit/SKILL.md` has new sections "Who the work runs as", "Who may send a request",
+  "Results and errors", "Secrets and masked values", "Files" and "Attributes that an application rarely writes".
+- The skill names `AddDDDToolkitNodeIds()`, `IObjectStorage`, `[Secret]`, `[Mask]`, `[MaskEmail]` and the error
+  types of 0.23.0.
+- The namespace table of the skill has one short row per namespace. The access facts moved to their own sections.
+
+### Added
+
+- `AgentSkillTests` fails when a public attribute class under `Source/` is not named in `skills/dddtoolkit`.
 
 ### Fixed
 
