@@ -121,6 +121,7 @@ derive from `Error` ([DDD00112](diagnostics.md#ddd00112)), a placeholder without
 | `Ensure(predicate, value => error)` | The error when the predicate is false for the value. |
 | `Tap(value => ...)`, `TapError(error => ...)` | Runs an action and returns the same result. |
 | `Match(value => ..., error => ...)` | One answer for either side. |
+| `ValueOrDefault` | The value, or `default` after a failure (`null` for a class). |
 | `TryGetValue(out value)`, `GetValueOrDefault(fallback)` | Reads the value without throwing. |
 | `ThrowIfFailure()` | Throws the error as an `ErrorException`, for a failure that is a bug. |
 

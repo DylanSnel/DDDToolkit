@@ -10,6 +10,11 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 
 ## [Unreleased]
 
+### Added
+
+- `Result<T>.ValueOrDefault` returns the value after a success and `default` after a failure. A field that returns
+  `null` for a failure writes `return account.ValueOrDefault;`.
+
 ## [0.24.0] - 2026-12-17
 
 DTS Pro releases 0.24.0 on this release. Membership of DTS Pro answers `HoldAsync` on Postgres with a
