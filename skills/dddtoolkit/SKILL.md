@@ -447,6 +447,9 @@ return item.Reserve(command.Quantity);                // so does a value
   name does not end in `Query`.
 - A `[NodeResolver]` returns the `Result<T>` of its query. `node(id:)` answers `null` with the coded error after a
   failure. Do not write `IsSuccess ? Value : null`, which drops the error.
+- `result.FirstOr(error)` turns a `Result<IReadOnlyList<T>>` or `Result<IEnumerable<T>>` into a `Result<T>`: the first
+  item, or the error for an empty list. A node resolver that reads one item through a list query returns
+  `(await sender.Send(listQuery, cancellationToken)).FirstOr(new SeatNotFound())`. Do not write the same with `Bind`.
 - `result.ValueOrDefault` returns the value, or `default` after a failure, without an error. Use it only where a
   failure needs no error.
 - A dropped result is DDD00111. Return it, read it, call `ThrowIfFailure()` or assign it to `_`.
