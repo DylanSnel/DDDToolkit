@@ -20,7 +20,9 @@ public class UserIdDiagnosticTests
         result.ShouldNotHaveDiagnostic("DDD00125").ShouldCompile();
         result.ShouldContain("UserId", "global::DTS.DDD.Access.IUserId<UserId>");
         result.ShouldContain("UserId", "global::System.Guid.TryParse(subject, out var value) ? new UserId(value) : null;");
-        result.ShouldContain("UserId.UserId", "public static global::Sample.UserId RequireUserId(this global::DTS.DDD.Abstractions.Access.ICurrentUser user)");
+        result.ShouldContain("UserId.UserId", "extension(global::DTS.DDD.Abstractions.Access.ICurrentUser user)");
+        result.ShouldContain("UserId.UserId", "public global::Sample.UserId UserId");
+        result.ShouldContain("UserId.UserId", "public global::Sample.UserId? UserIdOrNull");
     }
 
     [Fact]

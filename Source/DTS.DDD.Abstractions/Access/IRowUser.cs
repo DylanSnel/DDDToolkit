@@ -19,7 +19,7 @@ namespace DTS.DDD.Abstractions.Access;
 /// </summary>
 /// <remarks>
 /// The members are what the generator translates, <see cref="Id"/>, <see cref="IsAuthenticated"/>, <see cref="Role"/> and
-/// <see cref="FindClaim"/>, and nothing else. So <c>user.RequireId()</c>, <c>user.IsSystem</c> and <c>user.Kind</c> do not
+/// <see cref="FindClaim"/>, and nothing else. So <c>user.IdOrNull</c>, <c>user.IsSystem</c> and <c>user.Kind</c> do not
 /// compile in a rule. A rule still runs in C# for what it can answer, and a test makes the user with
 /// <see cref="RowUser.From"/>.
 /// </remarks>

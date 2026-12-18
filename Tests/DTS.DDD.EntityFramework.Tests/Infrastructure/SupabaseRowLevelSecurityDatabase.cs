@@ -201,7 +201,7 @@ public sealed class UserOfTheTest : ICurrentUserSource, ICurrentUser
     public CurrentUserKind Kind => _user.Kind;
 
     /// <inheritdoc />
-    public Guid? Id => _user.Id;
+    public Guid? IdOrNull => _user.IdOrNull;
 
     /// <inheritdoc />
     public bool IsAuthenticated => _user.IsAuthenticated;
@@ -223,7 +223,7 @@ public sealed class UserOfTheTest : ICurrentUserSource, ICurrentUser
     public string? Subject => _user.Subject;
 
     /// <inheritdoc />
-    public Guid RequireId() => _user.RequireId();
+    public Guid Id => _user.Id;
 
     /// <inheritdoc />
     public CurrentUserSnapshot RequireSystemWork() => _user.RequireSystemWork();

@@ -1,26 +1,26 @@
 namespace DTS.DDD.Analyzers.Tests.Diagnostics;
 
 /// <summary>
-/// <c>IsAuthenticated</c> on <c>ICurrentUser</c>, on <c>IRowUser</c> and on <c>CurrentUserSnapshot</c> carries
-/// <c>[MemberNotNullWhen(true, nameof(Id))]</c>. Code that tested it reads <c>Id.Value</c> without CS8629. Code that did
-/// not test it still gets the warning.
+/// <c>IsAuthenticated</c> carries <c>[MemberNotNullWhen(true, ...)]</c> for <c>ICurrentUser.IdOrNull</c>,
+/// <c>IRowUser.Id</c> and <c>CurrentUserSnapshot.Id</c>. Code that tested it reads <c>.Value</c> without CS8629. Code
+/// that did not test it still gets the warning. <c>ICurrentUser.Id</c> is a <see cref="System.Guid"/>.
 /// </summary>
 public class CurrentUserNullabilityTests
 {
     [Theory]
-    [InlineData("ICurrentUser")]
-    [InlineData("IRowUser")]
-    [InlineData("CurrentUserSnapshot")]
-    public void After_IsAuthenticated_answered_true_the_id_has_a_value(string type)
+    [InlineData("ICurrentUser", "IdOrNull")]
+    [InlineData("IRowUser", "Id")]
+    [InlineData("CurrentUserSnapshot", "Id")]
+    public void After_IsAuthenticated_answered_true_the_id_has_a_value(string type, string member)
     {
         var result = Compile(type,
-            """
+            $$"""
             if (!user.IsAuthenticated)
             {
                 throw new InvalidOperationException("Only a signed-in user gets here.");
             }
 
-            Guid id = user.Id.Value;
+            Guid id = user.{{member}}.Value;
             return id;
             """);
 
@@ -28,14 +28,14 @@ public class CurrentUserNullabilityTests
     }
 
     [Theory]
-    [InlineData("ICurrentUser")]
-    [InlineData("IRowUser")]
-    [InlineData("CurrentUserSnapshot")]
-    public void Without_the_test_the_id_may_be_null(string type)
+    [InlineData("ICurrentUser", "IdOrNull")]
+    [InlineData("IRowUser", "Id")]
+    [InlineData("CurrentUserSnapshot", "Id")]
+    public void Without_the_test_the_id_may_be_null(string type, string member)
     {
         var result = Compile(type,
-            """
-            Guid id = user.Id.Value;
+            $$"""
+            Guid id = user.{{member}}.Value;
             return id;
             """);
 
@@ -43,9 +43,9 @@ public class CurrentUserNullabilityTests
     }
 
     [Fact]
-    public void RequireId_answers_the_id_as_a_guid()
+    public void Id_of_ICurrentUser_returns_the_id_as_a_guid()
     {
-        var result = Compile("ICurrentUser", "return user.RequireId();");
+        var result = Compile("ICurrentUser", "return user.Id;");
 
         result.CompilationDiagnostics.Should().NotContain(diagnostic => diagnostic.Severity >= Microsoft.CodeAnalysis.DiagnosticSeverity.Warning);
     }

@@ -10,6 +10,21 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 
 ## [Unreleased]
 
+### Changed
+
+- **Breaking.** `ICurrentUser.Id` is a `Guid` and throws `access.not-signed-in` for a caller without an id, as
+  `RequireId()` did. `ICurrentUser.IdOrNull` is the `Guid?` that `Id` returned before. `RequireId()` is gone.
+  Replace `user.RequireId()` with `user.Id`, and a nullable read of `user.Id` with `user.IdOrNull`. A class that
+  implements `ICurrentUser` itself must rename its `Id` to `IdOrNull` and add the throwing `Id`.
+- **Breaking.** The generator writes the extension properties `user.{Name}` and `user.{Name}OrNull` for an id marked
+  `[UserId]`, in place of the methods `user.Require{Name}()` and `user.Find{Name}()`. The properties use a C# 14
+  extension block, so the project needs C# 14, the default on .NET 10.
+- **Breaking.** `CurrentUserIds.Require<T>` and `CurrentUserIds.Find<T>` are renamed to `CurrentUserIds.IdOf<T>` and
+  `CurrentUserIds.IdOrNullOf<T>`.
+- DDD00120 recognises `ICurrentUser.IdOrNull` and the properties that the generator writes for `[UserId]` as the
+  caller's id.
+- The Webshop sample places an order with `user.CustomerIdOrNull`.
+
 ## [0.26.1] - 2026-12-18
 
 DTS Pro releases 0.26.1 on this release. DTS Pro 0.26.0 was not released.

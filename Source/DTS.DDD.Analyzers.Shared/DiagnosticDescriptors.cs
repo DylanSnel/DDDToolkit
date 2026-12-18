@@ -854,7 +854,7 @@ internal static class DiagnosticDescriptors
         category: Access,
         DiagnosticSeverity.Warning,
         isEnabledByDefault: true,
-        description: "The access check compares a member marked [Own] or [OrOwn] with the caller's own value of its type, through IOwnedByCurrentUser<T>, before the handler runs. A handler that compares ICurrentUser.Id, ICurrentUser.RequireId(), IOwnedByCurrentUser<T>.Find or CurrentTenant.Seat with a member of its request repeats that check by hand. The requirement is then missing from the RequiredAccess that the generator writes, which the tests of the requirements read.");
+        description: "The access check compares a member marked [Own] or [OrOwn] with the caller's own value of its type, through IOwnedByCurrentUser<T>, before the handler runs. A handler that compares ICurrentUser.Id, ICurrentUser.IdOrNull, the properties generated for an id marked [UserId], IOwnedByCurrentUser<T>.Find or CurrentTenant.Seat with a member of its request repeats that check by hand. The requirement is then missing from the RequiredAccess that the generator writes, which the tests of the requirements read.");
 
     public static readonly DiagnosticDescriptor ErrorThrownInResultHandler = Create(
         id: "DDD00121",

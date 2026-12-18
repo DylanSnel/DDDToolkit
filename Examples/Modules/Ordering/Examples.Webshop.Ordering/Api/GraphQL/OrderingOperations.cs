@@ -51,7 +51,7 @@ public static class OrderingMutations
                 .ToArray());
         }
 
-        var order = new Order(OrderId.Create(), shipTo, priced.Lines, user.FindCustomerId());
+        var order = new Order(OrderId.Create(), shipTo, priced.Lines, user.CustomerIdOrNull);
         order.EnsureInvariants();
 
         orders.Add(order);

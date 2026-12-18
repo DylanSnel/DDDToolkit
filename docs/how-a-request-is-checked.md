@@ -987,7 +987,7 @@ its handler refuses everyone else ([System work](access-requirements.md#system-w
 
 ```csharp shortened
 // RegisterOrganization's handler, from Tenancy's page, shortened
-var administrator = access.CurrentUser.RequireId();               // read before the system work begins
+var administrator = access.CurrentUser.Id;                        // read before the system work begins
 if (access.CurrentUser.FindClaim("is_anonymous") == "true")
 {
     throw TenancyRefusals.Refuse(TenancyRefusals.IdentityRequired).ToException();

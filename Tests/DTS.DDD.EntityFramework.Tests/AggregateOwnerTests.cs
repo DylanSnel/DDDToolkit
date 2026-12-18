@@ -54,7 +54,7 @@ public partial class Hub
 /// <summary>The application's handle: the postman a caller is, by the id its token names.</summary>
 public sealed class CurrentPostman : IOwnedByCurrentUser<PostmanId>
 {
-    public PostmanId? Find(ICurrentUser user) => user.Id is { } id ? new PostmanId(id) : null;
+    public PostmanId? Find(ICurrentUser user) => user.IdOrNull is { } id ? new PostmanId(id) : null;
 }
 
 /// <summary>What every request of the hub implements: the generator writes what each requires into it.</summary>

@@ -329,7 +329,7 @@ public sealed class RegisterOrganizationHandler(TenantService tenants, TenancyAc
     {
         // Read the user before the system work begins. Inside the system work, the current user is system work.
         // [SignedIn] guarantees the id. An anonymous sign-in has one too, so the handler refuses that claim itself.
-        var administrator = access.CurrentUser.RequireId();
+        var administrator = access.CurrentUser.Id;
         if (string.Equals(access.CurrentUser.FindClaim("is_anonymous"), "true", StringComparison.OrdinalIgnoreCase))
         {
             throw TenancyRefusals.Refuse(TenancyRefusals.IdentityRequired).ToException();

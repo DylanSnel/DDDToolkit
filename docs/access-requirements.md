@@ -298,7 +298,7 @@ request of `[AllowAnonymous]`.
   only a registered user with a verified identity refuses that claim itself. The registration that
   [provisions a tenant](tenancy/who-may-do-what.md#requests-that-provision-a-tenant) does this, and so does Tenancy's
   acceptance of an invitation. System work is not a signed-in user, so `[SignedIn]` refuses it. The handler reads the
-  caller's id with `user.RequireId()` ([The id of the signed-in user](#the-id-of-the-signed-in-user)).
+  caller's id with `user.Id` ([The id of the signed-in user](#the-id-of-the-signed-in-user)).
 - **No requirement exists for system work.** System work is a scope that trusted code starts.
   [System work](#system-work) shows how to write a request that system work sends, and a handler that needs system
   work.
@@ -316,26 +316,30 @@ Each call is a static method on the class of the package that decides it, so req
 
 ### The id of the signed-in user
 
-A handler behind `[SignedIn]` reads the caller's id with `user.RequireId()` on `ICurrentUser`. The access check has
-refused every caller without an id, so the handler writes no check of its own.
+A handler behind `[SignedIn]` reads the caller's id with `user.Id` on `ICurrentUser`. The access check has refused
+every caller without an id, so the handler writes no check of its own. `ICurrentUser` follows the naming rule of the
+toolkit for a value that can be missing. The property `Id` throws, and the property `IdOrNull` returns `null`.
 
-- **`RequireId()` returns the id as a `Guid`.** For a caller who is no signed-in user, it throws
-  `access.not-signed-in`, the refusal of `[SignedIn]`. So a handler that runs without the access check, such as one a
-  test calls directly, refuses that caller in the same way. It does not fail with a server error.
-- **`IsAuthenticated` narrows `Id`.** Where both cases happen, such as behind `[AllowAnonymous]`, test
-  `user.IsAuthenticated`. After it is true, the compiler knows that `user.Id` has a value, so `user.Id.Value` gives
-  no warning CS8629. `CurrentUserSnapshot.IsAuthenticated` does the same for a snapshot.
+- **`Id` returns the id as a `Guid`.** For a caller who is no signed-in user, it throws `access.not-signed-in`, the
+  refusal of `[SignedIn]`. So a handler that runs without the access check, such as one a test calls directly,
+  refuses that caller in the same way. It does not fail with a server error.
+- **`IdOrNull` returns a `Guid?`.** It is `null` for system work and for somebody who has not signed in. Read it where
+  both cases happen, such as behind `[AllowAnonymous]`.
+- **`IsAuthenticated` narrows `IdOrNull`.** After `user.IsAuthenticated` is true, the compiler knows that
+  `user.IdOrNull` has a value, so `user.IdOrNull.Value` gives no warning CS8629. `CurrentUserSnapshot.IsAuthenticated`
+  does the same for `CurrentUserSnapshot.Id`.
 - **A row access rule compares `user.Id`.** A rule's user is an
-  [`IRowUser`](row-level-security.md#row-access-rules-written-in-c), which has no `RequireId()`.
+  [`IRowUser`](row-level-security.md#row-access-rules-written-in-c). `IRowUser.Id` is a `Guid?`, because the
+  generator translates it to SQL, where a caller without an id gives `null`.
 
 ```csharp
 // Behind [SignedIn], the access check let only a signed-in user through.
-var customer = user.RequireId();
+var customer = user.Id;
 
 // Behind [AllowAnonymous], a guest and a signed-in user both get here.
-if (user.IsAuthenticated)
+if (user.IdOrNull is { } id)
 {
-    var id = user.Id.Value;          // no CS8629, because IsAuthenticated is true only when Id has a value
+    // a signed-in user
 }
 ```
 
@@ -940,7 +944,7 @@ attribute states what the caller's own already requires: a sign-in for a `Guid`,
 id. A handle answers only from what is already known about the caller, because the check that asks it reads nothing.
 
 A handler that compares the caller's id with a member of its request by hand, such as
-`if (query.Account != new AccountId(user.RequireId()))`, gets [DDD00120](diagnostics.md#ddd00120). Put `[OrOwn]` or
+`if (query.Account != new AccountId(user.Id))`, gets [DDD00120](diagnostics.md#ddd00120). Put `[OrOwn]` or
 `[OwnOnly]` with `[Own]` on the member instead.
 
 #### The owner of an aggregate
@@ -1073,28 +1077,29 @@ For an id marked `[UserId]` the generator writes:
 
 - `IUserId<UserId>`, so `[Own]`, `[OrOwn]` and `[Owner]` compare the id with the caller's `sub`. The host registers
   nothing.
-- `user.RequireUserId()` and `user.FindUserId()` on `ICurrentUser`. `RequireUserId()` refuses anyone but a signed-in
-  user with `access.not-signed-in`, as `[SignedIn]` does.
+- The extension properties `user.UserId` and `user.UserIdOrNull` on `ICurrentUser`. The property `user.UserId`
+  refuses anyone but a signed-in user with `access.not-signed-in`, as `[SignedIn]` does. The property
+  `user.UserIdOrNull` returns `null` for system work and for somebody who has not signed in.
 
 ```csharp
 public sealed class RenameMeHandler(ICurrentUser user, IAccounts accounts) : IResultCommandHandler<RenameMeCommand, Account>
 {
     public async ValueTask<Result<Account>> Handle(RenameMeCommand command, CancellationToken cancellationToken)
     {
-        var me = user.RequireUserId();   // the request has [SignedIn], so a signed-in user sent it
+        var me = user.UserId;   // the request has [SignedIn], so a signed-in user sent it
         // ...
     }
 }
 ```
 
-`ICurrentUser.Subject` returns the `sub` as text. `ICurrentUser.Id` stays a `Guid`. For a `sub` that is no uuid,
+`ICurrentUser.Subject` returns the `sub` as text. `ICurrentUser.Id` stays a `Guid`, and `ICurrentUser.IdOrNull` is its nullable form. For a `sub` that is no uuid,
 `Id` is the name-based uuid of `SubjectIds.From(sub)`, so the same `sub` gives the same `Id` on every request. On a
 Postgres of your own, the interceptor writes that uuid as the claim `ddd_user_id`, and `"ddd".current_user_id()`
 returns it. A row access rule about a `[UserId]` over a `string` compares with `user.Subject`, which is the claim
 `sub` in the policy: `note.Author.Value == user.Subject`.
 
 The Webshop sample marks `CustomerId` with `[UserId]`. The endpoint that places an order writes
-`user.FindCustomerId()` into `Order.PlacedBy`. A guest has no customer id, so the order of a guest has no owner.
+`user.CustomerIdOrNull` into `Order.PlacedBy`. A guest has no customer id, so the order of a guest has no owner.
 `ShipElsewhere` has `[OwnOnly]` and `[Own] OrderId Order`, so the access check compares `Order.PlacedBy` with the
 caller's `sub`. The Webshop registers no `IOwnedByCurrentUser<CustomerId>`.
 
@@ -1108,7 +1113,7 @@ public readonly partial record struct CustomerId;
 **Examples/Modules/Ordering/Examples.Webshop.Ordering/Api/OrderingEndpoints.cs**
 
 ```csharp
-var order = new Order(OrderId.Create(), shipTo!, priced.Lines, user.FindCustomerId());
+var order = new Order(OrderId.Create(), shipTo!, priced.Lines, user.CustomerIdOrNull);
 ```
 
 One project marks one id with `[UserId]` ([DDD00126](diagnostics.md#ddd00126)). The id is a `readonly partial record
@@ -1171,7 +1176,7 @@ public sealed record LeaveDocument(                                             
 public sealed class LeaveDocumentHandler(DocumentShareService shares, ICurrentUser user)
 {
     public Task<Document> HandleAsync(LeaveDocument command, CancellationToken cancellationToken)
-        => user.Id is { } id && new UserId(id) == command.Member
+        => user.IdOrNull is { } id && new UserId(id) == command.Member
             ? shares.LeaveAsync(command.Document, cancellationToken, command.ExpectedVersion)                    // the caller's own place: no permission, saved as the document's own work
             : shares.RemoveAsync(command.Document, command.Member, cancellationToken, command.ExpectedVersion);  // anybody else's: documents.share, saved as the caller
 }

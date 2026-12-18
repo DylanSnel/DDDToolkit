@@ -13,7 +13,7 @@ namespace DTS.DDD.Tests.Access;
 /// them, so every module has them with no check of its own, and the same caller is let through or refused the same way
 /// in each. The application's own work is none of them: it is a scope trusted code begins around the work, a request
 /// it sends says who may send it like any other, and what only system work may do is refused past the door, with
-/// <see cref="ICurrentUser.RequireSystemWork"/>. Past the door, <see cref="ICurrentUser.RequireId"/> answers the id of
+/// <see cref="ICurrentUser.RequireSystemWork"/>. Past the door, <see cref="ICurrentUser.Id"/> answers the id of
 /// a signed-in user and refuses anyone else as <c>[SignedIn]</c> does.
 /// </summary>
 public class CurrentUserRequirementTests
@@ -355,13 +355,13 @@ public class CurrentUserRequirementTests
     {
         _ = system;
         ICurrentUser user = new CurrentUser(source: new Answering(CallerOf(kind)));
-        var require = () => user.RequireId();
+        var require = () => user.Id;
 
         user.IsAuthenticated.Should().Be(signedIn);
         if (user.IsAuthenticated)
         {
             // IsAuthenticated says that Id has a value, so reading it needs no '!'.
-            require().Should().Be(user.Id.Value, "it answers the id of the signed-in user");
+            require().Should().Be(user.IdOrNull.Value, "it answers the id of the signed-in user");
             return;
         }
 
@@ -377,20 +377,20 @@ public class CurrentUserRequirementTests
         // A host that requires nothing answers system work where nothing was begun, and system work is nobody's sign-in.
         var user = new CurrentUser();
         var access = new AccessManager(user);
-        RefusedAsNotSignedIn(() => user.RequireId(), "nothing began a user for the flow");
+        RefusedAsNotSignedIn(() => user.Id, "nothing began a user for the flow");
 
         using (access.BeginAs(Signed))
         {
-            user.RequireId().Should().Be(Signed.Id!.Value);
+            user.Id.Should().Be(Signed.Id!.Value);
 
             using (access.BeginSystem("billing"))
             {
-                RefusedAsNotSignedIn(() => user.RequireId(), "system work in a scope is nobody's sign-in");
+                RefusedAsNotSignedIn(() => user.Id, "system work in a scope is nobody's sign-in");
             }
         }
 
         // A host that requires an explicit current user fails such work instead of refusing it.
-        FluentActions.Invoking(() => new CurrentUser(new CurrentUserOptions { RequireExplicitCurrentUser = true }).RequireId())
+        FluentActions.Invoking(() => new CurrentUser(new CurrentUserOptions { RequireExplicitCurrentUser = true }).Id)
             .Should().Throw<NoCurrentUserException>("such work is a mistake to fix, not a caller to refuse");
     }
 

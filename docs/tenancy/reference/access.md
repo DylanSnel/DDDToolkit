@@ -123,10 +123,10 @@ It is [`BeginSystem`](#beginsystemstring) with Tenancy's scope. It does what [`T
 
 **Example**
 
-Read the signed-in user's id before the work begins. Inside it, `AccessManager.CurrentUser` reports system work and has no id. Behind `[SignedIn]`, `RequireId()` returns the id.
+Read the signed-in user's id before the work begins. Inside it, `AccessManager.CurrentUser` reports system work and has no id. Behind `[SignedIn]`, `Id` returns the id.
 
 ```csharp
-var ada = access.CurrentUser.RequireId();
+var ada = access.CurrentUser.Id;
 using (access.BeginSystem())
 {
     var tenant = await tenants.ProvisionAsync(

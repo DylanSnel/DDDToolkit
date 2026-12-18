@@ -72,8 +72,8 @@ public sealed class EntityIdGenerator : IIncrementalGenerator
     }
 
     /// <summary>
-    /// The extensions <c>Find{Name}()</c> and <c>Require{Name}()</c> on <c>ICurrentUser</c> for an id marked
-    /// <c>[UserId]</c>, in the namespace of the id.
+    /// The extension properties <c>{Name}</c> and <c>{Name}OrNull</c> on <c>ICurrentUser</c> for an id marked
+    /// <c>[UserId]</c>, in the namespace of the id. The properties use a C# 14 extension block.
     /// </summary>
     private static string EmitUserIdExtensions(EntityIdDefinition definition)
     {
@@ -90,13 +90,16 @@ public sealed class EntityIdGenerator : IIncrementalGenerator
         writer.Line("/// <summary>Reads the caller's <see cref=\"" + type.FullyQualifiedName + "\"/> from the <c>sub</c> claim of the token.</summary>");
         writer.Line(type.Accessibility + " static partial class " + name + "CurrentUserExtensions");
         writer.Line("{");
-        writer.Line("    /// <summary>The caller's id, or <see langword=\"null\"/> for system work and for somebody who has not signed in.</summary>");
-        writer.Line("    public static " + type.FullyQualifiedName + "? Find" + name + "(this global::DTS.DDD.Abstractions.Access.ICurrentUser user)");
-        writer.Line("        => global::DTS.DDD.Access.CurrentUserIds.Find<" + type.FullyQualifiedName + ">(user);");
+        writer.Line("    extension(global::DTS.DDD.Abstractions.Access.ICurrentUser user)");
+        writer.Line("    {");
+        writer.Line("        /// <summary>The caller's id. Anyone else is refused with <c>access.not-signed-in</c>.</summary>");
+        writer.Line("        public " + type.FullyQualifiedName + " " + name);
+        writer.Line("            => global::DTS.DDD.Access.CurrentUserIds.IdOf<" + type.FullyQualifiedName + ">(user);");
         writer.Line();
-        writer.Line("    /// <summary>The caller's id. Anyone else is refused with <c>access.not-signed-in</c>.</summary>");
-        writer.Line("    public static " + type.FullyQualifiedName + " Require" + name + "(this global::DTS.DDD.Abstractions.Access.ICurrentUser user)");
-        writer.Line("        => global::DTS.DDD.Access.CurrentUserIds.Require<" + type.FullyQualifiedName + ">(user);");
+        writer.Line("        /// <summary>The caller's id, or <see langword=\"null\"/> for system work and for somebody who has not signed in.</summary>");
+        writer.Line("        public " + type.FullyQualifiedName + "? " + name + "OrNull");
+        writer.Line("            => global::DTS.DDD.Access.CurrentUserIds.IdOrNullOf<" + type.FullyQualifiedName + ">(user);");
+        writer.Line("    }");
         writer.Line("}");
         if (hasNamespace)
         {

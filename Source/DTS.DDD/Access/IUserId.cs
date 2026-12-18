@@ -25,7 +25,7 @@ public static class CurrentUserIds
     /// <summary>The caller's id, or <see langword="null"/> for system work and for somebody who has not signed in.</summary>
     /// <param name="user">The caller.</param>
     /// <typeparam name="TUserId">The id marked <c>[UserId]</c>.</typeparam>
-    public static TUserId? Find<TUserId>(ICurrentUser user)
+    public static TUserId? IdOrNullOf<TUserId>(ICurrentUser user)
         where TUserId : struct, IUserId<TUserId>, IEquatable<TUserId>
     {
         ArgumentNullException.ThrowIfNull(user);
@@ -38,9 +38,9 @@ public static class CurrentUserIds
     /// <param name="user">The caller.</param>
     /// <typeparam name="TUserId">The id marked <c>[UserId]</c>.</typeparam>
     /// <exception cref="Results.ErrorException"><c>access.not-signed-in</c> for anyone but a signed-in user.</exception>
-    public static TUserId Require<TUserId>(ICurrentUser user)
+    public static TUserId IdOf<TUserId>(ICurrentUser user)
         where TUserId : struct, IUserId<TUserId>, IEquatable<TUserId>
-        => Find<TUserId>(user) ?? throw ToolkitRefusals.Refuse(ToolkitRefusals.NotSignedIn).ToException();
+        => IdOrNullOf<TUserId>(user) ?? throw ToolkitRefusals.Refuse(ToolkitRefusals.NotSignedIn).ToException();
 }
 
 /// <summary>Answers the caller's own of an id that implements <see cref="IUserId{TSelf}"/>.</summary>
@@ -49,5 +49,5 @@ internal sealed class CurrentUserIdOf<TUserId> : IOwnedByCurrentUser<TUserId>
 {
     public static CurrentUserIdOf<TUserId> Instance { get; } = new();
 
-    public TUserId? Find(ICurrentUser user) => CurrentUserIds.Find<TUserId>(user);
+    public TUserId? Find(ICurrentUser user) => CurrentUserIds.IdOrNullOf<TUserId>(user);
 }

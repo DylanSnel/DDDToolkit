@@ -3386,7 +3386,7 @@ caller's own value of a type is:
 ```csharp
 public sealed class CurrentUserId : IOwnedByCurrentUser<UserId>
 {
-    public UserId? Find(ICurrentUser user) => user.Id is { } id ? new UserId(id) : null;
+    public UserId? Find(ICurrentUser user) => user.IdOrNull is { } id ? new UserId(id) : null;
 }
 
 services.AddOwnedByCurrentUser<UserId, CurrentUserId>();
@@ -4313,7 +4313,7 @@ public sealed record GetAccountQuery(AccountId Account) : IResultQuery<Account>;
 
 public async ValueTask<Result<Account>> Handle(GetAccountQuery query, CancellationToken cancellationToken)
 {
-    if (query.Account != new AccountId(user.RequireId()))   // DDD00120
+    if (query.Account != new AccountId(user.Id))   // DDD00120
     {
         return new AccountNotFound();
     }
@@ -4327,10 +4327,12 @@ public sealed record GetAccountQuery([Own] AccountId Account) : IResultQuery<Acc
 The analyzer reads `Handle` of a handler of the toolkit's mediator. It reports an `==`, `!=` or `Equals` with the
 caller's id on one side and a member of the request on the other. The caller's id is one of these:
 
-- `ICurrentUser.Id` and `ICurrentUser.RequireId()`
+- `ICurrentUser.Id` and `ICurrentUser.IdOrNull`
+- the extension properties that the generator writes for an id marked `[UserId]`, such as `user.UserId` and
+  `user.UserIdOrNull`
 - `IOwnedByCurrentUser<T>.Find(user)`
 - `CurrentTenant.Seat` and `CurrentTenant.SeatOrNull` of DTS Pro
-- a value built from one of these or from the `ICurrentUser`, such as `new AccountId(user.RequireId())`
+- a value built from one of these or from the `ICurrentUser`, such as `new AccountId(user.Id)`
 - a local that one of these initializes
 
 The access check compares a member marked `[Own]` or `[OrOwn]` with the caller's own value of its type before the

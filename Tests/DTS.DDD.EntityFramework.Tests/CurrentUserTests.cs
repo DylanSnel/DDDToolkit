@@ -41,7 +41,7 @@ public sealed class CurrentUserTests
         {
             _accessor.IsBegun.Should().BeTrue();
             _accessor.Kind.Should().Be(CurrentUserKind.User);
-            _accessor.Id.Should().Be(ada);
+            _accessor.IdOrNull.Should().Be(ada);
             _accessor.IsAuthenticated.Should().BeTrue();
             _accessor.IsSystem.Should().BeFalse();
             _accessor.SystemScope.Should().BeNull();
@@ -51,14 +51,14 @@ public sealed class CurrentUserTests
             using (_access.BeginSystem("billing"))
             {
                 _accessor.Kind.Should().Be(CurrentUserKind.SystemIn);
-                _accessor.Id.Should().BeNull("system work has no user id, whoever began it");
+                _accessor.IdOrNull.Should().BeNull("system work has no user id, whoever began it");
                 _accessor.IsAuthenticated.Should().BeFalse();
                 _accessor.IsSystem.Should().BeTrue();
                 _accessor.SystemScope.Should().Be("billing");
                 _accessor.Role.Should().BeNull();
             }
 
-            _accessor.Id.Should().Be(ada, "once the system work ends, the user before it is current again");
+            _accessor.IdOrNull.Should().Be(ada, "once the system work ends, the user before it is current again");
         }
 
         using (new AccessManager(_strict).BeginAs(Alice))

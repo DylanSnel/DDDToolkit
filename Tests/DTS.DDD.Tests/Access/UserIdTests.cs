@@ -72,11 +72,11 @@ public class UserIdTests
         var anonymous = new CurrentUser(source: new Answering(CurrentUserSnapshot.Anonymous));
         var system = new CurrentUser(source: new Answering(CurrentUserSnapshot.System));
 
-        ada.RequireProviderUserId().Should().Be(new ProviderUserId(Ada));
-        ada.FindProviderUserId().Should().Be(new ProviderUserId(Ada));
-        anonymous.FindProviderUserId().Should().BeNull();
-        system.FindProviderUserId().Should().BeNull();
-        FluentActions.Invoking(() => anonymous.RequireProviderUserId())
+        ada.ProviderUserId.Should().Be(new ProviderUserId(Ada));
+        ada.ProviderUserIdOrNull.Should().Be(new ProviderUserId(Ada));
+        anonymous.ProviderUserIdOrNull.Should().BeNull();
+        system.ProviderUserIdOrNull.Should().BeNull();
+        FluentActions.Invoking(() => anonymous.ProviderUserId)
             .Should().Throw<ErrorException>().Which.Error.Code.Should().Be(ToolkitRefusals.NotSignedIn);
     }
 

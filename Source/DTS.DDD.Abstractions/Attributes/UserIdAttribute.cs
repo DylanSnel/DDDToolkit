@@ -10,8 +10,8 @@ namespace DTS.DDD.Abstractions.Attributes;
 /// <list type="bullet">
 ///   <item><description><c>IUserId&lt;TSelf&gt;</c> with <c>FromSubject</c>, so <c>[Own]</c>, <c>[OrOwn]</c> and
 ///   <c>[Owner]</c> compare the id with the caller's without a registration.</description></item>
-///   <item><description>The extension methods <c>Find{Name}()</c> and <c>Require{Name}()</c> on <c>ICurrentUser</c>,
-///   such as <c>user.RequireUserId()</c>.</description></item>
+///   <item><description>The extension properties <c>{Name}</c> and <c>{Name}OrNull</c> on <c>ICurrentUser</c>, such as
+///   <c>user.UserId</c>. <c>{Name}</c> refuses anyone but a signed-in user with <c>access.not-signed-in</c>.</description></item>
 /// </list>
 /// </remarks>
 /// <example>
