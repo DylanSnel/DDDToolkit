@@ -45,6 +45,12 @@ internal sealed partial class BffSessions(
 
         var userId = await accessTokens.UserIdOfAsync(tokens.AccessToken, cancellationToken).ConfigureAwait(false);
 
+        // Without the middleware a sign-in endpoint has no CSRF check and no Origin check.
+        if (context.Features.Get<BffPipeline>() is null)
+        {
+            throw new InvalidOperationException("A BFF sign-in needs the BFF middleware. Call app.UseBff() before app.UseAuthentication().");
+        }
+
         // A session that the browser had before ends, so a cookie that someone planted before the sign-in opens nothing.
         await EndAsync(context, BffSignOutScope.ThisSession, cancellationToken).ConfigureAwait(false);
 

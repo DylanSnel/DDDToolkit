@@ -8,7 +8,6 @@ using Microsoft.AspNetCore.Routing;
 using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
-using Microsoft.Extensions.Options;
 using HttpResults = Microsoft.AspNetCore.Http.Results;
 
 namespace DTS.DDD.Auth.Supabase.AspNetCore;
@@ -18,10 +17,11 @@ namespace DTS.DDD.Auth.Supabase.AspNetCore;
 /// that only Supabase Auth has.
 /// <code>
 /// builder.Services.AddAuthentication().AddSupabaseJwtBearer(project);
-/// builder.Services.AddBff(options => options.Origins.Add("https://harbor.example.com"));
 /// builder.Services.AddSupabaseBff(project, options => options.PublishableKey = publishableKey);
+/// builder.Services.AddBff(bff => bff.CookieDomain = ".has.example.com");   // optional, changes BffOptions
 ///
-/// app.MapBff();
+/// app.UseBff();
+/// app.UseAuthentication();
 /// app.MapSupabaseBff();
 /// </code>
 /// </summary>
@@ -35,9 +35,10 @@ public static class SupabaseBff
     private static readonly string[] ConfirmTypes = ["signup", "invite", "recovery", "email_change", "magiclink", "email"];
 
     /// <summary>
-    /// Registers <see cref="IBffTokenProvider"/> for Supabase Auth, and the client that the endpoints of
-    /// <see cref="MapSupabaseBff"/> call Auth with. The host also calls <c>AddBff()</c> of
-    /// <c>DTS.DDD.AspNetCore.Bff</c>, which registers <see cref="IBffSignIn"/>.
+    /// Registers the BFF with <c>AddBff()</c> of <c>DTS.DDD.AspNetCore.Bff</c>, <see cref="IBffTokenProvider"/> for
+    /// Supabase Auth, and the client that the endpoints of <see cref="MapSupabaseBff"/> call Auth with. To change
+    /// <see cref="BffOptions"/>, such as the origins or the cookie domain, the host also calls
+    /// <c>AddBff(bff => ...)</c>, before or after this method.
     /// </summary>
     /// <param name="services">The services of the host.</param>
     /// <param name="supabase">The project. The BFF calls Auth at <see cref="SupabaseAuthOptions.AuthUrl"/>, or at <c>{ProjectUrl}/auth/v1</c>.</param>
@@ -56,7 +57,7 @@ public static class SupabaseBff
         configure?.Invoke(options);
         var settings = SettingsOf(supabase, options.Copy());
 
-        services.AddOptions();
+        services.AddBff();
         services.AddHttpContextAccessor();
         services.TryAddSingleton(TimeProvider.System);
         services.Replace(ServiceDescriptor.Singleton(settings));
@@ -76,7 +77,8 @@ public static class SupabaseBff
     }
 
     /// <summary>
-    /// Maps the endpoints that only Supabase Auth has, below <see cref="BffOptions.BasePath"/> (default <c>/bff</c>).
+    /// Maps the endpoints of <c>MapBff()</c> and the endpoints that only Supabase Auth has, below
+    /// <see cref="BffOptions.BasePath"/> (default <c>/bff</c>). The host does not call <c>MapBff()</c> as well.
     /// <list type="table">
     /// <listheader><term>Endpoint</term><description>Call to Auth</description></listheader>
     /// <item><term><c>POST /sign-in/password</c></term><description><c>POST /token?grant_type=password</c>, then <see cref="IBffSignIn.SignInAsync"/>.</description></item>
@@ -100,8 +102,9 @@ public static class SupabaseBff
     /// 401 with <c>session_not_found</c> without a session.
     /// </para>
     /// <para>
-    /// The CSRF check and the Origin check of <c>MapBff()</c> cover these endpoints, because they lie below the
-    /// same base path. The method returns the route group, so the host can add a rate limiter policy with
+    /// The CSRF check and the Origin check of <c>UseBff()</c> cover these endpoints, because they lie below the
+    /// base path. A sign-in throws <see cref="InvalidOperationException"/> when the request did not pass
+    /// <c>UseBff()</c>. The method returns the route group, so the host can add a rate limiter policy with
     /// <c>RequireRateLimiting</c>.
     /// </para>
     /// </summary>
@@ -109,8 +112,7 @@ public static class SupabaseBff
     {
         ArgumentNullException.ThrowIfNull(endpoints);
 
-        var basePath = endpoints.ServiceProvider.GetRequiredService<IOptions<BffOptions>>().Value.BasePath;
-        var group = endpoints.MapGroup(basePath);
+        var group = endpoints.MapBff();
 
         group.MapPost("/sign-in/password", SignInWithPasswordAsync);
         group.MapPost("/sign-up", SignUpAsync);

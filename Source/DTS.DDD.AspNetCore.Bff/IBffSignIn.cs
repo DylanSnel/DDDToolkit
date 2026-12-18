@@ -14,6 +14,8 @@ public interface IBffSignIn
     /// sets the session cookie on the response. Validates the access token with the bearer scheme first and
     /// takes the user id from its <c>sub</c> claim.
     /// </summary>
+    /// <exception cref="BffTokenRefusedException">The bearer scheme refuses the access token.</exception>
+    /// <exception cref="InvalidOperationException">The request did not pass the middleware of <c>UseBff()</c>.</exception>
     Task SignInAsync(HttpContext context, BffTokens tokens, CancellationToken cancellationToken);
 
     /// <summary>

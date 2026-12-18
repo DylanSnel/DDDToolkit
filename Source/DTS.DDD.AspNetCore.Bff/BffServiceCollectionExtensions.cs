@@ -84,6 +84,9 @@ public static class BffServiceCollectionExtensions
 /// <summary>Adds the BFF middleware and the BFF endpoints to an application.</summary>
 public static class BffApplicationExtensions
 {
+    /// <summary>The route builders on which <see cref="MapBff"/> ran.</summary>
+    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<IEndpointRouteBuilder, object> Mapped = new();
+
     /// <summary>
     /// Adds the BFF middleware. Call it before <c>UseAuthentication()</c>. The middleware refuses a request that
     /// fails the CSRF check or the Origin check with 403. It finds the session of a request that has the session
@@ -102,7 +105,10 @@ public static class BffApplicationExtensions
     /// <c>GET /sign-in</c> and <c>GET /callback</c>. The endpoints allow anonymous callers. Returns the group, so a
     /// provider package can map its own sign-in endpoints next to them.
     /// </summary>
-    /// <exception cref="InvalidOperationException">No <see cref="IBffTokenProvider"/> is registered.</exception>
+    /// <exception cref="InvalidOperationException">
+    /// No <see cref="IBffTokenProvider"/> is registered, or <c>MapBff()</c> already ran on <paramref name="endpoints"/>,
+    /// for example inside <c>MapSupabaseBff()</c>.
+    /// </exception>
     public static RouteGroupBuilder MapBff(this IEndpointRouteBuilder endpoints)
     {
         ArgumentNullException.ThrowIfNull(endpoints);
@@ -110,6 +116,11 @@ public static class BffApplicationExtensions
         if (endpoints.ServiceProvider.GetService<IBffTokenProvider>() is null)
         {
             throw new InvalidOperationException("MapBff() needs an IBffTokenProvider. Register the provider of your identity provider, for example with AddSupabaseBff().");
+        }
+
+        if (!Mapped.TryAdd(endpoints, Mapped))
+        {
+            throw new InvalidOperationException("MapBff() maps the BFF endpoints once. A provider package such as MapSupabaseBff() calls MapBff() itself, so call only the provider's method.");
         }
 
         var options = endpoints.ServiceProvider.GetRequiredService<IOptions<BffOptions>>().Value;
