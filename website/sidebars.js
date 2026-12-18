@@ -136,7 +136,7 @@ const sidebars = {
       type: 'category',
       label: 'Integrations',
       collapsed: false,
-      items: ['graphql', 'fluent-validation', 'localization'],
+      items: ['graphql', 'bff', 'fluent-validation', 'localization'],
     },
     {
       type: 'category',

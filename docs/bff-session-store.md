@@ -1,7 +1,7 @@
 # BFF sessions in Entity Framework
 
 `DTS.DDD.AspNetCore.Bff.EntityFramework` keeps the sessions of the backend for frontend (BFF) of
-`DTS.DDD.AspNetCore.Bff` in a Postgres table. It implements `IBffSessionStore` with Entity Framework. Without a
+`DTS.DDD.AspNetCore.Bff` in a Postgres table. [Backend for frontend (BFF)](bff.md) sets up the BFF itself. It implements `IBffSessionStore` with Entity Framework. Without a
 registered store, the BFF keeps the tokens in an encrypted cookie. With this store, the cookie holds only a random
 value, and the table holds the tokens. A row in the table makes three things possible:
 
@@ -69,7 +69,7 @@ builder.Services.AddDataProtection().PersistKeysToDbContext<KeysContext>();
 ```
 
 - `AddBffEntityFrameworkStore<TContext>()` registers `EntityFrameworkBffSessionStore<TContext>` as the scoped
-  `IBffSessionStore`. It replaces a store that was registered before.
+  `IBffSessionStore` with `AddBffSessionStore`. It replaces a store that was registered before.
 - The store uses the `TContext` of the request's scope. It sends its own SQL and uses no change tracker. A
   `SaveChanges` of the application never writes a session.
 - The registration adds Data Protection with its defaults. `PersistKeysToDbContext` in the example comes from the
@@ -168,6 +168,7 @@ the scope `bff`.
 
 ## Where to look next
 
+- [Backend for frontend (BFF)](bff.md) for the registration of the BFF, the cookie, the CSRF check and Supabase Auth.
 - [Row level security](row-level-security.md) for scoped system work and the written privileges.
 - [Supabase](supabase.md) for the export of the migrations and the access files.
 - [Entity Framework](entity-framework.md) for `UseDDDToolkit` and the outbox, whose table goes into a context in the
