@@ -40,6 +40,11 @@ Three consequences for how you work:
 - When unsure what the generator produced, read it: go to definition on a generated member, or set
   `<EmitCompilerGeneratedFiles>true</EmitCompilerGeneratedFiles>` and look under `obj/` after a build.
   Do not guess at generated members.
+- A value without arguments that can be missing is a pair of properties. `X` returns the value and throws an
+  `ErrorException` when the value is missing. `XOrNull` returns the value or `null`. For example,
+  `CurrentTenant<TTenantId, TSeatId>` of DTS Pro has `Id` and `IdOrNull`, and `Seat` and `SeatOrNull`. Do not write a
+  `RequireX()`, `FindX()` or `TryGetX(out ...)` member for such a value. A lookup with an argument, such as
+  `FindClaim(path)`, stays a method.
 
 Namespaces:
 
@@ -333,8 +338,7 @@ Assert.Single(order.GetInvariantViolations(), v => v.Code == Order.MustHaveLines
 
 - `ICurrentUser` has `Id`, `IdOrNull`, `Subject`, `Email`, `IsAuthenticated`, `IsSystem`, `SystemScope`, `Role` and
   `FindClaim(path)`.
-- A value that can be missing is a property `X` that throws plus a property `XOrNull` that returns `null`.
-  `ICurrentUser.Id` throws `access.not-signed-in` for a caller without an id. `ICurrentUser.IdOrNull` returns `null`.
+- `ICurrentUser.Id` throws `access.not-signed-in` for a caller without an id. `ICurrentUser.IdOrNull` returns `null`.
 - `Subject` is the `sub` claim as text. `Id` is that `sub` when it is a uuid. A `sub` such as `auth0|64f1c2` gives the
   name-based uuid of `SubjectIds.From(sub)`, so the user still counts as signed in.
 - An application marks its user id with `[UserId]` beside `[EntityId<Guid>]` or `[EntityId<string>]`. The generator

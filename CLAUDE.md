@@ -87,6 +87,11 @@ Does one of them need a second read? Does a colon join two clauses? Fix those.
   handler.
 - A GraphQL field is a plain noun (`myPermissions`), never a modal verb such as `may`. A type is a domain noun, a
   reference takes the role (`owner: Seat`), and a list is plural.
+- A value without arguments that can be missing is a pair of properties. `X` returns the value and throws an
+  `ErrorException` when the value is missing. `XOrNull` returns the value or `null`. For example,
+  `CurrentTenant<TTenantId, TSeatId>` of DTS Pro has `Id` and `IdOrNull`, and `Seat` and `SeatOrNull`. Do not write a
+  `RequireX()`, `FindX()` or `TryGetX(out ...)` member for such a value. A lookup with an argument, such as
+  `FindClaim(path)`, stays a method.
 
 ### Docs and tutorials
 

@@ -24,6 +24,9 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 - DDD00120 recognises `ICurrentUser.IdOrNull` and the properties that the generator writes for `[UserId]` as the
   caller's id.
 - The Webshop sample places an order with `user.CustomerIdOrNull`.
+- `SKILL.md` and `CLAUDE.md` state the rule for a value that can be missing. A property `X` throws an
+  `ErrorException`, and a property `XOrNull` returns `null`. A `RequireX()` or `FindX()` method is not written for such a
+  value.
 
 ## [0.26.1] - 2026-12-18
 
