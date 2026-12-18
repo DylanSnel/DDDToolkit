@@ -19,13 +19,13 @@ seat**. So an operator is not an administrator of every tenant.
   default. Registration refuses a token role that is also a seated token role.
 - **Tenant selection.** Tenant selection gives an operator no seat in any tenant. It looks up the tenant the request
   names by its slug, and keeps it for a command that acts in that tenant (below). A request that names no tenant gets
-  `tenancy.tenant-required`, and one that names a tenant nobody has gets `tenancy.not-seated`.
+  `Tenancy.Tenant.Required`, and one that names a tenant nobody has gets `Tenancy.NotSeated`.
 - **A request for operators.** `[Operator]` on a request lets an operator through. The access check refuses every
-  other caller with `tenancy.operators-only` before the handler runs, seats and system work included.
+  other caller with `Tenancy.OperatorsOnly` before the handler runs, seats and system work included.
 - **What an operator reads.** A query marked `[Operator]` starts no work. The operator reads as the signed-in user,
   through the database role of its token, across tenants. `TenantService.ListAsync(after, size)` returns every
   tenant by slug, 1 to 200 per page, each as a `TenantService.TenantListing` with its name and its number of active
-  seats. The service refuses every other caller with `tenancy.operators-only` too.
+  seats. The service refuses every other caller with `Tenancy.OperatorsOnly` too.
 - **What an operator changes.** A command marked `[Operator]` runs its handler as operator work. Operator work is
   system work, recorded as the operator. The operator's identity is the current user's id, never an id the request
   sends. No method of your code starts operator work, so no code can record work as an operator who did not send the
@@ -34,7 +34,7 @@ seat**. So an operator is not an administrator of every tenant.
 | The command | The operator work acts in |
 |---|---|
 | `[Operator]`, with no `[ForTenant]` member | No tenant. Provisioning a tenant for a customer needs this. A tenant the request names is ignored. |
-| `[Operator]`, with a `[ForTenant] TenantId Tenant` member | The tenant the member names. A request that names another tenant beside the command is refused with `tenancy.tenant-mismatch`. |
+| `[Operator]`, with a `[ForTenant] TenantId Tenant` member | The tenant the member names. A request that names another tenant beside the command is refused with `Tenancy.Tenant.Mismatch`. |
 | `[Operator(Tenant = OperatorTenant.FromRequest)]` | The tenant the request names beside the command, the `Tenant` header in the sample. |
 
 - `Scope` names the scope of the work. Tenancy's own scope, `tenancy`, is the default, and only it writes Tenancy's
@@ -167,9 +167,9 @@ options.UseOutbox<ShopTenancyContext>(outbox => outbox
 |---|---|
 | The tenant | `tenancy.tenant-provisioned`, `tenancy.tenant-activated`, `tenancy.tenant-suspended`, `tenancy.tenant-reactivated`, `tenancy.tenant-closed`, `tenancy.tenant-shape-changed` |
 | A unit | `tenancy.organization-unit-added`, `tenancy.organization-unit-moved`, `tenancy.organization-unit-archived` |
-| A seat | `tenancy.seat-added`, `tenancy.seat-suspended`, `tenancy.seat-reactivated`, `tenancy.seat-deactivated`, `tenancy.seat-placed`, `tenancy.seat-withdrawn`, `tenancy.primary-placement-changed` |
+| A seat | `tenancy.seat-added`, `Tenancy.Seat.Suspended`, `tenancy.seat-reactivated`, `tenancy.seat-deactivated`, `tenancy.seat-placed`, `tenancy.seat-withdrawn`, `tenancy.primary-placement-changed` |
 | A seat's roles | `tenancy.organization-role-granted`, `tenancy.organization-role-revoked` |
-| A role | `tenancy.role-created`, `tenancy.role-permissions-changed`, `tenancy.role-archived`, `tenancy.role-followed-its-starter-role` |
+| A role | `tenancy.role-created`, `tenancy.role-permissions-changed`, `Tenancy.Role.Archived`, `tenancy.role-followed-its-starter-role` |
 
 - A rename changes nobody's access. So the history leaves out `tenancy.organization-renamed`,
   `tenancy.organization-unit-renamed` and `tenancy.role-renamed`. The outbox still stores them.

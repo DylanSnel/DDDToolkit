@@ -51,7 +51,7 @@ modelBuilder.Entity<Delivery>().ScopeToTenant(delivery => delivery.ShipperTenant
 | Check | What it does |
 |---|---|
 | **The tenant filter** | It is a query filter. Every query of the class gets `WHERE "TenantId" = @tenant`, with the tenant of the current caller. A caller in no tenant gets no rows. |
-| **The save check** | It is a save interceptor. Before anything is written, it refuses each row of another tenant with `tenancy.other-tenant`, whoever loaded or made the row. A caller that is nobody gets `tenancy.not-seated`. |
+| **The save check** | It is a save interceptor. Before anything is written, it refuses each row of another tenant with `Tenancy.Tenant.Other`, whoever loaded or made the row. A caller that is nobody gets `Tenancy.NotSeated`. |
 
 - **A row cannot move to another tenant.** The tenant property is fixed after insert (`IsFixedAfterInsert`), so
   Entity Framework refuses a save that changes it. The
@@ -221,13 +221,13 @@ shows what the work holds, how Tenancy records it, and which database role it ru
   system work past the row access rules. That is work begun with the core's `BeginSystemBypassingRowAccess()`, and the
   host's answer where nothing was begun in a host that does not
   [require an explicit current user](../row-level-security.md#requiring-an-explicit-current-user). Tenancy's services refuse a
-  caller that is nobody with `tenancy.not-seated`.
+  caller that is nobody with `Tenancy.NotSeated`.
 
 ### System work outside any tenant
 
 System work outside any tenant (`access.BeginSystem()`, or `[Operator]` on a command without a tenant) reads no
 tenant's rows, because the tenant filter matches no row for it. The save check refuses each row of a tenant with
-`tenancy.other-tenant`. So `ProvisionAsync` first makes the new tenant's id, and then checks the slug and saves as
+`Tenancy.Tenant.Other`. So `ProvisionAsync` first makes the new tenant's id, and then checks the slug and saves as
 system work inside the new tenant.
 
 ### Reads before any tenant is known

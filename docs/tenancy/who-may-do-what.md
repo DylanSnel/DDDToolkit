@@ -195,11 +195,11 @@ public sealed record OpenLedger(                                // TenancyAccess
 
 | A request requires | Its attribute | The same, computed | Lets through | Refuses with |
 |---|---|---|---|---|
-| a caller in the tenant | `[InTenant]`, with `[ForTenant]` on the tenant a request names | `TenancyAccess.InTenant()`, `TenancyAccess.InTenant(tenant)` | a seat in the request's tenant, and system work in that tenant | the caller's refusal code, such as `tenancy.not-seated`. `tenancy.tenant-mismatch` when `[ForTenant]` names another tenant than the request's tenant. |
-| a permission for the whole tenant | `[RequiresPermission(p)]` | `TenancyAccess.AtTenant(p)` | a caller who holds `p` at the root now, and system work in the tenant | `tenancy.not-permitted` |
-| a permission at a unit | `[AtUnit(p)]` on the unit | `TenancyAccess.AtUnit(p, unit)` | a caller who holds `p` at the unit now, from a grant there or above, and system work in the tenant | `tenancy.not-permitted`, with the unit |
-| a permission at the unit of an aggregate | `[AtUnitOf<TAggregate>(p)]` on the aggregate's id | `TenancyAccess.AtUnitOf(p, id)` | a caller who holds `p` now at the unit of that aggregate, from a grant there or above, and system work in the tenant. An aggregate without a unit asks `p` for the whole tenant. | `tenancy.not-permitted`, with the unit; `Access.NotFound` for an aggregate the caller does not see |
-| an operator | `[Operator]`, with `[ForTenant]` on the tenant of a command that acts in one | `TenancyAccess.Operator()`, `TenancyAccess.Operator(tenant)` | an [operator](operators-and-history.md#operators). On a command, the handler then runs as operator work. | `tenancy.operators-only`, also for seats and system work. `tenancy.tenant-mismatch` when the request names another tenant than `[ForTenant]`. |
+| a caller in the tenant | `[InTenant]`, with `[ForTenant]` on the tenant a request names | `TenancyAccess.InTenant()`, `TenancyAccess.InTenant(tenant)` | a seat in the request's tenant, and system work in that tenant | the caller's refusal code, such as `Tenancy.NotSeated`. `Tenancy.Tenant.Mismatch` when `[ForTenant]` names another tenant than the request's tenant. |
+| a permission for the whole tenant | `[RequiresPermission(p)]` | `TenancyAccess.AtTenant(p)` | a caller who holds `p` at the root now, and system work in the tenant | `Tenancy.NotPermitted` |
+| a permission at a unit | `[AtUnit(p)]` on the unit | `TenancyAccess.AtUnit(p, unit)` | a caller who holds `p` at the unit now, from a grant there or above, and system work in the tenant | `Tenancy.NotPermitted`, with the unit |
+| a permission at the unit of an aggregate | `[AtUnitOf<TAggregate>(p)]` on the aggregate's id | `TenancyAccess.AtUnitOf(p, id)` | a caller who holds `p` now at the unit of that aggregate, from a grant there or above, and system work in the tenant. An aggregate without a unit asks `p` for the whole tenant. | `Tenancy.NotPermitted`, with the unit; `Access.NotFound` for an aggregate the caller does not see |
+| an operator | `[Operator]`, with `[ForTenant]` on the tenant of a command that acts in one | `TenancyAccess.Operator()`, `TenancyAccess.Operator(tenant)` | an [operator](operators-and-history.md#operators). On a command, the handler then runs as operator work. | `Tenancy.OperatorsOnly`, also for seats and system work. `Tenancy.Tenant.Mismatch` when the request names another tenant than `[ForTenant]`. |
 | the caller's seat, or a permission | `[OrOwn]` on the seat, beside the request's one permission, such as `[RequiresPermission(p)]` | `AccessRequirement.Any(TenancyAccess.Own(seat), ...)` | the named seat when it is the caller's seat, and a caller who holds `p` | one `Access.Refused`, with both reasons |
 | the caller's seat only | `[OwnOnly]`, with `[Own]` on the seat | `TenancyAccess.Own(seat)` | the named seat when it is the caller's seat. System work has no seat, so it is refused. | `Access.NotOwn` |
 
@@ -229,7 +229,7 @@ public sealed record OpenLedger(                                // TenancyAccess
 - **A request that names its tenant.** A GraphQL field of a tenant object sends a query with the id of that tenant.
   A client can read the tenant object of Harbor Works and send the request with the tenant of another company. The
   query would then list the seats of the other company under Harbor Works. `[ForTenant]` on the member refuses that
-  request with `tenancy.tenant-mismatch`:
+  request with `Tenancy.Tenant.Mismatch`:
   `[InTenant] public sealed record ListSeats([ForTenant] TenantId Tenant) : IQuery<IReadOnlyList<Seat>>, ITenantsRequest;`.
 - **The module's default.** `[AccessRequests, InTenant]` on the module's interface makes every request that states
   nothing require a caller in the tenant ([A module's default](../access-requirements.md#a-modules-default)).
@@ -296,8 +296,8 @@ flowchart TB
     request["<b>MakeGrant</b><br/><small>the request</small>"]
     door{"tenancy.grants.manage<br/>at the unit?"}
     manager["<b>SeatService.GrantAsync</b><br/><small>checks the permission again,<br/>then the stored grants</small>"]
-    notPermitted["<b>Refused</b><br/><small>tenancy.not-permitted</small>"]
-    exceeds["<b>Refused</b><br/><small>tenancy.grant-exceeds-own</small>"]
+    notPermitted["<b>Refused</b><br/><small>Tenancy.NotPermitted</small>"]
+    exceeds["<b>Refused</b><br/><small>Tenancy.Grant.ExceedsOwn</small>"]
     saved["<b>Grant saved</b><br/><small>on Postgres, row level security<br/>checks the row again</small>"]
     request --> door
     door -- "no" --> notPermitted

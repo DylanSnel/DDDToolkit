@@ -376,7 +376,7 @@ The tenant the current work acts in, for work that only makes sense inside one. 
 
 **Exceptions**
 
-- `ErrorException`: The user is nobody, with the refusal tenant selection gave: `tenancy.tenant-required`, `tenancy.not-seated`, `tenancy.tenant-inactive` or `tenancy.seat-suspended`. Outside any request, `tenancy.not-seated`.
+- `ErrorException`: The user is nobody, with the refusal tenant selection gave: `Tenancy.Tenant.Required`, `Tenancy.NotSeated`, `Tenancy.Tenant.Inactive` or `Tenancy.Seat.Suspended`. Outside any request, `Tenancy.NotSeated`.
 - `InvalidOperationException`: The work is system work outside any tenant, or the current user was made with other id types.
 
 **Example**
@@ -407,7 +407,7 @@ The seat the current work is done by: the user's seat, or for system work in the
 
 **Exceptions**
 
-- `ErrorException`: The user is nobody, with the refusal [`Id`](#id) gives: `tenancy.tenant-required`, `tenancy.not-seated`, `tenancy.tenant-inactive` or `tenancy.seat-suspended`. Outside any request, `tenancy.not-seated`.
+- `ErrorException`: The user is nobody, with the refusal [`Id`](#id) gives: `Tenancy.Tenant.Required`, `Tenancy.NotSeated`, `Tenancy.Tenant.Inactive` or `Tenancy.Seat.Suspended`. Outside any request, `Tenancy.NotSeated`.
 - `InvalidOperationException`: The work is system work that acts for no seat: begin it with the overload of `BeginSystemIn` that takes a seat. Or the work is system work outside any tenant, or the current user was made with other id types.
 
 **Example**
@@ -1261,7 +1261,7 @@ A host's middleware, which only makes the Tenancy user it is answered current, a
 
 Only a signed-in user whose token carries a seated role is looked up at all, [`TenantSelectionOptions.SeatedTokenRoles`](#tenantselectionoptions): `authenticated` unless the application lists others. A user with another token role is nobody in every tenant, and is told what a person without a seat is told, so the answer says nothing about the seats their identity has. The list of a person's own seats, [`SeatsOfAsync<TSeat>`](#seatsofasynccurrentusersnapshot-cancellationtoken), follows the same rule.
 
-An operator of the application, a user whose token carries one of `operators`, holds no seat either. The tenant its request names is looked up by its slug alone, and the answer is nobody with that tenant kept ([`TenancyUser.OperatorNaming`](#operatornamingttenantid)). A command marked `[Operator(Tenant = OperatorTenant.FromRequest)]` acts in that tenant. A request that names no tenant is nobody with `tenancy.tenant-required`, and one that names a tenant nobody has is nobody with `tenancy.not-seated`.
+An operator of the application, a user whose token carries one of `operators`, holds no seat either. The tenant its request names is looked up by its slug alone, and the answer is nobody with that tenant kept ([`TenancyUser.OperatorNaming`](#operatornamingttenantid)). A command marked `[Operator(Tenant = OperatorTenant.FromRequest)]` acts in that tenant. A request that names no tenant is nobody with `Tenancy.Tenant.Required`, and one that names a tenant nobody has is nobody with `Tenancy.NotSeated`.
 
 | Member | Summary |
 |---|---|
@@ -1569,9 +1569,9 @@ public sealed record AllTenants(string? After) : IQuery<TenantService.TenantPage
 
 **Remarks**
 
-The access check refuses every other caller with `tenancy.operators-only` before the handler runs. An operator is a signed-in user whose token carries one of `TenancyOptions.OperatorTokenRoles`.
+The access check refuses every other caller with `Tenancy.OperatorsOnly` before the handler runs. An operator is a signed-in user whose token carries one of `TenancyOptions.OperatorTokenRoles`.
 
-On a command, the pipeline runs the handler as operator work. The work is system work, recorded as the operator. The operator's identity is the current user's id, never an id a caller sends. With a [`ForTenantAttribute`](#fortenantattribute) member, the work acts in the tenant the command names, and a request that names another tenant is refused with `tenancy.tenant-mismatch`. With `Tenant = OperatorTenant.FromRequest`, it acts in the tenant the request names beside the command, as tenant selection reads it. With neither, it acts in no tenant, which is what provisioning needs, and a tenant the request names is ignored. [`Scope`](#scope) is the scope the work runs in.
+On a command, the pipeline runs the handler as operator work. The work is system work, recorded as the operator. The operator's identity is the current user's id, never an id a caller sends. With a [`ForTenantAttribute`](#fortenantattribute) member, the work acts in the tenant the command names, and a request that names another tenant is refused with `Tenancy.Tenant.Mismatch`. With `Tenant = OperatorTenant.FromRequest`, it acts in the tenant the request names beside the command, as tenant selection reads it. With neither, it acts in no tenant, which is what provisioning needs, and a tenant the request names is ignored. [`Scope`](#scope) is the scope the work runs in.
 
 The whole handler holds every permission in that tenant. Keep an operator's handler to the operator's act.
 
@@ -1637,9 +1637,9 @@ The first is `TenancyAccess.Operator(request.Tenant)`. On a command, the operato
 
 **Remarks**
 
-Beside [`OperatorAttribute`](#operatorattribute), a request that names another tenant beside the command, as tenant selection reads it, is refused with `tenancy.tenant-mismatch`. A request that names none is let through.
+Beside [`OperatorAttribute`](#operatorattribute), a request that names another tenant beside the command, as tenant selection reads it, is refused with `Tenancy.Tenant.Mismatch`. A request that names none is let through.
 
-Beside [`InTenantAttribute`](#intenantattribute), the caller works in the tenant the request was sent for, and the member names that tenant. A member that names another tenant is refused with `tenancy.tenant-mismatch`. A GraphQL field of a tenant uses it: `tenant { seats }` on a tenant object of tenant B, sent with the `Tenant` header of tenant A, would otherwise list the seats of tenant A.
+Beside [`InTenantAttribute`](#intenantattribute), the caller works in the tenant the request was sent for, and the member names that tenant. A member that names another tenant is refused with `Tenancy.Tenant.Mismatch`. A GraphQL field of a tenant uses it: `tenant { seats }` on a tenant object of tenant B, sent with the `Tenant` header of tenant A, would otherwise list the seats of tenant A.
 
 It goes on a positional parameter of a record as it is, or on a property. The member is the application's tenant id, the id its class declared with `[TenantAggregate<TTenantId>]` is declared over. On another id it is DDD00081. Without [`OperatorAttribute`](#operatorattribute) or [`InTenantAttribute`](#intenantattribute) on the request it is DDD00102, and beside `[Operator(Tenant = OperatorTenant.FromRequest)]` it is DDD00103.
 
@@ -1654,7 +1654,7 @@ Where the operator work of a command marked [`OperatorAttribute`](#operatorattri
 | Member | Summary |
 |---|---|
 | `FromCommand = 0` | The tenant the command names with a [`ForTenantAttribute`](#fortenantattribute) member, or no tenant where it names none. A tenant the request names beside a command without such a member is ignored. The default. |
-| `FromRequest = 1` | The tenant the request names beside the command, as tenant selection reads it, the `Tenant` header in the sample host. The operator gets no seat there. A request that names no tenant is refused with `tenancy.tenant-required`, and one that names a tenant nobody has with `tenancy.not-seated`, as for a seat. |
+| `FromRequest = 1` | The tenant the request names beside the command, as tenant selection reads it, the `Tenant` header in the sample host. The operator gets no seat there. A request that names no tenant is refused with `Tenancy.Tenant.Required`, and one that names a tenant nobody has with `Tenancy.NotSeated`, as for a seat. |
 
 ### `TenancyAccess`
 
@@ -1703,7 +1703,7 @@ public static InTenant<TTenantId> InTenant<TTenantId>(TTenantId tenant)
     where TTenantId : struct, IEntityId, IEquatable<TTenantId>
 ```
 
-The caller works in the tenant the request was sent for, and that tenant is `tenant` ([`TenancyRequirement.InTenant<TTenantId>`](#tenancyrequirementintenantttenantid)). A request for another tenant is refused with `tenancy.tenant-mismatch`.
+The caller works in the tenant the request was sent for, and that tenant is `tenant` ([`TenancyRequirement.InTenant<TTenantId>`](#tenancyrequirementintenantttenantid)). A request for another tenant is refused with `Tenancy.Tenant.Mismatch`.
 
 **Parameters**
 
@@ -1816,7 +1816,7 @@ public static OperatorIn<TTenantId> Operator<TTenantId>(
     where TTenantId : struct, IEntityId, IEquatable<TTenantId>
 ```
 
-The caller is one of the application's operators, and the request names `forTenant` ([`TenancyRequirement.OperatorIn<TTenantId>`](#tenancyrequirementoperatorinttenantid)). On a command, the handler runs as operator work recorded as the operator, in that tenant. A request that names another tenant beside it is refused with `tenancy.tenant-mismatch`. On a query nothing begins.
+The caller is one of the application's operators, and the request names `forTenant` ([`TenancyRequirement.OperatorIn<TTenantId>`](#tenancyrequirementoperatorinttenantid)). On a command, the handler runs as operator work recorded as the operator, in that tenant. A request that names another tenant beside it is refused with `Tenancy.Tenant.Mismatch`. On a query nothing begins.
 
 **Parameters**
 
@@ -1946,7 +1946,7 @@ The member is the id of the class that the type argument names. On another type 
 public sealed record AtTenant : TenancyRequirement
 ```
 
-A permission is held by the caller for the whole tenant: at its root, now. Otherwise `tenancy.not-permitted`, naming the permission, exactly as the package's own services refuse it; nobody is refused with its own reason first. System work in the tenant holds every permission there. A request declares it with [`TenancyAccess.AtTenant`](#attenantstring).
+A permission is held by the caller for the whole tenant: at its root, now. Otherwise `Tenancy.NotPermitted`, naming the permission, exactly as the package's own services refuse it; nobody is refused with its own reason first. System work in the tenant holds every permission there. A request declares it with [`TenancyAccess.AtTenant`](#attenantstring).
 
 **Remarks**
 
@@ -1963,7 +1963,7 @@ public sealed record AtUnit<TUnitId> : TenancyRequirement
     where TUnitId : struct, IEntityId, IEquatable<TUnitId>
 ```
 
-A permission is held by the caller at a unit: there, or at a unit above it, now. Otherwise `tenancy.not-permitted`, with the permission and the unit, exactly as the package's own services refuse it; nobody is refused with its own reason first. System work in the tenant holds every permission at every unit of its tenant. A unit of another tenant, or one that does not exist, is one where nobody holds anything, and is refused the same way. A request declares it with [`TenancyAccess.AtUnit<TUnitId>`](#atunitstring-tunitid).
+A permission is held by the caller at a unit: there, or at a unit above it, now. Otherwise `Tenancy.NotPermitted`, with the permission and the unit, exactly as the package's own services refuse it; nobody is refused with its own reason first. System work in the tenant holds every permission at every unit of its tenant. A unit of another tenant, or one that does not exist, is one where nobody holds anything, and is refused the same way. A request declares it with [`TenancyAccess.AtUnit<TUnitId>`](#atunitstring-tunitid).
 
 **Type parameters**
 
@@ -2012,7 +2012,7 @@ The check reads the aggregate's unit from the module's context. An aggregate wit
 public sealed record InTenant : TenancyRequirement
 ```
 
-The caller works in the tenant the request was sent for: a seat there, or system work there. Nobody is refused with its own reason, such as `tenancy.not-seated`. A request declares it with [`TenancyAccess.InTenant`](#intenant).
+The caller works in the tenant the request was sent for: a seat there, or system work there. Nobody is refused with its own reason, such as `Tenancy.NotSeated`. A request declares it with [`TenancyAccess.InTenant`](#intenant).
 
 **Remarks**
 
@@ -2025,7 +2025,7 @@ public sealed record InTenant<TTenantId> : TenancyRequirement
     where TTenantId : struct, IEntityId, IEquatable<TTenantId>
 ```
 
-The caller works in the tenant the request was sent for, and the request names that tenant: a seat there, or system work there. A request that names another tenant is refused with `tenancy.tenant-mismatch`. A request declares it with [`TenancyAccess.InTenant<TTenantId>`](#intenantttenantid), or with [`InTenantAttribute`](#intenantattribute) and [`ForTenantAttribute`](#fortenantattribute) on the member that names the tenant.
+The caller works in the tenant the request was sent for, and the request names that tenant: a seat there, or system work there. A request that names another tenant is refused with `Tenancy.Tenant.Mismatch`. A request declares it with [`TenancyAccess.InTenant<TTenantId>`](#intenantttenantid), or with [`InTenantAttribute`](#intenantattribute) and [`ForTenantAttribute`](#fortenantattribute) on the member that names the tenant.
 
 **Type parameters**
 
@@ -2041,7 +2041,7 @@ The caller works in the tenant the request was sent for, and the request names t
 public sealed record Operator : TenancyRequirement
 ```
 
-The caller is one of the application's operators: a signed-in user whose token carries one of [`TenancyOptions.OperatorTokenRoles`](services.md#operatortokenroles). Anyone else is refused with `tenancy.operators-only`, a seat and system work included. A request declares it with [`TenancyAccess.Operator`](#operatoroperatortenant-string), or with [`OperatorAttribute`](#operatorattribute).
+The caller is one of the application's operators: a signed-in user whose token carries one of [`TenancyOptions.OperatorTokenRoles`](services.md#operatortokenroles). Anyone else is refused with `Tenancy.OperatorsOnly`, a seat and system work included. A request declares it with [`TenancyAccess.Operator`](#operatoroperatortenant-string), or with [`OperatorAttribute`](#operatorattribute).
 
 **Remarks**
 
@@ -2059,7 +2059,7 @@ public sealed record OperatorIn<TTenantId> : TenancyRequirement
     where TTenantId : struct, IEntityId, IEquatable<TTenantId>
 ```
 
-The caller is one of the application's operators, and the request names the tenant it is about. On a command, the operator work acts in [`Tenant`](#tenancyrequirementoperatorinttenantid). A request that names another tenant beside it, as tenant selection reads it, is refused with `tenancy.tenant-mismatch`. A request declares it with [`TenancyAccess.Operator<TTenantId>`](#operatorttenantid-operatortenant-string), or with [`OperatorAttribute`](#operatorattribute) and [`ForTenantAttribute`](#fortenantattribute) on the member that names the tenant.
+The caller is one of the application's operators, and the request names the tenant it is about. On a command, the operator work acts in [`Tenant`](#tenancyrequirementoperatorinttenantid). A request that names another tenant beside it, as tenant selection reads it, is refused with `Tenancy.Tenant.Mismatch`. A request declares it with [`TenancyAccess.Operator<TTenantId>`](#operatorttenantid-operatortenant-string), or with [`OperatorAttribute`](#operatorattribute) and [`ForTenantAttribute`](#fortenantattribute) on the member that names the tenant.
 
 **Type parameters**
 

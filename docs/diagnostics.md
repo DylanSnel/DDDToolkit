@@ -3983,7 +3983,7 @@ public sealed record AllTenants(string? After) : IQuery<TenantService.TenantPage
 ```
 
 `[ForTenant]` on a query is not reported. It still refuses a request that names another tenant than the query does,
-with `tenancy.tenant-mismatch`.
+with `Tenancy.Tenant.Mismatch`.
 
 ## DDD00106
 

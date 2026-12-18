@@ -272,7 +272,7 @@ var via = answer is null ? null : edit.Via(answer.AsMember, answer.FromAbove);
 - A caller who did not sign in reaches nothing. The check refuses that caller with `documents.not-permitted`, and no
   statement is sent.
 - With Tenancy, the check first refuses a caller without an active seat in the tenant, with Tenancy's code:
-  `tenancy.tenant-required` when the caller names no tenant, `tenancy.not-seated` or `tenancy.seat-suspended`. A
+  `Tenancy.Tenant.Required` when the caller names no tenant, `Tenancy.NotSeated` or `Tenancy.Seat.Suspended`. A
   list is refused the same way as a command.
 
 ### The context a question runs on

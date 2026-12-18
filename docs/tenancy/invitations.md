@@ -106,7 +106,7 @@ app.MapPost("/invitations/accept", async (
 - `IssueAsync` takes the unit and a list of role ids, at least one. It checks each role as `SeatService.GrantAsync`
   checks a role, in the order given, and grants a role named twice once. An overload takes one role, as an id or as
   your object. It returns an `IssuedInvitation` with your `Invitation` and its `Token`. An empty list is refused with
-  `tenancy.invitation-kind`. The seat is of the default kind, or of the kind inside the organization that
+  `Tenancy.Invitation.Kind-Mismatch`. The seat is of the default kind, or of the kind inside the organization that
   `kind` names.
 - `AcceptAsync` returns an `AcceptedInvitation` with your `Tenant` and the seat, now active. The seat's id is the
   invitation's `SeatId`. The next request names the tenant by `Tenant.Slug`.
@@ -171,7 +171,7 @@ Issuing adds the seat and grants each role, so it requires what those steps requ
 
 A seat with `tenancy.seats.invite` at the invitation's unit lists and cancels the invitation, whoever issued it. An
 invitation from outside the organization has more readers ([below](#invitations-from-outside-the-organization)).
-Every other seat gets `tenancy.invitation-not-found`.
+Every other seat gets `Tenancy.Invitation.NotFound`.
 
 ## What acceptance checks
 
@@ -179,7 +179,7 @@ The grants are checked once, when `IssueAsync` writes them. Accepting does not c
 
 - An issuer that is suspended, or that can no longer give one of the roles, leaves the invitation as it is. To take
   the offer back, cancel the invitation, or revoke the grant of the invited seat with `SeatService.RevokeAsync`.
-- The tenant and the unit must still be active. An inactive unit stops the acceptance with `tenancy.unit-not-active`.
+- The tenant and the unit must still be active. An inactive unit stops the acceptance with `Tenancy.Unit.NotActive`.
 - An archived role does not stop the acceptance. A grant of an archived role gives no rights, as for any seat.
 - The kind must still be declared, on the same side of the organization.
 
@@ -197,8 +197,8 @@ var issued = await invitations.IssueOutsideAsync(
 - `IssueOutsideAsync` requires `tenancy.externals.invite` at the unit. The permission manages no access, so a grants
   manager gives a role that holds it like any other role.
 - The kind must be outside the organization. `IssueOutsideAsync` with a kind inside it, and `IssueAsync` with a kind
-  outside it, are refused with `tenancy.invitation-kind`. A kind the catalogue does not declare is refused with
-  `tenancy.seat-kind-unknown`.
+  outside it, are refused with `Tenancy.Invitation.Kind-Mismatch`. A kind the catalogue does not declare is refused with
+  `Tenancy.Seat.Kind-Unknown`.
 - The invitation keeps the unit it was issued at. Its invited seat is of the invitation's kind, with no placement and
   no grant.
 - Accepting sets the identity of that seat and makes it active. The acceptance raises `tenancy.seat-added` and
@@ -214,7 +214,7 @@ access in your module, for example a place on the project's crew through [Member
 **Who reads and cancels it.** A seat that holds `tenancy.externals.invite` at the invitation's unit lists every open
 invitation from outside the organization at that unit, and cancels each of them. The issuer also lists its own
 invitations from outside the organization. A seat with `tenancy.seats.invite` at the unit lists and cancels them, as
-it does every invitation there. Every other seat gets `tenancy.invitation-not-found`. On Postgres, the read policy and
+it does every invitation there. Every other seat gets `Tenancy.Invitation.NotFound`. On Postgres, the read policy and
 a second update policy hold the same rule. The update policy changes an invitation from outside the organization from
 open to cancelled, and to nothing else.
 
@@ -260,7 +260,7 @@ public sealed class InviteGuestHandler(IBoardRepository boards, TenancyAccessMan
 - **Acceptance does not ask the issuer again** ([What acceptance checks](#what-acceptance-checks)). A guest who
   loses `boards.guests.manage` keeps the invitations it sent open. Your code cancels them, as system work, with
   `invitations.CancelAsync(invitation, cancellationToken)`. A cancelled invitation is refused with
-  `tenancy.invitation-cancelled`.
+  `Tenancy.Invitation.Cancelled`.
 - **On Postgres the caller's own statement is refused.** An invitation row the guest writes past the handler fails
   with `42501`, because no policy lets a seat without `tenancy.externals.invite` add it. The same row written as system
   work goes through.
@@ -271,8 +271,8 @@ public sealed class InviteGuestHandler(IBoardRepository boards, TenancyAccessMan
 
 - The person must be signed in, with a verified identity and a token role that
   [holds seats](postgres.md#passing-the-tenant-to-postgres). An anonymous sign-in does not count. Otherwise the
-  call fails with `tenancy.identity-required`.
-- An identity that already has a seat in the tenant gets `tenancy.identity-has-seat`. So nobody can invite
+  call fails with `Tenancy.Seat.Identity-Required`.
+- An identity that already has a seat in the tenant gets `Tenancy.Seat.Identity-HasSeat`. So nobody can invite
   themself into a role.
 - The rest of the acceptance runs as system work in the invitation's tenant, for the issuing seat. The grants were
   written at issue, and record the issuer as their giver.
@@ -285,7 +285,7 @@ public sealed class InviteGuestHandler(IBoardRepository boards, TenancyAccessMan
 - The package sends nothing to the address, and finds no person by it.
 - The package forgets the address once the invitation is accepted, cancelled or declined.
 - Pass the address that your identity provider verified as `verifiedAddress`. Then an invitation for another
-  address fails with `tenancy.address-mismatch`. The comparison ignores case.
+  address fails with `Tenancy.Invitation.Address-Mismatch`. The comparison ignores case.
 - With `verifiedAddress: null`, anyone who holds the token and is signed in can accept.
 
 ## Lifetime and single use
@@ -305,21 +305,21 @@ public sealed class InviteGuestHandler(IBoardRepository boards, TenancyAccessMan
   `configure` does not run again.
 - When two acceptances run at the same moment, one of them saves. The other fails with
   `ConcurrencyConflictException`, also when the database reports a duplicate key on `SeatRights` first. Sent again, it gets the result of the first acceptance: the seat, for the same
-  person, or `tenancy.invitation-used`, for another person.
+  person, or `Tenancy.Invitation.Used`, for another person.
 
 | Code | Kind | When |
 |---|---|---|
-| `tenancy.invitation-not-found` | Not found | No invitation has the token, or the text is not a token. |
-| `tenancy.invitation-lapsed` | Conflict | The invitation's time ran out. |
-| `tenancy.invitation-used` | Conflict | Somebody else accepted the invitation. |
-| `tenancy.invitation-cancelled` | Conflict | The invitation was cancelled. |
-| `tenancy.invitation-declined` | Conflict | The invitation was declined. |
-| `tenancy.invitation-state` | Conflict | `CancelAsync` or `ReissueAsync` was called on an invitation that is no longer open. |
-| `tenancy.address-invalid` | Invalid | `IssueAsync` got an address that is not one e-mail address of at most 254 characters. The `Field` argument is `address`. |
-| `tenancy.invitation-lifetime` | Invalid | `IssueAsync` got a lifetime outside `MinLifetime` to `MaxLifetime`. The `Field` argument is `lifetime`. |
-| `tenancy.invitation-grant-ends-first` | Invalid | `IssueAsync` got a grant that would end before the invitation. The `Field` argument is `grantUntil`. |
-| `tenancy.invitation-kind` | Invalid | `IssueAsync` got a kind outside the organization, or `IssueOutsideAsync` a kind inside it. The `Field` argument is `kind`. |
-| `tenancy.seat-kind-unknown` | Invalid | The kind is not one of the catalogue's kinds. The `Field` argument is `kind`. |
+| `Tenancy.Invitation.NotFound` | Not found | No invitation has the token, or the text is not a token. |
+| `Tenancy.Invitation.Lapsed` | Conflict | The invitation's time ran out. |
+| `Tenancy.Invitation.Used` | Conflict | Somebody else accepted the invitation. |
+| `Tenancy.Invitation.Cancelled` | Conflict | The invitation was cancelled. |
+| `Tenancy.Invitation.Declined` | Conflict | The invitation was declined. |
+| `Tenancy.Invitation.State` | Conflict | `CancelAsync` or `ReissueAsync` was called on an invitation that is no longer open. |
+| `Tenancy.Invitation.Address-Invalid` | Invalid | `IssueAsync` got an address that is not one e-mail address of at most 254 characters. The `Field` argument is `address`. |
+| `Tenancy.Invitation.Lifetime-Invalid` | Invalid | `IssueAsync` got a lifetime outside `MinLifetime` to `MaxLifetime`. The `Field` argument is `lifetime`. |
+| `Tenancy.Invitation.Grant-EndsFirst` | Invalid | `IssueAsync` got a grant that would end before the invitation. The `Field` argument is `grantUntil`. |
+| `Tenancy.Invitation.Kind-Mismatch` | Invalid | `IssueAsync` got a kind outside the organization, or `IssueOutsideAsync` a kind inside it. The `Field` argument is `kind`. |
+| `Tenancy.Seat.Kind-Unknown` | Invalid | The kind is not one of the catalogue's kinds. The `Field` argument is `kind`. |
 
 A form shows an invalid code's text under the input that the [`Field`](names-and-languages.md#refusals-in-english-and-dutch)
 argument names. [TenancyRefusals](reference/refusals.md#tenancyrefusals) in the reference lists all codes.
@@ -335,7 +335,7 @@ argument names. [TenancyRefusals](reference/refusals.md#tenancyrefusals) in the 
 
 ## Events
 
-`tenancy.invitation-issued`, `tenancy.invitation-cancelled`, `tenancy.invitation-declined` and
+`tenancy.invitation-issued`, `Tenancy.Invitation.Cancelled`, `Tenancy.Invitation.Declined` and
 `tenancy.invitation-accepted` record
 [who acted](operators-and-history.md#access-history) and carry ids. They never carry the address.
 `tenancy.invitation-issued` carries the kind, `SeatId`, `RoleIds` and `GrantUntil`. The list is empty for an invitation

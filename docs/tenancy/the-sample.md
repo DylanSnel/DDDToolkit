@@ -31,7 +31,7 @@ In Development, the host seeds two tenants with fixed ids when it starts (`Sampl
 - **Harbor Works** (`harbor`) is hierarchical. Below its root are two regions and three areas, shown in the diagram
   below.
 - **Meadow Gardens** (`meadow`) is flat. Its root is its only unit. Adding a unit below the root fails with
-  `tenancy.flat-tenant` until the tenant changes shape.
+  `Tenancy.Tenant.Flat` until the tenant changes shape.
 - The projects:
   - P-001 Pier 7, at North Coast.
   - P-002 Inland depot, at North Inland. It is the only project with planned days.
@@ -67,13 +67,13 @@ crew.
 | Person | Seat | Org role | On a crew | What the person shows |
 |---|---|---|---|---|
 | ada | harbor, root | Access admin, Area manager | Owns Bay bridge and HQ refit | The first administrator, who also runs the work. Ada and maud are both administrators. Either one may step down, and the other one then cannot. |
-| rhea | harbor, North | Area manager | Owns Inland depot | Sees Pier 7 and Inland depot. Bay bridge gives her `projects.not-found`. She grants Observer and Crew lead at North Coast. Granting Access admin fails with `tenancy.grant-exceeds-own`, and any grant at South Bay fails with `tenancy.not-permitted`. |
+| rhea | harbor, North | Area manager | Owns Inland depot | Sees Pier 7 and Inland depot. Bay bridge gives her `projects.not-found`. She grants Observer and Crew lead at North Coast. Granting Access admin fails with `Tenancy.Grant.ExceedsOwn`, and any grant at South Bay fails with `Tenancy.NotPermitted`. |
 | leo | harbor, North Coast | none | Owns Pier 7, with no crew role | Renames, closes and reopens Pier 7 and manages its crew, because he owns it. Recording an inspection or naming an owner fails with `projects.not-permitted`. Giving an org role on the crew fails with `projects.role-not-for-members`. Leaving the crew or taking a crew role fails with `projects.owner-protected`. |
 | juno | harbor, North Coast | none | Surveyor on Pier 7 | Records an inspection. Renaming Pier 7 is refused. |
 | vic | harbor, North Inland | Observer, ended yesterday | Observer on Pier 7 | Sees Pier 7 through the crew. Does not see Inland depot, because only the expired grant reached it. |
-| seth | harbor, South Bay, suspended | Observer | | Every call in harbor fails with `tenancy.seat-suspended`. `/me/seats` still lists the seat. |
-| tove | harbor, South Bay; meadow, root | meadow: Tenant admin | Surveyor on Bay bridge | Has seats in two tenants and switches between them with the `Tenant` header. She is meadow's only administrator. So in meadow she cannot revoke her grant, suspend herself or withdraw her placement (`tenancy.last-admin`). |
-| hana | harbor, root | People office | | Gives Surveyor and Observer, which she does not hold, and People office. Giving Crew lead, Area manager or Access admin to others fails with `tenancy.grant-exceeds-own`. Giving herself any role that manages access fails with `tenancy.self-appointment`. |
+| seth | harbor, South Bay, suspended | Observer | | Every call in harbor fails with `Tenancy.Seat.Suspended`. `/me/seats` still lists the seat. |
+| tove | harbor, South Bay; meadow, root | meadow: Tenant admin | Surveyor on Bay bridge | Has seats in two tenants and switches between them with the `Tenant` header. She is meadow's only administrator. So in meadow she cannot revoke her grant, suspend herself or withdraw her placement (`Tenancy.Seat.LastAdmin`). |
+| hana | harbor, root | People office | | Gives Surveyor and Observer, which she does not hold, and People office. Giving Crew lead, Area manager or Access admin to others fails with `Tenancy.Grant.ExceedsOwn`. Giving herself any role that manages access fails with `Tenancy.Grant.SelfAppointment`. |
 | maud | harbor, root | Access admin | | Runs access and none of the work. Renaming Pier 7 fails with `projects.not-permitted` until she joins its crew as Crew lead. |
 | orla | none, an [operator](operators-and-history.md#operators) | | | A member of the application's staff. Reads every tenant. Changes one thing, a project's name, through an operator's command. |
 

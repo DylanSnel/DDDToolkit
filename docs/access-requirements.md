@@ -272,12 +272,12 @@ computes its requirement:
 |---|---|---|---|---|
 | anyone, also a caller who did not sign in | `[AllowAnonymous]` | `AccessRequirement.AllowAnonymous()` | everyone, without asking a check | |
 | a signed-in user, who does not need to hold anything yet | `[SignedIn]` | `AccessRequirement.SignedIn()` | a user who signed in, including an anonymous sign-in of the identity provider | `Access.NotSignedIn` |
-| a caller in the tenant | `[InTenant]`, from [Tenancy](tenancy/who-may-do-what.md#what-a-request-requires-of-its-caller), with `[ForTenant]` on the tenant the request names | `TenancyAccess.InTenant()`, `TenancyAccess.InTenant(tenant)` | a seat in the tenant the request was sent for, and system work there | the caller's own reason, such as `tenancy.not-seated`; `tenancy.tenant-mismatch` for a `[ForTenant]` member that names another tenant |
-| a permission for the whole tenant | `[RequiresPermission(permission)]` | `TenancyAccess.AtTenant(permission)` | whoever holds the permission at the tenant's root now | `tenancy.not-permitted`, naming the permission |
-| a permission at a unit | `[AtUnit(permission)]` on the unit | `TenancyAccess.AtUnit(permission, unit)` | whoever holds the permission now at that unit or at a unit above it | `tenancy.not-permitted`, with the permission and the unit |
+| a caller in the tenant | `[InTenant]`, from [Tenancy](tenancy/who-may-do-what.md#what-a-request-requires-of-its-caller), with `[ForTenant]` on the tenant the request names | `TenancyAccess.InTenant()`, `TenancyAccess.InTenant(tenant)` | a seat in the tenant the request was sent for, and system work there | the caller's own reason, such as `Tenancy.NotSeated`; `Tenancy.Tenant.Mismatch` for a `[ForTenant]` member that names another tenant |
+| a permission for the whole tenant | `[RequiresPermission(permission)]` | `TenancyAccess.AtTenant(permission)` | whoever holds the permission at the tenant's root now | `Tenancy.NotPermitted`, naming the permission |
+| a permission at a unit | `[AtUnit(permission)]` on the unit | `TenancyAccess.AtUnit(permission, unit)` | whoever holds the permission now at that unit or at a unit above it | `Tenancy.NotPermitted`, with the permission and the unit |
 | a permission on a resource | `[OnResource(permission)]` on the resource, and `[ExpectedVersion]` on the version read, from [Membership](membership/resources-and-members.md#a-document-and-the-people-it-is-shared-with) | `MemberAccess.On(permission, resource, expectedVersion)` | whoever holds the permission on it, through its members or from above | the resource's `not-found` or `not-permitted` |
 | a query that shows the resources a permission is held on | `[SeenWith<TResourceId>(permission)]`, from [Membership](membership/checks-and-saves.md#access-in-your-own-queries) | `MemberAccess.SeenWith<TResourceId>(permission)` | every caller who signed in, and system work. The query's own statement leaves out the resources where the caller does not hold the permission. | the caller's own reason for a caller who is nobody; the resource's `not-permitted`, naming the permission, for a caller who did not sign in |
-| one of the application's operators | `[Operator]`, with `[ForTenant]` on the tenant the request names ([An operator's request](#an-operators-request)) | `TenancyAccess.Operator()`, `TenancyAccess.Operator(tenant)` | a signed-in user with an [operator's token role](tenancy/operators-and-history.md#operators). On a command, the handler runs as operator work. | `tenancy.operators-only`; `tenancy.tenant-mismatch` for a request that names another tenant than its `[ForTenant]` member |
+| one of the application's operators | `[Operator]`, with `[ForTenant]` on the tenant the request names ([An operator's request](#an-operators-request)) | `TenancyAccess.Operator()`, `TenancyAccess.Operator(tenant)` | a signed-in user with an [operator's token role](tenancy/operators-and-history.md#operators). On a command, the handler runs as operator work. | `Tenancy.OperatorsOnly`; `Tenancy.Tenant.Mismatch` for a request that names another tenant than its `[ForTenant]` member |
 | the caller's own, or a permission | `[OrOwn]` on the member that names the value, beside the request's only permission | `AccessRequirement.Any(AccessRequirement.Own(seat), ...)` | the caller the member names, and whoever holds the permission | one `Access.Refused`, with `Access.NotOwn` and the permission's reason |
 | only the caller's own | `[OwnOnly]`, with `[Own]` on the member that names the value | `AccessRequirement.Own(seat)` | the caller the member names | `Access.NotOwn` |
 | the owner of an aggregate, or a permission | `[OrOwn]` on the aggregate's id, beside the request's only permission. The aggregate marks its owner with `[Owner]`. | `AccessRequirement.Any(AccessRequirement.OwnerOf(board), ...)` | the aggregate's owner, and whoever holds the permission | one `Access.Refused`, with `Access.NotOwn` or `Access.NotFound` and the permission's reason |
@@ -411,7 +411,7 @@ that constant, for example `[OnResource(ProjectPermissionNames.Edit)]`.
 An operator is one of the application's own staff. An operator is a signed-in user whose token carries one of the
 operators' token roles ([Operators](tenancy/operators-and-history.md#operators)). An operator holds no seat in any
 tenant and no permission. `[Operator]`, from Tenancy, lets an operator through. The access check refuses every other caller with
-`tenancy.operators-only`, before the handler runs. A seat is refused whatever it holds, and so is system work.
+`Tenancy.OperatorsOnly`, before the handler runs. A seat is refused whatever it holds, and so is system work.
 
 What happens after the access check depends on the kind of request:
 
@@ -426,8 +426,8 @@ A command states the tenant its operator work acts in. There are three choices:
 
 | The command | The operator work acts in | Refused before the handler with |
 |---|---|---|
-| marks a member `[ForTenant]` | the tenant that the member names | `tenancy.tenant-mismatch`, when the request names another tenant beside the command |
-| carries `[Operator(Tenant = OperatorTenant.FromRequest)]` | the tenant that the request names beside the command, as tenant selection reads it (the `Tenant` header in the sample). The operator gets no seat there. | `tenancy.tenant-required` for a request that names no tenant; `tenancy.not-seated` for a tenant that does not exist |
+| marks a member `[ForTenant]` | the tenant that the member names | `Tenancy.Tenant.Mismatch`, when the request names another tenant beside the command |
+| carries `[Operator(Tenant = OperatorTenant.FromRequest)]` | the tenant that the request names beside the command, as tenant selection reads it (the `Tenant` header in the sample). The operator gets no seat there. | `Tenancy.Tenant.Required` for a request that names no tenant; `Tenancy.NotSeated` for a tenant that does not exist |
 | does neither | no tenant, as provisioning needs. A tenant that the request names is ignored. | nothing more |
 
 A command that does both names two tenants. The build reports it as [DDD00103](diagnostics.md#ddd00103). `[ForTenant]`
@@ -627,7 +627,7 @@ if (result.Error is { Code: ToolkitRefusals.Refused } refused
     && refused.Arguments.TryGetValue(ToolkitRefusals.ReasonsArgument, out var value)
     && value is IReadOnlyList<RefusalReason> reasons)
 {
-    // reasons[0].Code == "tenancy.operators-only", reasons[1].Code == "tenancy.not-permitted"
+    // reasons[0].Code == "Tenancy.OperatorsOnly", reasons[1].Code == "Tenancy.NotPermitted"
 }
 ```
 
@@ -638,8 +638,8 @@ if (result.Error is { Code: ToolkitRefusals.Refused } refused
   "title": "Access to this was refused.",
   "arguments": {
     "Reasons": [
-      { "code": "tenancy.operators-only", "arguments": {} },
-      { "code": "tenancy.not-permitted", "arguments": { "Permission": "tenancy.seats.manage" } }
+      { "code": "Tenancy.OperatorsOnly", "arguments": {} },
+      { "code": "Tenancy.NotPermitted", "arguments": { "Permission": "tenancy.seats.manage" } }
     ]
   }
 }

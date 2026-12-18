@@ -238,7 +238,7 @@
           "door": {
             "pass": false,
             "status": 403,
-            "code": "tenancy.not-seated",
+            "code": "Tenancy.NotSeated",
             "say": "No seat in harbor: the host found none for this identity, so the caller is nobody there, and `CurrentTenant.Id` refuses with that reason."
           },
           "statement": {
@@ -262,7 +262,7 @@
           "door": {
             "pass": false,
             "status": 403,
-            "code": "tenancy.not-seated",
+            "code": "Tenancy.NotSeated",
             "say": "An operator has no seat anywhere: the operators' token role holds none, so she is nobody in harbor."
           },
           "statement": {
@@ -286,7 +286,7 @@
           "door": {
             "pass": false,
             "status": 403,
-            "code": "tenancy.not-seated",
+            "code": "Tenancy.NotSeated",
             "say": "No token, so no seat."
           },
           "statement": {
@@ -395,7 +395,7 @@
           "door": {
             "pass": false,
             "status": 403,
-            "code": "tenancy.not-permitted",
+            "code": "Tenancy.NotPermitted",
             "say": "Meadow Gardens' root is not a unit of harbor, and Ada's permissions are harbor's only. The statement finds the permission at no unit above it. The refusal names the permission and the unit."
           },
           "statement": {
@@ -419,7 +419,7 @@
           "door": {
             "pass": false,
             "status": 403,
-            "code": "tenancy.not-permitted",
+            "code": "Tenancy.NotPermitted",
             "say": "Juno holds `tenancy.units.manage` nowhere. The refusal names the permission and the unit."
           },
           "statement": {
@@ -443,7 +443,7 @@
           "door": {
             "pass": false,
             "status": 403,
-            "code": "tenancy.not-seated",
+            "code": "Tenancy.NotSeated",
             "say": "The check asks the caller first: nobody in harbor is refused with its own reason."
           },
           "statement": {
@@ -467,7 +467,7 @@
           "door": {
             "pass": false,
             "status": 403,
-            "code": "tenancy.not-seated",
+            "code": "Tenancy.NotSeated",
             "say": "An operator is nobody in harbor, and is refused before anything is read."
           },
           "statement": {
@@ -491,7 +491,7 @@
           "door": {
             "pass": false,
             "status": 403,
-            "code": "tenancy.not-seated",
+            "code": "Tenancy.NotSeated",
             "say": "No token, no seat: refused before anything is read."
           },
           "statement": {
@@ -538,7 +538,7 @@
           "door": {
             "pass": false,
             "status": 403,
-            "code": "tenancy.not-permitted",
+            "code": "Tenancy.NotPermitted",
             "say": "Every permission, but only at a unit of its own tenant: Meadow Gardens' root is not harbor's."
           },
           "statement": {
@@ -712,7 +712,7 @@
           "door": {
             "pass": false,
             "status": 403,
-            "code": "tenancy.not-seated",
+            "code": "Tenancy.NotSeated",
             "say": "Membership asks the caller first: a crew member is a seat, and Tenancy's answer for nobody is its own refusal."
           },
           "statement": {
@@ -736,7 +736,7 @@
           "door": {
             "pass": false,
             "status": 403,
-            "code": "tenancy.not-seated",
+            "code": "Tenancy.NotSeated",
             "say": "An operator is nobody in harbor, and is refused before anything is read."
           },
           "statement": {
@@ -760,7 +760,7 @@
           "door": {
             "pass": false,
             "status": 403,
-            "code": "tenancy.not-seated",
+            "code": "Tenancy.NotSeated",
             "say": "No token, no seat: refused before anything is read."
           },
           "statement": {
@@ -939,7 +939,7 @@
             "pass": false,
             "status": 403,
             "code": "Access.Refused",
-            "say": "Neither way holds: not her own seat, and no `tenancy.seats.manage`. One `Access.Refused` carries both reasons, `Access.NotOwn` and `tenancy.not-permitted` with the permission."
+            "say": "Neither way holds: not her own seat, and no `tenancy.seats.manage`. One `Access.Refused` carries both reasons, `Access.NotOwn` and `Tenancy.NotPermitted` with the permission."
           },
           "statement": {
             "snippet": "statement.tenant-wide",
@@ -963,7 +963,7 @@
             "pass": false,
             "status": 403,
             "code": "Access.Refused",
-            "say": "No seat in harbor, so no seat of their own; and the permission's way refuses nobody in harbor with its own reason. Both reasons, `Access.NotOwn` and `tenancy.not-seated`, in one `Access.Refused`."
+            "say": "No seat in harbor, so no seat of their own; and the permission's way refuses nobody in harbor with its own reason. Both reasons, `Access.NotOwn` and `Tenancy.NotSeated`, in one `Access.Refused`."
           },
           "statement": {
             "snippet": null,
@@ -988,7 +988,7 @@
             "pass": false,
             "status": 403,
             "code": "Access.Refused",
-            "say": "No seat in harbor, so no seat of their own; and the permission's way refuses nobody in harbor with its own reason. Both reasons, `Access.NotOwn` and `tenancy.not-seated`, in one `Access.Refused`."
+            "say": "No seat in harbor, so no seat of their own; and the permission's way refuses nobody in harbor with its own reason. Both reasons, `Access.NotOwn` and `Tenancy.NotSeated`, in one `Access.Refused`."
           },
           "statement": {
             "snippet": null,
@@ -1118,7 +1118,7 @@
           },
           "door": {
             "pass": true,
-            "say": "Not an operator, so the first way in refuses, with `tenancy.operators-only`. The second holds: `tenancy.seats.manage` for the whole tenant."
+            "say": "Not an operator, so the first way in refuses, with `Tenancy.OperatorsOnly`. The second holds: `tenancy.seats.manage` for the whole tenant."
           },
           "statement": {
             "snippet": "statement.tenant-wide",
@@ -1141,7 +1141,7 @@
             "pass": false,
             "status": 403,
             "code": "Access.Refused",
-            "say": "Neither way: `tenancy.operators-only`, then `tenancy.not-permitted` for the permission. One `Access.Refused`, with both."
+            "say": "Neither way: `Tenancy.OperatorsOnly`, then `Tenancy.NotPermitted` for the permission. One `Access.Refused`, with both."
           },
           "statement": {
             "snippet": "statement.tenant-wide",
@@ -1165,7 +1165,7 @@
             "pass": false,
             "status": 403,
             "code": "Access.Refused",
-            "say": "Neither way: `tenancy.operators-only`, and `tenancy.not-seated`. One `Access.Refused`, with both."
+            "say": "Neither way: `Tenancy.OperatorsOnly`, and `Tenancy.NotSeated`. One `Access.Refused`, with both."
           },
           "statement": {
             "snippet": null,
@@ -1189,7 +1189,7 @@
             "pass": false,
             "status": 403,
             "code": "Access.Refused",
-            "say": "Neither way: `tenancy.operators-only`, and `tenancy.not-seated`. One `Access.Refused`, with both."
+            "say": "Neither way: `Tenancy.OperatorsOnly`, and `Tenancy.NotSeated`. One `Access.Refused`, with both."
           },
           "statement": {
             "snippet": null,
@@ -1307,7 +1307,7 @@
           },
           "rows": {
             "status": 403,
-            "code": "tenancy.not-seated",
+            "code": "Tenancy.NotSeated",
             "say": "The handler began no system work, and the provisioning refuses a caller with no seat with that caller's own reason.",
             "snippet": "rows.register-forgotten"
           }
@@ -1614,7 +1614,7 @@
         "",
         "case MemberAccess<ProjectId>.On required:",
         "    var hold = await access.RequireAsync(required.Resource, required.Permission, cancellationToken);",
-        "    //   nobody                         -> the caller's own refusal, tenancy.not-seated",
+        "    //   nobody                         -> the caller's own refusal, Tenancy.NotSeated",
         "    //   does not see the project       -> projects.not-found",
         "    //   sees it, does not hold the permission -> projects.not-permitted",
         "    if (required.ExpectedVersion is { } expected && expected != hold.Version)",

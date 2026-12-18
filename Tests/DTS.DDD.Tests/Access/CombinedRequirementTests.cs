@@ -372,8 +372,8 @@ public class CombinedRequirementTests
         var json = JsonSerializer.Serialize(refusal.Error.Arguments, new JsonSerializerOptions(JsonSerializerDefaults.Web));
 
         json.Should().Be("""{"Reasons":[{"code":"Access.NotOwn","arguments":{}},{"code":"boards.not-permitted","arguments":{"Board":"a"}}]}""");
-        new RefusalReason("tenancy.not-permitted", new Dictionary<string, object?> { ["permission"] = "tenancy.seats.manage" })
-            .Should().Be(new RefusalReason("tenancy.not-permitted", new Dictionary<string, object?> { ["Permission"] = "tenancy.seats.manage" }), "two reasons that say the same are equal, the names matched as arguments are");
+        new RefusalReason("Tenancy.NotPermitted", new Dictionary<string, object?> { ["permission"] = "tenancy.seats.manage" })
+            .Should().Be(new RefusalReason("Tenancy.NotPermitted", new Dictionary<string, object?> { ["Permission"] = "tenancy.seats.manage" }), "two reasons that say the same are equal, the names matched as arguments are");
         FluentActions.Invoking(() => new RefusalReason(" ")).Should().Throw<ArgumentException>();
     }
 
