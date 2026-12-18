@@ -56,6 +56,7 @@ const sidebars = {
                 'tenancy/domains',
                 'tenancy/operators-and-history',
                 'tenancy/postgres',
+                'tenancy/dataloaders',
                 {
                   type: 'category',
                   label: 'The sample',
