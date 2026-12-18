@@ -180,6 +180,8 @@ services.AddNotificationType<InvitationAccepted, InvitationAcceptedText>(
   line of each notification on the channel `List` and puts them in one mail.
 - An application that renders every type in one place registers its own `INotificationComposer<TNotification>`. That
   composer replaces `NotificationTexts`.
+- The module publishes through `INotificationPublisher<TRecipientId>`. `AddNotifications` registers `NotificationService`
+  as this interface, so the people module needs no reference to the module that declares `Notice`.
 
 ## Razor mails
 
