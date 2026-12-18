@@ -120,6 +120,7 @@
   </Folder>
   <Folder Name="/Tests/" />
   <Folder Name="/Tests/Auth/">
+    <Project Path="Tests/DTS.DDD.AspNetCore.Bff.Tests/DTS.DDD.AspNetCore.Bff.Tests.csproj" />
     <Project Path="Tests/DTS.DDD.Auth.Supabase.Tests/DTS.DDD.Auth.Supabase.Tests.csproj" />
     <Project Path="Tests/DTS.DDD.Storage.Supabase.Tests/DTS.DDD.Storage.Supabase.Tests.csproj" />
   </Folder>
