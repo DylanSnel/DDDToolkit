@@ -239,6 +239,74 @@ The names of the start-up checks that the registration of a resource with member
 |---|---|
 | `PermissionsOfOtherResourcesCheck = "membership.permissions-of-other-resources"` | The start-up check of the permissions of other resources that the roles of every registered resource give (`MembershipRules.ProblemsWithOtherResources`). The first `Add{Resource}Membership` of a host registers it, once. |
 
+### `MembershipHoldsInDatabase`
+
+```csharp
+public sealed class MembershipHoldsInDatabase
+```
+
+Says that the database answers how the caller holds a permission on one resource with a function of its own, the resource's hold function ([`MembershipFunctions.Hold`](rules.md#membershipfunctions)), which the access files of a database with row level security make. Registered, the access manager's check of one resource, `HoldAsync`, calls that function: one small statement whose plan is the function's, rather than a statement that reads the resource, its members, its roles and what is above it, each with the policies on its table, which Postgres plans anew at every check. Not registered, the check reads through Entity Framework, as on any database.
+
+`services.AddMembershipPostgres()` registers it, for the contexts whose commands run as their caller, under row level security: the function asks the database who the caller is. The function is in the schema of the context that maps the members, its default schema, as the export writes it, and answers as the database's clock has it now, as its policies do: the application's clock and the database's are expected to keep in step.
+
+The function runs as its owner and applies no query filter. So a check whose rows are under a query filter reads through Entity Framework, where the filter applies, unless a [`MembershipFilterInDatabase`](#membershipfilterindatabase) says the function stands in for it.
+
+| Member | Summary |
+|---|---|
+| [`MembershipHoldsInDatabase(Func<DbContext, bool>)`](#membershipholdsindatabasefuncdbcontext-bool) |  |
+| [`AppliesTo(DbContext)`](#appliestodbcontext) | Whether a check on `context` asks the hold function. |
+
+#### `MembershipHoldsInDatabase(Func<DbContext, bool>)`
+
+```csharp
+public MembershipHoldsInDatabase(Func<DbContext, bool> appliesTo)
+```
+
+**Parameters**
+
+- `appliesTo`: Whether a context's commands run as their caller, so the function knows who asks: a context that runs them as the role it logs in as reads through Entity Framework, which knows the caller without the database.
+
+**Exceptions**
+
+- `ArgumentNullException`: `appliesTo` is null.
+
+#### `AppliesTo(DbContext)`
+
+```csharp
+public bool AppliesTo(DbContext context)
+```
+
+Whether a check on `context` asks the hold function.
+
+**Parameters**
+
+- `context`: The context the check reads on.
+
+### `MembershipFilterInDatabase`
+
+```csharp
+public sealed record MembershipFilterInDatabase
+```
+
+A query filter, by name, that the database's hold function stands in for: a filter whose rows the function's own rules already leave out. A filter that keeps a caller to its own organization is one, where whom a caller is a member as, what it owns and what is above it are all of its own organization: the generated registration of a resource whose members are seats of an organization registers it. A check whose rows are under any filter not registered so reads through Entity Framework, where the filter applies, and gets the same answer more slowly. See [`MembershipHoldsInDatabase`](#membershipholdsindatabase).
+
+| Member | Summary |
+|---|---|
+| [`MembershipFilterInDatabase(string)`](#membershipfilterindatabasestring) | The primary constructor: the type's summary says what it makes. |
+| `string Name { get; init; }` | The filter's name, as the model declares it. |
+
+#### `MembershipFilterInDatabase(string)`
+
+```csharp
+public MembershipFilterInDatabase(string Name)
+```
+
+The primary constructor: the type's summary says what it makes.
+
+**Parameters**
+
+- `Name`: The filter's name, as the model declares it.
+
 ### `MembershipRegistration`
 
 ```csharp

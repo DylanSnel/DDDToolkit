@@ -1677,6 +1677,7 @@ They are the one spelling: the cases' constructors are internal, as the core's a
 | [`InTenant()`](#intenant) | The caller works in the tenant the request was sent for: a seat there, or system work there ([`TenancyRequirement.InTenant`](#tenancyrequirementintenant)). |
 | [`AtTenant(string)`](#attenantstring) | The caller holds `permission` for the whole tenant, at its root, now ([`TenancyRequirement.AtTenant`](#tenancyrequirementattenant)). |
 | [`AtUnit(string, TUnitId)`](#atunitstring-tunitid) | The caller holds `permission` at `unit`, there or at a unit above it, now ([`TenancyRequirement.AtUnit<TUnitId>`](#tenancyrequirementatunittunitid)). |
+| [`AtUnitOf(string, TId)`](#atunitofstring-tid) | The caller holds `permission` at the unit of the aggregate whose id is `id`, there or above it, now ([`TenancyRequirement.AtUnitOf<TId>`](#tenancyrequirementatunitoftid)). |
 | [`Operator(OperatorTenant, string)`](#operatoroperatortenant-string) | The caller is one of the application's operators, and nobody else is: no seat, whatever it holds, and no system work ([`TenancyRequirement.Operator`](#tenancyrequirementoperator)). |
 | [`Operator(TTenantId, OperatorTenant, string)`](#operatorttenantid-operatortenant-string) | The caller is one of the application's operators, and the request names `forTenant` ([`TenancyRequirement.OperatorIn<TTenantId>`](#tenancyrequirementoperatorinttenantid)). |
 | [`Own(TSeatId)`](#owntseatid) | The request is about the caller's own seat: `seat` is the caller's seat in the tenant of the request. |
@@ -1730,6 +1731,32 @@ The caller holds `permission` at `unit`, there or at a unit above it, now ([`Ten
 **Remarks**
 
 The type is taken from the argument, so the compiler does not tell a unit from another id: on a request that also carries a seat, `AtUnit(permission, Seat)` compiles. It lets nobody through, since the check decides the case for the application's unit id alone and stops every send of another with an `InvalidOperationException` that names it. Where a request carries more ids than one, write the type, `AtUnit<OrganizationUnitId>(permission, Unit)`, and the compiler catches the wrong one; a test that holds every request to the requirement it should declare catches it as well.
+
+#### `AtUnitOf(string, TId)`
+
+```csharp
+public static AtUnitOf<TId> AtUnitOf<TId>(string permission, TId id)
+    where TId : struct, IEntityId, IEquatable<TId>
+```
+
+The caller holds `permission` at the unit of the aggregate whose id is `id`, there or above it, now ([`TenancyRequirement.AtUnitOf<TId>`](#tenancyrequirementatunitoftid)). The check reads the unit from the module's context.
+
+**Parameters**
+
+- `permission`: The permission the request needs at the aggregate's unit: one of the catalogue's.
+- `id`: The aggregate's id, from the request.
+
+**Type parameters**
+
+- `TId`: The aggregate's id type.
+
+**Exceptions**
+
+- `ArgumentException`: `permission` is blank.
+
+**Remarks**
+
+A request says it with [`AtUnitOfAttribute<TAggregate>`](#atunitofattributetaggregate) on the id as well.
 
 #### `Operator(OperatorTenant, string)`
 
@@ -1836,6 +1863,56 @@ A case says the first thing a request requires, the one the request itself can n
 
 The cases are about the tenant: as a whole, or at one of its units ([`TenancyRequirement.AtUnit<TUnitId>`](#tenancyrequirementatunittunitid)). What is held on one thing an application keeps at a unit is that module's own to declare and to check, with the access questions asked inside its own statements.
 
+### `AtUnitOfAttribute<TAggregate>`
+
+```csharp
+[AttributeUsage(AttributeTargets.Property | AttributeTargets.Field | AttributeTargets.Parameter, Inherited = false)]
+public sealed class AtUnitOfAttribute<TAggregate> : Attribute
+    where TAggregate : class
+```
+
+Marks the id of an aggregate that is kept at a unit, on a request whose caller holds [`Permission`](#atunitofattributetaggregate) at that unit. The type argument names the aggregate:
+
+```csharp
+public sealed record RevokeInvitationCommand(
+    [AtUnitOf<Invitation>(TenancyPermissions.SeatsInvite)] InvitationId Invitation) : IResultCommand<Invitation>, ITenancyRequest;
+```
+
+is `TenancyAccess.AtUnitOf(TenancyPermissions.SeatsInvite, request.Invitation)`.
+
+**Type parameters**
+
+- `TAggregate`: The aggregate whose unit the permission is held at, such as `Invitation`.
+
+**Remarks**
+
+The access check reads the unit of the aggregate from the module's context before the handler runs. It reads the one property of the aggregate whose type is the application's unit id. The caller then holds the permission at that unit, there or above it, as with [`AtUnitAttribute`](#atunitattribute). An aggregate without a unit (the property is `null`) asks the permission for the whole tenant. An aggregate that the caller does not see is refused with `access.not-found`.
+
+The member is the id of the class that the type argument names. On another type it is DDD00081.
+
+| Member | Summary |
+|---|---|
+| [`AtUnitOfAttribute(string)`](#atunitofattributestring) | The primary constructor: the type's summary says what it makes. |
+| `string Permission { get; }` | The permission that the caller holds at the aggregate's unit. |
+
+#### `AtUnitOfAttribute(string)`
+
+```csharp
+public AtUnitOfAttribute(string permission)
+```
+
+The primary constructor: the type's summary says what it makes.
+
+**Parameters**
+
+- `permission`: The permission that the caller holds at the aggregate's unit: a constant, one of the catalogue's.
+
+**Remarks**
+
+The access check reads the unit of the aggregate from the module's context before the handler runs. It reads the one property of the aggregate whose type is the application's unit id. The caller then holds the permission at that unit, there or above it, as with [`AtUnitAttribute`](#atunitattribute). An aggregate without a unit (the property is `null`) asks the permission for the whole tenant. An aggregate that the caller does not see is refused with `access.not-found`.
+
+The member is the id of the class that the type argument names. On another type it is DDD00081.
+
 ### `TenancyRequirement.AtTenant`
 
 ```csharp
@@ -1879,6 +1956,43 @@ The unit's id is the application's own type, so the case is closed over it: the 
 |---|---|
 | `string Permission { get; }` | The permission the request needs at the unit. |
 | `TUnitId Unit { get; }` | The unit the permission is needed at, from the request. |
+
+### `TenancyRequirement.AtUnitOf`
+
+```csharp
+public abstract record AtUnitOf : TenancyRequirement
+```
+
+The caller holds [`Permission`](#tenancyrequirementatunitof) at the unit of an aggregate that the request names by its id, there or above it, now. A request declares it with [`TenancyAccess.AtUnitOf<TId>`](#atunitofstring-tid), or with [`AtUnitOfAttribute<TAggregate>`](#atunitofattributetaggregate) on the id.
+
+**Remarks**
+
+The check reads the aggregate's unit from the module's context. An aggregate without a unit asks the permission for the whole tenant. An aggregate that the caller does not see is refused with `access.not-found`.
+
+| Member | Summary |
+|---|---|
+| `string Permission { get; }` | The permission the request needs at the aggregate's unit. |
+| `abstract Type IdType { get; }` | The type of the aggregate's id. |
+| `abstract object IdValue { get; }` | The aggregate's id, boxed. |
+
+### `TenancyRequirement.AtUnitOf<TId>`
+
+```csharp
+public sealed record AtUnitOf<TId> : AtUnitOf
+    where TId : struct, IEntityId, IEquatable<TId>
+```
+
+The caller holds [`TenancyRequirement.AtUnitOf.Permission`](#tenancyrequirementatunitof) at the unit of the aggregate whose id is [`Id`](#tenancyrequirementatunitoftid).
+
+**Type parameters**
+
+- `TId`: The aggregate's id.
+
+| Member | Summary |
+|---|---|
+| `TId Id { get; }` | The aggregate's id, from the request. |
+| `override Type IdType { get; }` | The type of the aggregate's id. |
+| `override object IdValue { get; }` | The aggregate's id, boxed. |
 
 ### `TenancyRequirement.InTenant`
 

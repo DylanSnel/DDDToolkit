@@ -108,7 +108,7 @@ services.AddDDDToolkitLocalization(options => options.AddResource<TenancyFailure
 | `static IReadOnlyCollection<string> Codes { get; }` | Every code, in the order the table lists them. |
 | [`KindOf(string)`](#kindofstring) | The kind of refusal a code is. |
 | [`TemplateOf(string)`](#templateofstring) | The English text of a code, as a template: a placeholder such as `{Max}` is filled from the argument of that name. |
-| [`Refuse(string, params (string Name, object? Value)[])`](#refusestring-params-string-name-object-value) | The error for `code`, with its kind, its English message filled from `arguments`, and the arguments themselves for a translation to use. |
+| [`Refuse(string, params (string Name, object? Value)[])`](#refusestring-params-string-name-object-value) | The refusal for `code`, with its kind, its English message filled from `arguments`, and the arguments themselves for a translation to use. |
 
 #### `KindOf(string)`
 
@@ -148,7 +148,7 @@ The English text of a code, as a template: a placeholder such as `{Max}` is fill
 public static Error Refuse(string code, params (string Name, object? Value)[] arguments)
 ```
 
-The error for `code`, with its kind, its English message filled from `arguments`, and the arguments themselves for a translation to use. A code that is always about the same input also carries that input's name, as the argument `Error.FieldArgument`, unless `arguments` name one themselves.
+The refusal for `code`, with its kind, its English message filled from `arguments`, and the arguments themselves for a translation to use. A code that is always about the same input also carries that input's name, as the argument `Error.FieldArgument`, unless `arguments` name one themselves.
 
 **Parameters**
 
