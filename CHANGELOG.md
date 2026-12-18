@@ -10,6 +10,10 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 
 ## [Unreleased]
 
+## [0.26.1] - 2026-12-18
+
+DTS Pro releases 0.26.1 on this release. DTS Pro 0.26.0 was not released.
+
 ### Fixed
 
 - Under a naming convention such as `UseSnakeCaseNamingConvention()`, the table of an owned collection takes the name
