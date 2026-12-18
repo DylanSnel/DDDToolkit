@@ -50,7 +50,7 @@ public sealed class SupabaseBffOnAuthTests(SupabaseAuthStack stack)
         await provider.RevokeAsync(refreshed, BffSignOutScope.ThisSession, Cancellation);
 
         var afterSignOut = () => provider.RefreshAsync(refreshed.RefreshToken, Cancellation);
-        (await afterSignOut.Should().ThrowAsync<SupabaseAuthException>()).Which.Status.Should().Be(400);
+        (await afterSignOut.Should().ThrowAsync<BffTokenRefusedException>()).Which.InnerException.Should().BeOfType<SupabaseAuthException>().Which.Status.Should().Be(400);
     }
 
     [Fact]

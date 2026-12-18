@@ -119,10 +119,50 @@ public sealed class SupabaseBffTokenProviderTests
 
         var act = () => Provider(auth).RefreshAsync("refresh-of-ada", Cancellation);
 
-        var thrown = (await act.Should().ThrowAsync<SupabaseAuthException>()).Which;
-        thrown.Status.Should().Be(400);
-        thrown.AuthErrorCode.Should().Be("refresh_token_not_found");
+        var thrown = (await act.Should().ThrowAsync<BffTokenRefusedException>()).Which;
         thrown.Message.Should().NotContain("refresh-of-ada");
+        var inner = thrown.InnerException.Should().BeOfType<SupabaseAuthException>().Subject;
+        inner.Status.Should().Be(400);
+        inner.AuthErrorCode.Should().Be("refresh_token_not_found");
+    }
+
+    [Theory]
+    [InlineData(400, "refresh_token_already_used")]
+    [InlineData(400, "invalid_grant")]
+    [InlineData(403, "session_not_found")]
+    [InlineData(404, "flow_state_not_found")]
+    public async Task A_refusal_of_auth_ends_the_session(int status, string code)
+    {
+        var auth = new StubAuthServer().Answers(status, AuthAnswers.NewerRefusal(code, "refused"));
+
+        var act = () => Provider(auth).RefreshAsync("refresh-1", Cancellation);
+
+        var thrown = (await act.Should().ThrowAsync<BffTokenRefusedException>()).Which;
+        thrown.InnerException.Should().BeOfType<SupabaseAuthException>().Which.AuthErrorCode.Should().Be(code);
+    }
+
+    [Fact]
+    public async Task A_refused_code_exchange_throws_BffTokenRefusedException()
+    {
+        var auth = new StubAuthServer().Answers(400, AuthAnswers.NewerRefusal("bad_code_verifier", "refused"));
+
+        var act = () => Provider(auth).ExchangeCodeAsync("code-1", "verifier-1", new Uri("https://harbor.example/bff/callback"), Cancellation);
+
+        (await act.Should().ThrowAsync<BffTokenRefusedException>()).Which.InnerException.Should().BeOfType<SupabaseAuthException>();
+    }
+
+    [Theory]
+    [InlineData(500)]
+    [InlineData(502)]
+    [InlineData(429)]
+    [InlineData(408)]
+    public async Task A_failure_of_auth_keeps_the_session(int status)
+    {
+        var auth = new StubAuthServer().Answers(status, AuthAnswers.NewerRefusal("unexpected_failure", "try later"));
+
+        var act = () => Provider(auth).RefreshAsync("refresh-1", Cancellation);
+
+        (await act.Should().ThrowAsync<SupabaseAuthException>()).Which.Status.Should().Be(status);
     }
 
     [Fact]

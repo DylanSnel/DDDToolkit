@@ -12,6 +12,12 @@ namespace DTS.DDD.Auth.Supabase.AspNetCore;
 /// <item><see cref="RefreshAsync"/> sends <c>POST /token?grant_type=refresh_token</c>.</item>
 /// <item><see cref="RevokeAsync"/> sends <c>POST /logout?scope=local</c> or <c>scope=global</c> with the access token.</item>
 /// </list>
+/// When Auth refuses a code or a refresh token with a 4xx status other than 408 and 429, such as 400
+/// <c>refresh_token_not_found</c>, <c>refresh_token_already_used</c> or <c>invalid_grant</c>, or 403
+/// <c>session_not_found</c>, the provider throws <see cref="BffTokenRefusedException"/>. Its
+/// <see cref="Exception.InnerException"/> is a <see cref="SupabaseAuthException"/> with the status and the error
+/// code of Auth. The BFF then ends the session. A 5xx status, 408, 429 or a network error throws another
+/// exception, and the BFF keeps the session.
 /// </summary>
 internal sealed class SupabaseBffTokenProvider(SupabaseAuthClient auth, SupabaseBffSettings settings, TimeProvider time) : IBffTokenProvider
 {
@@ -105,7 +111,7 @@ internal sealed class SupabaseBffTokenProvider(SupabaseAuthClient auth, Supabase
             {
                 accessToken = (await RefreshAsync(tokens.RefreshToken, cancellationToken).ConfigureAwait(false)).AccessToken;
             }
-            catch (SupabaseAuthException refused) when (refused.Status is 400 or 401 or 403 or 404)
+            catch (BffTokenRefusedException)
             {
                 return;
             }
@@ -122,7 +128,16 @@ internal sealed class SupabaseBffTokenProvider(SupabaseAuthClient auth, Supabase
     }
 
     private BffTokens TokensOf(AuthAnswer answer, string operation)
-        => !answer.Succeeded
-            ? throw new SupabaseAuthException(answer.Status, answer.ErrorCode(), operation)
-            : answer.Tokens(time.GetUtcNow()) ?? throw new SupabaseAuthException(answer.Status, null, operation + " (the answer holds no session)");
+    {
+        if (answer.Succeeded)
+        {
+            return answer.Tokens(time.GetUtcNow()) ?? throw new SupabaseAuthException(answer.Status, null, operation + " (the answer holds no session)");
+        }
+
+        var failure = new SupabaseAuthException(answer.Status, answer.ErrorCode(), operation);
+        throw IsRefusal(answer.Status) ? new BffTokenRefusedException(failure.Message, failure) : failure;
+    }
+
+    /// <summary>A 4xx status refuses the token. 408 and 429 ask the BFF to try again later, so they keep the session.</summary>
+    private static bool IsRefusal(int status) => status is >= 400 and <= 499 and not 408 and not 429;
 }
