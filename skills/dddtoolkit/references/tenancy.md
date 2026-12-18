@@ -386,6 +386,9 @@ and "Who may change a seat's columns".
     `[InTenant] ListSeatsQuery([ForTenant] TenantId Tenant)`;
   - `[RequiresPermission(permission)]` for the whole tenant;
   - permission markers on the member where the permission is held: Tenancy's `[AtUnit(permission)]` on a unit, and
+    Tenancy's `[AtUnitOf<TAggregate>(permission)]` on the id of an aggregate kept at a unit, such as
+    `[AtUnitOf<Invitation>(TenancyPermissions.SeatsInvite)] InvitationId Invitation` (the check reads the
+    aggregate's one unit property; no unit asks for the whole tenant; an unseen row is `access.not-found`), and
     Membership's `[OnResource(permission)]` on a resource, with `[ExpectedVersion]` on the version read. A request
     requires every marker on it. Beside markers on two kinds of resource, use `[ExpectedVersion<TResource>]`.
     `[OnResource(permission)]` on a collection of ids, `IReadOnlyCollection<BoardId> Boards`, requires the permission on

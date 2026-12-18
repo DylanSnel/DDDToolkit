@@ -50,6 +50,10 @@ public sealed class PermissionMarkerAttribute(Type factory, string method) : Att
     /// through. Where the project sees no class declared with the template, the analyzer reports nothing, and the
     /// package's check refuses an id it does not know when the request is sent. Null to take any type the method takes.
     /// </summary>
+    /// <remarks>
+    /// A generic marker with one type argument and no <see cref="IdOf"/> names the class itself. Tenancy's
+    /// <c>[AtUnitOf&lt;Invitation&gt;(permission)]</c> goes on an <c>InvitationId</c>, and on another type it is DDD00081.
+    /// </remarks>
     public Type? IdOf { get; set; }
 
     /// <summary>
