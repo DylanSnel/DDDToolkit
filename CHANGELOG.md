@@ -17,6 +17,11 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
   goes with.
 - The docs and the skill show Tenancy's `[ForTenant]` beside `[InTenant]`, and the Tenancy API reference is
   regenerated.
+- `[ErrorCode]` puts the prefix of the module before a code without a dot. `[ErrorCode("account-not-found", ...)]` in
+  `[assembly: Module("Billing")]` has the code `billing.account-not-found`.
+- The prefix is the module's name in kebab case. `ErrorPrefix` on `[assembly: Module]` sets another prefix.
+- DDD00127 (error) reports a code without a dot in a project that is no module.
+- DDD00128 (warning) reports a full code that starts with another prefix than the module's.
 
 ## [0.28.0] - 2026-12-18
 

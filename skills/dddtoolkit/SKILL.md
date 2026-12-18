@@ -435,6 +435,10 @@ return item.Reserve(command.Quantity);                // so does a value
   `UnexpectedError`. `error.Kind()` returns the `ErrorKind`.
 - `[ErrorCode(code, message)]` on a `partial record` writes `Code`, `Message` and `Arguments`. `Field = "sku"` names
   the input, and `Error.Field` returns it. DDD00112 to DDD00114 report a wrong record.
+- Write the code without the module: `[ErrorCode("account-not-found", ...)]` in `[assembly: Module("Billing")]` has the
+  code `billing.account-not-found`. The prefix is the module's name in kebab case, or `ErrorPrefix` of
+  `[assembly: Module("Billing", ErrorPrefix = "invoicing")]`. A code with a dot is the full code. DDD00127 reports a code
+  without a dot outside a module, and DDD00128 a full code with another module's prefix.
 - A handler of a request with a result returns its errors. A `throw` of an `ErrorException` in `Handle` is DDD00121.
 - Code without a result to return throws `error.ToException()`, an `ErrorException`. The access checks and the
   database interceptor do this. Inside a request with a result, the mediator turns the `ErrorException` into a failed

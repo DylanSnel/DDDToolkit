@@ -90,11 +90,12 @@ generator writes `Code`, `Message` and `Arguments`:
 using DTS.DDD.Abstractions.Attributes;
 using DTS.DDD.Results;
 
-[ErrorCode("stock.out-of-stock", "Only {Available} left of {Sku}.")]
+[ErrorCode("out-of-stock", "Only {Available} left of {Sku}.")]
 public sealed partial record OutOfStock(string Sku, int Available) : ConflictError;
 ```
 
-- `Code` returns `stock.out-of-stock`.
+- `Code` returns `stock.out-of-stock` in a project with `[assembly: Module("Stock")]`. See
+  [The prefix of the module](#the-prefix-of-the-module).
 - `Message` fills each placeholder from the property with the same name, with the invariant culture:
   `new OutOfStock("tea", 5).Message` is `Only 5 left of tea.`. A placeholder may carry a format, such as
   `{Price:0.00}`. `{{` and `}}` are literal braces.
@@ -111,6 +112,24 @@ other error: `return new OutOfStock(command.Sku, stock.Available);`.
 The generator reports a record that is not `partial` ([DDD00005](diagnostics.md#ddd00005)), a type that does not
 derive from `Error` ([DDD00112](diagnostics.md#ddd00112)), a placeholder without a property
 ([DDD00113](diagnostics.md#ddd00113)) and two records with one code ([DDD00114](diagnostics.md#ddd00114)).
+
+### The prefix of the module
+
+The first part of a code names the module that the error belongs to. Two modules can use one word for two things.
+Billing and Accounts can both have an account, so `billing.account-not-found` and `accounts.account-not-found` are two
+errors.
+
+- A code without a dot gets the prefix of the module in front. `[ErrorCode("out-of-stock", ...)]` in the module `Stock`
+  has the code `stock.out-of-stock`.
+- The prefix is the module's name in kebab case. `[assembly: Module("SiteDiary")]` and `<DDD_Module>SiteDiary</DDD_Module>`
+  give `site-diary`.
+- `ErrorPrefix` on the attribute sets another prefix for the whole module:
+  `[assembly: Module("Billing", ErrorPrefix = "invoicing")]`. Use it when two modules of one application have the same
+  name, or when the codes must keep a prefix they had before.
+- A code with a dot is the full code, and the generator writes it as it is. A full code with another prefix than the
+  module's is [DDD00128](diagnostics.md#ddd00128), a warning.
+- A code without a dot in a project that is no module is [DDD00127](diagnostics.md#ddd00127), an error. Declare the
+  module, or write the full code.
 
 ## Combining results
 

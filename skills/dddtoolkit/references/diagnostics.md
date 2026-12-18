@@ -1065,3 +1065,13 @@ Error, at an id marked `[UserId]` that cannot hold the `sub` claim: a record cla
 
 Error, at the second id of a project marked `[UserId]`. Keep the attribute on one id, and convert to it where an
 older id is stored.
+
+## DDD00127
+
+Error, at a record with `[ErrorCode]` whose code has no dot, in a project that is no module. Declare the module with
+`[assembly: Module("Billing")]` or `DDD_Module`, or write the full code, such as `billing.account-not-found`.
+
+## DDD00128
+
+Warning, at a record with `[ErrorCode]` whose full code starts with another prefix than the module's. Write the code
+without the prefix, such as `account-not-found`, or set `ErrorPrefix` on `[assembly: Module]`.
