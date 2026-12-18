@@ -10,6 +10,10 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 
 ## [Unreleased]
 
+## [0.29.0] - 2026-12-18
+
+DTS Pro releases 0.29.0 on this release.
+
 ### Added
 
 - `[RequirementArgument]` may go on one marker once for each requirement attribute it goes with. The generator hands
@@ -17,9 +21,8 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
   goes with.
 - A generic permission marker without `IdOf` names the class with its type argument. DDD00081 holds the marked
   member to the id of that class. Tenancy's `[AtUnitOf<Invitation>(permission)]` goes on an `InvitationId`.
-- The docs and the skill show Tenancy's `[ForTenant]` beside `[InTenant]` and `[AtUnitOf<TAggregate>(permission)]`,
-  and the Tenancy API reference is
-  regenerated.
+- The docs and the skill show Tenancy's `[ForTenant]` beside `[InTenant]` and `[AtUnitOf<TAggregate>(permission)]`.
+  The Tenancy API reference is regenerated.
 
 ## [0.28.0] - 2026-12-18
 
