@@ -92,6 +92,13 @@ const sidebars = {
         },
         {
           type: 'category',
+          label: 'Storage',
+          collapsed: false,
+          link: { type: 'doc', id: 'storage/overview' },
+          items: [{ type: 'doc', id: 'storage/overview', label: 'Overview' }],
+        },
+        {
+          type: 'category',
           label: 'Membership',
           collapsed: false,
           link: { type: 'doc', id: 'membership/overview' },

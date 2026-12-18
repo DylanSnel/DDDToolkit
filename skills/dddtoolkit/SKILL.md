@@ -490,6 +490,11 @@ Application code takes `IObjectStorage` of `DylansTechStack.DDD.Storage` and doe
 The host registers a backend, such as `AddSupabaseStorage(...)` of `DylansTechStack.DDD.Storage.Supabase`. The
 application checks access before it calls the storage. Full page: `supabase-storage`.
 
+An application with a table of its files uses Storage of DTS Pro (`DylansTechStack.Pro.Storage`): a class declared
+`[StoredFileAggregate<StoredFileId>]`, kinds as `FileKind` in code, `StorageService.StartUploadAsync` and
+`CompleteUploadAsync` for an upload, slots for one file per target, `UsageAsync`, and `StorageSweep` for the clean-up.
+Do not write a table of files, a key scheme or an image check by hand. Full page: `storage/overview`.
+
 ## Persistence, event delivery and modules
 
 Wiring Entity Framework, choosing in-process dispatch or the outbox, declaring modules and publishing or
@@ -620,6 +625,7 @@ this skill:
 | `Result<T>`, the five error kinds, `[ErrorCode]`, errors in GraphQL | `results` |
 | `[Secret]`, `[Mask]`, `[MaskEmail]`, redaction in logs | `secrets` |
 | Files through `IObjectStorage` and Supabase Storage | `supabase-storage` |
+| A table of files with kinds, slots, usage and clean-up (DTS Pro Storage) | `storage/overview` |
 | Validation rules for value objects without FluentValidation (`Rules<T>`) | `validation-rules` |
 | Every diagnostic, its cause and its fix | `diagnostics` |
 | One request from its attribute to the rows: the generated line, the check that decides, the statement of the access check, the policies | `how-a-request-is-checked` |

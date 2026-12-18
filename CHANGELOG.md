@@ -28,6 +28,7 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 - `JpegHeader` reads the width and height of a JPEG from the start of the file, also after an EXIF segment.
   `JpegHeader.ReadLength` is 128 KiB.
 - The page Supabase Storage shows the size check after an upload and the JPEG check.
+- The docs and the skill describe Storage of DTS Pro: stored files with kinds, slots, usage and the sweep.
 
 ## [0.29.0] - 2026-12-18
 
