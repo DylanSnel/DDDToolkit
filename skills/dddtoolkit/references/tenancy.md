@@ -380,9 +380,15 @@ and "Who may change a seat's columns".
   them), and `AddProjectMemberAccess<IProjectsRequest>()`, generated for the Membership package's member class, the
   check for a permission held on a project. The attributes:
   - the toolkit's `[AllowAnonymous]` and `[SignedIn]`;
-  - Tenancy's `[InTenant]` and `[Operator]`, with `[ForTenant]` on the tenant a command acts in;
+  - Tenancy's `[InTenant]` and `[Operator]`, with `[ForTenant]` on the tenant the request names. Beside `[Operator]`
+    the command acts in that tenant. Beside `[InTenant]` a member that names another tenant than the `Tenant` header is
+    refused with `tenancy.tenant-mismatch`. A query behind a GraphQL field of a tenant object uses it:
+    `[InTenant] ListSeatsQuery([ForTenant] TenantId Tenant)`;
   - `[RequiresPermission(permission)]` for the whole tenant;
   - permission markers on the member where the permission is held: Tenancy's `[AtUnit(permission)]` on a unit, and
+    Tenancy's `[AtUnitOf<TAggregate>(permission)]` on the id of an aggregate kept at a unit, such as
+    `[AtUnitOf<Invitation>(TenancyPermissions.SeatsInvite)] InvitationId Invitation` (the check reads the
+    aggregate's one unit property; no unit asks for the whole tenant; an unseen row is `access.not-found`), and
     Membership's `[OnResource(permission)]` on a resource, with `[ExpectedVersion]` on the version read. A request
     requires every marker on it. Beside markers on two kinds of resource, use `[ExpectedVersion<TResource>]`.
     `[OnResource(permission)]` on a collection of ids, `IReadOnlyCollection<BoardId> Boards`, requires the permission on

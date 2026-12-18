@@ -51,6 +51,14 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
   of a gateway.
 - `SchemaErrorCodes.ToJson(codes)` writes `error-codes.json`: an array with `code`, `kind`, `message` and `field` per
   record. The kind is spelled as the error filter writes `extensions.kind`.
+- `[RequirementArgument]` may go on one marker once for each requirement attribute it goes with. The generator hands
+  the marked member to the call of the attribute that the request carries. DDD00102 names every attribute the marker
+  goes with.
+- A generic permission marker without `IdOf` names the class with its type argument. DDD00081 holds the marked
+  member to the id of that class. Tenancy's `[AtUnitOf<Invitation>(permission)]` goes on an `InvitationId`.
+- The docs and the skill show Tenancy's `[ForTenant]` beside `[InTenant]` and `[AtUnitOf<TAggregate>(permission)]`,
+  and the Tenancy API reference is
+  regenerated.
 
 ## [0.28.0] - 2026-12-18
 
