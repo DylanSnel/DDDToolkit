@@ -28,6 +28,12 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 - DDD00120 reports `[UserId]` on an id that is no record struct over `Guid` or `string`. DDD00121 reports a second id
   marked `[UserId]` in one project.
 
+- `Result<T>.ValueOrDefault` returns the value after a success and `default` after a failure. The failure gives no
+  error, so use it only where a failure needs none.
+- With `AddDDDToolkitErrors()` a `[NodeResolver]` may return a `Result<T>`. `node(id:)` and `nodes(ids:)` answer the
+  value of a success, and `null` with a coded GraphQL error after a failure. Before, the resolver failed with
+  "Could not resolve the actual object type".
+
 ### Changed
 
 - A token whose `sub` is no uuid, such as `auth0|64f1c2`, signs the user in. `ICurrentUser.Id` is the name-based uuid

@@ -1,4 +1,4 @@
-using DTS.DDD.HotChocolate.Authorization;
+﻿using DTS.DDD.HotChocolate.Authorization;
 using DTS.DDD.HotChocolate.Conventions;
 using DTS.DDD.HotChocolate.Errors;
 using DTS.DDD.HotChocolate.Interceptors;
@@ -134,6 +134,9 @@ public static class DependencyInjection
 
         // A resolver that returns a Result<T> has the type of T, and its failure is an ErrorException for the filter below.
         builder.TryAddTypeInterceptor(typeof(ResultFieldsInterceptor));
+
+        // A [NodeResolver] that returns a Result<T> runs outside the field formatters. node and nodes convert its result.
+        builder.AddTypeConverter<ResultNodeConverter>();
 
         // The localizer is an application service, and error filters are built from the schema's own
         // services, so it is asked for on the root provider. The spelling is the schema's, and so in its services.
