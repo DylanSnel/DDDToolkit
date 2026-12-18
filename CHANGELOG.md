@@ -55,6 +55,16 @@ DTS Pro releases 0.30.0 on this release.
   of a gateway.
 - `SchemaErrorCodes.ToJson(codes)` writes `error-codes.json`: an array with `code`, `kind`, `message` and `field` per
   record. The kind is spelled as the error filter writes `extensions.kind`.
+- `[ErrorCode]` puts the prefix of the module before a code without a dot. `[ErrorCode("account-not-found", ...)]` in
+  `[assembly: Module("Billing")]` has the code `billing.account-not-found`.
+- The prefix is the module's name in kebab case. `ErrorPrefix` on `[assembly: Module]` sets another prefix.
+- DDD00127 (error) reports a code without a dot in a project that is no module.
+- DDD00128 (warning) reports a full code that starts with another prefix than the module's.
+- Generic errors in `DTS.DDD.Results`: `NotFound<T>`, `StateConflict<T>`, `NotActive<T>`, `Archived<T>`,
+  `NotArchived<T>` and `Duplicate<T>`. Each builds its code from the prefix and the name of `T`, such as
+  `billing.account-not-found`.
+- `[ErrorName(name)]` sets the name of a type in these codes. `Prefix` on the attribute sets the prefix for that type.
+- `ErrorNames.PrefixOf`, `NameOf` and `CodeOf` return the parts of a code for a type.
 
 ## [0.29.0] - 2026-12-18
 

@@ -90,11 +90,12 @@ generator writes `Code`, `Message` and `Arguments`:
 using DTS.DDD.Abstractions.Attributes;
 using DTS.DDD.Results;
 
-[ErrorCode("stock.out-of-stock", "Only {Available} left of {Sku}.")]
+[ErrorCode("out-of-stock", "Only {Available} left of {Sku}.")]
 public sealed partial record OutOfStock(string Sku, int Available) : ConflictError;
 ```
 
-- `Code` returns `stock.out-of-stock`.
+- `Code` returns `stock.out-of-stock` in a project with `[assembly: Module("Stock")]`. See
+  [The prefix of the module](#the-prefix-of-the-module).
 - `Message` fills each placeholder from the property with the same name, with the invariant culture:
   `new OutOfStock("tea", 5).Message` is `Only 5 left of tea.`. A placeholder may carry a format, such as
   `{Price:0.00}`. `{{` and `}}` are literal braces.
@@ -111,6 +112,69 @@ other error: `return new OutOfStock(command.Sku, stock.Available);`.
 The generator reports a record that is not `partial` ([DDD00005](diagnostics.md#ddd00005)), a type that does not
 derive from `Error` ([DDD00112](diagnostics.md#ddd00112)), a placeholder without a property
 ([DDD00113](diagnostics.md#ddd00113)) and two records with one code ([DDD00114](diagnostics.md#ddd00114)).
+
+### The prefix of the module
+
+The first part of a code names the module that the error belongs to. Two modules can use one word for two things.
+Billing and Accounts can both have an account, so `billing.account-not-found` and `accounts.account-not-found` are two
+errors.
+
+- A code without a dot gets the prefix of the module in front. `[ErrorCode("out-of-stock", ...)]` in the module `Stock`
+  has the code `stock.out-of-stock`.
+- The prefix is the module's name in kebab case. `[assembly: Module("SiteDiary")]` and `<DDD_Module>SiteDiary</DDD_Module>`
+  give `site-diary`.
+- `ErrorPrefix` on the attribute sets another prefix for the whole module:
+  `[assembly: Module("Billing", ErrorPrefix = "invoicing")]`. Use it when two modules of one application have the same
+  name, or when the codes must keep a prefix they had before.
+- A code with a dot is the full code, and the generator writes it as it is. A full code with another prefix than the
+  module's is [DDD00128](diagnostics.md#ddd00128), a warning.
+- A code without a dot in a project that is no module is [DDD00127](diagnostics.md#ddd00127), an error. Declare the
+  module, or write the full code.
+
+## Errors that repeat per type
+
+Some refusals have one form for every aggregate: the item is not found, it is archived, or its state does not allow
+the action. `DTS.DDD.Results` has a generic error for each form. The code comes from the prefix and the name of the type
+argument:
+
+**Billing/Accounts/CloseAccount.cs**
+
+```csharp
+var account = await accounts.FindAsync(command.Account, cancellationToken);
+if (account is null)
+{
+    return new NotFound<Account>(command.Account);   // billing.account-not-found
+}
+
+if (account.Status != AccountStatus.Open)
+{
+    return new StateConflict<Account>("closed", "close");   // billing.account-state
+}
+```
+
+| Error | Kind | Code | Arguments |
+|---|---|---|---|
+| `NotFound<T>(id)` | NotFound | `{prefix}.{name}-not-found` | `Id` |
+| `StateConflict<T>(state, action)` | Conflict | `{prefix}.{name}-state` | `State`, `Action` |
+| `NotActive<T>(id)` | Conflict | `{prefix}.{name}-not-active` | `Id` |
+| `Archived<T>(id)` | Conflict | `{prefix}.{name}-archived` | `Id` |
+| `NotArchived<T>(id)` | Conflict | `{prefix}.{name}-not-archived` | `Id` |
+| `Duplicate<T>(id)` | Conflict | `{prefix}.duplicate-{name}` | `Id` |
+
+- The name is the type's name in kebab case without the suffix `Aggregate`. `Account` gives `account`, and
+  `SeatAggregate` gives `seat`.
+- `[ErrorName("grant")]` on the type sets another name. `RoleGrant` with this attribute gives `grant-not-found`.
+- The prefix is the prefix of the module of the type's assembly. See [The prefix of the module](#the-prefix-of-the-module).
+- `[ErrorName("seat", Prefix = "tenancy")]` sets the prefix for one type. A package that is no module uses it, so its
+  codes have the same prefix in every application.
+- A type without a prefix gives a code without a prefix, such as `account-not-found`. No diagnostic reports this yet.
+- The id is optional. `new NotFound<Account>()` has the argument `Id` with the value `null`.
+- The English message names the type in words: `The account was not found.` A localizer translates each code, so
+  `billing.account-not-found` and `billing.invoice-not-found` each get their own text.
+- `ErrorNames.CodeOf(typeof(Account), "{0}-not-found")` returns the code without an error, for a test or a resx key.
+
+An error with data or a rule of its own, such as the last administrator who cannot leave, keeps its own record with
+`[ErrorCode]`.
 
 ## Combining results
 

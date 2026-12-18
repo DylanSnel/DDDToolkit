@@ -785,6 +785,24 @@ internal static class DiagnosticDescriptors
         isEnabledByDefault: true,
         description: "A client and a localizer find an error by its code. Two error records with one code show the same text and the same branch for two different errors.");
 
+    public static readonly DiagnosticDescriptor ErrorCodeNeedsModule = Create(
+        id: "DDD00127",
+        title: "An error code without a prefix is in a module",
+        messageFormat: "The code '{1}' of '{0}' has no prefix, and the project is no module. Declare the module with [assembly: Module(\"...\")] or DDD_Module, or write the full code, such as 'billing.{1}'.",
+        category: Usage,
+        DiagnosticSeverity.Error,
+        isEnabledByDefault: true,
+        description: "The generator puts the prefix of the module before a code without a dot: [ErrorCode(\"account-not-found\", ...)] in the module Billing gets the code billing.account-not-found. A project that is no module has no prefix to put there. Two modules can use one word for two things, so a code without the module in front can belong to either.");
+
+    public static readonly DiagnosticDescriptor ErrorCodeOutsideModule = Create(
+        id: "DDD00128",
+        title: "An error code starts with the prefix of its module",
+        messageFormat: "The code '{1}' of '{0}' does not start with '{2}.', the prefix of the module. Write only the part after the prefix, such as '{3}', or set ErrorPrefix on [assembly: Module].",
+        category: Usage,
+        DiagnosticSeverity.Warning,
+        isEnabledByDefault: true,
+        description: "The first part of an error code names the module that the error belongs to. A client and a localizer can then tell billing.account-not-found from accounts.account-not-found. A code with another prefix reads as an error of another module. Write the code without a dot, and the generator puts the prefix of the module in front. ErrorPrefix on [assembly: Module] sets another prefix for the whole module.");
+
     public static readonly DiagnosticDescriptor RuleUnknown = Create(
         id: "DDD00115",
         title: "A nested Validator calls only the rules the generator knows",
