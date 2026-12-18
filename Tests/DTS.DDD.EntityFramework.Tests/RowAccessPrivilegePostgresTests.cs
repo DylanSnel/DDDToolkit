@@ -1,10 +1,12 @@
 using DTS.DDD.Abstractions.Access;
 using DTS.DDD.Abstractions.Attributes;
+using DTS.DDD.Access;
 using DTS.DDD.EntityFramework.Inbox;
 using DTS.DDD.EntityFramework.Outbox;
 using DTS.DDD.EntityFramework.Postgres;
 using DTS.DDD.EntityFramework.Tests.Infrastructure;
 using DTS.DDD.Exceptions;
+using DTS.DDD.Results;
 using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -89,7 +91,7 @@ public sealed class RowAccessPrivilegePostgresTests(ExplicitCurrentUserPostgres 
             hive.Boxes.Select(box => box.Kind).Should().BeEquivalentTo(["nursery", "comb"], "the keeper's update, delete and insert of boxes all ran");
             hive.Rename("Bob's now");
             var save = () => context.SaveChangesAsync(Cancellation);
-            (await save.Should().ThrowAsync<RefusalException>("the row is Bob's to read and not to change")).Which.Code.Should().Be(ToolkitRefusals.Refused);
+            (await save.Should().ThrowAsync<ErrorException>("the row is Bob's to read and not to change")).Which.Error.Code.Should().Be(ToolkitRefusals.Refused);
         });
 
         // A visitor reads the open hives, and adds none: no rule lets a visitor write, so there is no privilege to.
@@ -132,12 +134,12 @@ public sealed class RowAccessPrivilegePostgresTests(ExplicitCurrentUserPostgres 
         // And nothing more: what the catalog holds is exactly what the policies allow.
         (await database.PrivilegesAsync(Cancellation)).Should().Equal(
             [
-                "apiary.HiveBox anon SELECT",
-                "apiary.HiveBox apiary_ranger SELECT",
-                "apiary.HiveBox authenticated DELETE",
-                "apiary.HiveBox authenticated INSERT",
-                "apiary.HiveBox authenticated SELECT",
-                "apiary.HiveBox authenticated UPDATE(Kind)",
+                "apiary.HiveBoxes anon SELECT",
+                "apiary.HiveBoxes apiary_ranger SELECT",
+                "apiary.HiveBoxes authenticated DELETE",
+                "apiary.HiveBoxes authenticated INSERT",
+                "apiary.HiveBoxes authenticated SELECT",
+                "apiary.HiveBoxes authenticated UPDATE(Kind)",
                 "apiary.Hives anon SELECT",
                 "apiary.Hives apiary_ranger SELECT",
                 "apiary.Hives authenticated DELETE",

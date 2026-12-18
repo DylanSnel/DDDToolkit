@@ -14,7 +14,7 @@ This covers every failure that the toolkit hands you:
 - `ValidationError`, from a value object or a FluentValidation validator;
 - `InvariantViolation`, from `GetInvariantViolations()`, or from `InvariantViolationException.InvariantViolations`
   when the invariants throw;
-- `RefusalException`, from a refused command.
+- `Error`, from a failed `Result<T>` or a thrown `ErrorException`, such as a refused command.
 
 ## Where translation happens
 
@@ -85,7 +85,7 @@ A template can also name these members of the failure:
 | --- | --- |
 | `ValidationError` | `{PropertyName}`, `{AttemptedValue}`, `{Code}` |
 | `InvariantViolation` | `{EntityType}`, `{EntityId}`, `{Code}` |
-| `RefusalException` | `{Code}`, `{Kind}` |
+| `Error` | `{Code}`, `{Kind}` |
 
 When an argument has the same name as a member, the argument wins.
 
@@ -192,49 +192,45 @@ The `CheckInvariants()` seam reports strings. All its violations carry the code 
 (`CheckInvariants`), so a translation cannot tell them apart. A rule that needs a translation needs its own code,
 so give the rule [a type of its own](invariants.md#a-named-invariant).
 
-### Refusals
+### Errors
 
-A refused command throws `RefusalException`, with a `Code`, a `Kind`, and the `Arguments` that its message names.
+A refused command answers with an `Error`, in a failed `Result<T>` or in a thrown `ErrorException`. The error has a
+`Code`, a kind and the `Arguments` that its message names.
 
-- `IFailureLocalizer.Localize(refusal)` looks the refusal up by its code, like any other failure. A template can
-  name the arguments, `{Code}` and `{Kind}`.
-- The interface has a default body for this method, which returns the refusal's own message. So a localizer that
-  you wrote before refusals existed still compiles and works.
-- The edge picks the HTTP status from `Kind`: `Invalid` is 400, `NotPermitted` is 403, `NotFound` is 404 and
-  `Conflict` is 409.
+- `IFailureLocalizer.Localize(error)` looks the error up by its code, like any other failure. A template can name
+  the arguments, `{Code}` and `{Kind}`.
+- The interface has a default body for this method, which returns the error's own message. So a localizer that
+  you wrote before errors existed still compiles and works.
+- The edge picks the HTTP status from the kind, `error.Kind()`: `Invalid` is 400, `NotPermitted` is 403, `NotFound`
+  is 404, `Conflict` is 409 and `Unexpected` is 500.
 
-A refusal of kind `Invalid` about one input names that input in the argument `RefusalException.FieldArgument`
-(`"Field"`). A form can then show the text under that input:
+An error of kind `Invalid` about one input names that input in the argument `Error.FieldArgument` (`"Field"`). A form
+can then show the text under that input:
 
 ```csharp
-throw new RefusalException(
+return InvalidError.ForField(
     "subscription.plan-name-invalid",
-    RefusalKind.Invalid,
     "A plan's name takes 1 to 40 characters.",
-    new Dictionary<string, object?> { [RefusalException.FieldArgument] = "name", ["Max"] = 40 });
+    "name",
+    [new("Max", 40)]);
 ```
 
 - The value is the domain's name for the input. An edge that names the input differently maps the name, as
   `Prefixed("shipTo")` does for the failures of a value object.
-- `Field` is an argument. `RefusalException` has no `Field` property, because a refusal about the whole command
-  has no field to name.
+- `Error.Field` reads the argument. It is null for an error about the whole command.
 
-The toolkit and its packages keep their codes in a class. Each code has its kind and its English text in that
-class. `Refuse` makes the refusal:
+An `[ErrorCode]` record gives one code its kind, its English text and its arguments, so the code and the text are
+written once (see [Results](results.md#an-error-type-per-code)). The toolkit keeps its own codes in
+`ToolkitRefusals`, where `Refuse` makes the error:
 
-- `throw TenancyRefusals.Refuse(TenancyRefusals.SeatNotFound);`
-- `throw ToolkitRefusals.Refuse(ToolkitRefusals.RoleNotAllowed, ("Role", role));` also fills in `{Role}` in the
-  text.
-
-A module can keep its own codes the same way. A handler then writes
-`throw ProjectRefusals.Refuse(ProjectRefusals.NotFound)`, and the kind and the text are written once. The Tenancy
-sample's `ProjectRefusals` is such a class. Its English and Dutch texts are in the resource files next to it.
+- `return ToolkitRefusals.Refuse(ToolkitRefusals.SystemOnly);`
+- `ToolkitRefusals.Refuse(ToolkitRefusals.RoleNotAllowed, ("Role", role))` also fills in `{Role}` in the text.
 
 ## GraphQL
 
 `DTS.DDD.HotChocolate` has an error filter that does all of this for GraphQL. Every failure that the toolkit
-throws becomes a GraphQL error, with its code in the extensions and its message in the reader's language. A
-refusal becomes one error. Its kind is in the `kind` extension, and the input it names is in the `field`
+throws becomes a GraphQL error, with its code in the extensions and its message in the reader's language. An
+`ErrorException` becomes one error. Its kind is in the `kind` extension, and the input it names is in the `field`
 extension. A validation failure has its property in the `field` extension too.
 
 ```csharp
@@ -320,7 +316,7 @@ back from an `async` method to its caller. So open and dispose a scope in one me
 For a single failure, an overload takes the culture:
 
 ```csharp
-string Localize(this IFailureLocalizer localizer, RefusalException refusal, CultureInfo culture);
+string Localize(this IFailureLocalizer localizer, Error error, CultureInfo culture);
 string Localize(this IFailureLocalizer localizer, ValidationError error, CultureInfo culture);
 string Localize(this IFailureLocalizer localizer, InvariantViolation violation, CultureInfo culture);
 ```

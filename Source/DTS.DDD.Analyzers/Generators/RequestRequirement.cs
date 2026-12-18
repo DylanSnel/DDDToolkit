@@ -505,8 +505,18 @@ internal sealed record RequestRequirement(
                 && meta.ConstructorArguments.Length == 1
                 && meta.ConstructorArguments[0].Value is INamedTypeSymbol requirement)
             {
+                // A marker may go with more than one requirement attribute, one [RequirementArgument] each: [ForTenant] goes
+                // with [Operator] and with [InTenant]. The request carries one of them, and the member goes to its call.
+                var requirements = attributeClass.OriginalDefinition.GetAttributes()
+                    .Where(static each => each.AttributeClass is { } some && Is(some, KnownTypes.RequirementArgumentAttribute)
+                        && each.ConstructorArguments.Length == 1 && each.ConstructorArguments[0].Value is INamedTypeSymbol)
+                    .Select(static each => (INamedTypeSymbol)each.ConstructorArguments[0].Value!)
+                    .ToImmutableArray();
                 var idOf = meta.NamedArguments.FirstOrDefault(static named => named.Key == "IdOf").Value.Value as INamedTypeSymbol;
-                return new Marker(attributeClass, MarkerKind.RequirementArgument, null, "", requirement, idOf, 0, false, ImmutableArray<INamedTypeSymbol>.Empty, null);
+                return new Marker(attributeClass, MarkerKind.RequirementArgument, null, "", requirement, idOf, 0, false, ImmutableArray<INamedTypeSymbol>.Empty, null)
+                {
+                    GoesWithAny = requirements,
+                };
             }
         }
 
@@ -760,12 +770,11 @@ internal sealed record RequestRequirement(
             if (handle is not null)
             {
                 // An application's own handle says nothing of what its caller's own requires already: none is counted.
+                // An id marked [UserId] is the identity of a signed-in user, so it requires what a Guid requires.
+                var signedIn = exact.TryGetValue("global::System.Guid", out var ofGuid) ? ofGuid : ImmutableArray<INamedTypeSymbol>.Empty;
                 foreach (var name in HandlesIn(compilation.Assembly, handle))
                 {
-                    if (!exact.ContainsKey(name))
-                    {
-                        exact.Add(name, ImmutableArray<INamedTypeSymbol>.Empty);
-                    }
+                    AddHandle(exact, name, signedIn);
                 }
 
                 foreach (var assembly in compilation.SourceModule.ReferencedAssemblySymbols)
@@ -775,10 +784,7 @@ internal sealed record RequestRequirement(
                     {
                         foreach (var name in HandlesByAssembly.GetValue(assembly, each => HandlesIn(each, handle)))
                         {
-                            if (!exact.ContainsKey(name))
-                    {
-                        exact.Add(name, ImmutableArray<INamedTypeSymbol>.Empty);
-                    }
+                            AddHandle(exact, name, signedIn);
                         }
                     }
                 }
@@ -787,12 +793,33 @@ internal sealed record RequestRequirement(
             return new OwnTypes(exact, templates);
         });
 
-    /// <summary>The types an <c>IOwnedByCurrentUser&lt;TValue&gt;</c> of <paramref name="assembly"/> is declared for, over a type it names.</summary>
+    /// <summary>What marks a name of <see cref="HandlesIn"/> as an id marked <c>[UserId]</c>.</summary>
+    private const string UserIdMark = "[UserId]";
+
+    private static void AddHandle(Dictionary<string, ImmutableArray<INamedTypeSymbol>> exact, string name, ImmutableArray<INamedTypeSymbol> signedIn)
+    {
+        var isUserId = name.StartsWith(UserIdMark, StringComparison.Ordinal);
+        var type = isUserId ? name.Substring(UserIdMark.Length) : name;
+        if (!exact.ContainsKey(type))
+        {
+            exact.Add(type, isUserId ? signedIn : ImmutableArray<INamedTypeSymbol>.Empty);
+        }
+    }
+
+    /// <summary>
+    /// The types an <c>IOwnedByCurrentUser&lt;TValue&gt;</c> of <paramref name="assembly"/> is declared for, over a type it
+    /// names, and the ids of <paramref name="assembly"/> marked <c>[UserId]</c>, each with <see cref="UserIdMark"/> in front.
+    /// </summary>
     private static string[] HandlesIn(IAssemblySymbol assembly, INamedTypeSymbol handle)
     {
         var found = new List<string>();
         foreach (var type in DefinitionFactory.TypesIn(assembly.GlobalNamespace, CancellationToken.None))
         {
+            if (type.TypeKind is TypeKind.Struct && DefinitionFactory.HasAttribute(type, KnownTypes.UserIdAttribute))
+            {
+                found.Add(UserIdMark + type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat));
+            }
+
             if (type.IsAbstract || type.TypeKind is not (TypeKind.Class or TypeKind.Struct))
             {
                 continue;
@@ -935,6 +962,13 @@ internal sealed record RequestRequirement(
         string? OwnAlternative)
     {
         public bool Place => Kind == MarkerKind.Place;
+
+        /// <summary>Every requirement attribute a marker of a requirement's argument goes with, <see cref="GoesWith"/> first.</summary>
+        public ImmutableArray<INamedTypeSymbol> GoesWithAny { get; init; } = ImmutableArray<INamedTypeSymbol>.Empty;
+
+        /// <summary>Whether the marker goes with <paramref name="requirement"/>.</summary>
+        public bool GoesWithClass(INamedTypeSymbol requirement)
+            => GoesWithAny.IsDefaultOrEmpty ? Same(GoesWith, requirement) : GoesWithAny.Any(each => Same(each, requirement));
 
         public bool IsOwn => Kind is MarkerKind.OrOwn or MarkerKind.Own;
 
@@ -1657,12 +1691,14 @@ internal sealed record RequestRequirement(
             {
                 foreach (var argument in arguments)
                 {
-                    if (stated.Any(each => each.Kind == StatedKind.Call && Same(each.Class, argument.GoesWith)) || ReadWithABaseCarrying(argument))
+                    if (stated.Any(each => each.Kind == StatedKind.Call && argument.GoesWithClass(each.Class)) || ReadWithABaseCarrying(argument))
                     {
                         continue;
                     }
 
-                    var with = argument.GoesWith is { } goesWith ? Bracketed(goesWith) : "another attribute";
+                    var with = argument.GoesWithAny.Length > 1
+                        ? string.Join(" or ", argument.GoesWithAny.Select(Bracketed))
+                        : argument.GoesWith is { } goesWith ? Bracketed(goesWith) : "another attribute";
                     Report(DiagnosticDescriptors.RequirementArgumentOutOfPlace, DeclaredHere(argument) ? argument.Location ?? _location : _location, _name,
                         (DeclaredHere(argument)
                             ? "marks '" + argument.Name + "' " + Bracketed(argument.Class)
@@ -1720,7 +1756,7 @@ internal sealed record RequestRequirement(
 
             for (var current = type.BaseType; current is not null && current.SpecialType != SpecialType.System_Object; current = current.BaseType)
             {
-                if (StatedOn(current).Any(each => each.Kind == StatedKind.Call && Same(each.Class, marker.GoesWith)))
+                if (StatedOn(current).Any(each => each.Kind == StatedKind.Call && marker.GoesWithClass(each.Class)))
                 {
                     return true;
                 }
@@ -2061,7 +2097,7 @@ internal sealed record RequestRequirement(
                         break;
 
                     default:
-                        var members = markers.Where(marker => marker.Kind == MarkerKind.RequirementArgument && Same(marker.GoesWith, each.Class))
+                        var members = markers.Where(marker => marker.Kind == MarkerKind.RequirementArgument && marker.GoesWithClass(each.Class))
                             .Select(static marker => Designation + "." + Identifier(marker.Property!.Name))
                             .ToList();
                         reads |= members.Count > 0;

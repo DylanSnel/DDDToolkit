@@ -4,6 +4,7 @@ using System.Reflection;
 using DTS.DDD.Access;
 using DTS.DDD.EntityFramework.Conventions;
 using DTS.DDD.Exceptions;
+using DTS.DDD.Results;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.ChangeTracking;
 using Microsoft.EntityFrameworkCore.Infrastructure;
@@ -250,7 +251,7 @@ internal static class DatabaseRefusals
     /// the guard's name. The caller learns that it may not, and nothing of how the database is laid out: a
     /// guard's name is the schema's, changes with a table or a rule, and has no text in any language.
     /// </remarks>
-    public static RefusalException? Translate(DbContext context, Exception failure)
+    public static ErrorException? Translate(DbContext context, Exception failure)
     {
         var refusal = Refusal(context, failure, out var denied);
         if (denied is not null)
@@ -262,7 +263,7 @@ internal static class DatabaseRefusals
     }
 
     /// <inheritdoc cref="Translate"/>
-    public static async Task<RefusalException?> TranslateAsync(DbContext context, Exception failure, CancellationToken cancellationToken)
+    public static async Task<ErrorException?> TranslateAsync(DbContext context, Exception failure, CancellationToken cancellationToken)
     {
         var refusal = Refusal(context, failure, out var denied);
         if (denied is not null)
@@ -277,14 +278,14 @@ internal static class DatabaseRefusals
     /// The refusal <paramref name="failure"/> stands for, and, for a row a policy or a guard denied, what denied it,
     /// for the log line; <see langword="null"/> for anything else.
     /// </summary>
-    private static RefusalException? Refusal(DbContext context, Exception failure, out Denial? denied)
+    private static ErrorException? Refusal(DbContext context, Exception failure, out Denial? denied)
     {
         denied = null;
 
         // A refusal or a conflict somebody made already is theirs.
         for (var current = failure; current is not null; current = current.InnerException)
         {
-            if (current is RefusalException or ConcurrencyConflictException)
+            if (current is ErrorException or ConcurrencyConflictException)
             {
                 return null;
             }
@@ -299,11 +300,11 @@ internal static class DatabaseRefusals
         {
             case DatabaseRefusalKind.PolicyDenied:
                 denied = Denial.ByPolicy(DeniedTable(context, refused, failure) ?? "a table it did not name");
-                return ToolkitRefusals.Refuse(ToolkitRefusals.Refused, failure);
+                return ToolkitRefusals.Refuse(ToolkitRefusals.Refused).ToException(failure);
 
             case DatabaseRefusalKind.GuardRefused:
                 denied = Denial.ByGuard(refused.Constraint ?? "that gave no name", DeniedTable(context, refused, failure));
-                return ToolkitRefusals.Refuse(ToolkitRefusals.Refused, failure);
+                return ToolkitRefusals.Refuse(ToolkitRefusals.Refused).ToException(failure);
 
             case DatabaseRefusalKind.DuplicateKey:
                 return FindIndex(context.Model, refused) is { } index && IndexRefusal.Of(index) is { } declared
@@ -387,10 +388,10 @@ internal static class DatabaseRefusals
     }
 
     /// <summary>The refusal <paramref name="index"/> declares, filled from the row that broke it where the save names it.</summary>
-    private static RefusalException Declared(DbContext context, IReadOnlyIndex index, IndexRefusal declared, Exception failure)
+    private static ErrorException Declared(DbContext context, IReadOnlyIndex index, IndexRefusal declared, Exception failure)
     {
         var arguments = Arguments(context, index, RefusalTemplate.Placeholders(declared.Message), failure);
-        return new RefusalException(declared.Code, declared.Kind, RefusalTemplate.Fill(declared.Message, arguments), arguments, failure);
+        return new ErrorException(Errors.Create(declared.Kind, declared.Code, RefusalTemplate.Fill(declared.Message, arguments), arguments), failure);
     }
 
     /// <summary>
@@ -478,7 +479,7 @@ internal static class DatabaseRefusals
     /// (<see cref="Report"/>), with <paramref name="conflict"/> as its inner exception. A row that is gone, hidden,
     /// or changed leaves the conflict a conflict, and so does a read that fails.
     /// </summary>
-    public static RefusalException? DeniedNotLate(DbContext context, IReadOnlyList<EntityEntry> rows, Exception conflict)
+    public static ErrorException? DeniedNotLate(DbContext context, IReadOnlyList<EntityEntry> rows, Exception conflict)
     {
         try
         {
@@ -505,7 +506,7 @@ internal static class DatabaseRefusals
     }
 
     /// <inheritdoc cref="DeniedNotLate"/>
-    public static async Task<RefusalException?> DeniedNotLateAsync(DbContext context, IReadOnlyList<EntityEntry> rows, Exception conflict, CancellationToken cancellationToken)
+    public static async Task<ErrorException?> DeniedNotLateAsync(DbContext context, IReadOnlyList<EntityEntry> rows, Exception conflict, CancellationToken cancellationToken)
     {
         try
         {
@@ -529,13 +530,13 @@ internal static class DatabaseRefusals
         }
 
         await ReportAsync(context, Denial.ByPolicy(TablesOf(rows)), conflict, cancellationToken).ConfigureAwait(false);
-        return ToolkitRefusals.Refuse(ToolkitRefusals.Refused, conflict);
+        return ToolkitRefusals.Refuse(ToolkitRefusals.Refused).ToException(conflict);
     }
 
-    private static RefusalException Denied(DbContext context, IReadOnlyList<EntityEntry> rows, Exception conflict)
+    private static ErrorException Denied(DbContext context, IReadOnlyList<EntityEntry> rows, Exception conflict)
     {
         Report(context, Denial.ByPolicy(TablesOf(rows)), conflict);
-        return ToolkitRefusals.Refuse(ToolkitRefusals.Refused, conflict);
+        return ToolkitRefusals.Refuse(ToolkitRefusals.Refused).ToException(conflict);
     }
 
     /// <summary>The tables of <paramref name="rows"/>, each once, for the log line.</summary>

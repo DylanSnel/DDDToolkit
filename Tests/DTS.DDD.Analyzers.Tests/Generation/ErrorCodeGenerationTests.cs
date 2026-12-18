@@ -72,6 +72,27 @@ public class ErrorCodeGenerationTests
     }
 
     [Fact]
+    public void The_field_of_the_attribute_is_the_argument_Field()
+    {
+        var result = Run(
+            """
+            [ErrorCode("price.too-low", "The price is below {Minimum}.", Field = "price")]
+            public sealed partial record PriceTooLow(decimal Minimum) : InvalidError;
+
+            [ErrorCode("price.missing", "Enter a price.", Field = "price")]
+            public sealed partial record PriceMissing() : InvalidError;
+            """);
+
+        result.ShouldCompile();
+        var tooLow = (Error)result.Emit().New("Shop.PriceTooLow", 2.25m);
+        var missing = (Error)result.Emit().New("Shop.PriceMissing");
+
+        tooLow.Field.Should().Be("price");
+        tooLow.Arguments.Should().BeEquivalentTo(new Dictionary<string, object?> { ["Field"] = "price", ["Minimum"] = 2.25m });
+        missing.Field.Should().Be("price");
+    }
+
+    [Fact]
     public void A_record_without_properties_has_no_arguments()
     {
         var result = Run(

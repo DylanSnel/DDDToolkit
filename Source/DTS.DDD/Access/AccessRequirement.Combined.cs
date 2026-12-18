@@ -92,7 +92,7 @@ public abstract partial record AccessRequirement
 
     /// <summary>
     /// What <see cref="Any"/> answers: the first case the caller meets lets it through, and when none does the refusal
-    /// is <see cref="Exceptions.ToolkitRefusals.Refused"/>, with each case's reason in order.
+    /// is <see cref="ToolkitRefusals.Refused"/>, with each case's reason in order.
     /// </summary>
     public sealed record AnyOf : Combined
     {

@@ -14,7 +14,8 @@ namespace DTS.DDD.Abstractions.Attributes;
 /// </para>
 /// <para>
 /// <c>Arguments</c> holds every public instance property that the record declares, by its name. A localizer fills
-/// its translated template from them.
+/// its translated template from them. <c>Field = "sku"</c> on the attribute adds the argument <c>Field</c> with that
+/// value.
 /// </para>
 /// </summary>
 [AttributeUsage(AttributeTargets.Class, Inherited = false)]
@@ -38,4 +39,11 @@ public sealed class ErrorCodeAttribute : Attribute
 
     /// <summary>The English message with its placeholders.</summary>
     public string Message { get; }
+
+    /// <summary>
+    /// The input that the error is about, such as <c>slug</c>. The generator adds it to <c>Arguments</c> under
+    /// <c>Error.FieldArgument</c>, so <c>Error.Field</c> returns it and a form shows the message under that input.
+    /// The default is <see langword="null"/>: the error names no input.
+    /// </summary>
+    public string? Field { get; set; }
 }

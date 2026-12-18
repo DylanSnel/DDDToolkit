@@ -25,6 +25,8 @@
     -->
     <PackageReference Include="Microsoft.Extensions.Hosting.Abstractions" />
     <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" />
+    <!-- The redactors of [Secret] and [Mask] (Security/Redactors.cs), and AddRedaction for the application. -->
+    <PackageReference Include="Microsoft.Extensions.Compliance.Redaction" />
   </ItemGroup>
 
   <ItemGroup>

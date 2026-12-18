@@ -1,0 +1,90 @@
+namespace DTS.DDD.Analyzers.Tests.Generation;
+
+/// <summary>
+/// A <c>partial record</c> with a member marked <c>[Mask]</c> gets <c>PrintMembers</c> from the generator. Its
+/// <c>ToString()</c> prints the form of <c>Masking</c> for the marked member: <c>[Mask(3)]</c> prints <c>Ada***</c>
+/// and <c>[MaskEmail]</c> prints <c>a***@harborworks.test</c>.
+/// </summary>
+public class MaskGenerationTests
+{
+    private const string Preamble = "using DTS.DDD.Abstractions.Attributes;\n\nnamespace Shop;\n\n";
+
+    private static GeneratorRunOutcome Run(string source) => GeneratorTestHost.Create(Preamble + source).RunCore();
+
+    [Fact]
+    public void A_number_keeps_that_many_characters_and_an_email_keeps_the_domain()
+    {
+        var result = Run("public sealed partial record InviteSeat([MaskEmail] string Email, [Mask(4)] string Name, string Role);");
+
+        result.ShouldCompile();
+        var command = result.Emit().New("Shop.InviteSeat", "rhea@harborworks.test", "Rhea Harbor", "admin");
+
+        command.ToString().Should().Be("InviteSeat { Email = r***@harborworks.test, Name = Rhea***, Role = admin }");
+    }
+
+    [Fact]
+    public void Mask_without_a_number_keeps_three_characters()
+    {
+        var result = Run("public sealed partial record Rename([Mask] string Name);");
+
+        result.ShouldCompile();
+
+        result.Emit().New("Shop.Rename", "Harbor Works").ToString().Should().Be("Rename { Name = Har*** }");
+    }
+
+    [Fact]
+    public void A_short_value_never_shows_in_full_and_null_prints_as_the_compiler_prints_it()
+    {
+        var result = Run("public sealed partial record Rename([Mask(3)] string? Name, [MaskEmail] string? Email);");
+
+        result.ShouldCompile();
+        var assembly = result.Emit();
+
+        assembly.New("Shop.Rename", "Leo", null).ToString().Should().Be("Rename { Name = Le***, Email =  }");
+    }
+
+    [Fact]
+    public void A_value_that_is_no_string_is_masked_by_its_ToString()
+    {
+        var result = Run("public sealed partial record Call([Mask(2)] int Pin, [property: Mask(1)] System.Guid Id);");
+
+        result.ShouldCompile();
+        var call = result.Emit().New("Shop.Call", 4321, System.Guid.Parse("a1b2c3d4-0000-0000-0000-000000000000"));
+
+        call.ToString().Should().Be("Call { Pin = 43***, Id = a*** }");
+    }
+
+    [Fact]
+    public void Secret_and_the_masks_mix_and_Secret_wins_on_one_member()
+    {
+        var result = Run(
+            """
+            public sealed partial record Accept([Secret] string Token, [MaskEmail] string Email)
+            {
+                [Secret, Mask(3)] public string Code { get; init; } = "1234";
+                [Mask(2)] public string Phone = "0612345678";
+                [MaskEmail, Mask(3)] public string Backup { get; init; } = "leo@harborworks.test";
+            }
+            """);
+
+        result.ShouldCompile();
+        var accept = result.Emit().New("Shop.Accept", "abc-token", "tove@harborworks.test");
+
+        accept.ToString().Should().Be("Accept { Token = ***, Email = t***@harborworks.test, Code = ***, Phone = 06***, Backup = l***@harborworks.test }");
+    }
+
+    [Fact]
+    public void A_record_that_is_not_partial_gets_DDD00005_once()
+    {
+        var result = Run(
+            """
+            public sealed record Invite([MaskEmail] string Email, [Mask(3)] string Name);
+            public sealed record Accept([Secret] string Token, [MaskEmail] string Email);
+            """);
+
+        result.ShouldHaveDiagnostic("DDD00005", at: "Invite");
+        result.ShouldHaveDiagnostic("DDD00005", at: "Accept");
+        result.Count("DDD00005").Should().Be(2, "each record is reported once, whatever the number and kind of marked members");
+        result.ShouldNotHaveGeneratedFor("Invite").ShouldNotHaveGeneratedFor("Accept");
+    }
+}

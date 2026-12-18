@@ -32,7 +32,8 @@ public readonly record struct ActedBy(string Kind, string? Id)
 
         return user.Kind switch
         {
-            CurrentUserKind.User => new(ActedByKinds.User, user.Id?.ToString("D") ?? user.FindClaim("sub")),
+            // A sub that is no uuid, such as auth0|ada, is kept as written. Id is only its name-based uuid.
+            CurrentUserKind.User => new(ActedByKinds.User, user.Subject is { } subject && !Guid.TryParse(subject, out _) ? subject : user.Id?.ToString("D")),
             CurrentUserKind.SystemIn => new(ActedByKinds.System, user.SystemScope),
             CurrentUserKind.System => new(ActedByKinds.System, null),
             _ => new(ActedByKinds.Anonymous, null),

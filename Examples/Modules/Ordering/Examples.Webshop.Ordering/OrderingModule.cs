@@ -37,11 +37,9 @@ public static class OrderingModule
         // signs in, the current user is system work past every row access rule, and every order is a guest's.
         services.AddCurrentUser();
 
-        // Who may send what, for the one request that asks: ShipElsewhere, about the customer's own order. The
-        // endpoints ask the checks themselves, so nothing goes in a pipeline. The order marks who placed it as its
-        // owner, so the caller's own customer id is what that is compared with; the package's reader of the owner
-        // comes with AddDDDToolkitEntityFramework below, and reads the one column as the caller.
-        services.AddOwnedByCurrentUser<CustomerId, CurrentCustomer>();
+        // ShipElsewhere is the one request with an access check. The endpoints call the checks themselves, so
+        // nothing goes in a pipeline. [Own] compares the order's owner, Order.PlacedBy, with the caller's sub claim,
+        // because CustomerId is marked [UserId]. AddDDDToolkitEntityFramework below registers the owner reader.
         services.AddAccessChecks<IOrderingRequest>();
 
         // Ordering produces integration events, so it owns an outbox: what it publishes, as what, and

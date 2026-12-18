@@ -11,7 +11,7 @@ namespace DTS.DDD.Abstractions.Access;
 /// {
 ///     public async ValueTask&lt;Unit&gt; Handle(PlaceOrder command, CancellationToken cancellationToken)
 ///     {
-///         var customer = user.RequireId();   // PlaceOrder requires [SignedIn], so a signed-in user sent it
+///         var customer = user.Id;   // PlaceOrder requires [SignedIn], so a signed-in user sent it
 ///         // ...
 ///     }
 /// }
@@ -63,31 +63,31 @@ public interface ICurrentUser
     CurrentUserKind Kind { get; }
 
     /// <summary>
-    /// The signed-in user's id, the <c>sub</c> of their token. <see langword="null"/> for system work, for somebody who
-    /// has not signed in, and for a token whose <c>sub</c> is no <see cref="Guid"/>.
+    /// The signed-in user's id, as <see cref="Id"/> returns it, or <see langword="null"/> for system work, for somebody
+    /// who has not signed in, and for a token without a <c>sub</c>. Code behind <c>[AllowAnonymous]</c> reads it.
     /// </summary>
     /// <exception cref="InvalidOperationException">
     /// <c>NoCurrentUserException</c>: nothing began a user for the work, and the host requires every flow of work to begin one.
     /// </exception>
-    Guid? Id { get; }
+    Guid? IdOrNull { get; }
 
     /// <summary>
-    /// Whether a user signed in. It is true when <see cref="Id"/> has a value.
+    /// Whether a user signed in. It is true when <see cref="IdOrNull"/> has a value.
     /// <para>
-    /// After it answers true, the compiler treats <see cref="Id"/> as not null, so <c>user.Id.Value</c> gives no
-    /// warning. A handler behind <c>[SignedIn]</c> reads the id with <see cref="RequireId"/> instead.
+    /// After it answers true, the compiler treats <see cref="IdOrNull"/> as not null, so <c>user.IdOrNull.Value</c>
+    /// gives no warning. <see cref="Id"/> returns the id without a test, and refuses anyone else.
     /// </para>
     /// <code>
     /// if (user.IsAuthenticated)              // a request that anyone may send
     /// {
-    ///     var customer = user.Id.Value;
+    ///     var customer = user.Id;
     /// }
     /// </code>
     /// </summary>
     /// <exception cref="InvalidOperationException">
     /// <c>NoCurrentUserException</c>: nothing began a user for the work, and the host requires every flow of work to begin one.
     /// </exception>
-    [MemberNotNullWhen(true, nameof(Id))]
+    [MemberNotNullWhen(true, nameof(IdOrNull))]
     bool IsAuthenticated { get; }
 
     /// <summary>
@@ -140,28 +140,47 @@ public interface ICurrentUser
     string? FindClaim(string path);
 
     /// <summary>
-    /// The signed-in user's id, for code that only a signed-in user may run. A handler behind <c>[SignedIn]</c> reads
-    /// the id with it and checks nothing itself.
+    /// The <c>email</c> claim of the user's token, such as <c>ada@harbor.example</c>. <see langword="null"/> for system
+    /// work, for somebody who has not signed in, and for a token without that claim. Supabase Auth writes the address of
+    /// the user's account into the claim.
+    /// </summary>
+    /// <exception cref="InvalidOperationException">
+    /// <c>NoCurrentUserException</c>: nothing began a user for the work, and the host requires every flow of work to begin one.
+    /// </exception>
+    string? Email { get; }
+
+    /// <summary>
+    /// The <c>sub</c> claim of the user's token as text, such as <c>auth0|64f1c2</c>. <see langword="null"/> for system
+    /// work and for somebody who has not signed in. An id marked <c>[UserId]</c> reads it with <c>FromSubject</c>.
+    /// </summary>
+    /// <exception cref="InvalidOperationException">
+    /// <c>NoCurrentUserException</c>: nothing began a user for the work, and the host requires every flow of work to begin one.
+    /// </exception>
+    string? Subject { get; }
+
+    /// <summary>
+    /// The signed-in user's id, for code that only a signed-in user may run. A <c>sub</c> that is a uuid is the id. Any
+    /// other <c>sub</c>, such as <c>auth0|64f1c2</c>, gives the name-based uuid of <see cref="SubjectIds.From"/>. A
+    /// handler behind <c>[SignedIn]</c> reads the id with it and checks nothing itself.
     /// <code>
     /// public async Task HandleAsync(PlaceOrder command, CancellationToken cancellationToken)
     /// {
-    ///     var customer = user.RequireId();   // access.not-signed-in for anyone else
+    ///     var customer = user.Id;   // access.not-signed-in for anyone else
     ///     // ... the order
     /// }
     /// </code>
     /// Anyone else is refused with <c>access.not-signed-in</c>, as <c>[SignedIn]</c> refuses them. So a handler that
     /// runs without the access check refuses such a caller in the same way. Where both cases happen, such as behind
-    /// <c>[AllowAnonymous]</c>, code tests <see cref="IsAuthenticated"/> and then reads <see cref="Id"/>.
+    /// <c>[AllowAnonymous]</c>, code reads <see cref="IdOrNull"/>.
     /// </summary>
-    /// <returns>The value of <see cref="Id"/>.</returns>
     /// <exception cref="Exception">
-    /// <c>RefusalException</c> with <c>access.not-signed-in</c> for somebody who has not signed in, for system work, and
-    /// for a token whose <c>sub</c> is no <see cref="Guid"/>.
+    /// an <c>ErrorException</c> with <c>access.not-signed-in</c> for somebody who has not signed in, for system work, and
+    /// for a token without a <c>sub</c>.
     /// </exception>
     /// <exception cref="InvalidOperationException">
     /// <c>NoCurrentUserException</c>: nothing began a user for the work, and the host requires every flow of work to begin one.
     /// </exception>
-    Guid RequireId();
+    Guid Id { get; }
 
     /// <summary>
     /// Refuses everyone but system work that code began for this flow with the access manager's
@@ -179,7 +198,7 @@ public interface ICurrentUser
     /// </summary>
     /// <returns>The system work the flow runs as.</returns>
     /// <exception cref="Exception">
-    /// <c>RefusalException</c> with <c>access.system-only</c> for a user, for somebody who has not signed in, and for work
+    /// an <c>ErrorException</c> with <c>access.system-only</c> for a user, for somebody who has not signed in, and for work
     /// that began no system work.
     /// </exception>
     /// <exception cref="InvalidOperationException">

@@ -65,7 +65,7 @@ public sealed partial class Document
     {
         if (Archived)
         {
-            throw new RefusalException("documents.archived", RefusalKind.Conflict, "The document is archived.");
+            throw new ConflictError("documents.archived", "The document is archived.").ToException();
         }
     }
 }
@@ -172,7 +172,7 @@ public sealed class DocumentHandlers(DocumentShareService shares, ICurrentUser u
 {
     // The user who writes a document owns it: the service adds the new document and saves it
     public Task<Document> WriteAsync(CancellationToken cancellationToken)
-        => shares.OpenAsync(new Document(DocumentId.Create(), new UserId(user.RequireId()), clock.GetUtcNow()), cancellationToken);
+        => shares.OpenAsync(new Document(DocumentId.Create(), new UserId(user.Id), clock.GetUtcNow()), cancellationToken);
 
     // Runs after the check let the request through: the service loads the document at the version named,
     // checks the role, calls the hook, adds the share from now and saves

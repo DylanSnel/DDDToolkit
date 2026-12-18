@@ -228,6 +228,13 @@ internal sealed record EntityIdDefinition(
     /// </summary>
     public bool CreatableAvailable { get; init; }
 
+    /// <summary>
+    /// True when the id carries <c>[UserId]</c> and fits it: a record struct over a <c>Guid</c> or a <c>string</c> in a
+    /// project that sees <c>IUserId&lt;TSelf&gt;</c>. The generator then implements that interface and writes the
+    /// <c>Find{Name}()</c> and <c>Require{Name}()</c> extensions.
+    /// </summary>
+    public bool IsUserId { get; init; }
+
     /// <summary>What the author's own parts of the id declare called <c>Create</c> without parameters.</summary>
     public DeclaredCreate OwnCreate { get; init; }
 

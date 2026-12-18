@@ -421,11 +421,11 @@ switch (requirement)
 {
     case AccessRequirement.SignedInUser:
         if (!user.IsAuthenticated)                               // a token that names a user
-            throw ToolkitRefusals.Refuse(ToolkitRefusals.NotSignedIn);
+            throw ToolkitRefusals.Refuse(ToolkitRefusals.NotSignedIn).ToException();
         return;
     case IOwnedRequirement owned:                                // the request names the value, never whose it is
         if (!owned.IsTheCurrentUsers(user, services))
-            throw ToolkitRefusals.Refuse(ToolkitRefusals.NotOwn);
+            throw ToolkitRefusals.Refuse(ToolkitRefusals.NotOwn).ToException();
         return;
 }
 ```
@@ -442,12 +442,12 @@ switch (requirement)
     case TenancyRequirement.AtTenant required:
         _ = access.CurrentTenant.Id;                          // nobody is refused without a statement
         if (!await HoldsAtTenantAsync(required.Permission, cancellationToken))
-            throw TenancyRefusals.Refuse(TenancyRefusals.NotPermitted, ("Permission", required.Permission));
+            throw TenancyRefusals.Refuse(TenancyRefusals.NotPermitted, ("Permission", required.Permission)).ToException();
         break;
     case TenancyRequirement.AtUnit<TUnitId> required:
         _ = access.CurrentTenant.Id;
         if (!await HoldsAtAsync(required.Permission, required.Unit, cancellationToken))
-            throw TenancyRefusals.Refuse(TenancyRefusals.NotPermitted, ("Permission", required.Permission), ("Unit", required.Unit));
+            throw TenancyRefusals.Refuse(TenancyRefusals.NotPermitted, ("Permission", required.Permission), ("Unit", required.Unit)).ToException();
         break;
     default:
         throw new InvalidOperationException("... which Tenancy's access check does not decide ...");
@@ -460,10 +460,10 @@ public bool Decides(AccessRequirement requirement) => IsOperatorCase(requirement
 
 // RequireAsync
 if (!options.IsOperator(user.Snapshot))                         // the token's role, never a seat
-    throw TenancyRefusals.Refuse(TenancyRefusals.OperatorsOnly);
+    throw TenancyRefusals.Refuse(TenancyRefusals.OperatorsOnly).ToException();
 if (requirement is TenancyRequirement.OperatorIn<TTenantId> required
     && TenancyUsers.Current<TTenantId, TSeatId>().NamedTenant is { } named && !named.Equals(required.Tenant))
-    throw TenancyRefusals.Refuse(TenancyRefusals.TenantMismatch);   // the request names another tenant
+    throw TenancyRefusals.Refuse(TenancyRefusals.TenantMismatch).ToException();   // the request names another tenant
 
 // BeginWork, once the request was let through: operator work around a command's handler
 if (isQuery)
@@ -493,7 +493,7 @@ case AccessRequirement.AnyOf any:
     foreach (var each in any.Cases)
     {
         try { await Require(each, request, cancellationToken); return; }   // the first that lets the caller through
-        catch (RefusalException refused) { reasons.Add(RefusalReason.From(refused)); }
+        catch (ErrorException refused) { reasons.Add(RefusalReason.From(refused.Error)); }
     }
     throw ToolkitRefusals.NoneMet(reasons);                      // one access.refused, every reason in it
 case AccessRequirement.AllOf all:
@@ -511,7 +511,8 @@ other statement, so the policies apply to it too.
 
 Tenancy's two queries read its read model:
 
-- `SeatRights`: for each seat, the permissions its grants give at each unit.
+- `SeatRights`: for each seat, the permissions its grants give at each unit. On Postgres `SeatRights` is a view that joins
+  the grants, the active seats and `RolePermissions`, which holds one row per role and permission.
 - `OrganizationUnitPaths`: the closure table of the tree. It has one row for each pair of a unit and a unit at or below
   it. So "at North Coast or above it" is one join, without walking up the tree.
 
@@ -662,7 +663,7 @@ using (access.BeginAs(requestUser))                               // access is t
 }
 ```
 
-```sql title="20261212155734_access.tenants.ddd.sql, the caller's seat and tenant, shortened"
+```sql title="20261216214751_access.tenants.ddd.sql, the caller's seat and tenant, shortened"
 CREATE OR REPLACE FUNCTION "tenancy".system_tenant() RETURNS uuid
     LANGUAGE sql STABLE SET search_path = '' AS $function$
 SELECT nullif(pg_catalog.current_setting('tenancy.current_tenant', true), '')::pg_catalog.uuid
@@ -694,7 +695,7 @@ of operators refuses such a command before the handler runs. A caller who is no 
 and a header that names another tenant than the command gets `tenancy.tenant-mismatch`
 ([An operator's request](access-requirements.md#an-operators-request)).
 
-When the check refuses, it throws a `RefusalException` with a refusal code, a kind, and arguments such as the
+When the check refuses, it throws an `ErrorException`. Its error has a refusal code, a kind, and arguments such as the
 permission. The edge turns the kind into an HTTP status: 400 for invalid, 403 for not permitted, 404 for not found. A
 changed version throws a `ConcurrencyConflictException`, which the edge answers with 409. The client reads the refusal
 code. The handler of a refused request does not run, so nothing it would read or write reaches a table.
@@ -766,7 +767,7 @@ The policies below are copied from the sample's export. The toolkit quotes schem
 insert policy on the units allows a new unit below a parent where the caller holds the permission that manages units.
 This is the same permission at the same unit that the check tested:
 
-```sql title="20261212155734_access.tenants.ddd.sql, the units' insert policy, shortened"
+```sql title="20261216214751_access.tenants.ddd.sql, the units' insert policy, shortened"
 CREATE POLICY "Unit managers add below their units (insert) for authenticated" ON "tenancy"."OrganizationUnits" FOR INSERT TO authenticated
     WITH CHECK (("TenantId" = (SELECT "tenancy".current_tenant())) AND ("ParentId" = ANY (ARRAY(SELECT "tenancy".units_where_i_hold_permission('tenancy.units.manage')))));
 ```
@@ -784,10 +785,13 @@ In both cases Postgres refuses the statement with 42501, `permission denied`, be
 <details>
 <summary>Show the code: the policies and functions the export writes for the units, the seats, the crew and the audit log</summary>
 
-```sql title="20261212155734_access.tenants.ddd.sql, the units' other policies and the function they ask, shortened"
+```sql title="20261216214751_access.tenants.ddd.sql, the units' other policies and the function they ask, shortened"
 CREATE OR REPLACE FUNCTION "tenancy".units_where_i_hold_permission(permission text) RETURNS SETOF uuid
     LANGUAGE sql STABLE SECURITY DEFINER SET search_path = '' AS $function$
-SELECT DISTINCT p."DescendantId" FROM "tenancy"."SeatRights" r
+SELECT DISTINCT p."DescendantId" FROM (SELECT s."TenantId" AS "TenantId", g."SeatId" AS "SeatId", g."UnitId" AS "UnitId", g."RoleId" AS "RoleId", rp."Permission" AS "Permission", g."StartsAt" AS "StartsAt", g."EndsAt" AS "EndsAt"
+FROM "tenancy"."SeatRoleGrants" g
+JOIN "tenancy"."Seats" s ON s."Id" = g."SeatId" AND s."Status" = 'Active'
+JOIN "tenancy"."RolePermissions" rp ON rp."RoleId" = g."RoleId" AND rp."TenantId" = s."TenantId") r
 JOIN "tenancy"."OrganizationUnitPaths" p ON p."AncestorId" = r."UnitId" AND p."TenantId" = r."TenantId"
 WHERE r."SeatId" = (SELECT "tenancy".current_seat()) AND r."Permission" = $1 AND "tenancy".permission_is_live($1)
   AND r."StartsAt" <= pg_catalog.now() AND (r."EndsAt" IS NULL OR r."EndsAt" > pg_catalog.now())
@@ -805,10 +809,13 @@ CREATE POLICY "Closed to anonymous callers (all) for anon" ON "tenancy"."Organiz
     WITH CHECK (false);
 ```
 
-```sql title="20261212155734_access.tenants.ddd.sql, the seats and the name's column rule, shortened"
+```sql title="20261216214751_access.tenants.ddd.sql, the seats and the name's column rule, shortened"
 CREATE OR REPLACE FUNCTION "tenancy".holds_at_tenant(permission text) RETURNS boolean
     LANGUAGE sql STABLE SECURITY DEFINER SET search_path = '' AS $function$
-SELECT EXISTS (SELECT 1 FROM "tenancy"."SeatRights" r
+SELECT EXISTS (SELECT 1 FROM (SELECT s."TenantId" AS "TenantId", g."SeatId" AS "SeatId", g."UnitId" AS "UnitId", g."RoleId" AS "RoleId", rp."Permission" AS "Permission", g."StartsAt" AS "StartsAt", g."EndsAt" AS "EndsAt"
+FROM "tenancy"."SeatRoleGrants" g
+JOIN "tenancy"."Seats" s ON s."Id" = g."SeatId" AND s."Status" = 'Active'
+JOIN "tenancy"."RolePermissions" rp ON rp."RoleId" = g."RoleId" AND rp."TenantId" = s."TenantId") r
                JOIN "tenancy"."OrganizationUnits" u ON u."Id" = r."UnitId" AND u."TenantId" = r."TenantId"
                WHERE r."SeatId" = (SELECT "tenancy".current_seat()) AND r."Permission" = $1 AND "tenancy".permission_is_live($1) AND r."StartsAt" <= pg_catalog.now() AND (r."EndsAt" IS NULL OR r."EndsAt" > pg_catalog.now())
                  AND u."ParentId" IS NULL)
@@ -837,7 +844,7 @@ CREATE TRIGGER seats_displayname_column_rule BEFORE UPDATE OF "DisplayName" ON "
     EXECUTE FUNCTION "tenancy".seats_displayname_column_rule();
 ```
 
-```sql title="20261119150204_access.projects.ddd.sql, the crew and the function it asks, shortened"
+```sql title="20261217110851_access.projects.ddd.sql, the crew and the function it asks, shortened"
 CREATE OR REPLACE FUNCTION "projects".projects_where_i_hold(text) RETURNS SETOF uuid
     LANGUAGE sql STABLE SECURITY DEFINER SET search_path = '' AS $function$
 SELECT holding.id FROM "projects".projects_as_member_with($1) AS holding(id)
@@ -980,10 +987,10 @@ its handler refuses everyone else ([System work](access-requirements.md#system-w
 
 ```csharp shortened
 // RegisterOrganization's handler, from Tenancy's page, shortened
-var administrator = access.CurrentUser.RequireId();               // read before the system work begins
+var administrator = access.CurrentUser.Id;                        // read before the system work begins
 if (access.CurrentUser.FindClaim("is_anonymous") == "true")
 {
-    throw TenancyRefusals.Refuse(TenancyRefusals.IdentityRequired);
+    throw TenancyRefusals.Refuse(TenancyRefusals.IdentityRequired).ToException();
 }
 
 using (access.BeginSystem())                                      // system work outside any tenant, begun here
@@ -994,7 +1001,7 @@ using (access.BeginSystem())                                      // system work
 }                                                                 // the user before it is current again
 ```
 
-```sql title="20261212155734_access.tenants.ddd.sql, the tenant the provisioning writes, shortened"
+```sql title="20261216214751_access.tenants.ddd.sql, the tenant the provisioning writes, shortened"
 CREATE POLICY "Tenancy work writes its tenant (insert) for ddd_system_in" ON "tenancy"."Tenants" FOR INSERT TO ddd_system_in
     WITH CHECK (("Id" = (SELECT "tenancy".system_tenant())) AND ((SELECT auth.jwt() ->> 'scope') = 'tenancy'));
 ```
@@ -1049,7 +1056,7 @@ public sealed class PlanCheck(TenancyAccessManager access, ITenantPlans plans) :
         var tenant = access.CurrentTenant.Id;                  // nobody in the tenant: refused with its own reason
         if (await plans.CurrentAsync(tenant, cancellationToken) < required.Plan)
         {
-            throw new RefusalException("boards.plan-too-low", RefusalKind.NotPermitted, "That takes a higher plan.");
+            throw new NotPermittedError("boards.plan-too-low", "That takes a higher plan.").ToException();
         }
     }
 }

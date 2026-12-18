@@ -50,7 +50,7 @@ public sealed class ExampleContextTests : IDisposable
         model.FindEntityType(typeof(OutboxMessage)).Should().NotBeNull();
 
         context.Database.EnsureCreated();
-        context.Database.GenerateCreateScript().Should().Contain("CREATE TABLE \"Order\"").And.Contain("CREATE TABLE \"OutboxMessages\"");
+        context.Database.GenerateCreateScript().Should().Contain("CREATE TABLE \"UserOrders\"").And.Contain("CREATE TABLE \"OutboxMessages\"");
     }
 
     [Fact]

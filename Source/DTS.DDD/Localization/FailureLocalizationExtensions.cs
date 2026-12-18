@@ -1,5 +1,4 @@
 using System.Globalization;
-using DTS.DDD.Exceptions;
 using DTS.DDD.Invariants;
 using DTS.DDD.Validation;
 
@@ -59,7 +58,7 @@ public static class FailureLocalizationExtensions
         => errors.Localized(localizer).ToErrorDictionary();
 
     /// <summary>
-    /// The refusal in <paramref name="culture"/>, whatever the current UI culture is: for a text written
+    /// The error in <paramref name="culture"/>, whatever the current UI culture is: for a text written
     /// outside a request, such as a mail that says why a job stopped, and for an exception handler, which runs
     /// after the culture a request's middleware chose has gone.
     /// <para>
@@ -67,24 +66,24 @@ public static class FailureLocalizationExtensions
     /// application's own, which reads the current UI culture like any other, is honored too.
     /// </para>
     /// </summary>
-    /// <param name="localizer">What phrases the refusal.</param>
-    /// <param name="refusal">The refusal to phrase.</param>
+    /// <param name="localizer">What phrases the error.</param>
+    /// <param name="error">The error to phrase.</param>
     /// <param name="culture">The reader's culture: the language of the text, and how its values are written.</param>
     /// <exception cref="ArgumentNullException">An argument is <see langword="null"/>.</exception>
-    public static string Localize(this IFailureLocalizer localizer, RefusalException refusal, CultureInfo culture)
+    public static string Localize(this IFailureLocalizer localizer, Results.Error error, CultureInfo culture)
     {
         ArgumentNullException.ThrowIfNull(localizer);
-        ArgumentNullException.ThrowIfNull(refusal);
+        ArgumentNullException.ThrowIfNull(error);
 
         using (CultureScope.Use(culture))
         {
-            return localizer.Localize(refusal);
+            return localizer.Localize(error);
         }
     }
 
     /// <summary>
     /// The failure in <paramref name="culture"/>, whatever the current UI culture is. See
-    /// <see cref="Localize(IFailureLocalizer, RefusalException, CultureInfo)"/>.
+    /// <see cref="Localize(IFailureLocalizer, Results.Error, CultureInfo)"/>.
     /// </summary>
     /// <param name="localizer">What phrases the failure.</param>
     /// <param name="error">The failure to phrase.</param>
@@ -103,7 +102,7 @@ public static class FailureLocalizationExtensions
 
     /// <summary>
     /// The violation in <paramref name="culture"/>, whatever the current UI culture is. See
-    /// <see cref="Localize(IFailureLocalizer, RefusalException, CultureInfo)"/>.
+    /// <see cref="Localize(IFailureLocalizer, Results.Error, CultureInfo)"/>.
     /// </summary>
     /// <param name="localizer">What phrases the violation.</param>
     /// <param name="violation">The violation to phrase.</param>

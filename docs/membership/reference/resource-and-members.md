@@ -281,7 +281,7 @@ private MemberList<DocumentShare, DocumentShareId, UserId, NamedRole> Members
 
 It is not an aggregate and keeps nothing itself: the members live inside the resource's aggregate, so they share its version, its save and whatever the aggregate refuses for its own reasons. The generator writes the manager's way to it onto the resource as well (`IMembershipResource<TMember, TMemberId, TRoleId>`): each change calls the aggregate's guard, `OnChangingMembers()`, a closed or archived resource say, then the list, then the hook that says what happened, where the aggregate raises its own events under its own names.
 
-Each method refuses what would break a rule with a coded `RefusalException`, under the resource's own codes, before it changes anything, and answers what it did. It raises no events. The rules:
+Each method refuses what would break a rule with a coded `ErrorException`, under the resource's own codes, before it changes anything, and answers what it did. It raises no events. The rules:
 
 - A member is on the list once, for a period. A membership that has ended is over for good: the member comes back with a new one, without the roles of the old. One that still runs, or is still to start, is the member's one membership: a second is refused, whenever it would start.
 - A member holds each role at most once, each for a period of its own. A role counts only while the membership does, so none is given to a member whose membership has ended.
@@ -387,7 +387,7 @@ Adds a member for `period`, with no role yet: what else it may do comes with the
 
 **Exceptions**
 
-- `RefusalException`: `invalid-period`, `already-member`, under the resource's codes.
+- `ErrorException`: `invalid-period`, `already-member`, under the resource's codes.
 
 #### `Add(TMemberId, MemberKind, TRoleId, MemberPeriod, DateTimeOffset, TMemberId?)`
 
@@ -416,7 +416,7 @@ Adds a member for `period` and gives it `role` for the same period, in one chang
 
 **Exceptions**
 
-- `RefusalException`: `invalid-period`, `already-member`, under the resource's codes.
+- `ErrorException`: `invalid-period`, `already-member`, under the resource's codes.
 
 #### `GiveRole(TMemberId, TRoleId, MemberPeriod, DateTimeOffset, TMemberId?)`
 
@@ -443,7 +443,7 @@ Gives a member a role for `period`, next to whatever roles it holds already. A m
 
 **Exceptions**
 
-- `RefusalException`: `invalid-period`, `member-not-found`, `role-held`, and `owner-protected` for the owner, who holds no role, under the resource's codes.
+- `ErrorException`: `invalid-period`, `member-not-found`, `role-held`, and `owner-protected` for the owner, who holds no role, under the resource's codes.
 
 #### `TakeRole(TMemberId, TRoleId)`
 
@@ -462,7 +462,7 @@ Takes a role from a member, who stays a member with whatever else it holds. Any 
 
 **Exceptions**
 
-- `RefusalException`: `member-not-found`, `role-not-held`, under the resource's codes.
+- `ErrorException`: `member-not-found`, `role-not-held`, under the resource's codes.
 
 #### `Remove(TMemberId)`
 
@@ -480,7 +480,7 @@ Takes a member off the list, with every role it holds. The owner stays until som
 
 **Exceptions**
 
-- `RefusalException`: `member-not-found`, `owner-protected`, under the resource's codes.
+- `ErrorException`: `member-not-found`, `owner-protected`, under the resource's codes.
 
 #### `NameOwner(TMemberId, MemberKind, FormerOwner<TRoleId>, DateTimeOffset)`
 
@@ -507,7 +507,7 @@ The list does not keep who the owner is: the aggregate does, and keeps the answe
 
 **Exceptions**
 
-- `RefusalException`: `already-owner`, under the resource's codes.
+- `ErrorException`: `already-owner`, under the resource's codes.
 
 #### `OneMembershipPerMember()`
 
@@ -1140,7 +1140,7 @@ public PlotRole(PlotRoleId id, GardenId garden, CustomRoleDraft draft) : base(id
 
 - `ArgumentNullException`: `draft` or `rules` is null.
 - `ArgumentException`: The rules do not say the resource's roles are kept, the draft names a starter role the rules do not declare, or the draft's set is not the starter role's set.
-- `RefusalException`: `role-name-invalid` for a name that is blank or too long, or a description that is too long; `set-unknown` for a set the rules do not declare; `permission-not-for-members` for a permission the rules do not let a member's role give; `permission-not-for-set` for a permission some kind of the role's set may not hold. Under the resource's codes.
+- `ErrorException`: `role-name-invalid` for a name that is blank or too long, or a description that is too long; `set-unknown` for a set the rules do not declare; `permission-not-for-members` for a permission the rules do not let a member's role give; `permission-not-for-set` for a permission some kind of the role's set may not hold. Under the resource's codes.
 
 #### `CustomRoleAggregate()`
 
@@ -1186,7 +1186,7 @@ Renames the role and says again what it is for, and calls the class's `OnRenamed
 **Exceptions**
 
 - `ArgumentNullException`: `rules` is null.
-- `RefusalException`: `role-archived`, `role-name-invalid`, under the resource's codes.
+- `ErrorException`: `role-archived`, `role-name-invalid`, under the resource's codes.
 
 #### `SetPermissions(IReadOnlyCollection<string>, MembershipRules)`
 
@@ -1208,7 +1208,7 @@ Sets the permissions the role gives, for every member that holds it. Every permi
 **Exceptions**
 
 - `ArgumentNullException`: `permissions` or `rules` is null.
-- `RefusalException`: `role-archived`; `permission-not-for-members`, naming every permission the rules do not let a member's role give. Under the resource's codes.
+- `ErrorException`: `role-archived`; `permission-not-for-members`, naming every permission the rules do not let a member's role give. Under the resource's codes.
 
 #### `FollowStarterRole(MembershipRules)`
 
@@ -1236,7 +1236,7 @@ The class's `OnPermissionsSet(set)` is called when a permission came in or went 
 **Exceptions**
 
 - `ArgumentNullException`: `rules` is null.
-- `RefusalException`: `role-archived`, under the resource's codes: an archived role follows nothing.
+- `ErrorException`: `role-archived`, under the resource's codes: an archived role follows nothing.
 
 #### `Archive(MembershipRules)`
 
@@ -1253,7 +1253,7 @@ Archives the role: it stays, on every member that holds it, gives nothing from n
 **Exceptions**
 
 - `ArgumentNullException`: `rules` is null.
-- `RefusalException`: `role-archived`: it already is. Under the resource's codes.
+- `ErrorException`: `role-archived`: it already is. Under the resource's codes.
 
 #### `GetOwnInvariantViolations()`
 

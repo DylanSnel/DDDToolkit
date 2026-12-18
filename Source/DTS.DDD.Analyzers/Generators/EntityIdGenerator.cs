@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.Text;
 using DTS.DDD.Analyzers.Common;
 using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.Text;
 
 namespace DTS.DDD.Analyzers;
@@ -38,7 +39,31 @@ public sealed class EntityIdGenerator : IIncrementalGenerator
 {
     public void Initialize(IncrementalGeneratorInitializationContext context)
     {
-        context.RegisterSourceOutput(context.EntityIds(), static (productionContext, definition) => Execute(productionContext, definition));
+        var ids = context.EntityIds();
+        context.RegisterSourceOutput(ids, static (productionContext, definition) => Execute(productionContext, definition));
+
+        // C# 14 (LanguageVersion 1400) has extension blocks. An older compiler gets no extension properties.
+        var hasExtensionBlocks = context.ParseOptionsProvider.Select(static (options, _) =>
+            options is CSharpParseOptions { LanguageVersion: var version } && (int)version >= 1400);
+        context.RegisterSourceOutput(
+            ids.Where(static definition => definition.IsUserId && definition.CanGenerate && definition.Type.Kind == DeclarationKind.RecordStruct)
+                .Combine(hasExtensionBlocks),
+            static (productionContext, pair) =>
+            {
+                if (pair.Right)
+                {
+                    productionContext.AddSource(pair.Left.Type.HintName(".UserId"), SourceText.From(EmitUserIdExtensions(pair.Left), Encoding.UTF8));
+                }
+            });
+        context.RegisterSourceOutput(ids.Where(static definition => definition.IsUserId).Collect(), static (productionContext, userIds) => ReportSecondUserId(productionContext, userIds));
+    }
+
+    private static void ReportSecondUserId(SourceProductionContext context, System.Collections.Immutable.ImmutableArray<EntityIdDefinition> userIds)
+    {
+        for (var index = 1; index < userIds.Length; index++)
+        {
+            DiagnosticInfo.Create(DiagnosticDescriptors.UserIdTwice, userIds[index].Type.Location, userIds[index].Type.Name, userIds[0].Type.Name).Report(context);
+        }
     }
 
     private static void Execute(SourceProductionContext context, EntityIdDefinition definition)
@@ -54,6 +79,45 @@ public sealed class EntityIdGenerator : IIncrementalGenerator
             : EmitClass(definition);
 
         context.AddSource(definition.Type.HintName(), SourceText.From(source, Encoding.UTF8));
+    }
+
+    /// <summary>
+    /// The extension properties <c>{Name}</c> and <c>{Name}OrNull</c> on <c>ICurrentUser</c> for an id marked
+    /// <c>[UserId]</c>, in the namespace of the id. The properties use a C# 14 extension block, so a compiler before
+    /// C# 14 gets none.
+    /// </summary>
+    private static string EmitUserIdExtensions(EntityIdDefinition definition)
+    {
+        var type = definition.Type;
+        var name = type.Name;
+        var writer = new CodeWriter().Header();
+        var hasNamespace = !string.IsNullOrEmpty(type.Namespace);
+        if (hasNamespace)
+        {
+            writer.Line("namespace " + type.Namespace);
+            writer.Line("{");
+        }
+
+        writer.Line("/// <summary>Reads the caller's <see cref=\"" + type.FullyQualifiedName + "\"/> from the <c>sub</c> claim of the token.</summary>");
+        writer.Line(type.Accessibility + " static partial class " + name + "CurrentUserExtensions");
+        writer.Line("{");
+        writer.Line("    extension(global::DTS.DDD.Abstractions.Access.ICurrentUser user)");
+        writer.Line("    {");
+        writer.Line("        /// <summary>The caller's id. Anyone else is refused with <c>access.not-signed-in</c>.</summary>");
+        writer.Line("        public " + type.FullyQualifiedName + " " + name);
+        writer.Line("            => global::DTS.DDD.Access.CurrentUserIds.IdOf<" + type.FullyQualifiedName + ">(user);");
+        writer.Line();
+        writer.Line("        /// <summary>The caller's id, or <see langword=\"null\"/> for system work and for somebody who has not signed in.</summary>");
+        writer.Line("        public " + type.FullyQualifiedName + "? " + name + "OrNull");
+        writer.Line("            => global::DTS.DDD.Access.CurrentUserIds.IdOrNullOf<" + type.FullyQualifiedName + ">(user);");
+        writer.Line("    }");
+        writer.Line("}");
+        if (hasNamespace)
+        {
+            writer.Line("}");
+        }
+
+        return writer.ToString();
     }
 
     // ------------------------------------------------------------------ record class
@@ -193,6 +257,11 @@ public sealed class EntityIdGenerator : IIncrementalGenerator
                 interfaces.Add(CreatableInterface(name));
             }
 
+            if (definition.IsUserId)
+            {
+                interfaces.Add("global::DTS.DDD.Access.IUserId<" + name + ">");
+            }
+
             using (writer.Block(type.PartialHeader + " : " + string.Join(", ", interfaces)))
             {
                 writer.Line(PrefixDocComment(value.CanParse));
@@ -232,6 +301,15 @@ public sealed class EntityIdGenerator : IIncrementalGenerator
                 {
                     writer.Line();
                     Emit.SingleValueFromValue(writer, name, value.FullyQualifiedName);
+                }
+
+                if (definition.IsUserId)
+                {
+                    writer.Line();
+                    writer.Line("static " + name + "? global::DTS.DDD.Access.IUserId<" + name + ">.FromSubject(string subject)");
+                    writer.Line(value.IsGuid
+                        ? "    => global::System.Guid.TryParse(subject, out var value) ? new " + name + "(value) : null;"
+                        : "    => new " + name + "(subject);");
                 }
 
                 if (value.CanParse)

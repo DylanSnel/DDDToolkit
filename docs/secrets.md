@@ -7,7 +7,8 @@ The attribute works in two places:
 - In a source-generated `[LoggerMessage]` with `[LogProperties]`. The logging generator of Microsoft leaves the value
   out.
 
-`[Secret]` is in `DTS.DDD.Abstractions.Attributes`, in the package `DylansTechStack.DDD.Abstractions`.
+`[Mask]` and `[MaskEmail]` mark a member whose value a log shows in part, such as the domain of an e-mail address.
+`[Secret]`, `[Mask]` and `[MaskEmail]` are in `DTS.DDD.Abstractions.Attributes`, in the package `DylansTechStack.DDD.Abstractions`.
 
 ## Marking a member
 
@@ -29,14 +30,48 @@ The generator prints the other members as the compiler prints them: the public f
 getter, in the order of declaration. A record that derives from another record prints the members of the base first.
 A marked member of a base record prints `***` in every derived record.
 
+## Masking a member
+
+`[Mask]` shows the first characters, 3 by default. `[MaskEmail]` shows the first character and the domain of an e-mail
+address:
+
+| Attribute | Value | `ToString()` prints |
+|---|---|---|
+| `[Mask(4)]` | `Rhea Harbor` | `Rhea***` |
+| `[Mask]` | `Harbor Works` | `Har***` |
+| `[MaskEmail]` | `ada@harborworks.test` | `a***@harborworks.test` |
+
+```csharp
+public sealed partial record InviteSeatCommand(
+    [MaskEmail] string Email,
+    [Mask(4)] string Name,
+    string Role) : IResultCommand<Invitation>;
+```
+
+```text
+InviteSeatCommand { Email = r***@harborworks.test, Name = Rhea***, Role = admin }
+```
+
+The static class `Masking` holds the two forms, `Masking.Start(value, keep)` and `Masking.Email(value)`:
+
+- `Start` shows at most one character less than the value has. `[Mask(3)]` prints `Le***` for `Leo`, and `***` for a
+  value of one character.
+- `Email` shows the first character, `***` and everything from the last `@`. A value without an `@` after its first
+  character gets `Start(value, 1)`.
+- A value that is no string is masked by its `ToString()`. `[Mask(2)]` on an `int` with the value `4321` prints `43***`.
+- `null` prints nothing, as the compiler prints it.
+
+A member with `[Secret]` and a mask prints `***`. A member with `[MaskEmail]` and `[Mask]` prints the e-mail form.
+
 ## When the generator writes nothing
 
-- The type is a class or a struct. Their `ToString()` prints no members. `[Secret]` still works for `[LogProperties]`.
+- The type is a class or a struct. Their `ToString()` prints no members. `[Secret]`, `[Mask]` and `[MaskEmail]` still
+  work for `[LogProperties]`.
 - The record declares `ToString()` or `PrintMembers` itself. The compiler then uses the declared method, and the
   generator leaves it alone.
 - No marked member is printed, for example a private property with `[Secret]`.
 
-A record with a marked member that is not `partial` gets the diagnostic [DDD00005](diagnostics.md#ddd00005), and the
+A record with a member with `[Secret]`, `[Mask]` or `[MaskEmail]` that is not `partial` gets the diagnostic [DDD00005](diagnostics.md#ddd00005), and the
 generator writes nothing for it.
 
 ## Logging with Microsoft.Extensions.Logging
@@ -52,8 +87,20 @@ logger.LogInformation("Ada accepts {Command}", command);
 ```
 
 A source-generated `[LoggerMessage]` with `[LogProperties]` writes each property of the object as a value of its own.
-`SecretAttribute` derives from `DataClassificationAttribute` of `Microsoft.Extensions.Compliance.Abstractions`, with
-the classification `DTS:Secret`. The logging generator writes `<omitted>` for a property with a classification:
+`SecretAttribute`, `MaskAttribute` and `MaskEmailAttribute` derive from `DataClassificationAttribute` of
+`Microsoft.Extensions.Compliance.Abstractions`. Each attribute has a classification:
+
+| Attribute | Classification | Static property |
+|---|---|---|
+| `[Secret]` | `DTS:Secret` | `SecretAttribute.SecretClassification` |
+| `[Mask]`, `[Mask(n)]` | `DTS:Masked` | `MaskAttribute.MaskedClassification` |
+| `[MaskEmail]` | `DTS:MaskedEmail` | `MaskEmailAttribute.MaskedEmailClassification` |
+
+The logging generator reads the classification of an attribute type from `new SecretAttribute().Classification`. So
+each attribute type has one classification and a constructor without arguments. The e-mail form is therefore an
+attribute of its own.
+
+The logging generator writes `<omitted>` for a property with a classification:
 
 ```csharp
 [LoggerMessage(LogLevel.Information, "Invitation accepted")]
@@ -61,13 +108,34 @@ public static partial void InvitationAccepted(ILogger logger, [LogProperties] Ac
 // command.Token=<omitted> ([DTS:Secret]), command.Source=mail
 ```
 
-The value is left out without further set-up. With `AddRedaction` from `Microsoft.Extensions.Compliance.Redaction`
-and `EnableRedaction` on the logging builder, the redactor that you configure for
-`SecretAttribute.SecretClassification` writes the value. The default redactor of `AddRedaction` writes an empty
-string.
+The value is left out without further set-up. A `[Mask]` property also gets `<omitted>`, with `[DTS:Masked]` or
+`[DTS:MaskedEmail]`.
+
+## Redaction in log properties
+
+Redaction replaces `<omitted>` with the text of a redactor. `SetDDDToolkitRedactors` in `DTS.DDD.Security` registers a
+redactor for each classification, so `[LogProperties]` writes the same text as `ToString()`:
+
+```csharp
+builder.Logging.EnableRedaction();
+builder.Services.AddRedaction(redaction => redaction.SetDDDToolkitRedactors());
+// command.Token=***, command.Email=r***@harborworks.test, command.Name=Rhe***
+```
+
+- `EnableRedaction` is in the package `Microsoft.Extensions.Telemetry`. The application references it.
+- `AddRedaction` is in the package `Microsoft.Extensions.Compliance.Redaction`. `DylansTechStack.DDD` brings it.
+- `SecretRedactor` writes `***`. `MaskRedactor` writes `Masking.Start` and `EmailMaskRedactor` writes `Masking.Email`.
+- A redactor gets the value and the classification, and not the attribute. `MaskRedactor` therefore keeps the number of
+  characters of `SetDDDToolkitRedactors(keep: 3)`, 3 by default, for every `[Mask(n)]`. In the example, `[Mask(4)]`
+  prints `Rhea***` in `ToString()` and `Rhe***` in the log property.
+- The logger appends `:` and the tag name to each value before it calls the redactor, for example
+  `rhea@harborworks.test:command.Email`. `LoggerRedactionOptions.ApplyDiscriminator` turns this on, and it is on by
+  default. `MaskRedactor` and `EmailMaskRedactor` read the part before the last `:`.
+- A classification without a redactor gets the fallback redactor of `AddRedaction`, which writes an empty string.
+  `SetFallbackRedactor<T>()` on the same builder changes it.
 
 ## Serilog
 
 Serilog reads the properties of an object with reflection for `{@Command}`. Serilog does not read
 `DataClassificationAttribute`. An application that logs with Serilog adds a destructuring policy that leaves out the
-properties with `[Secret]`.
+properties with `[Secret]` and uses `Masking` for the properties with `[Mask]` and `[MaskEmail]`.

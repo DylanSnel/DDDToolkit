@@ -1,4 +1,4 @@
-using DTS.DDD.HotChocolate.Authorization;
+﻿using DTS.DDD.HotChocolate.Authorization;
 using DTS.DDD.HotChocolate.Conventions;
 using DTS.DDD.HotChocolate.Errors;
 using DTS.DDD.HotChocolate.Interceptors;
@@ -70,6 +70,40 @@ public static class DependencyInjection
     }
 
     /// <summary>
+    /// Registers the conventions that every Fusion source schema of a module needs, in one call:
+    /// <list type="bullet">
+    /// <item>HotChocolate's <c>AddSourceSchemaDefaults()</c>, which marks the schema as a source schema.</item>
+    /// <item><see cref="AddDDDToolkitErrors"/>, which turns a failed <c>Result&lt;T&gt;</c> into a GraphQL error with the
+    /// refusal code in <c>extensions.code</c>.</item>
+    /// <item><see cref="AddDDDToolkitTypes"/> with <paramref name="schemaKind"/>.</item>
+    /// </list>
+    /// <code>
+    /// services
+    ///     .AddGraphQLServer("orders")
+    ///     .AddDDDToolkitSourceSchemaDefaults()
+    ///     .AddOrdersGraphQlRuntimeBindings()
+    ///     .AddOrdersTypes();
+    /// </code>
+    /// <para>
+    /// The call leaves out <see cref="AddDDDToolkitMutationConventions"/>, <see cref="AddDDDToolkitEnumValues"/>,
+    /// <see cref="AddDDDToolkitEntityNullability"/> and <see cref="AddDDDToolkitNodeIds"/>. Each of those changes the
+    /// shape of the schema, so the application adds them after this call. Call this method once per builder.
+    /// </para>
+    /// </summary>
+    /// <param name="builder">The request executor builder of the source schema.</param>
+    /// <param name="schemaKind">Passed to <see cref="AddDDDToolkitTypes"/>. The builder's name when null.</param>
+    /// <returns>The same builder, so calls can be chained.</returns>
+    public static IRequestExecutorBuilder AddDDDToolkitSourceSchemaDefaults(this IRequestExecutorBuilder builder, string? schemaKind = null)
+    {
+        ArgumentNullException.ThrowIfNull(builder);
+
+        return builder
+            .AddSourceSchemaDefaults()
+            .AddDDDToolkitErrors()
+            .AddDDDToolkitTypes(schemaKind);
+    }
+
+    /// <summary>
     /// Registers <see cref="FailureErrorFilter"/>, which turns <c>InvalidValueObjectException</c> and
     /// <c>InvariantViolationException</c> into one GraphQL error with the code of the first failure, and every
     /// failure in the <c>failures</c> or <c>violations</c> extension:
@@ -87,7 +121,7 @@ public static class DependencyInjection
     /// <para>
     /// A refusal's <c>kind</c> extension is spelled as the schema spells its enum values: as
     /// <see cref="AddDDDToolkitEnumValues"/> spells them where the schema calls it, before this call or after it,
-    /// and <c>NOT_PERMITTED</c>, HotChocolate's own spelling, where it does not. So <c>RefusalKind</c> reads the
+    /// and <c>NOT_PERMITTED</c>, HotChocolate's own spelling, where it does not. So <c>ErrorKind</c> reads the
     /// same wherever a client meets it: in the extensions of a refused query, and in the <c>RefusalError</c> of a
     /// refused mutation.
     /// </para>
@@ -100,6 +134,9 @@ public static class DependencyInjection
 
         // A resolver that returns a Result<T> has the type of T, and its failure is an ErrorException for the filter below.
         builder.TryAddTypeInterceptor(typeof(ResultFieldsInterceptor));
+
+        // A [NodeResolver] that returns a Result<T> runs outside the field formatters. node and nodes convert its result.
+        builder.AddTypeConverter<ResultNodeConverter>();
 
         // The localizer is an application service, and error filters are built from the schema's own
         // services, so it is asked for on the root provider. The spelling is the schema's, and so in its services.
@@ -129,8 +166,8 @@ public static class DependencyInjection
     /// }
     /// </code>
     /// <para>
-    /// A resolver declares nothing: it calls the use case, and what the use case throws is the error. A
-    /// <c>RefusalException</c> becomes a <see cref="RefusalError"/>, an <c>InvalidValueObjectException</c> an
+    /// A resolver declares nothing: it calls the use case, and what the use case throws is the error. An
+    /// <c>ErrorException</c> becomes a <see cref="RefusalError"/>, an <c>InvalidValueObjectException</c> an
     /// <see cref="InvalidValuesError"/>, an <c>InvariantViolationException</c> a <see cref="BrokenRulesError"/>
     /// and a <c>ConcurrencyConflictException</c> a <see cref="ConcurrencyConflictError"/>. All four implement
     /// the interface <c>CodedError</c> (<see cref="ICodedError"/>), which becomes the interface of the schema's
@@ -149,7 +186,7 @@ public static class DependencyInjection
     /// Calling it more than once on the same builder is harmless.
     /// </para>
     /// <para>
-    /// The error types, <c>CodedError</c> and <c>RefusalKind</c> carry descriptions of their own, written for
+    /// The error types, <c>CodedError</c> and <c>ErrorKind</c> carry descriptions of their own, written for
     /// the client that reads the schema, and not these comments: every schema with the conventions describes
     /// them alike, whether it reads XML documentation or not, so the source schemas of a gateway agree on them.
     /// </para>
@@ -186,7 +223,7 @@ public static class DependencyInjection
     /// </para>
     /// <para>
     /// <b>In a composed schema every source schema needs the same spelling.</b> An enum two source schemas
-    /// share, such as <c>RefusalKind</c>, is one type to the gateway, and its values have to agree.
+    /// share, such as <c>ErrorKind</c>, is one type to the gateway, and its values have to agree.
     /// </para>
     /// </summary>
     /// <param name="builder">The request executor builder to configure.</param>
@@ -234,6 +271,32 @@ public static class DependencyInjection
         ArgumentNullException.ThrowIfNull(builder);
 
         builder.TryAddTypeInterceptor(typeof(EntityFieldsNullableInterceptor));
+        return builder;
+    }
+
+    /// <summary>
+    /// Publishes every field, argument and input field over a toolkit identifier as a Relay node id: registers the
+    /// <see cref="IdentifierNodeIdsInterceptor"/>. A <c>SeatId</c> becomes an <c>ID</c> of the node type <c>Seat</c>.
+    /// <code>
+    /// services
+    ///     .AddGraphQLServer()
+    ///     .AddGlobalObjectIdentification()
+    ///     .AddDDDToolkitTypes()
+    ///     .AddDDDToolkitNodeIds();
+    /// </code>
+    /// <para>
+    /// Without this call a member over a <c>SeatId</c> prints as <c>UUID</c>, and each argument needs <c>[ID&lt;Seat&gt;]</c>
+    /// to take a node id. Call <c>AddGlobalObjectIdentification</c> too, because HotChocolate writes and reads node ids
+    /// only with it. Calling this method more than once on the same builder is harmless.
+    /// </para>
+    /// </summary>
+    /// <param name="builder">The request executor builder to configure.</param>
+    /// <returns>The same builder, so calls can be chained.</returns>
+    public static IRequestExecutorBuilder AddDDDToolkitNodeIds(this IRequestExecutorBuilder builder)
+    {
+        ArgumentNullException.ThrowIfNull(builder);
+
+        builder.TryAddTypeInterceptor(typeof(IdentifierNodeIdsInterceptor));
         return builder;
     }
 

@@ -372,7 +372,7 @@ The interceptor checks the rows of this table from top to bottom:
 
 The refusal for a role on no list:
 
-- It is a `RefusalException` of the kind "not permitted", `ToolkitRefusals.RoleNotAllowed`. Its argument `Role` is
+- It is an `ErrorException` with a `NotPermittedError`, `ToolkitRefusals.RoleNotAllowed`. Its argument `Role` is
   the role in the token.
 - The interceptor throws it before the context connects. When the caller changes on an open connection, it throws
   before the next command. So no statement runs for that caller, as any role.
@@ -796,7 +796,7 @@ When the class compiles, the generator translates `Allows` into SQL and writes t
 A rule's second parameter is an `IRowUser`, from `DTS.DDD.Abstractions.Access`. It is not the `ICurrentUser` that a
 handler takes, and neither interface derives from the other. `IRowUser` holds what the generator translates: `Id`,
 `IsAuthenticated`, `Role` and `FindClaim`. A question that only the database answers is an extension method on
-`IRowUser`. So such a question does not compile where there is no rule. `user.RequireId()`, `user.IsSystem` and
+`IRowUser`. So such a question does not compile where there is no rule. `user.IdOrNull`, `user.IsSystem` and
 `user.Kind` do not compile in a rule either. A rule that takes an `ICurrentUser` is
 [DDD00038](diagnostics.md#ddd00038).
 
@@ -1698,7 +1698,7 @@ CREATE POLICY "Watchers read the tickets they watch (select) for authenticated" 
 ### Asking about a resource by its id
 
 A package that keeps a resource's access writes the functions that answer it, and names those functions itself. For
-each resource with members, the [Membership package](membership/postgres.md#the-five-functions) writes functions that
+each resource with members, the [Membership package](membership/postgres.md#the-six-functions) writes functions that
 return the resources the caller sees and the resources the caller holds a permission on. It takes their names from
 the resource's rules. A rule should not repeat those names, and a module that checks another module's resource should
 not need to know them. So the rule asks by the resource's id. An `[AccessFunctionContract]`, above, is for a function
@@ -1989,7 +1989,7 @@ toolkit's packages everywhere, and does not write such a policy.
 - **The database refuses, and the caller gets the refusal code `access.refused`.** The trigger raises `42501`,
   `insufficient_privilege`, with a message that names the rule, the trigger's name as the constraint, and the
   toolkit's hint. Every access guard that the toolkit writes refuses this way. Through Entity Framework, the save is
-  refused like a save that a policy refuses: a `RefusalException` with the refusal code `access.refused`, and a
+  refused like a save that a policy refuses: an `ErrorException` with the refusal code `access.refused`, and a
   warning that names the trigger ([When the database refuses](#when-the-database-refuses)).
 - **It also holds a field of yours on a package's class.** A package can ship a class that you derive from, such as
   Tenancy's seat. Such a package writes the policies of its table itself. It guards its own columns there, and
@@ -2408,8 +2408,8 @@ refuses only what that check let through:
 - a handler that skipped its check,
 - a rule that the database holds more strictly than C# checks it.
 
-`UseDDDToolkit` answers each case the same way. The save throws a `RefusalException` with the refusal code
-`access.refused`, a refusal of the kind "not permitted". A route answers it with 403, and a GraphQL mutation with a
+`UseDDDToolkit` answers each case the same way. The save throws an `ErrorException` with the refusal code
+`access.refused` and a `NotPermittedError`. A route answers it with 403, and a GraphQL mutation with a
 `RefusalError`. A line is also logged:
 
 - information, where the caller's permissions changed between the check and the save. The toolkit detects this by
@@ -2528,9 +2528,9 @@ $"        {Refusal(MovedWithoutThePermissions)}\n" +
 What a save that a guard refuses throws, and what is logged:
 
 ```csharp
-catch (RefusalException refused) when (refused.Code == ToolkitRefusals.Refused)
+catch (ErrorException refused) when (refused.Error.Code == ToolkitRefusals.Refused)
 {
-    // refused.Kind is RefusalKind.NotPermitted, and refused.InnerException the DbUpdateException:
+    // refused.Error is a NotPermittedError, and refused.InnerException the DbUpdateException:
     // DatabaseRefusal.From(refused.InnerException!) is GuardRefused, with Constraint "pallets_number_stays".
 }
 ```
@@ -2550,7 +2550,7 @@ try
 }
 catch (PostgresException failure) when (DatabaseRefusal.From(failure)?.Kind == DatabaseRefusalKind.GuardRefused)
 {
-    throw ToolkitRefusals.Refuse(ToolkitRefusals.Refused, failure);
+    throw ToolkitRefusals.Refuse(ToolkitRefusals.Refused).ToException(failure);
 }
 ```
 

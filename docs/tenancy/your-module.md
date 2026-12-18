@@ -444,7 +444,7 @@ public sealed class RenameSeatHandler(TenancyRepositories repositories) : IComma
     // The repositories keeps to the caller's tenant. A seat of another tenant is not found.
     public async ValueTask<Seat> Handle(RenameSeat command, CancellationToken cancellationToken)
     {
-        var seat = await repositories.Seats.FindAsync(command.Seat, cancellationToken) ?? throw TenancyRefusals.Refuse(TenancyRefusals.SeatNotFound);
+        var seat = await repositories.Seats.FindAsync(command.Seat, cancellationToken) ?? throw TenancyRefusals.Refuse(TenancyRefusals.SeatNotFound).ToException();
         seat.Rename(command.DisplayName);
         await repositories.SaveAsync(cancellationToken);
         return seat;
@@ -813,8 +813,7 @@ public async ValueTask<OrganizationUnit> Handle(AddOrganizationUnit command, Can
 // The query's handler. ListUnitsAsync returns the units the caller reads. Each UnitInTree holds your unit with its kind.
 IReadOnlyList<OrganizationService.UnitInTree> units = await organization.ListUnitsAsync(cancellationToken);
 
-// Store the kind by its name, with one line in the context's ConfigureConventions
-configurationBuilder.Properties<UnitKind>().HaveConversion<string>().HaveMaxLength(16);
+// AddDDDToolkitConventions() stores the kind by the name of its value. The context writes no conversion.
 ```
 
 </details>

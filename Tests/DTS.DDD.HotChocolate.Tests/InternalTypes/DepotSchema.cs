@@ -1,4 +1,5 @@
 using DTS.DDD.Exceptions;
+using DTS.DDD.Results;
 using GreenDonut;
 using HotChocolate;
 using HotChocolate.Execution.Configuration;
@@ -48,11 +49,7 @@ internal sealed class DepotMutations
 {
     public DepotOutput DepotRename(int id, string name)
         => string.IsNullOrWhiteSpace(name)
-            ? throw new RefusalException(
-                DepotSchema.NameRequired,
-                RefusalKind.Invalid,
-                "A depot needs a name.",
-                new Dictionary<string, object?> { [RefusalException.FieldArgument] = "name" })
+            ? throw new InvalidError(DepotSchema.NameRequired, "A depot needs a name.", arguments: new Dictionary<string, object?> { [DTS.DDD.Results.Error.FieldArgument] = "name" }).ToException()
             : new DepotOutput(id, name);
 }
 

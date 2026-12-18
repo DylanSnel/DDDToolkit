@@ -118,7 +118,7 @@ public sealed partial class ShopSeat
    since another generator does not see a generated class.
    `TenancyAccessManager` says who acts and begins the work that is not the caller's own. It derives from the core's
    `AccessManager`, so a Tenancy application takes this one: `access.CurrentUser`, the
-   toolkit's `ICurrentUser` (`Id`, `IsAuthenticated`, `IsSystem`, `Role`, and `RequireId()`, the id behind `[SignedIn]`, read before `BeginSystem()`), `access.CurrentTenant` (`Id`, `Seat`, `IsAvailable`,
+   toolkit's `ICurrentUser` (`Id`, the id behind `[SignedIn]`, read before `BeginSystem()`, `IdOrNull`, `IsAuthenticated`, `IsSystem` and `Role`), `access.CurrentTenant` (`Id`, `Seat`, `IsAvailable`,
    `Require()`), `access.BeginAs(...)`, `access.BeginSystemBypassingRowAccess()` and `access.BeginNone()` (the core's,
    which leave the tenant as it is), `access.BeginSystem()` (outside every tenant, in Tenancy's scope `tenancy`, for
    provisioning), `access.BeginSystem(scope)` (outside every tenant, in that scope),
@@ -291,11 +291,11 @@ public sealed partial class ShopSeat
   what it lost is taken out, what the tenant changed itself stays, and each role that changes raises `RoleFollowedItsStarterRole`,
   which the access history keeps. It needs the roles' nullable `PermissionsFromStarterRole` column: add a migration. A host
   that syncs from a deployment step runs `IStarterRoleSync` instead; one tenant is `RoleService.FollowStarterRolesAsync`.
-- **A refusal is a `RefusalException` with a code**: `tenancy.not-permitted`, `tenancy.not-seated`,
-  `tenancy.grant-exceeds-own`, `tenancy.last-admin`. Branch on `Code`, never on the message. A refusal
+- **A refusal is an `ErrorException` with a code**: `tenancy.not-permitted`, `tenancy.not-seated`,
+  `tenancy.grant-exceeds-own`, `tenancy.last-admin`. Branch on `Error.Code`, never on the message. A refusal
   about one input names it in its `Field` argument. A class of codes makes its refusal with `Refuse`,
-  `throw TenancyRefusals.Refuse(TenancyRefusals.SeatNotFound)`, and a module's own does the same,
-  `throw ProjectRefusals.Refuse(ProjectRefusals.NotFound)`; a method that converts is `From`, one that looks up `For`.
+  `throw TenancyRefusals.Refuse(TenancyRefusals.SeatNotFound).ToException()`, and a module's own does the same,
+  `throw ProjectRefusals.Refuse(ProjectRefusals.NotFound).ToException()`; a method that converts is `From`, one that looks up `For`.
 - **Operators** are the application's own staff: a token role listed in `TenancyOptions.OperatorTokenRoles`.
   They hold no seat and no permission. A request for them carries `[Operator]`; every other caller is refused with
   `tenancy.operators-only`. On a query nothing begins: an operator reads across tenants through its token's database
@@ -380,7 +380,10 @@ and "Who may change a seat's columns".
   them), and `AddProjectMemberAccess<IProjectsRequest>()`, generated for the Membership package's member class, the
   check for a permission held on a project. The attributes:
   - the toolkit's `[AllowAnonymous]` and `[SignedIn]`;
-  - Tenancy's `[InTenant]` and `[Operator]`, with `[ForTenant]` on the tenant a command acts in;
+  - Tenancy's `[InTenant]` and `[Operator]`, with `[ForTenant]` on the tenant the request names. Beside `[Operator]`
+    the command acts in that tenant. Beside `[InTenant]` a member that names another tenant than the `Tenant` header is
+    refused with `tenancy.tenant-mismatch`. A query behind a GraphQL field of a tenant object uses it:
+    `[InTenant] ListSeatsQuery([ForTenant] TenantId Tenant)`;
   - `[RequiresPermission(permission)]` for the whole tenant;
   - permission markers on the member where the permission is held: Tenancy's `[AtUnit(permission)]` on a unit, and
     Membership's `[OnResource(permission)]` on a resource, with `[ExpectedVersion]` on the version read. A request

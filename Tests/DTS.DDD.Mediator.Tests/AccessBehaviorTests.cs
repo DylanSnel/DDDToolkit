@@ -4,8 +4,9 @@ using DTS.DDD.Exceptions;
 using DTS.DDD.Mediator.Tests.Domain;
 using DTS.DDD.Mediator.Tests.Infrastructure;
 using DTS.DDD.Mediator.Tests.Requests;
-using FluentAssertions;
+using DTS.DDD.Results;
 using DTS.DDD.Startup;
+using FluentAssertions;
 using Microsoft.Extensions.DependencyInjection;
 
 // The second module's behaviors, which the host registers itself, described as the toolkit's generator describes the
@@ -94,7 +95,7 @@ public sealed class AccessBehaviorTests
         using var scope = host.CreateScope();
         var send = async () => await scope.ServiceProvider.GetRequiredService<ISender>().Send(new RenameBasket(BasketId.CreateUnique(), "Weekend"), Cancellation);
 
-        (await send.Should().ThrowAsync<RefusalException>()).Which.Code.Should().Be(BasketAccessCheck.NotYours);
+        (await send.Should().ThrowAsync<ErrorException>()).Which.Error.Code.Should().Be(BasketAccessCheck.NotYours);
         host.StepLog.InOrder.Should().Equal("listed", "check");
     }
 
@@ -150,7 +151,7 @@ public sealed class AccessBehaviorTests
             }
         };
 
-        (await read.Should().ThrowAsync<RefusalException>()).Which.Code.Should().Be(BasketAccessCheck.NotYours);
+        (await read.Should().ThrowAsync<ErrorException>()).Which.Error.Code.Should().Be(BasketAccessCheck.NotYours);
         lines.Should().BeEmpty();
         host.StepLog.InOrder.Should().Equal("check");
     }

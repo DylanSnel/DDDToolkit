@@ -15,7 +15,7 @@ namespace DTS.DDD.Results;
 /// </para>
 /// <para>
 /// <see cref="Arguments"/> holds the values by name, such as <c>MaxLength</c>. A localizer looks the error up by
-/// <see cref="Code"/> and fills a template from them, as it does for a <see cref="Exceptions.RefusalException"/>.
+/// <see cref="Code"/> and fills a template from them, as it does for a <see cref="Validation.ValidationError"/>.
 /// The argument <see cref="FieldArgument"/> names the input the error is about.
 /// </para>
 /// <para>
@@ -76,7 +76,8 @@ public abstract record Error
     public string? Field => Arguments.TryGetValue(FieldArgument, out var input) ? input?.ToString() : null;
 
     /// <summary>Turns the error into an exception, for code that has no result to return it in.</summary>
-    public ErrorException ToException() => new(this);
+    /// <param name="innerException">The exception the error was made of, for a log to show.</param>
+    public ErrorException ToException(Exception? innerException = null) => new(this, innerException);
 
     /// <inheritdoc />
     public override string ToString() => $"{GetType().Name} {Code}: {Message}";

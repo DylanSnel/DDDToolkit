@@ -108,7 +108,7 @@ public sealed class MappingTests : IDisposable
             ((ICollection<Book>)shelf.Books).IsReadOnly.Should().BeTrue();
             var mutate = () => ((ICollection<Book>)shelf.Books).Clear();
             mutate.Should().Throw<NotSupportedException>();
-            _db.CountRows("Book").Should().Be(2);
+            _db.CountRows("ShelfBooks").Should().Be(2);
 
             shelf.RemoveBook(duneId).Should().BeTrue();
             context.SaveChanges();
@@ -118,7 +118,7 @@ public sealed class MappingTests : IDisposable
         {
             var shelf = context.Shelves.Single(s => s.Id == id);
             shelf.Books.Should().ContainSingle().Which.Title.Should().Be("Emma");
-            _db.CountRows("Book").Should().Be(1);
+            _db.CountRows("ShelfBooks").Should().Be(1);
         }
     }
 
@@ -166,7 +166,7 @@ public sealed class MappingTests : IDisposable
         }
 
         using var command = _db.Connection.CreateCommand();
-        command.CommandText = "SELECT \"Tags\" FROM \"Book\"";
+        command.CommandText = "SELECT \"Tags\" FROM \"ShelfBooks\"";
         var json = (string)command.ExecuteScalar()!;
 
         // EF Core stores primitive collections as JSON; the elements are the ids' int values, not objects.

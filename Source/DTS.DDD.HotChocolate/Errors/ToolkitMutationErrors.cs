@@ -1,4 +1,4 @@
-using DTS.DDD.Exceptions;
+using DTS.DDD.Results;
 using HotChocolate.Types;
 using HotChocolate.Types.Descriptors;
 using HotChocolate.Types.Descriptors.Configurations;
@@ -23,12 +23,12 @@ internal sealed class ToolkitMutationErrors : MutationErrorConfiguration
 
     /// <summary>
     /// What the error types are made of, which the schema has to know before any mutation is looked at. The kind
-    /// is its schema type, which describes it; wherever the schema meets a <see cref="RefusalKind"/>, that type is
+    /// is its schema type, which describes it; wherever the schema meets a <see cref="ErrorKind"/>, that type is
     /// the one it gets.
     /// </summary>
     private static readonly Type[] MemberTypes =
     [
-        typeof(RefusalKindType),
+        typeof(ErrorKindType),
         typeof(FailureArgument),
         typeof(ValueFailure),
         typeof(RuleViolation),
@@ -40,7 +40,7 @@ internal sealed class ToolkitMutationErrors : MutationErrorConfiguration
     /// types of its members themselves. For an enum they go on into the members of the enum itself, where
     /// <c>GetTypeCode()</c> puts the enum <c>TypeCode</c> in the schema; a type the schema already knows is
     /// left alone, so what the error types are made of is registered here, ahead of them. The cost is that a
-    /// schema with the conventions and no mutation declares these four types too; <c>RefusalKind</c> is also
+    /// schema with the conventions and no mutation declares these four types too; <c>ErrorKind</c> is also
     /// the type of the <c>kind</c> a refused query carries in its extensions.
     /// </remarks>
     public override IEnumerable<TypeReference> OnResolveDependencies(IDescriptorContext context)

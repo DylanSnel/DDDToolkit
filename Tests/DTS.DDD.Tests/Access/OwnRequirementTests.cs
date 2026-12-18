@@ -1,6 +1,7 @@
 using DTS.DDD.Abstractions.Access;
 using DTS.DDD.Access;
 using DTS.DDD.Exceptions;
+using DTS.DDD.Results;
 using FluentAssertions;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -29,7 +30,7 @@ public class OwnRequirementTests
     /// <summary>The application's handle: the caller's own user id is the one over the id its token names.</summary>
     public sealed class CurrentUserId : IOwnedByCurrentUser<UserId>
     {
-        public UserId? Find(ICurrentUser user) => user.Id is { } id ? new UserId(id) : null;
+        public UserId? Find(ICurrentUser user) => user.IdOrNull is { } id ? new UserId(id) : null;
     }
 
     /// <summary>A handle that knows no caller: what a host registers to say that nobody's own a Guid is.</summary>
@@ -49,7 +50,7 @@ public class OwnRequirementTests
         public ValueTask RequireAsync(AccessRequirement requirement, IRequireAccess request, CancellationToken cancellationToken)
         {
             asked.Add(((HoldsPermission)requirement).Key);
-            return ValueTask.FromException(new RefusalException("profiles.not-permitted", RefusalKind.NotPermitted, "That takes the permission."));
+            return ValueTask.FromException(new NotPermittedError("profiles.not-permitted", "That takes the permission.").ToException());
         }
     }
 
@@ -74,10 +75,10 @@ public class OwnRequirementTests
         await Checks(scope).RequireAsync(new EditProfile(AccessRequirement.Own(Ann)), Cancellation);
 
         var refusal = await RefusedAsync(scope, AccessRequirement.Own(Bob));
-        refusal.Code.Should().Be(ToolkitRefusals.NotOwn, "Bob's id is not the one Ann's token names");
-        refusal.Kind.Should().Be(RefusalKind.NotPermitted);
+        refusal.Error.Code.Should().Be(ToolkitRefusals.NotOwn, "Bob's id is not the one Ann's token names");
+        refusal.Error.Kind().Should().Be(ErrorKind.NotPermitted);
         refusal.Message.Should().Be("Only whoever this is about can do this.");
-        refusal.Arguments.Should().BeEmpty("the value is the request's, and the caller sent it");
+        refusal.Error.Arguments.Should().BeEmpty("the value is the request's, and the caller sent it");
     }
 
     [Theory]
@@ -97,7 +98,7 @@ public class OwnRequirementTests
         using var provider = Provider(caller);
         using var scope = provider.CreateScope();
 
-        (await RefusedAsync(scope, AccessRequirement.Own(Ann))).Code.Should().Be(ToolkitRefusals.NotOwn, "{0} has no identity a request could name", kind);
+        (await RefusedAsync(scope, AccessRequirement.Own(Ann))).Error.Code.Should().Be(ToolkitRefusals.NotOwn, "{0} has no identity a request could name", kind);
     }
 
     [Fact]
@@ -108,7 +109,7 @@ public class OwnRequirementTests
 
         Checks(scope).Decides(AccessRequirement.Own(new UserId(Ann))).Should().BeTrue();
         await Checks(scope).RequireAsync(new EditProfile(AccessRequirement.Own(new UserId(Ann))), Cancellation);
-        (await RefusedAsync(scope, AccessRequirement.Own(new UserId(Bob)))).Code.Should().Be(ToolkitRefusals.NotOwn);
+        (await RefusedAsync(scope, AccessRequirement.Own(new UserId(Bob)))).Error.Code.Should().Be(ToolkitRefusals.NotOwn);
     }
 
     [Fact]
@@ -129,7 +130,7 @@ public class OwnRequirementTests
         using var provider = Provider(CurrentUserSnapshot.User(Ann), services => services.AddOwnedByCurrentUser<Guid, NobodysGuid>());
         using var scope = provider.CreateScope();
 
-        (await RefusedAsync(scope, AccessRequirement.Own(Ann))).Code.Should().Be(ToolkitRefusals.NotOwn, "the host said nobody's own a Guid is");
+        (await RefusedAsync(scope, AccessRequirement.Own(Ann))).Error.Code.Should().Be(ToolkitRefusals.NotOwn, "the host said nobody's own a Guid is");
 
         var services = new ServiceCollection();
         services.AddOwnedByCurrentUser<UserId, CurrentUserId>().AddOwnedByCurrentUser<UserId, CurrentUserId>();
@@ -150,8 +151,8 @@ public class OwnRequirementTests
 
         var refusal = await RefusedAsync(scope, YoursOrThePermission(Bob));
         asked.Should().Equal("profiles.edit");
-        refusal.Code.Should().Be(ToolkitRefusals.Refused);
-        ((IReadOnlyList<RefusalReason>)refusal.Arguments[ToolkitRefusals.ReasonsArgument]!).Select(reason => reason.Code)
+        refusal.Error.Code.Should().Be(ToolkitRefusals.Refused);
+        ((IReadOnlyList<RefusalReason>)refusal.Error.Arguments[ToolkitRefusals.ReasonsArgument]!).Select(reason => reason.Code)
             .Should().Equal(ToolkitRefusals.NotOwn, "profiles.not-permitted");
     }
 
@@ -164,8 +165,8 @@ public class OwnRequirementTests
         AccessRequirement.Own(Ann).Value.Should().Be(Ann);
     }
 
-    private static async Task<RefusalException> RefusedAsync(IServiceScope scope, AccessRequirement requirement)
-        => (await FluentActions.Awaiting(() => Checks(scope).RequireAsync(new EditProfile(requirement), Cancellation).AsTask()).Should().ThrowAsync<RefusalException>()).Which;
+    private static async Task<ErrorException> RefusedAsync(IServiceScope scope, AccessRequirement requirement)
+        => (await FluentActions.Awaiting(() => Checks(scope).RequireAsync(new EditProfile(requirement), Cancellation).AsTask()).Should().ThrowAsync<ErrorException>()).Which;
 
     private static AccessChecks<IProfileRequest> Checks(IServiceScope scope) => scope.ServiceProvider.GetRequiredService<AccessChecks<IProfileRequest>>();
 

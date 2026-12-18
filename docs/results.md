@@ -73,7 +73,9 @@ public sealed record RateLimitedError(DateTimeOffset NextAttemptAt)
     : ConflictError("api.rate-limited", "Too many requests.", [new("NextAttemptAt", NextAttemptAt)]);
 ```
 
-The signature stays `Result<T>`. Code that wants the kind tests the type: `if (result.Error is NotFoundError)`.
+The signature stays `Result<T>`. Code that wants the kind tests the type, `if (result.Error is NotFoundError)`, or
+reads `error.Kind()`, which returns an `ErrorKind` such as `ErrorKind.NotFound`. `Errors.Create(kind, code, message)`
+makes an error of a kind that the code reads from data, such as the kind that a unique index declares.
 
 `InvalidError.ForField(code, message, field)` makes an error about one input.
 
@@ -100,6 +102,8 @@ public sealed partial record OutOfStock(string Sku, int Available) : ConflictErr
   and its five kinds are no arguments, so `Failures` of `InvalidError` is not among them. Here those
   are `Sku` and `Available`. A localizer fills its translated template for `stock.out-of-stock` from them.
 - The kind comes from the base record, here `ConflictError`.
+- `Field = "sku"` on the attribute adds the argument `Field` with the value `sku`. `Error.Field` then returns `sku`,
+  and a form shows the message under that input. Without `Field` the error names no input.
 
 The record is a `partial record` that derives from `Error` or from one of the five kinds. A handler returns it as any
 other error: `return new OutOfStock(command.Sku, stock.Available);`.
@@ -117,21 +121,32 @@ derive from `Error` ([DDD00112](diagnostics.md#ddd00112)), a placeholder without
 | `Ensure(predicate, value => error)` | The error when the predicate is false for the value. |
 | `Tap(value => ...)`, `TapError(error => ...)` | Runs an action and returns the same result. |
 | `Match(value => ..., error => ...)` | One answer for either side. |
+| `FirstOr(error)` | On a `Result<IReadOnlyList<T>>` or `Result<IEnumerable<T>>`: the first item, or the error for an empty list. A failure passes on. |
+| `ValueOrDefault` | The value, or `default` after a failure (`null` for a class). |
 | `TryGetValue(out value)`, `GetValueOrDefault(fallback)` | Reads the value without throwing. |
 | `ThrowIfFailure()` | Throws the error as an `ErrorException`, for a failure that is a bug. |
 
 A `Result<T>` converts to a `Result` with the same success or failure.
+
+A node resolver that reads one item through a list query returns `FirstOr`. The list query `ListSeatsByIdQuery`
+returns `Result<IReadOnlyList<Seat>>`. `FirstOr(new SeatNotFound())` returns the seat, `SeatNotFound` for an empty
+list, or the failure of the query.
+
+```csharp
+[NodeResolver]
+public static async Task<Result<Seat>> GetSeatByIdAsync(SeatId id, ISender sender, CancellationToken cancellationToken)
+    => (await sender.Send(new ListSeatsByIdQuery([id]), cancellationToken)).FirstOr(new SeatNotFound());
+```
 
 ## In the mediator
 
 A request whose response is a `Result` or `Result<T>` passes the toolkit's mediator like any other. The mediator adds
 two things for such a request:
 
-- **A thrown refusal becomes a failed result.** An access check that refuses, a service of a package that throws a
-  `RefusalException`, or an invalid value object that throws an `InvalidValueObjectException` gives a failed result.
-  The handler does not run after a refused check. A `RefusalException` keeps its code, message and arguments, and its
-  kind decides the error type. An `InvalidValueObjectException` becomes an `InvalidError` with the code
-  `ddd.value-invalid`, the name of the value object as the argument `ValueObject`, and its failures.
+- **A thrown error becomes a failed result.** An access check that refuses, a save that the database refuses, or other
+  code that throws an `ErrorException` gives a failed result with the error of the exception. The handler does not run
+  after a refused check. An invalid value object that throws an `InvalidValueObjectException` gives an `InvalidError`
+  with the code `ddd.value-invalid`, the name of the value object as the argument `ValueObject`, and its failures.
 - **Every failure is logged.** The line names the request, the error type and the code:
   `ReserveStock gave NotFoundError stock.unknown`. It leaves out the message and the arguments, because they may hold
   personal data such as an address.
@@ -173,6 +188,19 @@ is. An `InvalidError` with failures is one error with the first failure, and eve
 { "message": "There is no stock with SKU tea.", "extensions": { "code": "stock.unknown", "kind": "NOT_FOUND", "arguments": {} } }
 ```
 
+A `[NodeResolver]` may return a `Result<T>` as well. `node(id:)` and `nodes(ids:)` answer the value of a success. A
+failure is `null` with the same coded error. A `NotFoundError` for an id that does not exist is `null` with the code,
+and an `UnexpectedError` is `null` with the kind `UNEXPECTED`:
+
+```csharp
+[NodeResolver]
+public static async Task<Result<Role>> GetRoleByIdAsync(RoleId id, ISender sender, CancellationToken cancellationToken)
+    => await sender.Send(new GetRoleQuery(id), cancellationToken);
+```
+
+Write the resolver this way, and not as `result.IsSuccess ? result.Value : null`. That form turns every failure into
+`null` without an error, also a database that is down.
+
 ## A dropped result
 
 A call that returns a result as a statement of its own loses the failure. [DDD00111](diagnostics.md#ddd00111)
@@ -183,5 +211,10 @@ failure does not matter.
 
 - Return a result for an answer the caller can act on: not found, not allowed, taken, invalid.
 - Throw for a bug, such as an argument that may not be null or a state the code never reaches.
-- The services of Tenancy and Membership throw `RefusalException`. Inside a request with a result the mediator turns
-  the refusal into a failed result, so a handler calls them without a try.
+- Code without a result to return throws the error as an `ErrorException`: `throw error.ToException();`. The access
+  checks and the database interceptor do this. Inside a request with a result the mediator turns the exception into a
+  failed result, so a handler calls such code without a try.
+- A handler of a request with a result returns its errors. A `throw` of an `ErrorException` in its `Handle` is
+  [DDD00121](diagnostics.md#ddd00121).
+- A GreenDonut DataLoader of `Result` values is read with `LoadRequiredAsync`. `LoadAsync` returns
+  `default(Result<T>)` for a key that the loader did not fill, and a call to it is [DDD00122](diagnostics.md#ddd00122).

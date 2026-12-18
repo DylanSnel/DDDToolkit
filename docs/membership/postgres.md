@@ -9,9 +9,9 @@ Read this page when the database checks every row as the caller, with row level 
 functions your row access rules call, the lock on the member rows and the owner column, and the start-up check. The
 tutorial sets this up in [steps 3 to 5](tutorial.md#step-3-where-it-is-stored).
 
-## The five functions
+## The six functions
 
-`DTS.Membership.Postgres` writes five functions per resource, from the same rules that the access
+`DTS.Membership.Postgres` writes six functions per resource, from the same rules that the access
 manager and `WhereIHold` read in C#. For `documents`:
 
 | Function | Returns | Your rules call it through |
@@ -21,9 +21,10 @@ manager and `WhereIHold` read in C#. For `documents`:
 | `documents_i_see` | the ids of the resources the caller sees: as a member, as the owner from the moment the row names the caller, or from above, from each place reached | `ResourceAccessSet.Seen` |
 | `documents_where_i_hold` | for a permission, the ids of the resources the caller holds it on: as a member, as the owner, or from above, from each place reached | `ResourceAccessSet.HeldOn` |
 | `documents_fellow_members` | the member ids of the current members of every resource the caller is a member of now, the caller included | `ResourceAccessSet.FellowMembers` |
+| `documents_hold` | for a permission, a resource id and a moment, one row when the caller sees the resource: its version, whether the caller holds the permission as a member and from above, and until when | `HoldAsync` in C#, see [The check of one resource](#the-check-of-one-resource) |
 
 - **Your [row access rules](../row-level-security.md#row-access-rules-written-in-c) decide what a caller reads and
-  changes of a resource.** They call the last three functions by id. The member tables follow the resource's rules,
+  changes of a resource.** They call `_i_see`, `_where_i_hold` and `_fellow_members` by id. The member tables follow the resource's rules,
   like the entity tables of any aggregate.
 - **A context needs no extra option.** A context wired with `UseDDDToolkit` runs as its caller once RLS is
   registered ([`UseDDDToolkit`](../entity-framework.md#usedddtoolkit)). The only Membership option a context can take
@@ -187,7 +188,29 @@ execute it:
 | any of these, while the rules let a scope through (`systemScopes`) | also `ddd_system_in`, the [scoped system role](../row-level-security.md#the-scoped-system-role). The functions return every resource for it. |
 
 A rule for another role grants that role the functions with the next access file. Each function lists its roles in a
-`-- Executed by:` line. The functions compare periods with the database's clock.
+`-- Executed by:` line. The functions compare periods with the database's clock. `_hold` compares them with the moment
+it gets, which is the application's clock.
+
+### The check of one resource
+
+`HoldAsync` and `RequireAsync` check one permission on one resource before a command runs. On Postgres they call the
+resource's hold function, `documents_hold(permission, id, moment)`, in one statement. Without it, Entity Framework
+sends one large statement that reads the resource, the members, the roles and the places above, each table with its
+policies. Postgres plans that statement again at every check.
+
+- **The hold function is PL/pgSQL.** Postgres keeps the plan of its query for each server connection. That also
+  works behind the transaction pooler of Supabase, where a prepared statement of the application does not last.
+- **The access manager calls it only when the context runs its commands as the caller.** The function asks the
+  database who the caller is. A context without RLS, and system work, read through Entity Framework.
+- **The function runs as its owner and applies no query filter.** A check whose resource, member, role or role table
+  has a query filter reads through Entity Framework, where the filter applies. The answer is the same, and slower.
+- **A filter that the function's own rules already cover can be registered.** Register it with
+  `services.AddSingleton(new MembershipFilterInDatabase("<name>"))`. The registration that Membership generates beside
+  Tenancy registers the tenant filter, `TenancyQueryFilter.Name`: a seat's memberships, ownerships and places above
+  are all in the seat's own tenant.
+
+In a load test with 5,000 projects on the Supabase Postgres image, the check took 20 ms through Entity Framework and
+5 ms through the hold function. With `Max Auto Prepare` on the connection string it took 3 ms.
 
 ### The start-up check
 
@@ -215,7 +238,9 @@ The check stops the host from starting when any of these is true:
 - A lock policy is missing for a role, or the owner trigger is missing or disabled.
 - The role table of roles a customer makes has no RLS, and a role that may call the functions may write it.
 
-The check logs a warning for a resource whose rules mark no `NamesOwner` permission.
+The check logs a warning for a resource whose rules mark no `NamesOwner` permission. It also logs a warning for a
+resource whose check of one reads through Entity Framework instead of the hold function, because a query filter that
+no `MembershipFilterInDatabase` names is on what the check reads. The warning names the filters.
 
 ### Who writes the member rows
 

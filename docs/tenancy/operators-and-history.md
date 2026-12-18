@@ -130,7 +130,8 @@ columns.
   [access history](#access-history).
 
 > [!IMPORTANT]
-> `ICurrentUser.Id` is always the verified `sub` of a token. System work has no `Id`. The person that system work
+> `ICurrentUser.Id` is always the verified `sub` of a token. System work has no id. `ICurrentUser.IdOrNull` returns
+> `null` for system work, and `ICurrentUser.Id` refuses it. The person that system work
 > acts for is only recorded, and that record gives the work no rights.
 
 **On Postgres** a trigger checks the six columns on every write:

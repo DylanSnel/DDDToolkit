@@ -1,4 +1,3 @@
-using DTS.DDD.Abstractions.Access;
 using DTS.DDD.Abstractions.Attributes;
 
 namespace Examples.Webshop.Ordering.Domain.ValueObjects;
@@ -7,16 +6,10 @@ namespace Examples.Webshop.Ordering.Domain.ValueObjects;
 /// Who placed an order: the id the identity provider gave a signed-in user, <c>sub</c> in their token.
 /// </summary>
 /// <remarks>
-/// Ordering keeps no customers. The id is the identity provider's, and this type only stops it being
-/// mixed up with every other <see cref="Guid"/> in the module, the way <c>OrderId</c> does for orders.
+/// Ordering keeps no customers. The id is the identity provider's, and this type keeps it apart from every other
+/// <see cref="Guid"/> in the module, as <c>OrderId</c> does for orders. <c>[UserId]</c> makes the generator write
+/// <c>user.CustomerIdOrNull</c> and <c>user.CustomerId</c> on <c>ICurrentUser</c>. <c>[Own]</c> and
+/// <c>[Owner]</c> compare a <see cref="CustomerId"/> with the <c>sub</c> claim with no <c>AddOwnedByCurrentUser</c> call.
 /// </remarks>
-[EntityId<Guid>]
-public readonly partial record struct CustomerId
-{
-    /// <summary>The customer <paramref name="user"/> is, or <see langword="null"/> for a guest: nobody signed in.</summary>
-    public static CustomerId? From(ICurrentUser user)
-    {
-        ArgumentNullException.ThrowIfNull(user);
-        return user.Id is { } id ? new CustomerId(id) : null;
-    }
-}
+[EntityId<Guid>, UserId]
+public readonly partial record struct CustomerId;

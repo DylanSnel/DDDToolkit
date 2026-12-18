@@ -29,10 +29,11 @@ public sealed class CurrentUserSnapshot
 {
     private readonly Func<string, string?> _claim;
 
-    private CurrentUserSnapshot(CurrentUserKind kind, Guid? id, string? role, string? claims, Func<string, string?>? claim, string? scope = null)
+    private CurrentUserSnapshot(CurrentUserKind kind, Guid? id, string? role, string? claims, Func<string, string?>? claim, string? scope = null, string? subject = null)
     {
         Kind = kind;
         Id = id;
+        Subject = subject;
         Role = role;
         Claims = claims;
         SystemScope = scope;
@@ -85,7 +86,7 @@ public sealed class CurrentUserSnapshot
     }
 
     /// <summary>A signed-in user.</summary>
-    /// <param name="id">The user's id, the token's <c>sub</c>. <see langword="null"/> when the <c>sub</c> is not a <see cref="Guid"/>.</param>
+    /// <param name="id">The user's id, as <see cref="SubjectIds.From"/> gives it for the token's <c>sub</c>.</param>
     /// <param name="role">
     /// The role the user's token carries. It is <c>authenticated</c> unless the identity provider gives the user a role
     /// of its own. The host's list says which database role such a role runs as. A role on no list runs as none.
@@ -96,7 +97,7 @@ public sealed class CurrentUserSnapshot
     /// database sees only <paramref name="id"/> and <paramref name="role"/>.
     /// </param>
     public static CurrentUserSnapshot User(Guid? id, string? role = "authenticated", Func<string, string?>? claim = null, string? claims = null)
-        => new(CurrentUserKind.User, id, role, claims, claim);
+        => new(CurrentUserKind.User, id, role, claims, claim, subject: claim?.Invoke("sub") ?? id?.ToString("D"));
 
 #if NET
     /// <summary>
@@ -133,7 +134,10 @@ public sealed class CurrentUserSnapshot
             throw new ArgumentException("The claims of an access token are a JSON object.", nameof(claims));
         }
 
-        var user = root.TryGetProperty("sub", out var sub) && sub.ValueKind is JsonValueKind.String && Guid.TryParse(sub.GetString(), out var id) ? id : (Guid?)null;
+        var subject = root.TryGetProperty("sub", out var sub) && sub.ValueKind is JsonValueKind.String && !string.IsNullOrEmpty(sub.GetString())
+            ? sub.GetString()
+            : null;
+        var user = subject is null ? (Guid?)null : SubjectIds.From(subject);
 
         // A role claim that is there but is no text, a list of roles say, is kept as it is written: a role like
         // any other, which no host listed. Left out, it would read as a token that says nothing about a role,
@@ -147,7 +151,7 @@ public sealed class CurrentUserSnapshot
             }
             : null;
 
-        return User(user, role, path => ClaimOf(root, path), claims);
+        return new(CurrentUserKind.User, user, role, claims, path => ClaimOf(root, path), subject: subject);
     }
 
     /// <summary>The claim at <paramref name="path"/>, <c>app_metadata.role</c>, as text; <see langword="null"/> when there is none.</summary>
@@ -175,10 +179,18 @@ public sealed class CurrentUserSnapshot
     public CurrentUserKind Kind { get; }
 
     /// <summary>
-    /// The signed-in user's id, which <c>auth.uid()</c> answers. <see langword="null"/> for system work, for somebody
-    /// who has not signed in, and for a token whose <c>sub</c> is no <see cref="Guid"/>.
+    /// The signed-in user's id. A <c>sub</c> that is a uuid is the id, as <c>auth.uid()</c> answers it. Any other
+    /// <c>sub</c>, such as <c>auth0|64f1c2</c>, gives the name-based uuid of <see cref="SubjectIds.From"/>.
+    /// <see langword="null"/> for system work, for somebody who has not signed in, and for a token without a <c>sub</c>.
     /// </summary>
     public Guid? Id { get; }
+
+    /// <summary>
+    /// The <c>sub</c> claim of the signed-in user's token as text, such as <c>auth0|64f1c2</c>, or the
+    /// <see cref="Id"/> written as a uuid for a user made without a token. <see langword="null"/> for system work and
+    /// for somebody who has not signed in.
+    /// </summary>
+    public string? Subject { get; }
 
     /// <summary>
     /// Whether a user signed in, which is <c>auth.uid() IS NOT NULL</c>. It is true when <see cref="Id"/> has a value.

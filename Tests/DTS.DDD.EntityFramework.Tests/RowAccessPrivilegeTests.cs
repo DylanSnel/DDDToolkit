@@ -18,7 +18,7 @@ public sealed class RowAccessPrivilegeTests
 {
     private const string Hives = "\"apiary\".\"Hives\"";
 
-    private const string Boxes = "\"apiary\".\"HiveBox\"";
+    private const string Boxes = "\"apiary\".\"HiveBoxes\"";
 
     private const string Outbox = "\"ddd\".\"OutboxMessages\"";
 

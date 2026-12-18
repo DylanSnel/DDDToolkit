@@ -10,31 +10,47 @@ public static class Errors
     public const string ValueInvalidCode = ValidationError.UnspecifiedCode;
 
     /// <summary>
-    /// The error <paramref name="exception"/> stands for, or null for an exception that is no refusal: a
-    /// <see cref="RefusalException"/> by its kind, an <see cref="InvalidValueObjectException"/> as an
-    /// <see cref="InvalidError"/> with its failures, and the error of an <see cref="ErrorException"/>.
+    /// The error <paramref name="exception"/> stands for, or null for an exception that is no error of a caller: the
+    /// error of an <see cref="ErrorException"/>, and an <see cref="InvalidValueObjectException"/> as an
+    /// <see cref="InvalidError"/> with its failures.
     /// </summary>
     public static Error? FromException(Exception exception) => exception switch
     {
         ErrorException wrapped => wrapped.Error,
-        RefusalException refusal => FromRefusal(refusal),
         InvalidValueObjectException invalid => FromInvalidValueObject(invalid),
         _ => null,
     };
 
-    /// <summary>The error of a refusal: its kind decides the type, and the code, message and arguments stay.</summary>
-    public static Error FromRefusal(RefusalException refusal)
+    /// <summary>
+    /// A new error of <paramref name="kind"/>, for code that reads the kind from data, such as the kind an index declares
+    /// with <c>RefusesAs</c>. Code that knows the kind writes the error type, or an <c>[ErrorCode]</c> record.
+    /// </summary>
+    /// <param name="kind">The kind, which decides the error type.</param>
+    /// <param name="code">The stable code.</param>
+    /// <param name="message">The English message.</param>
+    /// <param name="arguments">The values the message was built from, by name.</param>
+    /// <exception cref="ArgumentOutOfRangeException"><paramref name="kind"/> is not one of the five kinds.</exception>
+    public static Error Create(ErrorKind kind, string code, string message, IEnumerable<KeyValuePair<string, object?>>? arguments = null) => kind switch
     {
-        ArgumentNullException.ThrowIfNull(refusal);
-        return refusal.Kind switch
-        {
-            RefusalKind.Invalid => new InvalidError(refusal.Code, refusal.Message, arguments: refusal.Arguments),
-            RefusalKind.NotPermitted => new NotPermittedError(refusal.Code, refusal.Message, refusal.Arguments),
-            RefusalKind.NotFound => new NotFoundError(refusal.Code, refusal.Message, refusal.Arguments),
-            RefusalKind.Conflict => new ConflictError(refusal.Code, refusal.Message, refusal.Arguments),
-            _ => new UnexpectedError(refusal.Code, refusal.Message, refusal.Arguments),
-        };
-    }
+        ErrorKind.Invalid => new InvalidError(code, message, arguments: arguments),
+        ErrorKind.NotPermitted => new NotPermittedError(code, message, arguments),
+        ErrorKind.NotFound => new NotFoundError(code, message, arguments),
+        ErrorKind.Conflict => new ConflictError(code, message, arguments),
+        ErrorKind.Unexpected => new UnexpectedError(code, message, arguments),
+        _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, "An error is Invalid, NotPermitted, NotFound, Conflict or Unexpected."),
+    };
+
+    /// <summary>The kind of <paramref name="error"/>, read from the error type. An error of no other kind is <see cref="ErrorKind.Unexpected"/>.</summary>
+    /// <param name="error">The error.</param>
+    public static ErrorKind KindOf(Error error) => error switch
+    {
+        null => throw new ArgumentNullException(nameof(error)),
+        InvalidError => ErrorKind.Invalid,
+        NotPermittedError => ErrorKind.NotPermitted,
+        NotFoundError => ErrorKind.NotFound,
+        ConflictError => ErrorKind.Conflict,
+        _ => ErrorKind.Unexpected,
+    };
 
     /// <summary>
     /// The error of an invalid value object: <see cref="ValueInvalidCode"/>, with the name of the value object as the

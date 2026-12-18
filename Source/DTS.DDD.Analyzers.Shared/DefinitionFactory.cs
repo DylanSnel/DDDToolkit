@@ -89,6 +89,23 @@ internal static class DefinitionFactory
 
         var valueType = GetTypeArgument(attribute, compilation);
 
+        var isUserId = false;
+        if (HasAttribute(symbol, KnownTypes.UserIdAttribute))
+        {
+            var problem = type.Kind != DeclarationKind.RecordStruct ? "the id is no record struct"
+                : valueType is not { SpecialType: SpecialType.System_String } && valueType?.ToDisplayString() != "System.Guid" ? "the id is over '" + valueType?.ToDisplayString() + "', and only a Guid or a string holds a sub claim"
+                : !HasType(compilation, KnownTypes.UserIdInterface) ? "the project does not reference DTS.DDD, which declares IUserId<TSelf>"
+                : null;
+            if (problem is null)
+            {
+                isUserId = true;
+            }
+            else
+            {
+                diagnostics.Add(DiagnosticInfo.Create(DiagnosticDescriptors.UserIdShape, type.Location, type.Name, problem));
+            }
+        }
+
         return new EntityIdDefinition(
             Type: type,
             Value: CreateValueTypeInfo(valueType),
@@ -104,6 +121,7 @@ internal static class DefinitionFactory
             SingleValueAvailable = HasType(compilation, KnownTypes.SingleValueInterface),
             CreatableAvailable = HasType(compilation, KnownTypes.CreatableEntityIdInterface),
             OwnCreate = DeclaredCreateOf(symbol),
+            IsUserId = isUserId,
         };
     }
 

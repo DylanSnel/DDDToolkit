@@ -49,9 +49,15 @@ internal sealed class OwnHandle<TValue> : OwnHandle
     /// the caller's verified identity; <see langword="null"/> where nothing does.
     /// </summary>
     /// <param name="services">The scope's services, where a handle is registered; <see langword="null"/> for none.</param>
+    // An id marked [UserId] implements IUserId<TValue>: the handle of CurrentUserIdOf<TValue> answers it.
+    private static readonly IOwnedByCurrentUser<TValue>? Fallback =
+        typeof(TValue) == typeof(Guid) ? (IOwnedByCurrentUser<TValue>)(object)CurrentUserIdentity.Instance
+        : Array.Exists(typeof(TValue).GetInterfaces(), static each => each.IsGenericType && each.GetGenericTypeDefinition() == typeof(IUserId<>))
+            ? (IOwnedByCurrentUser<TValue>)typeof(CurrentUserIdOf<>).MakeGenericType(typeof(TValue)).GetProperty("Instance")!.GetValue(null)!
+            : null;
+
     public static IOwnedByCurrentUser<TValue>? In(IServiceProvider? services)
-        => (IOwnedByCurrentUser<TValue>?)services?.GetService(typeof(IOwnedByCurrentUser<TValue>))
-           ?? (typeof(TValue) == typeof(Guid) ? (IOwnedByCurrentUser<TValue>)(object)CurrentUserIdentity.Instance : null);
+        => (IOwnedByCurrentUser<TValue>?)services?.GetService(typeof(IOwnedByCurrentUser<TValue>)) ?? Fallback;
 
     /// <inheritdoc />
     public override bool CanBeAnswered(IServiceProvider? services) => In(services) is not null;

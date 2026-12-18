@@ -124,7 +124,7 @@ A type interceptor in `DTS.DDD.HotChocolate` reads the union when the schema is 
 - The case that does not derive from `Error` becomes the field of the payload (`reservation`).
 - Each case that derives from `Error` becomes an error type of the mutation, through `AddErrorType`.
 - The four general error types stay on every mutation. They cover what a service throws, such as the
-  `RefusalException` of Tenancy.
+  `ErrorException` of an access check.
 
 ```graphql
 type ReserveStockPayload {

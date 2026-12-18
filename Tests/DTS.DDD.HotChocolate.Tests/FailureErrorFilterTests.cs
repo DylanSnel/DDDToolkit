@@ -1,4 +1,5 @@
 using System.Text.Json;
+using DTS.DDD.Access;
 using DTS.DDD.Exceptions;
 using DTS.DDD.HotChocolate.Tests.Domain;
 using DTS.DDD.Invariants;
@@ -166,6 +167,6 @@ public class FailureErrorFilterTests
 
         public string Localize(InvariantViolation violation) => "LOCALIZED " + violation.Code;
 
-        public string Localize(RefusalException refusal) => "LOCALIZED " + refusal.Code;
+        public string Localize(DTS.DDD.Results.Error error) => "LOCALIZED " + error.Code;
     }
 }

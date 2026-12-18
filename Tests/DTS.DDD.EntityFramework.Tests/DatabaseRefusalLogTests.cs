@@ -3,6 +3,7 @@ using DTS.DDD.Access;
 using DTS.DDD.EntityFramework.Interceptors;
 using DTS.DDD.EntityFramework.Tests.Infrastructure;
 using DTS.DDD.Exceptions;
+using DTS.DDD.Results;
 using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
@@ -70,11 +71,11 @@ public sealed class DatabaseRefusalLogTests : IDisposable
         pallet.Retitle(command.Label);
         meanwhile?.Invoke();
 
-        var refusal = (await FluentActions.Awaiting(() => context.SaveChangesAsync(Cancellation)).Should().ThrowAsync<RefusalException>()).Which;
-        refusal.Code.Should().Be(ToolkitRefusals.Refused, "the caller gets the same refusal however it is logged");
+        var refusal = (await FluentActions.Awaiting(() => context.SaveChangesAsync(Cancellation)).Should().ThrowAsync<ErrorException>()).Which;
+        refusal.Error.Code.Should().Be(ToolkitRefusals.Refused, "the caller gets the same refusal however it is logged");
 
         // A save without await is answered, and logged, the same way.
-        FluentActions.Invoking(() => context.SaveChanges()).Should().Throw<RefusalException>().Which.Code.Should().Be(ToolkitRefusals.Refused);
+        FluentActions.Invoking(() => context.SaveChanges()).Should().Throw<ErrorException>().Which.Error.Code.Should().Be(ToolkitRefusals.Refused);
     }
 
     [Fact]

@@ -6,6 +6,7 @@ using DTS.DDD.EntityFramework.Conventions;
 using DTS.DDD.EntityFramework.Tests.Converters;
 using DTS.DDD.EntityFramework.Tests.Infrastructure;
 using DTS.DDD.Exceptions;
+using DTS.DDD.Results;
 using DTS.DDD.Startup;
 using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
@@ -53,7 +54,7 @@ public partial class Hub
 /// <summary>The application's handle: the postman a caller is, by the id its token names.</summary>
 public sealed class CurrentPostman : IOwnedByCurrentUser<PostmanId>
 {
-    public PostmanId? Find(ICurrentUser user) => user.Id is { } id ? new PostmanId(id) : null;
+    public PostmanId? Find(ICurrentUser user) => user.IdOrNull is { } id ? new PostmanId(id) : null;
 }
 
 /// <summary>What every request of the hub implements: the generator writes what each requires into it.</summary>
@@ -171,11 +172,11 @@ public sealed class AggregateOwnerTests : IDisposable
 
         await AskAsync(host, CurrentUserSnapshot.User(Ann), new DeliverLetter(AnnsLetter));
 
-        (await RefusedAsync(host, CurrentUserSnapshot.User(Ann), new DeliverLetter(BobsLetter))).Code.Should().Be(ToolkitRefusals.NotOwn, "Bob carries it");
-        (await RefusedAsync(host, CurrentUserSnapshot.User(Ann), new DeliverLetter(NobodysLetter))).Code.Should().Be(ToolkitRefusals.NotOwn, "a letter nobody carries is nobody's");
+        (await RefusedAsync(host, CurrentUserSnapshot.User(Ann), new DeliverLetter(BobsLetter))).Error.Code.Should().Be(ToolkitRefusals.NotOwn, "Bob carries it");
+        (await RefusedAsync(host, CurrentUserSnapshot.User(Ann), new DeliverLetter(NobodysLetter))).Error.Code.Should().Be(ToolkitRefusals.NotOwn, "a letter nobody carries is nobody's");
         var missing = await RefusedAsync(host, CurrentUserSnapshot.User(Ann), new DeliverLetter(NoLetter));
-        missing.Code.Should().Be(ToolkitRefusals.NotFound);
-        missing.Kind.Should().Be(RefusalKind.NotFound);
+        missing.Error.Code.Should().Be(ToolkitRefusals.NotFound);
+        missing.Error.Kind().Should().Be(ErrorKind.NotFound);
     }
 
     [Fact]
@@ -197,7 +198,7 @@ public sealed class AggregateOwnerTests : IDisposable
 
         await AskAsync(host, CurrentUserSnapshot.User(Ann), new DeliverLetter(AnnsLetter));
         await AskAsync(host, CurrentUserSnapshot.User(Bob), new DeliverLetter(BobsLetter));
-        (await RefusedAsync(host, CurrentUserSnapshot.User(Ann), new DeliverLetter(NoLetter))).Code.Should().Be(ToolkitRefusals.NotFound);
+        (await RefusedAsync(host, CurrentUserSnapshot.User(Ann), new DeliverLetter(NoLetter))).Error.Code.Should().Be(ToolkitRefusals.NotFound);
 
         _statements.Read.Should().HaveCount(3, "one statement for each check").And.OnlyContain(statement => statement == _statements.Read[0], "the query is compiled once, and the id is its parameter");
     }
@@ -219,10 +220,10 @@ public sealed class AggregateOwnerTests : IDisposable
         }
 
         // The filter reads a member of the context, which each scope sets: the same compiled statement follows it each time.
-        var hidden = await FluentActions.Awaiting(() => AskHidingAsync("Books")).Should().ThrowAsync<RefusalException>();
-        hidden.Which.Code.Should().Be(ToolkitRefusals.NotFound, "the context of this scope hides the letter");
+        var hidden = await FluentActions.Awaiting(() => AskHidingAsync("Books")).Should().ThrowAsync<ErrorException>();
+        hidden.Which.Error.Code.Should().Be(ToolkitRefusals.NotFound, "the context of this scope hides the letter");
         await AskHidingAsync(hidden: null);
-        await FluentActions.Awaiting(() => AskHidingAsync("Books")).Should().ThrowAsync<RefusalException>();
+        await FluentActions.Awaiting(() => AskHidingAsync("Books")).Should().ThrowAsync<ErrorException>();
     }
 
     [Fact]
@@ -230,8 +231,8 @@ public sealed class AggregateOwnerTests : IDisposable
     {
         await using var host = Host();
 
-        (await RefusedAsync(host, CurrentUserSnapshot.Anonymous, new DeliverLetter(AnnsLetter))).Code.Should().Be(ToolkitRefusals.NotOwn);
-        (await RefusedAsync(host, CurrentUserSnapshot.System, new DeliverLetter(AnnsLetter))).Code.Should().Be(ToolkitRefusals.NotOwn, "the application's own work carries no letter");
+        (await RefusedAsync(host, CurrentUserSnapshot.Anonymous, new DeliverLetter(AnnsLetter))).Error.Code.Should().Be(ToolkitRefusals.NotOwn);
+        (await RefusedAsync(host, CurrentUserSnapshot.System, new DeliverLetter(AnnsLetter))).Error.Code.Should().Be(ToolkitRefusals.NotOwn, "the application's own work carries no letter");
         _statements.Read.Should().BeEmpty("nothing is sent for a caller who owns nothing");
     }
 
@@ -243,7 +244,7 @@ public sealed class AggregateOwnerTests : IDisposable
         await using var host = services.BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true });
 
         await AskAsync(host, CurrentUserSnapshot.User(Ann), new DeliverLetter(AnnsLetter));
-        (await RefusedAsync(host, CurrentUserSnapshot.User(Bob), new DeliverLetter(AnnsLetter))).Code.Should().Be(ToolkitRefusals.NotOwn);
+        (await RefusedAsync(host, CurrentUserSnapshot.User(Bob), new DeliverLetter(AnnsLetter))).Error.Code.Should().Be(ToolkitRefusals.NotOwn);
     }
 
     [Fact]
@@ -368,8 +369,8 @@ public sealed class AggregateOwnerTests : IDisposable
         await scope.ServiceProvider.GetRequiredService<AccessChecks<ILettersRequest>>().RequireAsync(request, Cancellation);
     }
 
-    private static async Task<RefusalException> RefusedAsync(IServiceProvider host, CurrentUserSnapshot caller, ILettersRequest request)
-        => (await FluentActions.Awaiting(() => AskAsync(host, caller, request)).Should().ThrowAsync<RefusalException>()).Which;
+    private static async Task<ErrorException> RefusedAsync(IServiceProvider host, CurrentUserSnapshot caller, ILettersRequest request)
+        => (await FluentActions.Awaiting(() => AskAsync(host, caller, request)).Should().ThrowAsync<ErrorException>()).Which;
 
     private static async Task<FluentAssertions.Specialized.ExceptionAssertions<InvalidOperationException>> FailedAsync(IServiceProvider host, CurrentUserSnapshot caller, ILettersRequest request)
         => await FluentActions.Awaiting(() => AskAsync(host, caller, request)).Should().ThrowAsync<InvalidOperationException>("a request whose owner cannot be read lets nobody through");

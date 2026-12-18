@@ -28,6 +28,8 @@ internal static class KnownTypes
     public const string ValueObjectAttribute = AttributesNamespace + ".ValueObjectAttribute";
     public const string ErrorCodeAttribute = AttributesNamespace + ".ErrorCodeAttribute";
     public const string SecretAttribute = AttributesNamespace + ".SecretAttribute";
+    public const string MaskAttribute = AttributesNamespace + ".MaskAttribute";
+    public const string MaskEmailAttribute = AttributesNamespace + ".MaskEmailAttribute";
     public const string Error = "DTS.DDD.Results.Error";
     public const string EntityAttribute = AttributesNamespace + ".EntityAttribute`1";
     public const string AggregateRootAttribute = AttributesNamespace + ".AggregateRootAttribute`1";
@@ -36,6 +38,12 @@ internal static class KnownTypes
     public const string KeyPartAttribute = AttributesNamespace + ".KeyPartAttribute";
     /// <summary>The property of an aggregate root that names its owner: <c>[Owner]</c>.</summary>
     public const string OwnerAttribute = AttributesNamespace + ".OwnerAttribute";
+
+    /// <summary><c>[UserId]</c>: the id holds the user id of the identity provider.</summary>
+    public const string UserIdAttribute = AttributesNamespace + ".UserIdAttribute";
+
+    /// <summary><c>IUserId&lt;TSelf&gt;</c>, which the generator implements on an id marked <c>[UserId]</c>.</summary>
+    public const string UserIdInterface = "DTS.DDD.Access.IUserId`1";
 
     /// <summary>An abstract generic parent a package ships for aggregate roots declared elsewhere: <c>[AggregateRootBase]</c>.</summary>
     public const string AggregateRootBaseAttribute = AttributesNamespace + ".AggregateRootBaseAttribute";
@@ -141,6 +149,23 @@ internal static class KnownTypes
     public const string Result = "DTS.DDD.Results.Result";
 
     public const string ResultOfT = "DTS.DDD.Results.Result`1";
+
+    public const string ErrorException = "DTS.DDD.Results.ErrorException";
+
+    public const string CurrentUser = "DTS.DDD.Abstractions.Access.ICurrentUser";
+
+    /// <summary>
+    /// The name of DTS Pro's tenant of the current work, <c>CurrentTenant&lt;TTenantId, TSeatId&gt;</c>. Its <c>Seat</c> and
+    /// <c>SeatOrNull</c> are the caller's seat. The core names no namespace of DTS Pro, so the analyzer matches the type
+    /// by its name and its two type parameters.
+    /// </summary>
+    public const string CurrentTenantName = "CurrentTenant";
+
+    /// <summary>GreenDonut's DataLoader. The core does not reference GreenDonut, so the analyzer looks it up by name.</summary>
+    public const string DataLoader = "GreenDonut.IDataLoader`2";
+
+    /// <summary>HotChocolate's attribute that extends a type, a root type among them.</summary>
+    public const string ExtendObjectTypeAttribute = "HotChocolate.Types.ExtendObjectTypeAttribute";
 
     /// <summary>What a request implements to say what it requires of its caller; a module's request interface derives from it.</summary>
     public const string RequireAccessInterface = "DTS.DDD.Access.IRequireAccess";

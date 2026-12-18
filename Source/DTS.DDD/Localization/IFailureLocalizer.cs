@@ -1,4 +1,3 @@
-using DTS.DDD.Exceptions;
 using DTS.DDD.Invariants;
 using DTS.DDD.Validation;
 
@@ -49,19 +48,12 @@ public interface IFailureLocalizer
     string Localize(InvariantViolation violation);
 
     /// <summary>
-    /// The refusal in the reader's language, or its own message when no translation is known for its
-    /// <see cref="RefusalException.Code"/>.
-    /// <para>
-    /// A default member, so a localizer written before refusals existed keeps compiling and answers with
-    /// the domain's own message. <c>FailureLocalizer</c> looks the code up like any other failure's.
-    /// </para>
-    /// </summary>
-    /// <param name="refusal">The refusal to phrase.</param>
-    string Localize(RefusalException refusal) => (refusal ?? throw new ArgumentNullException(nameof(refusal))).Message;
-
-    /// <summary>
-    /// The error of a failed result in the reader's language, looked up by its code as a refusal is, or its own
+    /// The error in the reader's language, looked up by its code, or its own
     /// <see cref="Results.Error.Message"/> when no translation is known for the code.
+    /// <para>
+    /// A default member, so a localizer written before errors existed keeps compiling and answers with the error's own
+    /// message. <c>FailureLocalizer</c> looks the code up like any other failure's.
+    /// </para>
     /// </summary>
     /// <param name="error">The error to phrase.</param>
     string Localize(Results.Error error) => (error ?? throw new ArgumentNullException(nameof(error))).Message;

@@ -27,21 +27,21 @@ public sealed class PostgresRowAccessEntityTests(PostgresRowAccessDatabase datab
 
     private static readonly CurrentUserSnapshot Carol = CurrentUserSnapshot.FromClaims(PostgresRowAccessDatabase.ClaimsOf(PostgresRowAccessDatabase.Carol, team: "south"));
 
-    private const string AddComment = """INSERT INTO desk."TicketComment" ("Id", "TicketId", "Text") VALUES ({0}, {1}, {2})""";
+    private const string AddComment = """INSERT INTO desk."TicketComments" ("Id", "TicketId", "Text") VALUES ({0}, {1}, {2})""";
 
-    private const string ChangeComments = """UPDATE desk."TicketComment" SET "Text" = 'changed' WHERE "TicketId" = {0}""";
+    private const string ChangeComments = """UPDATE desk."TicketComments" SET "Text" = 'changed' WHERE "TicketId" = {0}""";
 
-    private const string RemoveComments = """DELETE FROM desk."TicketComment" WHERE "TicketId" = {0}""";
+    private const string RemoveComments = """DELETE FROM desk."TicketComments" WHERE "TicketId" = {0}""";
 
     private const string TouchTicket = """UPDATE desk."Tickets" SET "Title" = "Title" WHERE "Id" = {0}""";
 
-    private const string AddWatcher = """INSERT INTO desk."TicketWatcher" ("Id", "TicketId", "User") VALUES ({0}, {1}, {2})""";
+    private const string AddWatcher = """INSERT INTO desk."TicketWatchers" ("Id", "TicketId", "User") VALUES ({0}, {1}, {2})""";
 
-    private const string RemoveWatchers = """DELETE FROM desk."TicketWatcher" WHERE "TicketId" = {0}""";
+    private const string RemoveWatchers = """DELETE FROM desk."TicketWatchers" WHERE "TicketId" = {0}""";
 
-    private const string AddReaction = """INSERT INTO desk."CommentReaction" ("Id", "TicketCommentTicketId", "TicketCommentId", "User") VALUES ({0}, {1}, {2}, {3})""";
+    private const string AddReaction = """INSERT INTO desk."TicketCommentReactions" ("Id", "TicketCommentTicketId", "TicketCommentId", "User") VALUES ({0}, {1}, {2}, {3})""";
 
-    private const string RemoveReactions = """DELETE FROM desk."CommentReaction" WHERE "TicketCommentTicketId" = {0}""";
+    private const string RemoveReactions = """DELETE FROM desk."TicketCommentReactions" WHERE "TicketCommentTicketId" = {0}""";
 
     // The probe: what ddd.written_in_this_transaction says, as the superuser, whom no policy concerns.
 
@@ -363,14 +363,14 @@ public sealed class PostgresRowAccessEntityTests(PostgresRowAccessDatabase datab
     private async Task<Guid> CommentOfAsync(Guid ticket)
     {
         await using var context = database.CreateContext(CurrentUserSnapshot.System);
-        return await context.Database.SqlQueryRaw<Guid>("""SELECT "Id" AS "Value" FROM desk."TicketComment" WHERE "TicketId" = {0}""", ticket).SingleAsync(Cancellation);
+        return await context.Database.SqlQueryRaw<Guid>("""SELECT "Id" AS "Value" FROM desk."TicketComments" WHERE "TicketId" = {0}""", ticket).SingleAsync(Cancellation);
     }
 
     /// <summary>The texts of a ticket's comments, as the application itself reads them.</summary>
     private async Task<List<string>> CommentsOfAsync(Guid ticket)
     {
         await using var context = database.CreateContext(CurrentUserSnapshot.System);
-        return await context.Database.SqlQueryRaw<string>("""SELECT "Text" AS "Value" FROM desk."TicketComment" WHERE "TicketId" = {0} ORDER BY "Text" """, ticket).ToListAsync(Cancellation);
+        return await context.Database.SqlQueryRaw<string>("""SELECT "Text" AS "Value" FROM desk."TicketComments" WHERE "TicketId" = {0} ORDER BY "Text" """, ticket).ToListAsync(Cancellation);
     }
 
     /// <summary>How many reactions to a ticket's comments there are, as the application itself counts them.</summary>
@@ -379,7 +379,7 @@ public sealed class PostgresRowAccessEntityTests(PostgresRowAccessDatabase datab
     private async Task<int> ReactionsAsync(CurrentUserSnapshot caller, Guid ticket)
     {
         await using var context = database.CreateContext(caller);
-        return await context.Database.SqlQueryRaw<int>("""SELECT count(*)::int AS "Value" FROM desk."CommentReaction" WHERE "TicketCommentTicketId" = {0}""", ticket).SingleAsync(Cancellation);
+        return await context.Database.SqlQueryRaw<int>("""SELECT count(*)::int AS "Value" FROM desk."TicketCommentReactions" WHERE "TicketCommentTicketId" = {0}""", ticket).SingleAsync(Cancellation);
     }
 
     /// <summary>A table of the probe's own, so the desk's tables and policies stay out of it.</summary>

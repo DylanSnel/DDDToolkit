@@ -218,6 +218,16 @@ public static partial class PostgresRowAccess
                 throw new InvalidOperationException($"{what} is '{function.Volatility}', and a function is STABLE, IMMUTABLE or VOLATILE.");
             }
 
+            if (function.Language?.Trim().ToLowerInvariant() is not ("sql" or "plpgsql"))
+            {
+                throw new InvalidOperationException($"{what} is written in '{function.Language}', and a function is written in sql or plpgsql.");
+            }
+
+            if (function.Inlinable && function.Language.Trim().ToLowerInvariant() != "sql")
+            {
+                throw new InvalidOperationException($"{what} is Inlinable, to be folded into the queries that call it, but it is written in {function.Language}, and Postgres folds only a sql function. Leave Inlinable off, or write it in sql.");
+            }
+
             if (function.Inlinable)
             {
                 // What Postgres asks of a function before it folds it into the query that calls it. One that runs
@@ -578,7 +588,7 @@ public static partial class PostgresRowAccess
                     .Append('\n')
                     .Append("-- Written by the row access contribution ").Append(Commented(contributed.Source)).Append('.').Append('\n')
                     .Append("CREATE OR REPLACE FUNCTION ").Append(signature).Append(" RETURNS ").Append(function.Returns.Trim()).Append('\n')
-                    .Append("    LANGUAGE sql ").Append(function.Volatility.Trim().ToUpperInvariant()).Append(function.SecurityDefiner ? " SECURITY DEFINER" : "")
+                    .Append("    LANGUAGE ").Append(function.Language.Trim().ToLowerInvariant()).Append(' ').Append(function.Volatility.Trim().ToUpperInvariant()).Append(function.SecurityDefiner ? " SECURITY DEFINER" : "")
                     .Append(settings).Append(" AS $function$").Append('\n')
                     .Append(FillContributed(what, function.Body.Trim('\r', '\n'), writing)).Append('\n')
                     .Append("$function$;").Append('\n')

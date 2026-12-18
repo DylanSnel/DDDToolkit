@@ -6,6 +6,7 @@ using DTS.DDD.EntityFramework.Postgres;
 using DTS.DDD.EntityFramework.Supabase;
 using DTS.DDD.EntityFramework.Tests.Infrastructure;
 using DTS.DDD.Exceptions;
+using DTS.DDD.Results;
 using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -136,19 +137,19 @@ public sealed class TokenRoleTests
 
         // Through a context: the query never connects.
         await using var context = DeskContext.Create(interceptor: interceptor);
-        var refused = (await FluentActions.Awaiting(() => context.Tickets.CountAsync(Cancellation)).Should().ThrowAsync<RefusalException>()).Which;
+        var refused = (await FluentActions.Awaiting(() => context.Tickets.CountAsync(Cancellation)).Should().ThrowAsync<ErrorException>()).Which;
 
-        refused.Code.Should().Be(ToolkitRefusals.RoleNotAllowed).And.Be("access.role-not-allowed");
-        refused.Kind.Should().Be(RefusalKind.NotPermitted);
-        refused.Arguments.Should().BeEquivalentTo(new Dictionary<string, object?> { ["Role"] = forged });
+        refused.Error.Code.Should().Be(ToolkitRefusals.RoleNotAllowed).And.Be("access.role-not-allowed");
+        refused.Error.Kind().Should().Be(ErrorKind.NotPermitted);
+        refused.Error.Arguments.Should().BeEquivalentTo(new Dictionary<string, object?> { ["Role"] = forged });
         refused.Message.Should().Be($"The role this sign-in carries gives no access here: {forged}.");
         context.Database.GetDbConnection().State.Should().Be(ConnectionState.Closed, "it was refused before connecting, so nothing ran as any role");
-        FluentActions.Invoking(() => context.Tickets.Count()).Should().Throw<RefusalException>("the query without await is refused the same")
-            .Which.Code.Should().Be(ToolkitRefusals.RoleNotAllowed);
+        FluentActions.Invoking(() => context.Tickets.Count()).Should().Throw<ErrorException>("the query without await is refused the same")
+            .Which.Error.Code.Should().Be(ToolkitRefusals.RoleNotAllowed);
 
         // And on a connection that is open already: nothing is sent down it.
         var connection = new RecordedConnection();
-        FluentActions.Invoking(() => interceptor.ConnectionOpened(connection, null!)).Should().Throw<RefusalException>();
+        FluentActions.Invoking(() => interceptor.ConnectionOpened(connection, null!)).Should().Throw<ErrorException>();
         connection.Statements.Should().BeEmpty("no statement set a role for it, not even the anonymous caller's");
         connection.State.Should().Be(ConnectionState.Closed, "a connection the caller could not be set on is closed rather than left as the login role");
     }
@@ -168,10 +169,10 @@ public sealed class TokenRoleTests
         var interceptor = new PostgresRowLevelSecurityInterceptor(new UserOfTheTest { Current = caller }, options);
 
         var connection = new RecordedConnection();
-        var refused = FluentActions.Invoking(() => interceptor.ConnectionOpening(connection, null!, default)).Should().Throw<RefusalException>().Which;
+        var refused = FluentActions.Invoking(() => interceptor.ConnectionOpening(connection, null!, default)).Should().Throw<ErrorException>().Which;
 
-        refused.Code.Should().Be(ToolkitRefusals.RoleNotAllowed);
-        refused.Arguments["Role"].Should().Be(role);
+        refused.Error.Code.Should().Be(ToolkitRefusals.RoleNotAllowed);
+        refused.Error.Arguments["Role"].Should().Be(role);
         connection.Statements.Should().BeEmpty();
         SetFor(CurrentUserSnapshot.FromClaims($$"""{"sub":"{{Ada}}","role":null}"""), options).Role.Should().Be("authenticated", "null is no claim at all");
     }
@@ -330,7 +331,7 @@ public sealed class TokenRoleTests
             "    USING (TRUE);\n" +
             "COMMENT ON POLICY \"Analysts read every ticket (select) for desk_analyst\" ON \"desk\".\"Tickets\" IS 'DDDToolkit row access rule';\n",
             "the rule's policy is for the role the token role is mapped to");
-        script.Should().Contain("CREATE POLICY \"TicketComment (select) for desk_analyst\" ON \"desk\".\"TicketComment\" FOR SELECT TO desk_analyst\n", "and the tickets' entities follow, as for any role");
+        script.Should().Contain("CREATE POLICY \"TicketComments (select) for desk_analyst\" ON \"desk\".\"TicketComments\" FOR SELECT TO desk_analyst\n", "and the tickets' entities follow, as for any role");
         script.Should().NotContain("@token").And.NotContain("TO analyst\n", "the token role's own name is nowhere in the script");
         script.Should().Contain(
             "    IF NOT EXISTS (SELECT FROM pg_catalog.pg_roles WHERE rolname = 'desk_analyst') THEN\n" +
@@ -498,7 +499,7 @@ public sealed class TokenRoleTests
         connection.Statements.Should().ContainSingle().Which.Parameters[0].Should().Be(AnalystRole);
 
         caller.Current = CurrentUserSnapshot.FromClaims(ClaimsOf("intern"));
-        FluentActions.Invoking(() => interceptor.ConnectionOpened(new RecordedConnection(), null!)).Should().Throw<RefusalException>("the map, and what an unknown role gets, are those it was built with");
+        FluentActions.Invoking(() => interceptor.ConnectionOpened(new RecordedConnection(), null!)).Should().Throw<ErrorException>("the map, and what an unknown role gets, are those it was built with");
         caller.Current = CurrentUserSnapshot.User(Ada);
         var user = new RecordedConnection();
         interceptor.ConnectionOpened(user, null!);

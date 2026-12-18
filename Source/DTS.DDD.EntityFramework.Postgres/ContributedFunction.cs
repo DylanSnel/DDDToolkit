@@ -70,6 +70,12 @@ namespace DTS.DDD.EntityFramework.Postgres;
 /// <c>user.Sees&lt;TKey&gt;()</c> say, rather than by this function's name; null for none. See
 /// <see cref="ResourceAccessAnswer"/>.
 /// </param>
+/// <param name="Language">
+/// <c>sql</c>, the default, or <c>plpgsql</c>: a function whose body is a PL/pgSQL block, <c>BEGIN RETURN QUERY ...; END</c>
+/// say. Postgres keeps the plans of a PL/pgSQL function's queries for the server connection it runs on, a connection
+/// behind a transaction pooler included, where a statement the application prepares would not last; a <c>sql</c> function
+/// that is not folded is planned at every call. Only a <c>sql</c> function can be <see cref="Inlinable"/>.
+/// </param>
 public sealed record ContributedFunction(
     string Name,
     string Parameters,
@@ -79,4 +85,5 @@ public sealed record ContributedFunction(
     IReadOnlyList<string>? GrantTo = null,
     string Volatility = "STABLE",
     bool Inlinable = false,
-    ResourceAccessAnswer? Answers = null);
+    ResourceAccessAnswer? Answers = null,
+    string Language = "sql");

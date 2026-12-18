@@ -441,9 +441,9 @@ try
 {
     await seats.GrantAsync(leo, crewLead, northCoast, until: null, reason: null, cancellationToken);   // until: null, for good
 }
-catch (RefusalException refusal) when (refusal.Code == TenancyRefusals.GrantExceedsOwn)
+catch (ErrorException refusal) when (refusal.Error.Code == TenancyRefusals.GrantExceedsOwn)
 {
-    var missing = refusal.Arguments["Missing"];   // what the caller lacks there, or lacks for long enough
+    var missing = refusal.Error.Arguments["Missing"];   // what the caller lacks there, or lacks for long enough
 }
 ```
 
@@ -736,12 +736,12 @@ public sealed class PassQuizHandler(SeatService seats, TenancyAccessManager acce
     {
         // The tenant the request names, and the caller's seat in it. System work in the tenant has no seat here.
         var current = access.CurrentTenant;
-        var seat = current.IsSystem ? throw QuizRefusals.Refuse(QuizRefusals.SeatsOnly) : current.Seat;
+        var seat = current.IsSystem ? throw QuizRefusals.Refuse(QuizRefusals.SeatsOnly).ToException() : current.Seat;
 
-        var quiz = await quizzes.FindAsync(command.Quiz, cancellationToken) ?? throw QuizRefusals.Refuse(QuizRefusals.NotFound);
+        var quiz = await quizzes.FindAsync(command.Quiz, cancellationToken) ?? throw QuizRefusals.Refuse(QuizRefusals.NotFound).ToException();
         if (!quiz.Passes(command.Answers))
         {
-            throw QuizRefusals.Refuse(QuizRefusals.NotPassed);
+            throw QuizRefusals.Refuse(QuizRefusals.NotPassed).ToException();
         }
 
         // An administrator set the quiz's role and unit when making the quiz. No person asks for this grant, so
