@@ -436,8 +436,8 @@ return item.Reserve(command.Quantity);                // so does a value
   `UnexpectedError`. `error.Kind()` returns the `ErrorKind`.
 - `[ErrorCode(code, message)]` on a `partial record` writes `Code`, `Message` and `Arguments`. `Field = "sku"` names
   the input, and `Error.Field` returns it. DDD00112 to DDD00114 report a wrong record.
-- `SchemaErrorCodes.Of(executor.Schema)` (DTS.DDD.HotChocolate) lists the `[ErrorCode]` records of the assemblies
-  that build a schema and of the assemblies they reference. `SchemaErrorCodes.OfAsync(executors, schemaNames)` merges
+- `SchemaErrorCodes.For(executor.Schema)` (DTS.DDD.HotChocolate) lists the `[ErrorCode]` records of the assemblies
+  that build a schema and of the assemblies they reference. `SchemaErrorCodes.ForAsync(executors, schemaNames)` merges
   the source schemas of a gateway. `SchemaErrorCodes.ToJson(codes)` writes `error-codes.json`, an array of `code`,
   `kind` (spelled as `extensions.kind`), `message` and `field`. Write the file in the schema snapshot test. A frontend
   build turns it into a union type of the codes. Write no list of codes by hand.

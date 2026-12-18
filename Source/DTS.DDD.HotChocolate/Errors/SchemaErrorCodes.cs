@@ -28,12 +28,12 @@ public sealed record SchemaErrorCode(string Code, string Kind, string Message, s
 /// the codes into a TypeScript union:
 /// <code>
 /// var executor = await services.GetRequiredService&lt;IRequestExecutorProvider&gt;().GetExecutorAsync();
-/// File.WriteAllText("error-codes.json", SchemaErrorCodes.ToJson(SchemaErrorCodes.Of(executor.Schema)));
+/// File.WriteAllText("error-codes.json", SchemaErrorCodes.ToJson(SchemaErrorCodes.For(executor.Schema)));
 /// </code>
 /// </summary>
 /// <remarks>
 /// <para>
-/// <see cref="Of(ISchemaDefinition)"/> starts at the assemblies of the schema's types and resolvers. For example, the assembly of a
+/// <see cref="For(ISchemaDefinition)"/> starts at the assemblies of the schema's types and resolvers. For example, the assembly of a
 /// <c>[Query]</c> method and the assembly of the record a field returns. From there it follows every assembly
 /// reference, so the application and domain projects that the API project references are read as well. Assemblies
 /// whose name starts with <c>System</c>, <c>Microsoft</c>, <c>netstandard</c> or <c>mscorlib</c> are not followed.
@@ -62,12 +62,12 @@ public static class SchemaErrorCodes
     /// as <c>AddDDDToolkitEnumValues</c> spells the schema's enum values, <c>NOT_FOUND</c> by default.
     /// </summary>
     /// <param name="schema">The schema, such as <c>executor.Schema</c>.</param>
-    public static IReadOnlyList<SchemaErrorCode> Of(ISchemaDefinition schema)
+    public static IReadOnlyList<SchemaErrorCode> For(ISchemaDefinition schema)
     {
         ArgumentNullException.ThrowIfNull(schema);
 
         var spelling = schema.Services.GetService<SchemaEnumValueSpelling>()?.Spelling ?? EnumValueSpelling.UpperSnakeCase;
-        return Of(RootAssemblies(schema), spelling);
+        return For(RootAssemblies(schema), spelling);
     }
 
     /// <summary>
@@ -75,13 +75,13 @@ public static class SchemaErrorCodes
     /// source schemas that a gateway composes:
     /// <code>
     /// var names = app.Services.GetRequiredService&lt;InMemoryFusionSchemas&gt;().SourceSchemaNamesOf("user");
-    /// var codes = await SchemaErrorCodes.OfAsync(app.Services.GetRequiredService&lt;IRequestExecutorProvider&gt;(), names);
+    /// var codes = await SchemaErrorCodes.ForAsync(app.Services.GetRequiredService&lt;IRequestExecutorProvider&gt;(), names);
     /// </code>
     /// </summary>
     /// <param name="executors">The application's <see cref="IRequestExecutorProvider"/>.</param>
     /// <param name="schemaNames">The names the schemas were registered under with <c>AddGraphQL(name)</c>.</param>
     /// <param name="cancellationToken">Stops waiting for a schema to be built.</param>
-    public static async ValueTask<IReadOnlyList<SchemaErrorCode>> OfAsync(
+    public static async ValueTask<IReadOnlyList<SchemaErrorCode>> ForAsync(
         IRequestExecutorProvider executors,
         IEnumerable<string> schemaNames,
         CancellationToken cancellationToken = default)
@@ -93,7 +93,7 @@ public static class SchemaErrorCodes
         foreach (var name in schemaNames)
         {
             var executor = await executors.GetExecutorAsync(name, cancellationToken).ConfigureAwait(false);
-            codes.AddRange(Of(executor.Schema));
+            codes.AddRange(For(executor.Schema));
         }
 
         return [.. codes.Distinct().OrderBy(code => code.Code, StringComparer.Ordinal).ThenBy(code => code.Kind, StringComparer.Ordinal)];
@@ -106,7 +106,7 @@ public static class SchemaErrorCodes
     /// <param name="assemblies">The assemblies to start at.</param>
     /// <param name="kindSpelling">How the kind is spelled. The default is the spelling of HotChocolate, <c>NOT_FOUND</c>.</param>
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="kindSpelling"/> is not one of the two spellings.</exception>
-    public static IReadOnlyList<SchemaErrorCode> Of(IEnumerable<Assembly> assemblies, EnumValueSpelling kindSpelling = EnumValueSpelling.UpperSnakeCase)
+    public static IReadOnlyList<SchemaErrorCode> For(IEnumerable<Assembly> assemblies, EnumValueSpelling kindSpelling = EnumValueSpelling.UpperSnakeCase)
     {
         ArgumentNullException.ThrowIfNull(assemblies);
         EnumValueSpellings.Checked(kindSpelling, nameof(kindSpelling));
@@ -139,7 +139,7 @@ public static class SchemaErrorCodes
     /// ]
     /// </code>
     /// </summary>
-    /// <param name="codes">The codes, such as the result of <see cref="Of(ISchemaDefinition)"/>.</param>
+    /// <param name="codes">The codes, such as the result of <see cref="For(ISchemaDefinition)"/>.</param>
     public static string ToJson(IEnumerable<SchemaErrorCode> codes)
     {
         ArgumentNullException.ThrowIfNull(codes);

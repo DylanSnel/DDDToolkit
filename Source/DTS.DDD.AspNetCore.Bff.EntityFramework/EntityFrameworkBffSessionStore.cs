@@ -245,7 +245,7 @@ public sealed class EntityFrameworkBffSessionStore<TContext> : IBffSessionStore
                 $"The Entity Framework store of the BFF sessions runs on Postgres only, and {typeof(TContext).Name} uses {_context.Database.ProviderName}. The refresh needs SELECT … FOR UPDATE.");
         }
 
-        return StatementsByModel.GetOrAdd(_context.Model, static (model, context) => Statements.Of(model, context), _context);
+        return StatementsByModel.GetOrAdd(_context.Model, static (model, context) => Statements.For(model, context), _context);
     }
 
     private sealed record TokenPair(string Access, string Refresh);
@@ -253,7 +253,7 @@ public sealed class EntityFrameworkBffSessionStore<TContext> : IBffSessionStore
     /// <summary>The statements that the store writes as SQL, with the table's and the columns' names from the model.</summary>
     private sealed record Statements(string Insert, string SelectForUpdate)
     {
-        public static Statements Of(IModel model, DbContext context)
+        public static Statements For(IModel model, DbContext context)
         {
             var entity = model.FindEntityType(typeof(BffSessionRow))
                 ?? throw new InvalidOperationException(

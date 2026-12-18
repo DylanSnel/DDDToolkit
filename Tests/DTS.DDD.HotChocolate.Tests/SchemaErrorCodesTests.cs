@@ -20,7 +20,7 @@ public sealed class SchemaErrorCodesTests
     public async Task A_schema_lists_the_error_records_of_the_projects_its_api_project_references()
     {
         // HarborErrors.cs is in the domain project. The schema's types and resolvers are in the API project.
-        var codes = SchemaErrorCodes.Of((await HarborAsync()).Schema);
+        var codes = SchemaErrorCodes.For((await HarborAsync()).Schema);
 
         codes.Should().Equal(
             new SchemaErrorCode("harbor.berth-taken", "CONFLICT", "Berth {Berth} is taken.", null),
@@ -30,7 +30,7 @@ public sealed class SchemaErrorCodesTests
     [Fact]
     public async Task A_schema_of_generated_type_classes_lists_the_records_of_its_project_and_no_other()
     {
-        var codes = SchemaErrorCodes.Of((await GalleryAsync()).Schema);
+        var codes = SchemaErrorCodes.For((await GalleryAsync()).Schema);
 
         codes.Should().Equal(new SchemaErrorCode("room.closed", "NOT_FOUND", "The room is closed.", null));
     }
@@ -44,7 +44,7 @@ public sealed class SchemaErrorCodesTests
             .AddHarborSchema()
             .BuildRequestExecutorAsync(cancellationToken: Cancellation);
 
-        SchemaErrorCodes.Of(executor.Schema).Select(code => code.Kind).Should().Equal("conflict", "not_found");
+        SchemaErrorCodes.For(executor.Schema).Select(code => code.Kind).Should().Equal("conflict", "not_found");
     }
 
     [Fact]
@@ -56,7 +56,7 @@ public sealed class SchemaErrorCodesTests
         services.AddGraphQL("harbor-again").AddHarborSchema();
         await using var provider = services.BuildServiceProvider();
 
-        var codes = await SchemaErrorCodes.OfAsync(provider.GetRequiredService<IRequestExecutorProvider>(), ["harbor", "gallery", "harbor-again"], Cancellation);
+        var codes = await SchemaErrorCodes.ForAsync(provider.GetRequiredService<IRequestExecutorProvider>(), ["harbor", "gallery", "harbor-again"], Cancellation);
 
         codes.Select(code => code.Code).Should().Equal("harbor.berth-taken", "harbor.vessel-unknown", "room.closed");
     }

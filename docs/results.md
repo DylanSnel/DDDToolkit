@@ -208,7 +208,7 @@ the list as the file `error-codes.json`. A frontend build reads the file and wri
 `type ErrorCode = "harbor.berth-taken" | "room.closed"`. A `switch` on `extensions.code` without a branch for a code
 then fails the type check.
 
-`SchemaErrorCodes.Of(schema)` reads the assemblies of the schema's types and resolvers, and every assembly that they
+`SchemaErrorCodes.For(schema)` reads the assemblies of the schema's types and resolvers, and every assembly that they
 reference. The records of an application project and a domain project are found through the API project's
 references. The application writes no list by hand. Assemblies whose name starts with `System`, `Microsoft`,
 `netstandard` or `mscorlib` are not read.
@@ -236,7 +236,7 @@ The list does not say which field can return which code. An error that code crea
 `new NotFoundError("stock.unknown", "...")`, has no record and is not in the list.
 
 Write the file in the test that compares the schema snapshot. For a gateway, pass the names of its source schemas to
-`SchemaErrorCodes.OfAsync`:
+`SchemaErrorCodes.ForAsync`:
 
 **Tests/GraphQL/ErrorCodesTests.cs**
 
@@ -244,11 +244,11 @@ Write the file in the test that compares the schema snapshot. For a gateway, pas
 var schemas = app.Services.GetRequiredService<InMemoryFusionSchemas>();
 var executors = app.Services.GetRequiredService<IRequestExecutorProvider>();
 
-var codes = await SchemaErrorCodes.OfAsync(executors, schemas.SourceSchemaNamesOf("user"), cancellationToken);
+var codes = await SchemaErrorCodes.ForAsync(executors, schemas.SourceSchemaNamesOf("user"), cancellationToken);
 Compare(SchemaErrorCodes.ToJson(codes), Path.Combine(apiFolder, "error-codes.json"));
 ```
 
-For a single schema, `SchemaErrorCodes.Of(executor.Schema)` returns the same list.
+For a single schema, `SchemaErrorCodes.For(executor.Schema)` returns the same list.
 
 ## A dropped result
 
