@@ -10,6 +10,15 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 
 ## [Unreleased]
 
+### Added
+
+- `SchemaErrorCodes.Of(schema)` in DTS.DDD.HotChocolate lists the `[ErrorCode]` records of the assemblies that build
+  a schema and of every assembly they reference.
+- `SchemaErrorCodes.OfAsync(executors, schemaNames)` merges the lists of several schemas, such as the source schemas
+  of a gateway.
+- `SchemaErrorCodes.ToJson(codes)` writes `error-codes.json`: an array with `code`, `kind`, `message` and `field` per
+  record. The kind is spelled as the error filter writes `extensions.kind`.
+
 ## [0.28.0] - 2026-12-18
 
 DTS Pro releases 0.28.0 on this release.
