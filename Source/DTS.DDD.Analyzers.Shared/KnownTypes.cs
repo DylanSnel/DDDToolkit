@@ -148,8 +148,12 @@ internal static class KnownTypes
 
     public const string CurrentUser = "DTS.DDD.Abstractions.Access.ICurrentUser";
 
-    /// <summary>DTS Pro's tenant of the current work. Its <c>Seat</c> and <c>SeatOrNull</c> are the caller's seat.</summary>
-    public const string TenancyCurrentTenant = "DTS.Tenancy.Access.CurrentTenant`2";
+    /// <summary>
+    /// The name of DTS Pro's tenant of the current work, <c>CurrentTenant&lt;TTenantId, TSeatId&gt;</c>. Its <c>Seat</c> and
+    /// <c>SeatOrNull</c> are the caller's seat. The core names no namespace of DTS Pro, so the analyzer matches the type
+    /// by its name and its two type parameters.
+    /// </summary>
+    public const string CurrentTenantName = "CurrentTenant";
 
     /// <summary>GreenDonut's DataLoader. The core does not reference GreenDonut, so the analyzer looks it up by name.</summary>
     public const string DataLoader = "GreenDonut.IDataLoader`2";
