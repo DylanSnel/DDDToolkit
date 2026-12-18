@@ -435,6 +435,16 @@ return item.Reserve(command.Quantity);                // so does a value
   `UnexpectedError`. `error.Kind()` returns the `ErrorKind`.
 - `[ErrorCode(code, message)]` on a `partial record` writes `Code`, `Message` and `Arguments`. `Field = "sku"` names
   the input, and `Error.Field` returns it. DDD00112 to DDD00114 report a wrong record.
+- Write the code without the module: `[ErrorCode("account-not-found", ...)]` in `[assembly: Module("Billing")]` has the
+  code `billing.account-not-found`. The prefix is the module's name in kebab case, or `ErrorPrefix` of
+  `[assembly: Module("Billing", ErrorPrefix = "invoicing")]`. A code with a dot is the full code. DDD00127 reports a code
+  without a dot outside a module, and DDD00128 a full code with another module's prefix.
+- Generic errors for refusals that repeat per type: `NotFound<T>(id)`, `StateConflict<T>(state, action)`,
+  `NotActive<T>`, `Archived<T>`, `NotArchived<T>`, `Duplicate<T>`. `new NotFound<Account>(id)` in the module Billing has
+  the code `billing.account-not-found`. The name is the type's name in kebab case without `Aggregate`.
+  `[ErrorName("grant")]` on the type sets another name, and `[ErrorName("seat", Prefix = "tenancy")]` also the prefix,
+  for a type in a package that is no module. Keep an own `[ErrorCode]` record for an error with data or a rule of its
+  own.
 - A handler of a request with a result returns its errors. A `throw` of an `ErrorException` in `Handle` is DDD00121.
 - Code without a result to return throws `error.ToException()`, an `ErrorException`. The access checks and the
   database interceptor do this. Inside a request with a result, the mediator turns the `ErrorException` into a failed
