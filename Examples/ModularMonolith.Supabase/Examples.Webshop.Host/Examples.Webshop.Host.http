@@ -152,3 +152,15 @@ Content-Type: application/json
 
 { "query": "mutation($id: ID!) { cancelOrder(id: $id) { status } }",
   "variables": { "id": "{{gqlPlaced.response.body.data.placeOrder.id}}" } }
+
+### The BFF, with the "supabase" launch profile and Supabase:PublishableKey set. A password sign-in sets the cookie
+### bff-session and returns 204 without a token. A POST below /bff needs X-CSRF: 1 and the Origin of the web app.
+POST {{host}}/bff/sign-in/password
+Content-Type: application/json
+X-CSRF: 1
+Origin: {{host}}
+
+{ "email": "ada@harbor.example", "password": "a-password-of-ada" }
+
+### Whether the browser has a session: signedIn, the user id and the end of the session. Never a token.
+GET {{host}}/bff/session
