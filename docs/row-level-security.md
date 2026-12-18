@@ -1698,7 +1698,7 @@ CREATE POLICY "Watchers read the tickets they watch (select) for authenticated" 
 ### Asking about a resource by its id
 
 A package that keeps a resource's access writes the functions that answer it, and names those functions itself. For
-each resource with members, the [Membership package](membership/postgres.md#the-five-functions) writes functions that
+each resource with members, the [Membership package](membership/postgres.md#the-six-functions) writes functions that
 return the resources the caller sees and the resources the caller holds a permission on. It takes their names from
 the resource's rules. A rule should not repeat those names, and a module that checks another module's resource should
 not need to know them. So the rule asks by the resource's id. An `[AccessFunctionContract]`, above, is for a function
@@ -2550,7 +2550,7 @@ try
 }
 catch (PostgresException failure) when (DatabaseRefusal.From(failure)?.Kind == DatabaseRefusalKind.GuardRefused)
 {
-    throw ToolkitRefusals.Refuse(ToolkitRefusals.Refused, failure);
+    throw ToolkitRefusals.Refuse(ToolkitRefusals.Refused).ToException(failure);
 }
 ```
 

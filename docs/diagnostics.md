@@ -3508,7 +3508,7 @@ its old name with [Members("...")].
 ```
 
 A resource with members is [named after its class](membership/resources-and-members.md#names). Its refusal codes
-start with that name, `boards.already-member`, and its five functions in the database are named after it,
+start with that name, `boards.already-member`, and its six functions in the database are named after it,
 `boards_i_see`. Renaming the class renames both. A client that branches on a refusal code then reads another code.
 The next access file writes new functions and drops the old ones.
 

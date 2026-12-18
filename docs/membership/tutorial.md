@@ -904,7 +904,7 @@ public sealed class EditBoardHandler(IBoardRepository boards) : ICommandHandler<
     public async ValueTask<Board> Handle(EditBoardCommand command, CancellationToken cancellationToken)
     {
         var board = await boards.FindAsync(command.Board, cancellationToken)
-            ?? throw Board.Codes.Refuse(MembershipRefusals.NotFound);
+            ?? throw Board.Codes.Refuse(MembershipRefusals.NotFound).ToException();
         board.Rename(command.Name);
         await boards.SaveAsync(cancellationToken);
         return board;
@@ -1151,7 +1151,7 @@ dotnet sln Harbor.slnx add --solution-folder src/Modules/Boards src/Modules/Boar
    - `<v>_Boards.boards.ddd.sql`: the migration of step 3;
    - `<v>_access.tenancy.ddd.sql`: a new version of Tenancy's access file, because Tenancy's catalogue now has
      Boards' permissions;
-   - `<v>_access.boards.ddd.sql`: five functions for boards, the policies of step 4, and the lock.
+   - `<v>_access.boards.ddd.sql`: six functions for boards, the policies of step 4, and the lock.
 2. Apply them: `npx supabase migration up --local`.
 3. Run the host as in the Tenancy tutorial. The start-up checks pass, including `membership.functions-in-place`. The
    log shows:
@@ -1340,7 +1340,7 @@ public sealed class GetBoardHandler(IBoardRepository boards) : IQueryHandler<Get
 {
     public async ValueTask<Board> Handle(GetBoardQuery query, CancellationToken cancellationToken)
         => await boards.FindAsync(query.Board, cancellationToken)
-            ?? throw Board.Codes.Refuse(MembershipRefusals.NotFound);
+            ?? throw Board.Codes.Refuse(MembershipRefusals.NotFound).ToException();
 }
 ```
 
@@ -1642,7 +1642,7 @@ public sealed class EditBoardHandler(IBoardRepository boards) : ICommandHandler<
     public async ValueTask<Board> Handle(EditBoardCommand command, CancellationToken cancellationToken)
     {
         var board = await boards.FindAsync(command.Board, cancellationToken)
-            ?? throw Board.Codes.Refuse(MembershipRefusals.NotFound);
+            ?? throw Board.Codes.Refuse(MembershipRefusals.NotFound).ToException();
 
         board.Rename(command.Name);
         await boards.SaveAsync(cancellationToken);
@@ -2065,7 +2065,7 @@ public sealed class GetBoardHandler(
     public async ValueTask<BoardWithPermissions> Handle(GetBoardQuery query, CancellationToken cancellationToken)
     {
         var board = await boards.FindAsync(query.Board, cancellationToken)
-            ?? throw Board.Codes.Refuse(MembershipRefusals.NotFound);
+            ?? throw Board.Codes.Refuse(MembershipRefusals.NotFound).ToException();
 
         // Which of the two permissions the caller holds on this board: one statement, for the screen's buttons.
         var held = await boardAccess.PermissionsOnAsync([board], [BoardPermissions.Edit, BoardPermissions.ManageMembers], cancellationToken);

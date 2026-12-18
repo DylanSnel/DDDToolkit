@@ -32,6 +32,34 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
   named with `ToTable` keeps that name. A database with the old names needs a migration that renames the tables and
   their keys.
 
+## [0.24.0] - 2026-12-17
+
+DTS Pro releases 0.24.0 on this release. Membership of DTS Pro answers `HoldAsync` on Postgres with a
+PL/pgSQL function per resource in that release.
+
+### Changed
+
+- The agent skill `skills/dddtoolkit/SKILL.md` has new sections "Who the work runs as", "Who may send a request",
+  "Results and errors", "Secrets and masked values", "Files" and "Attributes that an application rarely writes".
+- The skill names `AddDDDToolkitNodeIds()`, `IObjectStorage`, `[Secret]`, `[Mask]`, `[MaskEmail]` and the error
+  types of 0.23.0.
+- The namespace table of the skill has one short row per namespace. The access facts moved to their own sections.
+
+### Added
+
+- `AgentSkillTests` fails when a public attribute class under `Source/` is not named in `skills/dddtoolkit`.
+- `ContributedFunction` takes `Language`, `sql` or `plpgsql`. The default is `sql`. The export writes
+  `LANGUAGE plpgsql` for a PL/pgSQL function and grants it like any contributed function.
+- The export refuses a language other than `sql` or `plpgsql`, and an `Inlinable` function that is not `sql`.
+- The Membership docs describe `<resource>_hold`, the function `HoldAsync` calls on Postgres, and
+  `MembershipFilterInDatabase`.
+
+### Fixed
+
+- The docs append `.ToException()` where a snippet throws the result of `TenancyRefusals.Refuse`,
+  `ToolkitRefusals.Refuse` or `Codes.Refuse`. These methods return an `Error` since 0.23.0, and the tutorials did not
+  build.
+
 ## [0.23.0] - 2026-12-16
 
 DTS Pro releases 0.23.0 on this release. Tenancy and Membership of DTS Pro return `Result<T>` with error records in
