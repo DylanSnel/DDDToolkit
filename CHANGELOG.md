@@ -10,6 +10,12 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 
 ## [Unreleased]
 
+### Fixed
+
+- Under a naming convention such as `UseSnakeCaseNamingConvention()`, the table of an owned collection takes the name
+  of the aggregate and the navigation in the form of the column names, such as `order_lines`. In 0.26.0 the table
+  took the name `OrderLines` in Pascal case.
+
 ## [0.26.0] - 2026-12-18
 
 DTS Pro releases 0.26.0 on this release.
