@@ -54,6 +54,45 @@ public sealed class SupabaseBffOnAuthTests(SupabaseAuthStack stack)
     }
 
     [Fact]
+    public async Task Rhea_signs_in_through_a_host_the_bearer_scheme_sees_her_and_her_sign_out_ends_the_refresh_token()
+    {
+        var auth = await stack.AuthAsync(Cancellation);
+        using var admin = auth.Admin();
+        var address = $"rhea-{Guid.NewGuid():N}@harbor.example";
+        var password = "Rhea-" + Guid.NewGuid().ToString("N");
+        var rhea = await admin.CreateUserAsync(new SupabaseNewUser(address, Password: password, EmailConfirmed: true), Cancellation);
+
+        // RefreshBefore is longer than the lifetime of a token of Auth (one hour), so every request refreshes.
+        await using var host = await BffHost.StartAsync(auth.Project, auth: null, Cancellation, bff => bff.RefreshBefore = TimeSpan.FromHours(2));
+
+        using (var signIn = await host.SendAsync(HttpMethod.Post, "/bff/sign-in/password", JsonContent.Create(new { email = address, password })))
+        {
+            signIn.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        }
+
+        var signedIn = host.Store.Sessions.Should().ContainSingle().Subject.Tokens.RefreshToken;
+
+        using (var graphql = await host.SendAsync(HttpMethod.Post, "/graphql"))
+        {
+            graphql.StatusCode.Should().Be(HttpStatusCode.OK);
+            (await graphql.Content.ReadAsStringAsync(Cancellation)).Should().Be(rhea.Id.ToString());
+        }
+
+        var refreshed = host.Store.Sessions.Should().ContainSingle().Subject.Tokens.RefreshToken;
+        refreshed.Should().NotBe(signedIn);
+
+        using (var signOut = await host.SendAsync(HttpMethod.Post, "/bff/sign-out"))
+        {
+            signOut.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        }
+
+        host.Store.Sessions.Should().BeEmpty();
+        var provider = host.Services.GetRequiredService<IBffTokenProvider>();
+        var afterSignOut = () => provider.RefreshAsync(refreshed, Cancellation);
+        await afterSignOut.Should().ThrowAsync<BffTokenRefusedException>();
+    }
+
+    [Fact]
     public async Task Leo_opens_a_recovery_link_is_signed_in_and_sets_a_new_password()
     {
         var auth = await stack.AuthAsync(Cancellation);
