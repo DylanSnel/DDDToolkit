@@ -5,6 +5,7 @@ using DTS.DDD.AspNetCore.Bff;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
+using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
@@ -180,13 +181,13 @@ public static class SupabaseBff
     {
         var query = context.Request.Query;
         var next = query["next"].ToString();
-        var returnPath = LocalReturnPath.IsLocal(next) ? next : settings.ReturnPath;
+        var returnPath = BffReturnPath.IsLocal(next) ? next : settings.ReturnPath;
 
         var tokenHash = query["token_hash"].ToString();
         var type = query["type"].ToString();
         if (string.IsNullOrEmpty(tokenHash) || !ConfirmTypes.Contains(type, StringComparer.Ordinal))
         {
-            return HttpResults.Redirect(LocalReturnPath.WithError(returnPath, ValidationFailed));
+            return HttpResults.Redirect(QueryHelpers.AddQueryString(returnPath, "error", ValidationFailed));
         }
 
         var answer = await auth.SendAsync(
@@ -199,7 +200,7 @@ public static class SupabaseBff
 
         if (!answer.Succeeded)
         {
-            return HttpResults.Redirect(LocalReturnPath.WithError(returnPath, answer.ErrorCode() ?? Unexpected));
+            return HttpResults.Redirect(QueryHelpers.AddQueryString(returnPath, "error", answer.ErrorCode() ?? Unexpected));
         }
 
         // The first link of a secure e-mail change returns no session. Auth waits for the link to the other address.
@@ -357,7 +358,7 @@ public static class SupabaseBff
             throw new ArgumentException($"SupabaseBffOptions.ClientIpHeader '{header}' is no header name that the BFF can use, such as X-Client-IP.", nameof(options));
         }
 
-        if (!LocalReturnPath.IsLocal(options.ReturnPath))
+        if (!BffReturnPath.IsLocal(options.ReturnPath))
         {
             throw new ArgumentException("SupabaseBffOptions.ReturnPath is no local path. Use a path such as / or /account.", nameof(options));
         }
@@ -368,28 +369,5 @@ public static class SupabaseBff
         }
 
         return new SupabaseBffSettings(new Uri(auth.GetLeftPart(UriPartial.Path).TrimEnd('/') + "/"), key, header, options.ReturnPath);
-    }
-}
-
-/// <summary>The rule for a return path after a sign-in: a path on the same host.</summary>
-internal static class LocalReturnPath
-{
-    /// <summary>
-    /// <c>true</c> for a path that starts with one <c>/</c>, such as <c>/account?tab=passkeys</c>. <c>false</c> for
-    /// <c>//evil.example</c>, <c>/\evil.example</c>, <c>https://evil.example</c>, a backslash or a control character.
-    /// </summary>
-    public static bool IsLocal(string? path)
-        => path is { Length: > 0 }
-            && path[0] == '/'
-            && (path.Length == 1 || path[1] is not ('/' or '\\'))
-            && !path.Contains('\\')
-            && !path.Any(char.IsControl);
-
-    /// <summary>The path with <c>error={code}</c> added to its query, in front of a fragment.</summary>
-    public static string WithError(string path, string code)
-    {
-        var hash = path.IndexOf('#', StringComparison.Ordinal);
-        var (head, fragment) = hash < 0 ? (path, "") : (path[..hash], path[hash..]);
-        return head + (head.Contains('?') ? "&" : "?") + "error=" + Uri.EscapeDataString(code) + fragment;
     }
 }

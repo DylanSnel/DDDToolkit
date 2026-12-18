@@ -195,17 +195,3 @@ public static class BffSignInErrors
     /// <summary>The code exchange failed for another reason, for example a network error.</summary>
     public const string ProviderUnavailable = "provider_unavailable";
 }
-
-/// <summary>The return path of a sign-in.</summary>
-internal static class BffReturnPath
-{
-    /// <summary>
-    /// <paramref name="value"/> when it is a local path: it starts with one <c>/</c>, the second character is no
-    /// <c>/</c> or <c>\</c>, and it holds no <c>\</c> and no control character. Otherwise <c>/</c>. For example
-    /// <c>/projects?tab=open</c> stays, and <c>//evil.example</c> and <c>https://evil.example</c> become <c>/</c>.
-    /// </summary>
-    public static string Clean(string? value)
-        => value is ['/', ..] && (value.Length == 1 || value[1] is not ('/' or '\\')) && !value.Contains('\\') && !value.Any(char.IsControl)
-            ? value
-            : "/";
-}
