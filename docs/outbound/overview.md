@@ -20,6 +20,7 @@ Communication uses it for every mail, and any other module that sends outside th
 - `OutboundPolicy` is the default policy. An application with other rules registers its own `IOutboundPolicy`.
 - `IOutboundAllowlist` says which recipients get their own message outside `Production`. The default reads the settings.
   An application can keep the allowlist in its own tables.
+- `IOutboundSandbox` puts one tenant in sandbox mode, also in a production host.
 - `IOutboundCapture` keeps a message that did not leave the host, such as in a virtual inbox that a sandbox shows.
   The application implements it. DTS Pro has no table for captured messages.
 
@@ -141,6 +142,29 @@ public sealed class TestAddressAllowlist(TestAddresses addresses) : IOutboundAll
   allowlist can allow anybody.
 - Your allowlist decides in every environment except `Production`. Check `IHostEnvironment` yourself when it must
   allow less in a development environment.
+
+## A tenant in sandbox mode
+
+A production host can hold a tenant that only tries the product. Harbor Works makes a tenant "Training" in its
+production host. A mail from Training must not reach a real person. The application keeps a sandbox flag on its
+tenant and registers its own `IOutboundSandbox`.
+
+**SandboxTenants.cs**
+
+```csharp
+public sealed class SandboxTenants(TenantFlags flags) : IOutboundSandbox
+{
+    public ValueTask<bool> IsSandboxAsync(string tenant, CancellationToken cancellationToken)
+        => flags.IsSandboxAsync(tenant, cancellationToken);
+}
+```
+
+- `services.AddScoped<IOutboundSandbox, SandboxTenants>()` registers it.
+- The default policy asks `IsSandboxAsync` for every message with a tenant. A message of a tenant in sandbox mode
+  follows the rule of `Sandbox` in every environment, also in `Production`.
+- A message of any other tenant, and a message without a tenant, follows the environment of the host.
+- The application decides who may switch the flag. Let only an operator switch it, so a tenant cannot turn its own
+  sandbox off.
 
 ## A virtual inbox
 
