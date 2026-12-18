@@ -10,8 +10,38 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 
 ## [Unreleased]
 
+### Added
+
+- `MapSupabaseBff()` maps `POST {BasePath}/recover`. The endpoint sends `POST /recover` to Supabase Auth with
+  `redirect_to` set to `{BasePath}/confirm` and the IP address of the browser in `ClientIpHeader`.
+- `POST {BasePath}/recover` returns 202 for a known and an unknown address, also when Auth refuses the call or cannot
+  be reached. An empty address returns 400 with `validation_failed`.
+- `GET {BasePath}/session` returns `email` from the `email` claim and `signInMethods` from the `amr` claim of the
+  access token. The endpoint reads an `amr` entry as a string or as an object with a `method`.
+- `BffOptions.ApiPaths` lists the paths where a cookie that names no session gets 401. The default is empty, which
+  means every path outside `BasePath`.
+- The MSBuild property `DDD_ErrorPrefix` sets the prefix of the error codes of each project that it reaches.
+  `ErrorPrefix` on `[assembly: Module]` wins over the property.
+- The generator writes `[assembly: AssemblyMetadata("DDD_ErrorPrefix", ...)]`, and `ErrorNames` reads it for
+  `NotFound<T>` and the other generic errors.
+- `IErrorCatalog` and `[assembly: ErrorCatalog(typeof(...))]` list the errors that an assembly returns without an
+  `[ErrorCode]` record. The core lists the `access.*` refusals, `ddd.value-invalid` and `ddd.result-not-set`.
+  DTS.DDD.HotChocolate lists `concurrency-conflict`.
+- `[assembly: UsesError(typeof(NotFound<T>))]` names a closed generic error that an assembly creates. The new
+  `ErrorUseGenerator` writes the attribute for each `new NotFound<T>(...)`, `new StateConflict<T>(...)`,
+  `new NotActive<T>(...)`, `new Archived<T>(...)`, `new NotArchived<T>(...)` and `new Duplicate<T>(...)`.
+
 ### Changed
 
+- `UseBff()` answers 401 with `{ "code": "session_not_found" }` to a request to the API whose session cookie names no
+  session, for example a copy of the cookie after the sign-out or a cookie that does not decrypt. The request ran
+  without a caller before. The answer expires the cookie.
+- `GET {BasePath}/session` keeps the answer 200 with `signedIn: false` for such a cookie.
+- `SchemaErrorCodes.For` and `ForAsync` list the errors of each `IErrorCatalog` and each `[UsesError]` next to the
+  `[ErrorCode]` records. The JSON of `ToJson` keeps the fields `code`, `kind`, `message` and `field`.
+- DDD00127 is not reported in a project that sets `DDD_ErrorPrefix`. DDD00128 compares a full code with the prefix of
+  `DDD_ErrorPrefix` when `[assembly: Module]` sets no `ErrorPrefix`.
+- The `Email` of `SupabasePasswordSignIn` and `SupabaseSignUp` carries `[MaskEmail]`.
 - DDD00120 is a suggestion (`Info`) instead of a warning. The IDE still marks a handler that compares the caller's id
   with a member of the request, and the build shows no warning. An application raises it with
   `dotnet_diagnostic.DDD00120.severity = warning`.

@@ -436,8 +436,12 @@ return item.Reserve(command.Quantity);                // so does a value
   `UnexpectedError`. `error.Kind()` returns the `ErrorKind`.
 - `[ErrorCode(code, message)]` on a `partial record` writes `Code`, `Message` and `Arguments`. `Field = "sku"` names
   the input, and `Error.Field` returns it. DDD00112 to DDD00114 report a wrong record.
-- `SchemaErrorCodes.For(executor.Schema)` (DTS.DDD.HotChocolate) lists the `[ErrorCode]` records of the assemblies
-  that build a schema and of the assemblies they reference. `SchemaErrorCodes.ForAsync(executors, schemaNames)` merges
+- `SchemaErrorCodes.For(executor.Schema)` (DTS.DDD.HotChocolate) lists the error codes of the assemblies that build a
+  schema and of the assemblies they reference: the `[ErrorCode]` records, the errors of each `IErrorCatalog` that
+  `[assembly: ErrorCatalog(typeof(...))]` names (the core lists `access.*`, `ddd.value-invalid` and
+  `ddd.result-not-set` there), and each generic error that `[assembly: UsesError(typeof(NotFound<Vessel>))]` names. The
+  generator writes `[UsesError]` for each `new NotFound<T>(...)` and the other generic errors in the source. A package
+  or an application lists an error without a record in an `IErrorCatalog`. `SchemaErrorCodes.ForAsync(executors, schemaNames)` merges
   the source schemas of a gateway. `SchemaErrorCodes.ToJson(codes)` writes `error-codes.json`, an array of `code`,
   `kind` (spelled as `extensions.kind`), `message` and `field`. Write the file in the schema snapshot test. A frontend
   build turns it into a union type of the codes. Write no list of codes by hand.
@@ -445,6 +449,11 @@ return item.Reserve(command.Quantity);                // so does a value
   code `billing.account-not-found`. The prefix is the module's name in kebab case, or `ErrorPrefix` of
   `[assembly: Module("Billing", ErrorPrefix = "invoicing")]`. A code with a dot is the full code. DDD00127 reports a code
   without a dot outside a module, and DDD00128 a full code with another module's prefix.
+- An application whose codes all start with its own prefix sets the MSBuild property
+  `<DDD_ErrorPrefix>harbor</DDD_ErrorPrefix>` in `Directory.Build.props`. Every project below it then has the prefix
+  `harbor`, also a project that is no module. `ErrorPrefix` on `[assembly: Module]` wins over the property. The
+  generic errors such as `NotFound<T>` read the property at run time from `[assembly: AssemblyMetadata("DDD_ErrorPrefix", ...)]`,
+  which the generator writes.
 - Generic errors for refusals that repeat per type: `NotFound<T>(id)`, `StateConflict<T>(state, action)`,
   `NotActive<T>`, `Archived<T>`, `NotArchived<T>`, `Duplicate<T>`. `new NotFound<Account>(id)` in the module Billing has
   the code `billing.account-not-found`. The name is the type's name in kebab case without `Aggregate`.
@@ -522,6 +531,13 @@ app.MapSupabaseBff();       // also maps the endpoints of MapBff()
 - An `IBffTokenProvider` throws `BffTokenRefusedException` when the provider refuses a token, and the BFF ends the
   session. Any other exception keeps the session.
 - A return path goes through `BffReturnPath.IsLocal`. Do not write a check of your own.
+- A request to the API whose cookie names no session, for example a copy of the cookie after the sign-out, gets 401
+  with `{ "code": "session_not_found" }`, and the BFF expires the cookie. `BffOptions.ApiPaths` limits this to paths
+  such as `/graphql`. By default it covers every path outside `/bff`. `GET /bff/session` answers `signedIn: false`.
+- `GET /bff/session` returns `signedIn`, `userId`, `expiresAt`, and `email` and `signInMethods` from the claims
+  `email` and `amr` of the access token. Show the email from there. Do not decode a token in the browser.
+- `POST /bff/recover` with `{ "email" }` sends the reset mail of Supabase Auth with a redirect to `/bff/confirm`. It
+  returns 202 for a known and an unknown address.
 
 Full page: `bff`.
 
