@@ -144,6 +144,19 @@ internal static class KnownTypes
 
     public const string ResultOfT = "DTS.DDD.Results.Result`1";
 
+    public const string ErrorException = "DTS.DDD.Results.ErrorException";
+
+    public const string CurrentUser = "DTS.DDD.Abstractions.Access.ICurrentUser";
+
+    /// <summary>DTS Pro's tenant of the current work. Its <c>Seat</c> and <c>SeatOrNull</c> are the caller's seat.</summary>
+    public const string TenancyCurrentTenant = "DTS.Tenancy.Access.CurrentTenant`2";
+
+    /// <summary>GreenDonut's DataLoader. The core does not reference GreenDonut, so the analyzer looks it up by name.</summary>
+    public const string DataLoader = "GreenDonut.IDataLoader`2";
+
+    /// <summary>HotChocolate's attribute that extends a type, a root type among them.</summary>
+    public const string ExtendObjectTypeAttribute = "HotChocolate.Types.ExtendObjectTypeAttribute";
+
     /// <summary>What a request implements to say what it requires of its caller; a module's request interface derives from it.</summary>
     public const string RequireAccessInterface = "DTS.DDD.Access.IRequireAccess";
 

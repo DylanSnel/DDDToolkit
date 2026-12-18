@@ -373,7 +373,7 @@ and takes nothing from the check. Do not write an access check in a handler.
 | an operator of the application | `[Operator]`, with `[ForTenant]` on the tenant the request names |
 
 - Use `[OwnOnly]` and `[OrOwn]` for "the caller's own". A handler that compares `user.RequireId()` or the caller's
-  seat with a member of the request by hand repeats what the check does. Example:
+  seat with a member of the request by hand repeats what the check does, and gets DDD00120. Example:
   `[OwnOnly] public sealed record CloseAccount([Own] UserId User) : IAccountsRequest;`.
 - An `IOwnedByCurrentUser<T>` returns the caller's own value of a type. The core has one for a `Guid`, Tenancy has one
   for its seat id, and an application registers its own with `services.AddOwnedByCurrentUser<T, THandle>()`.
@@ -422,11 +422,16 @@ return item.Reserve(command.Quantity);                // so does a value
   `UnexpectedError`. `error.Kind()` returns the `ErrorKind`.
 - `[ErrorCode(code, message)]` on a `partial record` writes `Code`, `Message` and `Arguments`. `Field = "sku"` names
   the input, and `Error.Field` returns it. DDD00112 to DDD00114 report a wrong record.
+- A handler of a request with a result returns its errors. A `throw` of an `ErrorException` in `Handle` is DDD00121.
 - Code without a result to return throws `error.ToException()`, an `ErrorException`. The access checks and the
   database interceptor do this. Inside a request with a result, the mediator turns the `ErrorException` into a failed
   result. An `InvalidValueObjectException` becomes an `InvalidError` with the code `ddd.value-invalid`.
 - `default(Result<T>)` is a failure with the code `ddd.result-not-set`. A DataLoader over `Result<T>` returns `default`
-  for a key it did not fill, so a handler reads it with `LoadRequiredAsync`.
+  for a key it did not fill, so a handler reads it with `LoadRequiredAsync`. `LoadAsync` on such a loader is DDD00122.
+- Two diagnostics are off by default, and an application turns them on in `.editorconfig`
+  (`dotnet_diagnostic.DDD00124.severity = warning`). DDD00123 reports `[ExtendObjectType("Query")]` where root fields
+  are static methods with `[Query]`. DDD00124 reports a command whose name does not end in `Command` and a query whose
+  name does not end in `Query`.
 - A `[NodeResolver]` returns the `Result<T>` of its query. `node(id:)` answers `null` with the coded error after a
   failure. Do not write `IsSuccess ? Value : null`, which drops the error.
 - `result.ValueOrDefault` returns the value, or `default` after a failure, without an error. Use it only where a

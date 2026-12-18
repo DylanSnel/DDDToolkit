@@ -98,6 +98,7 @@ public sealed partial class GeneratorTestHost
     };
 
     private readonly List<string> _noWarn = [];
+    private readonly List<string> _enabled = [];
     private readonly List<DiagnosticAnalyzer> _analyzers = [];
     private string _assemblyName = DefaultAssemblyName;
     private OutputKind _outputKind = OutputKind.DynamicallyLinkedLibrary;
@@ -152,7 +153,7 @@ public sealed partial class GeneratorTestHost
     public static IIncrementalGenerator[] SupabaseGenerators() => [new SupabaseMigrationsGenerator(), new SupabaseDesignTimeFactoryGenerator()];
 
     /// <summary>The diagnostic analyzers in DTS.DDD.Analyzers, as opposed to its generators.</summary>
-    public static DiagnosticAnalyzer[] CoreAnalyzers() => [new ModuleBoundaryAnalyzer(), new InvariantAnalyzer(), new AccessRequestsAnalyzer(), new AccessBehaviorCallAnalyzer(), new DirectHandlerCallAnalyzer(), new ApplicationMarkAnalyzer(), new ResultNotObservedAnalyzer()];
+    public static DiagnosticAnalyzer[] CoreAnalyzers() => [new ModuleBoundaryAnalyzer(), new InvariantAnalyzer(), new AccessRequestsAnalyzer(), new AccessBehaviorCallAnalyzer(), new DirectHandlerCallAnalyzer(), new ApplicationMarkAnalyzer(), new ResultNotObservedAnalyzer(), new HandlerBodyAnalyzer(), new ResultDataLoaderAnalyzer(), new RequestNameAnalyzer()];
 
     /// <summary>The diagnostic analyzers in DTS.DDD.EntityFramework.Analyzers, as opposed to its generators.</summary>
     public static DiagnosticAnalyzer[] EntityFrameworkAnalyzers() => [new EfDesignTimeFactoryAnalyzer()];
@@ -190,6 +191,16 @@ public sealed partial class GeneratorTestHost
     public GeneratorTestHost WithNoWarn(params string[] diagnosticIds)
     {
         _noWarn.AddRange(diagnosticIds);
+        return this;
+    }
+
+    /// <summary>
+    /// Turns on these diagnostic ids as warnings, the way <c>dotnet_diagnostic.&lt;id&gt;.severity = warning</c> turns on
+    /// a diagnostic that is off by default.
+    /// </summary>
+    public GeneratorTestHost WithEnabled(params string[] diagnosticIds)
+    {
+        _enabled.AddRange(diagnosticIds);
         return this;
     }
 
@@ -460,10 +471,13 @@ public sealed partial class GeneratorTestHost
             .ToImmutableArray();
 
         var options = new CSharpCompilationOptions(_outputKind, nullableContextOptions: NullableContextOptions.Enable);
-        if (_noWarn.Count > 0)
+        if (_noWarn.Count > 0 || _enabled.Count > 0)
         {
             options = options.WithSpecificDiagnosticOptions(
-                _noWarn.ToImmutableDictionary(id => id, _ => ReportDiagnostic.Suppress, StringComparer.Ordinal));
+                _enabled.Select(id => (Id: id, Report: ReportDiagnostic.Warn))
+                    .Concat(_noWarn.Select(id => (Id: id, Report: ReportDiagnostic.Suppress)))
+                    .GroupBy(pair => pair.Id, StringComparer.Ordinal)
+                    .ToImmutableDictionary(group => group.Key, group => group.Last().Report, StringComparer.Ordinal));
         }
 
         var compilation = CSharpCompilation.Create(_assemblyName, trees, References, options);
