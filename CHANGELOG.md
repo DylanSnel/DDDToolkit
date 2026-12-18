@@ -10,6 +10,11 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 
 ## [Unreleased]
 
+### Changed
+
+- A derived class inherits `[ErrorName]`. `NotFound<Seat>` for an application class `Seat` keeps the name and prefix
+  of its base class, such as `tenancy.seat-not-found`.
+
 ## [0.30.0] - 2026-12-18
 
 DTS Pro releases 0.30.0 on this release.

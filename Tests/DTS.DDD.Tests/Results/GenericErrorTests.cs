@@ -20,6 +20,11 @@ public class GenericErrorTests
 
     private sealed class InvitationAggregate;
 
+    [ErrorName("seat", Prefix = "tenancy")]
+    private abstract class SeatAggregate<TId>;
+
+    private sealed class AppSeat : SeatAggregate<Guid>;
+
     [Fact]
     public void NotFound_has_the_prefix_and_the_name_of_its_type()
     {
@@ -74,6 +79,10 @@ public class GenericErrorTests
         ErrorNames.PrefixOf(type).Should().Be(expected);
         ErrorNames.CodeOf(type, "{0}-not-found").Should().Be(expected + ".account-not-found");
     }
+
+    [Fact]
+    public void A_derived_class_keeps_the_name_and_prefix_of_its_base_class()
+        => new NotFound<AppSeat>().Code.Should().Be("tenancy.seat-not-found");
 
     [Fact]
     public void Two_equal_errors_are_equal()
