@@ -1984,13 +1984,18 @@ The unit's id is the application's own type, so the case is closed over it: the 
 | `string Permission { get; }` | The permission the request needs at the unit. |
 | `TUnitId Unit { get; }` | The unit the permission is needed at, from the request. |
 
-### `TenancyRequirement.AtUnitOf`
+### `TenancyRequirement.AtUnitOf<TId>`
 
 ```csharp
-public abstract record AtUnitOf : TenancyRequirement
+public sealed record AtUnitOf<TId> : TenancyRequirement
+    where TId : struct, IEntityId, IEquatable<TId>
 ```
 
-The caller holds [`Permission`](#tenancyrequirementatunitof) at the unit of an aggregate that the request names by its id, there or above it, now. A request declares it with [`TenancyAccess.AtUnitOf<TId>`](#atunitofstring-tid), or with [`AtUnitOfAttribute<TAggregate>`](#atunitofattributetaggregate) on the id.
+The caller holds [`Permission`](#tenancyrequirementatunitoftid) at the unit of the aggregate whose id is [`Id`](#tenancyrequirementatunitoftid), there or above it, now. A request declares it with [`TenancyAccess.AtUnitOf<TId>`](#atunitofstring-tid), or with [`AtUnitOfAttribute<TAggregate>`](#atunitofattributetaggregate) on the id.
+
+**Type parameters**
+
+- `TId`: The aggregate's id.
 
 **Remarks**
 
@@ -1999,27 +2004,7 @@ The check reads the aggregate's unit from the module's context. An aggregate wit
 | Member | Summary |
 |---|---|
 | `string Permission { get; }` | The permission the request needs at the aggregate's unit. |
-| `abstract Type IdType { get; }` | The type of the aggregate's id. |
-| `abstract object IdValue { get; }` | The aggregate's id, boxed. |
-
-### `TenancyRequirement.AtUnitOf<TId>`
-
-```csharp
-public sealed record AtUnitOf<TId> : AtUnitOf
-    where TId : struct, IEntityId, IEquatable<TId>
-```
-
-The caller holds [`TenancyRequirement.AtUnitOf.Permission`](#tenancyrequirementatunitof) at the unit of the aggregate whose id is [`Id`](#tenancyrequirementatunitoftid).
-
-**Type parameters**
-
-- `TId`: The aggregate's id.
-
-| Member | Summary |
-|---|---|
 | `TId Id { get; }` | The aggregate's id, from the request. |
-| `override Type IdType { get; }` | The type of the aggregate's id. |
-| `override object IdValue { get; }` | The aggregate's id, boxed. |
 
 ### `TenancyRequirement.InTenant`
 
