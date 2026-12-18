@@ -548,6 +548,11 @@ Removing an element removes the row. Callers still cannot cast `Lines` back to `
 `Order.Lines` gets the table `OrderLines`. Without the convention, Entity Framework names the table after the class,
 `OrderLine`. A context that calls `ToTable` keeps its own name.
 
+A naming convention such as `UseSnakeCaseNamingConvention()` of EFCore.NamingConventions gives the table the same form
+as the column names: `order_lines`. The convention reads that form from the column names of the model. It knows snake
+case, upper snake case, lower case, upper case and camel case. With another form the table keeps the name that the
+naming convention gave it, `order_line`.
+
 ### Composite keys
 
 A property marked `[KeyPart]` joins the primary key ahead of `Id`. The foreign key of every owned child also carries

@@ -4,6 +4,7 @@ using DTS.DDD.EntityFramework.Tests.Converters;
 using DTS.DDD.EntityFramework.Tests.Infrastructure;
 using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 
 namespace DTS.DDD.EntityFramework.Tests;
@@ -81,6 +82,30 @@ public sealed class EnumAndChildTableConventionTests : IDisposable
     }
 
     [Fact]
+    public void Under_snake_case_names_an_owned_collection_takes_the_snake_case_name_of_its_owner_and_the_navigation()
+    {
+        using var context = new SnakeCaseDockContext(SnakeCaseOptions());
+        var model = context.Model;
+
+        model.FindEntityType(typeof(Berth))!.GetTableName().Should().Be("mooring_dock_berths");
+        model.FindEntityType(typeof(Crane))!.GetTableName().Should().Be("CraneRegister", "the context named it with ToTable");
+    }
+
+    // The suite is near the limit of twenty service providers that Entity Framework caches, and a naming convention
+    // needs a provider of its own. This provider is built here, so the cache keeps one provider fewer.
+    private DbContextOptions<SnakeCaseDockContext> SnakeCaseOptions()
+    {
+        var options = _db.Options<SnakeCaseDockContext>(builder => builder.UseSnakeCaseNamingConvention());
+        var services = new ServiceCollection();
+        foreach (var extension in options.Extensions)
+        {
+            extension.ApplyServices(services);
+        }
+
+        return new DbContextOptionsBuilder<SnakeCaseDockContext>(options).UseInternalServiceProvider(services.BuildServiceProvider()).Options;
+    }
+
+    [Fact]
     public void A_dock_with_enums_and_berths_round_trips()
     {
         var id = MooringDockId.CreateUnique();
@@ -154,7 +179,7 @@ public sealed class Crane
     public int Number { get; set; }
 }
 
-public class BerthDockContext(DbContextOptions<BerthDockContext> options) : DbContext(options)
+public class BerthDockContext(DbContextOptions options) : DbContext(options)
 {
     public DbSet<MooringDock> Docks => Set<MooringDock>();
 
@@ -178,3 +203,6 @@ public class BerthDockContext(DbContextOptions<BerthDockContext> options) : DbCo
         configurationBuilder.AddEfTestsConverters();
     }
 }
+
+// Entity Framework keeps one model per context type, so the snake case names need a context type of their own.
+public sealed class SnakeCaseDockContext(DbContextOptions<SnakeCaseDockContext> options) : BerthDockContext(options);
