@@ -57,4 +57,13 @@ public sealed class ModuleAttribute : Attribute
 
     /// <summary>The module name.</summary>
     public string Name { get; }
+
+    /// <summary>
+    /// The prefix of the codes of the error records of the module, such as <c>billing</c>. The generator writes the
+    /// code of <c>[ErrorCode("account-not-found", ...)]</c> as <c>billing.account-not-found</c>. The default is
+    /// <see langword="null"/>, and the generator then uses <see cref="Name"/> in kebab case: <c>Billing</c> gives
+    /// <c>billing</c>, <c>SiteDiary</c> gives <c>site-diary</c>. Set it when two modules of one application have the
+    /// same name, or when the codes must keep a prefix they had before.
+    /// </summary>
+    public string? ErrorPrefix { get; init; }
 }

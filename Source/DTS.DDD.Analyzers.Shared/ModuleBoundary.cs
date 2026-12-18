@@ -96,6 +96,69 @@ internal static class ModuleBoundary
     }
 
     /// <summary>
+    /// The prefix of the error codes of the assembly's module: <c>ErrorPrefix</c> of <c>[assembly: Module]</c> when the
+    /// attribute sets it, otherwise the module's name in kebab case (<c>SiteDiary</c> gives <c>site-diary</c>). Null
+    /// when the assembly is no module.
+    /// </summary>
+    public static string? ErrorPrefixOf(IAssemblySymbol? assembly)
+    {
+        if (assembly is null)
+        {
+            return null;
+        }
+
+        foreach (var attribute in assembly.GetAttributes())
+        {
+            if (!IsToolkitAttribute(attribute, KnownTypes.ModuleAttribute))
+            {
+                continue;
+            }
+
+            foreach (var named in attribute.NamedArguments)
+            {
+                if (named.Key == "ErrorPrefix" && named.Value.Value is string prefix && !string.IsNullOrWhiteSpace(prefix))
+                {
+                    return prefix.Trim();
+                }
+            }
+        }
+
+        return ModuleOf(assembly) is { } module ? Kebab(module) : null;
+    }
+
+    /// <summary>
+    /// The kebab case of a module name: a hyphen before each capital that follows a small letter or a digit, and
+    /// before each run of letters and digits after another character. <c>SiteDiary</c> gives <c>site-diary</c>,
+    /// <c>order management</c> gives <c>order-management</c>.
+    /// </summary>
+    public static string Kebab(string name)
+    {
+        var builder = new System.Text.StringBuilder(name.Length + 4);
+        var previous = '\0';
+        var pendingBreak = false;
+        foreach (var character in name.Trim())
+        {
+            if (!char.IsLetterOrDigit(character))
+            {
+                pendingBreak = builder.Length > 0;
+                previous = character;
+                continue;
+            }
+
+            if (pendingBreak || (char.IsUpper(character) && (char.IsLower(previous) || char.IsDigit(previous))))
+            {
+                builder.Append('-');
+            }
+
+            builder.Append(char.ToLowerInvariant(character));
+            pendingBreak = false;
+            previous = character;
+        }
+
+        return builder.ToString();
+    }
+
+    /// <summary>
     /// Whether the assembly carries <c>[assembly: Module]</c> at all, whatever it names. Where it does, the build's
     /// declaration is not read, and the toolkit's generator writes no attribute of its own.
     /// </summary>

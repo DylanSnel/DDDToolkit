@@ -126,6 +126,8 @@ problem, and the fix.
 | [DDD00124](#ddd00124) | Off | A command ends in Command and a query ends in Query |
 | [DDD00125](#ddd00125) | Error | [UserId] is on a readonly record struct id over Guid or string in a project that references DTS.DDD |
 | [DDD00126](#ddd00126) | Error | One project marks one id with [UserId] |
+| [DDD00127](#ddd00127) | Error | An error code without a prefix is in a module |
+| [DDD00128](#ddd00128) | Warning | An error code starts with the prefix of its module |
 | [DDD10001](#ddd10001) | Error | A [SeatKinds] class is a static partial class |
 | [DDD10002](#ddd10002) | Error | A kind of seat is a string constant with one marker and a value of its own |
 | [DDD10003](#ddd10003) | Error | The kinds of seat have one default kind inside the organization |
@@ -4464,6 +4466,37 @@ The generator implements `IUserId<TSelf>` of DTS.DDD on the id and reads the `su
 Every request compares the caller's user id with the id marked `[UserId]`. Two such ids in one project hold the same
 `sub` claim. Keep the attribute on one id. Convert to that id where an older id is stored. See
 [The user id of the identity provider](access-requirements.md#the-user-id-of-the-identity-provider).
+
+## DDD00127
+
+**An error code without a prefix is in a module.**
+
+```csharp
+// no [assembly: Module] and no DDD_Module in this project
+[ErrorCode("account-not-found", "There is no account {Account}.")]   // DDD00127
+public sealed partial record AccountNotFound(string Account) : NotFoundError;
+```
+
+The generator puts the prefix of the module before a code without a dot. A project that is no module has no prefix.
+Declare the module with `[assembly: Module("Billing")]` or `DDD_Module`, or write the full code, such as
+`billing.account-not-found`. The generator writes nothing for the record until then. See
+[The prefix of the module](results.md#the-prefix-of-the-module).
+
+## DDD00128
+
+**An error code starts with the prefix of its module.**
+
+```csharp
+[assembly: Module("Billing")]
+
+[ErrorCode("accounts.account-not-found", "There is no account {Account}.")]   // DDD00128
+public sealed partial record AccountNotFound(string Account) : NotFoundError;
+```
+
+The first part of a code names the module of the error. A client reads `accounts.account-not-found` as an error of the
+module Accounts. Write `[ErrorCode("account-not-found", ...)]`, and the generator writes `billing.account-not-found`.
+Set `ErrorPrefix` on `[assembly: Module]` when the whole module needs another prefix. The diagnostic is a warning, and
+the generator keeps the code as written. See [The prefix of the module](results.md#the-prefix-of-the-module).
 
 ## DDD10002
 
