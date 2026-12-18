@@ -10,9 +10,9 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 
 ## [Unreleased]
 
-## [0.29.0] - 2026-12-18
+## [0.30.0] - 2026-12-18
 
-DTS Pro releases 0.29.0 on this release.
+DTS Pro releases 0.30.0 on this release.
 
 ### Added
 
@@ -55,6 +55,13 @@ DTS Pro releases 0.29.0 on this release.
   of a gateway.
 - `SchemaErrorCodes.ToJson(codes)` writes `error-codes.json`: an array with `code`, `kind`, `message` and `field` per
   record. The kind is spelled as the error filter writes `extensions.kind`.
+
+## [0.29.0] - 2026-12-18
+
+DTS Pro releases 0.29.0 on this release.
+
+### Added
+
 - `[RequirementArgument]` may go on one marker once for each requirement attribute it goes with. The generator hands
   the marked member to the call of the attribute that the request carries. DDD00102 names every attribute the marker
   goes with.
