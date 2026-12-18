@@ -27,7 +27,6 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
   `user.Subject` as the claim `sub`.
 - DDD00120 reports `[UserId]` on an id that is no record struct over `Guid` or `string`. DDD00121 reports a second id
   marked `[UserId]` in one project.
-
 - `Result<T>.ValueOrDefault` returns the value after a success and `default` after a failure. The failure gives no
   error, so use it only where a failure needs none.
 - With `AddDDDToolkitErrors()` a `[NodeResolver]` may return a `Result<T>`. `node(id:)` and `nodes(ids:)` answer the
