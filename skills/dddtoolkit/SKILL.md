@@ -449,7 +449,7 @@ return item.Reserve(command.Quantity);                // so does a value
   `NotActive<T>`, `Archived<T>`, `NotArchived<T>`, `Duplicate<T>`. `new NotFound<Account>(id)` in the module Billing has
   the code `billing.account-not-found`. The name is the type's name in kebab case without `Aggregate`.
   `[ErrorName("grant")]` on the type sets another name, and `[ErrorName("seat", Prefix = "tenancy")]` also the prefix,
-  for a type in a package that is no module. Keep an own `[ErrorCode]` record for an error with data or a rule of its
+  for a type in a package that is no module. A derived class inherits `[ErrorName]`. Keep an own `[ErrorCode]` record for an error with data or a rule of its
   own.
 - A handler of a request with a result returns its errors. A `throw` of an `ErrorException` in `Handle` is DDD00121.
 - Code without a result to return throws `error.ToException()`, an `ErrorException`. The access checks and the

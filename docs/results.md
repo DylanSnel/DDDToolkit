@@ -167,8 +167,10 @@ if (account.Status != AccountStatus.Open)
 - The prefix is the prefix of the module of the type's assembly. See [The prefix of the module](#the-prefix-of-the-module).
 - `[ErrorName("seat", Prefix = "tenancy")]` sets the prefix for one type. A package that is no module uses it, so its
   codes have the same prefix in every application.
+- A derived class inherits `[ErrorName]`. An application class `Seat` that derives from a package's base class with
+  `[ErrorName("seat", Prefix = "tenancy")]` gives `tenancy.seat-not-found`.
 - A type without a prefix gives a code without a prefix, such as `account-not-found`. No diagnostic reports this yet.
-- The id is optional. `new NotFound<Account>()` has the argument `Id` with the value `null`.
+- The id is optional. `new NotFound<Account>()` has no arguments, so the refusal repeats nothing that the caller sent.
 - The English message names the type in words: `The account was not found.` A localizer translates each code, so
   `billing.account-not-found` and `billing.invoice-not-found` each get their own text.
 - `ErrorNames.CodeOf(typeof(Account), "{0}-not-found")` returns the code without an error, for a test or a resx key.

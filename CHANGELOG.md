@@ -10,9 +10,9 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 
 ## [Unreleased]
 
-## [0.31.0] - 2026-12-18
+## [0.32.0] - 2026-12-18
 
-DTS Pro releases 0.31.0 on this release, with the Storage supporting domain.
+DTS Pro releases 0.32.0 on this release, with the Storage supporting domain.
 
 ### Added
 
@@ -23,6 +23,17 @@ DTS Pro releases 0.31.0 on this release, with the Storage supporting domain.
   `JpegHeader.ReadLength` is 128 KiB.
 - The page Supabase Storage shows the size check after an upload and the JPEG check.
 - The docs and the skill describe Storage of DTS Pro: stored files with kinds, slots, usage and the sweep.
+
+## [0.31.0] - 2026-12-18
+
+DTS Pro releases 0.31.0 on this release.
+
+### Changed
+
+- A derived class inherits `[ErrorName]`. `NotFound<Seat>` for an application class `Seat` keeps the name and prefix
+  of its base class, such as `tenancy.seat-not-found`.
+- `NotFound<T>`, `NotActive<T>`, `Archived<T>`, `NotArchived<T>` and `Duplicate<T>` add the argument `Id` only when
+  an id is given. A refusal without an id repeats nothing that the caller sent.
 
 ## [0.30.0] - 2026-12-18
 

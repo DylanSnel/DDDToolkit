@@ -70,7 +70,7 @@ public static class ErrorNames
     private static (string? Prefix, string Name) Of(Type type)
         => Cache.GetOrAdd(type, static type =>
         {
-            var named = type.GetCustomAttribute<ErrorNameAttribute>(inherit: false);
+            var named = type.GetCustomAttribute<ErrorNameAttribute>(inherit: true);
             var name = named?.Name ?? DefaultName(type);
             var prefix = named?.Prefix ?? ModulePrefixOf(type.Assembly);
             return (string.IsNullOrWhiteSpace(prefix) ? null : prefix.Trim(), name);
