@@ -1,4 +1,5 @@
 using System.Text.Json;
+using DTS.DDD.Abstractions.Attributes;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.Extensions.DependencyInjection;
@@ -10,14 +11,23 @@ namespace DTS.DDD.AspNetCore.Bff;
 /// <summary>The handlers of the endpoints that <c>MapBff()</c> maps.</summary>
 internal static partial class BffEndpoints
 {
-    /// <summary><c>GET {BasePath}/session</c>: whether the request has a session, the user id and the end of the session. Never a token.</summary>
+    /// <summary>
+    /// <c>GET {BasePath}/session</c>: whether the request has a session, the user id, the end of the session, and the
+    /// claims <c>email</c> and <c>amr</c> of the access token. Never a token.
+    /// </summary>
     public static async Task<IResult> SessionAsync(HttpContext context)
     {
         var sessions = Services(context).GetRequiredService<BffSessions>();
         var session = await sessions.FindAsync(context, context.RequestAborted).ConfigureAwait(false);
 
         context.Response.Headers.CacheControl = "no-store";
-        return Results.Json(new BffSessionState(session is not null, session?.UserId, session?.EndsAt));
+        if (session is null)
+        {
+            return Results.Json(new BffSessionState(false, null, null, null, null));
+        }
+
+        var (email, methods) = BffTokenClaims.Of(session.AccessToken);
+        return Results.Json(new BffSessionState(true, session.UserId, session.EndsAt, email, methods));
     }
 
     /// <summary>
@@ -175,7 +185,17 @@ internal static partial class BffEndpoints
 }
 
 /// <summary>The answer of <c>GET {BasePath}/session</c>.</summary>
-internal sealed record BffSessionState(bool SignedIn, string? UserId, DateTimeOffset? ExpiresAt);
+/// <param name="SignedIn">Whether the request has a session.</param>
+/// <param name="UserId">The <c>sub</c> claim of the access token.</param>
+/// <param name="ExpiresAt">The end of the session.</param>
+/// <param name="Email">The <c>email</c> claim of the access token, or <c>null</c>.</param>
+/// <param name="SignInMethods">The methods of the <c>amr</c> claim, such as <c>password</c> or <c>otp</c>, or <c>null</c> without the claim.</param>
+internal sealed record BffSessionState(
+    bool SignedIn,
+    string? UserId,
+    DateTimeOffset? ExpiresAt,
+    [property: MaskEmail] string? Email,
+    IReadOnlyList<string>? SignInMethods);
 
 /// <summary>The codes that the callback adds to the return path as <c>?sign_in_error=</c>.</summary>
 public static class BffSignInErrors

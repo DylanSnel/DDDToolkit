@@ -8,6 +8,8 @@ using Microsoft.AspNetCore.Routing;
 using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 using HttpResults = Microsoft.AspNetCore.Http.Results;
 
 namespace DTS.DDD.Auth.Supabase.AspNetCore;
@@ -25,7 +27,7 @@ namespace DTS.DDD.Auth.Supabase.AspNetCore;
 /// app.MapSupabaseBff();
 /// </code>
 /// </summary>
-public static class SupabaseBff
+public static partial class SupabaseBff
 {
     private const string NoSession = "session_not_found";
     private const string Unexpected = "unexpected_failure";
@@ -85,6 +87,7 @@ public static class SupabaseBff
     /// <item><term><c>POST /sign-up</c></term><description><c>POST /signup</c>. Signs in when Auth returns a session (auto-confirm), otherwise returns 202.</description></item>
     /// <item><term><c>POST /passkey/options</c></term><description><c>POST /passkeys/authentication/options</c>. Returns the answer of Auth.</description></item>
     /// <item><term><c>POST /passkey/verify</c></term><description><c>POST /passkeys/authentication/verify</c>, then <see cref="IBffSignIn.SignInAsync"/>.</description></item>
+    /// <item><term><c>POST /recover</c></term><description><c>POST /recover?redirect_to={BasePath}/confirm</c>. Returns 202 whatever Auth answers.</description></item>
     /// <item><term><c>GET /confirm?token_hash=&amp;type=&amp;next=</c></term><description><c>POST /verify</c>, then <see cref="IBffSignIn.SignInAsync"/> and a redirect to <c>next</c>.</description></item>
     /// <item><term><c>POST /password</c></term><description><c>PUT /user</c> with <c>password</c> and <c>current_password</c>.</description></item>
     /// <item><term><c>GET /passkeys</c></term><description><c>GET /passkeys</c>.</description></item>
@@ -118,6 +121,7 @@ public static class SupabaseBff
         group.MapPost("/sign-up", SignUpAsync);
         group.MapPost("/passkey/options", PasskeySignInOptionsAsync);
         group.MapPost("/passkey/verify", PasskeySignInAsync);
+        group.MapPost("/recover", RecoverAsync);
         group.MapGet("/confirm", ConfirmAsync);
         group.MapPost("/password", ChangePasswordAsync);
         group.MapGet("/passkeys", ListPasskeysAsync);
@@ -173,6 +177,52 @@ public static class SupabaseBff
         var answer = await auth.SendAsync(HttpMethod.Post, "passkeys/authentication/verify", CredentialOf(body), accessToken: null, context, context.RequestAborted).ConfigureAwait(false);
         return await SignInAsync(answer, context, signIn, time, StatusCodes.Status204NoContent).ConfigureAwait(false);
     }
+
+    /// <summary>
+    /// Asks Auth to send the mail with the link that resets the password. The link goes to <c>{BasePath}/confirm</c>
+    /// through <c>redirect_to</c>. The endpoint returns 202 for a known and an unknown address, and also when Auth
+    /// refuses the call or fails, so the answer does not tell whether an account exists. Only an empty address
+    /// returns 400. The log holds the status and the error code of Auth, and no address.
+    /// </summary>
+    private static async Task<IResult> RecoverAsync(SupabaseRecover body, HttpContext context, SupabaseAuthClient auth, IOptions<BffOptions> bff, ILoggerFactory loggers)
+    {
+        if (string.IsNullOrWhiteSpace(body.Email))
+        {
+            return HttpResults.Json(new { code = ValidationFailed }, statusCode: StatusCodes.Status400BadRequest);
+        }
+
+        var request = context.Request;
+        var confirm = $"{request.Scheme}://{request.Host.Value}{request.PathBase.Add(bff.Value.BasePath).Add("/confirm")}";
+        var logger = loggers.CreateLogger(typeof(SupabaseBff));
+
+        try
+        {
+            var answer = await auth.SendAsync(
+                HttpMethod.Post,
+                "recover?redirect_to=" + Uri.EscapeDataString(confirm),
+                new JsonObject { ["email"] = body.Email.Trim() },
+                accessToken: null,
+                context,
+                context.RequestAborted).ConfigureAwait(false);
+
+            if (!answer.Succeeded)
+            {
+                LogRecoverRefused(logger, answer.Status, answer.ErrorCode() ?? Unexpected);
+            }
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            LogRecoverFailed(logger, exception.GetType().Name);
+        }
+
+        return HttpResults.StatusCode(StatusCodes.Status202Accepted);
+    }
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Supabase Auth answered a recover call with {Status} {Code}. The BFF answered 202.")]
+    private static partial void LogRecoverRefused(ILogger logger, int status, string code);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "The recover call to Supabase Auth threw {ExceptionType}. The BFF answered 202.")]
+    private static partial void LogRecoverFailed(ILogger logger, string exceptionType);
 
     /// <summary>
     /// The target of the links in the mails of Auth: <c>{host}{BasePath}/confirm?token_hash={{ .TokenHash }}&amp;type=recovery&amp;next=/account/password</c>.

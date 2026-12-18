@@ -13,15 +13,23 @@ internal static class TestTokens
     public static readonly SymmetricSecurityKey Key = new(Encoding.UTF8.GetBytes("a-signing-key-for-the-bff-tests-of-at-least-32-bytes"));
 
     /// <summary>A token for <paramref name="userId"/> that expires at <paramref name="expiresAt"/>.</summary>
-    public static string For(string userId, DateTimeOffset expiresAt, SecurityKey? signedWith = null)
-        => new JsonWebTokenHandler { SetDefaultTimesOnTokenCreation = false }.CreateToken(new SecurityTokenDescriptor
+    public static string For(string userId, DateTimeOffset expiresAt, SecurityKey? signedWith = null, IReadOnlyDictionary<string, object>? claims = null)
+    {
+        var all = new Dictionary<string, object> { ["sub"] = userId, ["role"] = "authenticated", ["jti"] = Guid.NewGuid().ToString() };
+        foreach (var (name, value) in claims ?? new Dictionary<string, object>())
+        {
+            all[name] = value;
+        }
+
+        return new JsonWebTokenHandler { SetDefaultTimesOnTokenCreation = false }.CreateToken(new SecurityTokenDescriptor
         {
             Issuer = Issuer,
             Audience = Audience,
             IssuedAt = DateTime.UtcNow.AddMinutes(-1),
             NotBefore = DateTime.UtcNow.AddMinutes(-1),
             Expires = expiresAt.UtcDateTime,
-            Claims = new Dictionary<string, object> { ["sub"] = userId, ["role"] = "authenticated", ["jti"] = Guid.NewGuid().ToString() },
+            Claims = all,
             SigningCredentials = new SigningCredentials(signedWith ?? Key, SecurityAlgorithms.HmacSha256),
         });
+    }
 }

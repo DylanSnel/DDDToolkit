@@ -17,8 +17,11 @@ This page builds the sign-in of the Harbor Works web app at `https://harbor.has.
   (RLS) work as before.
 - When Ada's access token expires within 60 seconds, the next request refreshes it once.
 - Rhea signs in with Microsoft through `GET /bff/sign-in?connection=azure`.
-- Leo opens the link in a password reset mail. `GET /bff/confirm` signs him in.
-- Ada signs out at `POST /bff/sign-out`. The API revokes her refresh token at Supabase Auth.
+- Leo forgot his password. `POST /bff/recover` asks Supabase Auth for the reset mail. He opens the link in the mail,
+  and `GET /bff/confirm` signs him in.
+- The web app reads Ada's email address from `GET /bff/session`.
+- Ada signs out at `POST /bff/sign-out`. The API revokes her refresh token at Supabase Auth. A second tab that still
+  sends the old cookie gets 401.
 - A mobile app keeps sending `Authorization: Bearer`. The BFF skips the cookie for such a request.
 
 The diagram shows one request of the web app. Purple: the BFF in the API. Green: the browser, which holds no token.
@@ -111,6 +114,7 @@ sign-in endpoints would have no CSRF check.
 | `RefreshBefore` | 60 seconds | The BFF refreshes an access token that expires within this time. |
 | `SignInLifetime` | 10 minutes | How long a sign-in with the code flow may take. |
 | `SessionLifetime` | 30 days | The longest life of a session. Supabase Auth can end a session earlier. |
+| `ApiPaths` | empty | The paths where a cookie that names no session gets 401, such as `/graphql`. Empty means every path outside `BasePath`. See [A cookie without a session](#a-cookie-without-a-session). |
 | `BearerScheme` | `Bearer` | The bearer scheme that validates the access token. |
 
 | `SupabaseBffOptions` | Default | What it sets |
@@ -155,13 +159,14 @@ Use a store when the API runs on more than one instance, or when a sign-out must
 
 | Endpoint | What it does |
 |---|---|
-| `GET /session` | Returns `{ "signedIn": true, "userId": "…", "expiresAt": "…" }`. `expiresAt` is the end of the session. |
+| `GET /session` | Returns `{ "signedIn": true, "userId": "…", "expiresAt": "…", "email": "…", "signInMethods": ["password"] }`. See [The session endpoint](#the-session-endpoint). |
 | `POST /sign-out` | Revokes the session at Auth, deletes it and expires the cookie. `?scope=everywhere` ends every session of the person. |
 | `GET /sign-in?connection=azure&login_hint=&prompt=&return=/projects` | Starts the code flow with PKCE at Auth and redirects to the provider. |
 | `GET /callback` | Trades the code for tokens, sets the cookie and redirects to the return path. A failure adds `?sign_in_error=` with a code of `BffSignInErrors`. |
 | `POST /sign-in/password` | Signs in with `{ "email", "password" }`. Returns 204. |
 | `POST /sign-up` | Calls `/signup` of Auth. Returns 204 with a session (auto-confirm), otherwise 202. |
 | `POST /passkey/options`, `POST /passkey/verify` | Signs in with a passkey. |
+| `POST /recover` | Asks Auth for the mail that resets the password, with `{ "email" }`. Returns 202 for a known and an unknown address. See [Password reset](#password-reset). |
 | `GET /confirm?token_hash=&type=&next=` | The target of the mail links. Signs in and redirects to `next`. |
 | `POST /password` | Changes the password of the signed-in person with `{ "password", "current_password" }`. |
 | `GET /passkeys`, `POST /passkeys/options`, `POST /passkeys/verify`, `PATCH /passkeys/{id}`, `DELETE /passkeys/{id}` | Lists, registers, renames and deletes the passkeys of the signed-in person. |
@@ -174,6 +179,62 @@ A return path (`return` and `next`) must be a path on the same host, such as `/p
 
 `MapSupabaseBff()` returns the route group, so the host can add a rate limiter with
 `app.MapSupabaseBff().RequireRateLimiting("sign-in")`. The policy then covers every endpoint below `/bff`.
+
+### The session endpoint
+
+`GET /bff/session` reads the session and returns five values. It never returns a token.
+
+```json
+{
+  "signedIn": true,
+  "userId": "8f0c2f9e-…",
+  "expiresAt": "2027-01-17T09:00:00+00:00",
+  "email": "ada@harborworks.test",
+  "signInMethods": ["password"]
+}
+```
+
+- `userId` is the `sub` claim of the access token, and `expiresAt` is the end of the session.
+- `email` is the `email` claim of the access token, or `null` when the token has no such claim.
+- `signInMethods` lists the methods of the `amr` claim, or `null` without the claim. Supabase Auth writes `amr` as
+  objects with a `method`, such as `password`, `otp` or `oauth`. OpenID Connect writes plain strings, such as `pwd`
+  and `mfa`. The endpoint reads both forms.
+- Without a session every value is `false` or `null`. The endpoint also answers 200 when the cookie names no session.
+- The answer record marks `email` with `[MaskEmail]`, the data classification of DTS for an email address in a log.
+
+### Password reset
+
+`POST /bff/recover` sends `POST /recover` to Auth with the address and with `redirect_to` set to
+`{origin}/bff/confirm`. The request follows the CSRF and Origin rules of every POST below `/bff`, and it carries the
+IP address of the browser in `ClientIpHeader`.
+
+- The endpoint returns 202 with no body for a known and an unknown address. It also returns 202 when Auth refuses the
+  call, for example with a rate limit per address, or when Auth cannot be reached. The answer does not tell whether an
+  account exists.
+- The log holds the status and the error code of Auth, and no address.
+- An empty address returns 400 with `{ "code": "validation_failed" }` and calls no Auth.
+- The default mail template of Auth links to its own `/verify`, which redirects to `redirect_to`. A template with a
+  token hash links to the BFF itself and sets `next`, as in [The links in the mails](#the-links-in-the-mails). The
+  allow list of Auth must accept `https://harbor.has.example.com/bff/confirm`.
+
+## A cookie without a session
+
+A browser can send a session cookie for which the BFF finds no session. The sign-out in another tab deleted the session,
+the session ended, the provider refused the refresh, or the cookie does not decrypt, for example after a change of the
+Data Protection key ring.
+
+- A request to the API with such a cookie gets 401 with `{ "code": "session_not_found" }` and `Cache-Control: no-store`.
+  The answer also expires the cookie. The web app then shows the sign-in.
+- The API is every path outside `/bff` by default. `BffOptions.ApiPaths` limits the 401 to the listed paths, such as
+  `/graphql`, for a host that also serves the files of the web app. A request to another path runs without a caller,
+  and its answer still expires the cookie.
+- `GET /bff/session` answers 200 with `signedIn: false` and expires the cookie. The sign-in endpoints below `/bff` work
+  with such a cookie, so the person can sign in again.
+- A request with `Authorization: Bearer` skips the cookie and gets no such 401.
+- When a refresh fails for a reason that may pass, such as a 5xx status of Auth, and the access token has expired, the
+  request also gets 401. The BFF keeps the cookie, and the next request refreshes again.
+- Without a store, a copy of the cookie still names a session after the sign-out, until its access token expires. See
+  [Limits of the encrypted cookie](#limits-of-the-encrypted-cookie).
 
 ## CSRF and the Origin check
 
@@ -213,7 +274,8 @@ a websocket has no CORS. The bearer scheme then validates the handshake once, an
 The middleware sets `IBffSessionFeature` on the handshake request. The feature stays on the connection. It holds
 `Key`, `UserId`, `AccessTokenExpiresAt` and `EndsAt`. The BFF does not refresh the token of an open socket. To close a
 socket after a sign-out, the application looks up `Key` in the `IBffSessionStore` and closes the socket when the
-session is gone, for example with code 4401.
+session is gone, for example with code 4401. A handshake whose cookie names no session gets 401, as described in
+[A cookie without a session](#a-cookie-without-a-session).
 
 ## Settings of Supabase Auth
 
