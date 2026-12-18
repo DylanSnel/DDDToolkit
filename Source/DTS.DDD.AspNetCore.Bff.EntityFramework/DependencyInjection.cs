@@ -1,7 +1,6 @@
 using DTS.DDD.Access;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace DTS.DDD.AspNetCore.Bff.EntityFramework;
 
@@ -36,7 +35,7 @@ public static class DependencyInjection
 
         services.AddDataProtection();
         services.AddCurrentUser();
-        services.Replace(ServiceDescriptor.Scoped<IBffSessionStore, EntityFrameworkBffSessionStore<TContext>>());
+        services.AddBffSessionStore<EntityFrameworkBffSessionStore<TContext>>(ServiceLifetime.Scoped);
         return services;
     }
 }
