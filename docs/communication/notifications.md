@@ -136,6 +136,93 @@ public static class HarborNotifications
 - A `Transactional` type, such as a changed password, always goes out at once, has no unsubscribe link and ignores
   opt-outs.
 
+## Texts per module
+
+The module that causes a notification registers its type, its model and its text. The people module of Harbor Works
+owns `invitations.accepted`, so the text of that mail lives in the people module.
+
+A model is a record whose constructor parameters are the facts of the notification. Rhea accepts Ada's invitation, so
+the model holds Rhea's name and the link to her profile.
+
+**People/Notifications/InvitationAccepted.cs**
+
+```csharp
+public sealed record InvitationAccepted(string InviteeName, Uri Profile, string? Message = null);
+
+public sealed class InvitationAcceptedText : NotificationText<InvitationAccepted>
+{
+    protected override ValueTask<ComposedNotification> ComposeAsync(
+        InvitationAccepted model, NotificationToText what, CancellationToken cancellationToken)
+        => ValueTask.FromResult(new ComposedNotification(
+            model.InviteeName + " accepted your invitation",
+            "See the profile at " + model.Profile));
+}
+```
+
+**People/PeopleModule.cs**
+
+```csharp
+services.AddNotificationGroup(new NotificationGroup("people", 10));
+services.AddNotificationType<InvitationAccepted, InvitationAcceptedText>(
+    new NotificationType("invitations.accepted", "people", NotificationClass.Information));
+```
+
+- `AddNotificationType` adds the type to the catalogue and sets `NotificationType.Model` to the record. The catalogue of
+  `CommunicationOptions.Catalogue` and the registered types and groups form one catalogue.
+- `NotificationFacts.From(model)` turns the model into facts. A `DateTimeOffset` is stored with the format `O`, and a
+  number, a `Guid` or an id is stored with the invariant culture.
+- `PublishAsync` refuses a notification whose facts miss a required parameter or cannot be parsed, with the refusal code
+  `communication.fact-invalid`. A nullable parameter, such as `Message`, or a parameter with a default value is
+  optional.
+- The default composer `NotificationTexts` renders each notification with the text registered for its type key. A
+  notification of a type without a text fails its delivery.
+- The application registers the text of the overview mail with `AddNotificationDigestText<TText>()`. That text gets the
+  line of each notification on the channel `List` and puts them in one mail.
+- An application that renders every type in one place registers its own `INotificationComposer<TNotification>`. That
+  composer replaces `NotificationTexts`.
+
+## Razor mails
+
+The package `DylansTechStack.Pro.Communication.Razor` renders the HTML of a mail from a Razor component. It uses the
+`HtmlRenderer` of ASP.NET Core and needs no MVC. The component gets the model as `Model` and the notification as
+`Notification`.
+
+**People/Notifications/InvitationAcceptedMail.razor**
+
+```razor
+<HarborLayout Notification="Notification">
+    <p>@Model.InviteeName accepted your invitation.</p>
+    <p><a href="@Model.Profile">See the profile</a></p>
+</HarborLayout>
+
+@code {
+    [Parameter] public InvitationAccepted Model { get; set; } = default!;
+
+    [Parameter] public NotificationToText Notification { get; set; } = default!;
+}
+```
+
+**People/Notifications/InvitationAcceptedText.cs**
+
+```csharp
+public sealed class InvitationAcceptedText(MailRenderer renderer)
+    : RazorNotificationText<InvitationAccepted, InvitationAcceptedMail>(renderer)
+{
+    protected override string Title(InvitationAccepted model, NotificationToText what)
+        => model.InviteeName + " accepted your invitation";
+}
+```
+
+- `services.AddRazorMails()` registers the scoped `MailRenderer`.
+- `Title` is the subject of the mail, the title of a push message and the line in the notification list. Only a mail
+  renders the component.
+- Razor escapes every value. A name such as `<Rhea>` reaches the mail as `&lt;Rhea&gt;`.
+- The plain text part of the mail is the HTML without its tags. Override `Text` to write your own.
+- A shared layout component, such as `HarborLayout`, holds the house style and the unsubscribe link from
+  `Notification.UnsubscribeToken`.
+- `RazorDigestText<TComponent>` renders the overview mail from a component with the parameter `Digest`.
+- A Razor component is code. Do not let a tenant edit a component.
+
 ## Register the services
 
 **Program.cs**
@@ -145,7 +232,7 @@ builder.Services.AddCommunication(mail => mail.From = "noreply@harbor.example");
 builder.Services.AddNotifications<HarborContext>(options => options.Catalogue = HarborNotifications.Catalogue);
 builder.Services.AddScoped<IMailTransport, SmtpMailTransport>();
 builder.Services.AddScoped<INotificationRecipients<SeatId>, SeatRecipients>();
-builder.Services.AddScoped<INotificationComposer<Notice>, NoticeTexts>();
+builder.Services.AddNotificationDigestText<HarborOverviewText>();
 ```
 
 Your context calls `modelBuilder.AddNotifications()` in `OnModelCreating`. The mapping writes these tables:
@@ -157,7 +244,9 @@ Your application implements these interfaces:
 | Interface | What it does | Required |
 |---|---|---|
 | `INotificationRecipients<TRecipientId>` | Returns the language, the time zone, the tenant and the destination of each channel of a recipient. | Yes |
-| `INotificationComposer<TNotification>` | Renders the title and the text of a notification, and of an overview mail in `ComposeDigestAsync`. | Yes |
+| `INotificationText` | Renders the title and the text of one type. The module of the type registers it with `AddNotificationType`. | One per type |
+| `INotificationDigestText` | Renders an overview mail around the lines of its notifications. | For overview mails |
+| `INotificationComposer<TNotification>` | Renders every type in one place. It replaces the default `NotificationTexts`. | No |
 | `IMailTransport` | Sends a mail. | For mail |
 | `IPushTransport` | Sends a push message, for example with Web Push and VAPID keys. | For push |
 | `INotificationTransport` | Sends on a channel of your own, such as Slack. | For that channel |
@@ -178,7 +267,7 @@ await notifications.PublishAsync(
     {
         Actor = rhea,
         Subject = new NotificationSubject("invitation", invitation.Id.Value),
-        Facts = new Dictionary<string, string> { ["name"] = "Rhea" },
+        Facts = NotificationFacts.From(new InvitationAccepted("Rhea", rheaProfile)),
     },
     cancellationToken);
 ```
