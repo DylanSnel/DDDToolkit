@@ -25,13 +25,8 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
   `AddOwnedByCurrentUser` call.
 - `ICurrentUser.Subject` and `IRowUser.Subject` return the `sub` claim as text. A row access rule reads
   `user.Subject` as the claim `sub`.
-- DDD00120 reports `[UserId]` on an id that is no record struct over `Guid` or `string`. DDD00121 reports a second id
+- DDD00125 reports `[UserId]` on an id that is no record struct over `Guid` or `string`. DDD00126 reports a second id
   marked `[UserId]` in one project.
-- `Result<T>.ValueOrDefault` returns the value after a success and `default` after a failure. The failure gives no
-  error, so use it only where a failure needs none.
-- With `AddDDDToolkitErrors()` a `[NodeResolver]` may return a `Result<T>`. `node(id:)` and `nodes(ids:)` answer the
-  value of a success, and `null` with a coded GraphQL error after a failure. Before, the resolver failed with
-  "Could not resolve the actual object type".
 
 ### Changed
 
@@ -51,6 +46,37 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
   navigation, such as `OrderLines` for `Order.Lines`. Entity Framework named it after the class, `OrderLine`. A table
   named with `ToTable` keeps that name. A database with the old names needs a migration that renames the tables and
   their keys.
+
+## [0.25.1] - 2026-12-18
+
+DTS Pro releases 0.25.1 on this release.
+
+### Fixed
+
+- DDD00120 matches DTS Pro's `CurrentTenant<TTenantId, TSeatId>` by its name and its two type parameters. The core
+  analyzers name no namespace of DTS Pro, which the test `PackagesStayApartTests` of DTS Pro requires.
+
+## [0.25.0] - 2026-12-18
+
+DTS Pro releases 0.25.0 on this release. DTS Pro has no changes of its own in that release.
+
+### Added
+
+- `Result<T>.ValueOrDefault` returns the value after a success and `default` after a failure. The failure gives no
+  error, so use it only where a failure needs none.
+- With `AddDDDToolkitErrors()` a `[NodeResolver]` may return a `Result<T>`. `node(id:)` and `nodes(ids:)` answer the
+  value of a success, and `null` with a coded GraphQL error after a failure. Before, the resolver failed with
+  "Could not resolve the actual object type".
+- DDD00120, a warning: `Handle` compares the caller's id (`ICurrentUser.Id`, `RequireId()`,
+  `IOwnedByCurrentUser<T>.Find`, `CurrentTenant.Seat`) with a member of the request. Use `[OrOwn]`, or `[OwnOnly]` with
+  `[Own]`.
+- DDD00121, a warning: `Handle` of a request whose response is `Result` or `Result<T>` throws an `ErrorException`.
+  Return the error record.
+- DDD00122, a warning: `LoadAsync` on a GreenDonut DataLoader of `Result` values. Use `LoadRequiredAsync`.
+- DDD00123, off by default: `[ExtendObjectType]` names `Query`, `Mutation` or `Subscription`. Turn it on with
+  `dotnet_diagnostic.DDD00123.severity = warning` where root fields are static methods with `[Query]`.
+- DDD00124, off by default: a command's name does not end in `Command`, or a query's name does not end in `Query`.
+- The diagnostics table in `docs/diagnostics.md` lists DDD00111 to DDD00124.
 
 ## [0.24.0] - 2026-12-17
 

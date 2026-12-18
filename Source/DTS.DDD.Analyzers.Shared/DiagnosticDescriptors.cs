@@ -831,7 +831,7 @@ internal static class DiagnosticDescriptors
         description: "The generator copies each rule into a static method of the Validator. A local or parameter of the constructor and an instance member of the Validator do not exist there.");
 
     public static readonly DiagnosticDescriptor UserIdShape = Create(
-        id: "DDD00120",
+        id: "DDD00125",
         title: "[UserId] is on a readonly record struct id over Guid or string in a project that references DTS.DDD",
         messageFormat: "'{0}' cannot hold the user id: {1}",
         category: EntityIds,
@@ -840,13 +840,57 @@ internal static class DiagnosticDescriptors
         description: "The generator implements IUserId<TSelf> of DTS.DDD on the id and reads the sub claim of the token into it. The sub is text, so the id is over a Guid, which a sub that is a uuid fills, or over a string, which any sub fills. The generator writes nothing for the id until the attribute fits.");
 
     public static readonly DiagnosticDescriptor UserIdTwice = Create(
-        id: "DDD00121",
+        id: "DDD00126",
         title: "One project marks one id with [UserId]",
         messageFormat: "'{0}' and '{1}' are both marked [UserId]; keep the attribute on one of them",
         category: EntityIds,
         DiagnosticSeverity.Error,
         isEnabledByDefault: true,
         description: "Every request compares the caller's user id with the id marked [UserId]. Two such ids in one project hold the same sub claim. Use one id for the user and convert to it where an older id is stored.");
+    public static readonly DiagnosticDescriptor CallerComparedByHand = Create(
+        id: "DDD00120",
+        title: "A handler leaves the caller's own value to the access check",
+        messageFormat: "Handle compares the caller's id with '{0}' of the request. Put [OrOwn] on '{0}', or [OwnOnly] on the request and [Own] on '{0}'.",
+        category: Access,
+        DiagnosticSeverity.Warning,
+        isEnabledByDefault: true,
+        description: "The access check compares a member marked [Own] or [OrOwn] with the caller's own value of its type, through IOwnedByCurrentUser<T>, before the handler runs. A handler that compares ICurrentUser.Id, ICurrentUser.RequireId(), IOwnedByCurrentUser<T>.Find or CurrentTenant.Seat with a member of its request repeats that check by hand. The requirement is then missing from the RequiredAccess that the generator writes, which the tests of the requirements read.");
+
+    public static readonly DiagnosticDescriptor ErrorThrownInResultHandler = Create(
+        id: "DDD00121",
+        title: "A handler of a Result request returns its errors",
+        messageFormat: "Handle returns a Result. Return the error instead of throwing it as an ErrorException.",
+        category: Usage,
+        DiagnosticSeverity.Warning,
+        isEnabledByDefault: true,
+        description: "A handler whose response is Result or Result<T> returns an error record: return new SeatNotFound();. An error converts to the result. The mediator turns a thrown ErrorException into the same failed result, so the throw works, but it hides the failure from the signature and from DDD00111. Code that has no result to return, such as an access check or a pipeline behavior, keeps throwing.");
+
+    public static readonly DiagnosticDescriptor ResultLoadedWithLoadAsync = Create(
+        id: "DDD00122",
+        title: "A DataLoader of Result values is read with LoadRequiredAsync",
+        messageFormat: "'{0}' loads Result values. Read it with LoadRequiredAsync: LoadAsync returns default(Result<T>) for a key that the loader did not fill.",
+        category: Usage,
+        DiagnosticSeverity.Warning,
+        isEnabledByDefault: true,
+        description: "Result<T> is a struct. GreenDonut's LoadAsync returns default for a key that the batch did not fill, and default(Result<T>) is a failure with the code ddd.result-not-set. LoadRequiredAsync throws for such a key, so a loader that forgets a key fails at that key. A loader of Result values fills every key with the value or the error, and the handler returns the result of LoadRequiredAsync.");
+
+    public static readonly DiagnosticDescriptor OperationTypeExtended = Create(
+        id: "DDD00123",
+        title: "A root field is a static method with [Query], [Mutation] or [Subscription]",
+        messageFormat: "[ExtendObjectType(\"{0}\")] on '{1}' extends the root type. Write its fields as static methods with [{0}] in a static class.",
+        category: GraphQL,
+        DiagnosticSeverity.Warning,
+        isEnabledByDefault: false,
+        description: "HotChocolate's source generator registers a static method with [Query], [Mutation] or [Subscription] as a field of the root type. An application that writes its root fields that way turns this diagnostic on with dotnet_diagnostic.DDD00123.severity = warning. HotChocolate supports both forms, so the diagnostic is off by default.");
+
+    public static readonly DiagnosticDescriptor RequestNameSuffix = Create(
+        id: "DDD00124",
+        title: "A command ends in Command and a query ends in Query",
+        messageFormat: "'{0}' is a {1}. Name it '{2}'.",
+        category: Mediator,
+        DiagnosticSeverity.Warning,
+        isEnabledByDefault: false,
+        description: "A type that implements a command interface of the toolkit's mediator (ICommand, IResultCommand, IStreamCommand) ends in Command, and a type that implements a query interface (IQuery, IResultQuery, IStreamQuery) ends in Query. An application that names its requests that way turns this diagnostic on with dotnet_diagnostic.DDD00124.severity = warning. The diagnostic is off by default.");
 
     public static readonly DiagnosticDescriptor ResultNotObserved = Create(
         id: "DDD00111",

@@ -1,7 +1,7 @@
 namespace DTS.DDD.Analyzers.Tests.Diagnostics;
 
 /// <summary>
-/// DDD00120 (<c>[UserId]</c> fits a readonly record struct id over a <c>Guid</c> or a <c>string</c>) and DDD00121 (one
+/// DDD00125 (<c>[UserId]</c> fits a readonly record struct id over a <c>Guid</c> or a <c>string</c>) and DDD00126 (one
 /// project marks one id), and what the generator writes for an id marked <c>[UserId]</c>.
 /// </summary>
 public class UserIdDiagnosticTests
@@ -17,7 +17,7 @@ public class UserIdDiagnosticTests
             public readonly partial record struct UserId;
             """).RunCore();
 
-        result.ShouldNotHaveDiagnostic("DDD00120").ShouldCompile();
+        result.ShouldNotHaveDiagnostic("DDD00125").ShouldCompile();
         result.ShouldContain("UserId", "global::DTS.DDD.Access.IUserId<UserId>");
         result.ShouldContain("UserId", "global::System.Guid.TryParse(subject, out var value) ? new UserId(value) : null;");
         result.ShouldContain("UserId.UserId", "public static global::Sample.UserId RequireUserId(this global::DTS.DDD.Abstractions.Access.ICurrentUser user)");
@@ -39,15 +39,15 @@ public class UserIdDiagnosticTests
     [Theory]
     [InlineData("[EntityId<int>, UserId] public readonly partial record struct UserId;", "only a Guid or a string holds a sub claim")]
     [InlineData("[EntityId<Guid>, UserId] public partial record UserId;", "the id is no record struct")]
-    public void An_id_that_cannot_hold_a_sub_is_DDD00120(string declaration, string said)
+    public void An_id_that_cannot_hold_a_sub_is_DDD00125(string declaration, string said)
     {
         var result = GeneratorTestHost.Create(Usings + declaration).RunCore();
 
-        result.ShouldHaveDiagnostic("DDD00120", at: "UserId").GetMessage().Should().Contain(said);
+        result.ShouldHaveDiagnostic("DDD00125", at: "UserId").GetMessage().Should().Contain(said);
     }
 
     [Fact]
-    public void A_second_id_marked_UserId_is_DDD00121()
+    public void A_second_id_marked_UserId_is_DDD00126()
     {
         var result = GeneratorTestHost.Create(Usings +
             """
@@ -55,6 +55,6 @@ public class UserIdDiagnosticTests
             [EntityId<Guid>, UserId] public readonly partial record struct AccountId;
             """).RunCore();
 
-        result.Count("DDD00121").Should().Be(1);
+        result.Count("DDD00126").Should().Be(1);
     }
 }

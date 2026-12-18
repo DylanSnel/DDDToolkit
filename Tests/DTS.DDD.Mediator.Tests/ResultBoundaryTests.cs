@@ -152,7 +152,9 @@ public sealed class ResultBoundaryTests
             {
                 { Sku: "gone" } => new NotFoundError("stock.unknown", "No such stock."),
                 { Sku: "bad" } => throw new InvalidValueObjectException(typeof(Reserve), [new("The SKU is malformed.", "Sku", "sku.format")]),
+#pragma warning disable DDD00121 // The test throws on purpose: the mediator must turn the ErrorException into a failed result.
                 { Quantity: <= 0 } => throw new InvalidError("stock.quantity-invalid", "The quantity must be positive.", arguments: new Dictionary<string, object?> { [Error.FieldArgument] = "quantity" }).ToException(),
+#pragma warning restore DDD00121
                 _ => command.Quantity,
             };
             return ValueTask.FromResult(result);

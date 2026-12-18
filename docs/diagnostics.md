@@ -110,6 +110,22 @@ problem, and the fix.
 | [DDD00108](#ddd00108) | Warning | The migrations make the model the access files are written from |
 | [DDD00109](#ddd00109) | Error | A permission marker on a collection of ids takes no marker argument and no [OrOwn] |
 | [DDD00110](#ddd00110) | Error | A request, a command or a query has one handler |
+| [DDD00111](#ddd00111) | Error | A Result is read or returned |
+| [DDD00112](#ddd00112) | Error | [ErrorCode] is on a record that derives from Error |
+| [DDD00113](#ddd00113) | Error | A placeholder in the message of [ErrorCode] names a property of the record |
+| [DDD00114](#ddd00114) | Error | Two errors of an assembly have the same code |
+| [DDD00115](#ddd00115) | Error | A nested Validator calls only the rules the generator knows |
+| [DDD00116](#ddd00116) | Error | A lambda of a nested Validator is an expression over its own parameters |
+| [DDD00117](#ddd00117) | Error | WithError creates an error record with [ErrorCode] that derives from InvalidError |
+| [DDD00118](#ddd00118) | Error | The constructor of a nested Validator holds only rules |
+| [DDD00119](#ddd00119) | Error | A rule of a nested Validator uses no local, parameter or instance member of the Validator |
+| [DDD00120](#ddd00120) | Warning | A handler leaves the caller's own value to the access check |
+| [DDD00121](#ddd00121) | Warning | A handler of a Result request returns its errors |
+| [DDD00122](#ddd00122) | Warning | A DataLoader of Result values is read with LoadRequiredAsync |
+| [DDD00123](#ddd00123) | Off | A root field is a static method with [Query], [Mutation] or [Subscription] |
+| [DDD00124](#ddd00124) | Off | A command ends in Command and a query ends in Query |
+| [DDD00125](#ddd00125) | Error | [UserId] is on a readonly record struct id over Guid or string in a project that references DTS.DDD |
+| [DDD00126](#ddd00126) | Error | One project marks one id with [UserId] |
 | [DDD10001](#ddd10001) | Error | A [SeatKinds] class is a static partial class |
 | [DDD10002](#ddd10002) | Error | A kind of seat is a string constant with one marker and a value of its own |
 | [DDD10003](#ddd10003) | Error | The kinds of seat have one default kind inside the organization |
@@ -4097,35 +4113,6 @@ the permission and the collection, and nothing more.
 A request that also has `[OnResource]` on one id of the same resource is not reported: the marker argument belongs to
 that marker. Remove the marker argument, or send one request for each resource.
 
-## DDD00121
-
-**One project marks one id with `[UserId]`.**
-
-```csharp
-[EntityId<Guid>("USR"), UserId] public readonly partial record struct UserId;
-[EntityId<Guid>("ACC"), UserId] public readonly partial record struct AccountId;   // DDD00121
-```
-
-Every request compares the caller's user id with the id marked `[UserId]`. Two such ids in one project hold the same
-`sub` claim. Keep the attribute on one id. Convert to that id where an older id is stored. See
-[The user id of the identity provider](access-requirements.md#the-user-id-of-the-identity-provider).
-
-## DDD00120
-
-**`[UserId]` is on a readonly record struct id over `Guid` or `string` in a project that references DTS.DDD.**
-
-```csharp
-[EntityId<int>, UserId] public readonly partial record struct UserId;    // DDD00120: an int holds no sub claim
-[EntityId<Guid>, UserId] public partial record UserId;                     // DDD00120: no record struct
-
-[EntityId<Guid>("USR"), UserId] public readonly partial record struct UserId;   // a sub that is a uuid
-[EntityId<string>("USR"), UserId] public readonly partial record struct UserId; // any sub, such as auth0|64f1c2
-```
-
-The generator implements `IUserId<TSelf>` of DTS.DDD on the id and reads the `sub` claim of the token into it. The
-`sub` is text. A `Guid` holds a `sub` that is a uuid, and a `string` holds any `sub`. The generator writes nothing for
-`[UserId]` until the id fits.
-
 ## DDD00119
 
 **A rule of a nested Validator uses no local, parameter or instance member of the Validator.**
@@ -4316,6 +4303,162 @@ holds the constants and the list alone, so it is static. DDD10001 reports a clas
 
 The generator writes nothing for such a class. Declare it as a `static partial class`, outside a type or in a partial
 type.
+
+## DDD00120
+
+**A handler leaves the caller's own value to the access check.**
+
+```csharp
+public sealed record GetAccountQuery(AccountId Account) : IResultQuery<Account>;
+
+public async ValueTask<Result<Account>> Handle(GetAccountQuery query, CancellationToken cancellationToken)
+{
+    if (query.Account != new AccountId(user.RequireId()))   // DDD00120
+    {
+        return new AccountNotFound();
+    }
+    ...
+}
+
+[OwnOnly]
+public sealed record GetAccountQuery([Own] AccountId Account) : IResultQuery<Account>;   // the fix
+```
+
+The analyzer reads `Handle` of a handler of the toolkit's mediator. It reports an `==`, `!=` or `Equals` with the
+caller's id on one side and a member of the request on the other. The caller's id is one of these:
+
+- `ICurrentUser.Id` and `ICurrentUser.RequireId()`
+- `IOwnedByCurrentUser<T>.Find(user)`
+- `CurrentTenant.Seat` and `CurrentTenant.SeatOrNull` of DTS Pro
+- a value built from one of these or from the `ICurrentUser`, such as `new AccountId(user.RequireId())`
+- a local that one of these initializes
+
+The access check compares a member marked `[Own]` or `[OrOwn]` with the caller's own value of its type before the
+handler runs. A handler that compares by hand repeats that check, and the requirement is missing from the
+`RequiredAccess` that the generator writes. Use `[OwnOnly]` with `[Own]` for the caller's own data alone, and
+`[OrOwn]` for the caller's own data or a permission. The type of the member needs an
+`IOwnedByCurrentUser<T>`. See [The caller's own, or a permission](access-requirements.md#the-callers-own-or-a-permission).
+
+A handler that uses the caller's id without comparing it with the request, for example as the owner of a new row, is
+not reported.
+
+## DDD00121
+
+**A handler of a Result request returns its errors.**
+
+```csharp
+public async ValueTask<Result<Seat>> Handle(GetSeatQuery query, CancellationToken cancellationToken)
+{
+    throw new SeatNotFound().ToException();   // DDD00121
+    return new SeatNotFound();                // the fix
+}
+```
+
+The analyzer reports a `throw` of an `ErrorException` in `Handle` of a handler whose response is `Result` or
+`Result<T>`. The mediator turns the exception into the same failed result, so the code works. The throw hides the
+failure from the signature and from [DDD00111](#ddd00111). Return the error record. It converts to the result.
+
+- A throw inside a lambda or a local function is not reported, because that code may run outside the handler.
+- Another exception, such as an `ArgumentNullException` for a bug, is not reported.
+- Code without a result to return, such as an access check or a pipeline behavior, keeps throwing. See
+  [Results and exceptions](results.md#results-and-exceptions).
+
+## DDD00122
+
+**A DataLoader of Result values is read with LoadRequiredAsync.**
+
+```csharp
+public interface ISeatByIdDataLoader : IDataLoader<SeatId, Result<Seat>>;
+
+return await seats.LoadAsync(id, cancellationToken);           // DDD00122
+return await seats.LoadRequiredAsync(id, cancellationToken);   // the fix
+```
+
+`Result<T>` is a struct. GreenDonut's `LoadAsync` returns `default` for a key that the batch did not fill, and
+`default(Result<T>)` is a failure with the code `ddd.result-not-set`. `LoadRequiredAsync` throws for such a key, so a
+loader that forgets a key fails at that key. A loader of `Result` values fills every key with the value or the error.
+
+The analyzer looks for `GreenDonut.IDataLoader<TKey, TValue>` by name. A project without GreenDonut gets no report.
+
+## DDD00123
+
+**A root field is a static method with [Query], [Mutation] or [Subscription].**
+
+Off by default. An application turns it on in its `.editorconfig`:
+
+```ini
+[*.cs]
+dotnet_diagnostic.DDD00123.severity = warning
+```
+
+```csharp
+[ExtendObjectType(OperationTypeNames.Query)]   // DDD00123
+public sealed class BoardQueries
+{
+    public IQueryable<Board> Boards(BoardsContext db) => db.Boards;
+}
+
+public static class BoardQueries                // the fix
+{
+    [Query]
+    public static IQueryable<Board> Boards(BoardsContext db) => db.Boards;
+}
+```
+
+The analyzer of `DTS.DDD.HotChocolate` reports `[ExtendObjectType]` with the name `Query`, `Mutation` or
+`Subscription`. HotChocolate's source generator registers a static method with `[Query]`, `[Mutation]` or
+`[Subscription]` as a field of the root type. HotChocolate supports both forms, so the diagnostic is off until an
+application turns it on.
+
+## DDD00124
+
+**A command ends in Command and a query ends in Query.**
+
+Off by default. An application turns it on in its `.editorconfig`:
+
+```ini
+[*.cs]
+dotnet_diagnostic.DDD00124.severity = warning
+```
+
+```csharp
+public sealed record RenameBoard(BoardId Board, string Name) : IResultCommand<Board>;          // DDD00124
+public sealed record RenameBoardCommand(BoardId Board, string Name) : IResultCommand<Board>;   // the fix
+```
+
+The analyzer reports a class or a struct that implements a command of the toolkit's mediator (`ICommand`,
+`IResultCommand`, `IStreamCommand`) and whose name does not end in `Command`. It reports a query (`IQuery`,
+`IResultQuery`, `IStreamQuery`) whose name does not end in `Query` in the same way. An abstract type is not reported.
+The diagnostic is off by default, because the names of requests are the application's choice.
+
+## DDD00125
+
+**`[UserId]` is on a readonly record struct id over `Guid` or `string` in a project that references DTS.DDD.**
+
+```csharp
+[EntityId<int>, UserId] public readonly partial record struct UserId;    // DDD00125: an int holds no sub claim
+[EntityId<Guid>, UserId] public partial record UserId;                     // DDD00125: no record struct
+
+[EntityId<Guid>("USR"), UserId] public readonly partial record struct UserId;   // a sub that is a uuid
+[EntityId<string>("USR"), UserId] public readonly partial record struct UserId; // any sub, such as auth0|64f1c2
+```
+
+The generator implements `IUserId<TSelf>` of DTS.DDD on the id and reads the `sub` claim of the token into it. The
+`sub` is text. A `Guid` holds a `sub` that is a uuid, and a `string` holds any `sub`. The generator writes nothing for
+`[UserId]` until the id fits.
+
+## DDD00126
+
+**One project marks one id with `[UserId]`.**
+
+```csharp
+[EntityId<Guid>("USR"), UserId] public readonly partial record struct UserId;
+[EntityId<Guid>("ACC"), UserId] public readonly partial record struct AccountId;   // DDD00126
+```
+
+Every request compares the caller's user id with the id marked `[UserId]`. Two such ids in one project hold the same
+`sub` claim. Keep the attribute on one id. Convert to that id where an older id is stored. See
+[The user id of the identity provider](access-requirements.md#the-user-id-of-the-identity-provider).
 
 ## DDD10002
 

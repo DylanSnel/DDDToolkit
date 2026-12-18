@@ -939,6 +939,10 @@ type, or by the template the application declares its class with, as Tenancy doe
 attribute states what the caller's own already requires: a sign-in for a `Guid`, and a seat in the tenant for the seat
 id. A handle answers only from what is already known about the caller, because the check that asks it reads nothing.
 
+A handler that compares the caller's id with a member of its request by hand, such as
+`if (query.Account != new AccountId(user.RequireId()))`, gets [DDD00120](diagnostics.md#ddd00120). Put `[OrOwn]` or
+`[OwnOnly]` with `[Own]` on the member instead.
+
 #### The owner of an aggregate
 
 A row can have an owner too. A board belongs to its owner, and an order to the customer who placed it.
@@ -1089,8 +1093,8 @@ Postgres of your own, the interceptor writes that uuid as the claim `ddd_user_id
 returns it. A row access rule about a `[UserId]` over a `string` compares with `user.Subject`, which is the claim
 `sub` in the policy: `note.Author.Value == user.Subject`.
 
-One project marks one id with `[UserId]` ([DDD00121](diagnostics.md#ddd00121)). The id is a `readonly partial record
-struct` over `Guid` or `string` ([DDD00120](diagnostics.md#ddd00120)).
+One project marks one id with `[UserId]` ([DDD00126](diagnostics.md#ddd00126)). The id is a `readonly partial record
+struct` over `Guid` or `string` ([DDD00125](diagnostics.md#ddd00125)).
 
 #### The caller's own on a resource
 
