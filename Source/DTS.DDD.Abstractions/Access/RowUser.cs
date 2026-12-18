@@ -31,6 +31,8 @@ public static class RowUser
 
         public string? Role => user.Role;
 
+        public string? Subject => user.Subject;
+
         public string? FindClaim(string path) => user.FindClaim(path);
     }
 }

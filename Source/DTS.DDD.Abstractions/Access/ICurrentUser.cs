@@ -63,8 +63,9 @@ public interface ICurrentUser
     CurrentUserKind Kind { get; }
 
     /// <summary>
-    /// The signed-in user's id, the <c>sub</c> of their token. <see langword="null"/> for system work, for somebody who
-    /// has not signed in, and for a token whose <c>sub</c> is no <see cref="Guid"/>.
+    /// The signed-in user's id. A <c>sub</c> that is a uuid is the id. Any other <c>sub</c>, such as
+    /// <c>auth0|64f1c2</c>, gives the name-based uuid of <see cref="SubjectIds.From"/>. <see langword="null"/> for system
+    /// work, for somebody who has not signed in, and for a token without a <c>sub</c>.
     /// </summary>
     /// <exception cref="InvalidOperationException">
     /// <c>NoCurrentUserException</c>: nothing began a user for the work, and the host requires every flow of work to begin one.
@@ -150,6 +151,15 @@ public interface ICurrentUser
     string? Email { get; }
 
     /// <summary>
+    /// The <c>sub</c> claim of the user's token as text, such as <c>auth0|64f1c2</c>. <see langword="null"/> for system
+    /// work and for somebody who has not signed in. An id marked <c>[UserId]</c> reads it with <c>FromSubject</c>.
+    /// </summary>
+    /// <exception cref="InvalidOperationException">
+    /// <c>NoCurrentUserException</c>: nothing began a user for the work, and the host requires every flow of work to begin one.
+    /// </exception>
+    string? Subject { get; }
+
+    /// <summary>
     /// The signed-in user's id, for code that only a signed-in user may run. A handler behind <c>[SignedIn]</c> reads
     /// the id with it and checks nothing itself.
     /// <code>
@@ -166,7 +176,7 @@ public interface ICurrentUser
     /// <returns>The value of <see cref="Id"/>.</returns>
     /// <exception cref="Exception">
     /// an <c>ErrorException</c> with <c>access.not-signed-in</c> for somebody who has not signed in, for system work, and
-    /// for a token whose <c>sub</c> is no <see cref="Guid"/>.
+    /// for a token without a <c>sub</c>.
     /// </exception>
     /// <exception cref="InvalidOperationException">
     /// <c>NoCurrentUserException</c>: nothing began a user for the work, and the host requires every flow of work to begin one.

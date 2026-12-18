@@ -760,12 +760,11 @@ internal sealed record RequestRequirement(
             if (handle is not null)
             {
                 // An application's own handle says nothing of what its caller's own requires already: none is counted.
+                // An id marked [UserId] is the identity of a signed-in user, so it requires what a Guid requires.
+                var signedIn = exact.TryGetValue("global::System.Guid", out var ofGuid) ? ofGuid : ImmutableArray<INamedTypeSymbol>.Empty;
                 foreach (var name in HandlesIn(compilation.Assembly, handle))
                 {
-                    if (!exact.ContainsKey(name))
-                    {
-                        exact.Add(name, ImmutableArray<INamedTypeSymbol>.Empty);
-                    }
+                    AddHandle(exact, name, signedIn);
                 }
 
                 foreach (var assembly in compilation.SourceModule.ReferencedAssemblySymbols)
@@ -775,10 +774,7 @@ internal sealed record RequestRequirement(
                     {
                         foreach (var name in HandlesByAssembly.GetValue(assembly, each => HandlesIn(each, handle)))
                         {
-                            if (!exact.ContainsKey(name))
-                    {
-                        exact.Add(name, ImmutableArray<INamedTypeSymbol>.Empty);
-                    }
+                            AddHandle(exact, name, signedIn);
                         }
                     }
                 }
@@ -787,12 +783,33 @@ internal sealed record RequestRequirement(
             return new OwnTypes(exact, templates);
         });
 
-    /// <summary>The types an <c>IOwnedByCurrentUser&lt;TValue&gt;</c> of <paramref name="assembly"/> is declared for, over a type it names.</summary>
+    /// <summary>What marks a name of <see cref="HandlesIn"/> as an id marked <c>[UserId]</c>.</summary>
+    private const string UserIdMark = "[UserId]";
+
+    private static void AddHandle(Dictionary<string, ImmutableArray<INamedTypeSymbol>> exact, string name, ImmutableArray<INamedTypeSymbol> signedIn)
+    {
+        var isUserId = name.StartsWith(UserIdMark, StringComparison.Ordinal);
+        var type = isUserId ? name.Substring(UserIdMark.Length) : name;
+        if (!exact.ContainsKey(type))
+        {
+            exact.Add(type, isUserId ? signedIn : ImmutableArray<INamedTypeSymbol>.Empty);
+        }
+    }
+
+    /// <summary>
+    /// The types an <c>IOwnedByCurrentUser&lt;TValue&gt;</c> of <paramref name="assembly"/> is declared for, over a type it
+    /// names, and the ids of <paramref name="assembly"/> marked <c>[UserId]</c>, each with <see cref="UserIdMark"/> in front.
+    /// </summary>
     private static string[] HandlesIn(IAssemblySymbol assembly, INamedTypeSymbol handle)
     {
         var found = new List<string>();
         foreach (var type in DefinitionFactory.TypesIn(assembly.GlobalNamespace, CancellationToken.None))
         {
+            if (type.TypeKind is TypeKind.Struct && DefinitionFactory.HasAttribute(type, KnownTypes.UserIdAttribute))
+            {
+                found.Add(UserIdMark + type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat));
+            }
+
             if (type.IsAbstract || type.TypeKind is not (TypeKind.Class or TypeKind.Struct))
             {
                 continue;

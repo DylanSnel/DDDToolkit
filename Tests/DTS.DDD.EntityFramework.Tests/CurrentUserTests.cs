@@ -310,13 +310,14 @@ public sealed class CurrentUserTests
     }
 
     [Fact]
-    public void A_subject_that_is_not_a_guid_is_still_a_user_but_nobody_rules_about_a_user_match()
+    public void A_subject_that_is_not_a_guid_signs_in_with_the_name_based_id()
     {
         var auth0 = CurrentUserSnapshot.FromClaims("""{"sub":"auth0|64f1c2","role":"authenticated"}""");
 
         auth0.Kind.Should().Be(CurrentUserKind.User);
-        auth0.Id.Should().BeNull("\"ddd\".current_user_id() answers null for it as well");
-        auth0.IsAuthenticated.Should().BeFalse();
+        auth0.Id.Should().Be(SubjectIds.From("auth0|64f1c2"), "the interceptor writes the same id as ddd_user_id for \"ddd\".current_user_id()");
+        auth0.Subject.Should().Be("auth0|64f1c2");
+        auth0.IsAuthenticated.Should().BeTrue();
     }
 
     [Theory]

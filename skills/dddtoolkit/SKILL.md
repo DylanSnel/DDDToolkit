@@ -331,7 +331,13 @@ Assert.Single(order.GetInvariantViolations(), v => v.Code == Order.MustHaveLines
 
 `ICurrentUser` returns who the current work runs as. `AccessManager` begins work as someone.
 
-- `ICurrentUser` has `Id`, `IsAuthenticated`, `IsSystem`, `SystemScope`, `Role`, `FindClaim(path)` and `RequireId()`.
+- `ICurrentUser` has `Id`, `Subject`, `Email`, `IsAuthenticated`, `IsSystem`, `SystemScope`, `Role`, `FindClaim(path)`
+  and `RequireId()`.
+- `Subject` is the `sub` claim as text. `Id` is that `sub` when it is a uuid. A `sub` such as `auth0|64f1c2` gives the
+  name-based uuid of `SubjectIds.From(sub)`, so the user still counts as signed in.
+- An application marks its user id with `[UserId]` beside `[EntityId<Guid>]` or `[EntityId<string>]`. The generator
+  writes `user.RequireUserId()` and `user.FindUserId()` for an id named `UserId`, and `[Own]`, `[OrOwn]` and `[Owner]`
+  compare the id with no registration. One project marks one id (DDD00121).
 - After `user.IsAuthenticated` is true, the compiler knows that `user.Id` has a value.
 - A handler behind `[SignedIn]` reads the caller's id with `user.RequireId()` and writes no check of its own.
   `RequireId()` throws `access.not-signed-in` for a caller without an id.
@@ -350,7 +356,8 @@ Assert.Single(order.GetInvariantViolations(), v => v.Code == Order.MustHaveLines
 - A supporting domain derives its manager from `AccessManager`. Tenancy has `TenancyAccessManager`. Its
   `BeginSystem(scope)` is outside every tenant, and its `BeginSystem()` begins Tenancy's scope `tenancy`.
 - `CurrentUserSnapshot` holds the user at one moment: `FromClaims(claims)`, `System` and `Anonymous`.
-- A `[RowAccess]` rule takes an `IRowUser`, with `Id`, `IsAuthenticated`, `Role` and `FindClaim(path)`. The questions
+- A `[RowAccess]` rule takes an `IRowUser`, with `Id`, `IsAuthenticated`, `Role`, `Subject` and `FindClaim(path)`. A
+  rule about a `[UserId]` over a `string` compares with `user.Subject`: `note.Author.Value == user.Subject`. The questions
   that only the database answers are extension methods on `IRowUser`, so they do not compile on `ICurrentUser`.
   `RowUser.From(snapshot)` makes an `IRowUser` for a test.
 
@@ -375,8 +382,9 @@ and takes nothing from the check. Do not write an access check in a handler.
 - Use `[OwnOnly]` and `[OrOwn]` for "the caller's own". A handler that compares `user.RequireId()` or the caller's
   seat with a member of the request by hand repeats what the check does. Example:
   `[OwnOnly] public sealed record CloseAccount([Own] UserId User) : IAccountsRequest;`.
-- An `IOwnedByCurrentUser<T>` returns the caller's own value of a type. The core has one for a `Guid`, Tenancy has one
-  for its seat id, and an application registers its own with `services.AddOwnedByCurrentUser<T, THandle>()`.
+- An `IOwnedByCurrentUser<T>` returns the caller's own value of a type. The core has one for a `Guid` and for an id
+  marked `[UserId]`, and Tenancy has one for its seat id. Do not write one for the user id: mark the id `[UserId]`. For
+  another type, an application registers its own with `services.AddOwnedByCurrentUser<T, THandle>()`.
 - A request requires every attribute and every marker on it. Stacked attributes give `AccessRequirement.All` in the
   order written. A derived request's attributes come after those of its base.
 - `[AccessRequests, InTenant]` on the interface is the module's default for a request that states nothing. The
@@ -486,6 +494,9 @@ The mistakes it prevents most often:
   generated into the module's project that holds the context, and into no project above it: an API project
   that composes the module calls that project's own public registration, not the generated one.
 - Child entities, value objects and collections need no mapping code, and child entities get no `DbSet`.
+- `AddDDDToolkitConventions()` stores an enum as the name of its value. Mark an enum `[StoredAsNumber]` to keep it a
+  number, for a large table or a hot index. An owned collection gets the table `{Owner}{Navigation}`, such as
+  `OrderLines`.
 - A module never holds another module's entity (DDD00023) or names what it does not publish (DDD00022).
 
 ## Supporting domains, Tenancy and GraphQL

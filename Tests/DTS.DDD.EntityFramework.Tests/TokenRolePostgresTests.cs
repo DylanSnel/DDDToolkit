@@ -105,6 +105,27 @@ public sealed class TokenRolePostgresTests(PalletDepotDatabase database) : IAsyn
     }
 
     [Fact]
+    public async Task A_sub_that_is_no_uuid_gives_the_derived_id_and_a_forged_one_is_replaced()
+    {
+        database.Require();
+
+        // The token of an identity provider whose sub is text, which also carries a ddd_user_id of another user.
+        var caller = new UserOfTheTest
+        {
+            Current = CurrentUserSnapshot.FromClaims($$"""{"sub":"auth0|64f1c2","role":"{{Analyst}}","ddd_user_id":"{{Carol}}"}"""),
+        };
+        await using var context = database.CreateContext(caller, Mapped());
+
+        (await ScalarAsync(context, "SELECT ddd.current_user_id()::text")).Should().Be(SubjectIds.From("auth0|64f1c2").ToString(), "the interceptor wrote the id of the sub over the token's own claim");
+        (await ScalarAsync(context, "SELECT ddd.current_user_claims() ->> 'sub'")).Should().Be("auth0|64f1c2", "a rule about user.Subject reads the sub as text");
+
+        // A token whose sub is a uuid keeps it, and a ddd_user_id beside it names nobody.
+        caller.Current = CurrentUserSnapshot.FromClaims($$"""{"sub":"{{Carol}}","role":"{{Analyst}}","ddd_user_id":"{{PalletDepotDatabase.AliceId}}"}""");
+        await using var carol = database.CreateContext(caller, Mapped());
+        (await ScalarAsync(carol, "SELECT ddd.current_user_id()::text")).Should().Be(Carol.ToString());
+    }
+
+    [Fact]
     public async Task An_unknown_token_role_runs_as_anonymous_when_the_host_says_so()
     {
         database.Require();

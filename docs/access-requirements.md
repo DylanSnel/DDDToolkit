@@ -845,7 +845,8 @@ An `IOwnedByCurrentUser<TValue>` returns the caller's own value of a type. The t
 |---|---|---|
 | `Guid` | the caller's verified identity: the id the token names | the core, with nothing registered |
 | the application's seat id | the caller's seat in the request's tenant, when the seat is active and the tenant is active | Tenancy. `AddTenancy` registers it. |
-| a type the application defines, such as its `UserId` | what the application's handle returns | a small handle next to the requests, registered by the host: `services.AddOwnedByCurrentUser<UserId, CurrentUserId>()` |
+| the application's user id, marked `[UserId]` | the `sub` claim of the token in that id | the core, with nothing registered ([The user id of the identity provider](#the-user-id-of-the-identity-provider)) |
+| another type the application defines | what the application's handle returns | a small handle next to the requests, registered by the host: `services.AddOwnedByCurrentUser<TValue, THandle>()` |
 | the id of an aggregate with an `[Owner]` property | the aggregate, when its owner, read from its row as the caller, is the caller's own value of the owner's type | the aggregate, which marks the property. The Entity Framework package reads it, with nothing registered ([The owner of an aggregate](#the-owner-of-an-aggregate)). |
 
 A caller who did not sign in has no own value, and neither has system work. System work holds every permission in its
@@ -901,14 +902,18 @@ public sealed record DetachAssetCommand(                                        
 [OwnOnly]                                                                    // only your own, no permission stands in
 public sealed record CloseAccount([Own] UserId User) : IAccountsRequest;
 
-// The handle: what the caller's own UserId is, beside the requests, where the generator sees it
-public sealed class CurrentUserId : IOwnedByCurrentUser<UserId>
+// The user id, marked [UserId]: the core reads the caller's own from the sub claim, with nothing registered
+[EntityId<Guid>("USR"), UserId]
+public readonly partial record struct UserId;
+
+// A handle for another type of your own, beside the requests, where the generator sees it
+public sealed class CurrentCustomerNumber : IOwnedByCurrentUser<CustomerNumber>
 {
-    public UserId? Find(ICurrentUser user) => user.Id is { } id ? new UserId(id) : null;
+    public CustomerNumber? Find(ICurrentUser user) => user.FindClaim("customer_number") is { } number ? new CustomerNumber(number) : null;
 }
 
 // The host registers it, once; a later registration for the same type takes the place of an earlier one
-services.AddOwnedByCurrentUser<UserId, CurrentUserId>();
+services.AddOwnedByCurrentUser<CustomerNumber, CurrentCustomerNumber>();
 ```
 
 ```csharp title="the lines the generator writes, each into its module's interface, shortened"
@@ -1043,6 +1048,49 @@ In the Webshop sample, only the customer who placed an order can send it to anot
 `Order.PlacedBy` is marked `[Owner]` and may be null. A guest's order therefore belongs to nobody, and nobody can send
 it to another address, not even someone with a link to it. Its endpoint asks the checks itself, as an endpoint that sends
 nothing does ([Asking the checks yourself](#asking-the-checks-yourself)).
+
+#### The user id of the identity provider
+
+The identity provider writes the user id into the `sub` claim of the token. Supabase Auth and Keycloak write a uuid.
+Auth0 writes text, such as `auth0|64f1c2`. Mark the application's user id with `[UserId]`, over the type that the
+provider writes:
+
+**Shared/UserId.cs**
+
+```csharp
+[EntityId<Guid>("USR"), UserId]                                  // Supabase Auth: the sub is a uuid
+public readonly partial record struct UserId;
+
+[EntityId<string>("USR"), UserId]                                // Auth0: the sub is text
+public readonly partial record struct UserId;
+```
+
+For an id marked `[UserId]` the generator writes:
+
+- `IUserId<UserId>`, so `[Own]`, `[OrOwn]` and `[Owner]` compare the id with the caller's `sub`. The host registers
+  nothing.
+- `user.RequireUserId()` and `user.FindUserId()` on `ICurrentUser`. `RequireUserId()` refuses anyone but a signed-in
+  user with `access.not-signed-in`, as `[SignedIn]` does.
+
+```csharp
+public sealed class RenameMeHandler(ICurrentUser user, IAccounts accounts) : IResultCommandHandler<RenameMeCommand, Account>
+{
+    public async ValueTask<Result<Account>> Handle(RenameMeCommand command, CancellationToken cancellationToken)
+    {
+        var me = user.RequireUserId();   // the request has [SignedIn], so a signed-in user sent it
+        // ...
+    }
+}
+```
+
+`ICurrentUser.Subject` returns the `sub` as text. `ICurrentUser.Id` stays a `Guid`. For a `sub` that is no uuid,
+`Id` is the name-based uuid of `SubjectIds.From(sub)`, so the same `sub` gives the same `Id` on every request. On a
+Postgres of your own, the interceptor writes that uuid as the claim `ddd_user_id`, and `"ddd".current_user_id()`
+returns it. A row access rule about a `[UserId]` over a `string` compares with `user.Subject`, which is the claim
+`sub` in the policy: `note.Author.Value == user.Subject`.
+
+One project marks one id with `[UserId]` ([DDD00121](diagnostics.md#ddd00121)). The id is a `readonly partial record
+struct` over `Guid` or `string` ([DDD00120](diagnostics.md#ddd00120)).
 
 #### The caller's own on a resource
 

@@ -53,6 +53,9 @@ public sealed class CurrentUser(CurrentUserOptions? options = null, ICurrentUser
     public string? FindClaim(string path) => Snapshot.FindClaim(path);
 
     /// <inheritdoc />
+    public string? Subject => Snapshot.Subject;
+
+    /// <inheritdoc />
     public string? Email
     {
         get

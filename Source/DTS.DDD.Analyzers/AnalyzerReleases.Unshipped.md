@@ -14,3 +14,5 @@ DDD00116 | DTS.DDD.ValueObjects | Error | A lambda of a nested Validator is an e
 DDD00117 | DTS.DDD.ValueObjects | Error | WithError creates an error record with [ErrorCode] that derives from InvalidError
 DDD00118 | DTS.DDD.ValueObjects | Error | The constructor of a nested Validator holds only rules
 DDD00119 | DTS.DDD.ValueObjects | Error | A rule of a nested Validator uses no local, parameter or instance member of the Validator
+DDD00120 | DTS.DDD.EntityIds | Error | [UserId] is on a readonly record struct id over Guid or string in a project that references DTS.DDD
+DDD00121 | DTS.DDD.EntityIds | Error | One project marks one id with [UserId]

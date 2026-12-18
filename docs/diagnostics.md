@@ -3364,7 +3364,8 @@ caller's own value of a type is:
 
 - the core's, for a `Guid`: the caller's verified identity, the id that its token names;
 - Tenancy's, for your seat id: the caller's seat in the tenant of the request;
-- yours, for a kind of your own: a small implementation beside your requests, which the host registers.
+- the core's, for an id you mark `[UserId]`: the `sub` claim of the token in that id;
+- yours, for another kind of your own: a small implementation beside your requests, which the host registers.
 
 ```csharp
 public sealed class CurrentUserId : IOwnedByCurrentUser<UserId>
@@ -4095,6 +4096,35 @@ the permission and the collection, and nothing more.
 
 A request that also has `[OnResource]` on one id of the same resource is not reported: the marker argument belongs to
 that marker. Remove the marker argument, or send one request for each resource.
+
+## DDD00121
+
+**One project marks one id with `[UserId]`.**
+
+```csharp
+[EntityId<Guid>("USR"), UserId] public readonly partial record struct UserId;
+[EntityId<Guid>("ACC"), UserId] public readonly partial record struct AccountId;   // DDD00121
+```
+
+Every request compares the caller's user id with the id marked `[UserId]`. Two such ids in one project hold the same
+`sub` claim. Keep the attribute on one id. Convert to that id where an older id is stored. See
+[The user id of the identity provider](access-requirements.md#the-user-id-of-the-identity-provider).
+
+## DDD00120
+
+**`[UserId]` is on a readonly record struct id over `Guid` or `string` in a project that references DTS.DDD.**
+
+```csharp
+[EntityId<int>, UserId] public readonly partial record struct UserId;    // DDD00120: an int holds no sub claim
+[EntityId<Guid>, UserId] public partial record UserId;                     // DDD00120: no record struct
+
+[EntityId<Guid>("USR"), UserId] public readonly partial record struct UserId;   // a sub that is a uuid
+[EntityId<string>("USR"), UserId] public readonly partial record struct UserId; // any sub, such as auth0|64f1c2
+```
+
+The generator implements `IUserId<TSelf>` of DTS.DDD on the id and reads the `sub` claim of the token into it. The
+`sub` is text. A `Guid` holds a `sub` that is a uuid, and a `string` holds any `sub`. The generator writes nothing for
+`[UserId]` until the id fits.
 
 ## DDD00119
 

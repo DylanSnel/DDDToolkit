@@ -220,6 +220,8 @@ public sealed class UserOfTheTest : ICurrentUserSource, ICurrentUser
 
     public string? Email => _user.Email;
 
+    public string? Subject => _user.Subject;
+
     /// <inheritdoc />
     public Guid RequireId() => _user.RequireId();
 
