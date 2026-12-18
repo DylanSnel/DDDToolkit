@@ -1,4 +1,4 @@
-namespace DTS.DDD.Results;
+﻿namespace DTS.DDD.Results;
 
 /// <summary>
 /// The outcome of work that answers a value: the value, or an <see cref="Error"/>. A command or query returns it,
@@ -70,6 +70,12 @@ public readonly struct Result<T> : IResultState, IEquatable<Result<T>>
     internal static Error? ErrorOrNullOf(Result<T> result) => result._isSuccess ? null : result.Error;
 
     object? IResultState.ValueOrNull => _isSuccess ? _value : null;
+
+    /// <summary>
+    /// The value, or <c>default</c> after a failure: <c>null</c> for a reference type, and <c>0</c> or the empty
+    /// struct for a value type.
+    /// </summary>
+    public T? ValueOrDefault => _isSuccess ? _value : default;
 
     /// <summary>The value, or <paramref name="fallback"/> after a failure.</summary>
     public T GetValueOrDefault(T fallback) => _isSuccess ? _value : fallback;

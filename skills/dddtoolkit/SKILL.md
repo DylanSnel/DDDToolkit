@@ -427,6 +427,10 @@ return item.Reserve(command.Quantity);                // so does a value
   result. An `InvalidValueObjectException` becomes an `InvalidError` with the code `ddd.value-invalid`.
 - `default(Result<T>)` is a failure with the code `ddd.result-not-set`. A DataLoader over `Result<T>` returns `default`
   for a key it did not fill, so a handler reads it with `LoadRequiredAsync`.
+- A `[NodeResolver]` returns the `Result<T>` of its query. `node(id:)` answers `null` with the coded error after a
+  failure. Do not write `IsSuccess ? Value : null`, which drops the error.
+- `result.ValueOrDefault` returns the value, or `default` after a failure, without an error. Use it only where a
+  failure needs no error.
 - A dropped result is DDD00111. Return it, read it, call `ThrowIfFailure()` or assign it to `_`.
 - With `AddDDDToolkitErrors()` a GraphQL resolver returns the `Result<T>`. A failure becomes a GraphQL error with
   `code`, `kind`, `field` and `arguments` in its extensions.
