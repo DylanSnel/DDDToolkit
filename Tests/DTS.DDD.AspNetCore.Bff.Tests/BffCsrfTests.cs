@@ -52,8 +52,19 @@ public sealed class BffCsrfTests
         using var browser = app.NewBrowser();
 
         (await browser.SendAsync(HttpMethod.Post, "/bff/sign-out")).StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        (await browser.SendAsync(HttpMethod.Post, "/bff/sign-out", csrf: true)).StatusCode.Should().Be(HttpStatusCode.Forbidden, "a request without the cookie must carry an Origin");
         (await browser.SendAsync(HttpMethod.Post, "/bff/sign-out", csrf: true, origin: "https://evil.example")).StatusCode.Should().Be(HttpStatusCode.Forbidden);
         (await browser.SendAsync(HttpMethod.Post, "/bff/sign-out", csrf: true, origin: BffApplication.WebOrigin)).StatusCode.Should().Be(HttpStatusCode.NoContent);
+    }
+
+    [Fact]
+    public async Task A_post_to_the_base_path_with_the_cookie_passes_without_an_origin()
+    {
+        await using var app = await BffApplication.StartAsync(withStore: true, Cancellation);
+        using var browser = app.NewBrowser();
+        await browser.SignInAsync("ada");
+
+        (await browser.SendAsync(HttpMethod.Post, "/bff/sign-out", csrf: true)).StatusCode.Should().Be(HttpStatusCode.NoContent);
     }
 
     [Theory]

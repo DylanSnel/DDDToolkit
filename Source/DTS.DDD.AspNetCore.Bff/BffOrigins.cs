@@ -38,10 +38,11 @@ internal sealed class BffOrigins(IOptions<BffOptions> options)
     }
 
     /// <summary>
-    /// Whether the request carries <c>{CsrfHeader}: 1</c>, and an allowed Origin when it has an Origin header.
+    /// Whether the request carries <c>{CsrfHeader}: 1</c> and an allowed Origin. Without an Origin header the
+    /// request passes only when <paramref name="originRequired"/> is <c>false</c>.
     /// </summary>
-    public bool PassesCsrf(HttpRequest request)
-        => request.Headers[_options.CsrfHeader] is ["1"] && OriginPasses(request, required: false);
+    public bool PassesCsrf(HttpRequest request, bool originRequired)
+        => request.Headers[_options.CsrfHeader] is ["1"] && OriginPasses(request, originRequired);
 
     /// <summary>
     /// Whether the Origin header of the request is allowed. A request with more than one Origin header fails. A

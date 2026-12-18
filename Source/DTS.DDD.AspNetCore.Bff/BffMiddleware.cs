@@ -25,7 +25,8 @@ internal sealed partial class BffMiddleware(
 
         var request = context.Request;
         var bearer = request.Headers.Authorization.Count > 0;
-        var usesCookie = !bearer && cookies.HasSessionCookie(context);
+        var hasCookie = cookies.HasSessionCookie(context);
+        var usesCookie = !bearer && hasCookie;
 
         if (context.WebSockets.IsWebSocketRequest)
         {
@@ -38,7 +39,7 @@ internal sealed partial class BffMiddleware(
                 return;
             }
         }
-        else if (NeedsCsrf(request, usesCookie) && !origins.PassesCsrf(request))
+        else if (NeedsCsrf(request, usesCookie) && !origins.PassesCsrf(request, originRequired: NeedsOrigin(request, hasCookie)))
         {
             LogRefused(logger, "csrf", request.Path);
             context.Response.StatusCode = StatusCodes.Status403Forbidden;
@@ -65,6 +66,17 @@ internal sealed partial class BffMiddleware(
 
         return belowBasePath ? !safe : usesCookie;
     }
+
+    /// <summary>
+    /// A request below <see cref="BffOptions.BasePath"/> other than GET or HEAD, without the session cookie, needs an
+    /// allowed Origin, against login CSRF. A browser sends Origin on every POST, so only a request that no browser
+    /// sent lacks it.
+    /// </summary>
+    private bool NeedsOrigin(HttpRequest request, bool hasCookie)
+        => !hasCookie
+            && request.Path.StartsWithSegments(_options.BasePath)
+            && !HttpMethods.IsGet(request.Method)
+            && !HttpMethods.IsHead(request.Method);
 
     [LoggerMessage(Level = LogLevel.Information, Message = "The BFF refused a request to {Path}: {Check} check failed.")]
     private static partial void LogRefused(ILogger logger, string check, PathString path);
