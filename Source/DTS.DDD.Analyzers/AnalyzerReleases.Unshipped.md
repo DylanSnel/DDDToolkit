@@ -18,3 +18,5 @@ DDD00120 | DTS.DDD.Access | Warning | A handler leaves the caller's own value to
 DDD00121 | DTS.DDD.Usage | Warning | A handler of a Result request returns its errors
 DDD00122 | DTS.DDD.Usage | Warning | A DataLoader of Result values is read with LoadRequiredAsync
 DDD00124 | DTS.DDD.Mediator | Disabled | A command ends in Command and a query ends in Query
+DDD00125 | DTS.DDD.EntityIds | Error | [UserId] is on a readonly record struct id over Guid or string in a project that references DTS.DDD
+DDD00126 | DTS.DDD.EntityIds | Error | One project marks one id with [UserId]

@@ -218,6 +218,10 @@ public sealed class UserOfTheTest : ICurrentUserSource, ICurrentUser
     /// <inheritdoc />
     public string? FindClaim(string path) => _user.FindClaim(path);
 
+    public string? Email => _user.Email;
+
+    public string? Subject => _user.Subject;
+
     /// <inheritdoc />
     public Guid RequireId() => _user.RequireId();
 

@@ -124,6 +124,8 @@ problem, and the fix.
 | [DDD00122](#ddd00122) | Warning | A DataLoader of Result values is read with LoadRequiredAsync |
 | [DDD00123](#ddd00123) | Off | A root field is a static method with [Query], [Mutation] or [Subscription] |
 | [DDD00124](#ddd00124) | Off | A command ends in Command and a query ends in Query |
+| [DDD00125](#ddd00125) | Error | [UserId] is on a readonly record struct id over Guid or string in a project that references DTS.DDD |
+| [DDD00126](#ddd00126) | Error | One project marks one id with [UserId] |
 | [DDD10001](#ddd10001) | Error | A [SeatKinds] class is a static partial class |
 | [DDD10002](#ddd10002) | Error | A kind of seat is a string constant with one marker and a value of its own |
 | [DDD10003](#ddd10003) | Error | The kinds of seat have one default kind inside the organization |
@@ -3378,7 +3380,8 @@ caller's own value of a type is:
 
 - the core's, for a `Guid`: the caller's verified identity, the id that its token names;
 - Tenancy's, for your seat id: the caller's seat in the tenant of the request;
-- yours, for a kind of your own: a small implementation beside your requests, which the host registers.
+- the core's, for an id you mark `[UserId]`: the `sub` claim of the token in that id;
+- yours, for another kind of your own: a small implementation beside your requests, which the host registers.
 
 ```csharp
 public sealed class CurrentUserId : IOwnedByCurrentUser<UserId>
@@ -4427,6 +4430,35 @@ The analyzer reports a class or a struct that implements a command of the toolki
 `IResultCommand`, `IStreamCommand`) and whose name does not end in `Command`. It reports a query (`IQuery`,
 `IResultQuery`, `IStreamQuery`) whose name does not end in `Query` in the same way. An abstract type is not reported.
 The diagnostic is off by default, because the names of requests are the application's choice.
+
+## DDD00125
+
+**`[UserId]` is on a readonly record struct id over `Guid` or `string` in a project that references DTS.DDD.**
+
+```csharp
+[EntityId<int>, UserId] public readonly partial record struct UserId;    // DDD00125: an int holds no sub claim
+[EntityId<Guid>, UserId] public partial record UserId;                     // DDD00125: no record struct
+
+[EntityId<Guid>("USR"), UserId] public readonly partial record struct UserId;   // a sub that is a uuid
+[EntityId<string>("USR"), UserId] public readonly partial record struct UserId; // any sub, such as auth0|64f1c2
+```
+
+The generator implements `IUserId<TSelf>` of DTS.DDD on the id and reads the `sub` claim of the token into it. The
+`sub` is text. A `Guid` holds a `sub` that is a uuid, and a `string` holds any `sub`. The generator writes nothing for
+`[UserId]` until the id fits.
+
+## DDD00126
+
+**One project marks one id with `[UserId]`.**
+
+```csharp
+[EntityId<Guid>("USR"), UserId] public readonly partial record struct UserId;
+[EntityId<Guid>("ACC"), UserId] public readonly partial record struct AccountId;   // DDD00126
+```
+
+Every request compares the caller's user id with the id marked `[UserId]`. Two such ids in one project hold the same
+`sub` claim. Keep the attribute on one id. Convert to that id where an older id is stored. See
+[The user id of the identity provider](access-requirements.md#the-user-id-of-the-identity-provider).
 
 ## DDD10002
 

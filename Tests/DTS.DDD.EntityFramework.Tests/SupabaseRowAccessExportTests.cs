@@ -300,14 +300,14 @@ public sealed class SupabaseRowAccessExportTests : IDisposable
         SupabaseMigrations.Export(context, _directory, options);
 
         var sql = File.ReadAllText(Directory.GetFiles(_directory, "*_access.*").Single());
-        sql.Should().Contain("ALTER TABLE \"desk\".\"TicketComment\" ENABLE ROW LEVEL SECURITY;");
+        sql.Should().Contain("ALTER TABLE \"desk\".\"TicketComments\" ENABLE ROW LEVEL SECURITY;");
         sql.Should().Contain(
-            "CREATE POLICY \"TicketComment (select) for anon\" ON \"desk\".\"TicketComment\" FOR SELECT TO anon\n" +
-            "    USING (EXISTS (SELECT 1 FROM \"desk\".\"Tickets\" parent WHERE parent.\"Id\" = \"desk\".\"TicketComment\".\"TicketId\"));",
+            "CREATE POLICY \"TicketComments (select) for anon\" ON \"desk\".\"TicketComments\" FOR SELECT TO anon\n" +
+            "    USING (EXISTS (SELECT 1 FROM \"desk\".\"Tickets\" parent WHERE parent.\"Id\" = \"desk\".\"TicketComments\".\"TicketId\"));",
             "reading an entity follows the root row, which answers under its own policies");
         sql.Should().Contain(
-            "CREATE POLICY \"TicketComment (insert) for authenticated\" ON \"desk\".\"TicketComment\" FOR INSERT TO authenticated\n" +
-            "    WITH CHECK (EXISTS (SELECT 1 FROM \"desk\".\"Tickets\" r WHERE r.\"Id\" = \"desk\".\"TicketComment\".\"TicketId\" AND (((SELECT auth.uid()) IS NOT NULL) AND (r.\"Owner\" IS NOT DISTINCT FROM (SELECT auth.uid())))));",
+            "CREATE POLICY \"TicketComments (insert) for authenticated\" ON \"desk\".\"TicketComments\" FOR INSERT TO authenticated\n" +
+            "    WITH CHECK (EXISTS (SELECT 1 FROM \"desk\".\"Tickets\" r WHERE r.\"Id\" = \"desk\".\"TicketComments\".\"TicketId\" AND (((SELECT auth.uid()) IS NOT NULL) AND (r.\"Owner\" IS NOT DISTINCT FROM (SELECT auth.uid())))));",
             "writing one asks the root's write rules, with Supabase's current user functions, about the root row");
         sql.Should().NotContain("FOR ALL TO anon, authenticated\n    USING (EXISTS", "no entity policy lets whoever reads the root write its entities");
         sql.Should().Contain("CREATE OR REPLACE FUNCTION \"ddd\".written_in_this_transaction(row_xmin xid)", "the access file brings what its policies ask");
@@ -328,7 +328,7 @@ public sealed class SupabaseRowAccessExportTests : IDisposable
             "CREATE OR REPLACE FUNCTION desk.is_watcher(uuid) RETURNS boolean\n" +
             "    LANGUAGE sql STABLE SECURITY DEFINER SET search_path = '' AS $function$\n" +
             "    SELECT EXISTS (SELECT 1 FROM \"desk\".\"Tickets\" root\n" +
-            "                   WHERE root.\"Id\" = $1 AND (EXISTS (SELECT 1 FROM \"desk\".\"TicketWatcher\" e1 WHERE e1.\"TicketId\" = root.\"Id\" AND ((e1.\"User\" IS NOT DISTINCT FROM (SELECT auth.uid()))))))\n" +
+            "                   WHERE root.\"Id\" = $1 AND (EXISTS (SELECT 1 FROM \"desk\".\"TicketWatchers\" e1 WHERE e1.\"TicketId\" = root.\"Id\" AND ((e1.\"User\" IS NOT DISTINCT FROM (SELECT auth.uid()))))))\n" +
             "$function$;\n" +
             "COMMENT ON FUNCTION desk.is_watcher(uuid) IS 'DDDToolkit access function of DeskContext';");
         sql.Should().Contain("FOR SELECT TO anon\n    USING (desk.is_watcher(\"Id\"));", "the rule asks the function about the row");
@@ -348,13 +348,13 @@ public sealed class SupabaseRowAccessExportTests : IDisposable
 
         var sql = File.ReadAllText(Directory.GetFiles(_directory, "*_access.*").Single());
         sql.Should().NotContain("auth.", "none of Supabase's own current user functions is left");
-        sql.Should().Contain("WHERE root.\"Id\" = $1 AND (EXISTS (SELECT 1 FROM \"desk\".\"TicketWatcher\" e1 WHERE e1.\"TicketId\" = root.\"Id\" AND ((e1.\"User\" IS NOT DISTINCT FROM (SELECT who.id()))))))", "the access function asks it too");
+        sql.Should().Contain("WHERE root.\"Id\" = $1 AND (EXISTS (SELECT 1 FROM \"desk\".\"TicketWatchers\" e1 WHERE e1.\"TicketId\" = root.\"Id\" AND ((e1.\"User\" IS NOT DISTINCT FROM (SELECT who.id()))))))", "the access function asks it too");
         sql.Should().Contain("FOR SELECT TO ddd_system_in\n    USING ((SELECT who.role()) IS NOT NULL);");
 
         var policies = Regex.Matches(sql, "^CREATE POLICY .*?;$", RegexOptions.Multiline | RegexOptions.Singleline)
             .Select(match => match.Value)
             .ToList();
-        policies.Where(policy => policy.Contains("\"desk\".\"TicketComment\" FOR UPDATE", StringComparison.Ordinal)).Should().NotBeEmpty("the entities' write policies ask the root's rules")
+        policies.Where(policy => policy.Contains("\"desk\".\"TicketComments\" FOR UPDATE", StringComparison.Ordinal)).Should().NotBeEmpty("the entities' write policies ask the root's rules")
             .And.OnlyContain(policy => policy.Contains("(SELECT who.id())", StringComparison.Ordinal));
         policies.Where(policy => policy.Contains("\"Owner\"", StringComparison.Ordinal)).Should().NotBeEmpty()
             .And.OnlyContain(policy => policy.Contains("(SELECT who.id())", StringComparison.Ordinal));

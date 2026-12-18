@@ -134,12 +134,12 @@ public sealed class RowAccessPrivilegePostgresTests(ExplicitCurrentUserPostgres 
         // And nothing more: what the catalog holds is exactly what the policies allow.
         (await database.PrivilegesAsync(Cancellation)).Should().Equal(
             [
-                "apiary.HiveBox anon SELECT",
-                "apiary.HiveBox apiary_ranger SELECT",
-                "apiary.HiveBox authenticated DELETE",
-                "apiary.HiveBox authenticated INSERT",
-                "apiary.HiveBox authenticated SELECT",
-                "apiary.HiveBox authenticated UPDATE(Kind)",
+                "apiary.HiveBoxes anon SELECT",
+                "apiary.HiveBoxes apiary_ranger SELECT",
+                "apiary.HiveBoxes authenticated DELETE",
+                "apiary.HiveBoxes authenticated INSERT",
+                "apiary.HiveBoxes authenticated SELECT",
+                "apiary.HiveBoxes authenticated UPDATE(Kind)",
                 "apiary.Hives anon SELECT",
                 "apiary.Hives apiary_ranger SELECT",
                 "apiary.Hives authenticated DELETE",

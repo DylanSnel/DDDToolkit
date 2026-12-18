@@ -114,10 +114,10 @@ public sealed class PostgresRowAccessTests(PostgresRowAccessDatabase database) :
         await RunAsync(connection,
             $$"""
             GRANT EXECUTE ON FUNCTION desk.tickets_i_reacted_in(), desk.reacted_to_comment(uuid, text) TO authenticated;
-            INSERT INTO desk."CommentReaction" ("TicketCommentTicketId", "TicketCommentId", "Id", "User")
-            SELECT c."TicketId", c."Id", gen_random_uuid(), '{{PostgresRowAccessDatabase.Bob}}' FROM desk."TicketComment" c WHERE c."Text" IN ('On Alice''s', 'On Carol''s own');
-            INSERT INTO desk."CommentReaction" ("TicketCommentTicketId", "TicketCommentId", "Id", "User")
-            SELECT c."TicketId", c."Id", gen_random_uuid(), '{{PostgresRowAccessDatabase.Carol}}' FROM desk."TicketComment" c WHERE c."Text" = 'On Bob''s';
+            INSERT INTO desk."TicketCommentReactions" ("TicketCommentTicketId", "TicketCommentId", "Id", "User")
+            SELECT c."TicketId", c."Id", gen_random_uuid(), '{{PostgresRowAccessDatabase.Bob}}' FROM desk."TicketComments" c WHERE c."Text" IN ('On Alice''s', 'On Carol''s own');
+            INSERT INTO desk."TicketCommentReactions" ("TicketCommentTicketId", "TicketCommentId", "Id", "User")
+            SELECT c."TicketId", c."Id", gen_random_uuid(), '{{PostgresRowAccessDatabase.Carol}}' FROM desk."TicketComments" c WHERE c."Text" = 'On Bob''s';
             """);
         var titles = new Dictionary<Guid, string>();
         await using (var all = new NpgsqlCommand("""SELECT "Id", "Title" FROM desk."Tickets" """, connection))

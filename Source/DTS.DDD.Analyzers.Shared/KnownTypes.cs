@@ -39,6 +39,12 @@ internal static class KnownTypes
     /// <summary>The property of an aggregate root that names its owner: <c>[Owner]</c>.</summary>
     public const string OwnerAttribute = AttributesNamespace + ".OwnerAttribute";
 
+    /// <summary><c>[UserId]</c>: the id holds the user id of the identity provider.</summary>
+    public const string UserIdAttribute = AttributesNamespace + ".UserIdAttribute";
+
+    /// <summary><c>IUserId&lt;TSelf&gt;</c>, which the generator implements on an id marked <c>[UserId]</c>.</summary>
+    public const string UserIdInterface = "DTS.DDD.Access.IUserId`1";
+
     /// <summary>An abstract generic parent a package ships for aggregate roots declared elsewhere: <c>[AggregateRootBase]</c>.</summary>
     public const string AggregateRootBaseAttribute = AttributesNamespace + ".AggregateRootBaseAttribute";
 

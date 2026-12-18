@@ -143,8 +143,10 @@ namespace Examples.Webshop.Inventory.Migrations.SqlServer
                     b.Property<string>("Refusal")
                         .HasColumnType("nvarchar(max)");
 
-                    b.Property<int>("Status")
-                        .HasColumnType("int");
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(8)
+                        .HasColumnType("nvarchar(8)");
 
                     b.Property<long>("Version")
                         .IsConcurrencyToken()
@@ -177,7 +179,7 @@ namespace Examples.Webshop.Inventory.Migrations.SqlServer
 
                             b1.HasKey("StockReservationId", "Id");
 
-                            b1.ToTable("ReservedLine", "inventory");
+                            b1.ToTable("StockReservationLines", "inventory");
 
                             b1.WithOwner()
                                 .HasForeignKey("StockReservationId");

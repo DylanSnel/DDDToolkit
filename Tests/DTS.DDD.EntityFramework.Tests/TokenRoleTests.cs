@@ -331,7 +331,7 @@ public sealed class TokenRoleTests
             "    USING (TRUE);\n" +
             "COMMENT ON POLICY \"Analysts read every ticket (select) for desk_analyst\" ON \"desk\".\"Tickets\" IS 'DDDToolkit row access rule';\n",
             "the rule's policy is for the role the token role is mapped to");
-        script.Should().Contain("CREATE POLICY \"TicketComment (select) for desk_analyst\" ON \"desk\".\"TicketComment\" FOR SELECT TO desk_analyst\n", "and the tickets' entities follow, as for any role");
+        script.Should().Contain("CREATE POLICY \"TicketComments (select) for desk_analyst\" ON \"desk\".\"TicketComments\" FOR SELECT TO desk_analyst\n", "and the tickets' entities follow, as for any role");
         script.Should().NotContain("@token").And.NotContain("TO analyst\n", "the token role's own name is nowhere in the script");
         script.Should().Contain(
             "    IF NOT EXISTS (SELECT FROM pg_catalog.pg_roles WHERE rolname = 'desk_analyst') THEN\n" +

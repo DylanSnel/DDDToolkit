@@ -47,7 +47,7 @@ public sealed class ForcedRowLevelSecurityTests(ExplicitCurrentUserPostgres post
         enabled.Select(each => each.line).Should().Equal(
             [
                 "ALTER TABLE \"apiary\".\"Hives\" ENABLE ROW LEVEL SECURITY;",
-                "ALTER TABLE \"apiary\".\"HiveBox\" ENABLE ROW LEVEL SECURITY;",
+                "ALTER TABLE \"apiary\".\"HiveBoxes\" ENABLE ROW LEVEL SECURITY;",
                 "ALTER TABLE \"ddd\".\"InboxMessages\" ENABLE ROW LEVEL SECURITY;",
                 "ALTER TABLE \"ddd\".\"OutboxMessages\" ENABLE ROW LEVEL SECURITY;",
             ]);
@@ -111,7 +111,7 @@ public sealed class ForcedRowLevelSecurityTests(ExplicitCurrentUserPostgres post
         await using var host = database.BuildHost();
 
         (await database.ListAsOwnerAsync("SELECT c.relname || ' ' || c.relforcerowsecurity::text FROM pg_catalog.pg_class c WHERE c.relnamespace = 'apiary'::regnamespace AND c.relkind = 'r' ORDER BY 1", Cancellation))
-            .Should().Equal("HiveBox true", "Hives true");
+            .Should().Equal("HiveBoxes true", "Hives true");
 
         // Both hives are closed to visitors, and one carries honey. The policy asks the function, the function
         // reads the boxes as its owner, and its owner may bypass row level security, forced or not.
@@ -139,7 +139,7 @@ public sealed class ForcedRowLevelSecurityTests(ExplicitCurrentUserPostgres post
             CREATE ROLE {owner} NOLOGIN;
             GRANT USAGE ON SCHEMA apiary TO {owner};
             ALTER TABLE apiary."Hives" OWNER TO {owner};
-            ALTER TABLE apiary."HiveBox" OWNER TO {owner};
+            ALTER TABLE apiary."HiveBoxes" OWNER TO {owner};
             ALTER FUNCTION apiary.has_honey(uuid) OWNER TO {owner};
             """,
             Cancellation);
@@ -189,7 +189,7 @@ public sealed class ForcedRowLevelSecurityTests(ExplicitCurrentUserPostgres post
             CREATE ROLE {owner} NOLOGIN;
             GRANT USAGE ON SCHEMA apiary TO {owner};
             ALTER TABLE apiary."Hives" OWNER TO {owner};
-            ALTER TABLE apiary."HiveBox" OWNER TO {owner};
+            ALTER TABLE apiary."HiveBoxes" OWNER TO {owner};
             ALTER FUNCTION apiary.has_honey(uuid) OWNER TO {owner};
             """,
             Cancellation);
@@ -207,7 +207,7 @@ public sealed class ForcedRowLevelSecurityTests(ExplicitCurrentUserPostgres post
             await check.Should().NotThrowAsync("nothing is forced, so an owner that cannot bypass is all the function needs");
 
             // One forced table is enough: the function now reads it under its owner's policies.
-            await database.RunAsOwnerAsync("""ALTER TABLE apiary."HiveBox" FORCE ROW LEVEL SECURITY;""", Cancellation);
+            await database.RunAsOwnerAsync("""ALTER TABLE apiary."HiveBoxes" FORCE ROW LEVEL SECURITY;""", Cancellation);
             await ApiaryDatabase.AsAsync(host, CurrentUserSnapshot.Anonymous, async context =>
             {
                 (await context.Hives.CountAsync(Cancellation)).Should().Be(0, "the function finds no box");

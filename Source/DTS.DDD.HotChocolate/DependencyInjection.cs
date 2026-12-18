@@ -70,6 +70,40 @@ public static class DependencyInjection
     }
 
     /// <summary>
+    /// Registers the conventions that every Fusion source schema of a module needs, in one call:
+    /// <list type="bullet">
+    /// <item>HotChocolate's <c>AddSourceSchemaDefaults()</c>, which marks the schema as a source schema.</item>
+    /// <item><see cref="AddDDDToolkitErrors"/>, which turns a failed <c>Result&lt;T&gt;</c> into a GraphQL error with the
+    /// refusal code in <c>extensions.code</c>.</item>
+    /// <item><see cref="AddDDDToolkitTypes"/> with <paramref name="schemaKind"/>.</item>
+    /// </list>
+    /// <code>
+    /// services
+    ///     .AddGraphQLServer("orders")
+    ///     .AddDDDToolkitSourceSchemaDefaults()
+    ///     .AddOrdersGraphQlRuntimeBindings()
+    ///     .AddOrdersTypes();
+    /// </code>
+    /// <para>
+    /// The call leaves out <see cref="AddDDDToolkitMutationConventions"/>, <see cref="AddDDDToolkitEnumValues"/>,
+    /// <see cref="AddDDDToolkitEntityNullability"/> and <see cref="AddDDDToolkitNodeIds"/>. Each of those changes the
+    /// shape of the schema, so the application adds them after this call. Call this method once per builder.
+    /// </para>
+    /// </summary>
+    /// <param name="builder">The request executor builder of the source schema.</param>
+    /// <param name="schemaKind">Passed to <see cref="AddDDDToolkitTypes"/>. The builder's name when null.</param>
+    /// <returns>The same builder, so calls can be chained.</returns>
+    public static IRequestExecutorBuilder AddDDDToolkitSourceSchemaDefaults(this IRequestExecutorBuilder builder, string? schemaKind = null)
+    {
+        ArgumentNullException.ThrowIfNull(builder);
+
+        return builder
+            .AddSourceSchemaDefaults()
+            .AddDDDToolkitErrors()
+            .AddDDDToolkitTypes(schemaKind);
+    }
+
+    /// <summary>
     /// Registers <see cref="FailureErrorFilter"/>, which turns <c>InvalidValueObjectException</c> and
     /// <c>InvariantViolationException</c> into one GraphQL error with the code of the first failure, and every
     /// failure in the <c>failures</c> or <c>violations</c> extension:

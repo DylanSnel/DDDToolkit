@@ -38,7 +38,17 @@ public sealed class EntityIdGenerator : IIncrementalGenerator
 {
     public void Initialize(IncrementalGeneratorInitializationContext context)
     {
-        context.RegisterSourceOutput(context.EntityIds(), static (productionContext, definition) => Execute(productionContext, definition));
+        var ids = context.EntityIds();
+        context.RegisterSourceOutput(ids, static (productionContext, definition) => Execute(productionContext, definition));
+        context.RegisterSourceOutput(ids.Where(static definition => definition.IsUserId).Collect(), static (productionContext, userIds) => ReportSecondUserId(productionContext, userIds));
+    }
+
+    private static void ReportSecondUserId(SourceProductionContext context, System.Collections.Immutable.ImmutableArray<EntityIdDefinition> userIds)
+    {
+        for (var index = 1; index < userIds.Length; index++)
+        {
+            DiagnosticInfo.Create(DiagnosticDescriptors.UserIdTwice, userIds[index].Type.Location, userIds[index].Type.Name, userIds[0].Type.Name).Report(context);
+        }
     }
 
     private static void Execute(SourceProductionContext context, EntityIdDefinition definition)
@@ -54,6 +64,46 @@ public sealed class EntityIdGenerator : IIncrementalGenerator
             : EmitClass(definition);
 
         context.AddSource(definition.Type.HintName(), SourceText.From(source, Encoding.UTF8));
+
+        if (definition.IsUserId && definition.Type.Kind == DeclarationKind.RecordStruct)
+        {
+            context.AddSource(definition.Type.HintName(".UserId"), SourceText.From(EmitUserIdExtensions(definition), Encoding.UTF8));
+        }
+    }
+
+    /// <summary>
+    /// The extensions <c>Find{Name}()</c> and <c>Require{Name}()</c> on <c>ICurrentUser</c> for an id marked
+    /// <c>[UserId]</c>, in the namespace of the id.
+    /// </summary>
+    private static string EmitUserIdExtensions(EntityIdDefinition definition)
+    {
+        var type = definition.Type;
+        var name = type.Name;
+        var writer = new CodeWriter().Header();
+        var hasNamespace = !string.IsNullOrEmpty(type.Namespace);
+        if (hasNamespace)
+        {
+            writer.Line("namespace " + type.Namespace);
+            writer.Line("{");
+        }
+
+        writer.Line("/// <summary>Reads the caller's <see cref=\"" + type.FullyQualifiedName + "\"/> from the <c>sub</c> claim of the token.</summary>");
+        writer.Line(type.Accessibility + " static partial class " + name + "CurrentUserExtensions");
+        writer.Line("{");
+        writer.Line("    /// <summary>The caller's id, or <see langword=\"null\"/> for system work and for somebody who has not signed in.</summary>");
+        writer.Line("    public static " + type.FullyQualifiedName + "? Find" + name + "(this global::DTS.DDD.Abstractions.Access.ICurrentUser user)");
+        writer.Line("        => global::DTS.DDD.Access.CurrentUserIds.Find<" + type.FullyQualifiedName + ">(user);");
+        writer.Line();
+        writer.Line("    /// <summary>The caller's id. Anyone else is refused with <c>access.not-signed-in</c>.</summary>");
+        writer.Line("    public static " + type.FullyQualifiedName + " Require" + name + "(this global::DTS.DDD.Abstractions.Access.ICurrentUser user)");
+        writer.Line("        => global::DTS.DDD.Access.CurrentUserIds.Require<" + type.FullyQualifiedName + ">(user);");
+        writer.Line("}");
+        if (hasNamespace)
+        {
+            writer.Line("}");
+        }
+
+        return writer.ToString();
     }
 
     // ------------------------------------------------------------------ record class
@@ -193,6 +243,11 @@ public sealed class EntityIdGenerator : IIncrementalGenerator
                 interfaces.Add(CreatableInterface(name));
             }
 
+            if (definition.IsUserId)
+            {
+                interfaces.Add("global::DTS.DDD.Access.IUserId<" + name + ">");
+            }
+
             using (writer.Block(type.PartialHeader + " : " + string.Join(", ", interfaces)))
             {
                 writer.Line(PrefixDocComment(value.CanParse));
@@ -232,6 +287,15 @@ public sealed class EntityIdGenerator : IIncrementalGenerator
                 {
                     writer.Line();
                     Emit.SingleValueFromValue(writer, name, value.FullyQualifiedName);
+                }
+
+                if (definition.IsUserId)
+                {
+                    writer.Line();
+                    writer.Line("static " + name + "? global::DTS.DDD.Access.IUserId<" + name + ">.FromSubject(string subject)");
+                    writer.Line(value.IsGuid
+                        ? "    => global::System.Guid.TryParse(subject, out var value) ? new " + name + "(value) : null;"
+                        : "    => new " + name + "(subject);");
                 }
 
                 if (value.CanParse)

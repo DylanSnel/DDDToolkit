@@ -24,6 +24,8 @@ public readonly partial record struct TicketWatcherId;
 [EntityId<Guid>]
 public readonly partial record struct CommentReactionId;
 
+// The row access tests compare the status with numbers in SQL, such as "Status" = 0.
+[StoredAsNumber]
 public enum TicketStatus
 {
     Open,

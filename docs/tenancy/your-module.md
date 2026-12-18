@@ -813,8 +813,7 @@ public async ValueTask<OrganizationUnit> Handle(AddOrganizationUnit command, Can
 // The query's handler. ListUnitsAsync returns the units the caller reads. Each UnitInTree holds your unit with its kind.
 IReadOnlyList<OrganizationService.UnitInTree> units = await organization.ListUnitsAsync(cancellationToken);
 
-// Store the kind by its name, with one line in the context's ConfigureConventions
-configurationBuilder.Properties<UnitKind>().HaveConversion<string>().HaveMaxLength(16);
+// AddDDDToolkitConventions() stores the kind by the name of its value. The context writes no conversion.
 ```
 
 </details>

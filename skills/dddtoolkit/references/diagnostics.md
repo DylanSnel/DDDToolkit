@@ -1055,3 +1055,13 @@ the same name and type, get-only, and set it from the parent when the child is c
 Check that the generator's package is referenced (Entity Framework, FluentValidation and HotChocolate
 each bring their own), that the type is `partial` and carries the generic attribute (`[EntityId<Guid>]`),
 and read the generated files with `EmitCompilerGeneratedFiles` turned on.
+
+## DDD00125
+
+Error, at an id marked `[UserId]` that cannot hold the `sub` claim: a record class, an id over another type than
+`Guid` or `string`, or a project without `DTS.DDD`. Make it a `readonly partial record struct` over `Guid` or `string`.
+
+## DDD00126
+
+Error, at the second id of a project marked `[UserId]`. Keep the attribute on one id, and convert to it where an
+older id is stored.

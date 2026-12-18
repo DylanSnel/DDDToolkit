@@ -47,16 +47,16 @@ public sealed class PostgresRowAccessScriptTests(PostgresRowAccessDatabase datab
                 "Written by hand",
             ],
             "the other rules' policies are gone, and the one without the comment stays");
-        (await database.PolicyNamesAsync("TicketComment", Cancellation)).Should().Equal(
+        (await database.PolicyNamesAsync("TicketComments", Cancellation)).Should().Equal(
             [
-                "TicketComment (delete) for anon",
-                "TicketComment (delete) for authenticated",
-                "TicketComment (insert) for anon",
-                "TicketComment (insert) for authenticated",
-                "TicketComment (select) for anon",
-                "TicketComment (select) for authenticated",
-                "TicketComment (update) for anon",
-                "TicketComment (update) for authenticated",
+                "TicketComments (delete) for anon",
+                "TicketComments (delete) for authenticated",
+                "TicketComments (insert) for anon",
+                "TicketComments (insert) for authenticated",
+                "TicketComments (select) for anon",
+                "TicketComments (select) for authenticated",
+                "TicketComments (update) for anon",
+                "TicketComments (update) for authenticated",
             ],
             "the aggregate's entities still follow it, now per command and role");
 
@@ -85,7 +85,7 @@ public sealed class PostgresRowAccessScriptTests(PostgresRowAccessDatabase datab
     {
         var script = ScriptFor(DeskRules.Owners);
 
-        foreach (var table in (string[])["TicketComment", "TicketWatcher", "CommentReaction"])
+        foreach (var table in (string[])["TicketComments", "TicketWatchers", "TicketCommentReactions"])
         {
             PoliciesOn(script, table).Should().Equal(
                 [
@@ -102,18 +102,18 @@ public sealed class PostgresRowAccessScriptTests(PostgresRowAccessDatabase datab
         }
 
         script.Should().Contain(
-            "CREATE POLICY \"TicketComment (select) for anon\" ON \"desk\".\"TicketComment\" FOR SELECT TO anon\n" +
-            "    USING (EXISTS (SELECT 1 FROM \"desk\".\"Tickets\" parent WHERE parent.\"Id\" = \"desk\".\"TicketComment\".\"TicketId\"));\n" +
-            "COMMENT ON POLICY \"TicketComment (select) for anon\" ON \"desk\".\"TicketComment\" IS 'DDDToolkit row access rule';",
+            "CREATE POLICY \"TicketComments (select) for anon\" ON \"desk\".\"TicketComments\" FOR SELECT TO anon\n" +
+            "    USING (EXISTS (SELECT 1 FROM \"desk\".\"Tickets\" parent WHERE parent.\"Id\" = \"desk\".\"TicketComments\".\"TicketId\"));\n" +
+            "COMMENT ON POLICY \"TicketComments (select) for anon\" ON \"desk\".\"TicketComments\" IS 'DDDToolkit row access rule';",
             "reading follows the parent row, whose own policies decide");
         script.Should().Contain(
-            "CREATE POLICY \"TicketComment (update) for authenticated\" ON \"desk\".\"TicketComment\" FOR UPDATE TO authenticated\n" +
-            "    USING (EXISTS (SELECT 1 FROM \"desk\".\"Tickets\" r WHERE r.\"Id\" = \"desk\".\"TicketComment\".\"TicketId\" AND (((SELECT \"ddd\".current_user_id()) IS NOT NULL) AND (r.\"Owner\" IS NOT DISTINCT FROM (SELECT \"ddd\".current_user_id())))))\n" +
-            "    WITH CHECK (EXISTS (SELECT 1 FROM \"desk\".\"Tickets\" r WHERE r.\"Id\" = \"desk\".\"TicketComment\".\"TicketId\" AND (((SELECT \"ddd\".current_user_id()) IS NOT NULL) AND (r.\"Owner\" IS NOT DISTINCT FROM (SELECT \"ddd\".current_user_id())))));",
+            "CREATE POLICY \"TicketComments (update) for authenticated\" ON \"desk\".\"TicketComments\" FOR UPDATE TO authenticated\n" +
+            "    USING (EXISTS (SELECT 1 FROM \"desk\".\"Tickets\" r WHERE r.\"Id\" = \"desk\".\"TicketComments\".\"TicketId\" AND (((SELECT \"ddd\".current_user_id()) IS NOT NULL) AND (r.\"Owner\" IS NOT DISTINCT FROM (SELECT \"ddd\".current_user_id())))))\n" +
+            "    WITH CHECK (EXISTS (SELECT 1 FROM \"desk\".\"Tickets\" r WHERE r.\"Id\" = \"desk\".\"TicketComments\".\"TicketId\" AND (((SELECT \"ddd\".current_user_id()) IS NOT NULL) AND (r.\"Owner\" IS NOT DISTINCT FROM (SELECT \"ddd\".current_user_id())))));",
             "changing an entity asks the root's Change rules about the root row");
         script.Should().Contain(
-            "CREATE POLICY \"TicketComment (delete) for authenticated\" ON \"desk\".\"TicketComment\" FOR DELETE TO authenticated\n" +
-            "    USING (EXISTS (SELECT 1 FROM \"desk\".\"Tickets\" r WHERE r.\"Id\" = \"desk\".\"TicketComment\".\"TicketId\" AND (((SELECT \"ddd\".current_user_id()) IS NOT NULL) AND (r.\"Owner\" IS NOT DISTINCT FROM (SELECT \"ddd\".current_user_id())))));",
+            "CREATE POLICY \"TicketComments (delete) for authenticated\" ON \"desk\".\"TicketComments\" FOR DELETE TO authenticated\n" +
+            "    USING (EXISTS (SELECT 1 FROM \"desk\".\"Tickets\" r WHERE r.\"Id\" = \"desk\".\"TicketComments\".\"TicketId\" AND (((SELECT \"ddd\".current_user_id()) IS NOT NULL) AND (r.\"Owner\" IS NOT DISTINCT FROM (SELECT \"ddd\".current_user_id())))));",
             "a rule that allows Change is asked once, however many of the operations it allows");
     }
 
@@ -152,17 +152,17 @@ public sealed class PostgresRowAccessScriptTests(PostgresRowAccessDatabase datab
     [Fact]
     public void A_command_no_rule_grants_gets_no_entity_policy()
     {
-        PoliciesOn(ScriptFor(DeskRules.Public, DeskRules.Teammates), "TicketComment").Should().Equal(
-            ["TicketComment (select) for anon", "TicketComment (select) for authenticated"],
+        PoliciesOn(ScriptFor(DeskRules.Public, DeskRules.Teammates), "TicketComments").Should().Equal(
+            ["TicketComments (select) for anon", "TicketComments (select) for authenticated"],
             "rules that only read let nobody write the entities, and a pair without a policy is refused");
 
-        PoliciesOn(ScriptFor(DeskRules.TeamFiles), "TicketComment").Should().Equal(
-            ["TicketComment (insert) for anon", "TicketComment (insert) for authenticated"],
+        PoliciesOn(ScriptFor(DeskRules.TeamFiles), "TicketComments").Should().Equal(
+            ["TicketComments (insert) for anon", "TicketComments (insert) for authenticated"],
             "a rule that only creates lets its callers add the entities of a new root, and neither read, change nor remove them");
 
         var removing = RowAccessRule.For<Ticket>("Owners throw their tickets away", RowOperations.Remove, OwnersHaveTheirTickets.RowAccessSql);
-        PoliciesOn(ScriptFor(removing), "TicketComment").Should().Equal(
-            ["TicketComment (delete) for anon", "TicketComment (delete) for authenticated"],
+        PoliciesOn(ScriptFor(removing), "TicketComments").Should().Equal(
+            ["TicketComments (delete) for anon", "TicketComments (delete) for authenticated"],
             "removing the root is removing its entities");
     }
 
@@ -172,8 +172,8 @@ public sealed class PostgresRowAccessScriptTests(PostgresRowAccessDatabase datab
         var script = ScriptFor(DeskRules.Owners, DeskRules.TeamFiles);
 
         script.Should().Contain(
-            "CREATE POLICY \"TicketComment (insert) for authenticated\" ON \"desk\".\"TicketComment\" FOR INSERT TO authenticated\n" +
-            "    WITH CHECK (EXISTS (SELECT 1 FROM \"desk\".\"Tickets\" r WHERE r.\"Id\" = \"desk\".\"TicketComment\".\"TicketId\" AND (" +
+            "CREATE POLICY \"TicketComments (insert) for authenticated\" ON \"desk\".\"TicketComments\" FOR INSERT TO authenticated\n" +
+            "    WITH CHECK (EXISTS (SELECT 1 FROM \"desk\".\"Tickets\" r WHERE r.\"Id\" = \"desk\".\"TicketComments\".\"TicketId\" AND (" +
             "(((SELECT \"ddd\".current_user_id()) IS NOT NULL) AND (r.\"Owner\" IS NOT DISTINCT FROM (SELECT \"ddd\".current_user_id())))" +
             " OR " +
             "((((r.\"Owner\" IS NULL) AND (r.\"Team\" IS NOT NULL)) AND (r.\"Team\" IS NOT DISTINCT FROM (SELECT \"ddd\".current_user_claims() #>> '{app_metadata,team}'))) AND \"ddd\".written_in_this_transaction(r.xmin)))));",
@@ -186,13 +186,13 @@ public sealed class PostgresRowAccessScriptTests(PostgresRowAccessDatabase datab
         var script = ScriptFor(DeskRules.Owners);
 
         script.Should().Contain(
-            "CREATE POLICY \"CommentReaction (select) for anon\" ON \"desk\".\"CommentReaction\" FOR SELECT TO anon\n" +
-            "    USING (EXISTS (SELECT 1 FROM \"desk\".\"TicketComment\" parent WHERE parent.\"TicketId\" = \"desk\".\"CommentReaction\".\"TicketCommentTicketId\" AND parent.\"Id\" = \"desk\".\"CommentReaction\".\"TicketCommentId\"));",
+            "CREATE POLICY \"TicketCommentReactions (select) for anon\" ON \"desk\".\"TicketCommentReactions\" FOR SELECT TO anon\n" +
+            "    USING (EXISTS (SELECT 1 FROM \"desk\".\"TicketComments\" parent WHERE parent.\"TicketId\" = \"desk\".\"TicketCommentReactions\".\"TicketCommentTicketId\" AND parent.\"Id\" = \"desk\".\"TicketCommentReactions\".\"TicketCommentId\"));",
             "a reaction is read with its comment, which is read with its ticket");
         script.Should().Contain(
-            "CREATE POLICY \"CommentReaction (update) for anon\" ON \"desk\".\"CommentReaction\" FOR UPDATE TO anon\n" +
-            "    USING (EXISTS (SELECT 1 FROM \"desk\".\"TicketComment\" p1" +
-            " WHERE p1.\"TicketId\" = \"desk\".\"CommentReaction\".\"TicketCommentTicketId\" AND p1.\"Id\" = \"desk\".\"CommentReaction\".\"TicketCommentId\"" +
+            "CREATE POLICY \"TicketCommentReactions (update) for anon\" ON \"desk\".\"TicketCommentReactions\" FOR UPDATE TO anon\n" +
+            "    USING (EXISTS (SELECT 1 FROM \"desk\".\"TicketComments\" p1" +
+            " WHERE p1.\"TicketId\" = \"desk\".\"TicketCommentReactions\".\"TicketCommentTicketId\" AND p1.\"Id\" = \"desk\".\"TicketCommentReactions\".\"TicketCommentId\"" +
             " AND EXISTS (SELECT 1 FROM \"desk\".\"Tickets\" r WHERE r.\"Id\" = p1.\"TicketId\"" +
             " AND (((SELECT \"ddd\".current_user_id()) IS NOT NULL) AND (r.\"Owner\" IS NOT DISTINCT FROM (SELECT \"ddd\".current_user_id()))))))\n",
             "the write rules are about the ticket, so the policy goes up from the reaction through its comment to the ticket, which is alone where the rule is asked");
@@ -208,7 +208,7 @@ public sealed class PostgresRowAccessScriptTests(PostgresRowAccessDatabase datab
         var run = () => database.RunAsOwnerAsync(PostgresRowAccess.Script(model, [DeskRules.Owners, named]), Cancellation);
 
         await run.Should().NotThrowAsync("a comment has an \"Id\" as well, and the rule is asked where only the ticket is in reach");
-        (await database.PolicyNamesAsync("CommentReaction", Cancellation)).Should().Contain("CommentReaction (update) for anon");
+        (await database.PolicyNamesAsync("TicketCommentReactions", Cancellation)).Should().Contain("TicketCommentReactions (update) for anon");
     }
 
     [Fact]
@@ -218,19 +218,19 @@ public sealed class PostgresRowAccessScriptTests(PostgresRowAccessDatabase datab
 
         var script = ScriptFor(moderators, DeskRules.Public);
 
-        PoliciesOn(script, "TicketWatcher").Should().Equal(
+        PoliciesOn(script, "TicketWatchers").Should().Equal(
             [
-                "TicketWatcher (select) for anon",
-                "TicketWatcher (select) for authenticated",
-                "TicketWatcher (insert) for authenticated",
-                "TicketWatcher (insert) for moderator",
-                "TicketWatcher (update) for authenticated",
-                "TicketWatcher (update) for moderator",
-                "TicketWatcher (delete) for authenticated",
-                "TicketWatcher (delete) for moderator",
+                "TicketWatchers (select) for anon",
+                "TicketWatchers (select) for authenticated",
+                "TicketWatchers (insert) for authenticated",
+                "TicketWatchers (insert) for moderator",
+                "TicketWatchers (update) for authenticated",
+                "TicketWatchers (update) for moderator",
+                "TicketWatchers (delete) for authenticated",
+                "TicketWatchers (delete) for moderator",
             ],
             "each policy names one role, and a role gets only the commands its own rules grant");
-        script.Should().Contain("CREATE POLICY \"TicketWatcher (update) for moderator\" ON \"desk\".\"TicketWatcher\" FOR UPDATE TO moderator\n");
+        script.Should().Contain("CREATE POLICY \"TicketWatchers (update) for moderator\" ON \"desk\".\"TicketWatchers\" FOR UPDATE TO moderator\n");
     }
 
     [Fact]
@@ -367,7 +367,7 @@ public sealed class PostgresRowAccessScriptTests(PostgresRowAccessDatabase datab
             Cancellation);
 
         await run.Should().NotThrowAsync("the prelude finds the schema, the function, the scoped role and the grants as the policies need them, and touches none of them");
-        (await database.PolicyNamesAsync("TicketComment", Cancellation)).Should().Contain(["TicketComment (insert) for authenticated", "TicketComment (select) for ddd_system_in"]);
+        (await database.PolicyNamesAsync("TicketComments", Cancellation)).Should().Contain(["TicketComments (insert) for authenticated", "TicketComments (select) for ddd_system_in"]);
     }
 
     [Fact]
@@ -432,7 +432,7 @@ public sealed class PostgresRowAccessScriptTests(PostgresRowAccessDatabase datab
         sql.Should().Contain(
             "CREATE OR REPLACE FUNCTION \"desk\".tickets_i_watch() RETURNS SETOF uuid\n" +
             "    LANGUAGE sql STABLE SECURITY DEFINER SET search_path = '' AS $function$\n" +
-            "    SELECT DISTINCT e1.\"TicketId\" FROM \"desk\".\"TicketWatcher\" e1\n" +
+            "    SELECT DISTINCT e1.\"TicketId\" FROM \"desk\".\"TicketWatchers\" e1\n" +
             "    WHERE (e1.\"User\" IS NOT DISTINCT FROM (SELECT \"ddd\".current_user_id()))\n" +
             "$function$;",
             "its whole question is whether one of the ticket's watchers is the caller, which the watchers' table answers alone");
@@ -455,8 +455,8 @@ public sealed class PostgresRowAccessScriptTests(PostgresRowAccessDatabase datab
         sql.Should().Contain(
             "CREATE OR REPLACE FUNCTION desk.tickets_i_reacted_in() RETURNS SETOF uuid\n" +
             "    LANGUAGE sql STABLE SECURITY DEFINER SET search_path = '' AS $function$\n" +
-            "    SELECT DISTINCT e1.\"TicketId\" FROM \"desk\".\"TicketComment\" e1\n" +
-            "    WHERE (EXISTS (SELECT 1 FROM \"desk\".\"CommentReaction\" e2 WHERE e2.\"TicketCommentTicketId\" = e1.\"TicketId\" AND e2.\"TicketCommentId\" = e1.\"Id\" AND ((e2.\"User\" IS NOT DISTINCT FROM (SELECT \"ddd\".current_user_id())))))\n" +
+            "    SELECT DISTINCT e1.\"TicketId\" FROM \"desk\".\"TicketComments\" e1\n" +
+            "    WHERE (EXISTS (SELECT 1 FROM \"desk\".\"TicketCommentReactions\" e2 WHERE e2.\"TicketCommentTicketId\" = e1.\"TicketId\" AND e2.\"TicketCommentId\" = e1.\"Id\" AND ((e2.\"User\" IS NOT DISTINCT FROM (SELECT \"ddd\".current_user_id())))))\n" +
             "$function$;",
             "the comments' table answers with each ticket's key, and a comment's reactions are asked for that comment: the tickets' table is never read");
     }
@@ -470,8 +470,8 @@ public sealed class PostgresRowAccessScriptTests(PostgresRowAccessDatabase datab
 
         sql.Should().Contain("CREATE OR REPLACE FUNCTION desk.reacted_to_comment(uuid, text) RETURNS boolean")
             .And.Contain(
-                "WHERE root.\"Id\" = $1 AND (root.\"IsPublic\" OR EXISTS (SELECT 1 FROM \"desk\".\"TicketComment\" e1 WHERE e1.\"TicketId\" = root.\"Id\" AND ("
-                + "((e1.\"Text\" IS NOT DISTINCT FROM $2) AND EXISTS (SELECT 1 FROM \"desk\".\"CommentReaction\" e2 WHERE e2.\"TicketCommentTicketId\" = e1.\"TicketId\" AND e2.\"TicketCommentId\" = e1.\"Id\" AND ("
+                "WHERE root.\"Id\" = $1 AND (root.\"IsPublic\" OR EXISTS (SELECT 1 FROM \"desk\".\"TicketComments\" e1 WHERE e1.\"TicketId\" = root.\"Id\" AND ("
+                + "((e1.\"Text\" IS NOT DISTINCT FROM $2) AND EXISTS (SELECT 1 FROM \"desk\".\"TicketCommentReactions\" e2 WHERE e2.\"TicketCommentTicketId\" = e1.\"TicketId\" AND e2.\"TicketCommentId\" = e1.\"Id\" AND ("
                 + "(e2.\"User\" IS NOT DISTINCT FROM (SELECT \"ddd\".current_user_id())))))))))\n",
                 "a comment belongs to the row, a reaction to its comment, and the function's own parameter is read between the two");
     }
@@ -497,7 +497,7 @@ public sealed class PostgresRowAccessScriptTests(PostgresRowAccessDatabase datab
             "CREATE OR REPLACE FUNCTION desk.tickets_public_or_reacted() RETURNS SETOF uuid\n" +
             "    LANGUAGE sql STABLE SECURITY DEFINER SET search_path = '' AS $function$\n" +
             "    SELECT root.\"Id\" FROM \"desk\".\"Tickets\" root\n" +
-            "    WHERE (EXISTS (SELECT 1 FROM \"desk\".\"TicketComment\" e1 WHERE e1.\"TicketId\" = root.\"Id\" AND ((root.\"IsPublic\" OR EXISTS (SELECT 1 FROM \"desk\".\"CommentReaction\" e2 ",
+            "    WHERE (EXISTS (SELECT 1 FROM \"desk\".\"TicketComments\" e1 WHERE e1.\"TicketId\" = root.\"Id\" AND ((root.\"IsPublic\" OR EXISTS (SELECT 1 FROM \"desk\".\"TicketCommentReactions\" e2 ",
             "what the comments' block asks of the ticket itself only the tickets' table answers");
         sql.Should().Contain(
             "CREATE OR REPLACE FUNCTION desk.tickets_reacted_and_watched() RETURNS SETOF uuid\n" +
@@ -1124,10 +1124,10 @@ public sealed class PostgresRowAccessScriptTests(PostgresRowAccessDatabase datab
             "it narrows the commands of the operations it names, and nothing else");
 
         script.Should().Contain(
-            "CREATE POLICY \"Only team tickets (select) for authenticated\" ON \"desk\".\"TicketComment\" AS RESTRICTIVE FOR SELECT TO authenticated\n" +
-            "    USING (EXISTS (SELECT 1 FROM \"desk\".\"Tickets\" r WHERE r.\"Id\" = \"desk\".\"TicketComment\".\"TicketId\" AND (r.\"Team\" IS NOT NULL)));\n",
+            "CREATE POLICY \"Only team tickets (select) for authenticated\" ON \"desk\".\"TicketComments\" AS RESTRICTIVE FOR SELECT TO authenticated\n" +
+            "    USING (EXISTS (SELECT 1 FROM \"desk\".\"Tickets\" r WHERE r.\"Id\" = \"desk\".\"TicketComments\".\"TicketId\" AND (r.\"Team\" IS NOT NULL)));\n",
             "an entity's row is asked about through the ticket it belongs to");
-        PoliciesOn(script, "TicketComment").Where(name => name.StartsWith("Only team tickets", StringComparison.Ordinal)).Should().Equal(
+        PoliciesOn(script, "TicketComments").Where(name => name.StartsWith("Only team tickets", StringComparison.Ordinal)).Should().Equal(
             [
                 "Only team tickets (select) for anon",
                 "Only team tickets (select) for authenticated",
@@ -1150,7 +1150,7 @@ public sealed class PostgresRowAccessScriptTests(PostgresRowAccessDatabase datab
         var script = ScriptFor(DeskRules.Owners, narrowing);
 
         script.Should().Contain(
-            "CREATE POLICY \"Only the signed in (select) for authenticated\" ON \"desk\".\"CommentReaction\" AS RESTRICTIVE FOR SELECT TO authenticated\n" +
+            "CREATE POLICY \"Only the signed in (select) for authenticated\" ON \"desk\".\"TicketCommentReactions\" AS RESTRICTIVE FOR SELECT TO authenticated\n" +
             "    USING (((SELECT \"ddd\".current_user_id()) IS NOT NULL));\n",
             "nothing of the row is asked, so no ticket is read to ask it");
         PoliciesOn(script, "Tickets").Should().NotContain(name => name.EndsWith("for anon", StringComparison.Ordinal) && name.StartsWith("Only the signed in", StringComparison.Ordinal), "the rule is for the roles of its To");

@@ -694,6 +694,43 @@ public sealed class PostgresRowLevelSecurityInterceptor : DbConnectionIntercepto
     }
 
     /// <summary>
+    /// The token's claims with <c>ddd_user_id</c> set to <see cref="CurrentUserSnapshot.Id"/> when the <c>sub</c> is no
+    /// uuid, such as <c>auth0|64f1c2</c>. <c>"ddd".current_user_id()</c> reads <c>ddd_user_id</c> only for such a
+    /// <c>sub</c>, so a token cannot name another user's id with that claim.
+    /// </summary>
+    internal static string WithDerivedId(string claims, CurrentUserSnapshot user)
+    {
+        if (user.Id is not { } id || user.Subject is null || Guid.TryParse(user.Subject, out _))
+        {
+            return claims;
+        }
+
+        using var document = JsonDocument.Parse(claims);
+        using var buffer = new MemoryStream();
+        using (var writer = new Utf8JsonWriter(buffer))
+        {
+            writer.WriteStartObject();
+            foreach (var property in document.RootElement.EnumerateObject())
+            {
+                if (property.NameEquals(DerivedIdClaim))
+                {
+                    continue;
+                }
+
+                property.WriteTo(writer);
+            }
+
+            writer.WriteString(DerivedIdClaim, id.ToString("D", CultureInfo.InvariantCulture));
+            writer.WriteEndObject();
+        }
+
+        return Encoding.UTF8.GetString(buffer.ToArray());
+    }
+
+    /// <summary>The claim that carries the id of a <c>sub</c> that is no uuid.</summary>
+    internal const string DerivedIdClaim = "ddd_user_id";
+
+    /// <summary>
     /// The claims of scoped system work: its role and its scope, <c>{"role":"ddd_system_in","scope":"projects"}</c>,
     /// so the role function answers the role, and a policy may ask whose work it is.
     /// </summary>
@@ -884,7 +921,7 @@ public sealed class PostgresRowLevelSecurityInterceptor : DbConnectionIntercepto
                 // A user whose token's role is on no list, where the host has such a user run as an anonymous
                 // one: the token's claims stay behind, so the database sees no user.
                 CurrentUserKind.User when asAnonymous => _anonymousClaims,
-                CurrentUserKind.User => user.Claims ?? ClaimsOf(user),
+                CurrentUserKind.User => user.Claims is { } signed ? WithDerivedId(signed, user) : ClaimsOf(user),
                 CurrentUserKind.Anonymous => _anonymousClaims,
                 CurrentUserKind.System => _systemClaims,
                 CurrentUserKind.SystemIn => ScopedClaims(role, user.SystemScope!),

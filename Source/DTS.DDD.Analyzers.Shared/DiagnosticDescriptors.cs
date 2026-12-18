@@ -329,7 +329,7 @@ internal static class DiagnosticDescriptors
     public static readonly DiagnosticDescriptor RowAccessRuleUntranslatable = Create(
         id: "DDD00039",
         title: "A row access rule can only say what the database can check",
-        messageFormat: "'{0}' cannot be part of a row access rule: a rule compares, and-s, or-s and negates properties of the aggregate, constants, the user's Id, IsAuthenticated, Role and FindClaim(\"...\"), the time as DateTimeOffset.UtcNow or DateTime.UtcNow, SQL written with Sql.Call or Sql.Raw, the Allows or Ids of an [AccessFunction] or its contract, Sees, Holds and FellowMembers, and the questions of an [AccessFunctions] class, each asked of the rule's own user parameter",
+        messageFormat: "'{0}' cannot be part of a row access rule: a rule compares, and-s, or-s and negates properties of the aggregate, constants, the user's Id, IsAuthenticated, Role, Subject and FindClaim(\"...\"), the time as DateTimeOffset.UtcNow or DateTime.UtcNow, SQL written with Sql.Call or Sql.Raw, the Allows or Ids of an [AccessFunction] or its contract, Sees, Holds and FellowMembers, and the questions of an [AccessFunctions] class, each asked of the rule's own user parameter",
         category: Access,
         DiagnosticSeverity.Error,
         isEnabledByDefault: true,
@@ -711,7 +711,7 @@ internal static class DiagnosticDescriptors
         category: Access,
         DiagnosticSeverity.Error,
         isEnabledByDefault: true,
-        description: "The check compares the value a request names with the caller's own of the same type, at the door, so the request need not know who sends it. What the caller's own is, whoever knows says, with an IOwnedByCurrentUser<TValue>: the core for a Guid, the caller's verified identity, which is the id its token names; Tenancy for the application's seat id, the caller's seat in the tenant of the request; and an application for a kind of its own, its own user id say, with a small implementation beside its requests, which the host registers with services.AddOwnedByCurrentUser<UserId, CurrentUserId>(). On a member of a type nothing says that for, the request would be stopped every time it is sent, so it is reported where the project can tell: a package says its types with [assembly: OwnedByCurrentUser], and an application's IOwnedByCurrentUser is found in the requests' project or one it references. A member that may be null, SeatId?, names no value where it is left out: a requirement computed from whether it is given is written as RequiredAccess. And the caller's own is a value compared with the caller's, a struct that is IEquatable of itself, so a member that is a string, a class or an enum is reported whatever the project sees.");
+        description: "The check compares the value a request names with the caller's own of the same type, at the door, so the request need not know who sends it. What the caller's own is, whoever knows says, with an IOwnedByCurrentUser<TValue>: the core for a Guid, the caller's verified identity, which is the id its token names; Tenancy for the application's seat id, the caller's seat in the tenant of the request; and an application for a kind of its own: an id marked [UserId], which the generator makes implement IUserId<TSelf>, or another kind with a small implementation beside its requests, which the host registers with services.AddOwnedByCurrentUser<TValue, THandle>(). On a member of a type nothing says that for, the request would be stopped every time it is sent, so it is reported where the project can tell: a package says its types with [assembly: OwnedByCurrentUser], and an application's IOwnedByCurrentUser is found in the requests' project or one it references. A member that may be null, SeatId?, names no value where it is left out: a requirement computed from whether it is given is written as RequiredAccess. And the caller's own is a value compared with the caller's, a struct that is IEquatable of itself, so a member that is a string, a class or an enum is reported whatever the project sees.");
 
     public static readonly DiagnosticDescriptor OwnerOutOfPlace = Create(
         id: "DDD00087",
@@ -830,6 +830,23 @@ internal static class DiagnosticDescriptors
         isEnabledByDefault: true,
         description: "The generator copies each rule into a static method of the Validator. A local or parameter of the constructor and an instance member of the Validator do not exist there.");
 
+    public static readonly DiagnosticDescriptor UserIdShape = Create(
+        id: "DDD00125",
+        title: "[UserId] is on a readonly record struct id over Guid or string in a project that references DTS.DDD",
+        messageFormat: "'{0}' cannot hold the user id: {1}",
+        category: EntityIds,
+        DiagnosticSeverity.Error,
+        isEnabledByDefault: true,
+        description: "The generator implements IUserId<TSelf> of DTS.DDD on the id and reads the sub claim of the token into it. The sub is text, so the id is over a Guid, which a sub that is a uuid fills, or over a string, which any sub fills. The generator writes nothing for the id until the attribute fits.");
+
+    public static readonly DiagnosticDescriptor UserIdTwice = Create(
+        id: "DDD00126",
+        title: "One project marks one id with [UserId]",
+        messageFormat: "'{0}' and '{1}' are both marked [UserId]; keep the attribute on one of them",
+        category: EntityIds,
+        DiagnosticSeverity.Error,
+        isEnabledByDefault: true,
+        description: "Every request compares the caller's user id with the id marked [UserId]. Two such ids in one project hold the same sub claim. Use one id for the user and convert to it where an older id is stored.");
     public static readonly DiagnosticDescriptor CallerComparedByHand = Create(
         id: "DDD00120",
         title: "A handler leaves the caller's own value to the access check",

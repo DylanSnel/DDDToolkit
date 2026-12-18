@@ -10,6 +10,46 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 
 ## [Unreleased]
 
+### Added
+
+- `AddDDDToolkitSourceSchemaDefaults(schemaKind)` registers a Fusion source schema with `AddSourceSchemaDefaults()`,
+  `AddDDDToolkitErrors()` and `AddDDDToolkitTypes(schemaKind)` in one call.
+- `[StoredAsNumber]` on an enum keeps it as a number in the database.
+- `ICurrentUser.Email` returns the `email` claim of a signed-in user's token, and null for system work and anonymous
+  callers.
+  A class that implements `ICurrentUser` itself must add the property, because `netstandard2.0` has no default
+  interface members. `CurrentUser` implements it.
+- `[UserId]` marks the application's user id beside `[EntityId<Guid>]` or `[EntityId<string>]`. The generator
+  implements `IUserId<TSelf>` and writes `user.Require{Name}()` and `user.Find{Name}()` on `ICurrentUser`.
+- `[Own]`, `[OrOwn]` and `[Owner]` compare an id marked `[UserId]` with the `sub` claim, with no
+  `AddOwnedByCurrentUser` call.
+- `ICurrentUser.Subject` and `IRowUser.Subject` return the `sub` claim as text. A row access rule reads
+  `user.Subject` as the claim `sub`.
+- The Webshop sample marks `CustomerId` with `[UserId]`. `CurrentCustomer`, `CustomerId.From` and the call
+  `AddOwnedByCurrentUser<CustomerId, CurrentCustomer>()` are gone. The endpoints place an order with
+  `user.FindCustomerId()`.
+- DDD00125 reports `[UserId]` on an id that is no record struct over `Guid` or `string`. DDD00126 reports a second id
+  marked `[UserId]` in one project.
+
+### Changed
+
+- A token whose `sub` is no uuid, such as `auth0|64f1c2`, signs the user in. `ICurrentUser.Id` is the name-based uuid
+  of `SubjectIds.From(sub)`. Before, such a user had no `Id` and counted as not signed in.
+- `"ddd".current_user_id()` returns the claim `ddd_user_id` for a `sub` that is no uuid. The interceptor writes that
+  claim and replaces one that the token carries. Run the setup script of `PostgresRowAccess` again on a Postgres of
+  your own.
+- **Breaking.** `ICurrentUser` and `IRowUser` have the new member `Subject`. A class that implements one of them
+  itself must add it.
+- **Breaking.** `AddDDDToolkitConventions()` stores an enum as the name of its value, such as `Placed`, in a text
+  column with the length of the longest name. An enum marked `[StoredAsNumber]` or `[Flags]` stays a number. A property
+  with a converter or a column type of its own keeps it. A database with enums stored as numbers needs a migration
+  that maps each number to its name. The examples' migrations `EnumNamesAndChildTables` show the SQL for Postgres and
+  SQL Server.
+- **Breaking.** `AddDDDToolkitConventions()` names the table of an owned collection after the aggregate and the
+  navigation, such as `OrderLines` for `Order.Lines`. Entity Framework named it after the class, `OrderLine`. A table
+  named with `ToTable` keeps that name. A database with the old names needs a migration that renames the tables and
+  their keys.
+
 ## [0.25.1] - 2026-12-18
 
 DTS Pro releases 0.25.1 on this release.
