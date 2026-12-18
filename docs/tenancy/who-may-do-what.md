@@ -195,7 +195,7 @@ public sealed record OpenLedger(                                // TenancyAccess
 
 | A request requires | Its attribute | The same, computed | Lets through | Refuses with |
 |---|---|---|---|---|
-| a caller in the tenant | `[InTenant]` | `TenancyAccess.InTenant()` | a seat in the request's tenant, and system work in that tenant | the caller's refusal code, such as `tenancy.not-seated` |
+| a caller in the tenant | `[InTenant]`, with `[ForTenant]` on the tenant a request names | `TenancyAccess.InTenant()`, `TenancyAccess.InTenant(tenant)` | a seat in the request's tenant, and system work in that tenant | the caller's refusal code, such as `tenancy.not-seated`. `tenancy.tenant-mismatch` when `[ForTenant]` names another tenant than the request's tenant. |
 | a permission for the whole tenant | `[RequiresPermission(p)]` | `TenancyAccess.AtTenant(p)` | a caller who holds `p` at the root now, and system work in the tenant | `tenancy.not-permitted` |
 | a permission at a unit | `[AtUnit(p)]` on the unit | `TenancyAccess.AtUnit(p, unit)` | a caller who holds `p` at the unit now, from a grant there or above, and system work in the tenant | `tenancy.not-permitted`, with the unit |
 | a permission at the unit of an aggregate | `[AtUnitOf<TAggregate>(p)]` on the aggregate's id | `TenancyAccess.AtUnitOf(p, id)` | a caller who holds `p` now at the unit of that aggregate, from a grant there or above, and system work in the tenant. An aggregate without a unit asks `p` for the whole tenant. | `tenancy.not-permitted`, with the unit; `access.not-found` for an aggregate the caller does not see |
@@ -226,6 +226,11 @@ public sealed record OpenLedger(                                // TenancyAccess
 - **An optional unit.** When the unit is an `OrganizationUnitId?`, compute the requirement:
   `Unit is { } unit ? TenancyAccess.AtUnit(p, unit) : TenancyAccess.AtTenant(p)`. The sample's `SeatGrants` does
   this.
+- **A request that names its tenant.** A GraphQL field of a tenant object sends a query with the id of that tenant.
+  A client can read the tenant object of Harbor Works and send the request with the tenant of another company. The
+  query would then list the seats of the other company under Harbor Works. `[ForTenant]` on the member refuses that
+  request with `tenancy.tenant-mismatch`:
+  `[InTenant] public sealed record ListSeats([ForTenant] TenantId Tenant) : IQuery<IReadOnlyList<Seat>>, ITenantsRequest;`.
 - **The module's default.** `[AccessRequests, InTenant]` on the module's interface makes every request that states
   nothing require a caller in the tenant ([A module's default](../access-requirements.md#a-modules-default)).
 - **The caller's seat.** The check compares the named seat with the caller's seat in the request's tenant.
