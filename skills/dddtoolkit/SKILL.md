@@ -336,16 +336,16 @@ Assert.Single(order.GetInvariantViolations(), v => v.Code == Order.MustHaveLines
 
 `ICurrentUser` returns who the current work runs as. `AccessManager` begins work as someone.
 
-- `ICurrentUser` has `Id`, `Subject`, `Email`, `IsAuthenticated`, `IsSystem`, `SystemScope`, `Role`, `FindClaim(path)`
-  and `RequireId()`.
+- `ICurrentUser` has `Id`, `IdOrNull`, `Subject`, `Email`, `IsAuthenticated`, `IsSystem`, `SystemScope`, `Role` and
+  `FindClaim(path)`.
+- `ICurrentUser.Id` throws `access.not-signed-in` for a caller without an id. `ICurrentUser.IdOrNull` returns `null`.
 - `Subject` is the `sub` claim as text. `Id` is that `sub` when it is a uuid. A `sub` such as `auth0|64f1c2` gives the
   name-based uuid of `SubjectIds.From(sub)`, so the user still counts as signed in.
 - An application marks its user id with `[UserId]` beside `[EntityId<Guid>]` or `[EntityId<string>]`. The generator
-  writes `user.RequireUserId()` and `user.FindUserId()` for an id named `UserId`, and `[Own]`, `[OrOwn]` and `[Owner]`
+  writes the extension properties `user.UserId` and `user.UserIdOrNull` for an id named `UserId`, and `[Own]`, `[OrOwn]` and `[Owner]`
   compare the id with no registration. One project marks one id (DDD00126).
-- After `user.IsAuthenticated` is true, the compiler knows that `user.Id` has a value.
-- A handler behind `[SignedIn]` reads the caller's id with `user.RequireId()` and writes no check of its own.
-  `RequireId()` throws `access.not-signed-in` for a caller without an id.
+- After `user.IsAuthenticated` is true, the compiler knows that `user.IdOrNull` has a value.
+- A handler behind `[SignedIn]` reads the caller's id with `user.Id` and writes no check of its own.
 - `ICurrentUser` only returns the user. Code that begins work as someone takes `AccessManager`.
 - `CurrentUser` is the toolkit's `ICurrentUser`. It is a singleton, and every registration that needs it adds it with
   `services.AddCurrentUser()`. It returns a begun user first, then the host's `ICurrentUserSource`, then system work.
@@ -384,7 +384,7 @@ and takes nothing from the check. Do not write an access check in a handler.
 | the caller's own value only | `[OwnOnly]` on the request and `[Own]` on the member |
 | an operator of the application | `[Operator]`, with `[ForTenant]` on the tenant the request names |
 
-- Use `[OwnOnly]` and `[OrOwn]` for "the caller's own". A handler that compares `user.RequireId()` or the caller's
+- Use `[OwnOnly]` and `[OrOwn]` for "the caller's own". A handler that compares `user.Id` or the caller's
   seat with a member of the request by hand repeats what the check does, and gets DDD00120. Example:
   `[OwnOnly] public sealed record CloseAccount([Own] UserId User) : IAccountsRequest;`.
 - An `IOwnedByCurrentUser<T>` returns the caller's own value of a type. The core has one for a `Guid` and for an id

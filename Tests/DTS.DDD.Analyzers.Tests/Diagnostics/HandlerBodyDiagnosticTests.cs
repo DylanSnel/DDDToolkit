@@ -12,6 +12,7 @@ public class HandlerBodyDiagnosticTests
         using System.Threading;
         using System.Threading.Tasks;
         using DTS.DDD.Abstractions.Access;
+        using DTS.DDD.Abstractions.Attributes;
         using DTS.DDD.Access;
         using DTS.DDD.Mediator;
         using DTS.DDD.Results;
@@ -20,15 +21,18 @@ public class HandlerBodyDiagnosticTests
 
         public readonly record struct AccountId(Guid Value);
 
+        [EntityId<Guid>, UserId]
+        public readonly partial record struct MemberId;
+
         public sealed record Account(AccountId Id);
 
         public sealed record AccountNotFound() : NotFoundError("accounts.not-found", "There is no such account.");
 
-        public sealed record GetAccountQuery(AccountId Account, Guid Owner) : IResultQuery<Account>;
+        public sealed record GetAccountQuery(AccountId Account, Guid Owner, MemberId Member) : IResultQuery<Account>;
 
         public sealed class CurrentAccountId : IOwnedByCurrentUser<AccountId>
         {
-            public AccountId? Find(ICurrentUser user) => user.Id is { } id ? new AccountId(id) : null;
+            public AccountId? Find(ICurrentUser user) => user.IdOrNull is { } id ? new AccountId(id) : null;
         }
 
         // Stands in for DTS Pro's CurrentTenant<TTenantId, TSeatId>. The analyzer matches it by name and arity.
@@ -39,7 +43,7 @@ public class HandlerBodyDiagnosticTests
 
         public static class MyAccount
         {
-            public static AccountId IdOf(ICurrentUser user) => new(user.RequireId());
+            public static AccountId IdOf(ICurrentUser user) => new(user.Id);
         }
         """;
 
@@ -72,19 +76,34 @@ public class HandlerBodyDiagnosticTests
             .RunCore();
 
     [Theory]
-    [InlineData("if (query.Owner != user.RequireId()) { return new AccountNotFound(); } return new Account(query.Account);", "query.Owner != user.RequireId()")]
     [InlineData("if (query.Owner != user.Id) { return new AccountNotFound(); } return new Account(query.Account);", "query.Owner != user.Id")]
+    [InlineData("if (query.Owner != user.IdOrNull) { return new AccountNotFound(); } return new Account(query.Account);", "query.Owner != user.IdOrNull")]
     [InlineData("if (query.Account != MyAccount.IdOf(user)) { return new AccountNotFound(); } return new Account(query.Account);", "query.Account != MyAccount.IdOf(user)")]
-    [InlineData("var me = new AccountId(user.RequireId()); if (query.Account.Value != me.Value) { return new AccountNotFound(); } return new Account(query.Account);", "query.Account.Value != me.Value")]
+    [InlineData("var me = new AccountId(user.Id); if (query.Account.Value != me.Value) { return new AccountNotFound(); } return new Account(query.Account);", "query.Account.Value != me.Value")]
     [InlineData("if (query.Owner != tenant.Seat) { return new AccountNotFound(); } return new Account(query.Account);", "query.Owner != tenant.Seat")]
     [InlineData("if (!query.Account.Equals(owned.Find(user))) { return new AccountNotFound(); } return new Account(query.Account);", "query.Account.Equals(owned.Find(user))")]
     public void A_comparison_of_the_callers_id_with_the_request_is_reported(string body, string at)
         => Run(body).ShouldHaveDiagnostic("DDD00120", at: at);
 
     [Theory]
-    [InlineData("var owner = user.RequireId(); return new Account(new AccountId(owner));")]
+    [InlineData("if (query.Member != user.MemberId) { return new AccountNotFound(); } return new Account(query.Account);", "query.Member != user.MemberId")]
+    [InlineData("if (!query.Member.Equals(user.MemberIdOrNull)) { return new AccountNotFound(); } return new Account(query.Account);", "query.Member.Equals(user.MemberIdOrNull)")]
+    public void A_comparison_of_a_generated_user_id_property_with_the_request_is_reported(string body, string at)
+    {
+        if (!CompilerFacts.HasExtensionBlocks)
+        {
+            // A compiler before C# 14 gets no extension properties, so user.MemberId does not exist there.
+            Run(body).CompilationErrors.Should().Contain(error => error.Id == "CS1061");
+            return;
+        }
+
+        Run(body).ShouldHaveDiagnostic("DDD00120", at: at);
+    }
+
+    [Theory]
+    [InlineData("var owner = user.Id; return new Account(new AccountId(owner));")]
     [InlineData("if (query.Owner == Guid.Empty) { return new AccountNotFound(); } return new Account(query.Account);")]
-    [InlineData("var other = Guid.NewGuid(); return other == user.RequireId() ? new AccountNotFound() : new Account(query.Account);")]
+    [InlineData("var other = Guid.NewGuid(); return other == user.Id ? new AccountNotFound() : new Account(query.Account);")]
     public void Using_the_callers_id_without_comparing_it_with_the_request_reports_nothing(string body)
         => Run(body).AnalyzerDiagnostics.Should().NotContain(diagnostic => diagnostic.Id == "DDD00120");
 

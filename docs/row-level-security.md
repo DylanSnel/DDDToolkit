@@ -796,7 +796,7 @@ When the class compiles, the generator translates `Allows` into SQL and writes t
 A rule's second parameter is an `IRowUser`, from `DTS.DDD.Abstractions.Access`. It is not the `ICurrentUser` that a
 handler takes, and neither interface derives from the other. `IRowUser` holds what the generator translates: `Id`,
 `IsAuthenticated`, `Role` and `FindClaim`. A question that only the database answers is an extension method on
-`IRowUser`. So such a question does not compile where there is no rule. `user.RequireId()`, `user.IsSystem` and
+`IRowUser`. So such a question does not compile where there is no rule. `user.IdOrNull`, `user.IsSystem` and
 `user.Kind` do not compile in a rule either. A rule that takes an `ICurrentUser` is
 [DDD00038](diagnostics.md#ddd00038).
 

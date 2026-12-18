@@ -30,7 +30,7 @@ public class OwnRequirementTests
     /// <summary>The application's handle: the caller's own user id is the one over the id its token names.</summary>
     public sealed class CurrentUserId : IOwnedByCurrentUser<UserId>
     {
-        public UserId? Find(ICurrentUser user) => user.Id is { } id ? new UserId(id) : null;
+        public UserId? Find(ICurrentUser user) => user.IdOrNull is { } id ? new UserId(id) : null;
     }
 
     /// <summary>A handle that knows no caller: what a host registers to say that nobody's own a Guid is.</summary>

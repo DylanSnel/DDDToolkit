@@ -587,7 +587,7 @@ public class RowAccessGenerationTests
     }
 
     [Theory]
-    [InlineData("order.PlacedBy?.Value == user.RequireId()")]
+    [InlineData("order.PlacedBy == user.IdOrNull")]
     [InlineData("user.RequireSystemWork().IsSystem")]
     [InlineData("user.IsSystem")]
     [InlineData("user.Kind == CurrentUserKind.User")]

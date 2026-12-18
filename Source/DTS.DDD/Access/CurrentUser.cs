@@ -35,7 +35,7 @@ public sealed class CurrentUser(CurrentUserOptions? options = null, ICurrentUser
     public CurrentUserKind Kind => Snapshot.Kind;
 
     /// <inheritdoc />
-    public Guid? Id => Snapshot.Id;
+    public Guid? IdOrNull => Snapshot.Id;
 
     /// <inheritdoc />
     public bool IsAuthenticated => Snapshot.IsAuthenticated;
@@ -68,7 +68,7 @@ public sealed class CurrentUser(CurrentUserOptions? options = null, ICurrentUser
     /// <inheritdoc />
     /// <exception cref="Results.ErrorException"><see cref="ToolkitRefusals.NotSignedIn"/> for anyone but a signed-in user, as <see cref="CurrentUserAccessCheck"/> refuses them for <c>[SignedIn]</c>.</exception>
     /// <exception cref="NoCurrentUserException">Nothing began a user for the work, and the host requires every flow of work to begin one.</exception>
-    public Guid RequireId()
+    public Guid Id
         => Snapshot.Id ?? throw ToolkitRefusals.Refuse(ToolkitRefusals.NotSignedIn).ToException();
 
     /// <inheritdoc />

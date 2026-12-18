@@ -59,6 +59,6 @@ internal sealed class CurrentUserIdentity : IOwnedByCurrentUser<Guid>
     public Guid? Find(ICurrentUser user)
     {
         ArgumentNullException.ThrowIfNull(user);
-        return user.Id;
+        return user.IdOrNull;
     }
 }

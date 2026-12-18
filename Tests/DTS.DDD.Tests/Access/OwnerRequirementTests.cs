@@ -35,7 +35,7 @@ public class OwnerRequirementTests
     /// <summary>The application's handle: the caller's own user id is the one over the id its token names.</summary>
     public sealed class CurrentUserId : IOwnedByCurrentUser<UserId>
     {
-        public UserId? Find(ICurrentUser user) => user.Id is { } id ? new UserId(id) : null;
+        public UserId? Find(ICurrentUser user) => user.IdOrNull is { } id ? new UserId(id) : null;
     }
 
     /// <summary>The boards, and who owns each: what a storage reads, kept in a list, and how often it was asked.</summary>

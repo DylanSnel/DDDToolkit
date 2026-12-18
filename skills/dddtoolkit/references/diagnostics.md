@@ -1017,8 +1017,8 @@ instance member of the `Validator`. Use a constant or a static member.
 
 ## DDD00120
 
-Warning, at a comparison in `Handle`: the handler compares the caller's id (`ICurrentUser.Id`, `RequireId()`,
-`IOwnedByCurrentUser<T>.Find`, `CurrentTenant.Seat`, or a value built from one of them) with a member of the request.
+Warning, at a comparison in `Handle`: the handler compares the caller's id (`ICurrentUser.Id`, `IdOrNull`, a
+property generated for `[UserId]`, `IOwnedByCurrentUser<T>.Find`, `CurrentTenant.Seat`, or a value built from one of them) with a member of the request.
 Remove the comparison. Put `[OrOwn]` on the member for "own data or a permission", or `[OwnOnly]` on the request and
 `[Own]` on the member for "own data only". The member's type needs an `IOwnedByCurrentUser<T>`.
 

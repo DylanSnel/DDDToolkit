@@ -833,11 +833,11 @@ administrators' starter role at the root.
   without a seat.
 - **The access manager**: `TenancyAccessManager`, which the generator wrote in step 2, says who acts and in which
   tenant. A handler takes it in its constructor, as `access`. `access.CurrentUser.Id` is the user id of the signed-in
-  caller, such as Ada's. `[SignedIn]` guarantees that the caller has this id, and `access.CurrentUser.RequireId()`
-  returns it.
+  caller, such as Ada's. `[SignedIn]` guarantees that the caller has this id. For a caller without an id,
+  `access.CurrentUser.Id` throws `access.not-signed-in`, and `access.CurrentUser.IdOrNull` returns `null`.
 - **System work**: a seat cannot create a tenant, because the tenant has no seats yet. Creating a tenant is **system
   work**. The handler starts system work with `using (access.BeginSystem())`. It lasts until the `using`
-  ends. Inside it, the system is the caller, and `access.CurrentUser.Id` is `null`.
+  ends. Inside it, the system is the caller, and `access.CurrentUser.IdOrNull` is `null`.
 - `ProvisionAsync` refuses every caller except system work. A handler that forgets `BeginSystem()` gets a refusal on
   its first request.
 - **What provisioning returns**: `ProvisionAsync` returns the new tenant, your `Tenant` class. The root unit and the
@@ -878,7 +878,7 @@ public sealed class ProvisionTenantHandler(TenantService tenants, TenancyAccessM
     public async ValueTask<Tenant> Handle(ProvisionTenantCommand command, CancellationToken cancellationToken)
     {
         // The caller becomes the administrator. Read the id before BeginSystem(): inside it, the system is the caller.
-        var admin = access.CurrentUser.RequireId();
+        var admin = access.CurrentUser.Id;
 
         using (access.BeginSystem())
         {
@@ -990,7 +990,7 @@ app.Run();
   its handler. A query uses `IQuery<T>` and `IQueryHandler<TQuery, T>` instead (step 7).
 - `TenantService`: Tenancy's service of tenants, generated for your classes in step 2.
 - `TenancyAccessManager`: who acts and in which tenant.
-- `access.CurrentUser.RequireId()`: `[SignedIn]` guarantees that the caller has a user id, and `RequireId()` returns
+- `access.CurrentUser.Id`: `[SignedIn]` guarantees that the caller has a user id, and `Id` returns
   it. The handler reads it before `BeginSystem()`, because inside system work the caller is the system, which has no
   id.
 - `using Harbor.Tenancy.Domain;`: your classes, `Tenant` among them, are in the domain project's root namespace.

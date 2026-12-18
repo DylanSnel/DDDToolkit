@@ -13,8 +13,8 @@ namespace DTS.DDD.Analyzers.Analyzers;
 /// Reads the body of <c>Handle</c> in a handler of the toolkit's mediator.
 /// <list type="bullet">
 /// <item>DDD00120: an <c>==</c>, <c>!=</c> or <c>Equals</c> with the caller's id on one side and a member of the
-/// request on the other. The caller's id is <c>ICurrentUser.Id</c>, <c>ICurrentUser.RequireId()</c>,
-/// <c>IOwnedByCurrentUser&lt;T&gt;.Find</c>, DTS Pro's <c>CurrentTenant.Seat</c> and <c>SeatOrNull</c>, a value
+/// request on the other. The caller's id is <c>ICurrentUser.Id</c>, <c>ICurrentUser.IdOrNull</c>,
+/// the properties that the generator writes for an id marked <c>[UserId]</c>, <c>IOwnedByCurrentUser&lt;T&gt;.Find</c>, DTS Pro's <c>CurrentTenant.Seat</c> and <c>SeatOrNull</c>, a value
 /// built from one of these or from the <c>ICurrentUser</c> itself, and a local that one of these initializes.</item>
 /// <item>DDD00121: a <c>throw</c> of an <c>ErrorException</c> in a handler whose response is <c>Result</c> or
 /// <c>Result&lt;T&gt;</c>. A throw inside a lambda or a local function is left alone, because that code may run
@@ -47,6 +47,7 @@ public sealed class HandlerBodyAnalyzer : DiagnosticAnalyzer
                 sender.ContainingAssembly,
                 start.Compilation.GetTypeByMetadataName(KnownTypes.CurrentUser),
                 start.Compilation.GetTypeByMetadataName(KnownTypes.OwnedByCurrentUserInterface),
+                start.Compilation.GetTypeByMetadataName(KnownTypes.UserIdInterface),
                 start.Compilation.GetTypeByMetadataName(KnownTypes.ErrorException),
                 start.Compilation.GetTypeByMetadataName(KnownTypes.Result),
                 start.Compilation.GetTypeByMetadataName(KnownTypes.ResultOfT));
@@ -148,7 +149,11 @@ public sealed class HandlerBodyAnalyzer : DiagnosticAnalyzer
                 // A member of a value built from the caller's id, such as me.Value of an id.
                 return member.Property.Type.SpecialType != SpecialType.System_Boolean;
 
-            case IPropertyReferenceOperation { Property.Name: "Id" } id when IsCurrentUser(id.Property.ContainingType, types):
+            case IPropertyReferenceOperation { Property.Name: "Id" or "IdOrNull" } id when IsCurrentUser(id.Property.ContainingType, types):
+                return true;
+
+            case IPropertyReferenceOperation { Instance: { } user } userId when IsCurrentUser(user.Type, types) && IsUserId(userId.Property.Type, types):
+                // user.UserId and user.UserIdOrNull, the extension properties that the generator writes for [UserId].
                 return true;
 
             case IPropertyReferenceOperation { Property.Name: "Seat" or "SeatOrNull" } seat
@@ -156,11 +161,6 @@ public sealed class HandlerBodyAnalyzer : DiagnosticAnalyzer
                 return true;
 
             case IInvocationOperation call:
-                if (call.TargetMethod.Name == "RequireId" && IsCurrentUser(call.TargetMethod.ContainingType, types))
-                {
-                    return true;
-                }
-
                 if (call.TargetMethod.Name == "Find" && types.OwnedByCurrentUser is not null
                     && SymbolEqualityComparer.Default.Equals(call.TargetMethod.ContainingType.OriginalDefinition, types.OwnedByCurrentUser))
                 {
@@ -180,7 +180,7 @@ public sealed class HandlerBodyAnalyzer : DiagnosticAnalyzer
         }
     }
 
-    /// <summary>The value a local is declared with, as <c>var me = user.RequireId();</c>.</summary>
+    /// <summary>The value a local is declared with, as <c>var me = user.Id;</c>.</summary>
     private static IOperation? InitializerOf(ILocalReferenceOperation local)
     {
         if (local.Local.DeclaringSyntaxReferences.FirstOrDefault()?.GetSyntax() is not VariableDeclaratorSyntax { Initializer.Value: { } value }
@@ -191,6 +191,19 @@ public sealed class HandlerBodyAnalyzer : DiagnosticAnalyzer
         }
 
         return model.GetOperation(value);
+    }
+
+    private static bool IsUserId(ITypeSymbol type, Types types)
+    {
+        if (types.UserId is null)
+        {
+            return false;
+        }
+
+        var value = type is INamedTypeSymbol { OriginalDefinition.SpecialType: SpecialType.System_Nullable_T } nullable
+            ? nullable.TypeArguments[0]
+            : type;
+        return value.AllInterfaces.Any(implemented => SymbolEqualityComparer.Default.Equals(implemented.OriginalDefinition, types.UserId));
     }
 
     private static bool IsCurrentUser(ITypeSymbol? type, Types types)
@@ -265,6 +278,7 @@ public sealed class HandlerBodyAnalyzer : DiagnosticAnalyzer
         IAssemblySymbol Library,
         INamedTypeSymbol? CurrentUser,
         INamedTypeSymbol? OwnedByCurrentUser,
+        INamedTypeSymbol? UserId,
         INamedTypeSymbol? ErrorException,
         INamedTypeSymbol? Result,
         INamedTypeSymbol? ResultOfT);
