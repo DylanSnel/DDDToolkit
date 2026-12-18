@@ -177,6 +177,19 @@ is. An `InvalidError` with failures is one error with the first failure, and eve
 { "message": "There is no stock with SKU tea.", "extensions": { "code": "stock.unknown", "kind": "NOT_FOUND", "arguments": {} } }
 ```
 
+A `[NodeResolver]` may return a `Result<T>` as well. `node(id:)` and `nodes(ids:)` answer the value of a success. A
+failure is `null` with the same coded error. A `NotFoundError` for an id that does not exist is `null` with the code,
+and an `UnexpectedError` is `null` with the kind `UNEXPECTED`:
+
+```csharp
+[NodeResolver]
+public static async Task<Result<Role>> GetRoleByIdAsync(RoleId id, ISender sender, CancellationToken cancellationToken)
+    => await sender.Send(new GetRoleQuery(id), cancellationToken);
+```
+
+Write the resolver this way, and not as `result.IsSuccess ? result.Value : null`. That form turns every failure into
+`null` without an error, also a database that is down.
+
 ## A dropped result
 
 A call that returns a result as a statement of its own loses the failure. [DDD00111](diagnostics.md#ddd00111)

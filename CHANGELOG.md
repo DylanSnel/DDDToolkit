@@ -12,8 +12,11 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 
 ### Added
 
-- `Result<T>.ValueOrDefault` returns the value after a success and `default` after a failure. A field that returns
-  `null` for a failure writes `return account.ValueOrDefault;`.
+- `Result<T>.ValueOrDefault` returns the value after a success and `default` after a failure. The failure gives no
+  error, so use it only where a failure needs none.
+- With `AddDDDToolkitErrors()` a `[NodeResolver]` may return a `Result<T>`. `node(id:)` and `nodes(ids:)` answer the
+  value of a success, and `null` with a coded GraphQL error after a failure. Before, the resolver failed with
+  "Could not resolve the actual object type".
 
 ## [0.24.0] - 2026-12-17
 
