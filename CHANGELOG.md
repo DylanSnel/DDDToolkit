@@ -10,6 +10,10 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 
 ## [Unreleased]
 
+## [0.26.0] - 2026-12-18
+
+DTS Pro releases 0.26.0 on this release.
+
 ### Added
 
 - `AddDDDToolkitSourceSchemaDefaults(schemaKind)` registers a Fusion source schema with `AddSourceSchemaDefaults()`,
