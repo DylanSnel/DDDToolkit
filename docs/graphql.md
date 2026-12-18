@@ -923,7 +923,7 @@ internal sealed class ProductFieldPermissions : IFieldPermissions<ProductOvervie
     public async ValueTask<Error?> RefusedAsync(ProductOverview parent, string permission, IResolverContext context, CancellationToken cancellationToken)
         => await context.Service<IHeldPermissionsByProductIdDataLoader>().LoadAsync(parent.Id, cancellationToken) is { } held && held.Contains(permission)
             ? null                                                                  // the caller holds it: the field is resolved
-            : new NotPermittedError("catalog.not-permitted", "You may not see this.", [new("Permission", permission)]);
+            : new NotPermittedError("Catalog.NotPermitted", "You may not see this.", [new("Permission", permission)]);
 }
 
 builder.Services.AddScoped<IFieldPermissions<ProductOverview>, ProductFieldPermissions>();
@@ -942,7 +942,7 @@ A caller who holds the permission on the first product and not on the second get
   "errors": [{
     "message": "You may not see this.",
     "path": ["products", 1, "cost"],
-    "extensions": { "code": "catalog.not-permitted", "kind": "NOT_PERMITTED", "arguments": { "Permission": "catalog.costs.view" } }
+    "extensions": { "code": "Catalog.NotPermitted", "kind": "NOT_PERMITTED", "arguments": { "Permission": "catalog.costs.view" } }
   }]
 }
 ```

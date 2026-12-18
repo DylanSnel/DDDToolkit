@@ -1763,7 +1763,7 @@ public static class BoardsModule
 
 - `AddMemberCommand` and `EditBoardCommand` answer the board as the change left it. Their routes answer it with `Describe`.
 - What the generator wrote in step 5 calls `BoardRoleService.FollowStarterRolesAsync`. It compares `FromStarterRole`, so a
-  renamed role still counts as made. A seat that calls this method gets `access.system-only`.
+  renamed role still counts as made. A seat that calls this method gets `Access.SystemOnly`.
 - A starter role whose name the tenant already gave another role fails that tenant's save, because of the unique index
   on the tenant and the name. The sync reports it at each start, until the tenant renames that role.
 - `roles.ListAsync(...)`: every board role of the caller's tenant, archived ones included, ordered by name. The

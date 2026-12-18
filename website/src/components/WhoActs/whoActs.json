@@ -24,14 +24,14 @@
         "Put only the `ProvisionAsync` call inside the `using`.",
         "`TenancyAccessManager` derives from the core's `AccessManager`. Its `BeginSystem()` begins Tenancy's scope, `tenancy`. The core's `BeginSystem(scope)` always takes a scope. Only `BeginSystemBypassingRowAccess()` begins system work that row level security lets past every policy.",
         "Tove becomes the administrator. Her new seat is placed at the root and holds the administrators' role there.",
-        "A seat that calls `ProvisionAsync` gets `access.system-only`. A caller without a seat gets the refusal that tenant selection gave it."
+        "A seat that calls `ProvisionAsync` gets `Access.SystemOnly`. A caller without a seat gets the refusal that tenant selection gave it."
       ],
       "calls": [
         "BeginSystem"
       ],
       "attributes": [],
       "refusals": [
-        "access.system-only"
+        "Access.SystemOnly"
       ],
       "roles": [
         "ddd_system_in"

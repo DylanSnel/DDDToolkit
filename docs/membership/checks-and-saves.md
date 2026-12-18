@@ -102,7 +102,7 @@ longer allowed:
 | 2. The load by id at the version named: the member service's `expectedVersion`, or `db.ExpectVersion(document, command.ExpectedVersion)` in a handler of yours | The checked resource still exists at the version named. With no version named, any version passes. | 404 when the resource is gone, 409 |
 | 3. The save | The resource is still at the version the handler loaded. | 409 |
 | 4. The aggregate's rules | Rules that apply at any version, such as "an archived document takes no member" and "the owner stays". | your codes |
-| 5. The database, which checks every row as the caller ([On Postgres](postgres.md)) | The write, for a caller who lost every permission that writes the resource. | 403 `access.refused`. A resource that is hidden by then is a 404 at the load. |
+| 5. The database, which checks every row as the caller ([On Postgres](postgres.md)) | The write, for a caller who lost every permission that writes the resource. | 403 `Access.Refused`. A resource that is hidden by then is a 404 at the load. |
 
 The permission is about who acts. The version is about what the caller read. A rule about how, and until when, the
 caller holds the permission goes [in the handler](permissions-and-roles.md#who-may-give-a-role).
@@ -112,7 +112,7 @@ handler. They run on Postgres, with the policies forced:
 
 | Between the check and the handler | The rename |
 |---|---|
-| The role that gave the permission is taken away. | 403 `access.refused`, from the database |
+| The role that gave the permission is taken away. | 403 `Access.Refused`, from the database |
 | The reach from above is revoked, or the project moves out of reach. | 404, because the load finds nothing |
 | Somebody else renames the project, and the caller named its version. | 409, at the load |
 | Somebody else renames the project, and the caller named no version. | Saved. The last write wins. |

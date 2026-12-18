@@ -12,7 +12,7 @@
 public readonly struct Result<T> : IResultState, IEquatable<Result<T>>
 {
     /// <summary>The code of the error of <c>default(Result&lt;T&gt;)</c>.</summary>
-    public const string DefaultCode = "ddd.result-not-set";
+    public const string DefaultCode = "Result.NotSet";
 
     private static readonly UnexpectedError NotSet = new(DefaultCode, $"A Result<{typeof(T).Name}> was never set.");
 

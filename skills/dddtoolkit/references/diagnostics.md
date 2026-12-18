@@ -1003,7 +1003,7 @@ Error, at a lambda of a nested `Validator`: the lambda has a block body, or `Rul
 ## DDD00117
 
 Error, at the error that `WithError` creates: the type is no record with `[ErrorCode]` that derives from
-`InvalidError`. Declare `[ErrorCode("code", "Message {Arg}.")] public sealed partial record X(...) : InvalidError;`.
+`InvalidError`. Declare `[ErrorCode("Type.Error", "Message {Arg}.")] public sealed partial record X(...) : InvalidError;`.
 
 ## DDD00118
 
@@ -1068,10 +1068,10 @@ older id is stored.
 
 ## DDD00127
 
-Error, at a record with `[ErrorCode]` whose code has no dot, in a project that is no module. Declare the module with
-`[assembly: Module("Billing")]` or `DDD_Module`, or write the full code, such as `billing.account-not-found`.
+Error, at a record with `[ErrorCode]` in a project without a prefix: no module and no `[assembly: ErrorCodePrefix]`.
+Declare the module with `[assembly: Module("Billing")]` or `DDD_Module`, or set `[assembly: ErrorCodePrefix("Billing")]`.
 
 ## DDD00128
 
-Warning, at a record with `[ErrorCode]` whose full code starts with another prefix than the module's. Write the code
-without the prefix, such as `account-not-found`, or set `ErrorPrefix` on `[assembly: Module]`.
+Error, at a record with `[ErrorCode]` whose code starts with the prefix that the generator adds. Write the code without
+the prefix, such as `Account.NotFound` in the module Billing.

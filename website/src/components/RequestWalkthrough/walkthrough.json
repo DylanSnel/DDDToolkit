@@ -938,8 +938,8 @@
           "door": {
             "pass": false,
             "status": 403,
-            "code": "access.refused",
-            "say": "Neither way holds: not her own seat, and no `tenancy.seats.manage`. One `access.refused` carries both reasons, `access.not-own` and `tenancy.not-permitted` with the permission."
+            "code": "Access.Refused",
+            "say": "Neither way holds: not her own seat, and no `tenancy.seats.manage`. One `Access.Refused` carries both reasons, `Access.NotOwn` and `tenancy.not-permitted` with the permission."
           },
           "statement": {
             "snippet": "statement.tenant-wide",
@@ -962,8 +962,8 @@
           "door": {
             "pass": false,
             "status": 403,
-            "code": "access.refused",
-            "say": "No seat in harbor, so no seat of their own; and the permission's way refuses nobody in harbor with its own reason. Both reasons, `access.not-own` and `tenancy.not-seated`, in one `access.refused`."
+            "code": "Access.Refused",
+            "say": "No seat in harbor, so no seat of their own; and the permission's way refuses nobody in harbor with its own reason. Both reasons, `Access.NotOwn` and `tenancy.not-seated`, in one `Access.Refused`."
           },
           "statement": {
             "snippet": null,
@@ -987,8 +987,8 @@
           "door": {
             "pass": false,
             "status": 403,
-            "code": "access.refused",
-            "say": "No seat in harbor, so no seat of their own; and the permission's way refuses nobody in harbor with its own reason. Both reasons, `access.not-own` and `tenancy.not-seated`, in one `access.refused`."
+            "code": "Access.Refused",
+            "say": "No seat in harbor, so no seat of their own; and the permission's way refuses nobody in harbor with its own reason. Both reasons, `Access.NotOwn` and `tenancy.not-seated`, in one `Access.Refused`."
           },
           "statement": {
             "snippet": null,
@@ -1140,8 +1140,8 @@
           "door": {
             "pass": false,
             "status": 403,
-            "code": "access.refused",
-            "say": "Neither way: `tenancy.operators-only`, then `tenancy.not-permitted` for the permission. One `access.refused`, with both."
+            "code": "Access.Refused",
+            "say": "Neither way: `tenancy.operators-only`, then `tenancy.not-permitted` for the permission. One `Access.Refused`, with both."
           },
           "statement": {
             "snippet": "statement.tenant-wide",
@@ -1164,8 +1164,8 @@
           "door": {
             "pass": false,
             "status": 403,
-            "code": "access.refused",
-            "say": "Neither way: `tenancy.operators-only`, and `tenancy.not-seated`. One `access.refused`, with both."
+            "code": "Access.Refused",
+            "say": "Neither way: `tenancy.operators-only`, and `tenancy.not-seated`. One `Access.Refused`, with both."
           },
           "statement": {
             "snippet": null,
@@ -1188,8 +1188,8 @@
           "door": {
             "pass": false,
             "status": 403,
-            "code": "access.refused",
-            "say": "Neither way: `tenancy.operators-only`, and `tenancy.not-seated`. One `access.refused`, with both."
+            "code": "Access.Refused",
+            "say": "Neither way: `tenancy.operators-only`, and `tenancy.not-seated`. One `Access.Refused`, with both."
           },
           "statement": {
             "snippet": null,
@@ -1283,8 +1283,8 @@
           },
           "rows": {
             "status": 403,
-            "code": "access.system-only",
-            "say": "The access check let them through, but the handler started no system work. Tenancy's provisioning refuses a seat with `access.system-only`. Who may send a request and which caller the work runs as are two separate decisions.",
+            "code": "Access.SystemOnly",
+            "say": "The access check let them through, but the handler started no system work. Tenancy's provisioning refuses a seat with `Access.SystemOnly`. Who may send a request and which caller the work runs as are two separate decisions.",
             "snippet": "rows.register-forgotten"
           }
         },
@@ -1349,7 +1349,7 @@
           "door": {
             "pass": false,
             "status": 403,
-            "code": "access.not-signed-in",
+            "code": "Access.NotSignedIn",
             "say": "No token names a user."
           },
           "statement": {
@@ -1373,7 +1373,7 @@
           "door": {
             "pass": false,
             "status": 403,
-            "code": "access.not-signed-in",
+            "code": "Access.NotSignedIn",
             "say": "System work is nobody's sign-in. Work only trusted code does needs no request at all: it calls the use case inside the scope, as the sample's seeding provisions its tenants."
           },
           "statement": {
@@ -1634,7 +1634,7 @@
         "        try { await Require(each, request, cancellationToken); return; }   // the first that lets the caller through",
         "        catch (ErrorException refused) { reasons.Add(RefusalReason.From(refused.Error)); }",
         "    }",
-        "    throw ToolkitRefusals.NoneMet(reasons);                      // one access.refused, every reason in it",
+        "    throw ToolkitRefusals.NoneMet(reasons);                      // one Access.Refused, every reason in it",
         "case AccessRequirement.AllOf all:",
         "    foreach (var each in all.Cases)",
         "        await Require(each, request, cancellationToken);         // in order; the first refusal is the answer",

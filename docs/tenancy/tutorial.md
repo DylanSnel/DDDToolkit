@@ -834,7 +834,7 @@ administrators' starter role at the root.
 - **The access manager**: `TenancyAccessManager`, which the generator wrote in step 2, says who acts and in which
   tenant. A handler takes it in its constructor, as `access`. `access.CurrentUser.Id` is the user id of the signed-in
   caller, such as Ada's. `[SignedIn]` guarantees that the caller has this id. For a caller without an id,
-  `access.CurrentUser.Id` throws `access.not-signed-in`, and `access.CurrentUser.IdOrNull` returns `null`.
+  `access.CurrentUser.Id` throws `Access.NotSignedIn`, and `access.CurrentUser.IdOrNull` returns `null`.
 - **System work**: a seat cannot create a tenant, because the tenant has no seats yet. Creating a tenant is **system
   work**. The handler starts system work with `using (access.BeginSystem())`. It lasts until the `using`
   ends. Inside it, the system is the caller, and `access.CurrentUser.IdOrNull` is `null`.

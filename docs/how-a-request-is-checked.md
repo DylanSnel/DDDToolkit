@@ -394,15 +394,15 @@ statement is sent. Only four cases read from the database.
 
 | The case | Its check | What it reads | Refused with |
 |---|---|---|---|
-| `SignedIn()` | the core's `CurrentUserAccessCheck` | Nothing. It looks at the caller's token. | `access.not-signed-in`, 403 |
-| `Own(seat)` | the core's `CurrentUserAccessCheck` | Nothing. It compares with the caller's seat in the tenant, found when the request came in. | `access.not-own`, 403 |
-| `OwnerOf(board)` | the core's `CurrentUserAccessCheck` | One statement, sent by the storage: the owner column of the one row, read as the caller. Nothing for a caller who has no value of the owner's type. | `access.not-own`, 403. `access.not-found`, 404, for a row the caller cannot see ([The owner of an aggregate](access-requirements.md#the-owner-of-an-aggregate)) |
+| `SignedIn()` | the core's `CurrentUserAccessCheck` | Nothing. It looks at the caller's token. | `Access.NotSignedIn`, 403 |
+| `Own(seat)` | the core's `CurrentUserAccessCheck` | Nothing. It compares with the caller's seat in the tenant, found when the request came in. | `Access.NotOwn`, 403 |
+| `OwnerOf(board)` | the core's `CurrentUserAccessCheck` | One statement, sent by the storage: the owner column of the one row, read as the caller. Nothing for a caller who has no value of the owner's type. | `Access.NotOwn`, 403. `Access.NotFound`, 404, for a row the caller cannot see ([The owner of an aggregate](access-requirements.md#the-owner-of-an-aggregate)) |
 | `InTenant()` | Tenancy's | Nothing. The seat was found when the request came in. | The caller's own reason, such as `tenancy.not-seated`, 403 |
 | `AtTenant(permission)` | Tenancy's | One statement for a seat: the permission at the tenant's root. Nothing for system work in the tenant, which holds every permission there. | `tenancy.not-permitted` with the permission, 403 |
 | `AtUnit(permission, unit)` | Tenancy's | One statement for a seat: the permission at the unit or above it. For system work in the tenant: whether the unit belongs to the tenant. | `tenancy.not-permitted` with the permission and the unit, 403 |
 | `Operator()`, `Operator(tenant)` | Tenancy's check of operators | Nothing. It looks at the token's role, and compares the tenant the request names with the command's `[ForTenant]` member. | `tenancy.operators-only`, 403. `tenancy.tenant-mismatch`, 400, for a request that names another tenant than the command. |
 | `On(permission, project, version)` | Membership's | One statement: the project as the caller sees it, how the caller holds the permission there, and the project's version. Nothing for a caller who is nobody. | For nobody, the caller's own reason. For a project the caller cannot see, `projects.not-found`, 404. Without the permission, `projects.not-permitted` with the permission, 403. Then a changed version, 409. |
-| `All(...)`, `Any(...)` | the set, case by case | What each case reads, in order, until the result is known | For `All`, the refusal of the first failing case. For `Any`, one `access.refused` with each case's reason, 403. |
+| `All(...)`, `Any(...)` | the set, case by case | What each case reads, in order, until the result is known | For `All`, the refusal of the first failing case. For `Any`, one `Access.Refused` with each case's reason, 403. |
 
 Membership's check always tests in this order: nobody, not found, not permitted, version. So a caller who cannot see a
 project learns nothing about it, not even that it exists. Only a caller who may act learns that somebody changed the
@@ -495,7 +495,7 @@ case AccessRequirement.AnyOf any:
         try { await Require(each, request, cancellationToken); return; }   // the first that lets the caller through
         catch (ErrorException refused) { reasons.Add(RefusalReason.From(refused.Error)); }
     }
-    throw ToolkitRefusals.NoneMet(reasons);                      // one access.refused, every reason in it
+    throw ToolkitRefusals.NoneMet(reasons);                      // one Access.Refused, every reason in it
 case AccessRequirement.AllOf all:
     foreach (var each in all.Cases)
         await Require(each, request, cancellationToken);         // in order; the first refusal is the answer
@@ -703,11 +703,11 @@ code. The handler of a refused request does not run, so nothing it would read or
 ```json
 {
   "status": 403,
-  "code": "access.refused",
+  "code": "Access.Refused",
   "title": "Access to this was refused.",
   "arguments": {
     "Reasons": [
-      { "code": "access.not-own", "arguments": {} },
+      { "code": "Access.NotOwn", "arguments": {} },
       { "code": "tenancy.not-permitted", "arguments": { "Permission": "tenancy.seats.manage" } }
     ]
   }
@@ -977,7 +977,7 @@ sequenceDiagram
 ```
 
 A handler that does not start the scope fails in the package's service. Tenancy's provisioning,
-`TenantService.ProvisionAsync`, refuses a seat with `access.system-only`, and refuses a caller without a seat with that
+`TenantService.ProvisionAsync`, refuses a seat with `Access.SystemOnly`, and refuses a caller without a seat with that
 caller's own reason, `tenancy.not-seated`. System work can also start before the request is sent. The sample's seeding does this. It starts system work in each tenant
 and sends `MarkTenantAsDemo`. That request requires `[InTenant]`, which lets system work in the tenant through, and
 its handler refuses everyone else ([System work](access-requirements.md#system-work)).
@@ -1056,7 +1056,7 @@ public sealed class PlanCheck(TenancyAccessManager access, ITenantPlans plans) :
         var tenant = access.CurrentTenant.Id;                  // nobody in the tenant: refused with its own reason
         if (await plans.CurrentAsync(tenant, cancellationToken) < required.Plan)
         {
-            throw new NotPermittedError("boards.plan-too-low", "That takes a higher plan.").ToException();
+            throw new NotPermittedError("Boards.Plan-TooLow", "That takes a higher plan.").ToException();
         }
     }
 }
@@ -1161,9 +1161,9 @@ These tables give the walk-through's answers, request by request. The columns:
 | Ada, her own | let through, because it is her own seat, the first alternative | nothing | renamed. The policy and the column rule both let a seat change its own name. | – |
 | Ada, Leo's | let through. The seat is not hers, so the check tests `tenancy.seats.manage` for the whole tenant, which she holds. | `HoldsAtTenantAsync` | renamed. She holds the permission that the policy and the column rule require. | – |
 | Juno, her own | let through, because it is her own seat | nothing | renamed | – |
-| Juno, Leo's | `access.refused`, 403, with `access.not-own` and `tenancy.not-permitted` | `HoldsAtTenantAsync` | none | UPDATE 0. The update policy hides Leo's row from her, so nothing changes. |
-| the new sign-in | `access.refused`, 403, with `access.not-own` and `tenancy.not-seated` | nothing | none | UPDATE 0. The update policy finds no seat of theirs in harbor, so it lets them change no row. |
-| Orla, Anonymous | `access.refused`, 403, with `access.not-own` and `tenancy.not-seated` | nothing | none | refused, 42501. Orla's role has only `SELECT` on the seats. `anon` cannot use the schema. |
+| Juno, Leo's | `Access.Refused`, 403, with `Access.NotOwn` and `tenancy.not-permitted` | `HoldsAtTenantAsync` | none | UPDATE 0. The update policy hides Leo's row from her, so nothing changes. |
+| the new sign-in | `Access.Refused`, 403, with `Access.NotOwn` and `tenancy.not-seated` | nothing | none | UPDATE 0. The update policy finds no seat of theirs in harbor, so it lets them change no row. |
+| Orla, Anonymous | `Access.Refused`, 403, with `Access.NotOwn` and `tenancy.not-seated` | nothing | none | refused, 42501. Orla's role has only `SELECT` on the seats. `anon` cannot use the schema. |
 | System work, either | let through. System work has no seat, so the check tests the permission, and system work holds every permission in harbor. | nothing | renamed, allowed by the policy for Tenancy's own work. The column rule checks only the roles `authenticated`, `anon` and `tenancy_operator`, so system work passes it. | – |
 
 ### TenantAuditLog
@@ -1171,9 +1171,9 @@ These tables give the walk-through's answers, request by request. The columns:
 | Caller and row rules | The access check | Statement of the check | The handler and the rows | Sent directly |
 |---|---|---|---|---|
 | Ada | let through. She is not an operator, so the check tests `tenancy.seats.manage` for the whole tenant, which she holds. | `HoldsAtTenantAsync` | harbor's entries, through the seat managers' rule, limited to her tenant | – |
-| Juno | `access.refused`, 403, with `tenancy.operators-only` and `tenancy.not-permitted` | `HoldsAtTenantAsync` | none | no row, because she does not hold the permission that the seat managers' rule requires |
-| the new sign-in | `access.refused`, 403, with `tenancy.operators-only` and `tenancy.not-seated` | nothing | none | no row, because they have no seat that manages seats |
-| Anonymous | `access.refused`, 403, with `tenancy.operators-only` and `tenancy.not-seated` | nothing | none | refused, 42501. No permissive policy is for `anon`, so it has no privilege on the table. |
+| Juno | `Access.Refused`, 403, with `tenancy.operators-only` and `tenancy.not-permitted` | `HoldsAtTenantAsync` | none | no row, because she does not hold the permission that the seat managers' rule requires |
+| the new sign-in | `Access.Refused`, 403, with `tenancy.operators-only` and `tenancy.not-seated` | nothing | none | no row, because they have no seat that manages seats |
+| Anonymous | `Access.Refused`, 403, with `tenancy.operators-only` and `tenancy.not-seated` | nothing | none | refused, 42501. No permissive policy is for `anon`, so it has no privilege on the table. |
 | Orla | let through, because she is an operator, the first alternative | nothing | harbor's entries, through the operators' rule | – |
 | Orla, with the operators' rule forgotten | let through | nothing | 42501, permission denied. Without the rule, no permissive policy is for her role, so the Supabase export grants the role nothing on the table. This is an error, not a refusal, so the host answers 500. When the host grants the privileges itself, she gets an empty page instead, with no reason given. | – |
 | System work | let through. System work is not an operator, so the check tests the permission, and system work holds every permission in harbor. | nothing | harbor's entries, allowed by the policy for system work in its tenant | – |
@@ -1183,10 +1183,10 @@ These tables give the walk-through's answers, request by request. The columns:
 | Caller and handler | The access check | Statement of the check | The handler and the rows | Sent directly |
 |---|---|---|---|---|
 | Ada, Juno, the new sign-in, Orla | let through, because they are signed in | nothing | a new tenant, the caller its administrator, written as system work in that tenant | – |
-| Ada or Juno, the system work forgotten | let through | nothing | none. The provisioning refuses a seat with `access.system-only`, 403. | – |
+| Ada or Juno, the system work forgotten | let through | nothing | none. The provisioning refuses a seat with `Access.SystemOnly`, 403. | – |
 | the new sign-in or Orla, the system work forgotten | let through | nothing | none. The provisioning refuses a caller without a seat with that caller's own reason, `tenancy.not-seated`, 403. | – |
-| Anonymous | `access.not-signed-in`, 403 | nothing | none | refused, 42501. No policy lets a caller write a tenant, and `anon` cannot use the schema. |
-| System work | `access.not-signed-in`, 403, because system work is not a signed-in user | nothing | none | refused, 42501. System work in harbor cannot write another tenant's row. |
+| Anonymous | `Access.NotSignedIn`, 403 | nothing | none | refused, 42501. No policy lets a caller write a tenant, and `anon` cannot use the schema. |
+| System work | `Access.NotSignedIn`, 403, because system work is not a signed-in user | nothing | none | refused, 42501. System work in harbor cannot write another tenant's row. |
 
 ## Where to look next
 

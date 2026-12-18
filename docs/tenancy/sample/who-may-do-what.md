@@ -128,7 +128,7 @@ sample:
   the response is 409 `concurrency-conflict`.
 - Three things protect the write: the version, the project's rules, and the database, which checks every row as the
   caller. A caller who has lost every permission that writes the row by the time of the save gets 403
-  `access.refused`.
+  `Access.Refused`.
 - The sample leaves out [the expert hold](../../membership/checks-and-saves.md#the-expert-hold). The expert hold ties
   the save to the version that the check read.
 
@@ -192,7 +192,7 @@ declared, and then its own rules. The table names each service's method. The ref
 | `InviteGuest` | `tenancy.externals.invite` at the unit. | `InvitationService.IssueOutsideAsync`, with the kind `guest` |
 | `AcceptInvitation` | Signed in, with no seat yet. | `InvitationService.AcceptAsync` |
 | `RenameSeat` | The caller's own seat, or `tenancy.seats.manage` for the whole tenant (`[OrOwn]`). | No service. The rule is the sample's own ([How a seat is shown](../names-and-languages.md#how-a-seat-is-shown)). A column rule enforces it in the database. |
-| `MarkTenantAsDemo` | In a tenant. No route sends it. | No service. The handler accepts only system work in the tenant it marks. Anyone else gets `access.system-only`. |
+| `MarkTenantAsDemo` | In a tenant. No route sends it. | No service. The handler accepts only system work in the tenant it marks. Anyone else gets `Access.SystemOnly`. |
 | `AccessHistory` | `tenancy.history.view` for the whole tenant. | |
 | `AllTenants`, `TenantAccessHistory` | An operator only. | `AllTenants` uses `TenantService.ListAsync`. |
 

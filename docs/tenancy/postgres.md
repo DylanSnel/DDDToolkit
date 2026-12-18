@@ -886,7 +886,7 @@ The other checks who is recorded as having changed a row ([Who changed a row](op
 
 ### Refused saves
 
-A save that a policy or an access guard denies fails with `access.refused` ("not permitted"). This happens for:
+A save that a policy or an access guard denies fails with `Access.Refused` ("not permitted"). This happens for:
 
 - an insert or update whose new row a policy refuses;
 - a status change after the caller lost a permission between check and save;

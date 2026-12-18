@@ -283,7 +283,7 @@ builder.Services.SyncStarterRoles();   // once the host has started, every tenan
 - To sync one tenant for an operator, write a command marked `[Operator]` that names the tenant with a `[ForTenant]`
   member. Its handler calls `RoleService.FollowStarterRolesAsync` ([Roles](reference/services.md#roles)). The handler
   runs as operator work in that tenant, and the events record the operator. No seat may run it
-  (`access.system-only`).
+  (`Access.SystemOnly`).
 
 <details>
 <summary>Show the code: running the sync yourself</summary>

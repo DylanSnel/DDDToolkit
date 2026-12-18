@@ -116,7 +116,7 @@ After the save, still as system work in the new tenant, every registered [`ITena
 
 **Exceptions**
 
-- `ErrorException`: `access.system-only` for a seat, `tenancy.slug-taken`, `tenancy.role-name-taken` when two starter roles are named alike in the tenant's language, and what the aggregates refuse: an invalid name, a starter role's translated one included, or an empty identity.
+- `ErrorException`: `Access.SystemOnly` for a seat, `tenancy.slug-taken`, `tenancy.role-name-taken` when two starter roles are named alike in the tenant's language, and what the aggregates refuse: an invalid name, a starter role's translated one included, or an empty identity.
 - `InvalidValueObjectException`: The slug does not follow [`TenantSlug.Pattern`](aggregates.md#tenantslug).
 - `ArgumentException`: The command's role ids name a starter role the tenant is not given, or give one id twice.
 - `InvalidOperationException`: The caller is system work in a tenant rather than outside any.
@@ -184,7 +184,7 @@ Suspends the caller's tenant: system work in that tenant only.
 
 **Exceptions**
 
-- `ErrorException`: `access.system-only` for a seat, `tenancy.tenant-state`, `tenancy.reason-required`.
+- `ErrorException`: `Access.SystemOnly` for a seat, `tenancy.tenant-state`, `tenancy.reason-required`.
 - `InvalidOperationException`: The caller is system work outside any tenant.
 
 **Example**
@@ -215,7 +215,7 @@ Puts the caller's suspended tenant back in use: system work in that tenant only.
 
 **Exceptions**
 
-- `ErrorException`: `access.system-only` for a seat, `tenancy.tenant-state`.
+- `ErrorException`: `Access.SystemOnly` for a seat, `tenancy.tenant-state`.
 - `InvalidOperationException`: The caller is system work outside any tenant.
 
 **Example**
@@ -246,7 +246,7 @@ Closes the caller's tenant for good: system work in that tenant only.
 
 **Exceptions**
 
-- `ErrorException`: `access.system-only` for a seat, `tenancy.tenant-state`, `tenancy.reason-required`.
+- `ErrorException`: `Access.SystemOnly` for a seat, `tenancy.tenant-state`, `tenancy.reason-required`.
 - `InvalidOperationException`: The caller is system work outside any tenant.
 
 **Example**
@@ -2431,7 +2431,7 @@ It takes the tenant's access revision first, as every change of rights does, and
 
 **Exceptions**
 
-- `ErrorException`: `access.system-only` for a seat.
+- `ErrorException`: `Access.SystemOnly` for a seat.
 - `InvalidOperationException`: The caller is system work outside any tenant.
 
 **Example**

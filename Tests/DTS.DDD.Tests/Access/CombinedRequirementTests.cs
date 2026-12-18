@@ -11,7 +11,7 @@ namespace DTS.DDD.Tests.Access;
 /// <summary>
 /// Requirements that combine cases: <see cref="AccessRequirement.All"/>, every case holds, and a refusal is the first
 /// failing case's own; <see cref="AccessRequirement.Any"/>, the first case that holds lets the caller through, and where
-/// none does one <c>access.refused</c> carries each case's reason in order. Each case is decided by the check that
+/// none does one <c>Access.Refused</c> carries each case's reason in order. Each case is decided by the check that
 /// decides it alone, so cases of different owners combine, and a combination holds another.
 /// </summary>
 public class CombinedRequirementTests
@@ -197,7 +197,7 @@ public class CombinedRequirementTests
         var second = await RefusedAsync(checks, requirement);
 
         first.Message.Should().Be(
-            "Access to this was refused: boards.not-permitted (Board = a); access.refused (Reasons = [boards.not-permitted (Board = b); billing.plan-required (Plan = pro)]).",
+            "Access to this was refused: boards.not-permitted (Board = a); Access.Refused (Reasons = [boards.not-permitted (Board = b); billing.plan-required (Plan = pro)]).",
             "a log line names the reasons of a nested combination too, not the type of the list they are kept in");
         Reasons(first).Should().Equal(Reasons(second), "two refusals of the same caller for the same request say the same, a nested combination's reasons compared one by one");
         Reasons(first)[1].GetHashCode().Should().Be(Reasons(second)[1].GetHashCode());
@@ -371,7 +371,7 @@ public class CombinedRequirementTests
         // As an edge writes a refusal's arguments, a problem's or an error's: each reason an object, its code and its arguments.
         var json = JsonSerializer.Serialize(refusal.Error.Arguments, new JsonSerializerOptions(JsonSerializerDefaults.Web));
 
-        json.Should().Be("""{"Reasons":[{"code":"access.not-own","arguments":{}},{"code":"boards.not-permitted","arguments":{"Board":"a"}}]}""");
+        json.Should().Be("""{"Reasons":[{"code":"Access.NotOwn","arguments":{}},{"code":"boards.not-permitted","arguments":{"Board":"a"}}]}""");
         new RefusalReason("tenancy.not-permitted", new Dictionary<string, object?> { ["permission"] = "tenancy.seats.manage" })
             .Should().Be(new RefusalReason("tenancy.not-permitted", new Dictionary<string, object?> { ["Permission"] = "tenancy.seats.manage" }), "two reasons that say the same are equal, the names matched as arguments are");
         FluentActions.Invoking(() => new RefusalReason(" ")).Should().Throw<ArgumentException>();

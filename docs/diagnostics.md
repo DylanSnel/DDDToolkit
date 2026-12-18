@@ -4160,7 +4160,7 @@ statement or a loop in it has no effect. Write each statement as a call to `Rule
 ```csharp
 RuleFor(x => x.PostalCode).NotEmpty().WithError(x => new Problem());              // DDD00117
 
-[ErrorCode("address.postal-code-required", "A postal code is required in {Country}.")]
+[ErrorCode("Address.PostalCode-Required", "A postal code is required in {Country}.")]
 public sealed partial record PostalCodeRequired(string Country) : InvalidError;
 
 RuleFor(x => x.PostalCode).NotEmpty().WithError(x => new PostalCodeRequired(x.Country));
@@ -4204,10 +4204,10 @@ The generator turns each rule into an `if` statement. It knows `RuleFor`, `RuleF
 **Two errors of an assembly have the same code.**
 
 ```csharp
-[ErrorCode("stock.unknown", "There is no stock with SKU {Sku}.")]
+[ErrorCode("Stock.Unknown", "There is no stock with SKU {Sku}.")]
 public sealed partial record StockUnknown(string Sku) : NotFoundError;
 
-[ErrorCode("stock.unknown", "There is no stock called {Name}.")]   // DDD00114
+[ErrorCode("Stock.Unknown", "There is no stock called {Name}.")]   // DDD00114
 public sealed partial record StockMissing(string Name) : NotFoundError;
 ```
 
@@ -4220,7 +4220,7 @@ whose full name sorts last. See [Results](results.md#an-error-type-per-code).
 **A placeholder in the message of [ErrorCode] names a property of the record.**
 
 ```csharp
-[ErrorCode("stock.unknown", "There is no stock with SKU {Code}.")]   // DDD00113: StockUnknown has no Code
+[ErrorCode("Stock.Unknown", "There is no stock with SKU {Code}.")]   // DDD00113: StockUnknown has no Code
 public sealed partial record StockUnknown(string Sku) : NotFoundError;
 ```
 
@@ -4233,10 +4233,10 @@ A `{` without its `}` is reported too. The generator writes nothing for the reco
 **[ErrorCode] is on a record that derives from Error.**
 
 ```csharp
-[ErrorCode("stock.unknown", "There is no stock.")]
+[ErrorCode("Stock.Unknown", "There is no stock.")]
 public sealed partial record StockUnknown(string Sku);              // DDD00112: no Error
 
-[ErrorCode("stock.unknown", "There is no stock.")]
+[ErrorCode("Stock.Unknown", "There is no stock.")]
 public sealed partial record StockUnknown(string Sku) : NotFoundError;
 ```
 
@@ -4382,7 +4382,7 @@ return await seats.LoadRequiredAsync(id, cancellationToken);   // the fix
 ```
 
 `Result<T>` is a struct. GreenDonut's `LoadAsync` returns `default` for a key that the batch did not fill, and
-`default(Result<T>)` is a failure with the code `ddd.result-not-set`. `LoadRequiredAsync` throws for such a key, so a
+`default(Result<T>)` is a failure with the code `Result.NotSet`. `LoadRequiredAsync` throws for such a key, so a
 loader that forgets a key fails at that key. A loader of `Result` values fills every key with the value or the error.
 
 The analyzer looks for `GreenDonut.IDataLoader<TKey, TValue>` by name. A project without GreenDonut gets no report.
@@ -4469,34 +4469,34 @@ Every request compares the caller's user id with the id marked `[UserId]`. Two s
 
 ## DDD00127
 
-**An error code without a prefix is in a module.**
+**A project with [ErrorCode] has an error code prefix.**
 
 ```csharp
-// no [assembly: Module] and no DDD_Module in this project
-[ErrorCode("account-not-found", "There is no account {Account}.")]   // DDD00127
+// no [assembly: Module], no DDD_Module and no [assembly: ErrorCodePrefix] in this project
+[ErrorCode("Account.NotFound", "There is no account {Account}.")]   // DDD00127
 public sealed partial record AccountNotFound(string Account) : NotFoundError;
 ```
 
-The generator puts the prefix of the module before a code without a dot. A project that is no module has no prefix.
-Declare the module with `[assembly: Module("Billing")]` or `DDD_Module`, or write the full code, such as
-`billing.account-not-found`. The generator writes nothing for the record until then. See
+The generator puts the prefix of the module in front of every code. A project that is no module has no prefix.
+Declare the module with `[assembly: Module("Billing")]` or `DDD_Module`. A package that is no module sets
+`[assembly: ErrorCodePrefix("Billing")]`. The generator writes nothing for the record until then. See
 [The prefix of the module](results.md#the-prefix-of-the-module).
 
 ## DDD00128
 
-**An error code starts with the prefix of its module.**
+**An error code leaves out the prefix of its module.**
 
 ```csharp
 [assembly: Module("Billing")]
 
-[ErrorCode("accounts.account-not-found", "There is no account {Account}.")]   // DDD00128
+[ErrorCode("Billing.Account.NotFound", "There is no account {Account}.")]   // DDD00128
 public sealed partial record AccountNotFound(string Account) : NotFoundError;
 ```
 
-The first part of a code names the module of the error. A client reads `accounts.account-not-found` as an error of the
-module Accounts. Write `[ErrorCode("account-not-found", ...)]`, and the generator writes `billing.account-not-found`.
-Set `ErrorPrefix` on `[assembly: Module]` when the whole module needs another prefix. The diagnostic is a warning, and
-the generator keeps the code as written. See [The prefix of the module](results.md#the-prefix-of-the-module).
+The generator puts the prefix of the module in front of every code, so this code would be
+`Billing.Billing.Account.NotFound`. Write `[ErrorCode("Account.NotFound", ...)]`, and the generator writes
+`Billing.Account.NotFound`. The generator writes nothing for the record until then. See
+[The prefix of the module](results.md#the-prefix-of-the-module).
 
 ## DDD10002
 

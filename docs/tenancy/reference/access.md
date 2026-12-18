@@ -1843,7 +1843,7 @@ public static Owned<TSeatId> Own<TSeatId>(TSeatId seat)
     where TSeatId : struct, IEntityId, IEquatable<TSeatId>
 ```
 
-The request is about the caller's own seat: `seat` is the caller's seat in the tenant of the request. Anyone else is refused with `access.not-own`: another seat, a caller with no seat there, an operator, and system work, which holds every permission in its tenant but has no seat of its own. Spelled beside the other cases, for a requirement that combines them:
+The request is about the caller's own seat: `seat` is the caller's seat in the tenant of the request. Anyone else is refused with `Access.NotOwn`: another seat, a caller with no seat there, an operator, and system work, which holds every permission in its tenant but has no seat of its own. Spelled beside the other cases, for a requirement that combines them:
 
 ```csharp
 AccessRequirement IRequireAccess.RequiredAccess => AccessRequirement.Any(
@@ -1884,7 +1884,7 @@ and the check the storage package registers for the module's request interface, 
 
 **Remarks**
 
-A closed set: the constructor is private, so the cases nested here are all there are, and each is a record, so two requirements that say the same are equal and a test can hold every request to the one it is meant to declare. What is about who is calling and nothing else is the core's: anyone (`AccessRequirement.AllowAnonymous`) and a signed-in user who need not have a seat yet (`AccessRequirement.SignedIn`). The application's own work is no case: it is a scope trusted code begins around the work, `access.BeginSystem()` and its kin, and what only it may do the package's managers refuse everyone else, with `access.system-only`.
+A closed set: the constructor is private, so the cases nested here are all there are, and each is a record, so two requirements that say the same are equal and a test can hold every request to the one it is meant to declare. What is about who is calling and nothing else is the core's: anyone (`AccessRequirement.AllowAnonymous`) and a signed-in user who need not have a seat yet (`AccessRequirement.SignedIn`). The application's own work is no case: it is a scope trusted code begins around the work, `access.BeginSystem()` and its kin, and what only it may do the package's managers refuse everyone else, with `Access.SystemOnly`.
 
 A case says the first thing a request requires, the one the request itself can name. What Tenancy's own managers ask beyond it, such as who may give a role that manages access, or whether a unit may move with what hangs below it, they ask themselves, whoever calls them, and the database's policies ask again: those rules are the package's, and a request does not spell them.
 
@@ -1913,7 +1913,7 @@ is `TenancyAccess.AtUnitOf(TenancyPermissions.SeatsInvite, request.Invitation)`.
 
 **Remarks**
 
-The access check reads the unit of the aggregate from the module's context before the handler runs. It reads the one property of the aggregate whose type is the application's unit id. The caller then holds the permission at that unit, there or above it, as with [`AtUnitAttribute`](#atunitattribute). An aggregate without a unit (the property is `null`) asks the permission for the whole tenant. An aggregate that the caller does not see is refused with `access.not-found`.
+The access check reads the unit of the aggregate from the module's context before the handler runs. It reads the one property of the aggregate whose type is the application's unit id. The caller then holds the permission at that unit, there or above it, as with [`AtUnitAttribute`](#atunitattribute). An aggregate without a unit (the property is `null`) asks the permission for the whole tenant. An aggregate that the caller does not see is refused with `Access.NotFound`.
 
 The member is the id of the class that the type argument names. On another type it is DDD00081.
 
@@ -1936,7 +1936,7 @@ The primary constructor: the type's summary says what it makes.
 
 **Remarks**
 
-The access check reads the unit of the aggregate from the module's context before the handler runs. It reads the one property of the aggregate whose type is the application's unit id. The caller then holds the permission at that unit, there or above it, as with [`AtUnitAttribute`](#atunitattribute). An aggregate without a unit (the property is `null`) asks the permission for the whole tenant. An aggregate that the caller does not see is refused with `access.not-found`.
+The access check reads the unit of the aggregate from the module's context before the handler runs. It reads the one property of the aggregate whose type is the application's unit id. The caller then holds the permission at that unit, there or above it, as with [`AtUnitAttribute`](#atunitattribute). An aggregate without a unit (the property is `null`) asks the permission for the whole tenant. An aggregate that the caller does not see is refused with `Access.NotFound`.
 
 The member is the id of the class that the type argument names. On another type it is DDD00081.
 
@@ -1999,7 +1999,7 @@ The caller holds [`Permission`](#tenancyrequirementatunitoftid) at the unit of t
 
 **Remarks**
 
-The check reads the aggregate's unit from the module's context. An aggregate without a unit asks the permission for the whole tenant. An aggregate that the caller does not see is refused with `access.not-found`.
+The check reads the aggregate's unit from the module's context. An aggregate without a unit asks the permission for the whole tenant. An aggregate that the caller does not see is refused with `Access.NotFound`.
 
 | Member | Summary |
 |---|---|

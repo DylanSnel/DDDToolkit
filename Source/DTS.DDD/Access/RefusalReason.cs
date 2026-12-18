@@ -21,7 +21,7 @@ namespace DTS.DDD.Access;
 /// reader's language. Two reasons are equal when their codes and arguments are, however the arguments were built, and
 /// the reasons of a combination nested in another are compared one by one. Written for a log it is the code and the
 /// arguments by name, <c>tenancy.not-permitted (Permission = tenancy.seats.manage)</c>, and a nested combination's reasons in
-/// brackets, <c>access.refused (Reasons = [access.not-own; tenancy.not-permitted (Permission = tenancy.seats.manage)])</c>.
+/// brackets, <c>Access.Refused (Reasons = [Access.NotOwn; tenancy.not-permitted (Permission = tenancy.seats.manage)])</c>.
 /// </remarks>
 public sealed record RefusalReason
 {

@@ -287,7 +287,7 @@ writes a lock from the same marks:
 - **Without `NamesOwner`**, the owner column follows your rule for changing the resource, and the start-up check
   warns for each resource. A caller who makes itself owner by a statement of its own then holds the other
   permissions by owning.
-- **A refusal is `access.refused`, a 403.** The trigger refuses the way the toolkit's guards do: SQL state `42501`,
+- **A refusal is `Access.Refused`, a 403.** The trigger refuses the way the toolkit's guards do: SQL state `42501`,
   the trigger's name as the constraint (`documents_owner_stays`), and the toolkit's hint
   ([When the database refuses](../row-level-security.md#when-the-database-refuses)).
 - **The database checks each statement when it runs.**

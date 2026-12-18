@@ -14,7 +14,7 @@ namespace DTS.DDD.HotChocolate.Errors;
 /// One error record with <c>[ErrorCode]</c> that a schema can return, as <see cref="SchemaErrorCodes.ToJson"/> writes
 /// it to <c>error-codes.json</c>.
 /// </summary>
-/// <param name="Code">The code of the attribute, such as <c>harbor.berth-taken</c>. The error filter writes it to <c>extensions.code</c>.</param>
+/// <param name="Code">The code of the record with the prefix of its assembly, such as <c>Harbor.Berth.Taken</c>. The error filter writes it to <c>extensions.code</c>.</param>
 /// <param name="Kind">
 /// The kind of the error base, spelled as the error filter writes it to <c>extensions.kind</c>, such as
 /// <c>CONFLICT</c> for a <see cref="ConflictError"/>.
@@ -40,7 +40,7 @@ public sealed record SchemaErrorCode(string Code, string Kind, string Message, s
 /// </para>
 /// <para>
 /// The list holds the codes of <c>[ErrorCode]</c> records only. An error that code creates with its constructor, such
-/// as <c>new NotFoundError("room.closed", "...")</c>, has no record to find and is not in the list.
+/// as <c>new NotFoundError("Gallery.Room.Closed", "...")</c>, has no record to find and is not in the list.
 /// </para>
 /// </remarks>
 public static class SchemaErrorCodes
@@ -118,7 +118,7 @@ public static class SchemaErrorCodes
                 .SelectMany(LoadableTypes)
                 .Select(type => (Type: type, Attribute: type.GetCustomAttribute<ErrorCodeAttribute>(inherit: false)))
                 .Where(error => error.Attribute is not null && typeof(DTS.DDD.Results.Error).IsAssignableFrom(error.Type))
-                .Select(error => new SchemaErrorCode(error.Attribute!.Code, Kind(error.Type, kindSpelling), error.Attribute.Message, error.Attribute.Field))
+                .Select(error => new SchemaErrorCode(ErrorNames.CodeOf(error.Type.Assembly, error.Attribute!.Code), Kind(error.Type, kindSpelling), error.Attribute.Message, error.Attribute.Field))
                 .Distinct()
                 .OrderBy(error => error.Code, StringComparer.Ordinal)
                 .ThenBy(error => error.Kind, StringComparer.Ordinal),
@@ -131,7 +131,7 @@ public static class SchemaErrorCodes
     /// <code>
     /// [
     ///   {
-    ///     "code": "harbor.berth-taken",
+    ///     "code": "Harbor.Berth.Taken",
     ///     "kind": "CONFLICT",
     ///     "message": "Berth {Berth} is taken.",
     ///     "field": null
