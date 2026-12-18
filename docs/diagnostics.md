@@ -3866,20 +3866,21 @@ with `[SeatAggregate]`. In a rule of a module whose context does not map the sea
 **A marker of a requirement's argument goes beside the attribute whose call it is.**
 
 ```csharp
-[InTenant]
-public sealed record RenameTenant([ForTenant] TenantId Tenant, string Name) : ICommand, ITenancyRequest;               // DDD00102: no [Operator]
+[RequiresPermission(TenancyPermissions.SettingsManage)]
+public sealed record RenameTenant([ForTenant] TenantId Tenant, string Name) : ICommand, ITenancyRequest;               // DDD00102: no [Operator] or [InTenant]
 
 [Operator]
 public sealed record MergeTenants([ForTenant] TenantId Tenant, [ForTenant] TenantId Into) : ICommand, ITenancyRequest;  // DDD00102: two members
 ```
 
 A package marks an attribute as one more argument of a requirement's call with `[RequirementArgument]`. Tenancy's
-`[ForTenant]` is one. The generator hands the marked member to the call of the attribute it goes with: `[Operator]`
-with `[ForTenant] TenantId Tenant` is `TenancyAccess.Operator(request.Tenant)`
-([An operator's request](access-requirements.md#an-operators-request)). DDD00102 reports a marker that the call cannot
-take:
+`[ForTenant]` is one, and it goes with `[Operator]` or with `[InTenant]`. The generator hands the marked member to
+the call of the attribute that the request carries. `[Operator]` with `[ForTenant] TenantId Tenant` is
+`TenancyAccess.Operator(request.Tenant)` ([An operator's request](access-requirements.md#an-operators-request)).
+`[InTenant]` with the same member is `TenancyAccess.InTenant(request.Tenant)`. DDD00102 reports a marker that the
+call cannot take:
 
-- **The attribute is not on the request.** The member is handed to nothing, and the request reads as if it said
+- **None of its attributes is on the request.** The member is handed to nothing, and the request reads as if it said
   something it does not.
 - **Two members carry one marker.** The call would get two arguments where it takes one.
 - **The module's interface cannot read the member.** The generator writes the call into the module's interface. So

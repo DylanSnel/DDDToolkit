@@ -1623,20 +1623,25 @@ public sealed record RenameTenantProject([ForTenant] TenantId Tenant, ProjectId 
 public sealed class ForTenantAttribute : Attribute
 ```
 
-Marks the member of a request marked [`OperatorAttribute`](#operatorattribute) that names the tenant the request is about:
+Marks the member of a request that names the tenant the request is about. It goes beside [`OperatorAttribute`](#operatorattribute) or [`InTenantAttribute`](#intenantattribute):
 
 ```csharp
 [Operator]
 public sealed record SuspendTenant([ForTenant] TenantId Tenant, string Reason) : ICommand<Tenant>, ITenancyRequest;
+
+[InTenant]
+public sealed record ListSeatsQuery([ForTenant] TenantId Tenant) : IResultQuery<IReadOnlyList<Seat>>, ITenancyRequest;
 ```
 
-is `TenancyAccess.Operator(request.Tenant)`. On a command, the operator work acts in that tenant.
+The first is `TenancyAccess.Operator(request.Tenant)`. On a command, the operator work acts in that tenant. The second is `TenancyAccess.InTenant(request.Tenant)`.
 
 **Remarks**
 
-A request that names another tenant beside the command, as tenant selection reads it, is refused with `tenancy.tenant-mismatch`. A request that names none is let through.
+Beside [`OperatorAttribute`](#operatorattribute), a request that names another tenant beside the command, as tenant selection reads it, is refused with `tenancy.tenant-mismatch`. A request that names none is let through.
 
-It goes on a positional parameter of a record as it is, or on a property. The member is the application's tenant id, the id its class declared with `[TenantAggregate<TTenantId>]` is declared over. On another id it is DDD00081. Without [`OperatorAttribute`](#operatorattribute) on the request it is DDD00102, and beside `[Operator(Tenant = OperatorTenant.FromRequest)]` it is DDD00103.
+Beside [`InTenantAttribute`](#intenantattribute), the caller works in the tenant the request was sent for, and the member names that tenant. A member that names another tenant is refused with `tenancy.tenant-mismatch`. A GraphQL field of a tenant uses it: `tenant { seats }` on a tenant object of tenant B, sent with the `Tenant` header of tenant A, would otherwise list the seats of tenant A.
+
+It goes on a positional parameter of a record as it is, or on a property. The member is the application's tenant id, the id its class declared with `[TenantAggregate<TTenantId>]` is declared over. On another id it is DDD00081. Without [`OperatorAttribute`](#operatorattribute) or [`InTenantAttribute`](#intenantattribute) on the request it is DDD00102, and beside `[Operator(Tenant = OperatorTenant.FromRequest)]` it is DDD00103.
 
 ### `OperatorTenant`
 
@@ -1675,6 +1680,7 @@ They are the one spelling: the cases' constructors are internal, as the core's a
 | Member | Summary |
 |---|---|
 | [`InTenant()`](#intenant) | The caller works in the tenant the request was sent for: a seat there, or system work there ([`TenancyRequirement.InTenant`](#tenancyrequirementintenant)). |
+| [`InTenant(TTenantId)`](#intenantttenantid) | The caller works in the tenant the request was sent for, and that tenant is `tenant` ([`TenancyRequirement.InTenant<TTenantId>`](#tenancyrequirementintenantttenantid)). |
 | [`AtTenant(string)`](#attenantstring) | The caller holds `permission` for the whole tenant, at its root, now ([`TenancyRequirement.AtTenant`](#tenancyrequirementattenant)). |
 | [`AtUnit(string, TUnitId)`](#atunitstring-tunitid) | The caller holds `permission` at `unit`, there or at a unit above it, now ([`TenancyRequirement.AtUnit<TUnitId>`](#tenancyrequirementatunittunitid)). |
 | [`Operator(OperatorTenant, string)`](#operatoroperatortenant-string) | The caller is one of the application's operators, and nobody else is: no seat, whatever it holds, and no system work ([`TenancyRequirement.Operator`](#tenancyrequirementoperator)). |
@@ -1688,6 +1694,27 @@ public static InTenant InTenant()
 ```
 
 The caller works in the tenant the request was sent for: a seat there, or system work there ([`TenancyRequirement.InTenant`](#tenancyrequirementintenant)).
+
+#### `InTenant(TTenantId)`
+
+```csharp
+public static InTenant<TTenantId> InTenant<TTenantId>(TTenantId tenant)
+    where TTenantId : struct, IEntityId, IEquatable<TTenantId>
+```
+
+The caller works in the tenant the request was sent for, and that tenant is `tenant` ([`TenancyRequirement.InTenant<TTenantId>`](#tenancyrequirementintenantttenantid)). A request for another tenant is refused with `tenancy.tenant-mismatch`.
+
+**Parameters**
+
+- `tenant`: The tenant the request names, from the request.
+
+**Type parameters**
+
+- `TTenantId`: The application's tenant id.
+
+**Remarks**
+
+A request says it with [`InTenantAttribute`](#intenantattribute) and [`ForTenantAttribute`](#fortenantattribute) on the member as well.
 
 #### `AtTenant(string)`
 
@@ -1891,6 +1918,23 @@ The caller works in the tenant the request was sent for: a seat there, or system
 **Remarks**
 
 For a request that answers only what the caller itself holds or may see, where holding nothing is an answer and not a refusal; for one whose handler asks for whatever else it takes in plain sight; and for one handed to a service of the package whose first rule needs something read, such as the unit an invitation is for, or the parent a unit hangs under now. That service asks the rest itself.
+
+### `TenancyRequirement.InTenant<TTenantId>`
+
+```csharp
+public sealed record InTenant<TTenantId> : TenancyRequirement
+    where TTenantId : struct, IEntityId, IEquatable<TTenantId>
+```
+
+The caller works in the tenant the request was sent for, and the request names that tenant: a seat there, or system work there. A request that names another tenant is refused with `tenancy.tenant-mismatch`. A request declares it with [`TenancyAccess.InTenant<TTenantId>`](#intenantttenantid), or with [`InTenantAttribute`](#intenantattribute) and [`ForTenantAttribute`](#fortenantattribute) on the member that names the tenant.
+
+**Type parameters**
+
+- `TTenantId`: The application's tenant id.
+
+| Member | Summary |
+|---|---|
+| `TTenantId Tenant { get; }` | The tenant the request names. |
 
 ### `TenancyRequirement.Operator`
 

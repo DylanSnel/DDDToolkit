@@ -4242,7 +4242,7 @@ Loads and keeps the domains of tenants, in the unit of work of [`ITenancyReposit
 | Member | Summary |
 |---|---|
 | [`FindAsync(TTenantDomainId, CancellationToken)`](#findasyncttenantdomainid-cancellationtoken) | The domain with `id` in the current tenant, tracked, or `null`. |
-| [`ListAsync(TTenantId, CancellationToken)`](#listasyncttenantid-cancellationtoken-1) | The domains of `tenant`, untracked. |
+| [`ListAsync(TTenantId, CancellationToken)`](#listasyncttenantid-cancellationtoken-2) | The domains of `tenant`, untracked. |
 | [`VerifiedElsewhereAsync(DomainName, TTenantId, CancellationToken)`](#verifiedelsewhereasyncdomainname-ttenantid-cancellationtoken) | Whether a tenant other than `tenant` verified `domain`. |
 | [`LoginPolicyAsync(DomainName, CancellationToken)`](#loginpolicyasyncdomainname-cancellationtoken) | The tenant that verified `domain`, with its slug and whether it enforces SSO for the domain, or `null` when no tenant verified it. |
 | [`Add(TTenantDomain)`](#addttenantdomain) | Adds a new domain to the unit of work. |
@@ -4634,7 +4634,7 @@ services.AddDbContext<ProjectsContext>((serviceProvider, options) => options
     .UseDDDToolkit(serviceProvider));
 ```
 
-The interceptor goes on every context the one call wires, Tenancy's own and a module's alike: the options do not know the model yet, and the interceptor does, at every save. It checks the saves of a context whose model keeps rows to a tenant, Tenancy's own or those of `ScopeToTenant`, writes the rights where the model maps Tenancy's own classes, and does nothing where the model has neither.
+The interceptor goes on every context the one call wires, Tenancy's own and a module's alike: the options do not know the model yet, and the interceptor does, at every save. It checks the saves of a context whose model keeps rows to a tenant, Tenancy's own or those of `ScopeToTenant`, writes RolePermissions where the model maps Tenancy's own classes, and does nothing where the model has neither.
 
 Call it yourself after `UseDDDToolkitCore`, for a context that takes the parts it wants one by one, and last: after the toolkit's interceptors, the save check sees what the domain event handlers changed, and only aggregates that passed their invariants; and a row an interceptor after it added would be saved unchecked. [`TenancyChecks.EnsureWired`](entity-framework.md#ensurewireddbcontext) refuses a context that has it the other way round, or not at all. It adds nothing to options that already have the interceptor, so a chain that calls it after `UseDDDToolkit` gives it once.
 
