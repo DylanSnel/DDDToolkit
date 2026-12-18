@@ -33,6 +33,7 @@ public class GenericErrorTests
         error.Code.Should().Be("tenancy.seat-not-found");
         error.Message.Should().Be("The seat was not found.");
         error.Arguments["Id"].Should().Be(42);
+        new NotFound<Seat>().Arguments.Should().BeEmpty();
         error.Kind().Should().Be(ErrorKind.NotFound);
     }
 
