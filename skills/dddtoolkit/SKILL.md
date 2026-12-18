@@ -610,6 +610,7 @@ this skill:
 | `Result<T>`, the five error kinds, `[ErrorCode]`, errors in GraphQL | `results` |
 | `[Secret]`, `[Mask]`, `[MaskEmail]`, redaction in logs | `secrets` |
 | Files through `IObjectStorage` and Supabase Storage | `supabase-storage` |
+| BFF sessions in a Postgres table (`AddBffSessions`, `AddBffEntityFrameworkStore<TContext>`) | `bff-session-store` |
 | Validation rules for value objects without FluentValidation (`Rules<T>`) | `validation-rules` |
 | Every diagnostic, its cause and its fix | `diagnostics` |
 | One request from its attribute to the rows: the generated line, the check that decides, the statement of the access check, the policies | `how-a-request-is-checked` |
