@@ -10,6 +10,10 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 
 ## [Unreleased]
 
+## [0.27.0] - 2026-12-18
+
+DTS Pro releases 0.27.0 on this release.
+
 ### Changed
 
 - **Breaking.** `ICurrentUser.Id` is a `Guid` and throws `access.not-signed-in` for a caller without an id, as
