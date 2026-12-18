@@ -12,11 +12,6 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 
 ### Added
 
-- `[RequirementArgument]` may go on one marker once for each requirement attribute it goes with. The generator hands
-  the marked member to the call of the attribute that the request carries. DDD00102 names every attribute the marker
-  goes with.
-- The docs and the skill show Tenancy's `[ForTenant]` beside `[InTenant]`, and the Tenancy API reference is
-  regenerated.
 - `[ErrorCode]` puts the prefix of the module before a code without a dot. `[ErrorCode("account-not-found", ...)]` in
   `[assembly: Module("Billing")]` has the code `billing.account-not-found`.
 - The prefix is the module's name in kebab case. `ErrorPrefix` on `[assembly: Module]` sets another prefix.
@@ -27,6 +22,20 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
   `billing.account-not-found`.
 - `[ErrorName(name)]` sets the name of a type in these codes. `Prefix` on the attribute sets the prefix for that type.
 - `ErrorNames.PrefixOf`, `NameOf` and `CodeOf` return the parts of a code for a type.
+
+## [0.29.0] - 2026-12-18
+
+DTS Pro releases 0.29.0 on this release.
+
+### Added
+
+- `[RequirementArgument]` may go on one marker once for each requirement attribute it goes with. The generator hands
+  the marked member to the call of the attribute that the request carries. DDD00102 names every attribute the marker
+  goes with.
+- A generic permission marker without `IdOf` names the class with its type argument. DDD00081 holds the marked
+  member to the id of that class. Tenancy's `[AtUnitOf<Invitation>(permission)]` goes on an `InvitationId`.
+- The docs and the skill show Tenancy's `[ForTenant]` beside `[InTenant]` and `[AtUnitOf<TAggregate>(permission)]`.
+  The Tenancy API reference is regenerated.
 
 ## [0.28.0] - 2026-12-18
 

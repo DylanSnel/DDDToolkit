@@ -3173,6 +3173,8 @@ type:
   declared over.
 - `[OnResource(permission)]` marks the id of a resource with members: the aggregate root that a class declared with
   `[Member<TId, TMemberId, TRoleId, TResource>]` names.
+- `[AtUnitOf<TAggregate>(permission)]` marks the id of the class in its type argument: `[AtUnitOf<Invitation>]` marks
+  an `InvitationId`. A generic marker without `IdOf` names its class this way.
 
 The package declares which id a marker takes, with `[PermissionMarker(..., IdOf = ...)]`. DDD00081 is reported for
 each marker separately, in a project that sees such classes, as a module's application project sees its domain's
