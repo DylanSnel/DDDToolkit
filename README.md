@@ -65,6 +65,7 @@ public partial class Order { }
 | [Row level security](docs/row-level-security.md) | Running a context's queries as the caller, and row access rules written in C# as Postgres policies |
 | [Supabase](docs/supabase.md) | Exporting each module's migrations for `supabase db push`, as part of the build |
 | [Supabase Storage](docs/supabase-storage.md) | Signed upload and read URLs for private buckets of Supabase Storage, and the PNG header check |
+| [BFF sessions in Entity Framework](docs/bff-session-store.md) | The sessions of the BFF in a Postgres table: the mapping, the encrypted tokens, the refresh under a row lock and the RLS policy |
 | [Start-up checks](docs/startup-checks.md) | What the registrations check before the host serves anything, run with one call, in a fixed order, and turned off by name |
 | [Modules](docs/modules.md) | `DDD_Module`, `[assembly: Module]` and the boundary the analyzer checks |
 | [Module contracts](docs/module-contracts.md) | What a module publishes, why, and where to keep it |
@@ -117,6 +118,7 @@ public partial class Order { }
 | [Design principles](docs/design-principles.md) | The rules the toolkit's packages follow, each with its reason: what the application writes, how a package plugs in, the domain, access and names |
 | [Writing your own supporting domain](docs/writing-a-supporting-domain.md) | Shipping a domain as a package that applications extend with their own ids and classes, without losing its rules |
 | [GraphQL](docs/graphql.md) | `AddDDDToolkitTypes()`, the generated scalar bindings, errors with codes, Relay node ids, one schema over the modules |
+| [Backend for frontend (BFF)](docs/bff.md) | A web app that holds no token: the API signs in at Supabase Auth, keeps the tokens and gives the browser one cookie, with the CSRF and Origin checks |
 | [FluentValidation](docs/fluent-validation.md) | A value object's rules as a FluentValidation validator, and value objects inside a request validator |
 | [Localization](docs/localization.md) | Validation errors and invariant violations in the reader's language, looked up by code |
 | [Performance](docs/performance.md) | The benchmarks behind the struct-versus-record advice, including where they disagree with it |
@@ -174,7 +176,9 @@ NU1605, a package downgrade, or fails at run time with a `MissingMethodException
 | `DylansTechStack.DDD.EntityFramework.Postgres` | Row level security on any Postgres: each connection a context opens runs as the current user (`ICurrentUser`), as PostgREST's do, and `[RowAccess]` rules written in C# become the policies. |
 | `DylansTechStack.DDD.EntityFramework.Supabase` | Your Entity Framework migrations and row access rules written as Supabase migration files by the build, so `supabase db push` and branching apply them, and a CI build that fails when one is missing. |
 | `DylansTechStack.DDD.Auth.Supabase` | Supabase Auth's access tokens validated in any host, against the keys the project publishes or its JWT secret, and turned into the current user row level security runs your queries as. No Entity Framework needed. For server code, a client for Auth's admin API: invite an address, make a user under an id of your own, and find or delete one by id. |
-| `DylansTechStack.DDD.Auth.Supabase.AspNetCore` | The same in ASP.NET Core: a JWT bearer scheme for Supabase Auth, and each request's user as the current user. |
+| `DylansTechStack.DDD.Auth.Supabase.AspNetCore` | The same in ASP.NET Core: a JWT bearer scheme for Supabase Auth, and each request's user as the current user. `AddSupabaseBff` and `MapSupabaseBff` put Supabase Auth behind the [BFF](docs/bff.md). |
+| `DylansTechStack.DDD.AspNetCore.Bff` | The API as [backend for frontend (BFF)](docs/bff.md) of a web app: the API keeps the tokens and the browser gets one `HttpOnly` cookie. The CSRF and Origin checks, the refresh, and an identity provider behind `IBffTokenProvider`. |
+| `DylansTechStack.DDD.AspNetCore.Bff.EntityFramework` | The sessions of the BFF in a Postgres table, with a refresh under a row lock ([BFF sessions](docs/bff-session-store.md)). |
 | `DylansTechStack.DDD.Auth.Supabase.AzureFunctions` | The same in Azure Functions on the isolated worker: a worker middleware that makes each HTTP invocation's user the current user. |
 | `DylansTechStack.DDD.FluentValidation` | A generated validator per value object. |
 | `DylansTechStack.DDD.Localization` | Validation errors and invariant violations phrased in the reader's language, through `IStringLocalizer`. |

@@ -33,7 +33,7 @@
   <!--
     The admin client against a handler that stands in for Auth, and the two kinds of token against keys the
     tests publish themselves: no Docker, no network and no project, so these run everywhere the core suite
-    runs. The exceptions are SupabaseIdentityAccountsOnAuthTests and SupabaseBearerOnAuthTests, which ask
+    runs. The exceptions are SupabaseIdentityAccountsOnAuthTests, SupabaseBearerOnAuthTests and SupabaseBffOnAuthTests, which ask
     Supabase's own Auth server what no stand-in can answer, such as which of two invitations for one address
     it lets through, and how it signs a token once it has a signing key: they start their containers the
     first time one of their tests runs, and skip without Docker unless DDDTOOLKIT_REQUIRE_CONTAINERS says a

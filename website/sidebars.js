@@ -21,7 +21,7 @@ const sidebars = {
       type: 'category',
       label: 'Persistence',
       collapsed: false,
-      items: ['entity-framework', 'composite-keys', 'event-delivery', 'row-level-security', 'supabase', 'supabase-storage', 'startup-checks'],
+      items: ['entity-framework', 'composite-keys', 'event-delivery', 'row-level-security', 'supabase', 'supabase-storage', 'bff-session-store', 'startup-checks'],
     },
     {
       type: 'category',
@@ -143,7 +143,7 @@ const sidebars = {
       type: 'category',
       label: 'Integrations',
       collapsed: false,
-      items: ['graphql', 'fluent-validation', 'localization'],
+      items: ['graphql', 'bff', 'fluent-validation', 'localization'],
     },
     {
       type: 'category',

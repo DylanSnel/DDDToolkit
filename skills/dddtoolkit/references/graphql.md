@@ -177,3 +177,5 @@ endpoint with the schemas it composes, `AddInMemoryFusionGateway("user", [...])`
 - **Register an `IAuthorizationMiddlewareResultHandler` of the host's before `AddInMemoryFusionGateway`**, which wraps
   it so the key passes the endpoint's authorization; after it, mapping a gateway by name fails.
 - Commit each schema as `schema.graphql` and compare it in a test, so a change of the API is seen.
+- Write `error-codes.json` in the same test with `SchemaErrorCodes.ToJson(await SchemaErrorCodes.ForAsync(executors,
+  schemas.SourceSchemaNamesOf(gateway)))`, so the frontend build reads every `[ErrorCode]` of the schema.
