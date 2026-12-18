@@ -1093,6 +1093,24 @@ Postgres of your own, the interceptor writes that uuid as the claim `ddd_user_id
 returns it. A row access rule about a `[UserId]` over a `string` compares with `user.Subject`, which is the claim
 `sub` in the policy: `note.Author.Value == user.Subject`.
 
+The Webshop sample marks `CustomerId` with `[UserId]`. The endpoint that places an order writes
+`user.FindCustomerId()` into `Order.PlacedBy`. A guest has no customer id, so the order of a guest has no owner.
+`ShipElsewhere` has `[OwnOnly]` and `[Own] OrderId Order`, so the access check compares `Order.PlacedBy` with the
+caller's `sub`. The Webshop registers no `IOwnedByCurrentUser<CustomerId>`.
+
+**Examples/Modules/Ordering/Examples.Webshop.Ordering/Domain/ValueObjects/CustomerId.cs**
+
+```csharp
+[EntityId<Guid>, UserId]
+public readonly partial record struct CustomerId;
+```
+
+**Examples/Modules/Ordering/Examples.Webshop.Ordering/Api/OrderingEndpoints.cs**
+
+```csharp
+var order = new Order(OrderId.Create(), shipTo!, priced.Lines, user.FindCustomerId());
+```
+
 One project marks one id with `[UserId]` ([DDD00126](diagnostics.md#ddd00126)). The id is a `readonly partial record
 struct` over `Guid` or `string` ([DDD00125](diagnostics.md#ddd00125)).
 

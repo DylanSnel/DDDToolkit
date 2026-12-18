@@ -25,6 +25,9 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
   `AddOwnedByCurrentUser` call.
 - `ICurrentUser.Subject` and `IRowUser.Subject` return the `sub` claim as text. A row access rule reads
   `user.Subject` as the claim `sub`.
+- The Webshop sample marks `CustomerId` with `[UserId]`. `CurrentCustomer`, `CustomerId.From` and the call
+  `AddOwnedByCurrentUser<CustomerId, CurrentCustomer>()` are gone. The endpoints place an order with
+  `user.FindCustomerId()`.
 - DDD00125 reports `[UserId]` on an id that is no record struct over `Guid` or `string`. DDD00126 reports a second id
   marked `[UserId]` in one project.
 
