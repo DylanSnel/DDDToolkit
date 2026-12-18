@@ -11,21 +11,21 @@ using Microsoft.Extensions.DependencyInjection;
 namespace DTS.DDD.HotChocolate.Errors;
 
 /// <summary>
-/// One error record with <c>[ErrorCode]</c> that a schema can return, as <see cref="SchemaErrorCodes.ToJson"/> writes
-/// it to <c>error-codes.json</c>.
+/// One error code that a schema can return, as <see cref="SchemaErrorCodes.ToJson"/> writes it to
+/// <c>error-codes.json</c>.
 /// </summary>
-/// <param name="Code">The code of the attribute, such as <c>harbor.berth-taken</c>. The error filter writes it to <c>extensions.code</c>.</param>
+/// <param name="Code">The code, such as <c>harbor.berth-taken</c>. The error filter writes it to <c>extensions.code</c>.</param>
 /// <param name="Kind">
 /// The kind of the error base, spelled as the error filter writes it to <c>extensions.kind</c>, such as
 /// <c>CONFLICT</c> for a <see cref="ConflictError"/>.
 /// </param>
-/// <param name="Message">The English message of the attribute, with its placeholders, such as <c>Berth {Berth} is taken.</c>.</param>
-/// <param name="Field">The <c>Field</c> of the attribute, or <see langword="null"/> when the error names no input.</param>
+/// <param name="Message">The English message, with its placeholders, such as <c>Berth {Berth} is taken.</c>.</param>
+/// <param name="Field">The input that the error names, such as the <c>Field</c> of <c>[ErrorCode]</c>, or <see langword="null"/>.</param>
 public sealed record SchemaErrorCode(string Code, string Kind, string Message, string? Field);
 
 /// <summary>
-/// The error records with <c>[ErrorCode]</c> of the assemblies that build a schema, for a frontend build that turns
-/// the codes into a TypeScript union:
+/// The error codes that the assemblies that build a schema can return, for a frontend build that turns the codes
+/// into a TypeScript union:
 /// <code>
 /// var executor = await services.GetRequiredService&lt;IRequestExecutorProvider&gt;().GetExecutorAsync();
 /// File.WriteAllText("error-codes.json", SchemaErrorCodes.ToJson(SchemaErrorCodes.For(executor.Schema)));
@@ -39,8 +39,25 @@ public sealed record SchemaErrorCode(string Code, string Kind, string Message, s
 /// whose name starts with <c>System</c>, <c>Microsoft</c>, <c>netstandard</c> or <c>mscorlib</c> are not followed.
 /// </para>
 /// <para>
-/// The list holds the codes of <c>[ErrorCode]</c> records only. An error that code creates with its constructor, such
-/// as <c>new NotFoundError("room.closed", "...")</c>, has no record to find and is not in the list.
+/// The list holds three sources of codes from these assemblies:
+/// </para>
+/// <list type="bullet">
+/// <item><description>Every record with <c>[ErrorCode]</c>.</description></item>
+/// <item><description>
+/// Every error of an <see cref="IErrorCatalog"/> that <c>[assembly: ErrorCatalog]</c> names. The core lists its
+/// <c>access.*</c> refusals, <c>ddd.value-invalid</c> and <c>ddd.result-not-set</c> this way, and this package lists
+/// <c>concurrency-conflict</c>.
+/// </description></item>
+/// <item><description>
+/// Every closed generic error that <c>[assembly: UsesError]</c> names, such as <c>NotFound&lt;Vessel&gt;</c> with the
+/// code <c>harbor.vessel-not-found</c>. The generator writes the attribute for each <c>new NotFound&lt;Vessel&gt;(...)</c>
+/// in the source. The message has a placeholder for each string argument, such as
+/// <c>The vessel is {State}, so it cannot {Action}.</c>.
+/// </description></item>
+/// </list>
+/// <para>
+/// An error that code creates with its constructor, such as <c>new NotFoundError("room.closed", "...")</c>, and that
+/// no catalog lists, is not in the list.
 /// </para>
 /// </remarks>
 public static class SchemaErrorCodes
@@ -58,7 +75,7 @@ public static class SchemaErrorCodes
     };
 
     /// <summary>
-    /// The error records of the assemblies that build <paramref name="schema"/>, ordered by code. The kind is spelled
+    /// The error codes of the assemblies that build <paramref name="schema"/>, ordered by code. The kind is spelled
     /// as <c>AddDDDToolkitEnumValues</c> spells the schema's enum values, <c>NOT_FOUND</c> by default.
     /// </summary>
     /// <param name="schema">The schema, such as <c>executor.Schema</c>.</param>
@@ -71,7 +88,7 @@ public static class SchemaErrorCodes
     }
 
     /// <summary>
-    /// The error records of the schemas named <paramref name="schemaNames"/>, each code once, ordered by code. For the
+    /// The error codes of the schemas named <paramref name="schemaNames"/>, each code once, ordered by code. For the
     /// source schemas that a gateway composes:
     /// <code>
     /// var names = app.Services.GetRequiredService&lt;InMemoryFusionSchemas&gt;().SourceSchemaNamesOf("user");
@@ -100,7 +117,7 @@ public static class SchemaErrorCodes
     }
 
     /// <summary>
-    /// The error records of <paramref name="assemblies"/> and of every assembly they reference, ordered by code. For a
+    /// The error codes of <paramref name="assemblies"/> and of every assembly they reference, ordered by code. For a
     /// host that has no schema to start from.
     /// </summary>
     /// <param name="assemblies">The assemblies to start at.</param>
@@ -111,14 +128,23 @@ public static class SchemaErrorCodes
         ArgumentNullException.ThrowIfNull(assemblies);
         EnumValueSpellings.Checked(kindSpelling, nameof(kindSpelling));
 
+        var referenced = Referenced(assemblies);
+        var records = referenced
+            .Where(ReferencesAbstractions)
+            .SelectMany(LoadableTypes)
+            .Select(type => (Type: type, Attribute: type.GetCustomAttribute<ErrorCodeAttribute>(inherit: false)))
+            .Where(error => error.Attribute is not null && typeof(DTS.DDD.Results.Error).IsAssignableFrom(error.Type))
+            .Select(error => new SchemaErrorCode(error.Attribute!.Code, Kind(error.Type, kindSpelling), error.Attribute.Message, error.Attribute.Field));
+
+        var declared = referenced
+            .SelectMany(CatalogErrors)
+            .Concat(referenced.SelectMany(UsedErrors))
+            .Select(error => new SchemaErrorCode(error.Code, Kind(error.GetType(), kindSpelling), error.Message, error.Field));
+
         return
         [
-            .. Referenced(assemblies)
-                .Where(ReferencesAbstractions)
-                .SelectMany(LoadableTypes)
-                .Select(type => (Type: type, Attribute: type.GetCustomAttribute<ErrorCodeAttribute>(inherit: false)))
-                .Where(error => error.Attribute is not null && typeof(DTS.DDD.Results.Error).IsAssignableFrom(error.Type))
-                .Select(error => new SchemaErrorCode(error.Attribute!.Code, Kind(error.Type, kindSpelling), error.Attribute.Message, error.Attribute.Field))
+            .. records
+                .Concat(declared)
                 .Distinct()
                 .OrderBy(error => error.Code, StringComparer.Ordinal)
                 .ThenBy(error => error.Kind, StringComparer.Ordinal),
@@ -239,6 +265,68 @@ public static class SchemaErrorCodes
         catch (ReflectionTypeLoadException partly)
         {
             return partly.Types.OfType<Type>();
+        }
+    }
+
+    // The errors of each IErrorCatalog that [assembly: ErrorCatalog] names.
+    private static IEnumerable<DTS.DDD.Results.Error> CatalogErrors(Assembly assembly)
+    {
+        foreach (var attribute in SafeAttributes<ErrorCatalogAttribute>(assembly))
+        {
+            if (!typeof(IErrorCatalog).IsAssignableFrom(attribute.Catalog) || attribute.Catalog.ContainsGenericParameters)
+            {
+                continue;
+            }
+
+            var getter = attribute.Catalog.GetInterfaceMap(typeof(IErrorCatalog)).TargetMethods.Single(method => method.Name.EndsWith("get_Errors", StringComparison.Ordinal));
+            if (getter.Invoke(null, null) is IEnumerable<DTS.DDD.Results.Error> errors)
+            {
+                foreach (var error in errors)
+                {
+                    yield return error;
+                }
+            }
+        }
+    }
+
+    // An instance of each closed generic error that [assembly: UsesError] names. A string argument gets the
+    // placeholder of its name, such as {State}, and every other argument its default.
+    private static IEnumerable<DTS.DDD.Results.Error> UsedErrors(Assembly assembly)
+    {
+        foreach (var attribute in SafeAttributes<UsesErrorAttribute>(assembly))
+        {
+            var type = attribute.Error;
+            if (!typeof(DTS.DDD.Results.Error).IsAssignableFrom(type) || type.ContainsGenericParameters)
+            {
+                continue;
+            }
+
+            var constructor = type.GetConstructors().OrderByDescending(candidate => candidate.GetParameters().Length).FirstOrDefault();
+            if (constructor is null)
+            {
+                continue;
+            }
+
+            var arguments = constructor.GetParameters()
+                .Select(parameter => parameter.ParameterType == typeof(string)
+                    ? "{" + char.ToUpperInvariant(parameter.Name![0]) + parameter.Name[1..] + "}"
+                    : parameter.ParameterType.IsValueType ? Activator.CreateInstance(parameter.ParameterType) : null)
+                .ToArray();
+
+            yield return (DTS.DDD.Results.Error)constructor.Invoke(arguments);
+        }
+    }
+
+    private static IEnumerable<TAttribute> SafeAttributes<TAttribute>(Assembly assembly)
+        where TAttribute : Attribute
+    {
+        try
+        {
+            return [.. assembly.GetCustomAttributes<TAttribute>()];
+        }
+        catch (Exception missing) when (missing is FileNotFoundException or FileLoadException or TypeLoadException)
+        {
+            return [];
         }
     }
 

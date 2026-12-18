@@ -10,6 +10,7 @@ using CoreEntityIdGenerator = DTS.DDD.Analyzers.EntityIdGenerator;
 using CoreEventNamesGenerator = DTS.DDD.Analyzers.EventNamesGenerator;
 using CoreHandlersGenerator = DTS.DDD.Analyzers.HandlersGenerator;
 using CoreErrorCodeGenerator = DTS.DDD.Analyzers.ErrorCodeGenerator;
+using CoreErrorUseGenerator = DTS.DDD.Analyzers.ErrorUseGenerator;
 using CoreSecretGenerator = DTS.DDD.Analyzers.SecretGenerator;
 using CoreValidatorGenerator = DTS.DDD.Analyzers.ValidatorGenerator;
 using CoreModuleContractsGenerator = DTS.DDD.Analyzers.ModuleContractsGenerator;
@@ -91,6 +92,7 @@ public sealed partial class GeneratorTestHost
     {
         ["build_property.DDD_Module"] = string.Empty,
         ["build_property.DDD_ModuleContracts"] = string.Empty,
+        ["build_property.DDD_ErrorPrefix"] = string.Empty,
         ["build_property.DDD_ImplicitConversions"] = string.Empty,
         ["build_property.IsTestProject"] = string.Empty,
         ["build_property.IsTestingPlatformApplication"] = string.Empty,
@@ -130,6 +132,7 @@ public sealed partial class GeneratorTestHost
         new CoreModuleContractsGenerator(),
         new CoreHandlersGenerator(),
         new CoreErrorCodeGenerator(),
+        new CoreErrorUseGenerator(),
         new CoreSecretGenerator(),
         new CoreValidatorGenerator(),
     ];

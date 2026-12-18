@@ -129,7 +129,33 @@ errors.
 - A code with a dot is the full code, and the generator writes it as it is. A full code with another prefix than the
   module's is [DDD00128](diagnostics.md#ddd00128), a warning.
 - A code without a dot in a project that is no module is [DDD00127](diagnostics.md#ddd00127), an error. Declare the
-  module, or write the full code.
+  module, set `DDD_ErrorPrefix`, or write the full code.
+
+### One prefix for the whole application
+
+Some applications give every code the name of the application as its prefix, such as `harbor.berth-taken` in each
+module of Harbor Works. The MSBuild property `DDD_ErrorPrefix` sets this prefix for each project that the property
+reaches:
+
+**Directory.Build.props**
+
+```xml
+<Project>
+  <PropertyGroup>
+    <DDD_ErrorPrefix>harbor</DDD_ErrorPrefix>
+  </PropertyGroup>
+</Project>
+```
+
+- The prefix of a project is `ErrorPrefix` on `[assembly: Module]`, then `DDD_ErrorPrefix`, then the module's name in
+  kebab case. The first one that is set wins.
+- `[ErrorCode("berth-taken", ...)]` gets the code `harbor.berth-taken`, also in a project that is no module.
+- `[ErrorCode("harbor.berth-taken", ...)]` gets no DDD00128. A full code with another prefix, such as
+  `billing.berth-taken`, still gets DDD00128.
+- The generator writes `[assembly: AssemblyMetadata("DDD_ErrorPrefix", "harbor")]` into the project. `NotFound<T>`
+  and the other generic errors read this attribute, so `new NotFound<Berth>(7)` has the code `harbor.berth-not-found`.
+- The property reaches the generator through `CompilerVisibleProperty` in the props file of the DTS.DDD.Analyzers
+  package. A project that sets the property in its own project file gets the prefix for that project only.
 
 ## Errors that repeat per type
 
@@ -164,7 +190,8 @@ if (account.Status != AccountStatus.Open)
 - The name is the type's name in kebab case without the suffix `Aggregate`. `Account` gives `account`, and
   `SeatAggregate` gives `seat`.
 - `[ErrorName("grant")]` on the type sets another name. `RoleGrant` with this attribute gives `grant-not-found`.
-- The prefix is the prefix of the module of the type's assembly. See [The prefix of the module](#the-prefix-of-the-module).
+- The prefix is the prefix of the module of the type's assembly. See [The prefix of the module](#the-prefix-of-the-module)
+  and [One prefix for the whole application](#one-prefix-for-the-whole-application).
 - `[ErrorName("seat", Prefix = "tenancy")]` sets the prefix for one type. A package that is no module uses it, so its
   codes have the same prefix in every application.
 - A derived class inherits `[ErrorName]`. An application class `Seat` that derives from a package's base class with
@@ -269,7 +296,7 @@ Write the resolver this way, and not as `result.IsSuccess ? result.Value : null`
 
 ## Error codes for a frontend
 
-`SchemaErrorCodes` lists the `[ErrorCode]` records that a GraphQL schema can return. `SchemaErrorCodes.ToJson` writes
+`SchemaErrorCodes` lists the error codes that a GraphQL schema can return. `SchemaErrorCodes.ToJson` writes
 the list as the file `error-codes.json`. A frontend build reads the file and writes a union type of the codes, such as
 `type ErrorCode = "harbor.berth-taken" | "room.closed"`. A `switch` on `extensions.code` without a branch for a code
 then fails the type check.
@@ -279,12 +306,45 @@ reference. The records of an application project and a domain project are found 
 references. The application writes no list by hand. Assemblies whose name starts with `System`, `Microsoft`,
 `netstandard` or `mscorlib` are not read.
 
+The list has three sources in these assemblies:
+
+| Source | Example |
+|---|---|
+| Each record with `[ErrorCode]`. | `harbor.berth-taken` |
+| Each error of an `IErrorCatalog` that `[assembly: ErrorCatalog(typeof(...))]` names. | `access.not-signed-in`, `ddd.value-invalid`, `concurrency-conflict` |
+| Each closed generic error that `[assembly: UsesError(typeof(...))]` names. | `harbor.berth-not-found` of `NotFound<Berth>` |
+
+- The core lists its refusals in a catalog: `access.refused`, `access.not-own`, `access.not-found`,
+  `access.role-not-allowed`, `access.not-signed-in` and `access.system-only` of `ToolkitRefusals`, and
+  `ddd.value-invalid` and `ddd.result-not-set`. DTS.DDD.HotChocolate lists `concurrency-conflict`. A package of DTS Pro
+  lists the codes that it returns without a record in the same way.
+- The generator writes `[assembly: UsesError(typeof(NotFound<Berth>))]` for each `new NotFound<Berth>(...)` in the
+  source, and the same for `StateConflict<T>`, `NotActive<T>`, `Archived<T>`, `NotArchived<T>` and `Duplicate<T>`. It
+  skips a target-typed `new(...)`, a type parameter such as `NotFound<T>`, and a private nested type.
+- An application that returns an error without a record, such as `Errors.Create(kind, code, message)`, lists the error
+  in a catalog of its own:
+
+**Harbor.Application/HarborErrorCatalog.cs**
+
+```csharp
+[assembly: ErrorCatalog(typeof(HarborErrorCatalog))]
+
+internal sealed class HarborErrorCatalog : IErrorCatalog
+{
+    public static IEnumerable<Error> Errors =>
+    [
+        new ConflictError("harbor.tide-too-low", "The tide is too low for {Vessel}."),
+    ];
+}
+```
+
 Each entry has four values:
 
-- `code`: the code of the attribute, as the error filter writes it to `extensions.code`.
-- `kind`: the kind of the base record, spelled as the error filter writes it to `extensions.kind`. The spelling is
+- `code`: the code, as the error filter writes it to `extensions.code`.
+- `kind`: the kind of the error, spelled as the error filter writes it to `extensions.kind`. The spelling is
   `NOT_FOUND` by default, and `not_found` after `AddDDDToolkitEnumValues(EnumValueSpelling.LowerSnakeCase)`.
-- `message`: the English message of the attribute, with its placeholders.
+- `message`: the English message, with its placeholders. A generic error has a placeholder for each text argument,
+  such as `The berth is {State}, so it cannot {Action}.`.
 - `field`: the `Field` of the attribute, or `null`.
 
 ```json
@@ -299,7 +359,7 @@ Each entry has four values:
 ```
 
 The list does not say which field can return which code. An error that code creates with a constructor, such as
-`new NotFoundError("stock.unknown", "...")`, has no record and is not in the list.
+`new NotFoundError("stock.unknown", "...")`, is in the list only when a catalog lists it.
 
 Write the file in the test that compares the schema snapshot. For a gateway, pass the names of its source schemas to
 `SchemaErrorCodes.ForAsync`:
