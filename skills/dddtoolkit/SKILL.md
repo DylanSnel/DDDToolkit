@@ -432,6 +432,10 @@ return item.Reserve(command.Quantity);                // so does a value
   (`dotnet_diagnostic.DDD00124.severity = warning`). DDD00123 reports `[ExtendObjectType("Query")]` where root fields
   are static methods with `[Query]`. DDD00124 reports a command whose name does not end in `Command` and a query whose
   name does not end in `Query`.
+- A `[NodeResolver]` returns the `Result<T>` of its query. `node(id:)` answers `null` with the coded error after a
+  failure. Do not write `IsSuccess ? Value : null`, which drops the error.
+- `result.ValueOrDefault` returns the value, or `default` after a failure, without an error. Use it only where a
+  failure needs no error.
 - A dropped result is DDD00111. Return it, read it, call `ThrowIfFailure()` or assign it to `_`.
 - With `AddDDDToolkitErrors()` a GraphQL resolver returns the `Result<T>`. A failure becomes a GraphQL error with
   `code`, `kind`, `field` and `arguments` in its extensions.

@@ -121,6 +121,7 @@ derive from `Error` ([DDD00112](diagnostics.md#ddd00112)), a placeholder without
 | `Ensure(predicate, value => error)` | The error when the predicate is false for the value. |
 | `Tap(value => ...)`, `TapError(error => ...)` | Runs an action and returns the same result. |
 | `Match(value => ..., error => ...)` | One answer for either side. |
+| `ValueOrDefault` | The value, or `default` after a failure (`null` for a class). |
 | `TryGetValue(out value)`, `GetValueOrDefault(fallback)` | Reads the value without throwing. |
 | `ThrowIfFailure()` | Throws the error as an `ErrorException`, for a failure that is a bug. |
 
@@ -175,6 +176,19 @@ is. An `InvalidError` with failures is one error with the first failure, and eve
 ```json
 { "message": "There is no stock with SKU tea.", "extensions": { "code": "stock.unknown", "kind": "NOT_FOUND", "arguments": {} } }
 ```
+
+A `[NodeResolver]` may return a `Result<T>` as well. `node(id:)` and `nodes(ids:)` answer the value of a success. A
+failure is `null` with the same coded error. A `NotFoundError` for an id that does not exist is `null` with the code,
+and an `UnexpectedError` is `null` with the kind `UNEXPECTED`:
+
+```csharp
+[NodeResolver]
+public static async Task<Result<Role>> GetRoleByIdAsync(RoleId id, ISender sender, CancellationToken cancellationToken)
+    => await sender.Send(new GetRoleQuery(id), cancellationToken);
+```
+
+Write the resolver this way, and not as `result.IsSuccess ? result.Value : null`. That form turns every failure into
+`null` without an error, also a database that is down.
 
 ## A dropped result
 

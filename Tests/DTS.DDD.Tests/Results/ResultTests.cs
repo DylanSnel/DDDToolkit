@@ -1,4 +1,4 @@
-using DTS.DDD.Results;
+﻿using DTS.DDD.Results;
 using FluentAssertions;
 
 namespace DTS.DDD.Tests.Results;
@@ -21,6 +21,18 @@ public sealed class ResultTests
         success.Value.Should().Be(3);
         failure.IsFailure.Should().BeTrue();
         failure.Error.Should().Be(Missing);
+    }
+
+    [Fact]
+    public void ValueOrDefault_is_the_value_after_a_success_and_default_after_a_failure()
+    {
+        Result<string> success = "AAPL";
+        Result<string> failure = Missing;
+        Result<int> failedCount = Missing;
+
+        success.ValueOrDefault.Should().Be("AAPL");
+        failure.ValueOrDefault.Should().BeNull();
+        failedCount.ValueOrDefault.Should().Be(0);
     }
 
     [Fact]
