@@ -491,6 +491,7 @@ internal sealed record RequestRequirement(
                     Permission = permission.Type is not null && !permission.IsNull ? Literal(permission) : null,
                     Unbound = attribute.AttributeConstructor is null || attribute.ConstructorArguments.Any(static each => each.Kind == TypedConstantKind.Error),
                     EachMethod = eachMethod,
+                    Resource = ResourceNamedBy(attributeClass),
                 };
             }
 
@@ -1419,6 +1420,15 @@ internal sealed record RequestRequirement(
                     Report(DiagnosticDescriptors.PermissionMarkerOnWrongType, place.Location ?? _location, _name, place.Name, Bracketed(place.Class).Trim('[', ']'),
                         "which is '" + Written(place.Type) + "' and may be null: a requirement computed from whether it is given is written as RequiredAccess, answering one case or the other, "
                         + nullable.TypeArguments[0].Name + " is { } given ? ... : ...");
+                    return;
+                }
+
+                // A generic marker without IdOf names the class with its type argument: [AtUnitOf<Invitation>] marks an InvitationId.
+                if (place.Type.TypeKind != TypeKind.Error && place.IdOf is null && place.Resource is { } named && IdOfResource(named) is { } idOfNamed
+                    && place.Type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat) != idOfNamed)
+                {
+                    Report(DiagnosticDescriptors.PermissionMarkerOnWrongType, place.Location ?? _location, _name, place.Name, Bracketed(place.Class).Trim('[', ']'),
+                        "which is a '" + Written(place.Declared) + "': it marks '" + TemplateRegistrations.LastNameOf(idOfNamed) + "', the id of '" + named.Name + "'");
                     return;
                 }
 
