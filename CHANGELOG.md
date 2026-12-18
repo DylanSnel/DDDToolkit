@@ -10,6 +10,21 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 
 ## [Unreleased]
 
+### Added
+
+- `DTS.DDD.AspNetCore.Bff.EntityFramework` implements `IBffSessionStore` on Postgres with Entity Framework.
+- `modelBuilder.AddBffSessions()` maps the table `"Bff"."Sessions"` into a context. The table and the schema are
+  arguments.
+- `AddBffEntityFrameworkStore<TContext>()` registers `EntityFrameworkBffSessionStore<TContext>` as the scoped
+  `IBffSessionStore`.
+- The store encrypts the access token and the refresh token with ASP.NET Core Data Protection, under a purpose and the
+  row's key.
+- `RefreshAsync` refreshes under `SELECT … FOR UPDATE`, so ten parallel refreshes of one session call the provider
+  once.
+- `TouchAsync` writes `LastSeenAt` only when the stored value is older than `TouchInterval`, 5 minutes by default.
+- The store runs as scoped system work in the scope `bff`. `BffSessionRowAccess` writes the table's policy and
+  privileges for the scoped system role, and `authenticated` and `anon` get none.
+
 ## [0.28.0] - 2026-12-18
 
 DTS Pro releases 0.28.0 on this release.
