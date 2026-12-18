@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.Text;
 using DTS.DDD.Analyzers.Common;
 using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.Text;
 
 namespace DTS.DDD.Analyzers;
@@ -40,6 +41,20 @@ public sealed class EntityIdGenerator : IIncrementalGenerator
     {
         var ids = context.EntityIds();
         context.RegisterSourceOutput(ids, static (productionContext, definition) => Execute(productionContext, definition));
+
+        // C# 14 (LanguageVersion 1400) has extension blocks. An older compiler gets no extension properties.
+        var hasExtensionBlocks = context.ParseOptionsProvider.Select(static (options, _) =>
+            options is CSharpParseOptions { LanguageVersion: var version } && (int)version >= 1400);
+        context.RegisterSourceOutput(
+            ids.Where(static definition => definition.IsUserId && definition.CanGenerate && definition.Type.Kind == DeclarationKind.RecordStruct)
+                .Combine(hasExtensionBlocks),
+            static (productionContext, pair) =>
+            {
+                if (pair.Right)
+                {
+                    productionContext.AddSource(pair.Left.Type.HintName(".UserId"), SourceText.From(EmitUserIdExtensions(pair.Left), Encoding.UTF8));
+                }
+            });
         context.RegisterSourceOutput(ids.Where(static definition => definition.IsUserId).Collect(), static (productionContext, userIds) => ReportSecondUserId(productionContext, userIds));
     }
 
@@ -64,16 +79,12 @@ public sealed class EntityIdGenerator : IIncrementalGenerator
             : EmitClass(definition);
 
         context.AddSource(definition.Type.HintName(), SourceText.From(source, Encoding.UTF8));
-
-        if (definition.IsUserId && definition.Type.Kind == DeclarationKind.RecordStruct)
-        {
-            context.AddSource(definition.Type.HintName(".UserId"), SourceText.From(EmitUserIdExtensions(definition), Encoding.UTF8));
-        }
     }
 
     /// <summary>
     /// The extension properties <c>{Name}</c> and <c>{Name}OrNull</c> on <c>ICurrentUser</c> for an id marked
-    /// <c>[UserId]</c>, in the namespace of the id. The properties use a C# 14 extension block.
+    /// <c>[UserId]</c>, in the namespace of the id. The properties use a C# 14 extension block, so a compiler before
+    /// C# 14 gets none.
     /// </summary>
     private static string EmitUserIdExtensions(EntityIdDefinition definition)
     {

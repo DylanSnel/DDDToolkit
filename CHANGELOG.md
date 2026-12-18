@@ -18,7 +18,8 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
   implements `ICurrentUser` itself must rename its `Id` to `IdOrNull` and add the throwing `Id`.
 - **Breaking.** The generator writes the extension properties `user.{Name}` and `user.{Name}OrNull` for an id marked
   `[UserId]`, in place of the methods `user.Require{Name}()` and `user.Find{Name}()`. The properties use a C# 14
-  extension block, so the project needs C# 14, the default on .NET 10.
+  extension block. C# 14 is the default on .NET 10. Under an older
+  `LangVersion` the generator writes no properties, and `CurrentUserIds.IdOf<T>(user)` reads the id.
 - **Breaking.** `CurrentUserIds.Require<T>` and `CurrentUserIds.Find<T>` are renamed to `CurrentUserIds.IdOf<T>` and
   `CurrentUserIds.IdOrNullOf<T>`.
 - DDD00120 recognises `ICurrentUser.IdOrNull` and the properties that the generator writes for `[UserId]` as the
