@@ -10,6 +10,12 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 
 ## [Unreleased]
 
+### Changed
+
+- `SKILL.md` and `CLAUDE.md` state the rule for a value that can be missing. A property `X` throws an
+  `ErrorException`, and a property `XOrNull` returns `null`. A `RequireX()` or `FindX()` method is not written for such a
+  value.
+
 ## [0.26.1] - 2026-12-18
 
 DTS Pro releases 0.26.1 on this release. DTS Pro 0.26.0 was not released.
