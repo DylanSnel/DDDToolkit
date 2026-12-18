@@ -6,9 +6,9 @@ slug: /communication
 
 # Communication
 
-Communication is a package for the messages that an application sends to people. The first part of the package
-sends one mail. Notifications in the application, preferences per person, push messages and digests follow in later
-versions.
+Communication is a package for the messages that an application sends to people. This page covers the first part,
+which sends one mail. [Notifications](notifications.md) covers the notification list, the preferences per person,
+push messages and the overview mails.
 
 The package is `DylansTechStack.Pro.Communication`. Its namespace is `DTS.Communication`. It depends on no other
 supporting domain, so an application without Tenancy can use it. It uses the [outbound check](../outbound/overview.md)

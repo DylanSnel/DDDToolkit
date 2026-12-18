@@ -132,7 +132,10 @@ const sidebars = {
           label: 'Communication',
           collapsed: false,
           link: { type: 'doc', id: 'communication/overview' },
-          items: [{ type: 'doc', id: 'communication/overview', label: 'Overview' }],
+          items: [
+            { type: 'doc', id: 'communication/overview', label: 'Overview' },
+            { type: 'doc', id: 'communication/notifications', label: 'Notifications' },
+          ],
         },
         {
           type: 'category',
