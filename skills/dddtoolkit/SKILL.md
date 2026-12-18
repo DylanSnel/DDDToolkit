@@ -29,7 +29,8 @@ Three consequences for how you work:
   integration is a package of its own that brings its own generator: `DylansTechStack.DDD` (core, always),
   `DylansTechStack.DDD.EntityFramework`, `.FluentValidation`, `.HotChocolate`, `.Localization`,
   `.Testing`, `.Messaging.*`, `.EntityFramework.Postgres`, `.EntityFramework.Supabase`, `.Auth.Supabase.*`,
-  `.Storage`, `.Storage.Supabase`, `.HotChocolate.Fusion.InMemory`, `.NewtonSoft.Json`.
+  `.AspNetCore.Bff`, `.AspNetCore.Bff.EntityFramework`, `.Storage`, `.Storage.Supabase`,
+  `.HotChocolate.Fusion.InMemory`, `.NewtonSoft.Json`.
   The packages are `DylansTechStack.DDD.*`, and their namespaces are `DTS.DDD.*`. For example, the package
   `DylansTechStack.DDD.EntityFramework` holds `DTS.DDD.EntityFramework`. Add packages by their id.
 - A contracts project that must carry no runtime references `DTS.DDD.Abstractions` and
@@ -485,6 +486,35 @@ Application code takes `IObjectStorage` of `DylansTechStack.DDD.Storage` and doe
 The host registers a backend, such as `AddSupabaseStorage(...)` of `DylansTechStack.DDD.Storage.Supabase`. The
 application checks access before it calls the storage. Full page: `supabase-storage`.
 
+## Sign-in for a web app (BFF)
+
+A web app that must hold no token signs in through the API. `DylansTechStack.DDD.AspNetCore.Bff` keeps the tokens on
+the server and gives the browser one `HttpOnly` cookie. `DylansTechStack.DDD.Auth.Supabase.AspNetCore` adds Supabase
+Auth:
+
+```csharp
+builder.Services.AddAuthentication().AddSupabaseJwtBearer(project);
+builder.Services.AddSupabaseBff(project, supabase => supabase.PublishableKey = publishableKey); // calls AddBff()
+builder.Services.AddBff(bff => bff.CookieDomain = ".has.example.com");                         // optional
+builder.Services.AddBffEntityFrameworkStore<AuthContext>();                                    // optional
+
+app.UseBff();               // before UseAuthentication
+app.UseAuthentication();
+app.MapSupabaseBff();       // also maps the endpoints of MapBff()
+```
+
+- Do not call `MapBff()` next to `MapSupabaseBff()`. The second call throws.
+- The middleware hands the session's access token to the bearer scheme, so `ICurrentUser` and RLS see the same
+  caller as for `Authorization: Bearer`. A request with an `Authorization` header skips the cookie.
+- A cookie request sends `X-CSRF: 1`. A POST below `/bff` without the cookie also needs an allowed `Origin`.
+- Without a store the tokens live in a Data Protection cookie, and a copied cookie works until its access token
+  expires. `AddBffSessionStore<TStore>()` registers a store, `AddBffEntityFrameworkStore<TContext>()` the Postgres one.
+- An `IBffTokenProvider` throws `BffTokenRefusedException` when the provider refuses a token, and the BFF ends the
+  session. Any other exception keeps the session.
+- A return path goes through `BffReturnPath.IsLocal`. Do not write a check of your own.
+
+Full page: `bff`.
+
 ## Persistence, event delivery and modules
 
 Wiring Entity Framework, choosing in-process dispatch or the outbox, declaring modules and publishing or
@@ -615,6 +645,7 @@ this skill:
 | `Result<T>`, the five error kinds, `[ErrorCode]`, errors in GraphQL | `results` |
 | `[Secret]`, `[Mask]`, `[MaskEmail]`, redaction in logs | `secrets` |
 | Files through `IObjectStorage` and Supabase Storage | `supabase-storage` |
+| A web app that signs in through the API and holds no token (`AddBff`, `AddSupabaseBff`, `UseBff`, `MapSupabaseBff`) | `bff` |
 | BFF sessions in a Postgres table (`AddBffSessions`, `AddBffEntityFrameworkStore<TContext>`) | `bff-session-store` |
 | Validation rules for value objects without FluentValidation (`Rules<T>`) | `validation-rules` |
 | Every diagnostic, its cause and its fix | `diagnostics` |
