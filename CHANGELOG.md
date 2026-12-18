@@ -10,6 +10,15 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 
 ## [Unreleased]
 
+## [0.25.1] - 2026-12-18
+
+DTS Pro releases 0.25.1 on this release.
+
+### Fixed
+
+- DDD00120 matches DTS Pro's `CurrentTenant<TTenantId, TSeatId>` by its name and its two type parameters. The core
+  analyzers name no namespace of DTS Pro, which the test `PackagesStayApartTests` of DTS Pro requires.
+
 ## [0.25.0] - 2026-12-18
 
 DTS Pro releases 0.25.0 on this release. DTS Pro has no changes of its own in that release.

@@ -31,6 +31,12 @@ public class HandlerBodyDiagnosticTests
             public AccountId? Find(ICurrentUser user) => user.Id is { } id ? new AccountId(id) : null;
         }
 
+        // Stands in for DTS Pro's CurrentTenant<TTenantId, TSeatId>. The analyzer matches it by name and arity.
+        public sealed class CurrentTenant<TTenantId, TSeatId>
+        {
+            public TSeatId Seat { get; init; } = default!;
+        }
+
         public static class MyAccount
         {
             public static AccountId IdOf(ICurrentUser user) => new(user.RequireId());
@@ -53,7 +59,7 @@ public class HandlerBodyDiagnosticTests
 
                 namespace Harbor.Accounts;
 
-                public sealed class GetAccountHandler(ICurrentUser user, CurrentAccountId owned) : IResultQueryHandler<GetAccountQuery, Account>
+                public sealed class GetAccountHandler(ICurrentUser user, CurrentAccountId owned, CurrentTenant<Guid, Guid> tenant) : IResultQueryHandler<GetAccountQuery, Account>
                 {
                     public async ValueTask<Result<Account>> Handle(GetAccountQuery query, CancellationToken cancellationToken)
                     {
@@ -70,6 +76,7 @@ public class HandlerBodyDiagnosticTests
     [InlineData("if (query.Owner != user.Id) { return new AccountNotFound(); } return new Account(query.Account);", "query.Owner != user.Id")]
     [InlineData("if (query.Account != MyAccount.IdOf(user)) { return new AccountNotFound(); } return new Account(query.Account);", "query.Account != MyAccount.IdOf(user)")]
     [InlineData("var me = new AccountId(user.RequireId()); if (query.Account.Value != me.Value) { return new AccountNotFound(); } return new Account(query.Account);", "query.Account.Value != me.Value")]
+    [InlineData("if (query.Owner != tenant.Seat) { return new AccountNotFound(); } return new Account(query.Account);", "query.Owner != tenant.Seat")]
     [InlineData("if (!query.Account.Equals(owned.Find(user))) { return new AccountNotFound(); } return new Account(query.Account);", "query.Account.Equals(owned.Find(user))")]
     public void A_comparison_of_the_callers_id_with_the_request_is_reported(string body, string at)
         => Run(body).ShouldHaveDiagnostic("DDD00120", at: at);

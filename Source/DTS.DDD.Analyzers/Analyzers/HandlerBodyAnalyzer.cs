@@ -47,7 +47,6 @@ public sealed class HandlerBodyAnalyzer : DiagnosticAnalyzer
                 sender.ContainingAssembly,
                 start.Compilation.GetTypeByMetadataName(KnownTypes.CurrentUser),
                 start.Compilation.GetTypeByMetadataName(KnownTypes.OwnedByCurrentUserInterface),
-                start.Compilation.GetTypeByMetadataName(KnownTypes.TenancyCurrentTenant),
                 start.Compilation.GetTypeByMetadataName(KnownTypes.ErrorException),
                 start.Compilation.GetTypeByMetadataName(KnownTypes.Result),
                 start.Compilation.GetTypeByMetadataName(KnownTypes.ResultOfT));
@@ -153,7 +152,7 @@ public sealed class HandlerBodyAnalyzer : DiagnosticAnalyzer
                 return true;
 
             case IPropertyReferenceOperation { Property.Name: "Seat" or "SeatOrNull" } seat
-                when types.CurrentTenant is not null && SymbolEqualityComparer.Default.Equals(seat.Property.ContainingType.OriginalDefinition, types.CurrentTenant):
+                when seat.Property.ContainingType is { Name: KnownTypes.CurrentTenantName, Arity: 2 }:
                 return true;
 
             case IInvocationOperation call:
@@ -266,7 +265,6 @@ public sealed class HandlerBodyAnalyzer : DiagnosticAnalyzer
         IAssemblySymbol Library,
         INamedTypeSymbol? CurrentUser,
         INamedTypeSymbol? OwnedByCurrentUser,
-        INamedTypeSymbol? CurrentTenant,
         INamedTypeSymbol? ErrorException,
         INamedTypeSymbol? Result,
         INamedTypeSymbol? ResultOfT);
