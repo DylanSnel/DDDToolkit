@@ -121,11 +121,22 @@ derive from `Error` ([DDD00112](diagnostics.md#ddd00112)), a placeholder without
 | `Ensure(predicate, value => error)` | The error when the predicate is false for the value. |
 | `Tap(value => ...)`, `TapError(error => ...)` | Runs an action and returns the same result. |
 | `Match(value => ..., error => ...)` | One answer for either side. |
+| `FirstOr(error)` | On a `Result<IReadOnlyList<T>>` or `Result<IEnumerable<T>>`: the first item, or the error for an empty list. A failure passes on. |
 | `ValueOrDefault` | The value, or `default` after a failure (`null` for a class). |
 | `TryGetValue(out value)`, `GetValueOrDefault(fallback)` | Reads the value without throwing. |
 | `ThrowIfFailure()` | Throws the error as an `ErrorException`, for a failure that is a bug. |
 
 A `Result<T>` converts to a `Result` with the same success or failure.
+
+A node resolver that reads one item through a list query returns `FirstOr`. The list query `ListSeatsByIdQuery`
+returns `Result<IReadOnlyList<Seat>>`. `FirstOr(new SeatNotFound())` returns the seat, `SeatNotFound` for an empty
+list, or the failure of the query.
+
+```csharp
+[NodeResolver]
+public static async Task<Result<Seat>> GetSeatByIdAsync(SeatId id, ISender sender, CancellationToken cancellationToken)
+    => (await sender.Send(new ListSeatsByIdQuery([id]), cancellationToken)).FirstOr(new SeatNotFound());
+```
 
 ## In the mediator
 
