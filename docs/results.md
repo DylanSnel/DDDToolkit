@@ -265,6 +265,55 @@ public static async Task<Result<Role>> GetRoleByIdAsync(RoleId id, ISender sende
 Write the resolver this way, and not as `result.IsSuccess ? result.Value : null`. That form turns every failure into
 `null` without an error, also a database that is down.
 
+## Error codes for a frontend
+
+`SchemaErrorCodes` lists the `[ErrorCode]` records that a GraphQL schema can return. `SchemaErrorCodes.ToJson` writes
+the list as the file `error-codes.json`. A frontend build reads the file and writes a union type of the codes, such as
+`type ErrorCode = "harbor.berth-taken" | "room.closed"`. A `switch` on `extensions.code` without a branch for a code
+then fails the type check.
+
+`SchemaErrorCodes.For(schema)` reads the assemblies of the schema's types and resolvers, and every assembly that they
+reference. The records of an application project and a domain project are found through the API project's
+references. The application writes no list by hand. Assemblies whose name starts with `System`, `Microsoft`,
+`netstandard` or `mscorlib` are not read.
+
+Each entry has four values:
+
+- `code`: the code of the attribute, as the error filter writes it to `extensions.code`.
+- `kind`: the kind of the base record, spelled as the error filter writes it to `extensions.kind`. The spelling is
+  `NOT_FOUND` by default, and `not_found` after `AddDDDToolkitEnumValues(EnumValueSpelling.LowerSnakeCase)`.
+- `message`: the English message of the attribute, with its placeholders.
+- `field`: the `Field` of the attribute, or `null`.
+
+```json
+[
+  {
+    "code": "harbor.berth-taken",
+    "kind": "CONFLICT",
+    "message": "Berth {Berth} is taken.",
+    "field": null
+  }
+]
+```
+
+The list does not say which field can return which code. An error that code creates with a constructor, such as
+`new NotFoundError("stock.unknown", "...")`, has no record and is not in the list.
+
+Write the file in the test that compares the schema snapshot. For a gateway, pass the names of its source schemas to
+`SchemaErrorCodes.ForAsync`:
+
+**Tests/GraphQL/ErrorCodesTests.cs**
+
+```csharp
+var schemas = app.Services.GetRequiredService<InMemoryFusionSchemas>();
+var executors = app.Services.GetRequiredService<IRequestExecutorProvider>();
+
+var codes = await SchemaErrorCodes.ForAsync(executors, schemas.SourceSchemaNamesOf("user"), cancellationToken);
+Compare(SchemaErrorCodes.ToJson(codes), Path.Combine(apiFolder, "error-codes.json"));
+```
+
+For a single schema, `SchemaErrorCodes.For(executor.Schema)` returns the same list.
+
 ## A dropped result
 
 A call that returns a result as a statement of its own loses the failure. [DDD00111](diagnostics.md#ddd00111)

@@ -10,8 +10,51 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 
 ## [Unreleased]
 
+## [0.30.0] - 2026-12-18
+
+DTS Pro releases 0.30.0 on this release.
+
 ### Added
 
+- `DTS.DDD.AspNetCore.Bff` makes the API the backend for frontend (BFF) of a web app. The API keeps the access token
+  and the refresh token, and the browser gets one `HttpOnly`, `Secure`, `SameSite=Strict` cookie.
+- `AddBff()`, `UseBff()` and `MapBff()` register the BFF, add the middleware before `UseAuthentication()`, and map
+  `GET /bff/session`, `POST /bff/sign-out`, `GET /bff/sign-in` and `GET /bff/callback`.
+- `UseBff()` hands the access token of the session to the JWT bearer scheme in `OnMessageReceived`. A request with an
+  `Authorization` header skips the cookie.
+- `UseBff()` refuses with 403 a cookie request without `X-CSRF: 1` or with a foreign `Origin`, a POST below `/bff`
+  without `X-CSRF: 1` or an allowed `Origin` when it has no cookie, and a websocket handshake with the cookie and
+  without an allowed `Origin`.
+- `IBffTokenProvider` is the identity provider behind the BFF. A provider throws `BffTokenRefusedException` for a
+  refused token, and the BFF then ends the session.
+- `AddBffSessionStore<TStore>()` registers an optional `IBffSessionStore`. Without a store the tokens live in a cookie
+  encrypted with Data Protection. `InMemoryBffSessionStore` is a store for tests.
+- `BffReturnPath.IsLocal` and `BffReturnPath.Clean` hold the rule for a return path on the same host.
+- `AddSupabaseBff()` and `MapSupabaseBff()` in DTS.DDD.Auth.Supabase.AspNetCore put Supabase Auth behind the BFF.
+  `AddSupabaseBff()` calls `AddBff()`, and `MapSupabaseBff()` calls `MapBff()`.
+- `MapSupabaseBff()` maps `POST /bff/sign-in/password`, `POST /bff/sign-up`, the passkey endpoints, `GET /bff/confirm`
+  for the mail links with `token_hash`, and `POST /bff/password`. No endpoint returns a token.
+- `SupabaseBffTokenProvider` throws `BffTokenRefusedException` for a 4xx answer of Auth other than 408 and 429, with a
+  `SupabaseAuthException` that keeps `Status` and `AuthErrorCode` as its inner exception.
+- `SupabaseBffOptions.ClientIpHeader` sends the IP address of the browser to Auth, for `GOTRUE_RATE_LIMIT_HEADER`.
+- `DTS.DDD.AspNetCore.Bff.EntityFramework` implements `IBffSessionStore` on Postgres with Entity Framework.
+- `modelBuilder.AddBffSessions()` maps the table `"Bff"."Sessions"` into a context. The table and the schema are
+  arguments.
+- `AddBffEntityFrameworkStore<TContext>()` registers `EntityFrameworkBffSessionStore<TContext>` as the scoped
+  `IBffSessionStore` through `AddBffSessionStore`.
+- The store encrypts the access token and the refresh token with ASP.NET Core Data Protection, under a purpose and the
+  row's key.
+- `RefreshAsync` refreshes under `SELECT … FOR UPDATE`, so ten parallel refreshes of one session call the provider
+  once.
+- `TouchAsync` writes `LastSeenAt` only when the stored value is older than `TouchInterval`, 5 minutes by default.
+- The store runs as scoped system work in the scope `bff`. `BffSessionRowAccess` writes the table's policy and
+  privileges for the scoped system role, and `authenticated` and `anon` get none.
+- `SchemaErrorCodes.For(schema)` in DTS.DDD.HotChocolate lists the `[ErrorCode]` records of the assemblies that build
+  a schema and of every assembly they reference.
+- `SchemaErrorCodes.ForAsync(executors, schemaNames)` merges the lists of several schemas, such as the source schemas
+  of a gateway.
+- `SchemaErrorCodes.ToJson(codes)` writes `error-codes.json`: an array with `code`, `kind`, `message` and `field` per
+  record. The kind is spelled as the error filter writes `extensions.kind`.
 - `[ErrorCode]` puts the prefix of the module before a code without a dot. `[ErrorCode("account-not-found", ...)]` in
   `[assembly: Module("Billing")]` has the code `billing.account-not-found`.
 - The prefix is the module's name in kebab case. `ErrorPrefix` on `[assembly: Module]` sets another prefix.

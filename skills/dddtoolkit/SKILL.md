@@ -29,7 +29,8 @@ Three consequences for how you work:
   integration is a package of its own that brings its own generator: `DylansTechStack.DDD` (core, always),
   `DylansTechStack.DDD.EntityFramework`, `.FluentValidation`, `.HotChocolate`, `.Localization`,
   `.Testing`, `.Messaging.*`, `.EntityFramework.Postgres`, `.EntityFramework.Supabase`, `.Auth.Supabase.*`,
-  `.Storage`, `.Storage.Supabase`, `.HotChocolate.Fusion.InMemory`, `.NewtonSoft.Json`.
+  `.AspNetCore.Bff`, `.AspNetCore.Bff.EntityFramework`, `.Storage`, `.Storage.Supabase`,
+  `.HotChocolate.Fusion.InMemory`, `.NewtonSoft.Json`.
   The packages are `DylansTechStack.DDD.*`, and their namespaces are `DTS.DDD.*`. For example, the package
   `DylansTechStack.DDD.EntityFramework` holds `DTS.DDD.EntityFramework`. Add packages by their id.
 - A contracts project that must carry no runtime references `DTS.DDD.Abstractions` and
@@ -435,6 +436,11 @@ return item.Reserve(command.Quantity);                // so does a value
   `UnexpectedError`. `error.Kind()` returns the `ErrorKind`.
 - `[ErrorCode(code, message)]` on a `partial record` writes `Code`, `Message` and `Arguments`. `Field = "sku"` names
   the input, and `Error.Field` returns it. DDD00112 to DDD00114 report a wrong record.
+- `SchemaErrorCodes.For(executor.Schema)` (DTS.DDD.HotChocolate) lists the `[ErrorCode]` records of the assemblies
+  that build a schema and of the assemblies they reference. `SchemaErrorCodes.ForAsync(executors, schemaNames)` merges
+  the source schemas of a gateway. `SchemaErrorCodes.ToJson(codes)` writes `error-codes.json`, an array of `code`,
+  `kind` (spelled as `extensions.kind`), `message` and `field`. Write the file in the schema snapshot test. A frontend
+  build turns it into a union type of the codes. Write no list of codes by hand.
 - Write the code without the module: `[ErrorCode("account-not-found", ...)]` in `[assembly: Module("Billing")]` has the
   code `billing.account-not-found`. The prefix is the module's name in kebab case, or `ErrorPrefix` of
   `[assembly: Module("Billing", ErrorPrefix = "invoicing")]`. A code with a dot is the full code. DDD00127 reports a code
@@ -489,6 +495,35 @@ public sealed partial record InviteSeatCommand([MaskEmail] string Email, [Mask(4
 Application code takes `IObjectStorage` of `DylansTechStack.DDD.Storage` and does not call a storage API directly.
 The host registers a backend, such as `AddSupabaseStorage(...)` of `DylansTechStack.DDD.Storage.Supabase`. The
 application checks access before it calls the storage. Full page: `supabase-storage`.
+
+## Sign-in for a web app (BFF)
+
+A web app that must hold no token signs in through the API. `DylansTechStack.DDD.AspNetCore.Bff` keeps the tokens on
+the server and gives the browser one `HttpOnly` cookie. `DylansTechStack.DDD.Auth.Supabase.AspNetCore` adds Supabase
+Auth:
+
+```csharp
+builder.Services.AddAuthentication().AddSupabaseJwtBearer(project);
+builder.Services.AddSupabaseBff(project, supabase => supabase.PublishableKey = publishableKey); // calls AddBff()
+builder.Services.AddBff(bff => bff.CookieDomain = ".has.example.com");                         // optional
+builder.Services.AddBffEntityFrameworkStore<AuthContext>();                                    // optional
+
+app.UseBff();               // before UseAuthentication
+app.UseAuthentication();
+app.MapSupabaseBff();       // also maps the endpoints of MapBff()
+```
+
+- Do not call `MapBff()` next to `MapSupabaseBff()`. The second call throws.
+- The middleware hands the session's access token to the bearer scheme, so `ICurrentUser` and RLS see the same
+  caller as for `Authorization: Bearer`. A request with an `Authorization` header skips the cookie.
+- A cookie request sends `X-CSRF: 1`. A POST below `/bff` without the cookie also needs an allowed `Origin`.
+- Without a store the tokens live in a Data Protection cookie, and a copied cookie works until its access token
+  expires. `AddBffSessionStore<TStore>()` registers a store, `AddBffEntityFrameworkStore<TContext>()` the Postgres one.
+- An `IBffTokenProvider` throws `BffTokenRefusedException` when the provider refuses a token, and the BFF ends the
+  session. Any other exception keeps the session.
+- A return path goes through `BffReturnPath.IsLocal`. Do not write a check of your own.
+
+Full page: `bff`.
 
 ## Persistence, event delivery and modules
 
@@ -620,6 +655,8 @@ this skill:
 | `Result<T>`, the five error kinds, `[ErrorCode]`, errors in GraphQL | `results` |
 | `[Secret]`, `[Mask]`, `[MaskEmail]`, redaction in logs | `secrets` |
 | Files through `IObjectStorage` and Supabase Storage | `supabase-storage` |
+| A web app that signs in through the API and holds no token (`AddBff`, `AddSupabaseBff`, `UseBff`, `MapSupabaseBff`) | `bff` |
+| BFF sessions in a Postgres table (`AddBffSessions`, `AddBffEntityFrameworkStore<TContext>`) | `bff-session-store` |
 | Validation rules for value objects without FluentValidation (`Rules<T>`) | `validation-rules` |
 | Every diagnostic, its cause and its fix | `diagnostics` |
 | One request from its attribute to the rows: the generated line, the check that decides, the statement of the access check, the policies | `how-a-request-is-checked` |
