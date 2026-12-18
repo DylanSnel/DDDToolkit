@@ -40,6 +40,11 @@ Three consequences for how you work:
 - When unsure what the generator produced, read it: go to definition on a generated member, or set
   `<EmitCompilerGeneratedFiles>true</EmitCompilerGeneratedFiles>` and look under `obj/` after a build.
   Do not guess at generated members.
+- A value without arguments that can be missing is a pair of properties. `X` returns the value and throws an
+  `ErrorException` when the value is missing. `XOrNull` returns the value or `null`. For example,
+  `CurrentTenant<TTenantId, TSeatId>` of DTS Pro has `Id` and `IdOrNull`, and `Seat` and `SeatOrNull`. Do not write a
+  `RequireX()`, `FindX()` or `TryGetX(out ...)` member for such a value. A lookup with an argument, such as
+  `FindClaim(path)`, stays a method.
 
 Namespaces:
 
