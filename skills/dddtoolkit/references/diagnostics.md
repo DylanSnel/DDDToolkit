@@ -1068,10 +1068,13 @@ older id is stored.
 
 ## DDD00127
 
-Error, at a record with `[ErrorCode]` whose code has no dot, in a project that is no module. Declare the module with
-`[assembly: Module("Billing")]` or `DDD_Module`, or write the full code, such as `billing.account-not-found`.
+Error, at a record with `[ErrorCode]` whose code has no dot, in a project that is no module and sets no
+`DDD_ErrorPrefix`. Declare the module with `[assembly: Module("Billing")]` or `DDD_Module`, set the MSBuild property
+`DDD_ErrorPrefix`, or write the full code, such as `billing.account-not-found`.
 
 ## DDD00128
 
-Warning, at a record with `[ErrorCode]` whose full code starts with another prefix than the module's. Write the code
-without the prefix, such as `account-not-found`, or set `ErrorPrefix` on `[assembly: Module]`.
+Warning, at a record with `[ErrorCode]` whose full code starts with another prefix than the project's. The prefix is
+`ErrorPrefix` on `[assembly: Module]`, then the MSBuild property `DDD_ErrorPrefix`, then the module's name. Write the
+code without the prefix, such as `account-not-found`, or set `ErrorPrefix` or `DDD_ErrorPrefix`. An application whose
+codes all start with `harbor.` sets `<DDD_ErrorPrefix>harbor</DDD_ErrorPrefix>` in `Directory.Build.props`.

@@ -4475,15 +4475,15 @@ Every request compares the caller's user id with the id marked `[UserId]`. Two s
 **An error code without a prefix is in a module.**
 
 ```csharp
-// no [assembly: Module] and no DDD_Module in this project
+// no [assembly: Module], no DDD_Module and no DDD_ErrorPrefix in this project
 [ErrorCode("account-not-found", "There is no account {Account}.")]   // DDD00127
 public sealed partial record AccountNotFound(string Account) : NotFoundError;
 ```
 
-The generator puts the prefix of the module before a code without a dot. A project that is no module has no prefix.
-Declare the module with `[assembly: Module("Billing")]` or `DDD_Module`, or write the full code, such as
-`billing.account-not-found`. The generator writes nothing for the record until then. See
-[The prefix of the module](results.md#the-prefix-of-the-module).
+The generator puts the prefix of the module before a code without a dot. A project that is no module and sets no
+`DDD_ErrorPrefix` has no prefix. Declare the module with `[assembly: Module("Billing")]` or `DDD_Module`, set the
+MSBuild property `DDD_ErrorPrefix`, or write the full code, such as `billing.account-not-found`. The generator writes
+nothing for the record until then. See [The prefix of the module](results.md#the-prefix-of-the-module).
 
 ## DDD00128
 
@@ -4500,6 +4500,11 @@ The first part of a code names the module of the error. A client reads `accounts
 module Accounts. Write `[ErrorCode("account-not-found", ...)]`, and the generator writes `billing.account-not-found`.
 Set `ErrorPrefix` on `[assembly: Module]` when the whole module needs another prefix. The diagnostic is a warning, and
 the generator keeps the code as written. See [The prefix of the module](results.md#the-prefix-of-the-module).
+
+An application whose codes all start with its own name, such as `harbor.`, sets the MSBuild property
+`<DDD_ErrorPrefix>harbor</DDD_ErrorPrefix>` in `Directory.Build.props`. The prefix of each project is then `harbor`,
+and `harbor.account-not-found` gets no DDD00128. `ErrorPrefix` on `[assembly: Module]` wins over the property. See
+[One prefix for the whole application](results.md#one-prefix-for-the-whole-application).
 
 ## DDD10002
 

@@ -46,6 +46,14 @@
     <CompilerVisibleProperty Include="DDD_ModuleContracts" />
 
     <!--
+      The prefix of the error codes of the project, such as harbor. [ErrorCode("berth-taken", ...)] gets the code
+      harbor.berth-taken, and DDD00128 reports a full code with another prefix. ErrorPrefix on [assembly: Module] wins.
+      Set it in a Directory.Build.props for every project of an application. The generator also writes it into the
+      assembly, where NotFound<T> and the other generic errors read it.
+    -->
+    <CompilerVisibleProperty Include="DDD_ErrorPrefix" />
+
+    <!--
       Where a diagnostic about the project's module points when no line of its source declares the module: the
       build declared it from DDD_Module, and the file it wrote that into is no one's to edit.
     -->

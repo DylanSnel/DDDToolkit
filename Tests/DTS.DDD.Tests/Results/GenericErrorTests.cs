@@ -81,6 +81,18 @@ public class GenericErrorTests
         ErrorNames.CodeOf(type, "{0}-not-found").Should().Be(expected + ".account-not-found");
     }
 
+    [Theory]
+    [InlineData("Billing", null, "harbor")]
+    [InlineData("Billing", "invoicing", "invoicing")]
+    [InlineData(null, null, "harbor")]
+    public void The_prefix_of_DDD_ErrorPrefix_comes_after_ErrorPrefix_of_the_module(string? module, string? errorPrefix, string expected)
+    {
+        var type = TypeInModule(module, errorPrefix, buildPrefix: "harbor");
+
+        ErrorNames.PrefixOf(type).Should().Be(expected);
+        ErrorNames.CodeOf(type, "{0}-not-found").Should().Be(expected + ".account-not-found");
+    }
+
     [Fact]
     public void A_derived_class_keeps_the_name_and_prefix_of_its_base_class()
         => new NotFound<AppSeat>().Code.Should().Be("tenancy.seat-not-found");
@@ -89,15 +101,27 @@ public class GenericErrorTests
     public void Two_equal_errors_are_equal()
         => new NotFound<Seat>(1).Should().Be(new NotFound<Seat>(1));
 
-    /// <summary>A type named <c>Account</c> in a new assembly with <c>[assembly: Module(module, ErrorPrefix = errorPrefix)]</c>.</summary>
-    private static Type TypeInModule(string module, string? errorPrefix)
+    /// <summary>
+    /// A type named <c>Account</c> in a new assembly with <c>[assembly: Module(module, ErrorPrefix = errorPrefix)]</c>,
+    /// and with <c>[assembly: AssemblyMetadata("DDD_ErrorPrefix", buildPrefix)]</c> as the generator writes it.
+    /// </summary>
+    private static Type TypeInModule(string? module, string? errorPrefix, string? buildPrefix = null)
     {
-        var constructor = typeof(ModuleAttribute).GetConstructor([typeof(string)])!;
-        var attribute = errorPrefix is null
-            ? new CustomAttributeBuilder(constructor, [module])
-            : new CustomAttributeBuilder(constructor, [module], [typeof(ModuleAttribute).GetProperty(nameof(ModuleAttribute.ErrorPrefix))!], [errorPrefix]);
+        var attributes = new List<CustomAttributeBuilder>();
+        if (module is not null)
+        {
+            var constructor = typeof(ModuleAttribute).GetConstructor([typeof(string)])!;
+            attributes.Add(errorPrefix is null
+                ? new CustomAttributeBuilder(constructor, [module])
+                : new CustomAttributeBuilder(constructor, [module], [typeof(ModuleAttribute).GetProperty(nameof(ModuleAttribute.ErrorPrefix))!], [errorPrefix]));
+        }
 
-        var assembly = AssemblyBuilder.DefineDynamicAssembly(new AssemblyName("Module" + Guid.NewGuid().ToString("N")), AssemblyBuilderAccess.Run, [attribute]);
+        if (buildPrefix is not null)
+        {
+            attributes.Add(new CustomAttributeBuilder(typeof(AssemblyMetadataAttribute).GetConstructor([typeof(string), typeof(string)])!, ["DDD_ErrorPrefix", buildPrefix]));
+        }
+
+        var assembly = AssemblyBuilder.DefineDynamicAssembly(new AssemblyName("Module" + Guid.NewGuid().ToString("N")), AssemblyBuilderAccess.Run, attributes);
         var type = assembly.DefineDynamicModule("Main").DefineType("Account", TypeAttributes.Public | TypeAttributes.Sealed);
         return type.CreateType();
     }

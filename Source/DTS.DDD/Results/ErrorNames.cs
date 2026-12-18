@@ -12,12 +12,14 @@ public static class ErrorNames
 {
     private const string ModuleMetadata = "DDD_Module";
 
+    private const string PrefixMetadata = "DDD_ErrorPrefix";
+
     private static readonly ConcurrentDictionary<Type, (string? Prefix, string Name)> Cache = new();
 
     /// <summary>
     /// The prefix of the codes for <paramref name="type"/>: <see cref="ErrorNameAttribute.Prefix"/> on the type, then
-    /// <see cref="ModuleAttribute.ErrorPrefix"/> of its assembly, then the module's name in kebab case. Null when the
-    /// type sets no prefix and its assembly is no module.
+    /// <see cref="ModuleAttribute.ErrorPrefix"/> of its assembly, then the MSBuild property <c>DDD_ErrorPrefix</c> of its
+    /// project, then the module's name in kebab case. Null when none of these is set.
     /// </summary>
     public static string? PrefixOf(Type type) => Of(type).Prefix;
 
@@ -95,13 +97,23 @@ public static class ErrorNames
 
     private static string? ModulePrefixOf(Assembly assembly)
     {
-        if (assembly.GetCustomAttribute<ModuleAttribute>() is { } module)
+        var module = assembly.GetCustomAttribute<ModuleAttribute>();
+        if (module?.ErrorPrefix is { } explicitPrefix)
         {
-            return module.ErrorPrefix ?? Kebab(module.Name);
+            return explicitPrefix;
         }
 
-        var built = assembly.GetCustomAttributes<AssemblyMetadataAttribute>()
-            .FirstOrDefault(static metadata => metadata.Key == ModuleMetadata && !string.IsNullOrWhiteSpace(metadata.Value));
-        return built is null ? null : Kebab(built.Value!);
+        if (Metadata(assembly, PrefixMetadata) is { } buildPrefix)
+        {
+            return buildPrefix;
+        }
+
+        return module is not null ? Kebab(module.Name)
+            : Metadata(assembly, ModuleMetadata) is { } built ? Kebab(built)
+            : null;
     }
+
+    private static string? Metadata(Assembly assembly, string key)
+        => assembly.GetCustomAttributes<AssemblyMetadataAttribute>()
+            .FirstOrDefault(metadata => metadata.Key == key && !string.IsNullOrWhiteSpace(metadata.Value))?.Value;
 }

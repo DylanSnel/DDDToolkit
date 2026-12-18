@@ -12,6 +12,12 @@ public class ErrorCodeDiagnosticTests
 
     private static GeneratorRunOutcome Run(string source) => GeneratorTestHost.Create(Preamble + source).RunCore();
 
+    /// <summary>Runs <paramref name="source"/> in a project with <paramref name="module"/> and the MSBuild property <c>DDD_ErrorPrefix</c>.</summary>
+    private static GeneratorRunOutcome RunWithPrefix(string prefix, string module, string source)
+        => GeneratorTestHost.Create("using DTS.DDD.Abstractions.Attributes;\nusing DTS.DDD.Results;\n\n" + module + "\n\nnamespace Shop;\n\n" + source)
+            .WithBuildProperty("DDD_ErrorPrefix", prefix)
+            .RunCore();
+
     /// <summary>Runs <paramref name="source"/> in a project with <paramref name="module"/>, such as <c>[assembly: Module("Billing")]</c>.</summary>
     private static GeneratorRunOutcome RunIn(string module, string source)
         => GeneratorTestHost.Create("using DTS.DDD.Abstractions.Attributes;\nusing DTS.DDD.Results;\n\n" + module + "\n\nnamespace Shop;\n\n" + source).RunCore();
@@ -147,5 +153,88 @@ public class ErrorCodeDiagnosticTests
             """);
 
         result.ShouldHaveExactlyDiagnostics();
+    }
+
+    [Fact]
+    public void A_full_code_with_the_prefix_of_DDD_ErrorPrefix_is_not_reported_in_a_module()
+    {
+        var result = RunWithPrefix(
+            "harbor",
+            "[assembly: Module(\"Billing\")]",
+            """
+            [ErrorCode("harbor.account-not-found", "There is no account {Account}.")]
+            public sealed partial record AccountNotFound(string Account) : NotFoundError;
+            """);
+
+        result.ShouldHaveExactlyDiagnostics();
+        result.Source("AccountNotFound").Should().Contain("Code => \"harbor.account-not-found\"");
+    }
+
+    [Fact]
+    public void DDD_ErrorPrefix_goes_before_a_code_without_a_dot_and_into_the_assembly()
+    {
+        var result = RunWithPrefix(
+            " harbor. ",
+            "[assembly: Module(\"Billing\")]",
+            """
+            [ErrorCode("account-not-found", "There is no account {Account}.")]
+            public sealed partial record AccountNotFound(string Account) : NotFoundError;
+            """);
+
+        result.ShouldHaveExactlyDiagnostics();
+        result.Source("AccountNotFound").Should().Contain("Code => \"harbor.account-not-found\"");
+        result.Source("DDDToolkitErrorPrefix").Should().Contain("AssemblyMetadata(\"DDD_ErrorPrefix\", \"harbor\")");
+    }
+
+    [Fact]
+    public void DDD_ErrorPrefix_gives_a_project_that_is_no_module_a_prefix()
+    {
+        var result = RunWithPrefix(
+            "harbor",
+            string.Empty,
+            """
+            [ErrorCode("unknown", "There is no stock with SKU {Sku}.")]
+            public sealed partial record StockUnknown(string Sku) : NotFoundError;
+            """);
+
+        result.ShouldHaveExactlyDiagnostics();
+        result.Source("StockUnknown").Should().Contain("Code => \"harbor.unknown\"");
+    }
+
+    [Fact]
+    public void A_full_code_with_another_prefix_than_DDD_ErrorPrefix_is_reported()
+    {
+        var result = RunWithPrefix(
+            "harbor",
+            "[assembly: Module(\"Billing\")]",
+            """
+            [ErrorCode("billing.account-not-found", "There is no account {Account}.")]
+            public sealed partial record AccountNotFound(string Account) : NotFoundError;
+            """);
+
+        result.ShouldHaveDiagnostic("DDD00128", "AccountNotFound").GetMessage().Should().Contain("'harbor.'");
+    }
+
+    [Fact]
+    public void ErrorPrefix_on_the_module_wins_over_DDD_ErrorPrefix()
+    {
+        var result = RunWithPrefix(
+            "harbor",
+            "[assembly: Module(\"Billing\", ErrorPrefix = \"invoicing\")]",
+            """
+            [ErrorCode("account-not-found", "There is no account {Account}.")]
+            public sealed partial record AccountNotFound(string Account) : NotFoundError;
+            """);
+
+        result.ShouldHaveExactlyDiagnostics();
+        result.Source("AccountNotFound").Should().Contain("Code => \"invoicing.account-not-found\"");
+    }
+
+    [Fact]
+    public void Without_DDD_ErrorPrefix_no_prefix_goes_into_the_assembly()
+    {
+        var result = RunIn("[assembly: Module(\"Billing\")]", "public sealed class Nothing;");
+
+        result.HintNames.Should().NotContain("DDDToolkitErrorPrefix");
     }
 }
