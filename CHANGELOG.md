@@ -10,6 +10,10 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 
 ## [Unreleased]
 
+## [0.28.0] - 2026-12-18
+
+DTS Pro releases 0.28.0 on this release.
+
 ### Added
 
 - `FirstOr(error)` on `Result<IReadOnlyList<T>>` and `Result<IEnumerable<T>>` returns the first item, or the error for
