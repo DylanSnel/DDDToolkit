@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Title>Domain Driven Design Toolkit - Backend for frontend</Title>
+    <PackageTags>ddd;domain;driven;design;toolkit;aspnetcore;bff;cookie;csrf;oidc;pkce</PackageTags>
+    <Description>The API as backend for frontend (BFF) of a web app: the API keeps the access token and the refresh token of a session, and the browser gets one HttpOnly cookie. Refresh under a lock, CSRF and Origin checks, an optional server-side session store and an identity provider behind IBffTokenProvider.</Description>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\DTS.DDD.Abstractions\DTS.DDD.Abstractions.csproj" />
+  </ItemGroup>
+
+</Project>

@@ -79,6 +79,7 @@
   <Folder Name="/Source/">
   </Folder>
   <Folder Name="/Source/Auth/">
+    <Project Path="Source/DTS.DDD.AspNetCore.Bff/DTS.DDD.AspNetCore.Bff.csproj" />
     <Project Path="Source/DTS.DDD.Auth.Supabase.AspNetCore/DTS.DDD.Auth.Supabase.AspNetCore.csproj" />
     <Project Path="Source/DTS.DDD.Auth.Supabase.AzureFunctions/DTS.DDD.Auth.Supabase.AzureFunctions.csproj" />
     <Project Path="Source/DTS.DDD.Auth.Supabase/DTS.DDD.Auth.Supabase.csproj" />
