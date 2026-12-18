@@ -131,6 +131,51 @@ errors.
 - A code without a dot in a project that is no module is [DDD00127](diagnostics.md#ddd00127), an error. Declare the
   module, or write the full code.
 
+## Errors that repeat per type
+
+Some refusals have one form for every aggregate: the item is not found, it is archived, or its state does not allow
+the action. `DTS.DDD.Results` has a generic error for each form. The code comes from the prefix and the name of the type
+argument:
+
+**Billing/Accounts/CloseAccount.cs**
+
+```csharp
+var account = await accounts.FindAsync(command.Account, cancellationToken);
+if (account is null)
+{
+    return new NotFound<Account>(command.Account);   // billing.account-not-found
+}
+
+if (account.Status != AccountStatus.Open)
+{
+    return new StateConflict<Account>("closed", "close");   // billing.account-state
+}
+```
+
+| Error | Kind | Code | Arguments |
+|---|---|---|---|
+| `NotFound<T>(id)` | NotFound | `{prefix}.{name}-not-found` | `Id` |
+| `StateConflict<T>(state, action)` | Conflict | `{prefix}.{name}-state` | `State`, `Action` |
+| `NotActive<T>(id)` | Conflict | `{prefix}.{name}-not-active` | `Id` |
+| `Archived<T>(id)` | Conflict | `{prefix}.{name}-archived` | `Id` |
+| `NotArchived<T>(id)` | Conflict | `{prefix}.{name}-not-archived` | `Id` |
+| `Duplicate<T>(id)` | Conflict | `{prefix}.duplicate-{name}` | `Id` |
+
+- The name is the type's name in kebab case without the suffix `Aggregate`. `Account` gives `account`, and
+  `SeatAggregate` gives `seat`.
+- `[ErrorName("grant")]` on the type sets another name. `RoleGrant` with this attribute gives `grant-not-found`.
+- The prefix is the prefix of the module of the type's assembly. See [The prefix of the module](#the-prefix-of-the-module).
+- `[ErrorName("seat", Prefix = "tenancy")]` sets the prefix for one type. A package that is no module uses it, so its
+  codes have the same prefix in every application.
+- A type without a prefix gives a code without a prefix, such as `account-not-found`. No diagnostic reports this yet.
+- The id is optional. `new NotFound<Account>()` has the argument `Id` with the value `null`.
+- The English message names the type in words: `The account was not found.` A localizer translates each code, so
+  `billing.account-not-found` and `billing.invoice-not-found` each get their own text.
+- `ErrorNames.CodeOf(typeof(Account), "{0}-not-found")` returns the code without an error, for a test or a resx key.
+
+An error with data or a rule of its own, such as the last administrator who cannot leave, keeps its own record with
+`[ErrorCode]`.
+
 ## Combining results
 
 | Method | What it does |
