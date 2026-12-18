@@ -134,7 +134,7 @@ It never changes: [`With`](#withstring-string) and [`WithMemberArgument`](#withm
 | [`Under(string)`](#understring) | The codes of a resource whose codes start with `prefix`: each rule's own name, under that prefix. |
 | [`With(string, string)`](#withstring-string) | The same codes, but for the rule `code`, which this resource calls `suffix`: for a resource whose codes were there before, or that has a word of its own for its members. |
 | [`WithMemberArgument(string)`](#withmemberargumentstring) | The same codes, for a resource whose refusals carry the member in an argument called `name` instead of [`DefaultMemberArgument`](#membershipcodes): a resource that has a word of its own for a member, or whose clients read that argument already. |
-| [`Refuse(string, params (string Name, object? Value)[])`](#refusestring-params-string-name-object-value) | The error for the rule `code`, under this resource's code for it, with the rule's kind, its English message filled from `arguments`, and the arguments themselves for a translation to use. |
+| [`Refuse(string, params (string Name, object? Value)[])`](#refusestring-params-string-name-object-value) | The refusal for the rule `code`, under this resource's code for it, with the rule's kind, its English message filled from `arguments`, and the arguments themselves for a translation to use. |
 
 #### `this[string]`
 
@@ -209,7 +209,7 @@ Every refusal of this resource then carries the member under that name, whoever 
 public Error Refuse(string code, params (string Name, object? Value)[] arguments)
 ```
 
-The error for the rule `code`, under this resource's code for it, with the rule's kind, its English message filled from `arguments`, and the arguments themselves for a translation to use. A rule that is about one input also carries that input's name, as the argument `Error.FieldArgument`, unless `arguments` name one themselves. The member, given as [`DefaultMemberArgument`](#membershipcodes), is carried as this resource's [`MemberArgument`](#membershipcodes).
+The refusal for the rule `code`, under this resource's code for it, with the rule's kind, its English message filled from `arguments`, and the arguments themselves for a translation to use. A rule that is about one input also carries that input's name, as the argument `Error.FieldArgument`, unless `arguments` name one themselves. The member, given as [`DefaultMemberArgument`](#membershipcodes), is carried as this resource's [`MemberArgument`](#membershipcodes).
 
 **Parameters**
 

@@ -380,7 +380,10 @@ and "Who may change a seat's columns".
   them), and `AddProjectMemberAccess<IProjectsRequest>()`, generated for the Membership package's member class, the
   check for a permission held on a project. The attributes:
   - the toolkit's `[AllowAnonymous]` and `[SignedIn]`;
-  - Tenancy's `[InTenant]` and `[Operator]`, with `[ForTenant]` on the tenant a command acts in;
+  - Tenancy's `[InTenant]` and `[Operator]`, with `[ForTenant]` on the tenant the request names. Beside `[Operator]`
+    the command acts in that tenant. Beside `[InTenant]` a member that names another tenant than the `Tenant` header is
+    refused with `tenancy.tenant-mismatch`. A query behind a GraphQL field of a tenant object uses it:
+    `[InTenant] ListSeatsQuery([ForTenant] TenantId Tenant)`;
   - `[RequiresPermission(permission)]` for the whole tenant;
   - permission markers on the member where the permission is held: Tenancy's `[AtUnit(permission)]` on a unit, and
     Membership's `[OnResource(permission)]` on a resource, with `[ExpectedVersion]` on the version read. A request

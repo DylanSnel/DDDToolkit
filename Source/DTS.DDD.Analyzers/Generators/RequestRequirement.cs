@@ -505,8 +505,18 @@ internal sealed record RequestRequirement(
                 && meta.ConstructorArguments.Length == 1
                 && meta.ConstructorArguments[0].Value is INamedTypeSymbol requirement)
             {
+                // A marker may go with more than one requirement attribute, one [RequirementArgument] each: [ForTenant] goes
+                // with [Operator] and with [InTenant]. The request carries one of them, and the member goes to its call.
+                var requirements = attributeClass.OriginalDefinition.GetAttributes()
+                    .Where(static each => each.AttributeClass is { } some && Is(some, KnownTypes.RequirementArgumentAttribute)
+                        && each.ConstructorArguments.Length == 1 && each.ConstructorArguments[0].Value is INamedTypeSymbol)
+                    .Select(static each => (INamedTypeSymbol)each.ConstructorArguments[0].Value!)
+                    .ToImmutableArray();
                 var idOf = meta.NamedArguments.FirstOrDefault(static named => named.Key == "IdOf").Value.Value as INamedTypeSymbol;
-                return new Marker(attributeClass, MarkerKind.RequirementArgument, null, "", requirement, idOf, 0, false, ImmutableArray<INamedTypeSymbol>.Empty, null);
+                return new Marker(attributeClass, MarkerKind.RequirementArgument, null, "", requirement, idOf, 0, false, ImmutableArray<INamedTypeSymbol>.Empty, null)
+                {
+                    GoesWithAny = requirements,
+                };
             }
         }
 
@@ -952,6 +962,13 @@ internal sealed record RequestRequirement(
         string? OwnAlternative)
     {
         public bool Place => Kind == MarkerKind.Place;
+
+        /// <summary>Every requirement attribute a marker of a requirement's argument goes with, <see cref="GoesWith"/> first.</summary>
+        public ImmutableArray<INamedTypeSymbol> GoesWithAny { get; init; } = ImmutableArray<INamedTypeSymbol>.Empty;
+
+        /// <summary>Whether the marker goes with <paramref name="requirement"/>.</summary>
+        public bool GoesWithClass(INamedTypeSymbol requirement)
+            => GoesWithAny.IsDefaultOrEmpty ? Same(GoesWith, requirement) : GoesWithAny.Any(each => Same(each, requirement));
 
         public bool IsOwn => Kind is MarkerKind.OrOwn or MarkerKind.Own;
 
@@ -1674,12 +1691,14 @@ internal sealed record RequestRequirement(
             {
                 foreach (var argument in arguments)
                 {
-                    if (stated.Any(each => each.Kind == StatedKind.Call && Same(each.Class, argument.GoesWith)) || ReadWithABaseCarrying(argument))
+                    if (stated.Any(each => each.Kind == StatedKind.Call && argument.GoesWithClass(each.Class)) || ReadWithABaseCarrying(argument))
                     {
                         continue;
                     }
 
-                    var with = argument.GoesWith is { } goesWith ? Bracketed(goesWith) : "another attribute";
+                    var with = argument.GoesWithAny.Length > 1
+                        ? string.Join(" or ", argument.GoesWithAny.Select(Bracketed))
+                        : argument.GoesWith is { } goesWith ? Bracketed(goesWith) : "another attribute";
                     Report(DiagnosticDescriptors.RequirementArgumentOutOfPlace, DeclaredHere(argument) ? argument.Location ?? _location : _location, _name,
                         (DeclaredHere(argument)
                             ? "marks '" + argument.Name + "' " + Bracketed(argument.Class)
@@ -1737,7 +1756,7 @@ internal sealed record RequestRequirement(
 
             for (var current = type.BaseType; current is not null && current.SpecialType != SpecialType.System_Object; current = current.BaseType)
             {
-                if (StatedOn(current).Any(each => each.Kind == StatedKind.Call && Same(each.Class, marker.GoesWith)))
+                if (StatedOn(current).Any(each => each.Kind == StatedKind.Call && marker.GoesWithClass(each.Class)))
                 {
                     return true;
                 }
@@ -2078,7 +2097,7 @@ internal sealed record RequestRequirement(
                         break;
 
                     default:
-                        var members = markers.Where(marker => marker.Kind == MarkerKind.RequirementArgument && Same(marker.GoesWith, each.Class))
+                        var members = markers.Where(marker => marker.Kind == MarkerKind.RequirementArgument && marker.GoesWithClass(each.Class))
                             .Select(static marker => Designation + "." + Identifier(marker.Property!.Name))
                             .ToList();
                         reads |= members.Count > 0;
