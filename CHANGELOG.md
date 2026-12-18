@@ -10,6 +10,19 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 
 ## [Unreleased]
 
+### Added
+
+- DDD00120, a warning: `Handle` compares the caller's id (`ICurrentUser.Id`, `RequireId()`,
+  `IOwnedByCurrentUser<T>.Find`, `CurrentTenant.Seat`) with a member of the request. Use `[OrOwn]`, or `[OwnOnly]` with
+  `[Own]`.
+- DDD00121, a warning: `Handle` of a request whose response is `Result` or `Result<T>` throws an `ErrorException`.
+  Return the error record.
+- DDD00122, a warning: `LoadAsync` on a GreenDonut DataLoader of `Result` values. Use `LoadRequiredAsync`.
+- DDD00123, off by default: `[ExtendObjectType]` names `Query`, `Mutation` or `Subscription`. Turn it on with
+  `dotnet_diagnostic.DDD00123.severity = warning` where root fields are static methods with `[Query]`.
+- DDD00124, off by default: a command's name does not end in `Command`, or a query's name does not end in `Query`.
+- The diagnostics table in `docs/diagnostics.md` lists DDD00111 to DDD00124.
+
 ## [0.24.0] - 2026-12-17
 
 DTS Pro releases 0.24.0 on this release. Membership of DTS Pro answers `HoldAsync` on Postgres with a

@@ -189,3 +189,7 @@ failure does not matter.
 - Code without a result to return throws the error as an `ErrorException`: `throw error.ToException();`. The access
   checks and the database interceptor do this. Inside a request with a result the mediator turns the exception into a
   failed result, so a handler calls such code without a try.
+- A handler of a request with a result returns its errors. A `throw` of an `ErrorException` in its `Handle` is
+  [DDD00121](diagnostics.md#ddd00121).
+- A GreenDonut DataLoader of `Result` values is read with `LoadRequiredAsync`. `LoadAsync` returns
+  `default(Result<T>)` for a key that the loader did not fill, and a call to it is [DDD00122](diagnostics.md#ddd00122).

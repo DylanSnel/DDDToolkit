@@ -934,6 +934,10 @@ type, or by the template the application declares its class with, as Tenancy doe
 attribute states what the caller's own already requires: a sign-in for a `Guid`, and a seat in the tenant for the seat
 id. A handle answers only from what is already known about the caller, because the check that asks it reads nothing.
 
+A handler that compares the caller's id with a member of its request by hand, such as
+`if (query.Account != new AccountId(user.RequireId()))`, gets [DDD00120](diagnostics.md#ddd00120). Put `[OrOwn]` or
+`[OwnOnly]` with `[Own]` on the member instead.
+
 #### The owner of an aggregate
 
 A row can have an owner too. A board belongs to its owner, and an order to the customer who placed it.

@@ -93,7 +93,9 @@ such a class gets the method even when it declares no identifier. See
 
 `AddTypes()` comes from HotChocolate. HotChocolate's own generator writes it for a project that names it. The method
 registers the project's GraphQL types, data loaders and operations. An operation is a static method marked
-`[Query]`, `[Mutation]` or `[Subscription]`. The examples on this page use operations:
+`[Query]`, `[Mutation]` or `[Subscription]`. An application that writes every root field this way turns on
+[DDD00123](diagnostics.md#ddd00123), which reports `[ExtendObjectType(OperationTypeNames.Query)]`. The examples on this
+page use operations:
 
 ```csharp
 [assembly: HotChocolate.Module("Types")]   // names the generated method: AddTypes()
