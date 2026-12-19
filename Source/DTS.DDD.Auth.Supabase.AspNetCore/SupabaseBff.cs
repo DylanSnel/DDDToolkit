@@ -44,11 +44,12 @@ public static partial class SupabaseBff
     /// </summary>
     /// <param name="services">The services of the host.</param>
     /// <param name="supabase">The project. The BFF calls Auth at <see cref="SupabaseAuthOptions.AuthUrl"/>, or at <c>{ProjectUrl}/auth/v1</c>.</param>
-    /// <param name="configure">Sets the publishable key, the client IP header and the return path.</param>
+    /// <param name="configure">Sets the publishable key, the client IP header, the secret key for IP forwarding and the return path.</param>
     /// <exception cref="ArgumentException">
     /// The Auth address is no absolute http or https URL, or plain http to another machine without
-    /// <see cref="SupabaseAuthOptions.AllowPlainHttp"/>. Or the key is a secret key, the header name is no valid
-    /// header name, or the return path is no local path.
+    /// <see cref="SupabaseAuthOptions.AllowPlainHttp"/>. Or the publishable key is a secret key, the key for IP
+    /// forwarding is no secret key or has no publishable key next to it, the header name is no valid header name, or
+    /// the return path is no local path.
     /// </exception>
     public static IServiceCollection AddSupabaseBff(this IServiceCollection services, SupabaseAuthOptions supabase, Action<SupabaseBffOptions>? configure = null)
     {
@@ -392,7 +393,7 @@ public static partial class SupabaseBff
         var key = string.IsNullOrWhiteSpace(options.PublishableKey) ? null : options.PublishableKey.Trim();
         if (key is not null && key.StartsWith("sb_secret_", StringComparison.Ordinal))
         {
-            throw new ArgumentException("SupabaseBffOptions.PublishableKey holds a secret key. The gateway would run every call of the BFF with the service role. Use the publishable key.", nameof(options));
+            throw new ArgumentException("SupabaseBffOptions.PublishableKey holds a secret key. The gateway would run every call of the BFF with the service role. Use the publishable key, and put a secret key for IP forwarding in IpForwardingSecretKey.", nameof(options));
         }
 
         if (key is not null && key.Any(character => character is <= ' ' or >= (char)0x7F))
@@ -410,6 +411,30 @@ public static partial class SupabaseBff
             throw new ArgumentException($"SupabaseBffOptions.ClientIpHeader '{header}' is no header name that the BFF can use, such as X-Client-IP.", nameof(options));
         }
 
+        var secret = string.IsNullOrWhiteSpace(options.IpForwardingSecretKey) ? null : options.IpForwardingSecretKey.Trim();
+        if (secret is not null)
+        {
+            if (!secret.StartsWith("sb_secret_", StringComparison.Ordinal))
+            {
+                throw new ArgumentException("SupabaseBffOptions.IpForwardingSecretKey is no secret key. Hosted Supabase accepts Sb-Forwarded-For only with a key that starts with sb_secret_.", nameof(options));
+            }
+
+            if (secret.Any(character => character is <= ' ' or >= (char)0x7F))
+            {
+                throw new ArgumentException("SupabaseBffOptions.IpForwardingSecretKey has a space, a line break or another character that a header cannot carry.", nameof(options));
+            }
+
+            if (key is null)
+            {
+                throw new ArgumentException("SupabaseBffOptions.IpForwardingSecretKey needs PublishableKey. A call without the IP address of a browser sends the publishable key.", nameof(options));
+            }
+
+            if (header is not null && header.Equals(SupabaseAuthClient.ForwardedForHeader, StringComparison.OrdinalIgnoreCase))
+            {
+                throw new ArgumentException("SupabaseBffOptions.ClientIpHeader is Sb-Forwarded-For, which IpForwardingSecretKey already sends. Leave ClientIpHeader empty.", nameof(options));
+            }
+        }
+
         if (!BffReturnPath.IsLocal(options.ReturnPath))
         {
             throw new ArgumentException("SupabaseBffOptions.ReturnPath is no local path. Use a path such as / or /account.", nameof(options));
@@ -420,6 +445,6 @@ public static partial class SupabaseBff
             throw new ArgumentException("SupabaseBffOptions.Timeout must be longer than zero.", nameof(options));
         }
 
-        return new SupabaseBffSettings(new Uri(auth.GetLeftPart(UriPartial.Path).TrimEnd('/') + "/"), key, header, options.ReturnPath);
+        return new SupabaseBffSettings(new Uri(auth.GetLeftPart(UriPartial.Path).TrimEnd('/') + "/"), key, header, secret, options.ReturnPath);
     }
 }

@@ -16,6 +16,14 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
   `redirect_to` set to `{BasePath}/confirm` and the IP address of the browser in `ClientIpHeader`.
 - `POST {BasePath}/recover` returns 202 for a known and an unknown address, also when Auth refuses the call or cannot
   be reached. An empty address returns 400 with `validation_failed`.
+- `SupabaseBffOptions.IpForwardingSecretKey` takes a secret key (`sb_secret_…`) for IP forwarding on hosted
+  Supabase. The option carries `[Secret]`.
+- With `IpForwardingSecretKey` set, every call of the BFF to Auth that has the IP address of a browser sends the
+  secret key in `apikey` and the address in `Sb-Forwarded-For`. Hosted Auth then counts its rate limits per browser.
+- A call without the IP address of a browser, such as a refresh outside a request, sends `PublishableKey` and no
+  `Sb-Forwarded-For`.
+- `AddSupabaseBff` refuses an `IpForwardingSecretKey` that does not start with `sb_secret_`, one without
+  `PublishableKey`, and the combination with `ClientIpHeader` set to `Sb-Forwarded-For`.
 - `GET {BasePath}/session` returns `email` from the `email` claim and `signInMethods` from the `amr` claim of the
   access token. The endpoint reads an `amr` entry as a string or as an object with a `method`.
 - `BffOptions.ApiPaths` lists the paths where a cookie that names no session gets 401. The default is empty, which

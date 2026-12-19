@@ -89,7 +89,8 @@ app.MapGraphQL();
   scheme, so the scheme validates every request, with a cookie or with a header.
 - `AddSupabaseBff` registers the BFF with `AddBff()`, the `IBffTokenProvider` for Supabase Auth and the client that
   calls Auth. `PublishableKey` goes into the `apikey` header that the gateway of a hosted project needs. A secret key
-  (`sb_secret_…`) is refused at start-up.
+  (`sb_secret_…`) in `PublishableKey` is refused at start-up. A secret key for IP forwarding goes into
+  `IpForwardingSecretKey`, see [Rate limits per browser](#rate-limits-per-browser).
 - `AddBff(bff => ...)` changes `BffOptions`. Call it before or after `AddSupabaseBff`. A host that keeps every default
   leaves the call out.
 - `UseBff()` goes before `UseAuthentication()`. The middleware reads the cookie, finds the session, refreshes its
@@ -120,7 +121,8 @@ sign-in endpoints would have no CSRF check.
 | `SupabaseBffOptions` | Default | What it sets |
 |---|---|---|
 | `PublishableKey` | `null` | The `apikey` header of every call to Auth. |
-| `ClientIpHeader` | `null` | The header that carries the IP address of the browser to Auth. |
+| `ClientIpHeader` | `null` | The header that carries the IP address of the browser to a self-hosted Auth. |
+| `IpForwardingSecretKey` | `null` | The secret key that a call with `Sb-Forwarded-For` sends to hosted Auth. |
 | `ReturnPath` | `/` | Where `GET /confirm` redirects without a valid `next`. |
 | `Timeout` | 30 seconds | How long one call to Auth may take. |
 
@@ -205,8 +207,9 @@ A return path (`return` and `next`) must be a path on the same host, such as `/p
 ### Password reset
 
 `POST /bff/recover` sends `POST /recover` to Auth with the address and with `redirect_to` set to
-`{origin}/bff/confirm`. The request follows the CSRF and Origin rules of every POST below `/bff`, and it carries the
-IP address of the browser in `ClientIpHeader`.
+`{origin}/bff/confirm`. The request follows the CSRF and Origin rules of every POST below `/bff`. The call carries the
+IP address of the browser in `ClientIpHeader` or in `Sb-Forwarded-For`, as in
+[Rate limits per browser](#rate-limits-per-browser).
 
 - The endpoint returns 202 with no body for a known and an unknown address. It also returns 202 when Auth refuses the
   call, for example with a rate limit per address, or when Auth cannot be reached. The answer does not tell whether an
@@ -305,17 +308,92 @@ value and redirects to `ReturnPath` with `?error=validation_failed`.
 
 ### Rate limits per browser
 
-Auth limits requests per IP address. With a BFF every call comes from the API, so the browsers share one limit. Set
-`SupabaseBffOptions.ClientIpHeader` to a header name, such as `X-Client-IP`, and set the same name in a self-hosted
-Auth:
+Auth limits requests per IP address. For example, hosted Supabase allows 150 calls to `/token` per 5 minutes for
+each address by default. With a BFF every call comes from the API, so all browsers share one limit. The BFF can send
+the IP address of the browser to Auth in two ways. Hosted Supabase supports IP forwarding. A self-hosted Auth also
+supports a header of your choice.
+
+| Auth | Option | Header with the address | `apikey` |
+|---|---|---|---|
+| Hosted Supabase | `IpForwardingSecretKey` | `Sb-Forwarded-For` | the secret key |
+| Self-hosted Auth | `ClientIpHeader` | the value of `GOTRUE_RATE_LIMIT_HEADER`, such as `X-Client-IP` | `PublishableKey` |
+
+The BFF reads the address from `HttpContext.Connection.RemoteIpAddress`, and writes an IPv4 address in its IPv4
+form (`203.0.113.7` for `::ffff:203.0.113.7`). Behind a proxy, call `UseForwardedHeaders()` before `UseBff()`.
+Without `UseForwardedHeaders()` every browser has the address of the proxy.
+
+#### IP forwarding on hosted Supabase
+
+Hosted Auth reads `Sb-Forwarded-For` only from a call with a secret key (`sb_secret_…`) in `apikey`. The
+publishable key and the legacy `anon` and `service_role` keys do not work for IP forwarding. A new project also needs
+IP forwarding turned on, under Authentication > Rate Limits in the dashboard, or with the setting
+`security_sb_forwarded_for_enabled` of the Management API.
+
+**Program.cs**
+
+```csharp
+builder.Services.AddSupabaseBff(project, supabase =>
+{
+    supabase.PublishableKey = builder.Configuration["Supabase:PublishableKey"];
+    supabase.IpForwardingSecretKey = builder.Configuration["Supabase:IpForwardingSecretKey"];
+});
+```
+
+Keep the secret key in user secrets on a development machine (`dotnet user-secrets set
+"Supabase:IpForwardingSecretKey" "sb_secret_…"`) and in an environment variable on a server
+(`Supabase__IpForwardingSecretKey`). Do not write the key in `appsettings.json`. Create a separate secret key for the
+BFF in the dashboard, so you can revoke it on its own.
+
+With `IpForwardingSecretKey` set, the BFF sends these headers:
+
+| Call | `apikey` | `Sb-Forwarded-For` | `Authorization` |
+|---|---|---|---|
+| A call for a browser without a session: `/token` with a password or a code, `/signup`, `/recover`, `/verify` of `/confirm`, `/passkeys/authentication/*` | the secret key | the address of the browser | none |
+| A call with the access token of a session: `PUT /user`, the passkey management calls, `/logout` | the secret key | the address of the browser | `Bearer` and the access token |
+| A refresh in a request of the browser | the secret key | the address of the browser | none |
+| A call without an address, such as a refresh outside a request | `PublishableKey` | none | as above |
+
+`AddSupabaseBff` checks the options at start-up. It throws an `ArgumentException` in these cases:
+
+- `IpForwardingSecretKey` does not start with `sb_secret_`.
+- `IpForwardingSecretKey` is set and `PublishableKey` is empty. A call without an address needs the publishable key.
+- `ClientIpHeader` is `Sb-Forwarded-For` and `IpForwardingSecretKey` is set. The BFF would send the header twice.
+- `PublishableKey` holds a secret key.
+
+#### What the secret key changes at Auth
+
+The gateway of a hosted project gives a call the Postgres role of its key. A call with a user's access token in
+`Authorization` keeps the role of that token (`authenticated`). A call without `Authorization` gets a token of the
+role `service_role` from the gateway. With `IpForwardingSecretKey`, the calls in the first and third row of the table
+above reach Auth as `service_role`.
+
+Supabase Auth 2.197.0 reads the role of such a call in two places:
+
+- The CAPTCHA check of `/signup`, `/recover`, `/otp`, `/resend`, `/magiclink` and `/token` lets a call with an admin
+  role through without a CAPTCHA token. The BFF sends no CAPTCHA token, so the BFF endpoints already fail when the
+  project has CAPTCHA protection on. With `IpForwardingSecretKey`, these endpoints work and Auth checks no CAPTCHA.
+  Protect `/bff/sign-up`, `/bff/sign-in/password` and `/bff/recover` in the host, for example with a CAPTCHA check
+  of your own and a rate limiter policy on the route group that `MapSupabaseBff()` returns.
+- An admin endpoint below `/admin` and `/invite` accepts the call. The BFF calls no such endpoint, and the BFF builds
+  each path itself. A path from the browser, such as the passkey id, is a `Guid`.
+
+The handlers of `/signup`, `/token`, `/recover`, `/verify` and `/passkeys/authentication/*` read no role. A sign-up
+with the secret key gets the same confirmation mail and the same answer as one with the publishable key.
+
+The gateway refuses a secret key in a call with the `User-Agent` of a browser. The BFF sends no `User-Agent`, so the
+refusal does not apply. The BFF never passes the secret key to the browser.
+
+#### Self-hosted Auth
+
+Set `SupabaseBffOptions.ClientIpHeader` to a header name, such as `X-Client-IP`, and set the same name in Auth:
 
 ```bash
 GOTRUE_RATE_LIMIT_HEADER=X-Client-IP
 ```
 
-The BFF reads the address from `HttpContext.Connection.RemoteIpAddress`. Behind a proxy, call `UseForwardedHeaders()`
-before `UseBff()`. For hosted Supabase, check how the project counts the IP address of a server call, and raise
-`token_refresh` under `[auth.rate_limit]` where needed.
+A self-hosted Auth with `GOTRUE_SECURITY_SB_FORWARDED_FOR_ENABLED=true` also reads `Sb-Forwarded-For`. Auth then
+prefers `Sb-Forwarded-For` over the header of `GOTRUE_RATE_LIMIT_HEADER`. Without a gateway, Auth reads no `apikey`,
+so `ClientIpHeader = "Sb-Forwarded-For"` works there without a secret key.
 
 ### Refused and failed refreshes
 
