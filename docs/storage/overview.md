@@ -137,7 +137,7 @@ writes `AddStoredFiles` and `AddStorageEntityFramework` into the project that de
 | `PendingLifetime` | 3 hours | How long a pending file waits for its upload before the sweep deletes it. |
 | `RunSweep` | off | Runs the sweep in the background every `SweepInterval` (15 minutes). |
 | `RemoveOrphansAfter` | none | Removes an orphan after this time. Without it, orphans stay until somebody removes them. |
-| `RefuseOverCap` | off | Refuses an upload over the cap of `IStorageQuota` with `storage.quota-exceeded`. |
+| `RefuseOverCap` | off | Refuses an upload over the cap of `IStorageQuota` with `Storage.Quota.Exceeded`. |
 | `WarnFraction` | 0.8 | The part of the cap at which `StorageUsage.NearCap` is true. |
 | `AgeBands` | 1 and 2 years | The ages that split the usage per age. |
 
@@ -175,7 +175,7 @@ var upload = await storage.StartUploadAsync(
 `CompleteUploadAsync(id)` reads the size of the object with `GetInfoAsync`. For an image kind it reads the first
 128 KiB and checks the PNG or JPEG header with `PngHeader` and `JpegHeader`. A file in a slot replaces the stored file
 of that slot in the same save. A unique index on the stored files of a slot refuses a second file that fills the slot
-at the same moment with `storage.slot-changed`. Only the user who started the upload, or system work, completes it.
+at the same moment with `Storage.Slot.Changed`. Only the user who started the upload, or system work, completes it.
 
 ## Read files and usage
 
@@ -204,22 +204,22 @@ without an `IFileTargets` stops the sweep with an error.
 
 | Code | When |
 |---|---|
-| `storage.kind-unknown` | The kind is not in the catalogue. |
-| `storage.target-type-mismatch` | The target type is not the kind's. |
-| `storage.content-type-not-allowed` | The kind does not accept the content type. |
-| `storage.file-too-large` | The file is larger than the kind allows. |
-| `storage.file-name-invalid` | Nothing is left of the file name after cleaning. |
-| `storage.image-not-readable` | The object is no PNG or JPEG. |
-| `storage.image-too-large` | The image is wider or higher than the kind allows. |
-| `storage.file-not-uploaded` | Object storage has no object for the file. |
-| `storage.file-not-pending` | The upload of the file is complete already. |
-| `storage.slot-changed` | Another file filled the slot at the same moment. |
-| `storage.file-not-found` | No file with the id exists for the caller. |
-| `storage.quota-exceeded` | The upload would go over the cap. |
+| `Storage.File.Kind-Unknown` | The kind is not in the catalogue. |
+| `Storage.File.TargetType-Mismatch` | The target type is not the kind's. |
+| `Storage.File.ContentType-NotAllowed` | The kind does not accept the content type. |
+| `Storage.File.TooLarge` | The file is larger than the kind allows. |
+| `Storage.File.Name-Invalid` | Nothing is left of the file name after cleaning. |
+| `Storage.Image.NotReadable` | The object is no PNG or JPEG. |
+| `Storage.Image.TooLarge` | The image is wider or higher than the kind allows. |
+| `Storage.File.NotUploaded` | Object storage has no object for the file. |
+| `Storage.File.NotPending` | The upload of the file is complete already. |
+| `Storage.Slot.Changed` | Another file filled the slot at the same moment. |
+| `Storage.File.NotFound` | No file with the id exists for the caller. |
+| `Storage.Quota.Exceeded` | The upload would go over the cap. |
 
 ## Storage with Tenancy
 
 `AddStorageTenancy` sets the tenant of the caller on the `[OfTenant]` property of every new file and puts the tenant
 id first in the object path. The tenant filter and RLS of Tenancy keep the rows to the tenant, as for every
 `[OfTenant]` class. The service also refuses a file whose path starts with another tenant, with
-`storage.file-not-found`. A new file needs a tenant, so system work outside every tenant cannot start an upload.
+`Storage.File.NotFound`. A new file needs a tenant, so system work outside every tenant cannot start an upload.
