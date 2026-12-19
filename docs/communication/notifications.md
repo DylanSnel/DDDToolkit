@@ -172,7 +172,7 @@ services.AddNotificationType<InvitationAccepted, InvitationAcceptedText>(
 - `NotificationFacts.From(model)` turns the model into facts. A `DateTimeOffset` is stored with the format `O`, and a
   number, a `Guid` or an id is stored with the invariant culture.
 - `PublishAsync` refuses a notification whose facts miss a required parameter or cannot be parsed, with the refusal code
-  `communication.fact-invalid`. A nullable parameter, such as `Message`, or a parameter with a default value is
+  `Communication.Notification.Fact-Invalid`. A nullable parameter, such as `Message`, or a parameter with a default value is
   optional.
 - The default composer `NotificationTexts` renders each notification with the text registered for its type key. A
   notification of a type without a text fails its delivery.
@@ -421,7 +421,7 @@ out, and an overview with nothing left is cancelled. The worker renders one mail
 - The settings hold `DailyAt` (07:00 by default) and `WeeklyDay` (Monday by default). `SetDigestScheduleAsync`
   changes them and moves the open overviews.
 - The times are whole quarter hours, such as 07:00 or 07:15. `SetDigestScheduleAsync` refuses 07:10 with
-  `communication.not-a-quarter-hour`.
+  `Communication.NotificationSettings.Time-NotAQuarterHour`.
 - The moments are wall-clock times in `NotificationRecipient.TimeZone`. Rhea in Amsterdam keeps 07:00 after the switch
   to summer time.
 - The unsubscribe link of an overview switches the mail of each type in it off, as preferences of the person.
