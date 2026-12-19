@@ -142,6 +142,39 @@ public sealed class SupabaseStorageOnStorageTests(SupabaseStorageStack stack)
     }
 
     [Fact]
+    public async Task The_info_gives_the_size_and_the_content_type_of_an_upload()
+    {
+        var cancellation = TestContext.Current.CancellationToken;
+        using var storage = await stack.ClientAsync(cancellation);
+        var avatar = NewObject();
+        var png = Png.Of(64, 48);
+
+        await PutAsync((await storage.CreateUploadUrlAsync(avatar, overwrite: false, cancellation)).Url, png, "image/png");
+
+        (await storage.GetInfoAsync(avatar, cancellation)).Should().Be(new StorageObjectInfo(png.Length, "image/png"));
+    }
+
+    [Fact]
+    public async Task The_info_of_a_missing_object_is_null()
+    {
+        var cancellation = TestContext.Current.CancellationToken;
+        using var storage = await stack.ClientAsync(cancellation);
+
+        (await storage.GetInfoAsync(NewObject("missing.png"), cancellation)).Should().BeNull();
+    }
+
+    [Fact]
+    public async Task The_info_in_a_bucket_that_does_not_exist_is_a_refusal()
+    {
+        var cancellation = TestContext.Current.CancellationToken;
+        using var storage = await stack.ClientAsync(cancellation);
+
+        var act = () => storage.GetInfoAsync(new StorageObject("no-such-bucket", "a.png"), cancellation);
+
+        await act.Should().ThrowAsync<SupabaseStorageException>();
+    }
+
+    [Fact]
     public async Task A_bucket_that_does_not_exist_is_a_refusal()
     {
         var cancellation = TestContext.Current.CancellationToken;

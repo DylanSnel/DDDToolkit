@@ -119,7 +119,7 @@ problem, and the fix.
 | [DDD00117](#ddd00117) | Error | WithError creates an error record with [ErrorCode] that derives from InvalidError |
 | [DDD00118](#ddd00118) | Error | The constructor of a nested Validator holds only rules |
 | [DDD00119](#ddd00119) | Error | A rule of a nested Validator uses no local, parameter or instance member of the Validator |
-| [DDD00120](#ddd00120) | Warning | A handler leaves the caller's own value to the access check |
+| [DDD00120](#ddd00120) | Info | A handler leaves the caller's own value to the access check |
 | [DDD00121](#ddd00121) | Warning | A handler of a Result request returns its errors |
 | [DDD00122](#ddd00122) | Warning | A DataLoader of Result values is read with LoadRequiredAsync |
 | [DDD00123](#ddd00123) | Off | A root field is a static method with [Query], [Mutation] or [Subscription] |
@@ -4312,6 +4312,9 @@ type.
 ## DDD00120
 
 **A handler leaves the caller's own value to the access check.**
+
+DDD00120 is a suggestion (`Info`). The IDE marks the comparison, and the build shows no warning. An application
+that wants a warning sets `dotnet_diagnostic.DDD00120.severity = warning` in `.editorconfig`.
 
 ```csharp
 public sealed record GetAccountQuery(AccountId Account) : IResultQuery<Account>;

@@ -870,7 +870,7 @@ internal static class DiagnosticDescriptors
         title: "A handler leaves the caller's own value to the access check",
         messageFormat: "Handle compares the caller's id with '{0}' of the request. Put [OrOwn] on '{0}', or [OwnOnly] on the request and [Own] on '{0}'.",
         category: Access,
-        DiagnosticSeverity.Warning,
+        DiagnosticSeverity.Info,
         isEnabledByDefault: true,
         description: "The access check compares a member marked [Own] or [OrOwn] with the caller's own value of its type, through IOwnedByCurrentUser<T>, before the handler runs. A handler that compares ICurrentUser.Id, ICurrentUser.IdOrNull, the properties generated for an id marked [UserId], IOwnedByCurrentUser<T>.Find or CurrentTenant.Seat with a member of its request repeats that check by hand. The requirement is then missing from the RequiredAccess that the generator writes, which the tests of the requirements read.");
 
