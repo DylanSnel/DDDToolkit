@@ -90,7 +90,7 @@ namespace DTS.DDD.EntityFramework.Postgres;
 /// <b>A token's role picks the database role only through a list.</b> A signed-in user runs as
 /// <see cref="PostgresRowLevelSecurityOptions.UserRole"/> when the token says <c>authenticated</c> or names no
 /// role, and as the role <see cref="PostgresRowLevelSecurityOptions.TokenRoles"/> maps the token's role to. A
-/// role on no list is refused with a <see cref="ErrorException"/>, <c>access.role-not-allowed</c>, before the
+/// role on no list is refused with a <see cref="ErrorException"/>, <c>Access.Role-NotAllowed</c>, before the
 /// context connects, and before the next command where the caller changed on an open connection, so nothing
 /// runs for it as any role; see <see cref="PostgresRowLevelSecurityOptions.UnknownTokenRole"/>. The roles are
 /// read once, when the interceptor is built.

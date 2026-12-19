@@ -38,7 +38,7 @@ public sealed record DatabaseRefusal(DatabaseRefusalKind Kind, string? Constrain
     /// <summary>
     /// The hint an access guard of the database raises its refusal with, beside SQLSTATE <c>42501</c>
     /// (<c>insufficient_privilege</c>): <c>ddd:access.refused</c>. A save the guard refuses is then refused with
-    /// <c>access.refused</c>, as one a policy refuses is.
+    /// <c>Access.Refused</c>, as one a policy refuses is.
     /// <code>
     /// RAISE EXCEPTION USING ERRCODE = 'insufficient_privilege', CONSTRAINT = 'projects_owner_stays',
     ///     HINT = 'ddd:access.refused', MESSAGE = 'The owner is changed by a caller that holds projects.owner.change.';

@@ -834,7 +834,7 @@ An application with no such package calls [`CreateStarterRolesAsync`](#createsta
 
 **Exceptions**
 
-- `ErrorException`: `access.system-only` for anyone but begun system work.
+- `ErrorException`: `Access.SystemOnly` for anyone but begun system work.
 
 **Example**
 

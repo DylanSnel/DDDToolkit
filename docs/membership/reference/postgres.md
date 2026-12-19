@@ -38,7 +38,7 @@ services.AddDocumentMembership<FilingContext>(DocumentMembership.Rules);
 services.AddMembershipPostgres();
 ```
 
-What the database holds comes with the access files the export writes, which makes [`MembershipRowAccessContribution<TMember>`](#membershiprowaccesscontributiontmember) from the rules the application marks, and nothing at run time depends on this call but the check. That is also why nothing else brings the check: a host that leaves this call out runs every other start-up check and not this one, without a word. Calling it more than once is harmless.
+What the database holds comes with the access files the export writes, which makes [`MembershipRowAccessContribution<TMember>`](#membershiprowaccesscontributiontmember) from the rules the application marks, and nothing at run time depends on this call but the check. That is also why nothing else brings the check: a host that leaves this call out runs every other start-up check and not this one, without a word. It also registers [`MembershipHoldsInDatabase`](entity-framework.md#membershipholdsindatabase), so `HoldAsync` asks the resource's hold function: one small statement in place of one that Postgres plans anew at every check. Calling it more than once is harmless.
 
 **Parameters**
 
@@ -211,7 +211,7 @@ It asks the database on the context of each resource, made in a scope of its own
 - `services`: The application's services, with the context of each resource registered.
 - `cancellationToken`: Cancels the check.
 
-**Returns**: What the check remarks on without refusing, one line for each resource it concerns, empty when there is nothing: a resource whose rules name no permission that changes its members, or none that changes its owner, so the database leaves those rows to whoever the application's row access rules let change the resource. Each line is logged as a warning as well, where the services have a logger.
+**Returns**: What the check remarks on without refusing, one line for each resource it concerns, empty when there is nothing: a resource whose rules name no permission that changes its members, or none that changes its owner, so the database leaves those rows to whoever the application's row access rules let change the resource; and a resource whose check of one reads through Entity Framework rather than its hold function, under a query filter the function does not stand in for. Each line is logged as a warning as well, where the services have a logger.
 
 **Exceptions**
 

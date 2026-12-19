@@ -103,13 +103,17 @@ public static partial class CuratorProfileType
 /// <summary>A room of the gallery.</summary>
 public sealed record GalleryRoom(string Name);
 
+/// <summary>The error of a room that is closed.</summary>
+[DTS.DDD.Abstractions.Attributes.ErrorCode("Room.Closed", "The room is closed.")]
+public sealed partial record RoomClosed : DTS.DDD.Results.NotFoundError;
+
 /// <summary>A type class whose resolvers answer a result, as a handler of a module answers one.</summary>
 [ObjectType<GalleryRoom>]
 public static partial class GalleryRoomType
 {
     /// <summary>A result of a value. A closed room has no capacity.</summary>
     public static DTS.DDD.Results.Result<int> GetCapacity([Parent] GalleryRoom room)
-        => room.Name == "closed" ? new DTS.DDD.Results.NotFoundError("room.closed", "The room is closed.") : 40;
+        => room.Name == "closed" ? new RoomClosed() : 40;
 
     /// <summary>A result of a list, in a task.</summary>
     public static Task<DTS.DDD.Results.Result<IReadOnlyList<string>>> GetWallsAsync([Parent] GalleryRoom room)

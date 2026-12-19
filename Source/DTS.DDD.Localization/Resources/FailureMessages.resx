@@ -12,31 +12,31 @@
   <resheader name="writer">
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
-  <data name="access.refused" xml:space="preserve">
+  <data name="Access.Refused" xml:space="preserve">
     <value>Access to this was refused.</value>
     <comment>ToolkitRefusals.Refused: the database refused a save the application's own checks let through, by a policy or a guard; or a request that lets one caller or another through met neither, and its argument Reasons lists each case's code and arguments. No placeholders.</comment>
   </data>
-  <data name="access.role-not-allowed" xml:space="preserve">
+  <data name="Access.Role-NotAllowed" xml:space="preserve">
     <value>The role this sign-in carries gives no access here: {Role}.</value>
     <comment>ToolkitRefusals.RoleNotAllowed: a signed-in user's token carries a role the host gave no database role, so nothing ran for it. {Role} is the role the token carries.</comment>
   </data>
-  <data name="access.not-signed-in" xml:space="preserve">
+  <data name="Access.NotSignedIn" xml:space="preserve">
     <value>Only a signed-in user can do this.</value>
     <comment>ToolkitRefusals.NotSignedIn: a request requires a signed-in user, and the caller did not sign in, or is the application's own work. No arguments.</comment>
   </data>
-  <data name="access.system-only" xml:space="preserve">
+  <data name="Access.SystemOnly" xml:space="preserve">
     <value>Only the application itself can do this.</value>
     <comment>ToolkitRefusals.SystemOnly: what only the application's own work may do, refused past the door by a use case or a handler, and the caller is a user or did not sign in. No arguments.</comment>
   </data>
-  <data name="access.not-own" xml:space="preserve">
+  <data name="Access.NotOwn" xml:space="preserve">
     <value>Only whoever this is about can do this.</value>
     <comment>ToolkitRefusals.NotOwn: a request is about the caller's own, a seat or a user, and names one that is not the caller's. No arguments.</comment>
   </data>
-  <data name="access.not-found" xml:space="preserve">
+  <data name="Access.NotFound" xml:space="preserve">
     <value>That was not found, or it is not one you can see.</value>
     <comment>ToolkitRefusals.NotFound: a request is about the owner of an aggregate, and names one there is no row of for the caller, whether it does not exist or row level security keeps it from the caller. No arguments.</comment>
   </data>
-  <data name="ddd.value-invalid" xml:space="preserve">
+  <data name="Validation.Value-Invalid" xml:space="preserve">
     <value>{ValueObject} is not valid.</value>
     <comment>ValidationError.UnspecifiedCode: a Validate() override refused without saying why. {ValueObject} is the type name.</comment>
   </data>
@@ -44,83 +44,83 @@
     <value>'{PropertyName}' is not a valid {ValueObject}.</value>
     <comment>MustBeValid() in DTS.DDD.FluentValidation. {PropertyName} is the property, {ValueObject} the value object type.</comment>
   </data>
-  <data name="ddd.not-null" xml:space="preserve">
+  <data name="Validation.NotNull" xml:space="preserve">
     <value>'{PropertyName}' must not be null.</value>
     <comment>A rule of a nested Validator: NotNull().</comment>
   </data>
-  <data name="ddd.null" xml:space="preserve">
+  <data name="Validation.Null" xml:space="preserve">
     <value>'{PropertyName}' must be null.</value>
     <comment>A rule of a nested Validator: Null().</comment>
   </data>
-  <data name="ddd.not-empty" xml:space="preserve">
+  <data name="Validation.NotEmpty" xml:space="preserve">
     <value>'{PropertyName}' must not be empty.</value>
     <comment>A rule of a nested Validator: NotEmpty().</comment>
   </data>
-  <data name="ddd.empty" xml:space="preserve">
+  <data name="Validation.Empty" xml:space="preserve">
     <value>'{PropertyName}' must be empty.</value>
     <comment>A rule of a nested Validator: Empty().</comment>
   </data>
-  <data name="ddd.length" xml:space="preserve">
+  <data name="Validation.Length" xml:space="preserve">
     <value>'{PropertyName}' must be between {MinLength} and {MaxLength} characters. You entered {TotalLength} characters.</value>
     <comment>A rule of a nested Validator: Length(min, max).</comment>
   </data>
-  <data name="ddd.exact-length" xml:space="preserve">
+  <data name="Validation.ExactLength" xml:space="preserve">
     <value>'{PropertyName}' must be {MaxLength} characters long. You entered {TotalLength} characters.</value>
     <comment>A rule of a nested Validator: Length(exact).</comment>
   </data>
-  <data name="ddd.minimum-length" xml:space="preserve">
+  <data name="Validation.MinimumLength" xml:space="preserve">
     <value>'{PropertyName}' must be at least {MinLength} characters long. You entered {TotalLength} characters.</value>
     <comment>A rule of a nested Validator: MinimumLength(min).</comment>
   </data>
-  <data name="ddd.maximum-length" xml:space="preserve">
+  <data name="Validation.MaximumLength" xml:space="preserve">
     <value>'{PropertyName}' must be at most {MaxLength} characters long. You entered {TotalLength} characters.</value>
     <comment>A rule of a nested Validator: MaximumLength(max).</comment>
   </data>
-  <data name="ddd.matches" xml:space="preserve">
+  <data name="Validation.Matches" xml:space="preserve">
     <value>'{PropertyName}' is not in the correct format.</value>
     <comment>A rule of a nested Validator: Matches(pattern). {RegularExpression} is the pattern.</comment>
   </data>
-  <data name="ddd.email-address" xml:space="preserve">
+  <data name="Validation.EmailAddress" xml:space="preserve">
     <value>'{PropertyName}' is not a valid email address.</value>
     <comment>A rule of a nested Validator: EmailAddress().</comment>
   </data>
-  <data name="ddd.equal" xml:space="preserve">
+  <data name="Validation.Equal" xml:space="preserve">
     <value>'{PropertyName}' must be equal to '{ComparisonValue}'.</value>
     <comment>A rule of a nested Validator: Equal(value).</comment>
   </data>
-  <data name="ddd.not-equal" xml:space="preserve">
+  <data name="Validation.NotEqual" xml:space="preserve">
     <value>'{PropertyName}' must not be equal to '{ComparisonValue}'.</value>
     <comment>A rule of a nested Validator: NotEqual(value).</comment>
   </data>
-  <data name="ddd.greater-than" xml:space="preserve">
+  <data name="Validation.GreaterThan" xml:space="preserve">
     <value>'{PropertyName}' must be greater than '{ComparisonValue}'.</value>
     <comment>A rule of a nested Validator: GreaterThan(value).</comment>
   </data>
-  <data name="ddd.greater-than-or-equal" xml:space="preserve">
+  <data name="Validation.GreaterThanOrEqual" xml:space="preserve">
     <value>'{PropertyName}' must be greater than or equal to '{ComparisonValue}'.</value>
     <comment>A rule of a nested Validator: GreaterThanOrEqualTo(value).</comment>
   </data>
-  <data name="ddd.less-than" xml:space="preserve">
+  <data name="Validation.LessThan" xml:space="preserve">
     <value>'{PropertyName}' must be less than '{ComparisonValue}'.</value>
     <comment>A rule of a nested Validator: LessThan(value).</comment>
   </data>
-  <data name="ddd.less-than-or-equal" xml:space="preserve">
+  <data name="Validation.LessThanOrEqual" xml:space="preserve">
     <value>'{PropertyName}' must be less than or equal to '{ComparisonValue}'.</value>
     <comment>A rule of a nested Validator: LessThanOrEqualTo(value).</comment>
   </data>
-  <data name="ddd.inclusive-between" xml:space="preserve">
+  <data name="Validation.InclusiveBetween" xml:space="preserve">
     <value>'{PropertyName}' must be between {From} and {To}. You entered {AttemptedValue}.</value>
     <comment>A rule of a nested Validator: InclusiveBetween(from, to).</comment>
   </data>
-  <data name="ddd.exclusive-between" xml:space="preserve">
+  <data name="Validation.ExclusiveBetween" xml:space="preserve">
     <value>'{PropertyName}' must be between {From} and {To} (exclusive). You entered {AttemptedValue}.</value>
     <comment>A rule of a nested Validator: ExclusiveBetween(from, to).</comment>
   </data>
-  <data name="ddd.enum" xml:space="preserve">
+  <data name="Validation.Enum" xml:space="preserve">
     <value>'{PropertyName}' has a range of values which does not include '{AttemptedValue}'.</value>
     <comment>A rule of a nested Validator: IsInEnum().</comment>
   </data>
-  <data name="ddd.must" xml:space="preserve">
+  <data name="Validation.Must" xml:space="preserve">
     <value>The specified condition was not met for '{PropertyName}'.</value>
     <comment>A rule of a nested Validator: Must(...).</comment>
   </data>

@@ -1475,7 +1475,9 @@ docs must explain. A package can take over these lines:
   - `[RequirementArgument(typeof(TAttribute))]` does the same for the call of a `[StatesRequirement]` attribute. The
     generator hands the marked member to the call after the attribute's constructor arguments. Tenancy's `[ForTenant]`
     marks the tenant of a request that carries `[Operator]`, so `[Operator]` with `[ForTenant] TenantId Tenant` is
-    `TenancyAccess.Operator(request.Tenant)`. `IdOf` names the template whose classes' ids the member holds. A marker
+    `TenancyAccess.Operator(request.Tenant)`. A marker may carry `[RequirementArgument]` once for each attribute it goes
+    with. `[ForTenant]` also goes with `[InTenant]`, and the member goes to the call of the attribute that the request
+    carries. `IdOf` names the template whose classes' ids the member holds. A marker
     without its attribute on the request, or on two members, is [DDD00102](diagnostics.md#ddd00102).
   - A property set where a request carries the attribute goes to the call as a named argument, its name with a lower
     case first letter: `[Operator(Scope = "projects")]` is `TenancyAccess.Operator(scope: "projects")`. Give the method

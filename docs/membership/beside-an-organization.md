@@ -199,8 +199,8 @@ project roles that each tenant makes from three starter roles.
 ### What the generated class does
 
 - **A member is the caller's seat**, as Tenancy found it. A caller without an active seat in the tenant is refused
-  before anything is read, with Tenancy's code: `tenancy.not-seated`, `tenancy.seat-suspended` or
-  `tenancy.tenant-required`. This applies to lists (`[SeenWith]`) as well. A suspended seat reaches nothing, whatever
+  before anything is read, with Tenancy's code: `Tenancy.NotSeated`, `Tenancy.Seat.Suspended` or
+  `Tenancy.Tenant.Required`. This applies to lists (`[SeenWith]`) as well. A suspended seat reaches nothing, whatever
   rows name it.
 - **System work is nobody's member.** It holds every permission where the rules let its scope
   through. So Tenancy's own work, in the `tenancy` scope, holds nothing on a board
@@ -220,7 +220,7 @@ project roles that each tenant makes from three starter roles.
 - **The tenant's roles.** When the member class holds the tenant's roles, the class returns which roles in use give
   a permission, and whether a role exists. An archived role gives nothing, even where it is still held.
 - **The permission that changes the custom roles** (`Roles.Custom(managedWith: ...)`) is held for the whole tenant
-  or not at all. The role service refuses a caller without it with `tenancy.not-permitted`, and a caller without an
+  or not at all. The role service refuses a caller without it with `Tenancy.NotPermitted`, and a caller without an
   active seat with Tenancy's own code. A permission that is not in Tenancy's catalogue is held by nobody.
 - **A change to the caller's own place** is saved as system work in the caller's tenant, in the resource's scope, for
   the caller's seat ([The caller's own place](resources-and-members.md#the-callers-own-place)). The history names the

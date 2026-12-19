@@ -420,7 +420,7 @@ The tables are named here, and the two indexes `AddTenancy` names itself ([`Root
 
 | Member | Summary |
 |---|---|
-| [`TenancyTableNames(string, string, string, string, string, string, string, string, string, string, string, string, string)`](#tenancytablenamesstring-string-string-string-string-string-string-string-string-string-string-string-string) | The primary constructor: the type's summary says what it makes. |
+| [`TenancyTableNames(string, string, string, string, string, string, string, string, string, string, string, string, string, string)`](#tenancytablenamesstring-string-string-string-string-string-string-string-string-string-string-string-string-string) | The primary constructor: the type's summary says what it makes. |
 | `string Tenants { get; init; }` | The tenants. |
 | `string Organizations { get; init; }` | Each tenant's organization. |
 | `string Units { get; init; }` | The organizations' units. |
@@ -428,12 +428,13 @@ The tables are named here, and the two indexes `AddTenancy` names itself ([`Root
 | `string Seats { get; init; }` | The seats. |
 | `string Placements { get; init; }` | Where each seat is placed. |
 | `string Grants { get; init; }` | The roles each placement grants. |
-| `string Rights { get; init; }` | The permissions each seat holds where, written from the seats and the roles. |
+| `string Rights { get; init; }` | The view of the permissions each seat holds where: the grants joined with the role permissions. Only the Postgres contribution makes it. |
 | `string Roles { get; init; }` | The roles. |
 | `string AccessRevisions { get; init; }` | One row per tenant that every change of rights takes first. |
 | `string Invitations { get; init; }` | The invitations, in a context that maps them with `AddTenancyInvitations`. |
 | `string InvitationDigests { get; init; }` | The digests of the invitations' tokens, kept apart from the invitations. |
 | `string TenantDomains { get; init; }` | The tenants' domains, in a context that maps them with `AddTenancyDomains`. |
+| `string RolePermissions { get; init; }` | The live permissions of each role, one row per role and permission. |
 | `static TenancyTableNames Default { get; }` | The names every call uses when it is given none. |
 | `string? RootIndex { get; init; }` | The unique index that keeps a tenant's organization to a single root, which `AddTenancy` makes when it is given the context's database. Named after the units' table when not given: `IX_OrganizationUnits_TenantId_WhereRoot`. It is on the same column as the plain index on a unit's tenant, so it has a name of its own, which a naming convention leaves as it is. |
 | `string? PrimaryIndex { get; init; }` | The unique index that keeps a seat to a single primary placement, made with [`RootIndex`](#tenancytablenames). Named after the placements' table when not given: `IX_SeatPlacements_SeatId_WherePrimary`. |
@@ -442,7 +443,7 @@ The tables are named here, and the two indexes `AddTenancy` names itself ([`Root
 | `string? LastCheckCheck { get; init; }` | The check constraint that keeps the time and the result of a domain's last check both set or both empty. Named after the domains' table when not given: `CK_TenantDomains_LastCheck`. |
 | [`SnakeCase`](#snakecase) | The same tables, the three indexes and the two check constraints, in snake\_case, for a context that names its columns that way with a naming convention, such as `UseSnakeCaseNamingConvention()`. |
 
-#### `TenancyTableNames(string, string, string, string, string, string, string, string, string, string, string, string, string)`
+#### `TenancyTableNames(string, string, string, string, string, string, string, string, string, string, string, string, string, string)`
 
 ```csharp
 public TenancyTableNames(
@@ -458,7 +459,8 @@ public TenancyTableNames(
     string AccessRevisions = "TenancyAccessRevisions",
     string Invitations = "Invitations",
     string InvitationDigests = "InvitationDigests",
-    string TenantDomains = "TenantDomains")
+    string TenantDomains = "TenantDomains",
+    string RolePermissions = "RolePermissions")
 ```
 
 The primary constructor: the type's summary says what it makes.
@@ -472,12 +474,13 @@ The primary constructor: the type's summary says what it makes.
 - `Seats`: The seats.
 - `Placements`: Where each seat is placed.
 - `Grants`: The roles each placement grants.
-- `Rights`: The permissions each seat holds where, written from the seats and the roles.
+- `Rights`: The view of the permissions each seat holds where: the grants joined with the role permissions. Only the Postgres contribution makes it.
 - `Roles`: The roles.
 - `AccessRevisions`: One row per tenant that every change of rights takes first.
 - `Invitations`: The invitations, in a context that maps them with `AddTenancyInvitations`.
 - `InvitationDigests`: The digests of the invitations' tokens, kept apart from the invitations.
 - `TenantDomains`: The tenants' domains, in a context that maps them with `AddTenancyDomains`.
+- `RolePermissions`: The live permissions of each role, one row per role and permission.
 
 #### `SnakeCase`
 
@@ -677,7 +680,7 @@ Tenancy's own tables, as [TenancyModel.TableOf](#tableofientitytype) names them.
 | `Seat = 4` | The seats. |
 | `Placement = 5` | Where each seat is placed. |
 | `Grant = 6` | The roles each placement grants. |
-| `Right = 7` | The permissions each seat holds where, written from the seats and the roles. |
+| `RolePermission = 7` | The live permissions of each role, one row per role and permission. |
 | `Role = 8` | The roles. |
 | `AccessRevision = 9` | One row per tenant that every change of rights takes first. |
 | `Invitation = 10` | The invitations into a tenant, in a model that maps them with `AddTenancyInvitations`. |
@@ -852,9 +855,9 @@ Tenancy's part of every save, in Tenancy's own context and in every context with
 
 | Tenancy user | What the check does |
 |---|---|
-| A seat, or system work in a tenant | Refuses a row of another tenant with `tenancy.other-tenant`. |
-| Nobody | Refuses every such row with `tenancy.not-seated`. |
-| System work outside any tenant | Refuses every such row with `tenancy.other-tenant`: it acts in no tenant, and provisioning saves as system work in the tenant it makes. |
+| A seat, or system work in a tenant | Refuses a row of another tenant with `Tenancy.Tenant.Other`. |
+| Nobody | Refuses every such row with `Tenancy.NotSeated`. |
+| System work outside any tenant | Refuses every such row with `Tenancy.Tenant.Other`: it acts in no tenant, and provisioning saves as system work in the tenant it makes. |
 
 Rows of owned types (units, placements, grants) are checked through the aggregate that owns them, and rows of a derived type as rows of the type at the root of its hierarchy, which is the one kept to a tenant. The check also refuses, on the first save, a model in which an entity type kept to a tenant has lost the tenant filter.
 
@@ -998,7 +1001,7 @@ Where the database keeps the rights and shows a seat only its own ([`TenancyData
 | Member | Summary |
 |---|---|
 | [`EfTenancyReadSource(DbContext)`](#eftenancyreadsourcedbcontext) | The rows of `context`. |
-| `IQueryable<SeatRight<TTenantId, TSeatId, TUnitId, TRoleId>> SeatRights { get; }` | The permissions seats hold at units. |
+| [`SeatRights`](#seatrights) | The permissions seats hold at units. |
 | `IQueryable<OrganizationUnitPath<TTenantId, TUnitId>> UnitPaths { get; }` | The closure of every organization's tree. |
 | `IQueryable<OrganizationUnitRow<TTenantId, TUnitId>> Units { get; }` | The units. |
 | `IQueryable<RoleRow<TTenantId, TRoleId>> Roles { get; }` | The roles. |
@@ -1026,6 +1029,18 @@ The rows of `context`.
 
 - `ArgumentNullException`: `context` is null.
 - `InvalidOperationException`: The database keeps the rights, and `context` is a module's that maps the read model as views over Tenancy's tables: there a module asks Tenancy's functions, mapped with `AddTenancyReadFunctions`.
+
+#### `SeatRights`
+
+```csharp
+public IQueryable<SeatRight<TTenantId, TSeatId, TUnitId, TRoleId>> SeatRights { get; }
+```
+
+The permissions seats hold at units.
+
+**Remarks**
+
+Read from the function `current_permissions` where the model reads Tenancy through its functions. Anywhere else the set is a join written in LINQ: each grant of an active seat with each role permission of its role ([`TenancyRights.Joined<TTenantId, TSeatId, TUnitId, TRoleId>`](#joineddbcontext)). The join reads the same rows as the Postgres view `SeatRights`, and it needs no view, so it runs on every database.
 
 #### `SeatsHoldingPermissionAt(string, TUnitId)`
 
@@ -1135,6 +1150,43 @@ The seat `seat` of `tenant` while it is active, read by the storage past what th
 
 Answered by the database's function, [`TenancyFunctionNames.SeatToAdmit`](#tenancyfunctionnames), where it keeps the rights and the context's model maps the read model, as `AddTenancyReadFunctions` does: there the seats the context reads are the ones the caller may read, and the function reads the one seat asked past them. `null` anywhere else, where the seats the context reads are every seat of the tenant.
 
+### `TenancyRights`
+
+```csharp
+public static class TenancyRights
+```
+
+The rights as a LINQ join, for a database that has no `SeatRights` view. Only the Postgres contribution creates that view. The join takes every grant of an active seat and joins it with every row of [`RolePermission<TTenantId, TRoleId>`](queries.md#rolepermissionttenantid-troleid) of the grant's role in the seat's tenant. An archived role has no role permissions, so its grants give no rights. The join returns the same rows as the Postgres view.
+
+**Example**
+
+Count the rights of Rhea's seat on SQLite:
+
+```csharp
+var rights = await TenancyRights.Joined<TenantId, SeatId, OrganizationUnitId, RoleId>(context)
+    .CountAsync(right => right.SeatId == rhea);
+```
+
+| Member | Summary |
+|---|---|
+| [`Joined(DbContext)`](#joineddbcontext) | The rights over the seats, grants and role permissions that `context` maps, untracked. |
+
+#### `Joined(DbContext)`
+
+```csharp
+public static IQueryable<SeatRight<TTenantId, TSeatId, TUnitId, TRoleId>> Joined<TTenantId, TSeatId, TUnitId, TRoleId>(DbContext context)
+    where TTenantId : struct, IEntityId, IEquatable<TTenantId>
+    where TSeatId : struct, IEntityId, IEquatable<TSeatId>
+    where TUnitId : struct, IEntityId, IEquatable<TUnitId>
+    where TRoleId : struct, IEntityId, IEquatable<TRoleId>
+```
+
+The rights over the seats, grants and role permissions that `context` maps, untracked.
+
+**Parameters**
+
+- `context`: A context that maps Tenancy's tables (`AddTenancy`) or Tenancy's read model (`AddTenancyReadModel`).
+
 ## Read functions
 
 Namespace `DTS.Tenancy.EntityFramework`.
@@ -1164,6 +1216,7 @@ The next three answer a seat what it may learn of other seats' rights, the one a
 | `SeatsHoldingPermissionAt = "seats_holding_permission_at"` | The seats that hold a permission at a unit, as rows of `"SeatId"`: its parameters are the permission and the unit. A seat is answered each holder whose grant there it may read: itself, and any other seat at a unit where it manages grants, seats or units, or anywhere when it manages roles for the whole tenant. |
 | `PermissionHolders = "permission_holders"` | The active seats that hold permissions at a unit, as rows of `"Permission"` and `"SeatId"`: its parameters are the array of permissions and the unit. It answers every seat of the caller's tenant, whatever grants the caller reads, but only for the permissions of `ApplicationCatalogue.HoldersShown`, which the export writes into it. A seat outside the organization gets no row while the catalogue narrows such seats. |
 | `SeatToAdmit = "seat_to_admit"` | One seat of the caller's tenant, as a row of `"Kind"`, `"InOrganization"` and `"Active"`: its parameter is the seat's id. One row, or none for a seat of another tenant and an id no seat has. A calling seat is answered an active seat alone, and scoped system work a seat of its tenant whatever its status. It answers past what the caller reads of the seats, so a module admits a seat as a member that the caller cannot list, and it answers the one id asked, so nobody lists the seats through it. |
+| `SeatHoldsPermission = "seat_holds_permission"` | Whether a seat holds a permission at a unit at a moment, as a `boolean`: its parameters are the seat's id, the permission, the unit's id and the moment. A null unit asks for a grant at the root. A calling seat is answered about itself alone, and scoped system work about any seat of its tenant. The repositories and the questions ask it for the access check where the database keeps the rights. |
 | `UnitsNamed = "units_named"` | What units of the caller's tenant are called, as rows of `"Id"`, `"Name"`, `"Path"` and `"Depth"`: its parameter is the array of the units asked about. The name and path of each of those that is the tenant's, and nothing more of it, whatever the seat reads of the organization: a seat on a project at a unit it is not placed under, or one an application's restrictive rule keeps out of the units, still reads what that unit is called. |
 | `TenantNamesOfIdentity = "identity_tenant_names"` | What the tenants the caller's identity has a seat in are called, whatever the status of the seat or of the tenant, as rows of `"Id"`, `"Slug"` and `"Name"`: no parameters. The tenant picker reads the names through it, before a tenant is chosen, so it names every tenant by its organization's name whatever an application's restrictive rule on the organization lets the caller read of it; it answers nothing more of one. |
 | `RolePermissionsInUse = "role_permissions_in_use"` | The permissions stored on the roles of every tenant, each once, as text: no parameters. One of the three reads across tenants: answered to Tenancy's own system work, begun in no tenant, and to nobody else. |

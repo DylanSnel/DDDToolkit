@@ -103,7 +103,7 @@ public sealed class EntityIdGenerator : IIncrementalGenerator
         writer.Line("{");
         writer.Line("    extension(global::DTS.DDD.Abstractions.Access.ICurrentUser user)");
         writer.Line("    {");
-        writer.Line("        /// <summary>The caller's id. Anyone else is refused with <c>access.not-signed-in</c>.</summary>");
+        writer.Line("        /// <summary>The caller's id. Anyone else is refused with <c>Access.NotSignedIn</c>.</summary>");
         writer.Line("        public " + type.FullyQualifiedName + " " + name);
         writer.Line("            => global::DTS.DDD.Access.CurrentUserIds.IdOf<" + type.FullyQualifiedName + ">(user);");
         writer.Line();

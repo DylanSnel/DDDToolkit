@@ -119,13 +119,15 @@ problem, and the fix.
 | [DDD00117](#ddd00117) | Error | WithError creates an error record with [ErrorCode] that derives from InvalidError |
 | [DDD00118](#ddd00118) | Error | The constructor of a nested Validator holds only rules |
 | [DDD00119](#ddd00119) | Error | A rule of a nested Validator uses no local, parameter or instance member of the Validator |
-| [DDD00120](#ddd00120) | Warning | A handler leaves the caller's own value to the access check |
+| [DDD00120](#ddd00120) | Info | A handler leaves the caller's own value to the access check |
 | [DDD00121](#ddd00121) | Warning | A handler of a Result request returns its errors |
 | [DDD00122](#ddd00122) | Warning | A DataLoader of Result values is read with LoadRequiredAsync |
 | [DDD00123](#ddd00123) | Off | A root field is a static method with [Query], [Mutation] or [Subscription] |
 | [DDD00124](#ddd00124) | Off | A command ends in Command and a query ends in Query |
 | [DDD00125](#ddd00125) | Error | [UserId] is on a readonly record struct id over Guid or string in a project that references DTS.DDD |
 | [DDD00126](#ddd00126) | Error | One project marks one id with [UserId] |
+| [DDD00127](#ddd00127) | Error | An error code without a prefix is in a module |
+| [DDD00128](#ddd00128) | Warning | An error code starts with the prefix of its module |
 | [DDD10001](#ddd10001) | Error | A [SeatKinds] class is a static partial class |
 | [DDD10002](#ddd10002) | Error | A kind of seat is a string constant with one marker and a value of its own |
 | [DDD10003](#ddd10003) | Error | The kinds of seat have one default kind inside the organization |
@@ -3171,6 +3173,8 @@ type:
   declared over.
 - `[OnResource(permission)]` marks the id of a resource with members: the aggregate root that a class declared with
   `[Member<TId, TMemberId, TRoleId, TResource>]` names.
+- `[AtUnitOf<TAggregate>(permission)]` marks the id of the class in its type argument: `[AtUnitOf<Invitation>]` marks
+  an `InvitationId`. A generic marker without `IdOf` names its class this way.
 
 The package declares which id a marker takes, with `[PermissionMarker(..., IdOf = ...)]`. DDD00081 is reported for
 each marker separately, in a project that sees such classes, as a module's application project sees its domain's
@@ -3866,20 +3870,21 @@ with `[SeatAggregate]`. In a rule of a module whose context does not map the sea
 **A marker of a requirement's argument goes beside the attribute whose call it is.**
 
 ```csharp
-[InTenant]
-public sealed record RenameTenant([ForTenant] TenantId Tenant, string Name) : ICommand, ITenancyRequest;               // DDD00102: no [Operator]
+[RequiresPermission(TenancyPermissions.SettingsManage)]
+public sealed record RenameTenant([ForTenant] TenantId Tenant, string Name) : ICommand, ITenancyRequest;               // DDD00102: no [Operator] or [InTenant]
 
 [Operator]
 public sealed record MergeTenants([ForTenant] TenantId Tenant, [ForTenant] TenantId Into) : ICommand, ITenancyRequest;  // DDD00102: two members
 ```
 
 A package marks an attribute as one more argument of a requirement's call with `[RequirementArgument]`. Tenancy's
-`[ForTenant]` is one. The generator hands the marked member to the call of the attribute it goes with: `[Operator]`
-with `[ForTenant] TenantId Tenant` is `TenancyAccess.Operator(request.Tenant)`
-([An operator's request](access-requirements.md#an-operators-request)). DDD00102 reports a marker that the call cannot
-take:
+`[ForTenant]` is one, and it goes with `[Operator]` or with `[InTenant]`. The generator hands the marked member to
+the call of the attribute that the request carries. `[Operator]` with `[ForTenant] TenantId Tenant` is
+`TenancyAccess.Operator(request.Tenant)` ([An operator's request](access-requirements.md#an-operators-request)).
+`[InTenant]` with the same member is `TenancyAccess.InTenant(request.Tenant)`. DDD00102 reports a marker that the
+call cannot take:
 
-- **The attribute is not on the request.** The member is handed to nothing, and the request reads as if it said
+- **None of its attributes is on the request.** The member is handed to nothing, and the request reads as if it said
   something it does not.
 - **Two members carry one marker.** The call would get two arguments where it takes one.
 - **The module's interface cannot read the member.** The generator writes the call into the module's interface. So
@@ -3978,7 +3983,7 @@ public sealed record AllTenants(string? After) : IQuery<TenantService.TenantPage
 ```
 
 `[ForTenant]` on a query is not reported. It still refuses a request that names another tenant than the query does,
-with `tenancy.tenant-mismatch`.
+with `Tenancy.Tenant.Mismatch`.
 
 ## DDD00106
 
@@ -4155,7 +4160,7 @@ statement or a loop in it has no effect. Write each statement as a call to `Rule
 ```csharp
 RuleFor(x => x.PostalCode).NotEmpty().WithError(x => new Problem());              // DDD00117
 
-[ErrorCode("address.postal-code-required", "A postal code is required in {Country}.")]
+[ErrorCode("Address.PostalCode-Required", "A postal code is required in {Country}.")]
 public sealed partial record PostalCodeRequired(string Country) : InvalidError;
 
 RuleFor(x => x.PostalCode).NotEmpty().WithError(x => new PostalCodeRequired(x.Country));
@@ -4199,10 +4204,10 @@ The generator turns each rule into an `if` statement. It knows `RuleFor`, `RuleF
 **Two errors of an assembly have the same code.**
 
 ```csharp
-[ErrorCode("stock.unknown", "There is no stock with SKU {Sku}.")]
+[ErrorCode("Stock.Unknown", "There is no stock with SKU {Sku}.")]
 public sealed partial record StockUnknown(string Sku) : NotFoundError;
 
-[ErrorCode("stock.unknown", "There is no stock called {Name}.")]   // DDD00114
+[ErrorCode("Stock.Unknown", "There is no stock called {Name}.")]   // DDD00114
 public sealed partial record StockMissing(string Name) : NotFoundError;
 ```
 
@@ -4215,7 +4220,7 @@ whose full name sorts last. See [Results](results.md#an-error-type-per-code).
 **A placeholder in the message of [ErrorCode] names a property of the record.**
 
 ```csharp
-[ErrorCode("stock.unknown", "There is no stock with SKU {Code}.")]   // DDD00113: StockUnknown has no Code
+[ErrorCode("Stock.Unknown", "There is no stock with SKU {Code}.")]   // DDD00113: StockUnknown has no Code
 public sealed partial record StockUnknown(string Sku) : NotFoundError;
 ```
 
@@ -4228,10 +4233,10 @@ A `{` without its `}` is reported too. The generator writes nothing for the reco
 **[ErrorCode] is on a record that derives from Error.**
 
 ```csharp
-[ErrorCode("stock.unknown", "There is no stock.")]
+[ErrorCode("Stock.Unknown", "There is no stock.")]
 public sealed partial record StockUnknown(string Sku);              // DDD00112: no Error
 
-[ErrorCode("stock.unknown", "There is no stock.")]
+[ErrorCode("Stock.Unknown", "There is no stock.")]
 public sealed partial record StockUnknown(string Sku) : NotFoundError;
 ```
 
@@ -4308,6 +4313,9 @@ type.
 
 **A handler leaves the caller's own value to the access check.**
 
+DDD00120 is a suggestion (`Info`). The IDE marks the comparison, and the build shows no warning. An application
+that wants a warning sets `dotnet_diagnostic.DDD00120.severity = warning` in `.editorconfig`.
+
 ```csharp
 public sealed record GetAccountQuery(AccountId Account) : IResultQuery<Account>;
 
@@ -4377,7 +4385,7 @@ return await seats.LoadRequiredAsync(id, cancellationToken);   // the fix
 ```
 
 `Result<T>` is a struct. GreenDonut's `LoadAsync` returns `default` for a key that the batch did not fill, and
-`default(Result<T>)` is a failure with the code `ddd.result-not-set`. `LoadRequiredAsync` throws for such a key, so a
+`default(Result<T>)` is a failure with the code `Result.NotSet`. `LoadRequiredAsync` throws for such a key, so a
 loader that forgets a key fails at that key. A loader of `Result` values fills every key with the value or the error.
 
 The analyzer looks for `GreenDonut.IDataLoader<TKey, TValue>` by name. A project without GreenDonut gets no report.
@@ -4461,6 +4469,37 @@ The generator implements `IUserId<TSelf>` of DTS.DDD on the id and reads the `su
 Every request compares the caller's user id with the id marked `[UserId]`. Two such ids in one project hold the same
 `sub` claim. Keep the attribute on one id. Convert to that id where an older id is stored. See
 [The user id of the identity provider](access-requirements.md#the-user-id-of-the-identity-provider).
+
+## DDD00127
+
+**A project with [ErrorCode] has an error code prefix.**
+
+```csharp
+// no [assembly: Module], no DDD_Module and no [assembly: ErrorCodePrefix] in this project
+[ErrorCode("Account.NotFound", "There is no account {Account}.")]   // DDD00127
+public sealed partial record AccountNotFound(string Account) : NotFoundError;
+```
+
+The generator puts the prefix of the module in front of every code. A project that is no module has no prefix.
+Declare the module with `[assembly: Module("Billing")]` or `DDD_Module`. A package that is no module sets
+`[assembly: ErrorCodePrefix("Billing")]`. The generator writes nothing for the record until then. See
+[The prefix of the module](results.md#the-prefix-of-the-module).
+
+## DDD00128
+
+**An error code leaves out the prefix of its module.**
+
+```csharp
+[assembly: Module("Billing")]
+
+[ErrorCode("Billing.Account.NotFound", "There is no account {Account}.")]   // DDD00128
+public sealed partial record AccountNotFound(string Account) : NotFoundError;
+```
+
+The generator puts the prefix of the module in front of every code, so this code would be
+`Billing.Billing.Account.NotFound`. Write `[ErrorCode("Account.NotFound", ...)]`, and the generator writes
+`Billing.Account.NotFound`. The generator writes nothing for the record until then. See
+[The prefix of the module](results.md#the-prefix-of-the-module).
 
 ## DDD10002
 

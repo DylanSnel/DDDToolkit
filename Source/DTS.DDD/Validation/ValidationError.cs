@@ -18,7 +18,7 @@ public sealed record ValidationError
     /// The code used when a <c>Validate()</c> override said "no" without saying why. Branch on it to
     /// spot value objects whose rules could be more descriptive.
     /// </summary>
-    public const string UnspecifiedCode = "ddd.value-invalid";
+    public const string UnspecifiedCode = "Validation.Value-Invalid";
 
     /// <summary>
     /// The argument that names the value object type a failure is about, on the failures the toolkit

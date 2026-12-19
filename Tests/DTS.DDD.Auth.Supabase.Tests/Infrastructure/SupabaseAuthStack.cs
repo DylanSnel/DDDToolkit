@@ -394,6 +394,25 @@ public sealed class SupabaseAuthServer
             : throw new InvalidOperationException($"Auth answered the link with {(int)answer.StatusCode} and no session: {answer.Headers.Location}");
     }
 
+    /// <summary>
+    /// The <c>hashed_token</c> of a link that the admin API makes without a mail (<c>POST /admin/generate_link</c>),
+    /// such as a recovery link. A mail template links to <c>/confirm?token_hash={{ .TokenHash }}</c> with this value.
+    /// </summary>
+    public async Task<string> TokenHashAsync(string type, string address, CancellationToken cancellationToken)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Post, new Uri(Url, "admin/generate_link"))
+        {
+            Content = JsonContent.Create(new { type, email = address }),
+        };
+        request.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", _serviceRoleKey);
+
+        using var answer = await _http.SendAsync(request, cancellationToken);
+        var link = await answer.Content.ReadFromJsonAsync<JsonElement>(cancellationToken);
+        return answer.StatusCode == HttpStatusCode.OK && link.TryGetProperty("hashed_token", out var hash)
+            ? hash.GetString()!
+            : throw new InvalidOperationException($"Auth answered the link with {(int)answer.StatusCode}: {link}");
+    }
+
     private static Guid SubjectOf(string accessToken) => Guid.Parse(new JsonWebToken(accessToken).Subject);
 }
 

@@ -223,7 +223,7 @@ When you drop your own administrators' starter role and use the default, no tena
 - Each tenant keeps the role that its old starter role gave it, with the role's permissions and holders.
 - The default reaches a tenant only when the tenant changes from flat to hierarchical. That change copies every
   starter role seeded for the new shape that the tenant lacks, and gives the copies to nobody.
-- When the tenant still has a role with the default's name, the copy is refused with `tenancy.role-name-taken`, and
+- When the tenant still has a role with the default's name, the copy is refused with `Tenancy.Role.Name-Taken`, and
   the change of shape is refused too. Rename that role first.
 
 ## Starter roles after provisioning
@@ -283,7 +283,7 @@ builder.Services.SyncStarterRoles();   // once the host has started, every tenan
 - To sync one tenant for an operator, write a command marked `[Operator]` that names the tenant with a `[ForTenant]`
   member. Its handler calls `RoleService.FollowStarterRolesAsync` ([Roles](reference/services.md#roles)). The handler
   runs as operator work in that tenant, and the events record the operator. No seat may run it
-  (`access.system-only`).
+  (`Access.SystemOnly`).
 
 <details>
 <summary>Show the code: running the sync yourself</summary>
@@ -410,16 +410,16 @@ unit:
   holding the role's permissions. The seat can give the role to any seat placed at the unit or below it, for any
   period.
 - **A role for yourself.** A seat may give itself a role for no longer than it holds `tenancy.grants.manage` at the
-  unit. Otherwise the refusal is `tenancy.grant-exceeds-own`. Nobody can place themselves
-  (`tenancy.self-assignment`), so this rule applies only where another seat placed you.
+  unit. Otherwise the refusal is `Tenancy.Grant.ExceedsOwn`. Nobody can place themselves
+  (`Tenancy.Placement.SelfAssignment`), so this rule applies only where another seat placed you.
 - **A role that manages access.** Only a seat that holds each of the role's access-managing permissions at the unit
   may give the role, for at least as long as the grant runs. The role's other permissions do not count. Otherwise the
-  refusal is `tenancy.grant-exceeds-own`, and its `Missing` argument names what the seat lacks.
+  refusal is `Tenancy.Grant.ExceedsOwn`, and its `Missing` argument names what the seat lacks.
 - **A role that manages access, for yourself.** A seat can never give itself a role that manages access. The refusal
-  is `tenancy.self-appointment`, checked before the seat's permissions are compared.
+  is `Tenancy.Grant.SelfAppointment`, checked before the seat's permissions are compared.
 - **Every grant.** The role is an active role of the tenant. The unit is active, and the seat is placed there. The
-  grant starts now, and only system work may pass `from` (`tenancy.start-system-only`). The last administrator stays
-  (`tenancy.last-admin`).
+  grant starts now, and only system work may pass `from` (`Tenancy.Grant.Start-SystemOnly`). The last administrator stays
+  (`Tenancy.Seat.LastAdmin`).
 - **System work** in a tenant is exempt from all of these rules.
 
 The third and fourth rules are **containment**. Containment is on unless you turn it off
@@ -430,10 +430,10 @@ and `projects.crew.manage`, and both manage access. At North Coast:
 
 - Observer manages no access. Rhea can give it to Leo and to herself.
 - Crew lead manages access through `projects.crew.manage`. Rhea can give it to Leo. She cannot give it to herself
-  (`tenancy.self-appointment`).
+  (`Tenancy.Grant.SelfAppointment`).
 - Access admin needs `tenancy.roles.manage` at North Coast, among other permissions, and Rhea lacks it. She cannot
-  give Access admin even to Leo (`tenancy.grant-exceeds-own`).
-- At South Bay, Rhea can give no role (`tenancy.not-permitted`).
+  give Access admin even to Leo (`Tenancy.Grant.ExceedsOwn`).
+- At South Bay, Rhea can give no role (`Tenancy.NotPermitted`).
 
 ```csharp
 // seats: SeatService. GrantAsync finds the calling seat and applies the rules above before it saves.
@@ -528,7 +528,7 @@ Each of these commands follows the rule for giving a role. With containment on:
 | Move a unit (`OrganizationService.MoveUnitAsync`). This changes which grants reach the unit. | `tenancy.units.manage` at the old parent and at the new parent | Every access-managing permission that the move gives to anyone or takes from anyone, held by the mover at the unit until at least the end of that grant. Even with containment off, the move gives the mover nothing that the mover lacks at the unit, or for longer. |
 | Add or remove an access-managing permission in a role, or archive or reactivate a role that holds one (`RoleService.SetPermissionsAsync`, `ArchiveAsync`, `ReactivateAsync`) | `tenancy.roles.manage` for the whole tenant | A caller who is an administrator, which means `tenancy.roles.manage` at the root with no end. |
 
-- The refusal is `tenancy.grant-exceeds-own`, and it names what the seat lacks. The last administrator always stays.
+- The refusal is `Tenancy.Grant.ExceedsOwn`, and it names what the seat lacks. The last administrator always stays.
 - Only an administrator changes an access-managing permission in a role, because the change reaches every holder at
   once. The holders include seats that gave themselves the role while it managed no access. Check who holds a role
   before you add to it.
@@ -566,7 +566,7 @@ flowchart LR
 // Rhea previews Crew lead for Leo at North. until: null means a grant with no end.
 var preview = await seats.PreviewGrantAsync(crewLead, north, leo, until: null, cancellationToken);
 var reaches = preview.Reaches.Select(unit => unit.Path);          // "Harbor Works / North", "Harbor Works / North / North Coast"
-var blocked = preview.Refusal;                                     // null, or a code such as "tenancy.grant-exceeds-own"
+var blocked = preview.Refusal;                                     // null, or a code such as "Tenancy.Grant.ExceedsOwn"
 var missing = preview.Missing;                                     // the permissions Rhea lacks for this grant
 ```
 
@@ -575,7 +575,7 @@ var missing = preview.Missing;                                     // the permis
   `WorksHere` is false for a permission that applies to the whole tenant, such as `tenancy.roles.manage`, on a grant
   below the root. `Held` is true when the seat holds the permission at the unit already.
 - `Refusal` is the code that `GrantAsync` would return now. `Missing` lists the permissions from
-  `tenancy.grant-exceeds-own` or `tenancy.not-permitted`.
+  `Tenancy.Grant.ExceedsOwn` or `Tenancy.NotPermitted`.
 - Without a seat, the preview runs the checks of an invitation (`InvitationService.IssueAsync`), so it also asks
   `tenancy.seats.invite` for the whole tenant.
 - The preview reads the roles, the organization the caller reads and the seat. The command checks everything again
