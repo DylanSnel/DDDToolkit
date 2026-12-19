@@ -10,6 +10,10 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 
 ## [Unreleased]
 
+## [0.39.0] - 2026-12-19
+
+DTS Pro releases 0.39.0 on this release. DTS Pro 0.39.0 targets `net10.0` and `net11.0` as well.
+
 ### Added
 
 - Every runtime package targets `net11.0` beside `net10.0`. The `net11.0` build depends on Entity Framework Core 11,
