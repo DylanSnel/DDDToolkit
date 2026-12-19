@@ -10,8 +10,14 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 
 ## [Unreleased]
 
+## [0.34.0] - 2026-12-19
+
+DTS Pro releases 0.34.0 on this release with `RoleAggregate.Key` and the value object `RoleKey`. The release also holds the BFF changes below.
+
 ### Added
 
+- The Tenancy docs describe role keys (`RoleAggregate.Key`, `RoleKey`) and the refusals `Tenancy.Role.Key-Taken`
+  and `Tenancy.Role.Key-Invalid` of DTS Pro.
 - `MapSupabaseBff()` maps `POST {BasePath}/recover`. The endpoint sends `POST /recover` to Supabase Auth with
   `redirect_to` set to `{BasePath}/confirm` and the IP address of the browser in `ClientIpHeader`.
 - `POST {BasePath}/recover` returns 202 for a known and an unknown address, also when Auth refuses the call or cannot

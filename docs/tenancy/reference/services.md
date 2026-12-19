@@ -2126,7 +2126,7 @@ The reads answer roles as the application's own class, whole, and read the roles
 |---|---|
 | `MostIds = 200` | How many ids one question by id takes. |
 | [`RoleService(ITenancyRepositories<TTenant, TTenantId, TOrganization, TUnit, TUnitId, TSeat, TSeatId, TRole, TRoleId>, TenancyCatalogue, TimeProvider)`](#roleserviceitenancyrepositoriesttenant-ttenantid-torganization-tunit-tunitid-tseat-tseatid-trole-troleid-tenancycatalogue-timeprovider) | The primary constructor: the type's summary says what it makes. |
-| [`CreateAsync(string, string, IReadOnlyCollection<string>, CancellationToken, TRoleId?)`](#createasyncstring-string-ireadonlycollectionstring-cancellationtoken-troleid) | Makes a role by hand; it comes from no starter role. |
+| [`CreateAsync(string, string, IReadOnlyCollection<string>, CancellationToken, TRoleId?, RoleKey?)`](#createasyncstring-string-ireadonlycollectionstring-cancellationtoken-troleid-rolekey) | Makes a role by hand; it comes from no starter role. |
 | [`RenameAsync(TRoleId, string, string, CancellationToken)`](#renameasynctroleid-string-string-cancellationtoken) | Renames a role and describes it again. |
 | [`RenameAsync(TRole, string, string, CancellationToken)`](#renameasynctrole-string-string-cancellationtoken) | Renames a role and describes it again, as [`RenameAsync`](#renameasynctroleid-string-string-cancellationtoken) does with its id. |
 | [`SetPermissionsAsync(TRoleId, IReadOnlyCollection<string>, CancellationToken)`](#setpermissionsasynctroleid-ireadonlycollectionstring-cancellationtoken) | Sets the permissions a role grants, for every seat that holds it. |
@@ -2158,7 +2158,7 @@ The primary constructor: the type's summary says what it makes.
 - `catalogue`: The permissions a role may hold.
 - `clock`: What "now" is.
 
-#### `CreateAsync(string, string, IReadOnlyCollection<string>, CancellationToken, TRoleId?)`
+#### `CreateAsync(string, string, IReadOnlyCollection<string>, CancellationToken, TRoleId?, RoleKey?)`
 
 ```csharp
 public Task<TRole> CreateAsync(
@@ -2166,7 +2166,8 @@ public Task<TRole> CreateAsync(
     string description,
     IReadOnlyCollection<string> permissions,
     CancellationToken cancellationToken,
-    TRoleId? id = null)
+    TRoleId? id = null,
+    RoleKey? key = null)
 ```
 
 Makes a role by hand; it comes from no starter role.
@@ -2178,12 +2179,13 @@ Makes a role by hand; it comes from no starter role.
 - `permissions`: The permissions it grants; the permissions they imply are added.
 - `cancellationToken`: Cancels the work.
 - `id`: Its id, for imports and seeding; a new one otherwise. An id that is already a role's is a mistake in the import, which the save reports.
+- `key`: Its key ([`RoleKey`](aggregates.md#rolekey)), for an import of configuration from another environment. Without a key the role gets the key of its name, with `-2`, `-3` and so on added when another role of the tenant has that key.
 
 **Returns**: The new role.
 
 **Exceptions**
 
-- `ErrorException`: `Tenancy.NotPermitted` without [`TenancyPermissions.RolesManage`](catalogue.md#tenancypermissions) for the whole tenant, `Tenancy.Role.Name-Taken`, `Tenancy.Name-Invalid`, `Tenancy.Role.Permission-Unknown`.
+- `ErrorException`: `Tenancy.NotPermitted` without [`TenancyPermissions.RolesManage`](catalogue.md#tenancypermissions) for the whole tenant, `Tenancy.Role.Name-Taken`, `Tenancy.Role.Key-Taken` and `Tenancy.Role.Key-Invalid` for a given key, `Tenancy.Name-Invalid`, `Tenancy.Role.Permission-Unknown`.
 
 **Example**
 
@@ -3976,6 +3978,7 @@ The repository of roles.
 | [`FindAsync(TRoleId, CancellationToken)`](#findasynctroleid-cancellationtoken) | The role, or `null` when it is not in the current caller's tenant. |
 | [`ListAsync(TTenantId, CancellationToken)`](#listasyncttenantid-cancellationtoken) | Every role of the tenant, archived ones included. |
 | [`NameTakenAsync(TTenantId, string, TRoleId?, CancellationToken)`](#nametakenasyncttenantid-string-troleid-cancellationtoken) | Whether another role of the tenant than `except` has the name, ignoring case. |
+| [`KeyTakenAsync(TTenantId, RoleKey, CancellationToken)`](#keytakenasyncttenantid-rolekey-cancellationtoken) | Whether a role of the tenant has the key. |
 | [`HolderCountsAsync(TTenantId, IReadOnlyCollection<TRoleId>, DateTimeOffset, CancellationToken)`](#holdercountsasyncttenantid-ireadonlycollectiontroleid-datetimeoffset-cancellationtoken) | How many active seats of `tenant` hold each role in `roles` at `now`: with a grant of the role at any unit that has started and not ended, each seat once. |
 | [`Add(TRole)`](#addtrole) | Adds a new role to the unit of work. |
 
@@ -4006,6 +4009,14 @@ Task<bool> NameTakenAsync(
 ```
 
 Whether another role of the tenant than `except` has the name, ignoring case.
+
+#### `KeyTakenAsync(TTenantId, RoleKey, CancellationToken)`
+
+```csharp
+Task<bool> KeyTakenAsync(TTenantId tenant, RoleKey key, CancellationToken cancellationToken)
+```
+
+Whether a role of the tenant has the key.
 
 #### `HolderCountsAsync(TTenantId, IReadOnlyCollection<TRoleId>, DateTimeOffset, CancellationToken)`
 
