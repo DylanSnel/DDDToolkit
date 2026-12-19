@@ -12,7 +12,7 @@ public sealed class ReserveStockHandler(IStockStore stock) : IResultCommandHandl
     {
         if (await stock.FindAsync(command.Sku, cancellationToken) is not { } item)
         {
-            return new NotFoundError("stock.unknown", $"There is no stock with SKU {command.Sku}.");
+            return new NotFoundError("Stock.Item.Unknown", $"There is no stock with SKU {command.Sku}.");
         }
 
         return item.Reserve(command.Quantity);   // a Reservation, converted to a success
@@ -27,7 +27,7 @@ public sealed class ReserveStockHandler(IStockStore stock) : IResultCommandHandl
 - `Result<T>` is a struct with a value of `T` or an `Error`. A value and an error both convert to it, so a handler
   writes `return reservation;` or `return error;`.
 - `Result` is the same without a value, for a command that answers nothing: `ICommand<Result>`.
-- `default(Result<T>)` is a failure with the code `ddd.result-not-set`, so a result that was never set is never read
+- `default(Result<T>)` is a failure with the code `Result.NotSet`, so a result that was never set is never read
   as a success. `default(Result)` is a success.
 - `Value` of a failure throws an `ErrorException` with the error. `Error` of a success throws an
   `InvalidOperationException`.
@@ -70,7 +70,7 @@ An application derives its own error from one of the five and adds the data it c
 
 ```csharp
 public sealed record RateLimitedError(DateTimeOffset NextAttemptAt)
-    : ConflictError("api.rate-limited", "Too many requests.", [new("NextAttemptAt", NextAttemptAt)]);
+    : ConflictError("Api.RateLimited", "Too many requests.", [new("NextAttemptAt", NextAttemptAt)]);
 ```
 
 The signature stays `Result<T>`. Code that wants the kind tests the type, `if (result.Error is NotFoundError)`, or
@@ -90,18 +90,18 @@ generator writes `Code`, `Message` and `Arguments`:
 using DTS.DDD.Abstractions.Attributes;
 using DTS.DDD.Results;
 
-[ErrorCode("out-of-stock", "Only {Available} left of {Sku}.")]
+[ErrorCode("Item.OutOfStock", "Only {Available} left of {Sku}.")]
 public sealed partial record OutOfStock(string Sku, int Available) : ConflictError;
 ```
 
-- `Code` returns `stock.out-of-stock` in a project with `[assembly: Module("Stock")]`. See
-  [The prefix of the module](#the-prefix-of-the-module).
+- `Code` returns `Stock.Item.OutOfStock` in a project with `[assembly: Module("Stock")]`. See
+  [The form of a code](#the-form-of-a-code) and [The prefix of the module](#the-prefix-of-the-module).
 - `Message` fills each placeholder from the property with the same name, with the invariant culture:
   `new OutOfStock("tea", 5).Message` is `Only 5 left of tea.`. A placeholder may carry a format, such as
   `{Price:0.00}`. `{{` and `}}` are literal braces.
 - `Arguments` holds each public property of the record and of its own base records, by name. The properties of `Error`
   and its five kinds are no arguments, so `Failures` of `InvalidError` is not among them. Here those
-  are `Sku` and `Available`. A localizer fills its translated template for `stock.out-of-stock` from them.
+  are `Sku` and `Available`. A localizer fills its translated template for `Stock.Item.OutOfStock` from them.
 - The kind comes from the base record, here `ConflictError`.
 - `Field = "sku"` on the attribute adds the argument `Field` with the value `sku`. `Error.Field` then returns `sku`,
   and a form shows the message under that input. Without `Field` the error names no input.
@@ -113,23 +113,41 @@ The generator reports a record that is not `partial` ([DDD00005](diagnostics.md#
 derive from `Error` ([DDD00112](diagnostics.md#ddd00112)), a placeholder without a property
 ([DDD00113](diagnostics.md#ddd00113)) and two records with one code ([DDD00114](diagnostics.md#ddd00114)).
 
+### The form of a code
+
+A code has the form `Context.Type.Error`:
+
+| Part | What it names | Example |
+|---|---|---|
+| Context | The module that the error comes from | `Billing`, `Tenancy`, `SiteDiary` |
+| Type | The aggregate or entity the error is about | `Account`, `Tenant`, `RoleGrant` |
+| Error | What is wrong | `NotFound`, `Suspended`, `TimeZone-NotSet` |
+
+- Each part is written in PascalCase, with the names as they are in the code.
+- A `-` separates two concepts inside one part: `Tenancy.Tenant.TimeZone-NotSet` is about the time zone of a tenant,
+  which is not set.
+- An error about no one type has two parts. The core's own codes have this form, such as `Access.NotSignedIn` and
+  `Validation.MaximumLength`.
+
 ### The prefix of the module
 
 The first part of a code names the module that the error belongs to. Two modules can use one word for two things.
-Billing and Accounts can both have an account, so `billing.account-not-found` and `accounts.account-not-found` are two
+Billing and Accounts can both have an account, so `Billing.Account.NotFound` and `Accounts.Account.NotFound` are two
 errors.
 
-- A code without a dot gets the prefix of the module in front. `[ErrorCode("out-of-stock", ...)]` in the module `Stock`
-  has the code `stock.out-of-stock`.
-- The prefix is the module's name in kebab case. `[assembly: Module("SiteDiary")]` and `<DDD_Module>SiteDiary</DDD_Module>`
-  give `site-diary`.
+- The generator puts the prefix of the module in front of every code. `[ErrorCode("Item.OutOfStock", ...)]` in the
+  module `Stock` has the code `Stock.Item.OutOfStock`.
+- The prefix is the module's name without spaces and symbols. `[assembly: Module("SiteDiary")]` and
+  `<DDD_Module>SiteDiary</DDD_Module>` give `SiteDiary`.
 - `ErrorPrefix` on the attribute sets another prefix for the whole module:
-  `[assembly: Module("Billing", ErrorPrefix = "invoicing")]`. Use it when two modules of one application have the same
+  `[assembly: Module("Billing", ErrorPrefix = "Invoicing")]`. Use it when two modules of one application have the same
   name, or when the codes must keep a prefix they had before.
-- A code with a dot is the full code, and the generator writes it as it is. A full code with another prefix than the
-  module's is [DDD00128](diagnostics.md#ddd00128), a warning.
-- A code without a dot in a project that is no module is [DDD00127](diagnostics.md#ddd00127), an error. Declare the
-  module, or write the full code.
+- A package that is no module sets its prefix with `[assembly: ErrorCodePrefix("Tenancy")]`. The order is
+  `ErrorPrefix` of the module, then `[ErrorCodePrefix]`, then the module's name.
+- A code that starts with the prefix is [DDD00128](diagnostics.md#ddd00128), an error, because the prefix would be in
+  the code twice. Write `Account.NotFound` in the module Billing.
+- A project without a prefix is [DDD00127](diagnostics.md#ddd00127), an error. Declare the module, or set
+  `[assembly: ErrorCodePrefix]`.
 
 ## Errors that repeat per type
 
@@ -143,37 +161,38 @@ argument:
 var account = await accounts.FindAsync(command.Account, cancellationToken);
 if (account is null)
 {
-    return new NotFound<Account>(command.Account);   // billing.account-not-found
+    return new NotFound<Account>(command.Account);   // Billing.Account.NotFound
 }
 
 if (account.Status != AccountStatus.Open)
 {
-    return new StateConflict<Account>("closed", "close");   // billing.account-state
+    return new StateConflict<Account>("closed", "close");   // Billing.Account.State
 }
 ```
 
 | Error | Kind | Code | Arguments |
 |---|---|---|---|
-| `NotFound<T>(id)` | NotFound | `{prefix}.{name}-not-found` | `Id` |
-| `StateConflict<T>(state, action)` | Conflict | `{prefix}.{name}-state` | `State`, `Action` |
-| `NotActive<T>(id)` | Conflict | `{prefix}.{name}-not-active` | `Id` |
-| `Archived<T>(id)` | Conflict | `{prefix}.{name}-archived` | `Id` |
-| `NotArchived<T>(id)` | Conflict | `{prefix}.{name}-not-archived` | `Id` |
-| `Duplicate<T>(id)` | Conflict | `{prefix}.duplicate-{name}` | `Id` |
+| `NotFound<T>(id)` | NotFound | `{prefix}.{name}.NotFound` | `Id` |
+| `StateConflict<T>(state, action)` | Conflict | `{prefix}.{name}.State` | `State`, `Action` |
+| `NotActive<T>(id)` | Conflict | `{prefix}.{name}.NotActive` | `Id` |
+| `Archived<T>(id)` | Conflict | `{prefix}.{name}.Archived` | `Id` |
+| `NotArchived<T>(id)` | Conflict | `{prefix}.{name}.NotArchived` | `Id` |
+| `Duplicate<T>(id)` | Conflict | `{prefix}.{name}.Duplicate` | `Id` |
 
-- The name is the type's name in kebab case without the suffix `Aggregate`. `Account` gives `account`, and
-  `SeatAggregate` gives `seat`.
-- `[ErrorName("grant")]` on the type sets another name. `RoleGrant` with this attribute gives `grant-not-found`.
-- The prefix is the prefix of the module of the type's assembly. See [The prefix of the module](#the-prefix-of-the-module).
-- `[ErrorName("seat", Prefix = "tenancy")]` sets the prefix for one type. A package that is no module uses it, so its
-  codes have the same prefix in every application.
+- The name is the type's name without the suffix `Aggregate`. `Account` gives `Account`, and `SeatAggregate` gives
+  `Seat`.
+- `[ErrorName("Grant")]` on the type sets another name. `RoleGrant` with this attribute gives `Grant.NotFound`.
+- The prefix is the prefix of the type's assembly. See [The prefix of the module](#the-prefix-of-the-module).
+- `[ErrorName("Seat", Prefix = "Tenancy")]` sets the prefix for one type. A package uses it on a base class, so the
+  codes of an application class that derives from it keep the package's prefix.
 - A derived class inherits `[ErrorName]`. An application class `Seat` that derives from a package's base class with
-  `[ErrorName("seat", Prefix = "tenancy")]` gives `tenancy.seat-not-found`.
-- A type without a prefix gives a code without a prefix, such as `account-not-found`. No diagnostic reports this yet.
+  `[ErrorName("Seat", Prefix = "Tenancy")]` gives `Tenancy.Seat.NotFound`.
+- A type in an assembly without a prefix gives a code without a prefix, such as `Account.NotFound`. No diagnostic
+  reports this yet.
 - The id is optional. `new NotFound<Account>()` has no arguments, so the refusal repeats nothing that the caller sent.
-- The English message names the type in words: `The account was not found.` A localizer translates each code, so
-  `billing.account-not-found` and `billing.invoice-not-found` each get their own text.
-- `ErrorNames.CodeOf(typeof(Account), "{0}-not-found")` returns the code without an error, for a test or a resx key.
+- The English message names the type in words: `The account was not found.` and `The role grant exists already.` A
+  localizer translates each code, so `Billing.Account.NotFound` and `Billing.Invoice.NotFound` each get their own text.
+- `ErrorNames.CodeOf(typeof(Account), "{0}.NotFound")` returns the code without an error, for a test or a resx key.
 
 An error with data or a rule of its own, such as the last administrator who cannot leave, keeps its own record with
 `[ErrorCode]`.
@@ -212,7 +231,7 @@ two things for such a request:
 - **A thrown error becomes a failed result.** An access check that refuses, a save that the database refuses, or other
   code that throws an `ErrorException` gives a failed result with the error of the exception. The handler does not run
   after a refused check. An invalid value object that throws an `InvalidValueObjectException` gives an `InvalidError`
-  with the code `ddd.value-invalid`, the name of the value object as the argument `ValueObject`, and its failures.
+  with the code `Validation.Value-Invalid`, the name of the value object as the argument `ValueObject`, and its failures.
 - **Every failure is logged.** The line names the request, the error type and the code:
   `ReserveStock gave NotFoundError stock.unknown`. It leaves out the message and the arguments, because they may hold
   personal data such as an address.
@@ -251,7 +270,7 @@ is. An `InvalidError` with failures is one error with the first failure, and eve
 `extensions.failures`:
 
 ```json
-{ "message": "There is no stock with SKU tea.", "extensions": { "code": "stock.unknown", "kind": "NOT_FOUND", "arguments": {} } }
+{ "message": "There is no stock with SKU tea.", "extensions": { "code": "Stock.Item.Unknown", "kind": "NOT_FOUND", "arguments": {} } }
 ```
 
 A `[NodeResolver]` may return a `Result<T>` as well. `node(id:)` and `nodes(ids:)` answer the value of a success. A
@@ -271,7 +290,7 @@ Write the resolver this way, and not as `result.IsSuccess ? result.Value : null`
 
 `SchemaErrorCodes` lists the `[ErrorCode]` records that a GraphQL schema can return. `SchemaErrorCodes.ToJson` writes
 the list as the file `error-codes.json`. A frontend build reads the file and writes a union type of the codes, such as
-`type ErrorCode = "harbor.berth-taken" | "room.closed"`. A `switch` on `extensions.code` without a branch for a code
+`type ErrorCode = "Harbor.Berth.Taken" | "Gallery.Room.Closed"`. A `switch` on `extensions.code` without a branch for a code
 then fails the type check.
 
 `SchemaErrorCodes.For(schema)` reads the assemblies of the schema's types and resolvers, and every assembly that they
@@ -290,7 +309,7 @@ Each entry has four values:
 ```json
 [
   {
-    "code": "harbor.berth-taken",
+    "code": "Harbor.Berth.Taken",
     "kind": "CONFLICT",
     "message": "Berth {Berth} is taken.",
     "field": null
@@ -299,7 +318,7 @@ Each entry has four values:
 ```
 
 The list does not say which field can return which code. An error that code creates with a constructor, such as
-`new NotFoundError("stock.unknown", "...")`, has no record and is not in the list.
+`new NotFoundError("Stock.Item.Unknown", "...")`, has no record and is not in the list.
 
 Write the file in the test that compares the schema snapshot. For a gateway, pass the names of its source schemas to
 `SchemaErrorCodes.ForAsync`:

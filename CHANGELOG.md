@@ -10,6 +10,34 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 
 ## [Unreleased]
 
+## [0.33.0] - 2026-12-19
+
+DTS Pro releases 0.33.0 on this release.
+
+### Changed
+
+- Breaking: an error code has the form `Context.Type.Error`, with PascalCase parts and a `-` between two concepts in
+  one part, such as `Billing.Account.NotFound` and `Tenancy.Tenant.TimeZone-NotSet`. The context is the module.
+- Breaking: the generator puts the prefix in front of every `[ErrorCode]`. `[ErrorCode("Account.NotFound")]` in the
+  module Billing has the code `Billing.Account.NotFound`. A code with a dot is no longer a full code.
+- Breaking: the prefix of a module is its name without spaces and symbols. `SiteDiary` gives `SiteDiary`, where 0.30.0
+  gave `site-diary`.
+- Breaking: the generic errors have the codes `{prefix}.{name}.NotFound`, `.State`, `.NotActive`, `.Archived`,
+  `.NotArchived` and `.Duplicate`. The name is the type's name without `Aggregate`, such as `Seat`.
+- Breaking: the core's own codes have the new form. `access.refused` is `Access.Refused`, and so on for
+  `Access.NotOwn`, `Access.NotFound`, `Access.Role-NotAllowed`, `Access.NotSignedIn` and `Access.SystemOnly`. The
+  validation rules use `Validation.NotNull`, `Validation.MaximumLength` and the other rule names, and
+  `Validation.Value-Invalid`. A default `Result<T>` has the code `Result.NotSet`. The resx keys of
+  `DTS.DDD.Localization` follow.
+- DDD00127 reports a project with `[ErrorCode]` and without a prefix. DDD00128 reports a code that starts with the
+  prefix, and is an error now. The generator writes nothing for such a record.
+- The hint `ddd:access.refused` of the database guards keeps its text, so guards in applied migrations still work.
+
+### Added
+
+- `[assembly: ErrorCodePrefix("Tenancy")]` sets the prefix of the error codes of a package that is no module. The
+  generic errors read it from the assembly of their type argument.
+
 ## [0.32.0] - 2026-12-19
 
 DTS Pro releases 0.32.0 on this release, with the Storage supporting domain.

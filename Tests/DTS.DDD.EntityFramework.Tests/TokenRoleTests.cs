@@ -139,7 +139,7 @@ public sealed class TokenRoleTests
         await using var context = DeskContext.Create(interceptor: interceptor);
         var refused = (await FluentActions.Awaiting(() => context.Tickets.CountAsync(Cancellation)).Should().ThrowAsync<ErrorException>()).Which;
 
-        refused.Error.Code.Should().Be(ToolkitRefusals.RoleNotAllowed).And.Be("access.role-not-allowed");
+        refused.Error.Code.Should().Be(ToolkitRefusals.RoleNotAllowed).And.Be("Access.Role-NotAllowed");
         refused.Error.Kind().Should().Be(ErrorKind.NotPermitted);
         refused.Error.Arguments.Should().BeEquivalentTo(new Dictionary<string, object?> { ["Role"] = forged });
         refused.Message.Should().Be($"The role this sign-in carries gives no access here: {forged}.");

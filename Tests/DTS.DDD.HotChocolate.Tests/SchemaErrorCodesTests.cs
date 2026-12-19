@@ -23,8 +23,8 @@ public sealed class SchemaErrorCodesTests
         var codes = SchemaErrorCodes.For((await HarborAsync()).Schema);
 
         codes.Should().Equal(
-            new SchemaErrorCode("harbor.berth-taken", "CONFLICT", "Berth {Berth} is taken.", null),
-            new SchemaErrorCode("harbor.vessel-unknown", "NOT_FOUND", "No vessel has the call sign \"{CallSign}\".", "callSign"));
+            new SchemaErrorCode("Harbor.Berth.Taken", "CONFLICT", "Berth {Berth} is taken.", null),
+            new SchemaErrorCode("Harbor.Vessel.Unknown", "NOT_FOUND", "No vessel has the call sign \"{CallSign}\".", "callSign"));
     }
 
     [Fact]
@@ -32,7 +32,7 @@ public sealed class SchemaErrorCodesTests
     {
         var codes = SchemaErrorCodes.For((await GalleryAsync()).Schema);
 
-        codes.Should().Equal(new SchemaErrorCode("room.closed", "NOT_FOUND", "The room is closed.", null));
+        codes.Should().Equal(new SchemaErrorCode("Gallery.Room.Closed", "NOT_FOUND", "The room is closed.", null));
     }
 
     [Fact]
@@ -58,7 +58,7 @@ public sealed class SchemaErrorCodesTests
 
         var codes = await SchemaErrorCodes.ForAsync(provider.GetRequiredService<IRequestExecutorProvider>(), ["harbor", "gallery", "harbor-again"], Cancellation);
 
-        codes.Select(code => code.Code).Should().Equal("harbor.berth-taken", "harbor.vessel-unknown", "room.closed");
+        codes.Select(code => code.Code).Should().Equal("Gallery.Room.Closed", "Harbor.Berth.Taken", "Harbor.Vessel.Unknown");
     }
 
     [Fact]
@@ -66,21 +66,21 @@ public sealed class SchemaErrorCodesTests
     {
         var json = SchemaErrorCodes.ToJson(
         [
-            new SchemaErrorCode("harbor.berth-taken", "CONFLICT", "Berth {Berth} is taken.", null),
-            new SchemaErrorCode("harbor.vessel-unknown", "NOT_FOUND", "No vessel has the call sign \"{CallSign}\".", "callSign"),
+            new SchemaErrorCode("Harbor.Berth.Taken", "CONFLICT", "Berth {Berth} is taken.", null),
+            new SchemaErrorCode("Harbor.Vessel.Unknown", "NOT_FOUND", "No vessel has the call sign \"{CallSign}\".", "callSign"),
         ]);
 
         json.Should().Be(
             """
             [
               {
-                "code": "harbor.berth-taken",
+                "code": "Harbor.Berth.Taken",
                 "kind": "CONFLICT",
                 "message": "Berth {Berth} is taken.",
                 "field": null
               },
               {
-                "code": "harbor.vessel-unknown",
+                "code": "Harbor.Vessel.Unknown",
                 "kind": "NOT_FOUND",
                 "message": "No vessel has the call sign \"{CallSign}\".",
                 "field": "callSign"

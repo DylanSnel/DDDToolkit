@@ -118,7 +118,7 @@ public class AccessRequirementsDocsExampleTests
 
         var command = emitted.New("Billing.CloseInvoice", emitted.CallStatic("Billing.InvoiceId", "CreateUnique"));
         FluentActions.Invoking(() => Await(require.Invoke(checks, [command, CancellationToken.None])!))
-            .Should().Throw<ErrorException>().Which.Error.Code.Should().Be("billing.not-permitted");
+            .Should().Throw<ErrorException>().Which.Error.Code.Should().Be("Billing.Invoice.NotPermitted");
 
         Await(require.Invoke(checks, [emitted.New("Billing.ListPlans"), CancellationToken.None])!);
     }
@@ -143,7 +143,7 @@ public class AccessRequirementsDocsExampleTests
         using (access.BeginAs(CurrentUserSnapshot.Anonymous))
         {
             FluentActions.Invoking(() => Await(require.Invoke(checks, [mine, CancellationToken.None])!))
-                .Should().Throw<ErrorException>().Which.Error.Code.Should().Be("access.not-signed-in");
+                .Should().Throw<ErrorException>().Which.Error.Code.Should().Be("Access.NotSignedIn");
         }
     }
 

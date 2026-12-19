@@ -787,21 +787,21 @@ internal static class DiagnosticDescriptors
 
     public static readonly DiagnosticDescriptor ErrorCodeNeedsModule = Create(
         id: "DDD00127",
-        title: "An error code without a prefix is in a module",
-        messageFormat: "The code '{1}' of '{0}' has no prefix, and the project is no module. Declare the module with [assembly: Module(\"...\")] or DDD_Module, or write the full code, such as 'billing.{1}'.",
+        title: "A project with [ErrorCode] has an error code prefix",
+        messageFormat: "'{0}' has the code '{1}', and the project has no prefix to put in front of it. Declare the module with [assembly: Module(\"...\")] or DDD_Module, or set [assembly: ErrorCodePrefix(\"...\")].",
         category: Usage,
         DiagnosticSeverity.Error,
         isEnabledByDefault: true,
-        description: "The generator puts the prefix of the module before a code without a dot: [ErrorCode(\"account-not-found\", ...)] in the module Billing gets the code billing.account-not-found. A project that is no module has no prefix to put there. Two modules can use one word for two things, so a code without the module in front can belong to either.");
+        description: "The generator puts the prefix of the module before every code: [ErrorCode(\"Account.NotFound\", ...)] in the module Billing gets the code Billing.Account.NotFound. A project that is no module has no prefix. A package that is no module sets one with [assembly: ErrorCodePrefix(\"Tenancy\")].");
 
     public static readonly DiagnosticDescriptor ErrorCodeOutsideModule = Create(
         id: "DDD00128",
-        title: "An error code starts with the prefix of its module",
-        messageFormat: "The code '{1}' of '{0}' does not start with '{2}.', the prefix of the module. Write only the part after the prefix, such as '{3}', or set ErrorPrefix on [assembly: Module].",
+        title: "An error code leaves out the prefix of its module",
+        messageFormat: "The code '{1}' of '{0}' starts with '{2}.', which the generator adds. Write '{3}'.",
         category: Usage,
-        DiagnosticSeverity.Warning,
+        DiagnosticSeverity.Error,
         isEnabledByDefault: true,
-        description: "The first part of an error code names the module that the error belongs to. A client and a localizer can then tell billing.account-not-found from accounts.account-not-found. A code with another prefix reads as an error of another module. Write the code without a dot, and the generator puts the prefix of the module in front. ErrorPrefix on [assembly: Module] sets another prefix for the whole module.");
+        description: "The generator puts the prefix of the module before every code. A code that starts with the prefix would get it twice, such as billing.Billing.Account.NotFound. Write the code without the prefix.");
 
     public static readonly DiagnosticDescriptor RuleUnknown = Create(
         id: "DDD00115",
@@ -890,7 +890,7 @@ internal static class DiagnosticDescriptors
         category: Usage,
         DiagnosticSeverity.Warning,
         isEnabledByDefault: true,
-        description: "Result<T> is a struct. GreenDonut's LoadAsync returns default for a key that the batch did not fill, and default(Result<T>) is a failure with the code ddd.result-not-set. LoadRequiredAsync throws for such a key, so a loader that forgets a key fails at that key. A loader of Result values fills every key with the value or the error, and the handler returns the result of LoadRequiredAsync.");
+        description: "Result<T> is a struct. GreenDonut's LoadAsync returns default for a key that the batch did not fill, and default(Result<T>) is a failure with the code Result.NotSet. LoadRequiredAsync throws for such a key, so a loader that forgets a key fails at that key. A loader of Result values fills every key with the value or the error, and the handler returns the result of LoadRequiredAsync.");
 
     public static readonly DiagnosticDescriptor OperationTypeExtended = Create(
         id: "DDD00123",

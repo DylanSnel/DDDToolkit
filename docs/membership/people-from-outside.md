@@ -541,7 +541,7 @@ dotnet ef migrations add Invitations --project src/Modules/Tenancy/Harbor.Tenanc
 - `[AtUnit(TenancyPermissions.ExternalsInvite)] Unit`: Tenancy's check asks for the permission at that unit or above
   it. Leo is refused before the handler runs.
 - `IssueOutsideAsync(...)` asks for the permission again. It refuses a kind inside the organization with
-  `tenancy.invitation-kind`. The invitation keeps the unit it was issued at. It makes an invited seat of its kind,
+  `Tenancy.Invitation.Kind-Mismatch`. The invitation keeps the unit it was issued at. It makes an invited seat of its kind,
   placed at no unit and granted no role.
 - `issued.Token` is the only place the token appears. A second read of the invitation has no token.
 - `AcceptAsync(...)` sets the identity of the invited seat and makes it active. The acceptance raises
@@ -557,7 +557,7 @@ Build the host. The export writes `<v>_Invitations.tenancy.ddd.sql`, from the mi
 ### Try it
 
 1. As Leo (`X-Dev-User` ending in `0003`): `POST /invitations/guests` with
-   `{ "address": "mira@client.example", "unit": "<North Coast's id>" }`: `403`, `tenancy.not-permitted`, "You lack the
+   `{ "address": "mira@client.example", "unit": "<North Coast's id>" }`: `403`, `Tenancy.NotPermitted`, "You lack the
    permission tenancy.externals.invite."
 2. As Ada: the same request: `200`, with `"kind": "guest"`, the unit, and the token. Keep the token.
 3. As Mira (`X-Dev-User` ending in `0005`), with no `Tenant` header: `POST /invitations/accept` with

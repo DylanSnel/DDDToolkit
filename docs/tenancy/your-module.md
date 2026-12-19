@@ -301,8 +301,8 @@ Add a seat of a kind with `kind`:
 var mira = await seats.AddAsync(identity, cancellationToken, kind: HarborSeatKinds.Guest);
 ```
 
-- A kind the catalogue does not declare is refused with `tenancy.seat-kind-unknown`.
-- `PlaceAsync` refuses a seat outside the organization with `tenancy.seat-outside-organization`. A grant needs a
+- A kind the catalogue does not declare is refused with `Tenancy.Seat.Kind-Unknown`.
+- `PlaceAsync` refuses a seat outside the organization with `Tenancy.Seat.OutsideOrganization`. A grant needs a
   placement, so a seat outside the organization holds no role of the organization.
 - A person from outside the organization usually arrives through an invitation
   ([Invitations from outside the organization](invitations.md#invitations-from-outside-the-organization)).

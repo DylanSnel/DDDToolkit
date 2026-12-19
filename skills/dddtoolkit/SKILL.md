@@ -339,7 +339,7 @@ Assert.Single(order.GetInvariantViolations(), v => v.Code == Order.MustHaveLines
 
 - `ICurrentUser` has `Id`, `IdOrNull`, `Subject`, `Email`, `IsAuthenticated`, `IsSystem`, `SystemScope`, `Role` and
   `FindClaim(path)`.
-- `ICurrentUser.Id` throws `access.not-signed-in` for a caller without an id. `ICurrentUser.IdOrNull` returns `null`.
+- `ICurrentUser.Id` throws `Access.NotSignedIn` for a caller without an id. `ICurrentUser.IdOrNull` returns `null`.
 - `Subject` is the `sub` claim as text. `Id` is that `sub` when it is a uuid. A `sub` such as `auth0|64f1c2` gives the
   name-based uuid of `SubjectIds.From(sub)`, so the user still counts as signed in.
 - An application marks its user id with `[UserId]` beside `[EntityId<Guid>]` or `[EntityId<string>]`. The generator
@@ -401,14 +401,14 @@ and takes nothing from the check. Do not write an access check in a handler.
 - `AccessRequirement` holds the cases. `CurrentUserAccessCheck` decides `AllowAnonymous()`, `SignedIn()` and
   `Own(value)` in every module. The set of checks decides `All(...)` and `Any(...)` case by case.
   - `All` refuses with the reason of the first case that fails.
-  - `Any` refuses with one `access.refused`. Its `Reasons` argument lists the reason of each case.
+  - `Any` refuses with one `Access.Refused`. Its `Reasons` argument lists the reason of each case.
   - What the check of a case keeps is kept only after the whole combination let the caller through.
 - Next to `[OnResource]`, the caller's own way through still needs to see the resource (`MemberAccess.Sees`).
   `MemberAccess.Sees` compares the version and keeps the hold. The generated member service saves a change to the
   caller's own place as work of the resource, for the request whose check read the resource.
 - Each way of an `Any` onto the application's table needs a row rule of its own.
 - System work is a scope that trusted code begins with `access.BeginSystem(scope)`. No attribute requires system work.
-  `user.RequireSystemWork()` refuses everyone but begun system work after the access check, with `access.system-only`.
+  `user.RequireSystemWork()` refuses everyone but begun system work after the access check, with `Access.SystemOnly`.
 - `IAccessCheck` decides cases. `AccessChecks<TRequests>` runs `RequireAsync`, then runs the handler inside
   `BeginWork(request, isQuery)`. A check that is `IBeginsWork` begins work there: Tenancy begins operator work for an
   `[Operator]` command, and nothing for a query.
@@ -422,7 +422,7 @@ A handler returns a `Result<T>` (or `Result` without a value) of `DTS.DDD.Result
 the caller can act on. Full page: `results`.
 
 ```csharp
-[ErrorCode("stock.out-of-stock", "Only {Available} left of {Sku}.", Field = "sku")]
+[ErrorCode("Item.OutOfStock", "Only {Available} left of {Sku}.", Field = "sku")]   // Stock.Item.OutOfStock in the module Stock
 public sealed partial record OutOfStock(string Sku, int Available) : ConflictError;
 
 public sealed record ReserveStock(string Sku, int Quantity) : IResultCommand<Reservation>;
@@ -441,21 +441,25 @@ return item.Reserve(command.Quantity);                // so does a value
   the source schemas of a gateway. `SchemaErrorCodes.ToJson(codes)` writes `error-codes.json`, an array of `code`,
   `kind` (spelled as `extensions.kind`), `message` and `field`. Write the file in the schema snapshot test. A frontend
   build turns it into a union type of the codes. Write no list of codes by hand.
-- Write the code without the module: `[ErrorCode("account-not-found", ...)]` in `[assembly: Module("Billing")]` has the
-  code `billing.account-not-found`. The prefix is the module's name in kebab case, or `ErrorPrefix` of
-  `[assembly: Module("Billing", ErrorPrefix = "invoicing")]`. A code with a dot is the full code. DDD00127 reports a code
-  without a dot outside a module, and DDD00128 a full code with another module's prefix.
+- An error code has the form `Context.Type.Error`, with PascalCase parts and a `-` between two concepts in one part:
+  `Billing.Account.NotFound`, `Tenancy.Tenant.TimeZone-NotSet`. The context is the module. An error about no one type
+  has two parts, such as `Access.NotSignedIn`.
+- Write the code without the module: `[ErrorCode("Account.NotFound", ...)]` in `[assembly: Module("Billing")]` has the
+  code `Billing.Account.NotFound`. The generator puts the prefix in front of every code. The prefix is `ErrorPrefix` of
+  `[assembly: Module("Billing", ErrorPrefix = "Invoicing")]`, then `[assembly: ErrorCodePrefix("Tenancy")]` for a
+  package that is no module, then the module's name. DDD00127 reports a project without a prefix, and DDD00128 a code
+  that starts with the prefix.
 - Generic errors for refusals that repeat per type: `NotFound<T>(id)`, `StateConflict<T>(state, action)`,
   `NotActive<T>`, `Archived<T>`, `NotArchived<T>`, `Duplicate<T>`. `new NotFound<Account>(id)` in the module Billing has
-  the code `billing.account-not-found`. The name is the type's name in kebab case without `Aggregate`.
-  `[ErrorName("grant")]` on the type sets another name, and `[ErrorName("seat", Prefix = "tenancy")]` also the prefix,
-  for a type in a package that is no module. A derived class inherits `[ErrorName]`. Keep an own `[ErrorCode]` record for an error with data or a rule of its
-  own.
+  the code `Billing.Account.NotFound`. The other codes end in `.State`, `.NotActive`, `.Archived`, `.NotArchived` and
+  `.Duplicate`. The name is the type's name without `Aggregate`. `[ErrorName("Grant")]` on the type sets another name,
+  and `[ErrorName("Seat", Prefix = "Tenancy")]` also the prefix, for a type in a package that is no module. A derived
+  class inherits `[ErrorName]`. Keep an own `[ErrorCode]` record for an error with data or a rule of its own.
 - A handler of a request with a result returns its errors. A `throw` of an `ErrorException` in `Handle` is DDD00121.
 - Code without a result to return throws `error.ToException()`, an `ErrorException`. The access checks and the
   database interceptor do this. Inside a request with a result, the mediator turns the `ErrorException` into a failed
-  result. An `InvalidValueObjectException` becomes an `InvalidError` with the code `ddd.value-invalid`.
-- `default(Result<T>)` is a failure with the code `ddd.result-not-set`. A DataLoader over `Result<T>` returns `default`
+  result. An `InvalidValueObjectException` becomes an `InvalidError` with the code `Validation.Value-Invalid`.
+- `default(Result<T>)` is a failure with the code `Result.NotSet`. A DataLoader over `Result<T>` returns `default`
   for a key it did not fill, so a handler reads it with `LoadRequiredAsync`. `LoadAsync` on such a loader is DDD00122.
 - Two diagnostics are off by default, and an application turns them on in `.editorconfig`
   (`dotnet_diagnostic.DDD00124.severity = warning`). DDD00123 reports `[ExtendObjectType("Query")]` where root fields
