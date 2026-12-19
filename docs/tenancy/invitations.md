@@ -335,7 +335,7 @@ argument names. [TenancyRefusals](reference/refusals.md#tenancyrefusals) in the 
 
 ## Events
 
-`tenancy.invitation-issued`, `Tenancy.Invitation.Cancelled`, `Tenancy.Invitation.Declined` and
+`tenancy.invitation-issued`, `tenancy.invitation-cancelled`, `tenancy.invitation-declined` and
 `tenancy.invitation-accepted` record
 [who acted](operators-and-history.md#access-history) and carry ids. They never carry the address.
 `tenancy.invitation-issued` carries the kind, `SeatId`, `RoleIds` and `GrantUntil`. The list is empty for an invitation

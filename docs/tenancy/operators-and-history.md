@@ -167,9 +167,9 @@ options.UseOutbox<ShopTenancyContext>(outbox => outbox
 |---|---|
 | The tenant | `tenancy.tenant-provisioned`, `tenancy.tenant-activated`, `tenancy.tenant-suspended`, `tenancy.tenant-reactivated`, `tenancy.tenant-closed`, `tenancy.tenant-shape-changed` |
 | A unit | `tenancy.organization-unit-added`, `tenancy.organization-unit-moved`, `tenancy.organization-unit-archived` |
-| A seat | `tenancy.seat-added`, `Tenancy.Seat.Suspended`, `tenancy.seat-reactivated`, `tenancy.seat-deactivated`, `tenancy.seat-placed`, `tenancy.seat-withdrawn`, `tenancy.primary-placement-changed` |
+| A seat | `tenancy.seat-added`, `tenancy.seat-suspended`, `tenancy.seat-reactivated`, `tenancy.seat-deactivated`, `tenancy.seat-placed`, `tenancy.seat-withdrawn`, `tenancy.primary-placement-changed` |
 | A seat's roles | `tenancy.organization-role-granted`, `tenancy.organization-role-revoked` |
-| A role | `tenancy.role-created`, `tenancy.role-permissions-changed`, `Tenancy.Role.Archived`, `tenancy.role-followed-its-starter-role` |
+| A role | `tenancy.role-created`, `tenancy.role-permissions-changed`, `tenancy.role-archived`, `tenancy.role-followed-its-starter-role` |
 
 - A rename changes nobody's access. So the history leaves out `tenancy.organization-renamed`,
   `tenancy.organization-unit-renamed` and `tenancy.role-renamed`. The outbox still stores them.

@@ -4864,7 +4864,7 @@ Registers Tenancy's domain events with the outbox of Tenancy's context.
 | Member | Summary |
 |---|---|
 | [`AddTenancyDomainEvents(OutboxOptions)`](#addtenancydomaineventsoutboxoptions) | Registers every domain event Tenancy raises, closed over the application's ids, under the name its `[DomainEventName]` gives it (`tenancy.seat-placed` and the like), so the outbox stores and reads them. |
-| [`AddTenancyInvitationEvents(OutboxOptions)`](#addtenancyinvitationeventsoutboxoptions) | Registers the domain events of invitations, closed over the application's ids, under the names their `[DomainEventName]` gives them: `tenancy.invitation-issued`, `tenancy.invitation-accepted` and `Tenancy.Invitation.Cancelled`. |
+| [`AddTenancyInvitationEvents(OutboxOptions)`](#addtenancyinvitationeventsoutboxoptions) | Registers the domain events of invitations, closed over the application's ids, under the names their `[DomainEventName]` gives them: `tenancy.invitation-issued`, `tenancy.invitation-accepted` and `tenancy.invitation-cancelled`. |
 | [`AddTenancyTenantDomainEvents(OutboxOptions)`](#addtenancytenantdomaineventsoutboxoptions) | Registers the events of tenant domains with Tenancy's outbox, next to [`AddTenancyDomainEvents<TTenantId, TSeatId, TUnitId, TRoleId>`](#addtenancydomaineventsoutboxoptions) in an application that maps domains: |
 
 #### `AddTenancyDomainEvents(OutboxOptions)`
@@ -4916,7 +4916,7 @@ public static OutboxOptions AddTenancyInvitationEvents<TTenantId, TInvitationId,
     where TSeatId : struct, IEntityId, IEquatable<TSeatId>
 ```
 
-Registers the domain events of invitations, closed over the application's ids, under the names their `[DomainEventName]` gives them: `tenancy.invitation-issued`, `tenancy.invitation-accepted` and `Tenancy.Invitation.Cancelled`. Call it next to [`AddTenancyDomainEvents<TTenantId, TSeatId, TUnitId, TRoleId>`](#addtenancydomaineventsoutboxoptions) in an application that maps invitations:
+Registers the domain events of invitations, closed over the application's ids, under the names their `[DomainEventName]` gives them: `tenancy.invitation-issued`, `tenancy.invitation-accepted` and `tenancy.invitation-cancelled`. Call it next to [`AddTenancyDomainEvents<TTenantId, TSeatId, TUnitId, TRoleId>`](#addtenancydomaineventsoutboxoptions) in an application that maps invitations:
 
 ```csharp
 options.UseOutbox<TenancyContext>(outbox => outbox

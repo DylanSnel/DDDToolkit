@@ -609,7 +609,7 @@ always runs, and your code adds to it. You can add four things:
 - **Entities.** Map entities of yours with the class, as in any aggregate.
 - **Rules.** A nested `IInvariant<T>` runs after the package's rules on every save. It refuses the save in the same
   way as the package's rules.
-- **Handlers for the package's domain events.** Every change raises an event (`Tenancy.Seat.Suspended` and the
+- **Handlers for the package's domain events.** Every change raises an event (`tenancy.seat-suspended` and the
   others). Each event records [who made the change](operators-and-history.md#access-history).
   [Handle an event in process](#handling-an-event-in-process), or [publish](#publishing-an-event) it. An event
   without a handler or a mapping is stored and reaches no other module.
