@@ -29,6 +29,22 @@ public class RateLimitTests
         public const string Search = "search";
     }
 
+    [RateLimits]
+    public static class BerthsRateLimits
+    {
+        [FixedWindow(Permits = 2, WindowSeconds = 300)]
+        public const string Booking = "Berths.Booking";
+    }
+
+    [RateLimited(BerthsRateLimits.Booking)]
+    public sealed record BookBerthCommand(string Berth) : IResultCommand<string>;
+
+    public sealed class BookBerthHandler : IResultCommandHandler<BookBerthCommand, string>
+    {
+        public ValueTask<Result<string>> Handle(BookBerthCommand command, CancellationToken cancellationToken)
+            => ValueTask.FromResult(Result<string>.Success("booked " + command.Berth));
+    }
+
     [RateLimited(HarborRateLimits.PublicLookup)]
     public sealed record GetLoginPolicyQuery(string Email) : IResultQuery<string>;
 
@@ -95,6 +111,32 @@ public class RateLimitTests
         refused.Error.Should().BeOfType<ConflictError>();
         refused.Error.Arguments.Should().ContainKey("RetryAfter");
         ((int)refused.Error.Arguments["RetryAfter"]!).Should().BeInRange(1, 300);
+    }
+
+    [Fact]
+    public async Task A_module_adds_its_catalogue_and_a_second_registration_counts_each_request_once()
+    {
+        var caller = new Caller();
+        var services = new ServiceCollection()
+            .AddSingleton<IConfiguration>(new ConfigurationBuilder().Build())
+            .AddSingleton<ICurrentUserSource>(caller)
+            .AddSingleton<IClientAddress>(caller)
+            .AddCurrentUser()
+            .AddDDDToolkitMediator()
+            .AddRateLimitCatalogue(typeof(BerthsRateLimits))
+            .AddRequestRateLimits(typeof(HarborRateLimits))
+            .AddRequestRateLimits()
+            .AddRateLimitCatalogue(typeof(BerthsRateLimits))
+            .AddCommandHandler<BookBerthCommand, Result<string>, BookBerthHandler>();
+        await using var provider = services.BuildServiceProvider(validateScopes: true);
+
+        provider.GetRequiredService<RateLimitCatalogue>().Limits.Keys.Should().BeEquivalentTo("Berths.Booking", "public-lookup", "anonymous-http", "search");
+
+        await using var scope = provider.CreateAsyncScope();
+        var sender = scope.ServiceProvider.GetRequiredService<ISender>();
+        (await sender.Send(new BookBerthCommand("B1"))).IsSuccess.Should().BeTrue();
+        (await sender.Send(new BookBerthCommand("B2"))).IsSuccess.Should().BeTrue();
+        (await sender.Send(new BookBerthCommand("B3"))).Error.Code.Should().Be(ToolkitRefusals.RateLimited);
     }
 
     [Fact]

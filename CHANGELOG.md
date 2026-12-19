@@ -10,6 +10,16 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 
 ## [Unreleased]
 
+### Added
+
+- `AddRateLimitCatalogue(type)` adds the limits of one `[RateLimits]` class to `RateLimitCatalogue`. A module calls it
+  in its own registration for the limits of its requests.
+
+### Changed
+
+- `RateLimitCatalogue` holds the classes of every `AddRequestRateLimits` and `AddRateLimitCatalogue` call. A second
+  call of `AddRequestRateLimits` took no classes and registered `RateLimitBehavior` twice before.
+
 ## [0.37.0] - 2026-12-19
 
 DTS Pro releases 0.37.0 on this release. DTS Pro 0.37.0 adds an interface for each DataLoader of Tenancy.

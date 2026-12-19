@@ -6,7 +6,7 @@ namespace DTS.DDD.RateLimiting;
 
 /// <summary>
 /// The rate limits of the application, read from the constants of the classes marked
-/// <see cref="RateLimitsAttribute"/> that <c>AddRequestRateLimits</c> names. Configuration changes the numbers of
+/// <see cref="RateLimitsAttribute"/> that <c>AddRequestRateLimits</c> and <c>AddRateLimitCatalogue</c> name. Configuration changes the numbers of
 /// a limit under <c>RateLimits:&lt;name&gt;</c>.
 /// </summary>
 public sealed class RateLimitCatalogue
@@ -63,5 +63,5 @@ public sealed class RateLimitCatalogue
     public RateLimit this[string name]
         => _limits.TryGetValue(name, out var limit)
             ? limit
-            : throw new InvalidOperationException($"No class registered with AddRequestRateLimits declares the rate limit '{name}'.");
+            : throw new InvalidOperationException($"No class registered with AddRequestRateLimits or AddRateLimitCatalogue declares the rate limit '{name}'.");
 }
