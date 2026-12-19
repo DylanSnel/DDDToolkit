@@ -386,7 +386,7 @@ and takes nothing from the check. Do not write an access check in a handler.
 | an operator of the application | `[Operator]`, with `[ForTenant]` on the tenant the request names |
 
 - Use `[OwnOnly]` and `[OrOwn]` for "the caller's own". A handler that compares `user.Id` or the caller's
-  seat with a member of the request by hand repeats what the check does, and gets DDD00120. Example:
+  seat with a member of the request by hand repeats what the check does, and gets the suggestion DDD00120. Example:
   `[OwnOnly] public sealed record CloseAccount([Own] UserId User) : IAccountsRequest;`.
 - An `IOwnedByCurrentUser<T>` returns the caller's own value of a type. The core has one for a `Guid` and for an id
   marked `[UserId]`, and Tenancy has one for its seat id. Do not write one for the user id: mark the id `[UserId]`. For

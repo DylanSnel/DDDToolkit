@@ -10,7 +10,7 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 
 ## [Unreleased]
 
-## [0.32.0] - 2026-12-18
+## [0.32.0] - 2026-12-19
 
 DTS Pro releases 0.32.0 on this release, with the Storage supporting domain.
 
@@ -23,6 +23,12 @@ DTS Pro releases 0.32.0 on this release, with the Storage supporting domain.
   `JpegHeader.ReadLength` is 128 KiB.
 - The page Supabase Storage shows the size check after an upload and the JPEG check.
 - The docs and the skill describe Storage of DTS Pro: stored files with kinds, slots, usage and the sweep.
+
+### Changed
+
+- DDD00120 is a suggestion (`Info`) instead of a warning. The IDE still marks a handler that compares the caller's id
+  with a member of the request, and the build shows no warning. An application raises it with
+  `dotnet_diagnostic.DDD00120.severity = warning`.
 
 ## [0.31.0] - 2026-12-18
 
