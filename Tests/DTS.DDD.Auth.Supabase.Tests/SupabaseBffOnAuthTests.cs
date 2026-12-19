@@ -173,4 +173,37 @@ public sealed class SupabaseBffOnAuthTests(SupabaseAuthStack stack)
         state.GetProperty("email").GetString().Should().Be(address);
         state.GetProperty("signInMethods").EnumerateArray().Select(method => method.GetString()).Should().Equal("password");
     }
+
+    [Fact]
+    public async Task With_ip_forwarding_auth_records_the_ip_of_the_browser_for_the_sign_in_of_leo()
+    {
+        var auth = await stack.AuthAsync(Cancellation);
+        using var admin = auth.Admin();
+        var address = $"leo-{Guid.NewGuid():N}@harbor.example";
+        var password = "Leo-" + Guid.NewGuid().ToString("N");
+        var leo = await admin.CreateUserAsync(new SupabaseNewUser(address, Password: password, EmailConfirmed: true), Cancellation);
+
+        // Auth in a container sees the calls of the BFF come from the Docker network, never from 127.0.0.1.
+        await using (var plain = await BffApplication.StartAsync(auth.Project, auth: null, Cancellation, options => options.PublishableKey = "sb_publishable_harbor"))
+        {
+            using var signIn = await plain.Client.PostAsJsonAsync("/bff/sign-in/password", new { email = address, password }, Cancellation);
+            signIn.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        }
+
+        (await auth.SessionIpAddressesAsync(leo.Id, Cancellation)).Should().ContainSingle().Which.Should().NotBe("127.0.0.1");
+
+        // Auth without a gateway reads no apikey. The stack covers what Auth does with Sb-Forwarded-For, and the
+        // check of the secret key by the gateway of a hosted project stays outside it.
+        await using (var forwarding = await BffApplication.StartAsync(auth.Project, auth: null, Cancellation, options =>
+        {
+            options.PublishableKey = "sb_publishable_harbor";
+            options.IpForwardingSecretKey = "sb_secret_harbor";
+        }))
+        {
+            using var signIn = await forwarding.Client.PostAsJsonAsync("/bff/sign-in/password", new { email = address, password }, Cancellation);
+            signIn.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        }
+
+        (await auth.SessionIpAddressesAsync(leo.Id, Cancellation)).Should().HaveCount(2).And.HaveElementAt(1, "127.0.0.1");
+    }
 }

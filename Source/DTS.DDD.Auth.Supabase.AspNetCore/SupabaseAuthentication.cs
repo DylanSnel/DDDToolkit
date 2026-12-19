@@ -1,6 +1,7 @@
 using System.Text;
 using DTS.DDD.Abstractions.Access;
 using DTS.DDD.Access;
+using DTS.DDD.RateLimiting;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Http;
@@ -161,6 +162,7 @@ public static class SupabaseAuthentication
         // Replace: whatever said who a request runs as before, in ASP.NET Core the request knows best.
         builder.Services.AddHttpContextAccessor();
         builder.Services.Replace(ServiceDescriptor.Singleton<ICurrentUserSource, HttpSupabaseUsers>());
+        builder.Services.Replace(ServiceDescriptor.Singleton<IClientAddress, HttpClientAddress>());
         builder.Services.AddCurrentUser();
 
         return builder;

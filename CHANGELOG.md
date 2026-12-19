@@ -25,10 +25,36 @@ DTS Pro releases 0.34.0 on this release with `RoleAggregate.Key` and the value o
 
 - The Tenancy docs describe role keys (`RoleAggregate.Key`, `RoleKey`) and the refusals `Tenancy.Role.Key-Taken`
   and `Tenancy.Role.Key-Invalid` of DTS Pro.
+- `[RateLimits]` marks a static class whose constants are rate limits. `[FixedWindow]`, `[SlidingWindow]` and
+  `[TokenBucket]` on a constant give the limiter and its numbers. `TrustedPermits` sets the number for a caller from a
+  trusted network.
+- `[RateLimited(limit)]` on a request takes one permit per request that the mediator sends. A signed-in caller counts
+  per user id, a caller without a sign-in per IP address, and an IPv6 address per /64 block. System work takes no
+  permit.
+- `AddRequestRateLimits(params Type[])` registers `RateLimitCatalogue`, `RequestRateLimiter`, `RateLimitBehavior` and
+  `ConfiguredTrustedNetworks`. Configuration changes a limit under `RateLimits:<name>`, and
+  `RateLimits:TrustedNetworks` lists CIDR blocks.
+- The refusal `Access.RateLimited` (`ToolkitRefusals.RateLimited`) is a `ConflictError` with the argument
+  `RetryAfter` in whole seconds. `DTS.DDD.Localization` has the English and the Dutch text.
+- `IClientAddress` gives the IP address of the caller. `AddSupabaseJwtBearer` registers the implementation that reads
+  `RemoteIpAddress`.
+- `UseCatalogueLimiter(anonymous, signedIn)` on the `RateLimiterOptions` of ASP.NET Core counts each HTTP request per
+  IP address or per `sub` claim, and answers 429 with `Retry-After`. `AddCatalogueLimit(limit)` adds one limit as a
+  named policy for `RequireRateLimiting`, such as on the endpoints of `MapSupabaseBff()`.
+- DDD00129 reports a `[RateLimited]` whose argument is no constant of a class marked `[RateLimits]`.
+- The page "Rate limits" (`docs/rate-limits.md`) and a section of the agent skill.
 - `MapSupabaseBff()` maps `POST {BasePath}/recover`. The endpoint sends `POST /recover` to Supabase Auth with
   `redirect_to` set to `{BasePath}/confirm` and the IP address of the browser in `ClientIpHeader`.
 - `POST {BasePath}/recover` returns 202 for a known and an unknown address, also when Auth refuses the call or cannot
   be reached. An empty address returns 400 with `validation_failed`.
+- `SupabaseBffOptions.IpForwardingSecretKey` takes a secret key (`sb_secret_…`) for IP forwarding on hosted
+  Supabase. The option carries `[Secret]`.
+- With `IpForwardingSecretKey` set, every call of the BFF to Auth that has the IP address of a browser sends the
+  secret key in `apikey` and the address in `Sb-Forwarded-For`. Hosted Auth then counts its rate limits per browser.
+- A call without the IP address of a browser, such as a refresh outside a request, sends `PublishableKey` and no
+  `Sb-Forwarded-For`.
+- `AddSupabaseBff` refuses an `IpForwardingSecretKey` that does not start with `sb_secret_`, one without
+  `PublishableKey`, and the combination with `ClientIpHeader` set to `Sb-Forwarded-For`.
 - `GET {BasePath}/session` returns `email` from the `email` claim and `signInMethods` from the `amr` claim of the
   access token. The endpoint reads an `amr` entry as a string or as an object with a `method`.
 - `BffOptions.ApiPaths` lists the paths where a cookie that names no session gets 401. The default is empty, which

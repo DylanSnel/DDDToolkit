@@ -128,6 +128,7 @@ problem, and the fix.
 | [DDD00126](#ddd00126) | Error | One project marks one id with [UserId] |
 | [DDD00127](#ddd00127) | Error | An error code without a prefix is in a module |
 | [DDD00128](#ddd00128) | Warning | An error code starts with the prefix of its module |
+| [DDD00129](#ddd00129) | Error | [RateLimited] names a constant of a [RateLimits] class |
 | [DDD10001](#ddd10001) | Error | A [SeatKinds] class is a static partial class |
 | [DDD10002](#ddd10002) | Error | A kind of seat is a string constant with one marker and a value of its own |
 | [DDD10003](#ddd10003) | Error | The kinds of seat have one default kind inside the organization |
@@ -4500,6 +4501,19 @@ The generator puts the prefix of the module in front of every code, so this code
 `Billing.Billing.Account.NotFound`. Write `[ErrorCode("Account.NotFound", ...)]`, and the generator writes
 `Billing.Account.NotFound`. The generator writes nothing for the record until then. See
 [The prefix of the module](results.md#the-prefix-of-the-module).
+
+## DDD00129
+
+**[RateLimited] names a constant of a [RateLimits] class.**
+
+```csharp
+[RateLimited("public-lookup")]   // DDD00129
+public sealed record GetLoginPolicyQuery(string Email) : IResultQuery<LoginPolicy?>;
+```
+
+The catalogue of rate limits holds the constants of the classes marked `[RateLimits]`. A string, or a constant of
+another class, names a limit that the catalogue may not have. The request would then fail the first time that a
+caller sends it. Write `[RateLimited(HarborRateLimits.PublicLookup)]`. See [Rate limits](rate-limits.md).
 
 ## DDD10002
 

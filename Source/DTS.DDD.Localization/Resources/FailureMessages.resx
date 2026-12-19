@@ -28,6 +28,10 @@
     <value>Only the application itself can do this.</value>
     <comment>ToolkitRefusals.SystemOnly: what only the application's own work may do, refused past the door by a use case or a handler, and the caller is a user or did not sign in. No arguments.</comment>
   </data>
+  <data name="Access.RateLimited" xml:space="preserve">
+    <value>Too many requests. Try again in {RetryAfter} seconds.</value>
+    <comment>ToolkitRefusals.RateLimited: a caller sent more requests under one rate limit than the limit allows. RetryAfter is the number of whole seconds until the next permit.</comment>
+  </data>
   <data name="Access.NotOwn" xml:space="preserve">
     <value>Only whoever this is about can do this.</value>
     <comment>ToolkitRefusals.NotOwn: a request is about the caller's own, a seat or a user, and names one that is not the caller's. No arguments.</comment>
