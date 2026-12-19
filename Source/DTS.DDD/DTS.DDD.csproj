@@ -27,6 +27,8 @@
     <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" />
     <!-- The redactors of [Secret] and [Mask] (Security/Redactors.cs), and AddRedaction for the application. -->
     <PackageReference Include="Microsoft.Extensions.Compliance.Redaction" />
+    <!-- The limiters of [RateLimited] (RateLimiting/). The shared framework of an ASP.NET Core host has the package already. -->
+    <PackageReference Include="System.Threading.RateLimiting" />
   </ItemGroup>
 
   <ItemGroup>

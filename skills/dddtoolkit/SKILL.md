@@ -416,6 +416,27 @@ and takes nothing from the check. Do not write an access check in a handler.
 - `RequestInHand` holds the request that the checks let through, with the requirement it passed, in the flow where
   its handler and save run. `StillPassesAsync()` asks its check again.
 
+## Rate limits
+
+- A static class marked `[RateLimits]` lists the rate limits of the application. Each `public const string` is one
+  limit, with one limiter attribute: `[FixedWindow(Permits, WindowSeconds)]`, `[SlidingWindow(Permits,
+  WindowSeconds, Segments)]` or `[TokenBucket(Permits, PerSeconds, Burst)]`. The abstract base is `[RateLimit]`.
+  `TrustedPermits` sets the number for a caller from a trusted network.
+- `[RateLimited(HarborRateLimits.PublicLookup)]` on a request takes one permit per request that the mediator sends,
+  so each alias of a GraphQL field counts. A signed-in caller counts per user id. A caller without a sign-in counts
+  per IP address, an IPv6 address per /64 block. System work takes no permit.
+- A caller without a permit gets `Access.RateLimited` (`ToolkitRefusals.RateLimited`, a `ConflictError`) with
+  `RetryAfter` in whole seconds.
+- `services.AddRequestRateLimits(typeof(HarborRateLimits))` registers the catalogue, the counters, the behavior and
+  `ConfiguredTrustedNetworks`. Call it before the modules, so the behavior runs before the access check.
+- Configuration changes one limit under `RateLimits:<name>`, such as `RateLimits:public-lookup:Permits`.
+  `RateLimits:TrustedNetworks` lists CIDR blocks. Register another `ITrustedNetworks` to read the networks elsewhere.
+- `IClientAddress` gives the address. `AddSupabaseJwtBearer` registers the one that reads `RemoteIpAddress`, so a host
+  behind a proxy runs `UseForwardedHeaders` first.
+- For every HTTP request: `AddRateLimiter(options => options.UseCatalogueLimiter(anonymous: ..., signedIn: ...))`
+  and `app.UseRateLimiter()` after `UseAuthentication()`. A caller over the limit gets 429 with `Retry-After`.
+- Write a string as the argument and DDD00129 reports it. The counters live in the memory of one process.
+
 ## Results and errors
 
 A handler returns a `Result<T>` (or `Result` without a value) of `DTS.DDD.Results` and does not throw for an answer
@@ -663,6 +684,7 @@ this skill:
 | What a request requires of its caller, access checks, the generated behavior | `access-requirements` |
 | `Result<T>`, the five error kinds, `[ErrorCode]`, errors in GraphQL | `results` |
 | `[Secret]`, `[Mask]`, `[MaskEmail]`, redaction in logs | `secrets` |
+| Rate limits per request and per HTTP request (`[RateLimits]`, `[RateLimited]`, `UseCatalogueLimiter`) | `rate-limits` |
 | Files through `IObjectStorage` and Supabase Storage | `supabase-storage` |
 | A table of files with kinds, slots, usage and clean-up (DTS Pro Storage) | `storage/overview` |
 | A web app that signs in through the API and holds no token (`AddBff`, `AddSupabaseBff`, `UseBff`, `MapSupabaseBff`) | `bff` |

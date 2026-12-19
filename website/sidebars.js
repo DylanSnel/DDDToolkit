@@ -27,7 +27,7 @@ const sidebars = {
       type: 'category',
       label: 'Modules and messaging',
       collapsed: false,
-      items: ['modules', 'module-contracts', 'access-requirements', 'how-a-request-is-checked', 'integration-events', 'transports'],
+      items: ['modules', 'module-contracts', 'access-requirements', 'how-a-request-is-checked', 'rate-limits', 'integration-events', 'transports'],
     },
     {
       type: 'category',

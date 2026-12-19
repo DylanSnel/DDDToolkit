@@ -100,6 +100,14 @@ public static class ToolkitRefusals
     public const string SystemOnly = "Access.SystemOnly";
 
     /// <summary>
+    /// A caller sent more requests under one rate limit than the limit allows
+    /// (<see cref="RateLimiting.RateLimitedAttribute"/>). It is <see cref="ErrorKind.Conflict"/>: the same request passes
+    /// again after the time in the argument <c>RetryAfter</c>, in whole seconds. The core's
+    /// <see cref="RateLimiting.RateLimitBehavior{TMessage, TResponse}"/> makes it, before the access check and the handler.
+    /// </summary>
+    public const string RateLimited = "Access.RateLimited";
+
+    /// <summary>
     /// The kind and English text of every code. The text is a template, as a translation of it is: a placeholder
     /// such as <c>{Name}</c> stands for the argument of that name.
     /// </summary>
@@ -112,6 +120,7 @@ public static class ToolkitRefusals
             [SystemOnly] = (ErrorKind.NotPermitted, "Only the application itself can do this."),
             [NotOwn] = (ErrorKind.NotPermitted, "Only whoever this is about can do this."),
             [NotFound] = (ErrorKind.NotFound, "That was not found, or it is not one you can see."),
+            [RateLimited] = (ErrorKind.Conflict, "Too many requests. Try again in {RetryAfter} seconds."),
         });
 
     /// <summary>Every code, in the order the table lists them.</summary>
