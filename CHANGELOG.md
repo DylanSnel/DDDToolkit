@@ -10,12 +10,18 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 
 ## [Unreleased]
 
+## [0.35.0] - 2026-12-19
+
+DTS Pro releases 0.35.0 on this release with the package `DylansTechStack.Pro.Tenancy.DataLoaders`.
+
 ### Added
 
 - A class of `[assembly: TemplateFacade]` from a package that the project declaring the classes does not reference is
   written into the lowest project of the same module that references the package. A module's application project
   that references a package of DataLoaders gets `SeatByIdDataLoader` and the others, closed over the classes of the
   domain project. A project above it sees that class and gets no second one.
+- `docs/tenancy/dataloaders.md` describes the DataLoaders of DTS Pro over Tenancy's services, and the skill's Tenancy
+  reference names them.
 
 ## [0.34.0] - 2026-12-19
 
