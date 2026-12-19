@@ -320,4 +320,63 @@ public sealed class SupabaseBffEndpointsTests
         answer.StatusCode.Should().Be(HttpStatusCode.NoContent);
         auth.Request.Headers["X-Client-IP"].Should().Be("127.0.0.1");
     }
+
+    [Fact]
+    public async Task A_recover_call_sends_the_address_with_a_redirect_to_confirm_and_the_ip_of_the_browser()
+    {
+        var auth = new StubAuthServer().Answers(200, "{}");
+        await using var app = await StartAsync(auth, options => options.ClientIpHeader = "X-Client-IP");
+
+        using var answer = await app.Client.PostAsJsonAsync("/bff/recover", new { email = " leo@harbor.example " }, Cancellation);
+
+        answer.StatusCode.Should().Be(HttpStatusCode.Accepted);
+        (await answer.Content.ReadAsStringAsync(Cancellation)).Should().BeEmpty();
+        auth.Request.Uri.AbsolutePath.Should().Be("/auth/v1/recover");
+        System.Web.HttpUtility.ParseQueryString(auth.Request.Uri.Query)["redirect_to"].Should().Be(app.Client.BaseAddress!.GetLeftPart(UriPartial.Authority) + "/bff/confirm");
+        auth.Request.Members.Should().BeEquivalentTo("email");
+        auth.Request.Json.GetProperty("email").GetString().Should().Be("leo@harbor.example");
+        auth.Request.Headers["X-Client-IP"].Should().Be("127.0.0.1");
+        app.SignIn.SignedIn.Should().BeEmpty();
+    }
+
+    [Theory]
+    [InlineData(200, "{}")]
+    [InlineData(400, """{"code":"validation_failed","message":"Unable to validate email address"}""")]
+    [InlineData(404, """{"code":"user_not_found","message":"User not found"}""")]
+    [InlineData(429, """{"code":"over_email_send_rate_limit","message":"For security purposes, you can only request this after 60 seconds."}""")]
+    [InlineData(500, """{"code":"unexpected_failure","message":"Error sending recovery email"}""")]
+    public async Task A_recover_call_returns_202_whatever_auth_answers(int status, string body)
+    {
+        var auth = new StubAuthServer().Answers(status, body);
+        await using var app = await StartAsync(auth);
+
+        using var answer = await app.Client.PostAsJsonAsync("/bff/recover", new { email = "rhea@harbor.example" }, Cancellation);
+
+        answer.StatusCode.Should().Be(HttpStatusCode.Accepted);
+        (await answer.Content.ReadAsStringAsync(Cancellation)).Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task A_recover_call_returns_202_when_auth_cannot_be_reached()
+    {
+        var auth = new StubAuthServer().Fails(new HttpRequestException("Connection refused"));
+        await using var app = await StartAsync(auth);
+
+        using var answer = await app.Client.PostAsJsonAsync("/bff/recover", new { email = "rhea@harbor.example" }, Cancellation);
+
+        answer.StatusCode.Should().Be(HttpStatusCode.Accepted);
+    }
+
+    [Fact]
+    public async Task A_recover_call_without_an_address_returns_400_and_calls_no_auth()
+    {
+        var auth = new StubAuthServer();
+        await using var app = await StartAsync(auth);
+
+        using var answer = await app.Client.PostAsJsonAsync("/bff/recover", new { email = " " }, Cancellation);
+
+        answer.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        (await answer.Content.ReadAsStringAsync(Cancellation)).Should().Be("""{"code":"validation_failed"}""");
+        auth.Requests.Should().BeEmpty();
+    }
 }

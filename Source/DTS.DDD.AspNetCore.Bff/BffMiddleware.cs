@@ -7,7 +7,8 @@ namespace DTS.DDD.AspNetCore.Bff;
 /// <summary>
 /// Runs before <c>UseAuthentication</c>. Refuses a request that fails the CSRF check or the Origin check with 403.
 /// Then finds the session of a request that has the session cookie and no <c>Authorization</c> header, and sets
-/// <see cref="IBffSessionFeature"/>. <see cref="BffBearerHandoff"/> gives its access token to the bearer scheme.
+/// <see cref="IBffSessionFeature"/>. <see cref="BffBearerHandoff"/> gives its access token to the bearer scheme. A
+/// request to a path of the API whose cookie names no session gets 401 with <c>{ "code": "session_not_found" }</c>.
 /// </summary>
 internal sealed partial class BffMiddleware(
     RequestDelegate next,
@@ -46,13 +47,32 @@ internal sealed partial class BffMiddleware(
             return;
         }
 
-        if (usesCookie)
+        if (usesCookie
+            && await sessions.FindAsync(context, context.RequestAborted).ConfigureAwait(false) is null
+            && IsApiPath(request.Path))
         {
-            await sessions.FindAsync(context, context.RequestAborted).ConfigureAwait(false);
+            // BffSessions expired the cookie when the session is gone, ended or refused, or the cookie does not decrypt.
+            LogNoSession(logger, request.Path);
+            context.Response.StatusCode = StatusCodes.Status401Unauthorized;
+            context.Response.Headers.CacheControl = "no-store";
+            await context.Response.WriteAsJsonAsync(new BffNoSession(NoSessionCode), context.RequestAborted).ConfigureAwait(false);
+            return;
         }
 
         await next(context).ConfigureAwait(false);
     }
+
+    /// <summary>The code in the body of the 401 for a cookie that names no session.</summary>
+    internal const string NoSessionCode = "session_not_found";
+
+    /// <summary>
+    /// Whether <paramref name="path"/> is below one of <see cref="BffOptions.ApiPaths"/>, or outside
+    /// <see cref="BffOptions.BasePath"/> when the list is empty.
+    /// </summary>
+    private bool IsApiPath(PathString path)
+        => _options.ApiPaths.Count == 0
+            ? !path.StartsWithSegments(_options.BasePath)
+            : _options.ApiPaths.Any(api => path.StartsWithSegments(api));
 
     /// <summary>
     /// A request that uses the cookie needs the CSRF header, except a GET or HEAD below <see cref="BffOptions.BasePath"/>.
@@ -78,9 +98,15 @@ internal sealed partial class BffMiddleware(
             && !HttpMethods.IsGet(request.Method)
             && !HttpMethods.IsHead(request.Method);
 
+    [LoggerMessage(Level = LogLevel.Information, Message = "The BFF answered 401 to a request to {Path}: the session cookie names no session.")]
+    private static partial void LogNoSession(ILogger logger, PathString path);
+
     [LoggerMessage(Level = LogLevel.Information, Message = "The BFF refused a request to {Path}: {Check} check failed.")]
     private static partial void LogRefused(ILogger logger, string check, PathString path);
 }
+
+/// <summary>The body of the 401 that <see cref="BffMiddleware"/> writes for a cookie that names no session.</summary>
+internal sealed record BffNoSession(string Code);
 
 /// <summary>Set by <see cref="BffMiddleware"/>, so an endpoint of <c>MapBff()</c> can tell that <c>UseBff()</c> runs.</summary>
 internal sealed class BffPipeline

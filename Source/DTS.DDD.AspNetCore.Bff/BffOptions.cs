@@ -41,6 +41,14 @@ public sealed class BffOptions
     /// </summary>
     public TimeSpan SessionLifetime { get; set; } = TimeSpan.FromDays(30);
 
+    /// <summary>
+    /// The paths of the API, such as <c>/graphql</c>. A request below one of these paths that carries the session
+    /// cookie gets 401 when the BFF finds no session for the cookie. Default empty: every path outside
+    /// <see cref="BasePath"/>. Set the paths when the same host also serves files of the web app, so a page load
+    /// with an old cookie gets the page.
+    /// </summary>
+    public IList<PathString> ApiPaths { get; } = [];
+
     /// <summary>The name of the bearer scheme that validates the access token. Default <c>Bearer</c>.</summary>
     public string BearerScheme { get; set; } = "Bearer";
 }
