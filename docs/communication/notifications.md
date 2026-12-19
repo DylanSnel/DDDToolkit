@@ -274,6 +274,8 @@ public sealed class InvitationAcceptedText(IMailFrame frame) : TemplateNotificat
   `FallbackLanguage`, which is `en` by default.
 - `Values` gives each property of the model as a placeholder in snake case. `InviteeName` becomes `{{invitee_name}}`.
   A `DateTimeOffset` shows in the recipient's time zone with the format `f` of the language.
+- `{{recipient_name?}}` reads `NotificationRecipient.Name`, which the application's `INotificationRecipients` sets.
+  A template writes "Hello {{recipient_name?}},", and a recipient without a name gets "Hello,".
 - `UnknownPlaceholders(sample, recipient, channels, languages)` lists the placeholders that the model does not fill.
   A test asserts that the list is empty.
 - `TemplateDigestText` renders the overview mail from a template with the placeholder `{{count}}` and the block
