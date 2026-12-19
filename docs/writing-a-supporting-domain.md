@@ -1258,6 +1258,9 @@ global using SubscriptionStore = global::Acme.Subscriptions.ISubscriptionStore<g
   above.
 - A project that sees two modules' classes would get two aliases of one name. It gets neither, and
   [DDD00075](diagnostics.md#ddd00075) says so at its project file.
+- An interface keeps its `I` when the package also asks a class of the name without the `I`. A package of DataLoaders
+  with the class `SeatByIdDataLoader<...>` and the interface `ISeatByIdDataLoader<...>` gives the application the
+  class `SeatByIdDataLoader` and the alias `ISeatByIdDataLoader`.
 
 ### Rules for the generated classes
 

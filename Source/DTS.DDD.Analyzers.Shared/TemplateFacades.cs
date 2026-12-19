@@ -694,7 +694,7 @@ internal static class TemplateFacades
                     Summary: type.Name + ", closed over the classes " + DeclaredBy(assembly) + ": " + DefinitionFactory.Listed(shown) + ".",
                     Naming: given2 is { } named2
                         ? "Named by " + named2.Written + "."
-                        : "Named as the package's interface is, without its I; [assembly: TemplateFacadeName(\"" + name + "\", \"...\")] in '" + assembly.Name + "' names it otherwise.")
+                        : (name == type.Name ? "Named as the package's interface is, with its I, because the package also has a class " + type.Name.Substring(1) : "Named as the package's interface is, without its I") + "; [assembly: TemplateFacadeName(\"" + name + "\", \"...\")] in '" + assembly.Name + "' names it otherwise.")
                 {
                     IsAlias = true,
                 },
@@ -942,7 +942,7 @@ internal static class TemplateFacades
                 Naming: isAlias
                     ? line is not null
                         ? "Named by " + line.Written + "."
-                        : "Named as the package's interface is, without its I; [assembly: TemplateFacadeName(\"" + name + "\", \"...\")] in this project names it otherwise."
+                        : (name == type.Name ? "Named as the package's interface is, with its I, because the package also has a class " + type.Name.Substring(1) : "Named as the package's interface is, without its I") + "; [assembly: TemplateFacadeName(\"" + name + "\", \"...\")] in this project names it otherwise."
                     : CodeWriter.XmlText(line is not null
                         ? "Named by " + line.Written + "."
                         : "Named as the package's class is; [assembly: TemplateFacadeName(\"" + type.Name + "\", \"...\")] in this project names it otherwise."))
@@ -1280,9 +1280,21 @@ internal static class TemplateFacades
     /// <summary>
     /// What the application's class or alias is called when nobody names it: the package's type's name without its type
     /// parameters, and an interface's without its leading <c>I</c> as well, <c>ITenancyRepositories</c> giving <c>TenancyRepositories</c>.
+    /// An interface keeps its <c>I</c> when its package also asks a class of the name without it, so
+    /// <c>ISeatByIdDataLoader</c> beside the class <c>SeatByIdDataLoader</c> gives the alias <c>ISeatByIdDataLoader</c>.
     /// </summary>
     internal static string DefaultNameOf(INamedTypeSymbol type)
-        => type.TypeKind == TypeKind.Interface && type.Name.Length > 1 && type.Name[0] == 'I' && char.IsUpper(type.Name[1]) ? type.Name.Substring(1) : type.Name;
+    {
+        if (type.TypeKind != TypeKind.Interface || type.Name.Length < 2 || type.Name[0] != 'I' || !char.IsUpper(type.Name[1]))
+        {
+            return type.Name;
+        }
+
+        var withoutI = type.Name.Substring(1);
+        return ByAssembly.GetValue(type.ContainingAssembly, FacadeTypesOf).Any(asked => asked.TypeKind == TypeKind.Class && asked.Name == withoutI)
+            ? type.Name
+            : withoutI;
+    }
 
     /// <summary>The end of the name of the file an alias is written into.</summary>
     private const string AliasSuffix = ".TemplateAlias.g.cs";

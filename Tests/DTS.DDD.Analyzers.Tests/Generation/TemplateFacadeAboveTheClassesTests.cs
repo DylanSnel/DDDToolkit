@@ -166,4 +166,32 @@ public partial class TemplateFacadeTests
         result.ShouldContain("AccountStore.TemplateAlias", "global using AccountStore = global::Acme.Billing.IAccountStore<global::Shop.Billing.Account, global::Shop.Billing.AccountId>;");
         result.ReportedDiagnostics.Should().BeEmpty();
     }
+
+    /// <summary>The package of loaders with an interface per loader, as DTS Pro's DataLoaders have.</summary>
+    private static readonly string LoadersPackageWithInterface = LoadersPackage
+        .Replace("[assembly: TemplateFacade(typeof(Acme.Billing.Loaders.AccountByIdLoader<,>))]",
+            "[assembly: TemplateFacade(typeof(Acme.Billing.Loaders.AccountByIdLoader<,>))]\n[assembly: TemplateFacade(typeof(Acme.Billing.Loaders.IAccountByIdLoader<,>))]")
+        .Replace("public class AccountByIdLoader<",
+            "public interface IAccountByIdLoader<[TemplateType(typeof(AccountAttribute<>))] TAccountId, [TemplateType(typeof(AccountAttribute<>), Take = TemplateArgumentKind.Type)] TAccount>\n"
+            + "    where TAccountId : struct, IEntityId, IEquatable<TAccountId>;\n\n"
+            + "public class AccountByIdLoader<");
+
+    [Fact]
+    public void An_interface_beside_a_class_of_the_name_without_its_I_keeps_the_I_in_the_application_project()
+    {
+        var user = "namespace Shop.Billing.Application;\n\npublic sealed class GetAccountHandler(IAccountByIdLoader accounts, AccountByIdLoader loader)\n{\n    public IAccountByIdLoader Accounts => accounts;\n    public AccountByIdLoader Loader => loader;\n}\n";
+        var result = GeneratorTestHost.Create(user, "GetAccount.cs")
+            .WithReferencedAssembly(AccountsPackageWithStore, "Acme.Billing")
+            .WithReferencedProject("Shop.Billing.Domain", project => project
+                .WithSource(AccountsDomain, "Account.cs")
+                .WithSource(ModuleAttribute("Billing"), "Module.cs"))
+            .WithReferencedAssembly(LoadersPackageWithInterface, "Acme.Billing.Loaders")
+            .WithSource(ModuleAttribute("Billing"), "Module.cs")
+            .RunCore();
+
+        result.ShouldCompile();
+        result.ShouldContain("IAccountByIdLoader.TemplateAlias",
+            "global using IAccountByIdLoader = global::Acme.Billing.Loaders.IAccountByIdLoader<global::Shop.Billing.AccountId, global::Shop.Billing.Account>;");
+        result.ReportedDiagnostics.Should().BeEmpty();
+    }
 }
