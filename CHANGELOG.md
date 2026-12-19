@@ -10,6 +10,11 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 
 ## [Unreleased]
 
+## [0.37.1] - 2026-12-19
+
+DTS Pro releases 0.37.1 on this release. The core has no changes. DTS Pro 0.37.1 adds the interface aliases of the
+invitation and domain DataLoaders.
+
 ### Changed
 
 - The alias of a package's interface keeps its `I` when the package also asks a class of the name without the `I`.
