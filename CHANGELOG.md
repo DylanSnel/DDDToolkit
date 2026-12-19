@@ -10,6 +10,10 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 
 ## [Unreleased]
 
+## [0.36.0] - 2026-12-19
+
+DTS Pro releases 0.36.0 on this release.
+
 ### Added
 
 - `MapSupabaseBff(signInLimit:)` puts a rate limiter policy on the BFF endpoints that call Supabase Auth without an
