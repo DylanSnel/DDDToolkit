@@ -38,7 +38,7 @@ another version fails in one of two ways:
 a package of its own. The step that first uses an integration adds its package: Entity Framework when the aggregate
 is stored, the testing kit when the aggregate is tested.
 
-The libraries target .NET 10. The generators target `netstandard2.0` and reference nothing at run time, so they load
+The libraries target .NET 10 and .NET 11. The generators target `netstandard2.0` and reference nothing at run time, so they load
 in any recent SDK without version conflicts.
 
 ## Declare an identifier

@@ -450,6 +450,8 @@ public class AccessBehaviorGenerationTests
             """);
     }
 
+#if NET10_0
+    // .NET 11 has IServiceCollection in its base framework, so a project on net11.0 always sees it.
     [Fact]
     public void Where_the_service_collection_is_not_seen_only_the_behavior_is_written()
     {
@@ -464,6 +466,7 @@ public class AccessBehaviorGenerationTests
             "[assembly: global::DTS.DDD.Access.AccessBehaviorAttribute(typeof(global::Shop.Billing.IBillingRequest), typeof(global::Shop.Billing.BillingAccessBehavior<,>), StreamBehavior = typeof(global::Shop.Billing.BillingAccessStreamBehavior<,>))]",
             "what was written is said all the same, without a registration to name");
     }
+#endif
 
     // ------------------------------------------------------------------ what the file says it wrote
 

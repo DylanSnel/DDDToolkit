@@ -1721,7 +1721,7 @@ public static class BillingAccessBehaviorRegistration
 - A notification reaches its handlers through neither pipeline, so nothing would check its requirement. A
   notification that implements the interface is [DDD00058](diagnostics.md#ddd00058). Send work that needs a check as
   a command or a query.
-- The mediator is declared for .NET 10. A project for netstandard2.0 gets no behavior and no registration. You call
+- The mediator is declared for .NET 10 and .NET 11. A project for netstandard2.0 gets no behavior and no registration. You call
   `RequireAsync` yourself there, [as described above](#asking-the-checks-yourself). The generator still writes the
   requirements of the attributes into a `partial` interface, because your call reads them. A call to the registration
   of such a project is [DDD00107](diagnostics.md#ddd00107).

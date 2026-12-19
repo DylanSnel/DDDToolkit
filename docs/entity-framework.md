@@ -27,7 +27,7 @@ dotnet add package DylansTechStack.DDD.EntityFramework --prerelease
 ```
 
 The package brings its own source generator, so the package reference is all the configuration it needs. It targets
-.NET 10 and Entity Framework Core 10.
+.NET 10 with Entity Framework Core 10, and .NET 11 with Entity Framework Core 11.
 
 ## Setting up a context
 

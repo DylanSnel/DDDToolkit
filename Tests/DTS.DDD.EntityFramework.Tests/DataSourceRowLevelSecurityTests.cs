@@ -68,6 +68,8 @@ public sealed class DataSourceRowLevelSecurityTests(ExplicitCurrentUserPostgres 
         (await command.ExecuteScalarAsync(Cancellation)).Should().Be("", "the reset takes the settings off with the role");
     }
 
+#if NET10_0
+    // Npgsql 11, the provider for net11.0, has no multiplexing.
     [Fact]
     public async Task A_multiplexing_data_source_is_refused()
     {
@@ -80,6 +82,7 @@ public sealed class DataSourceRowLevelSecurityTests(ExplicitCurrentUserPostgres 
         (await read.Should().ThrowAsync<InvalidOperationException>("one connection would carry many callers' commands at once"))
             .WithMessage("Row level security sets the caller's role and claims on the connection when a context opens it. Multiplexing*Turn Multiplexing off.");
     }
+#endif
 
     [Fact]
     public async Task A_caller_change_inside_a_transaction_on_a_data_source_is_refused()

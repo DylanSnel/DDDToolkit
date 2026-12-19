@@ -80,6 +80,14 @@ public sealed class ReadOnlyCollectionConvention : IEntityTypeAddedConvention
                     $"Declare it as IReadOnlyList<{elementType.Name}> instead, or exclude it with [NotMapped] / Ignore().");
             }
 
+#if NET11_0_OR_GREATER
+            // EF Core 11, the version for net11.0, maps a primitive collection only when the property is added as one.
+            var propertyBuilder = entityTypeBuilder.PrimitiveCollection(property, elementType);
+            if (propertyBuilder is null)
+            {
+                continue;
+            }
+#else
             var propertyBuilder = entityTypeBuilder.Property(property);
             if (propertyBuilder is null)
             {
@@ -87,6 +95,7 @@ public sealed class ReadOnlyCollectionConvention : IEntityTypeAddedConvention
             }
 
             propertyBuilder.SetElementType(elementType);
+#endif
             ApplyElementConfiguration(propertyBuilder.Metadata.GetElementType(), configuration);
         }
     }

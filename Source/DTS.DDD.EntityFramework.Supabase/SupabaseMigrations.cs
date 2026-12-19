@@ -497,8 +497,8 @@ public static partial class SupabaseMigrations
                 // Rules added after a migration was exported do not make its file a changed one: the drop
                 // at its start is compared as though neither side had it.
                 var matches = string.Equals(
-                    WithoutProductVersion(WithoutAccessDrop(Normalize(File.ReadAllText(path))), file.MigrationId),
-                    WithoutProductVersion(WithoutAccessDrop(file.Sql), file.MigrationId),
+                    WithoutHistoryTable(WithoutProductVersion(WithoutAccessDrop(Normalize(File.ReadAllText(path))), file.MigrationId)),
+                    WithoutHistoryTable(WithoutProductVersion(WithoutAccessDrop(file.Sql), file.MigrationId)),
                     StringComparison.Ordinal);
                 entries.Add(new(file.MigrationId, matches ? SupabaseMigrationStatus.Unchanged : SupabaseMigrationStatus.Changed, path));
             }
@@ -932,6 +932,20 @@ public static partial class SupabaseMigrations
             $@"(VALUES \('{Regex.Escape(migrationId)}', )'[^']*'\)",
             "$1'')",
             RegexOptions.CultureInvariant);
+
+    /// <summary>
+    /// The file without the statements that create Entity Framework's history table. The first migration of a context
+    /// starts with them, and the provider writes them. Npgsql 10 writes a <c>DO $EF$</c> block for the schema and a
+    /// <c>CREATE TABLE IF NOT EXISTS</c>. Npgsql 11 wraps both in a <c>DO $EFHistory$</c> block. Without this, the first
+    /// file of every context would count as changed after a move from Entity Framework 10 to 11.
+    /// </summary>
+    private static string WithoutHistoryTable(string sql)
+        => HistoryTable.Replace(sql, "", 1);
+
+    private static readonly Regex HistoryTable = new(
+        @"DO \$EFHistory\$\n.*?\nEND \$EFHistory\$;\n"
+        + @"|(?:DO \$EF\$\n(?:(?!END \$EF\$;).)*?\nEND \$EF\$;\n)?CREATE TABLE IF NOT EXISTS [^\n]*""__EFMigrationsHistory"" \(\n.*?\n\);\n",
+        RegexOptions.CultureInvariant | RegexOptions.Singleline);
 
     /// <summary>
     /// <c>\n</c> line endings, so the same migration exports to the same bytes on Windows and on Linux,

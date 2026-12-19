@@ -2622,7 +2622,7 @@ what to write:
 - An id written by hand, without `[EntityId<T>]`, which no generator completes: write the `Create()`, and add
   `ICreatableEntityId<TenantId>` to the interfaces it implements.
 - An id with a fitting `Create()` and without the interface: add the interface. For an id of a project that does
-  not target `net10.0`, change that project's target instead. Only the `net10.0` build of DTS.DDD.Abstractions
+  not target `net10.0` or `net11.0`, change that project's target instead. Only the `net10.0` and `net11.0` builds of DTS.DDD.Abstractions
   has `ICreatableEntityId<T>`, and the generator implements it where the project sees it.
 - A `Create()` that is not `public static`, or that returns another type: make it `public static`, returning the
   id.
@@ -4049,9 +4049,9 @@ Code anywhere else needs a using directive, and this includes a class one namesp
 using Shop.Billing.Access;
 ```
 
-**The project of the interface was built without the mediator.** The mediator is declared for .NET 10, so a project
+**The project of the interface was built without the mediator.** The mediator is declared for .NET 10 and .NET 11, so a project
 for netstandard2.0 gets no behavior and no registration. The message names the project of the interface, which can
-differ from the project of the call. Build that project for .NET 10 with `DylansTechStack.DDD`. Or remove the call and
+differ from the project of the call. Build that project for .NET 10 or .NET 11 with `DylansTechStack.DDD`. Or remove the call and
 ask the checks yourself, as [Asking the checks yourself](access-requirements.md#asking-the-checks-yourself) shows.
 
 A project without a behavior that asks the checks itself writes no such call, so DDD00107 is not reported there. For

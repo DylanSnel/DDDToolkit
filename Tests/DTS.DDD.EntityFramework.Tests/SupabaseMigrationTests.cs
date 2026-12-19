@@ -240,6 +240,51 @@ public sealed class SupabaseMigrationTests : IDisposable
         Compare().IsInSync.Should().BeTrue();
     }
 
+    private const string HistoryTableNpgsql10 =
+        "CREATE TABLE IF NOT EXISTS \"__EFMigrationsHistory\" (\n" +
+        "    \"MigrationId\" character varying(150) NOT NULL,\n" +
+        "    \"ProductVersion\" character varying(32) NOT NULL,\n" +
+        "    CONSTRAINT \"PK___EFMigrationsHistory\" PRIMARY KEY (\"MigrationId\")\n" +
+        ");\n";
+
+    private const string HistoryTableNpgsql11 =
+        "DO $EFHistory$\n" +
+        "BEGIN\n" +
+        "    IF pg_catalog.to_regclass('\"__EFMigrationsHistory\"') IS NULL THEN\n" +
+        "        BEGIN\n" +
+        "            " + HistoryTableNpgsql10 +
+        "        EXCEPTION WHEN duplicate_schema OR duplicate_table OR duplicate_object OR unique_violation THEN\n" +
+        "            NULL;\n" +
+        "        END;\n" +
+        "        PERFORM 1 FROM pg_catalog.pg_class LIMIT 1;\n" +
+        "    END IF;\n" +
+        "END $EFHistory$;\n";
+
+    [Theory]
+    [InlineData(HistoryTableNpgsql10)]
+    [InlineData(HistoryTableNpgsql11)]
+    public void A_file_whose_history_table_another_npgsql_version_wrote_is_not_a_change(string historyTable)
+    {
+        Export();
+        var path = Path.Combine(_directory, FileOf(CreateShelves.Id));
+        var exported = File.ReadAllText(path);
+        var written = exported.Contains("$EFHistory$", StringComparison.Ordinal) ? HistoryTableNpgsql11 : HistoryTableNpgsql10;
+        exported.Should().Contain(written, "the test replaces the form the provider of this target framework writes");
+        File.WriteAllText(path, exported.Replace(written, historyTable, StringComparison.Ordinal));
+
+        Compare().IsInSync.Should().BeTrue();
+    }
+
+    [Fact]
+    public void A_file_with_another_change_next_to_the_history_table_is_a_change()
+    {
+        Export();
+        var path = Path.Combine(_directory, FileOf(CreateShelves.Id));
+        File.WriteAllText(path, File.ReadAllText(path).Replace("CREATE TABLE \"Shelves\"", "CREATE TABLE \"Racks\"", StringComparison.Ordinal));
+
+        Compare().IsInSync.Should().BeFalse();
+    }
+
     [Fact]
     public void A_file_of_another_name_with_the_same_version_blocks_the_export()
     {
