@@ -435,6 +435,8 @@ and takes nothing from the check. Do not write an access check in a handler.
   behind a proxy runs `UseForwardedHeaders` first.
 - For every HTTP request: `AddRateLimiter(options => options.UseCatalogueLimiter(anonymous: ..., signedIn: ...))`
   and `app.UseRateLimiter()` after `UseAuthentication()`. A caller over the limit gets 429 with `Retry-After`.
+- A limit of its own for an endpoint, such as BFF sign-in: `options.AddCatalogueLimit(HarborRateLimits.SignIn)` and
+  `app.MapSupabaseBff().RequireRateLimiting(HarborRateLimits.SignIn)`.
 - Write a string as the argument and DDD00129 reports it. The counters live in the memory of one process.
 
 ## Results and errors

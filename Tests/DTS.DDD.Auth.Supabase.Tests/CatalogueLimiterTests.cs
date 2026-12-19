@@ -29,6 +29,9 @@ public sealed class CatalogueLimiterTests
 
         [FixedWindow(Permits = 5, WindowSeconds = 60)]
         public const string SignedInHttp = "signed-in-http";
+
+        [FixedWindow(Permits = 2, WindowSeconds = 60)]
+        public const string SignIn = "sign-in";
     }
 
     private static readonly SupabaseAuthOptions Project = new() { ProjectUrl = StubAuthServer.ProjectUrl, JwtSecret = AccessTokens.Secret };
@@ -46,13 +49,15 @@ public sealed class CatalogueLimiterTests
         builder.Services.AddRequestRateLimits(typeof(HarborRateLimits));
         builder.Services.AddRateLimiter(options => options.UseCatalogueLimiter(
             anonymous: HarborRateLimits.AnonymousHttp,
-            signedIn: HarborRateLimits.SignedInHttp));
+            signedIn: HarborRateLimits.SignedInHttp)
+            .AddCatalogueLimit(HarborRateLimits.SignIn));
 
         var app = builder.Build();
         app.UseAuthentication();
         app.UseRateLimiter();
         app.MapGet("/graphql", () => "ok");
         app.MapGet("/health", () => "healthy").DisableRateLimiting();
+        app.MapGet("/bff/sign-in", () => "signed in").RequireRateLimiting(HarborRateLimits.SignIn);
 
         await app.StartAsync(Cancellation);
         var address = app.Services.GetRequiredService<IServer>().Features.Get<IServerAddressesFeature>()!.Addresses.Single();
@@ -127,6 +132,21 @@ public sealed class CatalogueLimiterTests
             (await GetAsync(client, "/graphql")).Should().Be(HttpStatusCode.OK);
         }
 
+        (await GetAsync(client, "/graphql")).Should().Be(HttpStatusCode.TooManyRequests);
+    }
+
+    [Fact]
+    public async Task An_endpoint_with_a_catalogue_limit_counts_under_that_limit_and_the_global_limit()
+    {
+        var (app, client) = await StartAsync();
+        await using var _ = app;
+        using var __ = client;
+
+        (await GetAsync(client, "/bff/sign-in")).Should().Be(HttpStatusCode.OK);
+        (await GetAsync(client, "/bff/sign-in")).Should().Be(HttpStatusCode.OK);
+        (await GetAsync(client, "/bff/sign-in")).Should().Be(HttpStatusCode.TooManyRequests);
+
+        // The two sign-ins took two of the three permits of anonymous-http, and the refused one took the third.
         (await GetAsync(client, "/graphql")).Should().Be(HttpStatusCode.TooManyRequests);
     }
 }

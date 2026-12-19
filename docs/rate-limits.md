@@ -140,6 +140,26 @@ app.UseRateLimiter();
 
 `app.UseRateLimiter()` runs after `UseAuthentication()`, so the limiter sees the `sub` claim.
 
+## A limit of its own for an endpoint
+
+`AddCatalogueLimit` adds one limit of the catalogue as a named policy of the rate limiter. The policy has the name of
+the limit. An endpoint takes it with `RequireRateLimiting`, on top of the global limiter. The sign-in endpoints of the
+[BFF](bff.md) need such a limit, because a project that forwards the IP address of the caller to Supabase Auth skips
+the CAPTCHA of Auth:
+
+**HarborWorks.Api/Program.cs**
+
+```csharp
+builder.Services.AddRateLimiter(options => options
+    .UseCatalogueLimiter(anonymous: HarborRateLimits.AnonymousHttp, signedIn: HarborRateLimits.SignedInHttp)
+    .AddCatalogueLimit(HarborRateLimits.SignIn));
+
+app.MapSupabaseBff().RequireRateLimiting(HarborRateLimits.SignIn);
+```
+
+The policy counts a signed-in caller per `sub` claim and a caller without a token per IP address, under a counter of
+its own. A request below `/bff` then takes a permit of `sign-in` and a permit of the global limiter.
+
 ## Numbers from configuration
 
 Configuration changes the numbers of one limit under `RateLimits:<name>`. The keys are `Permits`, `TrustedPermits`,

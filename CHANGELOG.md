@@ -26,7 +26,8 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 - `IClientAddress` gives the IP address of the caller. `AddSupabaseJwtBearer` registers the implementation that reads
   `RemoteIpAddress`.
 - `UseCatalogueLimiter(anonymous, signedIn)` on the `RateLimiterOptions` of ASP.NET Core counts each HTTP request per
-  IP address or per `sub` claim, and answers 429 with `Retry-After`.
+  IP address or per `sub` claim, and answers 429 with `Retry-After`. `AddCatalogueLimit(limit)` adds one limit as a
+  named policy for `RequireRateLimiting`, such as on the endpoints of `MapSupabaseBff()`.
 - DDD00129 reports a `[RateLimited]` whose argument is no constant of a class marked `[RateLimits]`.
 - The page "Rate limits" (`docs/rate-limits.md`) and a section of the agent skill.
 
