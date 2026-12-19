@@ -10,6 +10,10 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 
 ## [Unreleased]
 
+## [0.33.0] - 2026-12-19
+
+DTS Pro releases 0.33.0 on this release.
+
 ### Changed
 
 - Breaking: an error code has the form `Context.Type.Error`, with PascalCase parts and a `-` between two concepts in
