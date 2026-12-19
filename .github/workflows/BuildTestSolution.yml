@@ -13,6 +13,9 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
+permissions:
+  contents: read
+
 jobs:
   build-and-test:
     runs-on: ubuntu-latest
@@ -25,8 +28,7 @@ jobs:
       DDDTOOLKIT_REQUIRE_CONTAINERS: "1"
 
     steps:
-      - uses: actions/checkout@v5
-
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
       # Both jobs have run out of disk on the runner while they built, packed and tested. The runner image
       # comes with the Android SDK, the Haskell toolchain, Swift and CodeQL, and nothing in this repository
       # uses them. Removing them before the build gives the job that space. The two df calls show the free
@@ -38,7 +40,7 @@ jobs:
           df -h /
 
       - name: Setup .NET
-        uses: actions/setup-dotnet@v5
+        uses: actions/setup-dotnet@26b0ec14cb23fa6904739307f278c14f94c95bf1 # v5.4.0
         with:
           global-json-file: global.json
 
@@ -91,8 +93,7 @@ jobs:
       DDDTOOLKIT_REQUIRE_CONTAINERS: "1"
 
     steps:
-      - uses: actions/checkout@v5
-
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
       # The same cleanup as in the job above, for the same reason.
       - name: Free disk space
         run: |
@@ -101,7 +102,7 @@ jobs:
           df -h /
 
       - name: Setup .NET
-        uses: actions/setup-dotnet@v5
+        uses: actions/setup-dotnet@26b0ec14cb23fa6904739307f278c14f94c95bf1 # v5.4.0
         with:
           global-json-file: global.json
 

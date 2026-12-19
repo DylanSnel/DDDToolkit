@@ -1,5 +1,19 @@
 # Claude instructions for DTS.DDD
 
+## Security check before a PR
+
+Run this check before you open a PR and before every push to an open PR. Put the list in the PR body under the
+heading "Security check", with each item checked or with the reason why it does not apply.
+
+- A change to the access check, a `[RowAccess]` rule or the RLS export has a test in which a caller without the
+  permission gets the refusal.
+- Generated SQL quotes every identifier and passes every value as a parameter.
+- A token, key or secret on a request, an event or an entity in a sample or a test carries `[Secret]`.
+- A log message writes no token, password or connection string.
+- A file in the repository holds no real key, password or token. A test uses a value that is clearly fake.
+- A new package or a version bump has no known advisory. Run `dotnet list package --vulnerable --include-transitive`.
+- A new GitHub workflow sets `permissions:` to the least it needs.
+
 ## Writing rules: plain prose
 
 These rules hold for everything written in this repository: docs, code comments, commit messages, PR titles and
