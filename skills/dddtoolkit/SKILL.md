@@ -60,7 +60,7 @@ Namespaces:
 | `DTS.DDD.Access` | `CurrentUser`, `AccessManager`, the access attributes, `AccessRequirement`, `IAccessCheck`, `AccessChecks<TRequests>`, `Checked<T>`, `RequestInHand` (see [Who may send a request](#who-may-send-a-request)) |
 | `DTS.DDD.Results` | `Result`, `Result<T>`, `Error` and its five kinds, `ErrorException`, `ErrorKind`, `Errors` (see [Results and errors](#results-and-errors)) |
 | `DTS.DDD.Mediator` | `IResultCommand<T>`, `IResultQuery<T>`, `IResultCommandHandler<TCommand, T>`, `IResultQueryHandler<TQuery, T>` |
-| `DTS.DDD.Storage` | `IObjectStorage`, `StorageObject`, `SignedUpload`, `PngHeader`, `ObjectStorageException` (package `DylansTechStack.DDD.Storage`) |
+| `DTS.DDD.Storage` | `IObjectStorage` (with `GetInfoAsync` for size and content type), `StorageObject`, `StorageObjectInfo`, `SignedUpload`, `PngHeader`, `JpegHeader`, `ObjectStorageException` (package `DylansTechStack.DDD.Storage`) |
 
 ## Identifiers
 
@@ -496,6 +496,11 @@ Application code takes `IObjectStorage` of `DylansTechStack.DDD.Storage` and doe
 The host registers a backend, such as `AddSupabaseStorage(...)` of `DylansTechStack.DDD.Storage.Supabase`. The
 application checks access before it calls the storage. Full page: `supabase-storage`.
 
+An application with a table of its files uses Storage of DTS Pro (`DylansTechStack.Pro.Storage`): a class declared
+`[StoredFileAggregate<StoredFileId>]`, kinds as `FileKind` in code, `StorageService.StartUploadAsync` and
+`CompleteUploadAsync` for an upload, slots for one file per target, `UsageAsync`, and `StorageSweep` for the clean-up.
+Do not write a table of files, a key scheme or an image check by hand. Full page: `storage/overview`.
+
 ## Sign-in for a web app (BFF)
 
 A web app that must hold no token signs in through the API. `DylansTechStack.DDD.AspNetCore.Bff` keeps the tokens on
@@ -655,6 +660,7 @@ this skill:
 | `Result<T>`, the five error kinds, `[ErrorCode]`, errors in GraphQL | `results` |
 | `[Secret]`, `[Mask]`, `[MaskEmail]`, redaction in logs | `secrets` |
 | Files through `IObjectStorage` and Supabase Storage | `supabase-storage` |
+| A table of files with kinds, slots, usage and clean-up (DTS Pro Storage) | `storage/overview` |
 | A web app that signs in through the API and holds no token (`AddBff`, `AddSupabaseBff`, `UseBff`, `MapSupabaseBff`) | `bff` |
 | BFF sessions in a Postgres table (`AddBffSessions`, `AddBffEntityFrameworkStore<TContext>`) | `bff-session-store` |
 | Validation rules for value objects without FluentValidation (`Rules<T>`) | `validation-rules` |

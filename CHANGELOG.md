@@ -10,6 +10,20 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 
 ## [Unreleased]
 
+## [0.32.0] - 2026-12-19
+
+DTS Pro releases 0.32.0 on this release, with the Storage supporting domain.
+
+### Added
+
+- `IObjectStorage.GetInfoAsync` returns a `StorageObjectInfo` with the size and the content type of an object, or
+  `null` for a missing object. `SupabaseStorage` reads them from the route `object/info` of Storage. An implementation
+  of `IObjectStorage` outside the toolkit must add the method.
+- `JpegHeader` reads the width and height of a JPEG from the start of the file, also after an EXIF segment.
+  `JpegHeader.ReadLength` is 128 KiB.
+- The page Supabase Storage shows the size check after an upload and the JPEG check.
+- The docs and the skill describe Storage of DTS Pro: stored files with kinds, slots, usage and the sweep.
+
 ### Changed
 
 - DDD00120 is a suggestion (`Info`) instead of a warning. The IDE still marks a handler that compares the caller's id
