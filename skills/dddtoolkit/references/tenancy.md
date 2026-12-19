@@ -275,6 +275,11 @@ public sealed partial class ShopSeat
   least as long, and never to itself. A tenant always keeps an administrator. Mark your own permissions that give
   power over other people's access (`ManagesAccess: true`, or `AccessManagingPermissions` in the catalogue), and
   pin the set with a test: a forgotten mark fails open.
+- **Role keys.** Every role has a `Key` (the value object `RoleKey`, such as `site-lead`), unique in the tenant and
+  fixed when the role is made. Refer to a role by its key in configuration that moves between environments, never by
+  its id. A copy of a starter role gets the starter role's key. `roles.CreateAsync(name, ..., key:)` takes a key for
+  an import, and without one derives it from the name with `RoleKey.FromText` and adds `-2`, `-3` when it is taken.
+  A bad key is refused with `Tenancy.Role.Key-Invalid`, a taken one with `Tenancy.Role.Key-Taken`.
 - **Containment is a setting**, `ApplicationCatalogue.ContainAccessManagingPermissions`, on by default: off, a role that
   manages access goes as one that manages none, so a seat with a permission that manages access hands out every permission it
   reaches, in C# and in the exported SQL alike (a seat's grant to itself still ends when its grants permission does).

@@ -10,8 +10,14 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 
 ## [Unreleased]
 
+## [0.34.0] - 2026-12-19
+
+DTS Pro releases 0.34.0 on this release with `RoleAggregate.Key` and the value object `RoleKey`.
+
 ### Added
 
+- The Tenancy docs describe role keys (`RoleAggregate.Key`, `RoleKey`) and the refusals `Tenancy.Role.Key-Taken`
+  and `Tenancy.Role.Key-Invalid` of DTS Pro.
 - `[RateLimits]` marks a static class whose constants are rate limits. `[FixedWindow]`, `[SlidingWindow]` and
   `[TokenBucket]` on a constant give the limiter and its numbers. `TrustedPermits` sets the number for a caller from a
   trusted network.
