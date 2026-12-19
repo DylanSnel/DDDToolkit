@@ -113,6 +113,46 @@ builder.Services.AddTenancyModule(...);
 The behavior registered first runs outermost. Call `AddRequestRateLimits` before the modules, so the behavior runs
 before the access check.
 
+## A catalogue per module
+
+A module keeps the limits of its own requests in a class of its own, and registers the class in its registration
+with `AddRateLimitCatalogue`. The host keeps the limits of the HTTP layer, such as `AnonymousHttp` and `SignIn`.
+
+**HarborWorks.Berths.Application/BerthsRateLimits.cs**
+
+```csharp
+using DTS.DDD.RateLimiting;
+
+[RateLimits]
+public static class BerthsRateLimits
+{
+    /// <summary>Booking a berth, which locks the berth plan of the harbor.</summary>
+    [FixedWindow(Permits = 20, WindowSeconds = 60)]
+    public const string Booking = "Berths.Booking";
+}
+```
+
+**HarborWorks.Berths.Infrastructure/BerthsModule.cs**
+
+```csharp
+public static IServiceCollection AddBerthsModule(this IServiceCollection services)
+{
+    services.AddRateLimitCatalogue(typeof(BerthsRateLimits));
+    // ... the handlers, the context and the access checks of the module
+    return services;
+}
+```
+
+- `RateLimitCatalogue` holds the limits of every class that `AddRequestRateLimits` or `AddRateLimitCatalogue` named.
+- A module may call `AddRateLimitCatalogue` before or after the host calls `AddRequestRateLimits`. The catalogue reads
+  the classes when the container first resolves it.
+- A second call of `AddRequestRateLimits` adds only its classes. The behavior stays registered once, so a request
+  takes one permit.
+- Two limits with the same name stop the host at start-up. Start the name of a module's limit with the module, such as
+  `Berths.Booking`, so two modules do not collide.
+- A service of its own, in a split into microservices, calls `AddRequestRateLimits` in its host and registers only the
+  catalogues of its modules.
+
 `IClientAddress` gives the IP address of the caller. `AddSupabaseJwtBearer` registers the implementation that reads
 `HttpContext.Connection.RemoteIpAddress`. Behind a proxy, such as the ingress of Azure Container Apps, run
 `UseForwardedHeaders` first. Without it every caller has the address of the proxy and shares one counter.

@@ -429,6 +429,8 @@ and takes nothing from the check. Do not write an access check in a handler.
   `RetryAfter` in whole seconds.
 - `services.AddRequestRateLimits(typeof(HarborRateLimits))` registers the catalogue, the counters, the behavior and
   `ConfiguredTrustedNetworks`. Call it before the modules, so the behavior runs before the access check.
+- A module registers the limits of its own requests with `services.AddRateLimitCatalogue(typeof(BerthsRateLimits))`
+  in its registration. Start such a name with the module (`Berths.Booking`). The host keeps the HTTP limits.
 - Configuration changes one limit under `RateLimits:<name>`, such as `RateLimits:public-lookup:Permits`.
   `RateLimits:TrustedNetworks` lists CIDR blocks. Register another `ITrustedNetworks` to read the networks elsewhere.
 - `IClientAddress` gives the address. `AddSupabaseJwtBearer` registers the one that reads `RemoteIpAddress`, so a host
