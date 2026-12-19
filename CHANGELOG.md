@@ -24,6 +24,12 @@ DTS Pro releases 0.36.0 on this release.
 - `docs/bff.md` lists the endpoints under "Rate limits on the sign-in endpoints". `docs/rate-limits.md` and the skill
   show `app.MapSupabaseBff(signInLimit: HarborRateLimits.SignIn)`.
 
+### Fixed
+
+- A project above a module's domain project and its application project writes the alias of a package's interface,
+  such as `TenancyRepositories`, once. Since 0.35.0 both projects can hold classes of `[assembly: TemplateFacade]`
+  closed over the same classes. The project above then reported DDD00075 for each alias and wrote none.
+
 ## [0.35.0] - 2026-12-19
 
 DTS Pro releases 0.35.0 on this release with the package `DylansTechStack.Pro.Tenancy.DataLoaders`.
