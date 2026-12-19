@@ -145,6 +145,7 @@ for that rule ([`TenancyRefusals`](reference/refusals.md#tenancyrefusals)):
 | The unique index on a tenant's slug | `Tenancy.Tenant.Slug-Taken` |
 | The unique index on a seat's identity in a tenant | `Tenancy.Seat.Identity-HasSeat` |
 | The unique index on a role's name in a tenant | `Tenancy.Role.Name-Taken` |
+| The unique index on a role's key in a tenant | `Tenancy.Role.Key-Taken` |
 | The unique index on a tenant's root | `Tenancy.Unit.OneRoot` |
 | The unique index on a seat's primary placement | `Tenancy.Placement.SecondPrimary` |
 | The trigger that keeps an administrator | `Tenancy.Seat.LastAdmin` |
