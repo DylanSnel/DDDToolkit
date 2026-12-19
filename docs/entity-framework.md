@@ -294,7 +294,7 @@ migration's snapshot and a compiled model. A package's convention states its par
 
 ### `AddDDDToolkitConventions` and `Add{Module}Converters`
 
-`AddDDDToolkitConventions` adds the toolkit's six conventions to the model. It is the same for every context, so it
+`AddDDDToolkitConventions` adds the toolkit's eight conventions to the model. It is the same for every context, so it
 takes no arguments. [Generated code and conventions](#generated-code-and-conventions) describes each convention.
 
 `Add{Module}Converters` is generated, once per assembly that declares identifiers or single value objects. It
@@ -543,6 +543,15 @@ when the project references Entity Framework. A domain project without Entity Fr
 without the annotation.
 
 Removing an element removes the row. Callers still cannot cast `Lines` back to `List<OrderLine>` and change it.
+
+`AddDDDToolkitConventions` names the table of an owned collection after the aggregate and the navigation.
+`Order.Lines` gets the table `OrderLines`. Without the convention, Entity Framework names the table after the class,
+`OrderLine`. A context that calls `ToTable` keeps its own name.
+
+A naming convention such as `UseSnakeCaseNamingConvention()` of EFCore.NamingConventions gives the table the same form
+as the column names: `order_lines`. The convention reads that form from the column names of the model. It knows snake
+case, upper snake case, lower case, upper case and camel case. With another form the table keeps the name that the
+naming convention gave it, `order_line`.
 
 ### Composite keys
 
@@ -1045,7 +1054,17 @@ Both lines are needed:
 | `MarkerConvention` | Runs the convention of a package that a marker names with `[ModelConvention]`, in every model that maps a class with the marker, on the class or on a property. Tenancy's `[OfTenant]` and Membership's `[Member<...>]` and `[CustomRole<...>]` are mapped this way. A model with a marked class whose convention the application does not have is refused, naming the assembly to reference ([A marker mapped by a convention](writing-a-supporting-domain.md#a-marker-mapped-by-a-convention)). |
 | `AggregateRootVersionConvention` | Makes `Version` on every aggregate root a concurrency token |
 | `KeyPartConvention` | Puts `[KeyPart]` properties into the primary key ahead of `Id`, and into the foreign key of every owned type below ([Composite keys](composite-keys.md)) |
+| `EnumNameConvention` | Stores an enum as the name of its value, such as `Placed`, in a text column with the length of the longest name. An enum marked `[StoredAsNumber]` or `[Flags]` stays a number. A property with a converter or a column type of its own keeps it. |
+| `ChildTableNameConvention` | Names the table of an owned collection after the aggregate and the navigation, such as `OrderLines` for `Order.Lines`. A table named with `ToTable` keeps that name. |
 | `IndexRefusalConvention` | Checks, when the model is built, every index that names its refusal with `RefusesAs`. The index must be unique, and every property that its message names in braces must be one the entity maps. |
+
+An enum stored as its name keeps its meaning when a value is added between two others. Mark an enum
+`[StoredAsNumber]` when its column is in a large table or a hot index, where an `int` is smaller than a text column:
+
+```csharp
+[StoredAsNumber]
+public enum Priority { Low, Normal, High }
+```
 
 `InternalMemberConvention` is why `DomainEvents` never reaches your tables. The `AggregateRoot<TId>` base class marks
 it `[Internal]`, so the convention ignores it, as `[NotMapped]` would.
@@ -1100,7 +1119,7 @@ public sealed class OrderingContext(DbContextOptions<OrderingContext> options) :
         => modelBuilder.Entity<Order>(order =>
         {
             // The domain project marks nothing for Entity Framework, so the context maps the order lines
-            order.OwnsMany(row => row.Lines, line => line.ToTable("OrderLines"));
+            order.OwnsMany(row => row.Lines);
         });
 
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
@@ -1146,7 +1165,7 @@ that a package brings. The first interceptor also refuses a save of a context th
 | 1 | `PublishDomainEventsInterceptor` | It delivers domain events first, so what the handlers change is part of the same save. |
 | 2 | `InvariantInterceptor` | It runs after the handlers, so it sees what they changed. |
 | 3 | `AggregateVersionInterceptor` | It runs after both, so a save that the invariants refuse raises no version. |
-| 4 | `DatabaseRefusalInterceptor` | It only handles a save that the database refused: the refusal that a unique index declares with `RefusesAs`, or `access.refused` for a row that a policy or a guard refused. It logs that as [a race or a disagreement](row-level-security.md#when-the-policies-refuse-what-c-allowed). |
+| 4 | `DatabaseRefusalInterceptor` | It only handles a save that the database refused: the refusal that a unique index declares with `RefusesAs`, or `Access.Refused` for a row that a policy or a guard refused. It logs that as [a race or a disagreement](row-level-security.md#when-the-policies-refuse-what-c-allowed). |
 
 `AddDDDToolkitEntityFramework` registers them. The options object is a singleton, and so are `InvariantInterceptor`,
 `AggregateVersionInterceptor` and `DatabaseRefusalInterceptor`, because they hold no state. `UseDDDToolkit` builds a

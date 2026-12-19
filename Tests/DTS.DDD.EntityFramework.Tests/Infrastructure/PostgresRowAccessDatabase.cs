@@ -131,7 +131,7 @@ public sealed class PostgresRowAccessDatabase : IAsyncLifetime
     public async Task<List<string>> CommentsAsync(CurrentUserSnapshot caller, CancellationToken cancellationToken)
     {
         await using var context = CreateContext(caller);
-        return await context.Database.SqlQueryRaw<string>("""SELECT "Text" AS "Value" FROM desk."TicketComment" """).ToListAsync(cancellationToken);
+        return await context.Database.SqlQueryRaw<string>("""SELECT "Text" AS "Value" FROM desk."TicketComments" """).ToListAsync(cancellationToken);
     }
 
     /// <summary>The names of the policies on <c>desk.<paramref name="table"/></c>, in order.</summary>

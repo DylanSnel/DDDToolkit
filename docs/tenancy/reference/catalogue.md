@@ -369,7 +369,7 @@ The permissions a role made of `permissions` grants: trimmed, with the live perm
 
 **Exceptions**
 
-- `RefusalException`: `tenancy.unknown-permission`, with the offending permissions in `Permissions`: a permission the catalogue does not know, or has retired.
+- `ErrorException`: `Tenancy.Role.Permission-Unknown`, with the offending permissions in `Permissions`: a permission the catalogue does not know, or has retired.
 
 #### `StarterRolesFor(TenantShape)`
 
@@ -492,7 +492,7 @@ services.AddSingleton<IStarterRoleTexts, ShopStarterRoleTexts>();
 
 The texts of `starterRole` in `culture`, or `null` to keep the catalogue's own; for [`TenancyStarterRoles.DefaultAdministrators`](#defaultadministrators), to keep the package's, in English or Dutch.
 
-What comes back is checked like any role's name and description: a name that is blank or too long is refused with `tenancy.name-invalid`, and one another role of the tenant has already, ignoring case, with `tenancy.role-name-taken`. A tenant holds a copy of every starter role seeded for its shape, and a flat tenant that turns hierarchical is given the starter roles seeded for a hierarchical one next to them, so every starter role needs a name of its own in every language.
+What comes back is checked like any role's name and description: a name that is blank or too long is refused with `Tenancy.Name-Invalid`, and one another role of the tenant has already, ignoring case, with `Tenancy.Role.Name-Taken`. A tenant holds a copy of every starter role seeded for its shape, and a flat tenant that turns hierarchical is given the starter roles seeded for a hierarchical one next to them, so every starter role needs a name of its own in every language.
 
 **Parameters**
 

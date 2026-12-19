@@ -904,7 +904,7 @@ public sealed class EditBoardHandler(IBoardRepository boards) : ICommandHandler<
     public async ValueTask<Board> Handle(EditBoardCommand command, CancellationToken cancellationToken)
     {
         var board = await boards.FindAsync(command.Board, cancellationToken)
-            ?? throw Board.Codes.Refuse(MembershipRefusals.NotFound);
+            ?? throw Board.Codes.Refuse(MembershipRefusals.NotFound).ToException();
         board.Rename(command.Name);
         await boards.SaveAsync(cancellationToken);
         return board;
@@ -1151,7 +1151,7 @@ dotnet sln Harbor.slnx add --solution-folder src/Modules/Boards src/Modules/Boar
    - `<v>_Boards.boards.ddd.sql`: the migration of step 3;
    - `<v>_access.tenancy.ddd.sql`: a new version of Tenancy's access file, because Tenancy's catalogue now has
      Boards' permissions;
-   - `<v>_access.boards.ddd.sql`: five functions for boards, the policies of step 4, and the lock.
+   - `<v>_access.boards.ddd.sql`: six functions for boards, the policies of step 4, and the lock.
 2. Apply them: `npx supabase migration up --local`.
 3. Run the host as in the Tenancy tutorial. The start-up checks pass, including `membership.functions-in-place`. The
    log shows:
@@ -1340,7 +1340,7 @@ public sealed class GetBoardHandler(IBoardRepository boards) : IQueryHandler<Get
 {
     public async ValueTask<Board> Handle(GetBoardQuery query, CancellationToken cancellationToken)
         => await boards.FindAsync(query.Board, cancellationToken)
-            ?? throw Board.Codes.Refuse(MembershipRefusals.NotFound);
+            ?? throw Board.Codes.Refuse(MembershipRefusals.NotFound).ToException();
 }
 ```
 
@@ -1474,7 +1474,7 @@ Content-Type: application/json
 1. As Ada: `POST /grants` with Rhea's seat, North, and that role.
 2. As Rhea (`X-Dev-User` ending in `0002`): `POST /boards` with `{ "unit": "<North's id>", "name": "Crane schedule" }`:
    `200`, the board with its id. Keep the id.
-3. As Rhea: `POST /boards` at the root: `403`, `tenancy.not-permitted`, "You lack the permission boards.create."
+3. As Rhea: `POST /boards` at the root: `403`, `Tenancy.NotPermitted`, "You lack the permission boards.create."
 4. As Rhea: `GET /boards`: Crane schedule, with her seat as its owner.
 5. As Rhea: `GET /boards/<id>`: `version` 1, `owner` Rhea's seat, and one member, Rhea, with no roles.
 6. As Ada: `GET /boards`: `[]`. The read policy leaves the board out. `GET /boards/<id>`: `404`, `boards.not-found`. Ada
@@ -1642,7 +1642,7 @@ public sealed class EditBoardHandler(IBoardRepository boards) : ICommandHandler<
     public async ValueTask<Board> Handle(EditBoardCommand command, CancellationToken cancellationToken)
     {
         var board = await boards.FindAsync(command.Board, cancellationToken)
-            ?? throw Board.Codes.Refuse(MembershipRefusals.NotFound);
+            ?? throw Board.Codes.Refuse(MembershipRefusals.NotFound).ToException();
 
         board.Rename(command.Name);
         await boards.SaveAsync(cancellationToken);
@@ -1763,7 +1763,7 @@ public static class BoardsModule
 
 - `AddMemberCommand` and `EditBoardCommand` answer the board as the change left it. Their routes answer it with `Describe`.
 - What the generator wrote in step 5 calls `BoardRoleService.FollowStarterRolesAsync`. It compares `FromStarterRole`, so a
-  renamed role still counts as made. A seat that calls this method gets `access.system-only`.
+  renamed role still counts as made. A seat that calls this method gets `Access.SystemOnly`.
 - A starter role whose name the tenant already gave another role fails that tenant's save, because of the unique index
   on the tenant and the name. The sync reports it at each start, until the tenant renames that role.
 - `roles.ListAsync(...)`: every board role of the caller's tenant, archived ones included, ordered by name. The
@@ -2065,7 +2065,7 @@ public sealed class GetBoardHandler(
     public async ValueTask<BoardWithPermissions> Handle(GetBoardQuery query, CancellationToken cancellationToken)
     {
         var board = await boards.FindAsync(query.Board, cancellationToken)
-            ?? throw Board.Codes.Refuse(MembershipRefusals.NotFound);
+            ?? throw Board.Codes.Refuse(MembershipRefusals.NotFound).ToException();
 
         // Which of the two permissions the caller holds on this board: one statement, for the screen's buttons.
         var held = await boardAccess.PermissionsOnAsync([board], [BoardPermissions.Edit, BoardPermissions.ManageMembers], cancellationToken);

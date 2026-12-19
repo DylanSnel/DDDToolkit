@@ -12,8 +12,336 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 
 ### Added
 
-- The Tenancy docs describe role keys (`RoleAggregate.Key`, `RoleKey`) and the refusals `tenancy.role-key-taken`
-  and `tenancy.role-key-invalid` of DTS Pro.
+- The Tenancy docs describe role keys (`RoleAggregate.Key`, `RoleKey`) and the refusals `Tenancy.Role.Key-Taken`
+  and `Tenancy.Role.Key-Invalid` of DTS Pro.
+
+## [0.33.0] - 2026-12-19
+
+DTS Pro releases 0.33.0 on this release.
+
+### Changed
+
+- Breaking: an error code has the form `Context.Type.Error`, with PascalCase parts and a `-` between two concepts in
+  one part, such as `Billing.Account.NotFound` and `Tenancy.Tenant.TimeZone-NotSet`. The context is the module.
+- Breaking: the generator puts the prefix in front of every `[ErrorCode]`. `[ErrorCode("Account.NotFound")]` in the
+  module Billing has the code `Billing.Account.NotFound`. A code with a dot is no longer a full code.
+- Breaking: the prefix of a module is its name without spaces and symbols. `SiteDiary` gives `SiteDiary`, where 0.30.0
+  gave `site-diary`.
+- Breaking: the generic errors have the codes `{prefix}.{name}.NotFound`, `.State`, `.NotActive`, `.Archived`,
+  `.NotArchived` and `.Duplicate`. The name is the type's name without `Aggregate`, such as `Seat`.
+- Breaking: the core's own codes have the new form. `access.refused` is `Access.Refused`, and so on for
+  `Access.NotOwn`, `Access.NotFound`, `Access.Role-NotAllowed`, `Access.NotSignedIn` and `Access.SystemOnly`. The
+  validation rules use `Validation.NotNull`, `Validation.MaximumLength` and the other rule names, and
+  `Validation.Value-Invalid`. A default `Result<T>` has the code `Result.NotSet`. The resx keys of
+  `DTS.DDD.Localization` follow.
+- DDD00127 reports a project with `[ErrorCode]` and without a prefix. DDD00128 reports a code that starts with the
+  prefix, and is an error now. The generator writes nothing for such a record.
+- The hint `ddd:access.refused` of the database guards keeps its text, so guards in applied migrations still work.
+
+### Added
+
+- `[assembly: ErrorCodePrefix("Tenancy")]` sets the prefix of the error codes of a package that is no module. The
+  generic errors read it from the assembly of their type argument.
+
+## [0.32.0] - 2026-12-19
+
+DTS Pro releases 0.32.0 on this release, with the Storage supporting domain.
+
+### Added
+
+- `IObjectStorage.GetInfoAsync` returns a `StorageObjectInfo` with the size and the content type of an object, or
+  `null` for a missing object. `SupabaseStorage` reads them from the route `object/info` of Storage. An implementation
+  of `IObjectStorage` outside the toolkit must add the method.
+- `JpegHeader` reads the width and height of a JPEG from the start of the file, also after an EXIF segment.
+  `JpegHeader.ReadLength` is 128 KiB.
+- The page Supabase Storage shows the size check after an upload and the JPEG check.
+- The docs and the skill describe Storage of DTS Pro: stored files with kinds, slots, usage and the sweep.
+
+### Changed
+
+- DDD00120 is a suggestion (`Info`) instead of a warning. The IDE still marks a handler that compares the caller's id
+  with a member of the request, and the build shows no warning. An application raises it with
+  `dotnet_diagnostic.DDD00120.severity = warning`.
+
+## [0.31.0] - 2026-12-18
+
+DTS Pro releases 0.31.0 on this release.
+
+### Changed
+
+- A derived class inherits `[ErrorName]`. `NotFound<Seat>` for an application class `Seat` keeps the name and prefix
+  of its base class, such as `tenancy.seat-not-found`.
+- `NotFound<T>`, `NotActive<T>`, `Archived<T>`, `NotArchived<T>` and `Duplicate<T>` add the argument `Id` only when
+  an id is given. A refusal without an id repeats nothing that the caller sent.
+
+## [0.30.0] - 2026-12-18
+
+DTS Pro releases 0.30.0 on this release.
+
+### Added
+
+- `DTS.DDD.AspNetCore.Bff` makes the API the backend for frontend (BFF) of a web app. The API keeps the access token
+  and the refresh token, and the browser gets one `HttpOnly`, `Secure`, `SameSite=Strict` cookie.
+- `AddBff()`, `UseBff()` and `MapBff()` register the BFF, add the middleware before `UseAuthentication()`, and map
+  `GET /bff/session`, `POST /bff/sign-out`, `GET /bff/sign-in` and `GET /bff/callback`.
+- `UseBff()` hands the access token of the session to the JWT bearer scheme in `OnMessageReceived`. A request with an
+  `Authorization` header skips the cookie.
+- `UseBff()` refuses with 403 a cookie request without `X-CSRF: 1` or with a foreign `Origin`, a POST below `/bff`
+  without `X-CSRF: 1` or an allowed `Origin` when it has no cookie, and a websocket handshake with the cookie and
+  without an allowed `Origin`.
+- `IBffTokenProvider` is the identity provider behind the BFF. A provider throws `BffTokenRefusedException` for a
+  refused token, and the BFF then ends the session.
+- `AddBffSessionStore<TStore>()` registers an optional `IBffSessionStore`. Without a store the tokens live in a cookie
+  encrypted with Data Protection. `InMemoryBffSessionStore` is a store for tests.
+- `BffReturnPath.IsLocal` and `BffReturnPath.Clean` hold the rule for a return path on the same host.
+- `AddSupabaseBff()` and `MapSupabaseBff()` in DTS.DDD.Auth.Supabase.AspNetCore put Supabase Auth behind the BFF.
+  `AddSupabaseBff()` calls `AddBff()`, and `MapSupabaseBff()` calls `MapBff()`.
+- `MapSupabaseBff()` maps `POST /bff/sign-in/password`, `POST /bff/sign-up`, the passkey endpoints, `GET /bff/confirm`
+  for the mail links with `token_hash`, and `POST /bff/password`. No endpoint returns a token.
+- `SupabaseBffTokenProvider` throws `BffTokenRefusedException` for a 4xx answer of Auth other than 408 and 429, with a
+  `SupabaseAuthException` that keeps `Status` and `AuthErrorCode` as its inner exception.
+- `SupabaseBffOptions.ClientIpHeader` sends the IP address of the browser to Auth, for `GOTRUE_RATE_LIMIT_HEADER`.
+- `DTS.DDD.AspNetCore.Bff.EntityFramework` implements `IBffSessionStore` on Postgres with Entity Framework.
+- `modelBuilder.AddBffSessions()` maps the table `"Bff"."Sessions"` into a context. The table and the schema are
+  arguments.
+- `AddBffEntityFrameworkStore<TContext>()` registers `EntityFrameworkBffSessionStore<TContext>` as the scoped
+  `IBffSessionStore` through `AddBffSessionStore`.
+- The store encrypts the access token and the refresh token with ASP.NET Core Data Protection, under a purpose and the
+  row's key.
+- `RefreshAsync` refreshes under `SELECT … FOR UPDATE`, so ten parallel refreshes of one session call the provider
+  once.
+- `TouchAsync` writes `LastSeenAt` only when the stored value is older than `TouchInterval`, 5 minutes by default.
+- The store runs as scoped system work in the scope `bff`. `BffSessionRowAccess` writes the table's policy and
+  privileges for the scoped system role, and `authenticated` and `anon` get none.
+- `SchemaErrorCodes.For(schema)` in DTS.DDD.HotChocolate lists the `[ErrorCode]` records of the assemblies that build
+  a schema and of every assembly they reference.
+- `SchemaErrorCodes.ForAsync(executors, schemaNames)` merges the lists of several schemas, such as the source schemas
+  of a gateway.
+- `SchemaErrorCodes.ToJson(codes)` writes `error-codes.json`: an array with `code`, `kind`, `message` and `field` per
+  record. The kind is spelled as the error filter writes `extensions.kind`.
+- `[ErrorCode]` puts the prefix of the module before a code without a dot. `[ErrorCode("account-not-found", ...)]` in
+  `[assembly: Module("Billing")]` has the code `billing.account-not-found`.
+- The prefix is the module's name in kebab case. `ErrorPrefix` on `[assembly: Module]` sets another prefix.
+- DDD00127 (error) reports a code without a dot in a project that is no module.
+- DDD00128 (warning) reports a full code that starts with another prefix than the module's.
+- Generic errors in `DTS.DDD.Results`: `NotFound<T>`, `StateConflict<T>`, `NotActive<T>`, `Archived<T>`,
+  `NotArchived<T>` and `Duplicate<T>`. Each builds its code from the prefix and the name of `T`, such as
+  `billing.account-not-found`.
+- `[ErrorName(name)]` sets the name of a type in these codes. `Prefix` on the attribute sets the prefix for that type.
+- `ErrorNames.PrefixOf`, `NameOf` and `CodeOf` return the parts of a code for a type.
+
+## [0.29.0] - 2026-12-18
+
+DTS Pro releases 0.29.0 on this release.
+
+### Added
+
+- `[RequirementArgument]` may go on one marker once for each requirement attribute it goes with. The generator hands
+  the marked member to the call of the attribute that the request carries. DDD00102 names every attribute the marker
+  goes with.
+- A generic permission marker without `IdOf` names the class with its type argument. DDD00081 holds the marked
+  member to the id of that class. Tenancy's `[AtUnitOf<Invitation>(permission)]` goes on an `InvitationId`.
+- The docs and the skill show Tenancy's `[ForTenant]` beside `[InTenant]` and `[AtUnitOf<TAggregate>(permission)]`.
+  The Tenancy API reference is regenerated.
+
+## [0.28.0] - 2026-12-18
+
+DTS Pro releases 0.28.0 on this release.
+
+### Added
+
+- `FirstOr(error)` on `Result<IReadOnlyList<T>>` and `Result<IEnumerable<T>>` returns the first item, or the error for
+  an empty list. A failure passes on.
+
+## [0.27.0] - 2026-12-18
+
+DTS Pro releases 0.27.0 on this release.
+
+### Changed
+
+- **Breaking.** `ICurrentUser.Id` is a `Guid` and throws `access.not-signed-in` for a caller without an id, as
+  `RequireId()` did. `ICurrentUser.IdOrNull` is the `Guid?` that `Id` returned before. `RequireId()` is gone.
+  Replace `user.RequireId()` with `user.Id`, and a nullable read of `user.Id` with `user.IdOrNull`. A class that
+  implements `ICurrentUser` itself must rename its `Id` to `IdOrNull` and add the throwing `Id`.
+- **Breaking.** The generator writes the extension properties `user.{Name}` and `user.{Name}OrNull` for an id marked
+  `[UserId]`, in place of the methods `user.Require{Name}()` and `user.Find{Name}()`. The properties use a C# 14
+  extension block. C# 14 is the default on .NET 10. Under an older
+  `LangVersion` the generator writes no properties, and `CurrentUserIds.IdOf<T>(user)` reads the id.
+- **Breaking.** `CurrentUserIds.Require<T>` and `CurrentUserIds.Find<T>` are renamed to `CurrentUserIds.IdOf<T>` and
+  `CurrentUserIds.IdOrNullOf<T>`.
+- DDD00120 recognises `ICurrentUser.IdOrNull` and the properties that the generator writes for `[UserId]` as the
+  caller's id.
+- The Webshop sample places an order with `user.CustomerIdOrNull`.
+- `SKILL.md` and `CLAUDE.md` state the rule for a value that can be missing. A property `X` throws an
+  `ErrorException`, and a property `XOrNull` returns `null`. A `RequireX()` or `FindX()` method is not written for such a
+  value.
+
+## [0.26.1] - 2026-12-18
+
+DTS Pro releases 0.26.1 on this release. DTS Pro 0.26.0 was not released.
+
+### Fixed
+
+- Under a naming convention such as `UseSnakeCaseNamingConvention()`, the table of an owned collection takes the name
+  of the aggregate and the navigation in the form of the column names, such as `order_lines`. In 0.26.0 the table
+  took the name `OrderLines` in Pascal case.
+
+## [0.26.0] - 2026-12-18
+
+DTS Pro releases 0.26.0 on this release.
+
+### Added
+
+- `AddDDDToolkitSourceSchemaDefaults(schemaKind)` registers a Fusion source schema with `AddSourceSchemaDefaults()`,
+  `AddDDDToolkitErrors()` and `AddDDDToolkitTypes(schemaKind)` in one call.
+- `[StoredAsNumber]` on an enum keeps it as a number in the database.
+- `ICurrentUser.Email` returns the `email` claim of a signed-in user's token, and null for system work and anonymous
+  callers.
+  A class that implements `ICurrentUser` itself must add the property, because `netstandard2.0` has no default
+  interface members. `CurrentUser` implements it.
+- `[UserId]` marks the application's user id beside `[EntityId<Guid>]` or `[EntityId<string>]`. The generator
+  implements `IUserId<TSelf>` and writes `user.Require{Name}()` and `user.Find{Name}()` on `ICurrentUser`.
+- `[Own]`, `[OrOwn]` and `[Owner]` compare an id marked `[UserId]` with the `sub` claim, with no
+  `AddOwnedByCurrentUser` call.
+- `ICurrentUser.Subject` and `IRowUser.Subject` return the `sub` claim as text. A row access rule reads
+  `user.Subject` as the claim `sub`.
+- The Webshop sample marks `CustomerId` with `[UserId]`. `CurrentCustomer`, `CustomerId.From` and the call
+  `AddOwnedByCurrentUser<CustomerId, CurrentCustomer>()` are gone. The endpoints place an order with
+  `user.FindCustomerId()`.
+- DDD00125 reports `[UserId]` on an id that is no record struct over `Guid` or `string`. DDD00126 reports a second id
+  marked `[UserId]` in one project.
+
+### Changed
+
+- A token whose `sub` is no uuid, such as `auth0|64f1c2`, signs the user in. `ICurrentUser.Id` is the name-based uuid
+  of `SubjectIds.From(sub)`. Before, such a user had no `Id` and counted as not signed in.
+- `"ddd".current_user_id()` returns the claim `ddd_user_id` for a `sub` that is no uuid. The interceptor writes that
+  claim and replaces one that the token carries. Run the setup script of `PostgresRowAccess` again on a Postgres of
+  your own.
+- **Breaking.** `ICurrentUser` and `IRowUser` have the new member `Subject`. A class that implements one of them
+  itself must add it.
+- **Breaking.** `AddDDDToolkitConventions()` stores an enum as the name of its value, such as `Placed`, in a text
+  column with the length of the longest name. An enum marked `[StoredAsNumber]` or `[Flags]` stays a number. A property
+  with a converter or a column type of its own keeps it. A database with enums stored as numbers needs a migration
+  that maps each number to its name. The examples' migrations `EnumNamesAndChildTables` show the SQL for Postgres and
+  SQL Server.
+- **Breaking.** `AddDDDToolkitConventions()` names the table of an owned collection after the aggregate and the
+  navigation, such as `OrderLines` for `Order.Lines`. Entity Framework named it after the class, `OrderLine`. A table
+  named with `ToTable` keeps that name. A database with the old names needs a migration that renames the tables and
+  their keys.
+
+## [0.25.1] - 2026-12-18
+
+DTS Pro releases 0.25.1 on this release.
+
+### Fixed
+
+- DDD00120 matches DTS Pro's `CurrentTenant<TTenantId, TSeatId>` by its name and its two type parameters. The core
+  analyzers name no namespace of DTS Pro, which the test `PackagesStayApartTests` of DTS Pro requires.
+
+## [0.25.0] - 2026-12-18
+
+DTS Pro releases 0.25.0 on this release. DTS Pro has no changes of its own in that release.
+
+### Added
+
+- `Result<T>.ValueOrDefault` returns the value after a success and `default` after a failure. The failure gives no
+  error, so use it only where a failure needs none.
+- With `AddDDDToolkitErrors()` a `[NodeResolver]` may return a `Result<T>`. `node(id:)` and `nodes(ids:)` answer the
+  value of a success, and `null` with a coded GraphQL error after a failure. Before, the resolver failed with
+  "Could not resolve the actual object type".
+- DDD00120, a warning: `Handle` compares the caller's id (`ICurrentUser.Id`, `RequireId()`,
+  `IOwnedByCurrentUser<T>.Find`, `CurrentTenant.Seat`) with a member of the request. Use `[OrOwn]`, or `[OwnOnly]` with
+  `[Own]`.
+- DDD00121, a warning: `Handle` of a request whose response is `Result` or `Result<T>` throws an `ErrorException`.
+  Return the error record.
+- DDD00122, a warning: `LoadAsync` on a GreenDonut DataLoader of `Result` values. Use `LoadRequiredAsync`.
+- DDD00123, off by default: `[ExtendObjectType]` names `Query`, `Mutation` or `Subscription`. Turn it on with
+  `dotnet_diagnostic.DDD00123.severity = warning` where root fields are static methods with `[Query]`.
+- DDD00124, off by default: a command's name does not end in `Command`, or a query's name does not end in `Query`.
+- The diagnostics table in `docs/diagnostics.md` lists DDD00111 to DDD00124.
+
+## [0.24.0] - 2026-12-17
+
+DTS Pro releases 0.24.0 on this release. Membership of DTS Pro answers `HoldAsync` on Postgres with a
+PL/pgSQL function per resource in that release.
+
+### Changed
+
+- The agent skill `skills/dddtoolkit/SKILL.md` has new sections "Who the work runs as", "Who may send a request",
+  "Results and errors", "Secrets and masked values", "Files" and "Attributes that an application rarely writes".
+- The skill names `AddDDDToolkitNodeIds()`, `IObjectStorage`, `[Secret]`, `[Mask]`, `[MaskEmail]` and the error
+  types of 0.23.0.
+- The namespace table of the skill has one short row per namespace. The access facts moved to their own sections.
+
+### Added
+
+- `AgentSkillTests` fails when a public attribute class under `Source/` is not named in `skills/dddtoolkit`.
+- `ContributedFunction` takes `Language`, `sql` or `plpgsql`. The default is `sql`. The export writes
+  `LANGUAGE plpgsql` for a PL/pgSQL function and grants it like any contributed function.
+- The export refuses a language other than `sql` or `plpgsql`, and an `Inlinable` function that is not `sql`.
+- The Membership docs describe `<resource>_hold`, the function `HoldAsync` calls on Postgres, and
+  `MembershipFilterInDatabase`.
+
+### Fixed
+
+- The docs append `.ToException()` where a snippet throws the result of `TenancyRefusals.Refuse`,
+  `ToolkitRefusals.Refuse` or `Codes.Refuse`. These methods return an `Error` since 0.23.0, and the tutorials did not
+  build.
+
+## [0.23.0] - 2026-12-16
+
+DTS Pro releases 0.23.0 on this release. Tenancy and Membership of DTS Pro return `Result<T>` with error records in
+that release.
+
+### Removed
+
+- **Breaking.** `RefusalException` and `RefusalKind` are gone. Code that threw
+  `new RefusalException(code, RefusalKind.Conflict, message)` throws `new SomeConflict().ToException()` with an
+  `[ErrorCode]` record, or returns the record as a failed `Result<T>`.
+- **Breaking.** `Errors.FromRefusal` and `IFailureLocalizer.Localize(RefusalException)` are gone.
+
+### Changed
+
+- **Breaking.** `ErrorException` is sealed and carries an `Error`. A thrown error reads as `exception.Error.Code`.
+- **Breaking.** `ToolkitRefusals` and `RefusalReason` moved from `DTS.DDD.Exceptions` to `DTS.DDD.Access`.
+- **Breaking.** `ToolkitRefusals.Refuse(code)` returns an `Error`. A caller that throws it writes
+  `throw ToolkitRefusals.Refuse(code).ToException();`.
+- **Breaking.** The access checks throw an `ErrorException`. `CombinedAccessCheck` catches it and reads the reasons
+  with `RefusalReason.From(exception.Error)`.
+- **Breaking.** `IFieldPermissions.RefusedAsync` returns `ValueTask<Error?>`.
+- **Breaking.** The GraphQL enum `RefusalKind` is now `ErrorKind`, with a fifth value `UNEXPECTED`.
+  `RefusalError.kind` is of type `ErrorKind`.
+- **Breaking.** `RefusesAs` on an index takes an `ErrorKind`. The default stays `Conflict`, and `Unexpected` is
+  refused.
+- The database refusals of the EF interceptor throw an `ErrorException` with the same codes as before.
+- `FailureLocalizer` fills `{Kind}` in a template with the kind of the error.
+
+### Added
+
+- `ErrorKind` names the five error bases: `Invalid`, `NotPermitted`, `NotFound`, `Conflict` and `Unexpected`.
+- `Errors.Create(kind, code, message, arguments)` builds an error of the base for that kind.
+- `Errors.KindOf(error)` and the extension `error.Kind()` return the `ErrorKind` of an error.
+- `[ErrorCode]` takes `Field = "name"`. The generator adds the argument `Field` with that value to `Arguments`.
+
+## [0.22.0] - 2026-12-16
+
+DTS Pro releases 0.22.0 on this release with no change of its own.
+
+### Added
+
+- `AddDDDToolkitNodeIds()` on `IRequestExecutorBuilder` registers `IdentifierNodeIdsInterceptor`.
+- The interceptor publishes every field, argument and input field over a toolkit identifier as a Relay node id. A
+  `SeatId` becomes an `ID` of the node type `Seat`.
+- The interceptor reads the CLR type of a field of an `[ObjectType<T>]` class too, where HotChocolate's source generator
+  writes a type reference without it.
+- A member that HotChocolate already publishes as `ID` keeps its configuration. An identifier whose name does not end
+  in `Id` stays a scalar.
+
+### Fixed
+
+- The docs no longer say that the node id of a `Guid` identifier is byte for byte the node id of the bare `Guid`. The
+  serializer puts a backslash in front of a colon byte of the `Guid`.
 
 ## [0.21.0] - 2026-12-15
 

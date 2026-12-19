@@ -1,6 +1,7 @@
 using System.Collections.Concurrent;
 using System.Globalization;
 using DTS.DDD.Exceptions;
+using DTS.DDD.Results;
 using GreenDonut;
 using HotChocolate;
 using HotChocolate.Execution;
@@ -208,11 +209,7 @@ public sealed class CatalogQueries
 
     /// <summary>A query the caller may not make.</summary>
     public string GetPriceList()
-        => throw new RefusalException(
-            "catalog.price-list-closed",
-            RefusalKind.NotPermitted,
-            "The price list is not open to this caller.",
-            new Dictionary<string, object?> { ["List"] = "wholesale", ["Tier"] = 2 });
+        => throw new NotPermittedError("catalog.price-list-closed", "The price list is not open to this caller.", new Dictionary<string, object?> { ["List"] = "wholesale", ["Tier"] = 2 }).ToException();
 }
 
 [ExtendObjectType(OperationTypeNames.Mutation)]
@@ -223,11 +220,7 @@ public sealed class CatalogMutations
     /// <summary>Renames a product, or refuses a blank name.</summary>
     public CatalogProduct ProductRename(int id, string name)
         => string.IsNullOrWhiteSpace(name)
-            ? throw new RefusalException(
-                NameRequired,
-                RefusalKind.Invalid,
-                "A product needs a name.",
-                new Dictionary<string, object?> { [RefusalException.FieldArgument] = "name", ["MaxLength"] = 40 })
+            ? throw new InvalidError(NameRequired, "A product needs a name.", arguments: new Dictionary<string, object?> { [DTS.DDD.Results.Error.FieldArgument] = "name", ["MaxLength"] = 40 }).ToException()
             : new CatalogProduct(id, name);
 
     /// <summary>A command that takes a moment, and says when it ran and in which scope.</summary>
@@ -268,11 +261,7 @@ public sealed class InventoryMutations
     /// <summary>Adds to a product's stock, or refuses a quantity that adds nothing.</summary>
     public StockedProduct ProductRestock(int id, int quantity)
         => quantity <= 0
-            ? throw new RefusalException(
-                "inventory.quantity-invalid",
-                RefusalKind.Invalid,
-                "A restock adds at least one.",
-                new Dictionary<string, object?> { [RefusalException.FieldArgument] = "quantity", ["Quantity"] = quantity })
+            ? throw new InvalidError("inventory.quantity-invalid", "A restock adds at least one.", arguments: new Dictionary<string, object?> { [DTS.DDD.Results.Error.FieldArgument] = "quantity", ["Quantity"] = quantity }).ToException()
             : new StockedProduct(id, StockLoader.OnHand.GetValueOrDefault(id) + quantity, Witness.Now());
 }
 

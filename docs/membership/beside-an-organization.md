@@ -199,8 +199,8 @@ project roles that each tenant makes from three starter roles.
 ### What the generated class does
 
 - **A member is the caller's seat**, as Tenancy found it. A caller without an active seat in the tenant is refused
-  before anything is read, with Tenancy's code: `tenancy.not-seated`, `tenancy.seat-suspended` or
-  `tenancy.tenant-required`. This applies to lists (`[SeenWith]`) as well. A suspended seat reaches nothing, whatever
+  before anything is read, with Tenancy's code: `Tenancy.NotSeated`, `Tenancy.Seat.Suspended` or
+  `Tenancy.Tenant.Required`. This applies to lists (`[SeenWith]`) as well. A suspended seat reaches nothing, whatever
   rows name it.
 - **System work is nobody's member.** It holds every permission where the rules let its scope
   through. So Tenancy's own work, in the `tenancy` scope, holds nothing on a board
@@ -220,7 +220,7 @@ project roles that each tenant makes from three starter roles.
 - **The tenant's roles.** When the member class holds the tenant's roles, the class returns which roles in use give
   a permission, and whether a role exists. An archived role gives nothing, even where it is still held.
 - **The permission that changes the custom roles** (`Roles.Custom(managedWith: ...)`) is held for the whole tenant
-  or not at all. The role service refuses a caller without it with `tenancy.not-permitted`, and a caller without an
+  or not at all. The role service refuses a caller without it with `Tenancy.NotPermitted`, and a caller without an
   active seat with Tenancy's own code. A permission that is not in Tenancy's catalogue is held by nobody.
 - **A change to the caller's own place** is saved as system work in the caller's tenant, in the resource's scope, for
   the caller's seat ([The caller's own place](resources-and-members.md#the-callers-own-place)). The history names the
@@ -323,7 +323,7 @@ roles instead:
 - **On Postgres**, the export writes Tenancy's contribution (from your `[TenancyCatalogue]`) and each resource's
   contribution together. So a resource's function finds Tenancy's functions in any schema. A function name that
   nothing defines is refused. What a seat reads inside its tenant is your
-  [row access rule](postgres.md#the-five-functions).
+  [row access rule](postgres.md#the-six-functions).
 
 ## An organization of your own
 
@@ -423,7 +423,7 @@ public sealed class CratesInTheDepot(DepotDesk desk, DepotContext db)
 
 ### Your functions on Postgres
 
-The five functions call yours by their logical names (`owner/name`). The rules name two of them. The third answers a
+The six functions call yours by their logical names (`owner/name`). The rules name two of them. The third answers a
 kind of place, and you mark it once for that kind. You write three functions:
 
 - one without parameters that returns the caller's member id, or `NULL`;
@@ -474,10 +474,10 @@ public sealed class DepotRowAccess : IRowAccessContribution
 - **Mark one function for each kind of place.** The export refuses two marks for a kind that a resource's place has.
   It refuses a mark for a kind that a package answers as well, such as Tenancy's unit id. A mark for a kind that no
   resource hangs at is not used.
-- **Grant your functions to nobody.** The five functions run as their owner, so no caller needs yours. Without a
+- **Grant your functions to nobody.** The six functions run as their owner, so no caller needs yours. Without a
   grant, no caller can ask who it is or which roles give what.
 - **Select the caller's rows with a condition of your own**, such as the caller's id or a claim. Do not rely on a
-  policy. The five functions call yours as their owner, past your tables' policies, so a policy that limits rows to
+  policy. The six functions call yours as their owner, past your tables' policies, so a policy that limits rows to
   the caller has no effect there. The two functions that take a permission are never called without one.
 - **On a database without Membership's functions, the rules name no function.** Write `MemberSource.Resolved()` and
   `Roles.External()`. The rules always say `reachFromAbove: true`, and a mark does nothing in C#.

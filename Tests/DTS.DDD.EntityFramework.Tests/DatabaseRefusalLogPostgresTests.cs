@@ -3,6 +3,7 @@ using DTS.DDD.Access;
 using DTS.DDD.EntityFramework.Interceptors;
 using DTS.DDD.EntityFramework.Tests.Infrastructure;
 using DTS.DDD.Exceptions;
+using DTS.DDD.Results;
 using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
@@ -179,8 +180,8 @@ public sealed class DatabaseRefusalLogPostgresTests(PalletDepotDatabase database
         {
             context.Pallets.Add(new Pallet(PalletId.CreateSequential(), command.Depot, command.Number, command.Label, command.Owner));
             await StopsKeepingAsync(BobId, North);
-            (await FluentActions.Awaiting(() => context.SaveChangesAsync(Cancellation)).Should().ThrowAsync<RefusalException>())
-                .Which.Code.Should().Be(ToolkitRefusals.Refused);
+            (await FluentActions.Awaiting(() => context.SaveChangesAsync(Cancellation)).Should().ThrowAsync<ErrorException>())
+                .Which.Error.Code.Should().Be(ToolkitRefusals.Refused);
         }, Cancellation);
 
         var line = logs.Of<DatabaseRefusalInterceptor>().Should().ContainSingle().Which;
@@ -207,7 +208,7 @@ public sealed class DatabaseRefusalLogPostgresTests(PalletDepotDatabase database
             return;
         }
 
-        (await save.Should().ThrowAsync<RefusalException>()).Which.Code.Should().Be(ToolkitRefusals.Refused);
+        (await save.Should().ThrowAsync<ErrorException>()).Which.Error.Code.Should().Be(ToolkitRefusals.Refused);
     }
 
     /// <summary>The handler of <see cref="AddPallet"/>, as Bob, whose save is refused.</summary>
@@ -220,8 +221,8 @@ public sealed class DatabaseRefusalLogPostgresTests(PalletDepotDatabase database
             await meanwhile();
         }
 
-        (await FluentActions.Awaiting(() => context.SaveChangesAsync(Cancellation)).Should().ThrowAsync<RefusalException>())
-            .Which.Code.Should().Be(ToolkitRefusals.Refused);
+        (await FluentActions.Awaiting(() => context.SaveChangesAsync(Cancellation)).Should().ThrowAsync<ErrorException>())
+            .Which.Error.Code.Should().Be(ToolkitRefusals.Refused);
     }
 
     private Task KeepsAsync(Guid user, DepotId depot)

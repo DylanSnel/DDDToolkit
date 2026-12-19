@@ -3,6 +3,7 @@ using System.Text.Json;
 using DTS.DDD.Exceptions;
 using DTS.DDD.HotChocolate.Authorization;
 using DTS.DDD.HotChocolate.Tests.Infrastructure;
+using DTS.DDD.Results;
 using FluentAssertions;
 using Gallery.Api;
 using Gallery.Application;
@@ -368,17 +369,13 @@ public class PermissionAuthorizationTests
             return "See the second proof.";
         }
 
-        public RefusalException? Refused(string asked, string permission, int folio)
+        public DTS.DDD.Results.Error? Refused(string asked, string permission, int folio)
         {
             Asked.Enqueue($"{asked}: {permission} on folio {folio}");
 
             return _held.Contains(permission)
                 ? null
-                : new RefusalException(
-                    NotPermitted,
-                    RefusalKind.NotPermitted,
-                    "The caller may not read this.",
-                    new Dictionary<string, object?> { ["Permission"] = permission, ["Folio"] = folio });
+                : new NotPermittedError(NotPermitted, "The caller may not read this.", new Dictionary<string, object?> { ["Permission"] = permission, ["Folio"] = folio });
         }
     }
 
@@ -430,13 +427,13 @@ public class PermissionAuthorizationTests
 
     public sealed class FolioPermissions(Bindery bindery) : IFieldPermissions<FolioRow>
     {
-        public ValueTask<RefusalException?> RefusedAsync(FolioRow parent, string permission, IResolverContext context, CancellationToken cancellationToken)
+        public ValueTask<DTS.DDD.Results.Error?> RefusedAsync(FolioRow parent, string permission, IResolverContext context, CancellationToken cancellationToken)
             => new(bindery.Refused(nameof(FolioPermissions), permission, parent.Id));
     }
 
     public sealed class GildedFolioPermissions(Bindery bindery) : IFieldPermissions<GildedFolioRow>
     {
-        public ValueTask<RefusalException?> RefusedAsync(GildedFolioRow parent, string permission, IResolverContext context, CancellationToken cancellationToken)
+        public ValueTask<DTS.DDD.Results.Error?> RefusedAsync(GildedFolioRow parent, string permission, IResolverContext context, CancellationToken cancellationToken)
             => new(bindery.Refused(nameof(GildedFolioPermissions), permission, parent.Id));
     }
 

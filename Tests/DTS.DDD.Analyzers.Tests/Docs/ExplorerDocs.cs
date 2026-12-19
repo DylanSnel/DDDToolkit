@@ -1,6 +1,7 @@
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using DTS.DDD.Exceptions;
+using DTS.DDD.Results;
 
 namespace DTS.DDD.Analyzers.Tests.Docs;
 
@@ -96,11 +97,11 @@ internal static partial class ExplorerDocs
     }
 
     /// <summary>The status the tutorial's host answers a refusal of <paramref name="kind"/> with (Tenancy tutorial, step 5).</summary>
-    public static int StatusOf(RefusalKind kind) => kind switch
+    public static int StatusOf(ErrorKind kind) => kind switch
     {
-        RefusalKind.NotFound => 404,
-        RefusalKind.NotPermitted => 403,
-        RefusalKind.Conflict => 409,
+        ErrorKind.NotFound => 404,
+        ErrorKind.NotPermitted => 403,
+        ErrorKind.Conflict => 409,
         _ => 400,
     };
 

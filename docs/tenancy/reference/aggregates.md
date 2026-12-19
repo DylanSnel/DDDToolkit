@@ -175,7 +175,7 @@ A new organization with its root, through the application's own unit class, and 
 
 **Exceptions**
 
-- `RefusalException`: `tenancy.name-invalid`, for the tenant's name or the root's.
+- `ErrorException`: `Tenancy.Name-Invalid`, for the tenant's name or the root's.
 
 #### `NewSeat(TSeatId, TTenantId, Guid, SeatKind?, TenancyActor<TSeatId>?)`
 
@@ -213,7 +213,7 @@ A new active seat, placed nowhere yet, with [`SeatAdded<TTenantId, TSeatId>`](#s
 
 **Exceptions**
 
-- `RefusalException`: `tenancy.identity-required`.
+- `ErrorException`: `Tenancy.Seat.Identity-Required`.
 
 #### `NewInvitedSeat(TSeatId, TTenantId, SeatKind, TenancyActor<TSeatId>?)`
 
@@ -281,7 +281,7 @@ A new active role, its permissions expanded from the catalogue, with [`RoleCreat
 
 **Exceptions**
 
-- `RefusalException`: `tenancy.name-invalid` or `tenancy.unknown-permission`.
+- `ErrorException`: `Tenancy.Name-Invalid` or `Tenancy.Role.Permission-Unknown`.
 
 #### `NewInvitation(TInvitationId, TTenantId, string, TUnitId, TSeatId, IReadOnlyCollection<TRoleId>, DateTimeOffset?, DateTimeOffset, DateTimeOffset, SeatKind?, TSeatId?, bool, TenancyActor<TSeatId>?)`
 
@@ -337,7 +337,7 @@ A new open invitation, with [`InvitationIssued<TTenantId, TInvitationId, TUnitId
 
 **Exceptions**
 
-- `RefusalException`: `tenancy.address-invalid`.
+- `ErrorException`: `Tenancy.Invitation.Address-Invalid`.
 - `ArgumentException`: `expiresAt` is not after `issuedAt`.
 
 #### `NewTenantDomain(TTenantDomainId, TTenantId, ValidDomainName, string, TenancyActor<TSeatId>?)`
@@ -428,7 +428,7 @@ Puts a provisioned tenant in use.
 
 **Exceptions**
 
-- `RefusalException`: `tenancy.tenant-state`: it is not being provisioned.
+- `ErrorException`: `Tenancy.Tenant.State`: it is not being provisioned.
 
 #### `Suspend(string, TenancyActor<TSeatId>?)`
 
@@ -450,7 +450,7 @@ Stops an active tenant for now.
 
 **Exceptions**
 
-- `RefusalException`: `tenancy.tenant-state` when it is not active, `tenancy.reason-required` without a reason, `tenancy.name-invalid` when the reason is longer than [`MaxReasonLength`](#tenant-tenantaggregatettenantid).
+- `ErrorException`: `Tenancy.Tenant.State` when it is not active, `Tenancy.Tenant.Reason-Required` without a reason, `Tenancy.Name-Invalid` when the reason is longer than [`MaxReasonLength`](#tenant-tenantaggregatettenantid).
 
 #### `Reactivate(TenancyActor<TSeatId>?)`
 
@@ -471,7 +471,7 @@ Puts a suspended tenant back in use. The reason it was suspended stays as the la
 
 **Exceptions**
 
-- `RefusalException`: `tenancy.tenant-state`: it is not suspended.
+- `ErrorException`: `Tenancy.Tenant.State`: it is not suspended.
 
 #### `Close(string, TenancyActor<TSeatId>?)`
 
@@ -493,7 +493,7 @@ Stops an active or suspended tenant for good. A tenant still being provisioned i
 
 **Exceptions**
 
-- `RefusalException`: `tenancy.tenant-state` when it is being provisioned or already closed, `tenancy.reason-required` without a reason, `tenancy.name-invalid` when the reason is too long.
+- `ErrorException`: `Tenancy.Tenant.State` when it is being provisioned or already closed, `Tenancy.Tenant.Reason-Required` without a reason, `Tenancy.Name-Invalid` when the reason is too long.
 
 #### `ChangeShape(TenantShape, TenancyActor<TSeatId>?)`
 
@@ -515,7 +515,7 @@ Changes a flat tenant into a hierarchical one. The way back is refused: the unit
 
 **Exceptions**
 
-- `RefusalException`: `tenancy.tenant-state` when the tenant is closed, `tenancy.shape-change` for anything but flat to hierarchical.
+- `ErrorException`: `Tenancy.Tenant.State` when the tenant is closed, `Tenancy.Tenant.Shape-Change` for anything but flat to hierarchical.
 
 #### `GetOwnInvariantViolations()`
 
@@ -1063,7 +1063,7 @@ Renames the organization. The same name again changes nothing and raises nothing
 
 **Exceptions**
 
-- `RefusalException`: `tenancy.name-invalid`: blank or too long.
+- `ErrorException`: `Tenancy.Name-Invalid`: blank or too long.
 
 #### `AddUnit(TUnitId, TUnitId, string, TenantShape, TenancyActor<TSeatId>?, Action<TUnit>?)`
 
@@ -1097,7 +1097,7 @@ Adds a unit below an active one, in a hierarchical tenant. A field the applicati
 
 **Exceptions**
 
-- `RefusalException`: In this order: `tenancy.flat-tenant`, `tenancy.unit-not-found` for the parent, `tenancy.unit-not-active` when the parent is archived, `tenancy.depth-exceeded`, `tenancy.name-invalid`.
+- `ErrorException`: In this order: `Tenancy.Tenant.Flat`, `Tenancy.Unit.NotFound` for the parent, `Tenancy.Unit.NotActive` when the parent is archived, `Tenancy.Unit.Depth-Exceeded`, `Tenancy.Name-Invalid`.
 - `ArgumentException`: A unit with `id` exists. Ids are made to be new, and one is given only by an import or seeding, so a clash is a mistake in that code rather than something a caller did.
 
 #### `RenameUnit(TUnitId, string, TenancyActor<TSeatId>?)`
@@ -1121,7 +1121,7 @@ Renames an active unit. The same name again changes nothing and raises nothing.
 
 **Exceptions**
 
-- `RefusalException`: `tenancy.unit-not-found`, `tenancy.unit-archived`, `tenancy.name-invalid`.
+- `ErrorException`: `Tenancy.Unit.NotFound`, `Tenancy.Unit.Archived`, `Tenancy.Name-Invalid`.
 
 #### `MoveUnit(TUnitId, TUnitId, TenancyActor<TSeatId>?)`
 
@@ -1144,7 +1144,7 @@ Moves a unit, and everything below it, under another active unit. What a permiss
 
 **Exceptions**
 
-- `RefusalException`: In this order: `tenancy.unit-not-found`, `tenancy.root-immovable`, `tenancy.unit-archived`, `tenancy.unit-not-found` for the new parent, `tenancy.unit-not-active` when it is archived, `tenancy.cycle` when it is the unit or below it, `tenancy.same-parent`, `tenancy.depth-exceeded`.
+- `ErrorException`: In this order: `Tenancy.Unit.NotFound`, `Tenancy.Unit.Root-Immovable`, `Tenancy.Unit.Archived`, `Tenancy.Unit.NotFound` for the new parent, `Tenancy.Unit.NotActive` when it is archived, `Tenancy.Unit.Cycle` when it is the unit or below it, `Tenancy.Unit.SameParent`, `Tenancy.Unit.Depth-Exceeded`.
 
 #### `ArchiveUnit(TUnitId, TenancyActor<TSeatId>?)`
 
@@ -1166,7 +1166,7 @@ Archives a unit that has no active unit below it. Seats placed there and rights 
 
 **Exceptions**
 
-- `RefusalException`: `tenancy.unit-not-found`, `tenancy.root-not-archivable`, `tenancy.unit-archived`, `tenancy.unit-has-active-children`.
+- `ErrorException`: `Tenancy.Unit.NotFound`, `Tenancy.Unit.Root-NotArchivable`, `Tenancy.Unit.Archived`, `Tenancy.Unit.ActiveChildren`.
 
 #### `ReactivateUnit(TUnitId, TenancyActor<TSeatId>?)`
 
@@ -1188,7 +1188,7 @@ Reactivates an archived unit under an active parent. New units, placements and g
 
 **Exceptions**
 
-- `RefusalException`: `tenancy.unit-not-found`, `tenancy.unit-not-archived`, `tenancy.unit-not-active` when the parent is archived, naming the parent.
+- `ErrorException`: `Tenancy.Unit.NotFound`, `Tenancy.Unit.NotArchived`, `Tenancy.Unit.NotActive` when the parent is archived, naming the parent.
 
 #### `FindUnit(TUnitId)`
 
@@ -1216,7 +1216,7 @@ How deep a unit is: 1 for the root, 2 for a unit right below it.
 
 **Exceptions**
 
-- `RefusalException`: `tenancy.unit-not-found`.
+- `ErrorException`: `Tenancy.Unit.NotFound`.
 
 #### `AncestorsOf(TUnitId)`
 
@@ -1228,7 +1228,7 @@ A unit and the units above it, the unit itself first and the root last.
 
 **Exceptions**
 
-- `RefusalException`: `tenancy.unit-not-found`.
+- `ErrorException`: `Tenancy.Unit.NotFound`.
 
 #### `SubtreeOf(TUnitId)`
 
@@ -1240,7 +1240,7 @@ A unit and every unit below it, the unit itself first, archived ones included.
 
 **Exceptions**
 
-- `RefusalException`: `tenancy.unit-not-found`.
+- `ErrorException`: `Tenancy.Unit.NotFound`.
 
 #### `HeightOf(TUnitId)`
 
@@ -1252,7 +1252,7 @@ How many levels a unit and the units below it span: 1 for a unit with nothing be
 
 **Exceptions**
 
-- `RefusalException`: `tenancy.unit-not-found`.
+- `ErrorException`: `Tenancy.Unit.NotFound`.
 
 #### `GetOwnInvariantViolations()`
 
@@ -1857,7 +1857,7 @@ Gives an invited seat the identity that accepted its invitation and makes it act
 
 **Exceptions**
 
-- `RefusalException`: `tenancy.identity-required` for an empty identity, `tenancy.seat-state` when the seat is not invited.
+- `ErrorException`: `Tenancy.Seat.Identity-Required` for an empty identity, `Tenancy.Seat.State` when the seat is not invited.
 
 #### `Suspend(TenancyActor<TSeatId>?)`
 
@@ -1873,7 +1873,7 @@ Stops an active seat for now. Its placements and grants stay, and give it nothin
 
 **Exceptions**
 
-- `RefusalException`: `tenancy.seat-state`: it is not active.
+- `ErrorException`: `Tenancy.Seat.State`: it is not active.
 
 #### `Reactivate(TenancyActor<TSeatId>?)`
 
@@ -1889,7 +1889,7 @@ Makes a suspended seat active again.
 
 **Exceptions**
 
-- `RefusalException`: `tenancy.seat-state`: it is not suspended.
+- `ErrorException`: `Tenancy.Seat.State`: it is not suspended.
 
 #### `Deactivate(TenancyActor<TSeatId>?)`
 
@@ -1905,7 +1905,7 @@ Stops an active, suspended or invited seat for good.
 
 **Exceptions**
 
-- `RefusalException`: `tenancy.seat-state`: it is already deactivated.
+- `ErrorException`: `Tenancy.Seat.State`: it is already deactivated.
 
 #### `Place(TUnitId, bool, DateTimeOffset, TSeatId?, TenancyActor<TSeatId>?)`
 
@@ -1930,7 +1930,7 @@ Places the seat in a unit. Whether the unit is an active unit of the organizatio
 
 **Exceptions**
 
-- `RefusalException`: `tenancy.seat-outside-organization` for a seat of a kind outside the organization, `tenancy.seat-state` when the seat is neither active nor invited, `tenancy.self-assignment` when it would place itself, `tenancy.duplicate-placement`, `tenancy.second-primary`.
+- `ErrorException`: `Tenancy.Seat.OutsideOrganization` for a seat of a kind outside the organization, `Tenancy.Seat.State` when the seat is neither active nor invited, `Tenancy.Placement.SelfAssignment` when it would place itself, `Tenancy.Placement.Duplicate`, `Tenancy.Placement.SecondPrimary`.
 
 #### `Withdraw(TUnitId, TenancyActor<TSeatId>?)`
 
@@ -1947,7 +1947,7 @@ Withdraws the seat from a unit: every role it holds there is revoked first, each
 
 **Exceptions**
 
-- `RefusalException`: `tenancy.placement-not-found`.
+- `ErrorException`: `Tenancy.Placement.NotFound`.
 
 #### `MakePrimary(TUnitId, TenancyActor<TSeatId>?)`
 
@@ -1964,7 +1964,7 @@ Makes the placement in `unit` the seat's primary one. Already primary changes no
 
 **Exceptions**
 
-- `RefusalException`: `tenancy.placement-not-found`.
+- `ErrorException`: `Tenancy.Placement.NotFound`.
 
 #### `Grant(TUnitId, TRoleId, RoleFacts, GrantPeriod, TSeatId?, string?, TenancyActor<TSeatId>?)`
 
@@ -1993,7 +1993,7 @@ Grants the seat a role at a unit where it is placed. Whether the granting seat m
 
 **Exceptions**
 
-- `RefusalException`: `tenancy.seat-state` when the seat is neither active nor invited, `tenancy.placement-not-found`, `tenancy.role-not-active`, `tenancy.duplicate-grant`, `tenancy.name-invalid` for a reason that is too long.
+- `ErrorException`: `Tenancy.Seat.State` when the seat is neither active nor invited, `Tenancy.Placement.NotFound`, `Tenancy.Role.NotActive`, `Tenancy.Grant.Duplicate`, `Tenancy.Name-Invalid` for a reason that is too long.
 
 #### `Revoke(TUnitId, TRoleId, TenancyActor<TSeatId>?)`
 
@@ -2011,7 +2011,7 @@ Revokes a role the seat holds at a unit.
 
 **Exceptions**
 
-- `RefusalException`: `tenancy.grant-not-found`: the seat does not hold the role there.
+- `ErrorException`: `Tenancy.Grant.NotFound`: the seat does not hold the role there.
 
 #### `ChangeGrantEnd(TUnitId, TRoleId, DateTimeOffset?, string?, TenancyActor<TSeatId>?)`
 
@@ -2036,7 +2036,7 @@ Changes the end of a role the seat holds at a unit, and its reason. The grant ke
 
 **Exceptions**
 
-- `RefusalException`: `tenancy.grant-not-found`: the seat does not hold the role there; `tenancy.invalid-period` for an end at or before the start; `tenancy.name-invalid` for a reason that is too long.
+- `ErrorException`: `Tenancy.Grant.NotFound`: the seat does not hold the role there; `Tenancy.Grant.Period-Invalid` for an end at or before the start; `Tenancy.Name-Invalid` for a reason that is too long.
 
 #### `IsAdministratorAt(TUnitId, Func<TRoleId, RoleFacts?>, DateTimeOffset)`
 
@@ -2849,7 +2849,7 @@ Renames the role and describes it again. The same name and description change no
 
 **Exceptions**
 
-- `RefusalException`: `tenancy.role-archived`, `tenancy.name-invalid`.
+- `ErrorException`: `Tenancy.Role.Archived`, `Tenancy.Name-Invalid`.
 
 #### `SetPermissions(IReadOnlyCollection<string>, TenancyCatalogue, TenancyActor<TSeatId>?)`
 
@@ -2875,7 +2875,7 @@ Sets the permissions the role grants. A permission the role already holds that t
 
 **Exceptions**
 
-- `RefusalException`: `tenancy.role-archived`, `tenancy.unknown-permission` for a permission that is new to the role and not live.
+- `ErrorException`: `Tenancy.Role.Archived`, `Tenancy.Role.Permission-Unknown` for a permission that is new to the role and not live.
 
 #### `FollowStarterRole(TenancyCatalogue, TenancyActor<TSeatId>?)`
 
@@ -2903,7 +2903,7 @@ A permission that manages access follows the same rule, whoever runs this: only 
 
 **Exceptions**
 
-- `RefusalException`: `tenancy.role-archived`: an archived role follows nothing.
+- `ErrorException`: `Tenancy.Role.Archived`: an archived role follows nothing.
 
 #### `Archive(TenancyActor<TSeatId>?)`
 
@@ -2924,7 +2924,7 @@ Archives the role. It stays, granted wherever it was, and grants nothing from no
 
 **Exceptions**
 
-- `RefusalException`: `tenancy.role-archived`: it already is.
+- `ErrorException`: `Tenancy.Role.Archived`: it already is.
 
 #### `Reactivate(TenancyActor<TSeatId>?)`
 
@@ -2945,7 +2945,7 @@ Reactivates an archived role. It grants its permissions again at every grant of 
 
 **Exceptions**
 
-- `RefusalException`: `tenancy.role-not-archived`: the role is active.
+- `ErrorException`: `Tenancy.Role.NotArchived`: the role is active.
 
 #### `Holds(string)`
 
@@ -3612,7 +3612,7 @@ Cancels an open invitation, one whose time ran out included: it can no longer be
 
 **Exceptions**
 
-- `RefusalException`: `tenancy.invitation-state`: it was accepted or cancelled already.
+- `ErrorException`: `Tenancy.Invitation.State`: it was accepted or cancelled already.
 
 #### `GetOwnInvariantViolations()`
 
@@ -4031,7 +4031,7 @@ Switches the sign-in through an identity provider on or off for the domain. Aski
 
 **Exceptions**
 
-- `RefusalException`: `tenancy.domain-not-verified` to switch it on for an unverified domain.
+- `ErrorException`: `Tenancy.Domain.NotVerified` to switch it on for an unverified domain.
 
 #### `GetOwnInvariantViolations()`
 
@@ -4501,7 +4501,7 @@ A period from `starts` to `ends`, or with no end when that is `null`.
 
 **Exceptions**
 
-- `RefusalException`: `tenancy.invalid-period`: it ends at or before it starts.
+- `ErrorException`: `Tenancy.Grant.Period-Invalid`: it ends at or before it starts.
 
 #### `AppliesAt(DateTimeOffset)`
 

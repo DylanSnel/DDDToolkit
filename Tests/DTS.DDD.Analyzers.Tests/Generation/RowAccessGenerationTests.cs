@@ -141,6 +141,11 @@ public class RowAccessGenerationTests
             .Should().Be("(({col:PlacedBy} IS NULL) OR ({col:PlacedBy} IS NOT DISTINCT FROM {user:uid}))");
 
     [Fact]
+    public void The_subject_of_the_user_is_the_sub_claim()
+        => SqlOf("user.Subject == \"auth0|64f1c2\"")
+            .Should().Be("({user:claim:sub} IS NOT DISTINCT FROM 'auth0|64f1c2')");
+
+    [Fact]
     public void Roles_and_departments_are_claims_and_an_amount_is_a_column_of_a_value_object()
         => SqlOf("user.FindClaim(\"app_metadata.role\") == \"staff\" && (order.Total.Amount <= 500 || user.FindClaim(\"app_metadata.department\") == \"finance\")")
             .Should().Be("(({user:claim:app_metadata.role} IS NOT DISTINCT FROM 'staff') AND (coalesce({col:Total.Amount} <= 500, FALSE) OR ({user:claim:app_metadata.department} IS NOT DISTINCT FROM 'finance')))");
@@ -582,7 +587,7 @@ public class RowAccessGenerationTests
     }
 
     [Theory]
-    [InlineData("order.PlacedBy?.Value == user.RequireId()")]
+    [InlineData("order.PlacedBy == user.IdOrNull")]
     [InlineData("user.RequireSystemWork().IsSystem")]
     [InlineData("user.IsSystem")]
     [InlineData("user.Kind == CurrentUserKind.User")]

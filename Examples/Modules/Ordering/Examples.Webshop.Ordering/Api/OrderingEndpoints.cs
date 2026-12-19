@@ -1,9 +1,10 @@
 using DTS.DDD.Abstractions.Access;
 using DTS.DDD.Access;
 using DTS.DDD.Exceptions;
-using Examples.Webshop.Ordering.Contracts;
 using DTS.DDD.Invariants;
+using DTS.DDD.Results;
 using DTS.DDD.Validation;
+using Examples.Webshop.Ordering.Contracts;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
@@ -59,7 +60,7 @@ public static class OrderingEndpoints
 
             // Placed in the name of whoever is asking, or as a guest's when nobody signed in. The rules in
             // Domain/Aggregates/Orders/Access say who sees it afterwards; this only says whose it is.
-            var order = new Order(OrderId.Create(), shipTo!, priced.Lines, CustomerId.From(user));
+            var order = new Order(OrderId.Create(), shipTo!, priced.Lines, user.CustomerIdOrNull);
 
             // Nothing here validated a blank SKU, and OrderLine has a rule of its own about it. Ask the
             // order and it answers for its lines as well, before the order has been handed to a
@@ -136,7 +137,7 @@ public static class OrderingEndpoints
             {
                 await checks.RequireAsync(request, cancellationToken);
             }
-            catch (RefusalException refused)
+            catch (ErrorException refused)
             {
                 return Refused(refused);
             }
@@ -158,7 +159,7 @@ public static class OrderingEndpoints
                 order.DeliverTo(shipTo!);
                 await orders.SaveChangesAsync(cancellationToken);
             }
-            catch (RefusalException refused)
+            catch (ErrorException refused)
             {
                 return Refused(refused);
             }
@@ -174,20 +175,20 @@ public static class OrderingEndpoints
     }
 
     /// <summary>
-    /// A refusal as a problem, by its kind, with its code to branch on: the door's, <c>access.not-own</c> and
-    /// <c>access.not-found</c>, and the order's own, <c>ordering.no-longer-placed</c>.
+    /// A refusal as a problem, by its kind, with its code to branch on: the door's, <c>Access.NotOwn</c> and
+    /// <c>Access.NotFound</c>, and the order's own, <c>Ordering.Order.NoLongerPlaced</c>.
     /// </summary>
-    private static IResult Refused(RefusalException refused)
+    private static IResult Refused(ErrorException refused)
         => Results.Problem(
             title: refused.Message,
-            statusCode: refused.Kind switch
+            statusCode: refused.Error.Kind() switch
             {
-                RefusalKind.NotFound => StatusCodes.Status404NotFound,
-                RefusalKind.NotPermitted => StatusCodes.Status403Forbidden,
-                RefusalKind.Conflict => StatusCodes.Status409Conflict,
+                ErrorKind.NotFound => StatusCodes.Status404NotFound,
+                ErrorKind.NotPermitted => StatusCodes.Status403Forbidden,
+                ErrorKind.Conflict => StatusCodes.Status409Conflict,
                 _ => StatusCodes.Status400BadRequest,
             },
-            extensions: new Dictionary<string, object?> { ["code"] = refused.Code });
+            extensions: new Dictionary<string, object?> { ["code"] = refused.Error.Code });
 
     /// <summary>
     /// The check stage of the two, asked of the aggregate. The order has already been changed; this is

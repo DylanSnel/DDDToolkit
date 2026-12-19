@@ -7,6 +7,7 @@ using DTS.DDD.HotChocolate.Tests.Infrastructure;
 using DTS.DDD.HotChocolate.Tests.InternalTypes;
 using DTS.DDD.Invariants;
 using DTS.DDD.Localization;
+using DTS.DDD.Results;
 using DTS.DDD.Validation;
 using FluentAssertions;
 using HotChocolate;
@@ -42,7 +43,7 @@ public class MutationConventionTests
     private static readonly string[] ToolkitTypes =
     [
         "CodedError", "RefusalError", "InvalidValuesError", "ValueFailure", "BrokenRulesError", "RuleViolation",
-        "ConcurrencyConflictError", "FailureArgument", "RefusalKind",
+        "ConcurrencyConflictError", "FailureArgument", "ErrorKind",
     ];
 
     private static CancellationToken Cancellation => TestContext.Current.CancellationToken;
@@ -251,17 +252,17 @@ public class MutationConventionTests
     }
 
     [Fact]
-    public async Task A_refusal_subclass_is_a_top_level_coded_error_instead()
+    public async Task An_error_record_of_the_applications_own_is_a_refusal_error_in_the_payload()
     {
-        // HotChocolate matches an error type by the exception's exact type, so a class derived from the refusal
-        // passes the conventions by and reaches the error filter.
-        var response = await ExecuteAsync(await BuildAsync(), Mutation("parcelReturn", "{ id: 4 }", "parcel { id }"));
+        // ReturnRefused derives from ConflictError. Its ToException() gives an ErrorException, the one type the
+        // conventions map to RefusalError.
+        var payload = await PayloadAsync(await BuildAsync(), "parcelReturn", "{ id: 4 }", "parcel { id }");
 
-        var error = response.GetProperty("errors").EnumerateArray().Should().ContainSingle().Which;
+        var error = payload.GetProperty("errors").EnumerateArray().Should().ContainSingle().Which;
+        error.GetProperty("__typename").GetString().Should().Be("RefusalError");
         error.GetProperty("message").GetString().Should().Be("Returns are closed for this parcel.");
-        error.GetProperty("extensions").GetProperty("code").GetString().Should().Be("parcels.return-closed");
-        error.GetProperty("extensions").GetProperty("kind").GetString().Should().Be("CONFLICT");
-        error.GetProperty("path")[0].GetString().Should().Be("parcelReturn");
+        error.GetProperty("code").GetString().Should().Be("parcels.return-closed");
+        error.GetProperty("kind").GetString().Should().Be("CONFLICT");
     }
 
     [Fact]
@@ -403,7 +404,7 @@ public class MutationConventionTests
             "code: String!", "message: String!", "arguments: [FailureArgument!]!");
 
         Fields(sdl, "type RefusalError implements CodedError").Should().BeEquivalentTo(
-            "code: String!", "message: String!", "arguments: [FailureArgument!]!", "kind: RefusalKind!", "field: String");
+            "code: String!", "message: String!", "arguments: [FailureArgument!]!", "kind: ErrorKind!", "field: String");
         Fields(sdl, "type InvalidValuesError implements CodedError").Should().BeEquivalentTo(
             "code: String!", "message: String!", "arguments: [FailureArgument!]!", "failures: [ValueFailure!]!");
         Fields(sdl, "type ValueFailure").Should().BeEquivalentTo(
@@ -417,7 +418,7 @@ public class MutationConventionTests
         Fields(sdl, "type FailureArgument").Should().BeEquivalentTo("name: String!", "value: String");
 
         // The kind is the only enum the errors bring, with HotChocolate's spelling unless the host chose another.
-        Fields(sdl, "enum RefusalKind").Should().Equal("INVALID", "NOT_PERMITTED", "NOT_FOUND", "CONFLICT");
+        Fields(sdl, "enum ErrorKind").Should().Equal("INVALID", "NOT_PERMITTED", "NOT_FOUND", "CONFLICT", "UNEXPECTED");
         sdl.Should().NotContain("enum TypeCode", "an enum in an error type does not drag the members of System.Enum into the schema");
     }
 
@@ -461,7 +462,7 @@ public class MutationConventionTests
 
         sdl.Should().NotContain("type Mutation", "the schema under test has no mutation");
 
-        Fields(sdl, "enum RefusalKind").Should().Equal("INVALID", "NOT_PERMITTED", "NOT_FOUND", "CONFLICT");
+        Fields(sdl, "enum ErrorKind").Should().Equal("INVALID", "NOT_PERMITTED", "NOT_FOUND", "CONFLICT", "UNEXPECTED");
         Fields(sdl, "type FailureArgument").Should().BeEquivalentTo("name: String!", "value: String");
         Fields(sdl, "type ValueFailure").Should().BeEquivalentTo(
             "code: String!", "message: String!", "field: String", "arguments: [FailureArgument!]!");
@@ -637,7 +638,7 @@ public class MutationConventionTests
 
         public string Localize(InvariantViolation violation) => Language + " " + violation.Code;
 
-        public string Localize(RefusalException refusal) => Language + " " + refusal.Code;
+        public string Localize(DTS.DDD.Results.Error error) => Language + " " + error.Code;
     }
 
     /// <summary>The refusal both gates throw: the caller may not do this, whatever the command.</summary>
@@ -646,7 +647,7 @@ public class MutationConventionTests
         public const string Code = "gate.closed";
 
         public static readonly FieldMiddlewareConfiguration Middleware = new(
-            _ => _ => throw new RefusalException(Code, RefusalKind.NotPermitted, "The gate is closed."));
+            _ => _ => throw new NotPermittedError(Code, "The gate is closed.").ToException());
     }
 
     /// <summary>A gate added to each mutation field when the interceptors are handed it, before the conventions wrap it.</summary>

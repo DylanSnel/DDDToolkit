@@ -796,6 +796,25 @@ The first row of the query, or the default when it has none.
 
 - `T`: The type of the query's rows.
 
+### `GrantRow<TSeatId, TUnitId, TRoleId>`
+
+```csharp
+public sealed class GrantRow<TSeatId, TUnitId, TRoleId>
+    where TSeatId : struct, IEntityId, IEquatable<TSeatId>
+    where TUnitId : struct, IEntityId, IEquatable<TUnitId>
+    where TRoleId : struct, IEntityId, IEquatable<TRoleId>
+```
+
+A grant of a role to a seat at a unit, as a row to read. It has no tenant of its own: it is reached through the seat's id, and the seat belongs to one tenant. [`ITenancyReadSource.SeatRights`](#itenancyreadsourcettenantid-tseatid-tunitid-troleid) joins it with the seat, the role and [`RolePermission<TTenantId, TRoleId>`](#rolepermissionttenantid-troleid).
+
+| Member | Summary |
+|---|---|
+| `TSeatId SeatId { get; set; }` | The seat that holds the role. |
+| `TUnitId UnitId { get; set; }` | Where the role was granted. The grant covers that unit and every unit below it. |
+| `TRoleId RoleId { get; set; }` | The role. |
+| `DateTimeOffset StartsAt { get; set; }` | The first moment the grant applies. |
+| `DateTimeOffset? EndsAt { get; set; }` | The first moment it no longer applies, or `null` when it has no end. |
+
 ### `OrganizationUnitPath<TTenantId, TUnitId>`
 
 ```csharp
@@ -846,6 +865,24 @@ Where a seat is placed, as a row to read. It has no tenant of its own: it is rea
 | `TUnitId UnitId { get; set; }` | The unit it is placed in. |
 | `bool IsPrimary { get; set; }` | Whether this is the seat's primary placement. |
 
+### `RolePermission<TTenantId, TRoleId>`
+
+```csharp
+public sealed class RolePermission<TTenantId, TRoleId>
+    where TTenantId : struct, IEntityId, IEquatable<TTenantId>
+    where TRoleId : struct, IEntityId, IEquatable<TRoleId>
+```
+
+One live permission of an active role: one row per role and permission. A change of a role's permissions writes only the rows that differ, however many seats hold the role. [`SeatRight<TTenantId, TSeatId, TUnitId, TRoleId>`](#seatrightttenantid-tseatid-tunitid-troleid) rows are the join of a seat's grants with these rows, so a seat's rights follow its roles without a write per seat.
+
+Written from the role whenever it is added, archived, reactivated or deleted, or its permissions change: by the save where the application keeps the rights, and by a trigger on the roles' table where the database keeps them. A permission that is not live in the catalogue gets no row, and an archived role has no rows.
+
+| Member | Summary |
+|---|---|
+| `TTenantId TenantId { get; set; }` | The role's tenant. |
+| `TRoleId RoleId { get; set; }` | The role. |
+| `string Permission { get; set; }` | The permission. |
+
 ### `RoleRow<TTenantId, TRoleId>`
 
 ```csharp
@@ -874,7 +911,7 @@ public sealed class SeatRight<TTenantId, TSeatId, TUnitId, TRoleId>
     where TRoleId : struct, IEntityId, IEquatable<TRoleId>
 ```
 
-One permission a seat holds at one unit through one role, for the period of the grant. Written by [`TenancyProjection.RightsOf<TTenantId, TSeatId, TUnitId, TRoleId>`](#rightsofttenantid-tseatid-seatstatus-ienumerablegrantfacttunitid-troleid-functroleid-rolefacts-tenancycatalogue) whenever the seat or the role changes; whether the period applies is asked when the row is read, so a grant expires without a write. A seat that is not active, an archived role and a permission that is not live have no rows.
+One permission a seat holds at one unit through one role, for the period of the grant. No table stores these rows. Each row is a grant of an active seat ([`GrantRow<TSeatId, TUnitId, TRoleId>`](#grantrowtseatid-tunitid-troleid)) joined with a live permission of its role ([`RolePermission<TTenantId, TRoleId>`](#rolepermissionttenantid-troleid), which has rows for active roles only). On Postgres the join is the view `SeatRights`, and elsewhere the Entity Framework read source composes it in LINQ. A change of a role's permissions therefore writes one row per permission that changed, and no row per seat that holds the role. Whether the period applies is asked when the row is read, so a grant expires without a write. A seat that is not active, an archived role and a permission that is not live have no rows.
 
 | Member | Summary |
 |---|---|
@@ -1408,7 +1445,7 @@ Checks one changed row against the current Tenancy user.
 **Exceptions**
 
 - `ArgumentNullException`: `entryTenant` is null.
-- `RefusalException`: `tenancy.other-tenant` when the row belongs to another tenant than the caller's, and for every row when the caller is system work outside any tenant; `tenancy.not-seated` when there is no caller Tenancy lets in.
+- `ErrorException`: `Tenancy.Tenant.Other` when the row belongs to another tenant than the caller's, and for every row when the caller is system work outside any tenant; `Tenancy.NotSeated` when there is no caller Tenancy lets in.
 
 ## Fellow members
 

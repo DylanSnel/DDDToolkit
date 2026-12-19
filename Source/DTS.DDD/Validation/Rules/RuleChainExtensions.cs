@@ -48,7 +48,7 @@ public static class RuleChainExtensions
         where TError : Results.InvalidError
         => chain;
 
-    /// <summary>Fails when <paramref name="predicate"/> returns false. The code is <c>ddd.must</c>.</summary>
+    /// <summary>Fails when <paramref name="predicate"/> returns false. The code is <c>Validation.Must</c>.</summary>
     /// <typeparam name="T">The value object.</typeparam>
     /// <typeparam name="TProperty">The type of the property.</typeparam>
     /// <param name="chain">The chain.</param>
@@ -64,14 +64,14 @@ public static class RuleChainExtensions
     /// <returns>The same chain.</returns>
     public static IRuleChain<T, TProperty> Must<T, TProperty>(this IRuleChain<T, TProperty> chain, Func<T, TProperty, bool> predicate) => chain;
 
-    /// <summary>Fails when the value is null. The code is <c>ddd.not-null</c>.</summary>
+    /// <summary>Fails when the value is null. The code is <c>Validation.NotNull</c>.</summary>
     /// <typeparam name="T">The value object.</typeparam>
     /// <typeparam name="TProperty">The type of the property.</typeparam>
     /// <param name="chain">The chain.</param>
     /// <returns>The same chain.</returns>
     public static IRuleChain<T, TProperty> NotNull<T, TProperty>(this IRuleChain<T, TProperty> chain) => chain;
 
-    /// <summary>Fails when the value is not null. The code is <c>ddd.null</c>.</summary>
+    /// <summary>Fails when the value is not null. The code is <c>Validation.Null</c>.</summary>
     /// <typeparam name="T">The value object.</typeparam>
     /// <typeparam name="TProperty">The type of the property.</typeparam>
     /// <param name="chain">The chain.</param>
@@ -80,7 +80,7 @@ public static class RuleChainExtensions
 
     /// <summary>
     /// Fails when the value is null, an empty or white-space string, an empty collection or the default value of a
-    /// struct. The code is <c>ddd.not-empty</c>.
+    /// struct. The code is <c>Validation.NotEmpty</c>.
     /// </summary>
     /// <typeparam name="T">The value object.</typeparam>
     /// <typeparam name="TProperty">The type of the property.</typeparam>
@@ -88,14 +88,14 @@ public static class RuleChainExtensions
     /// <returns>The same chain.</returns>
     public static IRuleChain<T, TProperty> NotEmpty<T, TProperty>(this IRuleChain<T, TProperty> chain) => chain;
 
-    /// <summary>Fails when <c>NotEmpty()</c> would pass. The code is <c>ddd.empty</c>.</summary>
+    /// <summary>Fails when <c>NotEmpty()</c> would pass. The code is <c>Validation.Empty</c>.</summary>
     /// <typeparam name="T">The value object.</typeparam>
     /// <typeparam name="TProperty">The type of the property.</typeparam>
     /// <param name="chain">The chain.</param>
     /// <returns>The same chain.</returns>
     public static IRuleChain<T, TProperty> Empty<T, TProperty>(this IRuleChain<T, TProperty> chain) => chain;
 
-    /// <summary>Fails when the value differs from <paramref name="value"/>. The code is <c>ddd.equal</c>.</summary>
+    /// <summary>Fails when the value differs from <paramref name="value"/>. The code is <c>Validation.Equal</c>.</summary>
     /// <typeparam name="T">The value object.</typeparam>
     /// <typeparam name="TProperty">The type of the property.</typeparam>
     /// <param name="chain">The chain.</param>
@@ -103,7 +103,7 @@ public static class RuleChainExtensions
     /// <returns>The same chain.</returns>
     public static IRuleChain<T, TProperty> Equal<T, TProperty>(this IRuleChain<T, TProperty> chain, TProperty value) => chain;
 
-    /// <summary>Fails when the value equals <paramref name="value"/>. The code is <c>ddd.not-equal</c>.</summary>
+    /// <summary>Fails when the value equals <paramref name="value"/>. The code is <c>Validation.NotEqual</c>.</summary>
     /// <typeparam name="T">The value object.</typeparam>
     /// <typeparam name="TProperty">The type of the property.</typeparam>
     /// <param name="chain">The chain.</param>
@@ -111,7 +111,7 @@ public static class RuleChainExtensions
     /// <returns>The same chain.</returns>
     public static IRuleChain<T, TProperty> NotEqual<T, TProperty>(this IRuleChain<T, TProperty> chain, TProperty value) => chain;
 
-    /// <summary>Fails when the text has fewer than <paramref name="min"/> or more than <paramref name="max"/> characters. The code is <c>ddd.length</c>.</summary>
+    /// <summary>Fails when the text has fewer than <paramref name="min"/> or more than <paramref name="max"/> characters. The code is <c>Validation.Length</c>.</summary>
     /// <typeparam name="T">The value object.</typeparam>
     /// <param name="chain">The chain.</param>
     /// <param name="min">The lowest length.</param>
@@ -119,21 +119,21 @@ public static class RuleChainExtensions
     /// <returns>The same chain.</returns>
     public static IRuleChain<T, string?> Length<T>(this IRuleChain<T, string?> chain, int min, int max) => chain;
 
-    /// <summary>Fails when the text does not have <paramref name="exact"/> characters. The code is <c>ddd.exact-length</c>.</summary>
+    /// <summary>Fails when the text does not have <paramref name="exact"/> characters. The code is <c>Validation.ExactLength</c>.</summary>
     /// <typeparam name="T">The value object.</typeparam>
     /// <param name="chain">The chain.</param>
     /// <param name="exact">The length.</param>
     /// <returns>The same chain.</returns>
     public static IRuleChain<T, string?> Length<T>(this IRuleChain<T, string?> chain, int exact) => chain;
 
-    /// <summary>Fails when the text has fewer than <paramref name="min"/> characters. The code is <c>ddd.minimum-length</c>.</summary>
+    /// <summary>Fails when the text has fewer than <paramref name="min"/> characters. The code is <c>Validation.MinimumLength</c>.</summary>
     /// <typeparam name="T">The value object.</typeparam>
     /// <param name="chain">The chain.</param>
     /// <param name="min">The lowest length.</param>
     /// <returns>The same chain.</returns>
     public static IRuleChain<T, string?> MinimumLength<T>(this IRuleChain<T, string?> chain, int min) => chain;
 
-    /// <summary>Fails when the text has more than <paramref name="max"/> characters. The code is <c>ddd.maximum-length</c>.</summary>
+    /// <summary>Fails when the text has more than <paramref name="max"/> characters. The code is <c>Validation.MaximumLength</c>.</summary>
     /// <typeparam name="T">The value object.</typeparam>
     /// <param name="chain">The chain.</param>
     /// <param name="max">The highest length.</param>
@@ -141,7 +141,7 @@ public static class RuleChainExtensions
     public static IRuleChain<T, string?> MaximumLength<T>(this IRuleChain<T, string?> chain, int max) => chain;
 
     /// <summary>
-    /// Fails when the text does not match <paramref name="pattern"/>. The code is <c>ddd.matches</c>. The pattern must
+    /// Fails when the text does not match <paramref name="pattern"/>. The code is <c>Validation.Matches</c>. The pattern must
     /// be a constant. The generator compiles it once into a static <see cref="Regex"/>.
     /// </summary>
     /// <typeparam name="T">The value object.</typeparam>
@@ -151,7 +151,7 @@ public static class RuleChainExtensions
     public static IRuleChain<T, string?> Matches<T>(this IRuleChain<T, string?> chain, string pattern) => chain;
 
     /// <summary>
-    /// Fails when the text does not match <paramref name="regex"/>. The code is <c>ddd.matches</c>. Pass a
+    /// Fails when the text does not match <paramref name="regex"/>. The code is <c>Validation.Matches</c>. Pass a
     /// <c>[GeneratedRegex]</c> method, such as <c>Matches(PostalCodePattern())</c>, or a static field.
     /// </summary>
     /// <typeparam name="T">The value object.</typeparam>
@@ -162,14 +162,14 @@ public static class RuleChainExtensions
 
     /// <summary>
     /// Fails when the text has no <c>@</c>, has more than one, or has it first or last. The code is
-    /// <c>ddd.email-address</c>. FluentValidation checks the same.
+    /// <c>Validation.EmailAddress</c>. FluentValidation checks the same.
     /// </summary>
     /// <typeparam name="T">The value object.</typeparam>
     /// <param name="chain">The chain.</param>
     /// <returns>The same chain.</returns>
     public static IRuleChain<T, string?> EmailAddress<T>(this IRuleChain<T, string?> chain) => chain;
 
-    /// <summary>Fails unless the value is greater than <paramref name="value"/>. The code is <c>ddd.greater-than</c>.</summary>
+    /// <summary>Fails unless the value is greater than <paramref name="value"/>. The code is <c>Validation.GreaterThan</c>.</summary>
     /// <typeparam name="T">The value object.</typeparam>
     /// <typeparam name="TProperty">The type of the property.</typeparam>
     /// <param name="chain">The chain.</param>
@@ -178,7 +178,7 @@ public static class RuleChainExtensions
     public static IRuleChain<T, TProperty> GreaterThan<T, TProperty>(this IRuleChain<T, TProperty> chain, TProperty value)
         where TProperty : IComparable<TProperty> => chain;
 
-    /// <summary>Fails unless the value is greater than or equal to <paramref name="value"/>. The code is <c>ddd.greater-than-or-equal</c>.</summary>
+    /// <summary>Fails unless the value is greater than or equal to <paramref name="value"/>. The code is <c>Validation.GreaterThanOrEqual</c>.</summary>
     /// <typeparam name="T">The value object.</typeparam>
     /// <typeparam name="TProperty">The type of the property.</typeparam>
     /// <param name="chain">The chain.</param>
@@ -187,7 +187,7 @@ public static class RuleChainExtensions
     public static IRuleChain<T, TProperty> GreaterThanOrEqualTo<T, TProperty>(this IRuleChain<T, TProperty> chain, TProperty value)
         where TProperty : IComparable<TProperty> => chain;
 
-    /// <summary>Fails unless the value is less than <paramref name="value"/>. The code is <c>ddd.less-than</c>.</summary>
+    /// <summary>Fails unless the value is less than <paramref name="value"/>. The code is <c>Validation.LessThan</c>.</summary>
     /// <typeparam name="T">The value object.</typeparam>
     /// <typeparam name="TProperty">The type of the property.</typeparam>
     /// <param name="chain">The chain.</param>
@@ -196,7 +196,7 @@ public static class RuleChainExtensions
     public static IRuleChain<T, TProperty> LessThan<T, TProperty>(this IRuleChain<T, TProperty> chain, TProperty value)
         where TProperty : IComparable<TProperty> => chain;
 
-    /// <summary>Fails unless the value is less than or equal to <paramref name="value"/>. The code is <c>ddd.less-than-or-equal</c>.</summary>
+    /// <summary>Fails unless the value is less than or equal to <paramref name="value"/>. The code is <c>Validation.LessThanOrEqual</c>.</summary>
     /// <typeparam name="T">The value object.</typeparam>
     /// <typeparam name="TProperty">The type of the property.</typeparam>
     /// <param name="chain">The chain.</param>
@@ -205,7 +205,7 @@ public static class RuleChainExtensions
     public static IRuleChain<T, TProperty> LessThanOrEqualTo<T, TProperty>(this IRuleChain<T, TProperty> chain, TProperty value)
         where TProperty : IComparable<TProperty> => chain;
 
-    /// <summary>Fails unless <paramref name="from"/> &lt;= value &lt;= <paramref name="to"/>. The code is <c>ddd.inclusive-between</c>.</summary>
+    /// <summary>Fails unless <paramref name="from"/> &lt;= value &lt;= <paramref name="to"/>. The code is <c>Validation.InclusiveBetween</c>.</summary>
     /// <typeparam name="T">The value object.</typeparam>
     /// <typeparam name="TProperty">The type of the property.</typeparam>
     /// <param name="chain">The chain.</param>
@@ -215,7 +215,7 @@ public static class RuleChainExtensions
     public static IRuleChain<T, TProperty> InclusiveBetween<T, TProperty>(this IRuleChain<T, TProperty> chain, TProperty from, TProperty to)
         where TProperty : IComparable<TProperty> => chain;
 
-    /// <summary>Fails unless <paramref name="from"/> &lt; value &lt; <paramref name="to"/>. The code is <c>ddd.exclusive-between</c>.</summary>
+    /// <summary>Fails unless <paramref name="from"/> &lt; value &lt; <paramref name="to"/>. The code is <c>Validation.ExclusiveBetween</c>.</summary>
     /// <typeparam name="T">The value object.</typeparam>
     /// <typeparam name="TProperty">The type of the property.</typeparam>
     /// <param name="chain">The chain.</param>
@@ -249,7 +249,7 @@ public static class RuleChainExtensions
     public static IRuleChain<T, TProperty?> ExclusiveBetween<T, TProperty>(this IRuleChain<T, TProperty?> chain, TProperty from, TProperty to)
         where TProperty : struct, IComparable<TProperty> => chain;
 
-    /// <summary>Fails when the value is no named member of its enum. The code is <c>ddd.enum</c>.</summary>
+    /// <summary>Fails when the value is no named member of its enum. The code is <c>Validation.Enum</c>.</summary>
     /// <typeparam name="T">The value object.</typeparam>
     /// <typeparam name="TEnum">The enum.</typeparam>
     /// <param name="chain">The chain.</param>

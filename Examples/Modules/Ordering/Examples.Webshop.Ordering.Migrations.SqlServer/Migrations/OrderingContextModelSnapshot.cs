@@ -149,8 +149,10 @@ namespace Examples.Webshop.Ordering.Migrations.SqlServer
                     b.Property<Guid?>("PlacedBy")
                         .HasColumnType("uniqueidentifier");
 
-                    b.Property<int>("Status")
-                        .HasColumnType("int");
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(9)
+                        .HasColumnType("nvarchar(9)");
 
                     b.Property<bool>("StockReserved")
                         .HasColumnType("bit");
@@ -223,7 +225,7 @@ namespace Examples.Webshop.Ordering.Migrations.SqlServer
 
                             b1.HasKey("OrderId", "Id");
 
-                            b1.ToTable("OrderLine", "ordering");
+                            b1.ToTable("OrderLines", "ordering");
 
                             b1.WithOwner()
                                 .HasForeignKey("OrderId");

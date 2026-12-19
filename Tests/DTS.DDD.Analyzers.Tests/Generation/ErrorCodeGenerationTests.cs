@@ -5,11 +5,12 @@ namespace DTS.DDD.Analyzers.Tests.Generation;
 /// <summary>
 /// An error record with <c>[ErrorCode]</c> gets <c>Code</c>, <c>Message</c> and <c>Arguments</c> from the generator.
 /// <c>Message</c> fills the placeholders from the properties with the invariant culture, and <c>Arguments</c> holds the
-/// public properties of the record and of its bases below <c>Error</c>.
+/// public properties of the record and of its bases below <c>Error</c>. The project sets
+/// <c>[assembly: ErrorCodePrefix("Shop")]</c>, so <c>Stock.OutOfStock</c> becomes <c>Shop.Stock.OutOfStock</c>.
 /// </summary>
 public class ErrorCodeGenerationTests
 {
-    private const string Preamble = "using DTS.DDD.Abstractions.Attributes;\nusing DTS.DDD.Results;\n\nnamespace Shop;\n\n";
+    private const string Preamble = "using DTS.DDD.Abstractions.Attributes;\nusing DTS.DDD.Results;\n\n[assembly: ErrorCodePrefix(\"Shop\")]\n\nnamespace Shop;\n\n";
 
     private static GeneratorRunOutcome Run(string source) => GeneratorTestHost.Create(Preamble + source).RunCore();
 
@@ -18,7 +19,7 @@ public class ErrorCodeGenerationTests
     {
         var result = Run(
             """
-            [ErrorCode("stock.out-of-stock", "Only {Available} left of {Sku}.")]
+            [ErrorCode("Stock.OutOfStock", "Only {Available} left of {Sku}.")]
             public sealed partial record OutOfStock(string Sku, int Available) : ConflictError;
             """);
 
@@ -26,7 +27,7 @@ public class ErrorCodeGenerationTests
         var error = (Error)result.Emit().New("Shop.OutOfStock", "tea", 5);
 
         error.Should().BeAssignableTo<ConflictError>();
-        error.Code.Should().Be("stock.out-of-stock");
+        error.Code.Should().Be("Shop.Stock.OutOfStock");
         error.Message.Should().Be("Only 5 left of tea.");
         error.Arguments.Should().BeEquivalentTo(new Dictionary<string, object?> { ["Sku"] = "tea", ["Available"] = 5 });
         error.Arguments["available"].Should().Be(5, "the arguments of an error are matched without regard to case");
@@ -37,7 +38,7 @@ public class ErrorCodeGenerationTests
     {
         var result = Run(
             """
-            [ErrorCode("price.too-low", "The price {Price:0.00} is below {Minimum}.")]
+            [ErrorCode("Price.TooLow", "The price {Price:0.00} is below {Minimum}.")]
             public sealed partial record PriceTooLow(decimal Price, decimal Minimum) : InvalidError;
             """);
 
@@ -61,7 +62,7 @@ public class ErrorCodeGenerationTests
     {
         var result = Run(
             """
-            [ErrorCode("template.broken", "The template {{name}} misses {Name}.")]
+            [ErrorCode("Template.Broken", "The template {{name}} misses {Name}.")]
             public sealed partial record TemplateBroken(string Name) : InvalidError;
             """);
 
@@ -72,11 +73,32 @@ public class ErrorCodeGenerationTests
     }
 
     [Fact]
+    public void The_field_of_the_attribute_is_the_argument_Field()
+    {
+        var result = Run(
+            """
+            [ErrorCode("Price.TooLow", "The price is below {Minimum}.", Field = "price")]
+            public sealed partial record PriceTooLow(decimal Minimum) : InvalidError;
+
+            [ErrorCode("Price.Missing", "Enter a price.", Field = "price")]
+            public sealed partial record PriceMissing() : InvalidError;
+            """);
+
+        result.ShouldCompile();
+        var tooLow = (Error)result.Emit().New("Shop.PriceTooLow", 2.25m);
+        var missing = (Error)result.Emit().New("Shop.PriceMissing");
+
+        tooLow.Field.Should().Be("price");
+        tooLow.Arguments.Should().BeEquivalentTo(new Dictionary<string, object?> { ["Field"] = "price", ["Minimum"] = 2.25m });
+        missing.Field.Should().Be("price");
+    }
+
+    [Fact]
     public void A_record_without_properties_has_no_arguments()
     {
         var result = Run(
             """
-            [ErrorCode("basket.empty", "The basket is empty.")]
+            [ErrorCode("Basket.Empty", "The basket is empty.")]
             public sealed partial record BasketEmpty() : ConflictError;
             """);
 
@@ -92,7 +114,7 @@ public class ErrorCodeGenerationTests
     {
         var result = Run(
             """
-            [ErrorCode("stock.unknown", "There is no stock with SKU {Sku}.")]
+            [ErrorCode("Stock.Unknown", "There is no stock with SKU {Sku}.")]
             public sealed partial record StockUnknown(string Sku) : NotFoundError;
             """);
 
@@ -110,7 +132,7 @@ public class ErrorCodeGenerationTests
             """
             public abstract record StockError(string Sku) : ConflictError;
 
-            [ErrorCode("stock.blocked", "Stock {Sku} is blocked until {Until}.")]
+            [ErrorCode("Stock.Blocked", "Stock {Sku} is blocked until {Until}.")]
             public sealed partial record StockBlocked(string Sku, string Until) : StockError(Sku);
             """);
 
@@ -126,7 +148,7 @@ public class ErrorCodeGenerationTests
     {
         var result = Run(
             """
-            [ErrorCode("address.postal-code-required", "A postal code is required in {Country}.")]
+            [ErrorCode("Address.PostalCode-Required", "A postal code is required in {Country}.")]
             public sealed partial record PostalCodeRequired(string Country) : InvalidError;
             """);
 

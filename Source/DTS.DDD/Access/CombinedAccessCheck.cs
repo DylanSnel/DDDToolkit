@@ -1,5 +1,3 @@
-using DTS.DDD.Exceptions;
-
 namespace DTS.DDD.Access;
 
 /// <summary>
@@ -22,7 +20,7 @@ internal sealed class CombinedAccessCheck(IReadOnlyDictionary<AccessRequirement,
     public bool Decides(AccessRequirement requirement) => requirement is AccessRequirement.Combined;
 
     /// <inheritdoc />
-    /// <exception cref="RefusalException">
+    /// <exception cref="Results.ErrorException">
     /// The first failing case's own refusal, of all of them; or <see cref="ToolkitRefusals.Refused"/>, with each case's reason,
     /// where none of several let the caller through.
     /// </exception>
@@ -80,9 +78,9 @@ internal sealed class CombinedAccessCheck(IReadOnlyDictionary<AccessRequirement,
                         held.Commit();
                         return;
                     }
-                    catch (RefusalException refused)
+                    catch (Results.ErrorException refused)
                     {
-                        reasons.Add(RefusalReason.From(refused));
+                        reasons.Add(RefusalReason.From(refused.Error));
                     }
                     finally
                     {

@@ -118,7 +118,7 @@ public sealed partial class ShopSeat
    since another generator does not see a generated class.
    `TenancyAccessManager` says who acts and begins the work that is not the caller's own. It derives from the core's
    `AccessManager`, so a Tenancy application takes this one: `access.CurrentUser`, the
-   toolkit's `ICurrentUser` (`Id`, `IsAuthenticated`, `IsSystem`, `Role`, and `RequireId()`, the id behind `[SignedIn]`, read before `BeginSystem()`), `access.CurrentTenant` (`Id`, `Seat`, `IsAvailable`,
+   toolkit's `ICurrentUser` (`Id`, the id behind `[SignedIn]`, read before `BeginSystem()`, `IdOrNull`, `IsAuthenticated`, `IsSystem` and `Role`), `access.CurrentTenant` (`Id`, `Seat`, `IsAvailable`,
    `Require()`), `access.BeginAs(...)`, `access.BeginSystemBypassingRowAccess()` and `access.BeginNone()` (the core's,
    which leave the tenant as it is), `access.BeginSystem()` (outside every tenant, in Tenancy's scope `tenancy`, for
    provisioning), `access.BeginSystem(scope)` (outside every tenant, in that scope),
@@ -202,7 +202,7 @@ public sealed partial class ShopSeat
 - **Kinds of seat.** Every seat has a kind, set when it is added and never changed. Each kind is inside the
   organization or outside it. A seat inside is placed at units and holds roles there. A seat outside (a client's
   site manager, say) is placed nowhere and holds no role of the organization; `PlaceAsync` refuses it with
-  `tenancy.seat-outside-organization`. An application that declares no kinds has one, `member`, inside. Declare them
+  `Tenancy.Seat.OutsideOrganization`. An application that declares no kinds has one, `member`, inside. Declare them
   in the contracts project of the module that holds Tenancy, which needs only `DTS.Tenancy.Abstractions`:
 
   ```csharp
@@ -217,7 +217,7 @@ public sealed partial class ShopSeat
   The generator writes `All`; give it to the catalogue, `new ApplicationCatalogue(SeatKinds: HarborSeatKinds.All)`.
   With several kinds inside, mark one `[InOrganization(Default = true)]`: a seat added or invited without a kind, and
   a new tenant's first seat, get the default. `seats.AddAsync(identity, ct, kind: HarborSeatKinds.Guest)`; an unknown
-  kind is `tenancy.seat-kind-unknown`. While `ApplicationCatalogue.NarrowOutsideSeats` is on (the default), a seat
+  kind is `Tenancy.Seat.Kind-Unknown`. While `ApplicationCatalogue.NarrowOutsideSeats` is on (the default), a seat
   outside the organization reads its own seats and its tenant and no unit, role or other seat, in the services' reads,
   in `db.Tenancy()` and, on Postgres, through restrictive policies no rule of yours widens. It also reads the seats of
   its fellow members on the resources it is a member of, without their placements and grants: Membership's join marks
@@ -265,7 +265,7 @@ public sealed partial class ShopSeat
   `tenancy.seats.manage` for the whole tenant), and the read rules what comes back. A listed seat and an overview
   carry its placements and grants, and only Postgres's policies narrow another seat's grants, with the permissions worked
   out from the grants read; elsewhere the request is the only rule. A seat the caller does not read is
-  `tenancy.seat-not-found`. `RoleOf(id)` is `null` for a role the application's own filter hides.
+  `Tenancy.Seat.NotFound`. `RoleOf(id)` is `null` for a role the application's own filter hides.
 - **A seat has no name in Tenancy.** What a person is shown by is the application's: a field of its seat
   class (set in `ConfigureFirstSeat`, `seats.AddAsync(..., configure:)` and `invitations.AcceptAsync(..., configure:)`,
   renamed by a command of its own), the identity provider's name, or a profile of its own by `Identity`.
@@ -291,17 +291,17 @@ public sealed partial class ShopSeat
   what it lost is taken out, what the tenant changed itself stays, and each role that changes raises `RoleFollowedItsStarterRole`,
   which the access history keeps. It needs the roles' nullable `PermissionsFromStarterRole` column: add a migration. A host
   that syncs from a deployment step runs `IStarterRoleSync` instead; one tenant is `RoleService.FollowStarterRolesAsync`.
-- **A refusal is a `RefusalException` with a code**: `tenancy.not-permitted`, `tenancy.not-seated`,
-  `tenancy.grant-exceeds-own`, `tenancy.last-admin`. Branch on `Code`, never on the message. A refusal
+- **A refusal is an `ErrorException` with a code**: `Tenancy.NotPermitted`, `Tenancy.NotSeated`,
+  `Tenancy.Grant.ExceedsOwn`, `Tenancy.Seat.LastAdmin`. Branch on `Error.Code`, never on the message. A refusal
   about one input names it in its `Field` argument. A class of codes makes its refusal with `Refuse`,
-  `throw TenancyRefusals.Refuse(TenancyRefusals.SeatNotFound)`, and a module's own does the same,
-  `throw ProjectRefusals.Refuse(ProjectRefusals.NotFound)`; a method that converts is `From`, one that looks up `For`.
+  `throw TenancyRefusals.Refuse(TenancyRefusals.SeatNotFound).ToException()`, and a module's own does the same,
+  `throw ProjectRefusals.Refuse(ProjectRefusals.NotFound).ToException()`; a method that converts is `From`, one that looks up `For`.
 - **Operators** are the application's own staff: a token role listed in `TenancyOptions.OperatorTokenRoles`.
   They hold no seat and no permission. A request for them carries `[Operator]`; every other caller is refused with
-  `tenancy.operators-only`. On a query nothing begins: an operator reads across tenants through its token's database
+  `Tenancy.OperatorsOnly`. On a query nothing begins: an operator reads across tenants through its token's database
   role. On a command the pipeline runs the handler as operator work, system work recorded as the operator: in the
   tenant of the command's `[ForTenant] TenantId Tenant` member (another tenant beside it is
-  `tenancy.tenant-mismatch`), with `[Operator(Tenant = OperatorTenant.FromRequest)]` in the tenant the request
+  `Tenancy.Tenant.Mismatch`), with `[Operator(Tenant = OperatorTenant.FromRequest)]` in the tenant the request
   names, with neither in no tenant (provisioning). `[Operator(Scope = "projects")]` for a module's own command. The
   handler writes no `using`, and does the operator's act and nothing more. Not beside `[InTenant]` or
   `[RequiresPermission]` (DDD00104); for an operator or a seat, `AccessRequirement.Any(TenancyAccess.Operator(),
@@ -380,9 +380,15 @@ and "Who may change a seat's columns".
   them), and `AddProjectMemberAccess<IProjectsRequest>()`, generated for the Membership package's member class, the
   check for a permission held on a project. The attributes:
   - the toolkit's `[AllowAnonymous]` and `[SignedIn]`;
-  - Tenancy's `[InTenant]` and `[Operator]`, with `[ForTenant]` on the tenant a command acts in;
+  - Tenancy's `[InTenant]` and `[Operator]`, with `[ForTenant]` on the tenant the request names. Beside `[Operator]`
+    the command acts in that tenant. Beside `[InTenant]` a member that names another tenant than the `Tenant` header is
+    refused with `Tenancy.Tenant.Mismatch`. A query behind a GraphQL field of a tenant object uses it:
+    `[InTenant] ListSeatsQuery([ForTenant] TenantId Tenant)`;
   - `[RequiresPermission(permission)]` for the whole tenant;
   - permission markers on the member where the permission is held: Tenancy's `[AtUnit(permission)]` on a unit, and
+    Tenancy's `[AtUnitOf<TAggregate>(permission)]` on the id of an aggregate kept at a unit, such as
+    `[AtUnitOf<Invitation>(TenancyPermissions.SeatsInvite)] InvitationId Invitation` (the check reads the
+    aggregate's one unit property; no unit asks for the whole tenant; an unseen row is `Access.NotFound`), and
     Membership's `[OnResource(permission)]` on a resource, with `[ExpectedVersion]` on the version read. A request
     requires every marker on it. Beside markers on two kinds of resource, use `[ExpectedVersion<TResource>]`.
     `[OnResource(permission)]` on a collection of ids, `IReadOnlyCollection<BoardId> Boards`, requires the permission on
@@ -402,7 +408,7 @@ and "Who may change a seat's columns".
   TenancyAccess.AtTenant(permission))`, with a row rule for each way onto the module's own table. None leaves the decision to a package: a request handed to Tenancy's service says what that
   service asks first, and the service keeps the rest. System work is no requirement: trusted code begins it around
   the work (`access.BeginSystemIn(tenant)`), a request it sends in a tenant is `[InTenant]`, and the
-  handler refuses everyone else (`access.system-only`). A request that declares nothing is DDD00077.
+  handler refuses everyone else (`Access.SystemOnly`). A request that declares nothing is DDD00077.
 
   ```csharp
   public sealed record CloseProject(                                                          // the Membership package's case

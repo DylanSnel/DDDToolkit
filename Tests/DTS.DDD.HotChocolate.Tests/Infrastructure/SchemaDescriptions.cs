@@ -1,4 +1,5 @@
 using System.Text.RegularExpressions;
+using DTS.DDD.Results;
 using HotChocolate;
 using HotChocolate.Types;
 
@@ -29,12 +30,12 @@ internal static partial class SchemaDescriptions
     }
 
     /// <summary>
-    /// Whether the XML documentation of the toolkit's error types and of <c>RefusalKind</c> lies beside their
+    /// Whether the XML documentation of the toolkit's error types and of <c>ErrorKind</c> lies beside their
     /// assemblies, where HotChocolate looks for it. A test that compares a schema reading it with one that does
     /// not proves something only when there is a file to read.
     /// </summary>
     public static bool ToolkitXmlDocumentationIsBeside()
-        => new[] { typeof(DTS.DDD.HotChocolate.Errors.ICodedError), typeof(DTS.DDD.Exceptions.RefusalKind) }
+        => new[] { typeof(DTS.DDD.HotChocolate.Errors.ICodedError), typeof(DTS.DDD.Results.ErrorKind) }
             .All(type => File.Exists(System.IO.Path.ChangeExtension(type.Assembly.Location, ".xml")));
 
     /// <summary>

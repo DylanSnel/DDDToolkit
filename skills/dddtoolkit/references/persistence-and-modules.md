@@ -123,6 +123,12 @@ public sealed class OrderingContext(DbContextOptions<OrderingContext> options) :
 - A primary key made of more than the id: `[KeyPart]`, see `composite-keys.md`. Migrations as Supabase
   SQL files: `DTS.DDD.EntityFramework.Supabase`, see `supabase.md`. Queries run as the current user, and
   `[RowAccess]` rules as Postgres policies: `DTS.DDD.EntityFramework.Postgres`, see `row-level-security.md`.
+- The server-side sessions of the BFF (`DTS.DDD.AspNetCore.Bff`) go into a context of the application, as the outbox
+  does: `modelBuilder.AddBffSessions()` maps `"Bff"."Sessions"` (table and schema are arguments), and
+  `services.AddBffEntityFrameworkStore<TContext>()` registers the `IBffSessionStore` of
+  `DTS.DDD.AspNetCore.Bff.EntityFramework`. Postgres only. The store runs as scoped system work in the scope `bff`, and
+  the package's row access contribution gives only `ddd_system_in` of that scope the table. All instances share one
+  Data Protection key ring. See `bff-session-store.md`.
 - A property that never changes once its row is saved: `builder.Property(order => order.CustomerId).IsFixedAfterInsert()`.
   Entity Framework throws when a save would change it, and a policy script written with
   `RowAccessExport.WriteGrants` leaves its column out of the `UPDATE` privilege. Write the tables'

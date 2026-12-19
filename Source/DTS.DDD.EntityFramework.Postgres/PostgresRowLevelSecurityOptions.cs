@@ -1,5 +1,6 @@
 using DTS.DDD.Abstractions.Access;
-using DTS.DDD.Exceptions;
+using DTS.DDD.Access;
+using DTS.DDD.Results;
 
 namespace DTS.DDD.EntityFramework.Postgres;
 
@@ -91,7 +92,7 @@ public sealed class PostgresRowLevelSecurityOptions
 
     /// <summary>
     /// What a signed-in user gets whose token carries a role that is on no list. Refused by default, with
-    /// <c>access.role-not-allowed</c>, before a context connects for it.
+    /// <c>Access.Role-NotAllowed</c>, before a context connects for it.
     /// </summary>
     public UnknownTokenRole UnknownTokenRole { get; set; } = UnknownTokenRole.Refuse;
 
@@ -142,7 +143,7 @@ public sealed class PostgresRowLevelSecurityOptions
     /// The user is scoped system work and <see cref="SystemInRole"/> is <see langword="null"/>, or it is
     /// of a kind no role is configured for.
     /// </exception>
-    /// <exception cref="RefusalException">
+    /// <exception cref="ErrorException">
     /// The caller is a signed-in user whose token's role is on no list, and <see cref="UnknownTokenRole"/> refuses
     /// it: <see cref="ToolkitRefusals.RoleNotAllowed"/>.
     /// </exception>
@@ -168,7 +169,7 @@ public sealed class PostgresRowLevelSecurityOptions
     /// compared, never used as the role, so a token that names the system's role, or any role the database
     /// happens to have, does not run as it.
     /// </summary>
-    /// <exception cref="RefusalException">The role is on no list, and <see cref="UnknownTokenRole"/> refuses it.</exception>
+    /// <exception cref="ErrorException">The role is on no list, and <see cref="UnknownTokenRole"/> refuses it.</exception>
     private string RoleOfUser(string? tokenRole, out bool asAnonymous)
     {
         asAnonymous = false;
@@ -198,7 +199,7 @@ public sealed class PostgresRowLevelSecurityOptions
             return AnonymousRole;
         }
 
-        throw ToolkitRefusals.Refuse(ToolkitRefusals.RoleNotAllowed, ("Role", claimed));
+        throw ToolkitRefusals.Refuse(ToolkitRefusals.RoleNotAllowed, ("Role", claimed)).ToException();
     }
 
     /// <summary>

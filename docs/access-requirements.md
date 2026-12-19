@@ -271,19 +271,19 @@ computes its requirement:
 | A request requires | Its attribute | Or computed, `RequiredAccess =>` | Let through | Anyone else is refused with |
 |---|---|---|---|---|
 | anyone, also a caller who did not sign in | `[AllowAnonymous]` | `AccessRequirement.AllowAnonymous()` | everyone, without asking a check | |
-| a signed-in user, who does not need to hold anything yet | `[SignedIn]` | `AccessRequirement.SignedIn()` | a user who signed in, including an anonymous sign-in of the identity provider | `access.not-signed-in` |
-| a caller in the tenant | `[InTenant]`, from [Tenancy](tenancy/who-may-do-what.md#what-a-request-requires-of-its-caller) | `TenancyAccess.InTenant()` | a seat in the tenant the request was sent for, and system work there | the caller's own reason, such as `tenancy.not-seated` |
-| a permission for the whole tenant | `[RequiresPermission(permission)]` | `TenancyAccess.AtTenant(permission)` | whoever holds the permission at the tenant's root now | `tenancy.not-permitted`, naming the permission |
-| a permission at a unit | `[AtUnit(permission)]` on the unit | `TenancyAccess.AtUnit(permission, unit)` | whoever holds the permission now at that unit or at a unit above it | `tenancy.not-permitted`, with the permission and the unit |
+| a signed-in user, who does not need to hold anything yet | `[SignedIn]` | `AccessRequirement.SignedIn()` | a user who signed in, including an anonymous sign-in of the identity provider | `Access.NotSignedIn` |
+| a caller in the tenant | `[InTenant]`, from [Tenancy](tenancy/who-may-do-what.md#what-a-request-requires-of-its-caller), with `[ForTenant]` on the tenant the request names | `TenancyAccess.InTenant()`, `TenancyAccess.InTenant(tenant)` | a seat in the tenant the request was sent for, and system work there | the caller's own reason, such as `Tenancy.NotSeated`; `Tenancy.Tenant.Mismatch` for a `[ForTenant]` member that names another tenant |
+| a permission for the whole tenant | `[RequiresPermission(permission)]` | `TenancyAccess.AtTenant(permission)` | whoever holds the permission at the tenant's root now | `Tenancy.NotPermitted`, naming the permission |
+| a permission at a unit | `[AtUnit(permission)]` on the unit | `TenancyAccess.AtUnit(permission, unit)` | whoever holds the permission now at that unit or at a unit above it | `Tenancy.NotPermitted`, with the permission and the unit |
 | a permission on a resource | `[OnResource(permission)]` on the resource, and `[ExpectedVersion]` on the version read, from [Membership](membership/resources-and-members.md#a-document-and-the-people-it-is-shared-with) | `MemberAccess.On(permission, resource, expectedVersion)` | whoever holds the permission on it, through its members or from above | the resource's `not-found` or `not-permitted` |
 | a query that shows the resources a permission is held on | `[SeenWith<TResourceId>(permission)]`, from [Membership](membership/checks-and-saves.md#access-in-your-own-queries) | `MemberAccess.SeenWith<TResourceId>(permission)` | every caller who signed in, and system work. The query's own statement leaves out the resources where the caller does not hold the permission. | the caller's own reason for a caller who is nobody; the resource's `not-permitted`, naming the permission, for a caller who did not sign in |
-| one of the application's operators | `[Operator]`, with `[ForTenant]` on the tenant the request names ([An operator's request](#an-operators-request)) | `TenancyAccess.Operator()`, `TenancyAccess.Operator(tenant)` | a signed-in user with an [operator's token role](tenancy/operators-and-history.md#operators). On a command, the handler runs as operator work. | `tenancy.operators-only`; `tenancy.tenant-mismatch` for a request that names another tenant than its `[ForTenant]` member |
-| the caller's own, or a permission | `[OrOwn]` on the member that names the value, beside the request's only permission | `AccessRequirement.Any(AccessRequirement.Own(seat), ...)` | the caller the member names, and whoever holds the permission | one `access.refused`, with `access.not-own` and the permission's reason |
-| only the caller's own | `[OwnOnly]`, with `[Own]` on the member that names the value | `AccessRequirement.Own(seat)` | the caller the member names | `access.not-own` |
-| the owner of an aggregate, or a permission | `[OrOwn]` on the aggregate's id, beside the request's only permission. The aggregate marks its owner with `[Owner]`. | `AccessRequirement.Any(AccessRequirement.OwnerOf(board), ...)` | the aggregate's owner, and whoever holds the permission | one `access.refused`, with `access.not-own` or `access.not-found` and the permission's reason |
-| only the owner of an aggregate | `[OwnOnly]`, with `[Own]` on the aggregate's id | `AccessRequirement.OwnerOf(board)` | the aggregate's owner | `access.not-own`; `access.not-found` for a row the caller cannot see |
+| one of the application's operators | `[Operator]`, with `[ForTenant]` on the tenant the request names ([An operator's request](#an-operators-request)) | `TenancyAccess.Operator()`, `TenancyAccess.Operator(tenant)` | a signed-in user with an [operator's token role](tenancy/operators-and-history.md#operators). On a command, the handler runs as operator work. | `Tenancy.OperatorsOnly`; `Tenancy.Tenant.Mismatch` for a request that names another tenant than its `[ForTenant]` member |
+| the caller's own, or a permission | `[OrOwn]` on the member that names the value, beside the request's only permission | `AccessRequirement.Any(AccessRequirement.Own(seat), ...)` | the caller the member names, and whoever holds the permission | one `Access.Refused`, with `Access.NotOwn` and the permission's reason |
+| only the caller's own | `[OwnOnly]`, with `[Own]` on the member that names the value | `AccessRequirement.Own(seat)` | the caller the member names | `Access.NotOwn` |
+| the owner of an aggregate, or a permission | `[OrOwn]` on the aggregate's id, beside the request's only permission. The aggregate marks its owner with `[Owner]`. | `AccessRequirement.Any(AccessRequirement.OwnerOf(board), ...)` | the aggregate's owner, and whoever holds the permission | one `Access.Refused`, with `Access.NotOwn` or `Access.NotFound` and the permission's reason |
+| only the owner of an aggregate | `[OwnOnly]`, with `[Own]` on the aggregate's id | `AccessRequirement.OwnerOf(board)` | the aggregate's owner | `Access.NotOwn`; `Access.NotFound` for a row the caller cannot see |
 | several of these, all of them | the attributes, stacked, and a permission marker on each member where a permission is held | `AccessRequirement.All(...)` | whoever meets every one | the reason of the first one that fails |
-| one of several | | `AccessRequirement.Any(...)` | whoever meets one | one `access.refused`, with each one's reason |
+| one of several | | `AccessRequirement.Any(...)` | whoever meets one | one `Access.Refused`, with each one's reason |
 | something only your module knows | `[YourOwn]`, declared with `[StatesRequirement]` | a record of your own | what your check lets through | your module's refusal code |
 
 The cases of `AccessRequirement` are about who is calling, or they combine other cases. The core decides them, so a host
@@ -298,7 +298,7 @@ request of `[AllowAnonymous]`.
   only a registered user with a verified identity refuses that claim itself. The registration that
   [provisions a tenant](tenancy/who-may-do-what.md#requests-that-provision-a-tenant) does this, and so does Tenancy's
   acceptance of an invitation. System work is not a signed-in user, so `[SignedIn]` refuses it. The handler reads the
-  caller's id with `user.RequireId()` ([The id of the signed-in user](#the-id-of-the-signed-in-user)).
+  caller's id with `user.Id` ([The id of the signed-in user](#the-id-of-the-signed-in-user)).
 - **No requirement exists for system work.** System work is a scope that trusted code starts.
   [System work](#system-work) shows how to write a request that system work sends, and a handler that needs system
   work.
@@ -316,26 +316,30 @@ Each call is a static method on the class of the package that decides it, so req
 
 ### The id of the signed-in user
 
-A handler behind `[SignedIn]` reads the caller's id with `user.RequireId()` on `ICurrentUser`. The access check has
-refused every caller without an id, so the handler writes no check of its own.
+A handler behind `[SignedIn]` reads the caller's id with `user.Id` on `ICurrentUser`. The access check has refused
+every caller without an id, so the handler writes no check of its own. `ICurrentUser` follows the naming rule of the
+toolkit for a value that can be missing. The property `Id` throws, and the property `IdOrNull` returns `null`.
 
-- **`RequireId()` returns the id as a `Guid`.** For a caller who is no signed-in user, it throws
-  `access.not-signed-in`, the refusal of `[SignedIn]`. So a handler that runs without the access check, such as one a
-  test calls directly, refuses that caller in the same way. It does not fail with a server error.
-- **`IsAuthenticated` narrows `Id`.** Where both cases happen, such as behind `[AllowAnonymous]`, test
-  `user.IsAuthenticated`. After it is true, the compiler knows that `user.Id` has a value, so `user.Id.Value` gives
-  no warning CS8629. `CurrentUserSnapshot.IsAuthenticated` does the same for a snapshot.
+- **`Id` returns the id as a `Guid`.** For a caller who is no signed-in user, it throws `Access.NotSignedIn`, the
+  refusal of `[SignedIn]`. So a handler that runs without the access check, such as one a test calls directly,
+  refuses that caller in the same way. It does not fail with a server error.
+- **`IdOrNull` returns a `Guid?`.** It is `null` for system work and for somebody who has not signed in. Read it where
+  both cases happen, such as behind `[AllowAnonymous]`.
+- **`IsAuthenticated` narrows `IdOrNull`.** After `user.IsAuthenticated` is true, the compiler knows that
+  `user.IdOrNull` has a value, so `user.IdOrNull.Value` gives no warning CS8629. `CurrentUserSnapshot.IsAuthenticated`
+  does the same for `CurrentUserSnapshot.Id`.
 - **A row access rule compares `user.Id`.** A rule's user is an
-  [`IRowUser`](row-level-security.md#row-access-rules-written-in-c), which has no `RequireId()`.
+  [`IRowUser`](row-level-security.md#row-access-rules-written-in-c). `IRowUser.Id` is a `Guid?`, because the
+  generator translates it to SQL, where a caller without an id gives `null`.
 
 ```csharp
 // Behind [SignedIn], the access check let only a signed-in user through.
-var customer = user.RequireId();
+var customer = user.Id;
 
 // Behind [AllowAnonymous], a guest and a signed-in user both get here.
-if (user.IsAuthenticated)
+if (user.IdOrNull is { } id)
 {
-    var id = user.Id.Value;          // no CS8629, because IsAuthenticated is true only when Id has a value
+    // a signed-in user
 }
 ```
 
@@ -407,7 +411,7 @@ that constant, for example `[OnResource(ProjectPermissionNames.Edit)]`.
 An operator is one of the application's own staff. An operator is a signed-in user whose token carries one of the
 operators' token roles ([Operators](tenancy/operators-and-history.md#operators)). An operator holds no seat in any
 tenant and no permission. `[Operator]`, from Tenancy, lets an operator through. The access check refuses every other caller with
-`tenancy.operators-only`, before the handler runs. A seat is refused whatever it holds, and so is system work.
+`Tenancy.OperatorsOnly`, before the handler runs. A seat is refused whatever it holds, and so is system work.
 
 What happens after the access check depends on the kind of request:
 
@@ -422,8 +426,8 @@ A command states the tenant its operator work acts in. There are three choices:
 
 | The command | The operator work acts in | Refused before the handler with |
 |---|---|---|
-| marks a member `[ForTenant]` | the tenant that the member names | `tenancy.tenant-mismatch`, when the request names another tenant beside the command |
-| carries `[Operator(Tenant = OperatorTenant.FromRequest)]` | the tenant that the request names beside the command, as tenant selection reads it (the `Tenant` header in the sample). The operator gets no seat there. | `tenancy.tenant-required` for a request that names no tenant; `tenancy.not-seated` for a tenant that does not exist |
+| marks a member `[ForTenant]` | the tenant that the member names | `Tenancy.Tenant.Mismatch`, when the request names another tenant beside the command |
+| carries `[Operator(Tenant = OperatorTenant.FromRequest)]` | the tenant that the request names beside the command, as tenant selection reads it (the `Tenant` header in the sample). The operator gets no seat there. | `Tenancy.Tenant.Required` for a request that names no tenant; `Tenancy.NotSeated` for a tenant that does not exist |
 | does neither | no tenant, as provisioning needs. A tenant that the request names is ignored. | nothing more |
 
 A command that does both names two tenants. The build reports it as [DDD00103](diagnostics.md#ddd00103). `[ForTenant]`
@@ -561,10 +565,10 @@ Each of these is one requirement record. The access check holds the caller to it
 | Written as | Holds when | Refused with |
 |---|---|---|
 | `AccessRequirement.All(a, b)`, stacked requirement attributes, and several permission markers | Every case holds. The cases are asked in the order they are written. | The refusal of the first failing case. The cases after it are not asked. |
-| `AccessRequirement.Any(a, b)` | The first case that holds. The cases after it are not asked. | One `access.refused`. Its argument `Reasons` lists each case's refusal, with its refusal code and arguments, in order. |
-| `AccessRequirement.Own(value)`, `[OwnOnly]` with `[Own]` on the member | The value is the caller's own. | `access.not-own` |
-| `[OrOwn]` on the member, beside a permission | The value is the caller's own, or the caller holds the permission: `Any(Own(value), the permission's case)`. | One `access.refused`, with both reasons |
-| `AccessRequirement.OwnerOf(id)`, `[OwnOnly]` with `[Own]` on the id of an aggregate | The aggregate's owner, read from its row as the caller, is the caller's own value. | `access.not-own`, or `access.not-found` for a row the caller cannot see |
+| `AccessRequirement.Any(a, b)` | The first case that holds. The cases after it are not asked. | One `Access.Refused`. Its argument `Reasons` lists each case's refusal, with its refusal code and arguments, in order. |
+| `AccessRequirement.Own(value)`, `[OwnOnly]` with `[Own]` on the member | The value is the caller's own. | `Access.NotOwn` |
+| `[OrOwn]` on the member, beside a permission | The value is the caller's own, or the caller holds the permission: `Any(Own(value), the permission's case)`. | One `Access.Refused`, with both reasons |
+| `AccessRequirement.OwnerOf(id)`, `[OwnOnly]` with `[Own]` on the id of an aggregate | The aggregate's owner, read from its row as the caller, is the caller's own value. | `Access.NotOwn`, or `Access.NotFound` for a row the caller cannot see |
 
 The set gives each case of a combination to the check that decides that case. So cases of different packages
 combine: a Membership permission on a project with a Tenancy permission at a unit, or a module's own case with
@@ -589,7 +593,7 @@ flowchart LR
     A -- "refuses" --> B{"b"}
     B -- "holds" --> C{"c"}
     C -- "holds" --> Through
-    B -- "refuses" --> Refused["<b>One access.refused</b><br/><small>the reason of a, then of All(b, c)</small>"]
+    B -- "refuses" --> Refused["<b>One Access.Refused</b><br/><small>the reason of a, then of All(b, c)</small>"]
     C -- "refuses" --> Refused
     classDef strong fill:#5b2ec933,stroke:#5b2ec9,stroke-width:2px
     classDef good fill:#1f8a5b26,stroke:#1f8a5b
@@ -601,10 +605,10 @@ flowchart LR
 
 - **`All` refuses with the refusal of the failing case.** A client reads the same refusal code as when the request
   requires only that case.
-- **`Any` refuses with one `access.refused`.** Its kind is `RefusalKind.NotPermitted`, a 403 at the edge, because no
+- **`Any` refuses with one `Access.Refused`.** It is a `NotPermittedError`, a 403 at the edge, because no
   single case's reason is the answer. Its argument `Reasons` lists each case's reason with its refusal code and
   arguments. Its message names them for a log.
-- **Another exception ends the combination.** When a case fails with something other than a refusal, such as a
+- **Another exception ends the combination.** When a case fails with something other than an `ErrorException`, such as a
   version conflict, that exception is the result, and the cases after it are not asked.
 - **`RequestInHand.ToString()` names a combination by the types of its cases**, for example
   `RenameSeat (AccessRequirement.Any(AccessRequirement.Owned<SeatId>, TenancyRequirement.AtTenant))`.
@@ -619,23 +623,23 @@ AccessRequirement IRequireAccess.RequiredAccess => AccessRequirement.Any(
     TenancyAccess.AtTenant(TenancyPermissions.SeatsManage));
 
 // A client that wants each reason reads them from the refusal's arguments
-catch (RefusalException refused) when (refused.Code == ToolkitRefusals.Refused
+if (result.Error is { Code: ToolkitRefusals.Refused } refused
     && refused.Arguments.TryGetValue(ToolkitRefusals.ReasonsArgument, out var value)
     && value is IReadOnlyList<RefusalReason> reasons)
 {
-    // reasons[0].Code == "tenancy.operators-only", reasons[1].Code == "tenancy.not-permitted"
+    // reasons[0].Code == "Tenancy.OperatorsOnly", reasons[1].Code == "Tenancy.NotPermitted"
 }
 ```
 
 ```json
 {
   "status": 403,
-  "code": "access.refused",
+  "code": "Access.Refused",
   "title": "Access to this was refused.",
   "arguments": {
     "Reasons": [
-      { "code": "tenancy.operators-only", "arguments": {} },
-      { "code": "tenancy.not-permitted", "arguments": { "Permission": "tenancy.seats.manage" } }
+      { "code": "Tenancy.OperatorsOnly", "arguments": {} },
+      { "code": "Tenancy.NotPermitted", "arguments": { "Permission": "tenancy.seats.manage" } }
     ]
   }
 }
@@ -830,7 +834,7 @@ flowchart LR
     Own -- "yes" --> Through["<b>Let through</b><br/><small>nothing read</small>"]
     Own -- "no" --> Permission{"caller holds<br/>tenancy.seats.manage?"}
     Permission -- "yes" --> Through2["<b>Let through</b><br/><small>one statement</small>"]
-    Permission -- "no" --> Refused["<b>One access.refused</b><br/><small>both reasons</small>"]
+    Permission -- "no" --> Refused["<b>One Access.Refused</b><br/><small>both reasons</small>"]
     classDef strong fill:#5b2ec933,stroke:#5b2ec9,stroke-width:2px
     classDef good fill:#1f8a5b26,stroke:#1f8a5b
     classDef bad fill:#c93c3c24,stroke:#c93c3c
@@ -845,7 +849,8 @@ An `IOwnedByCurrentUser<TValue>` returns the caller's own value of a type. The t
 |---|---|---|
 | `Guid` | the caller's verified identity: the id the token names | the core, with nothing registered |
 | the application's seat id | the caller's seat in the request's tenant, when the seat is active and the tenant is active | Tenancy. `AddTenancy` registers it. |
-| a type the application defines, such as its `UserId` | what the application's handle returns | a small handle next to the requests, registered by the host: `services.AddOwnedByCurrentUser<UserId, CurrentUserId>()` |
+| the application's user id, marked `[UserId]` | the `sub` claim of the token in that id | the core, with nothing registered ([The user id of the identity provider](#the-user-id-of-the-identity-provider)) |
+| another type the application defines | what the application's handle returns | a small handle next to the requests, registered by the host: `services.AddOwnedByCurrentUser<TValue, THandle>()` |
 | the id of an aggregate with an `[Owner]` property | the aggregate, when its owner, read from its row as the caller, is the caller's own value of the owner's type | the aggregate, which marks the property. The Entity Framework package reads it, with nothing registered ([The owner of an aggregate](#the-owner-of-an-aggregate)). |
 
 A caller who did not sign in has no own value, and neither has system work. System work holds every permission in its
@@ -901,14 +906,18 @@ public sealed record DetachAssetCommand(                                        
 [OwnOnly]                                                                    // only your own, no permission stands in
 public sealed record CloseAccount([Own] UserId User) : IAccountsRequest;
 
-// The handle: what the caller's own UserId is, beside the requests, where the generator sees it
-public sealed class CurrentUserId : IOwnedByCurrentUser<UserId>
+// The user id, marked [UserId]: the core reads the caller's own from the sub claim, with nothing registered
+[EntityId<Guid>("USR"), UserId]
+public readonly partial record struct UserId;
+
+// A handle for another type of your own, beside the requests, where the generator sees it
+public sealed class CurrentCustomerNumber : IOwnedByCurrentUser<CustomerNumber>
 {
-    public UserId? Find(ICurrentUser user) => user.Id is { } id ? new UserId(id) : null;
+    public CustomerNumber? Find(ICurrentUser user) => user.FindClaim("customer_number") is { } number ? new CustomerNumber(number) : null;
 }
 
 // The host registers it, once; a later registration for the same type takes the place of an earlier one
-services.AddOwnedByCurrentUser<UserId, CurrentUserId>();
+services.AddOwnedByCurrentUser<CustomerNumber, CurrentCustomerNumber>();
 ```
 
 ```csharp title="the lines the generator writes, each into its module's interface, shortened"
@@ -933,6 +942,10 @@ is public there. A package names the types of its own handles with `[assembly: O
 type, or by the template the application declares its class with, as Tenancy does for the seat id. `Implies` on that
 attribute states what the caller's own already requires: a sign-in for a `Guid`, and a seat in the tenant for the seat
 id. A handle answers only from what is already known about the caller, because the check that asks it reads nothing.
+
+A handler that compares the caller's id with a member of its request by hand, such as
+`if (query.Account != new AccountId(user.Id))`, gets [DDD00120](diagnostics.md#ddd00120). Put `[OrOwn]` or
+`[OwnOnly]` with `[Own]` on the member instead.
 
 #### The owner of an aggregate
 
@@ -973,25 +986,25 @@ RenameBoard request => AccessRequirement.Any(
 The check works in this order:
 
 1. It gets the caller's own value of the owner's type, as for a value. A caller without one, such as a caller who did
-   not sign in or system work, is refused with `access.not-own`, and nothing is read.
+   not sign in or system work, is refused with `Access.NotOwn`, and nothing is read.
 2. It reads the owner column of the one row the id names, in one statement, as the caller.
 3. A row the caller cannot see, because RLS or a query filter hides it, counts as missing, and the check refuses with
-   `access.not-found`. Membership does the same for a resource the caller cannot see, with the resource's `not-found`.
-4. A row owned by somebody else is `access.not-own`. A row whose owner is null belongs to nobody, and is
-   `access.not-own` too.
+   `Access.NotFound`. Membership does the same for a resource the caller cannot see, with the resource's `not-found`.
+4. A row owned by somebody else is `Access.NotOwn`. A row whose owner is null belongs to nobody, and is
+   `Access.NotOwn` too.
 
 Next to a permission, each of these refusals lets the check test the permission. When the caller does not hold the
-permission either, the caller gets one `access.refused` with both reasons.
+permission either, the caller gets one `Access.Refused` with both reasons.
 
 The diagram shows `ArchiveBoard`. Purple: the request. Green: let through. Red: refused.
 
 ```mermaid
 flowchart LR
     Sent["<b>ArchiveBoard</b><br/><small>board</small>"] --> Own{"caller has<br/>a UserId?"}
-    Own -- "no" --> NotOwn["<b>access.not-own</b><br/><small>nothing read</small>"]
+    Own -- "no" --> NotOwn["<b>Access.NotOwn</b><br/><small>nothing read</small>"]
     Own -- "yes" --> Read[("<b>The board's Owner</b><br/><small>read as the caller</small>")]
-    Read -- "no row" --> NotFound["<b>access.not-found</b>"]
-    Read -- "another's, or null" --> NotOwn2["<b>access.not-own</b>"]
+    Read -- "no row" --> NotFound["<b>Access.NotFound</b>"]
+    Read -- "another's, or null" --> NotOwn2["<b>Access.NotOwn</b>"]
     Read -- "the caller's" --> Through["<b>Let through</b>"]
     classDef strong fill:#5b2ec933,stroke:#5b2ec9,stroke-width:2px
     classDef good fill:#1f8a5b26,stroke:#1f8a5b
@@ -1044,6 +1057,68 @@ In the Webshop sample, only the customer who placed an order can send it to anot
 it to another address, not even someone with a link to it. Its endpoint asks the checks itself, as an endpoint that sends
 nothing does ([Asking the checks yourself](#asking-the-checks-yourself)).
 
+#### The user id of the identity provider
+
+The identity provider writes the user id into the `sub` claim of the token. Supabase Auth and Keycloak write a uuid.
+Auth0 writes text, such as `auth0|64f1c2`. Mark the application's user id with `[UserId]`, over the type that the
+provider writes:
+
+**Shared/UserId.cs**
+
+```csharp
+[EntityId<Guid>("USR"), UserId]                                  // Supabase Auth: the sub is a uuid
+public readonly partial record struct UserId;
+
+[EntityId<string>("USR"), UserId]                                // Auth0: the sub is text
+public readonly partial record struct UserId;
+```
+
+For an id marked `[UserId]` the generator writes:
+
+- `IUserId<UserId>`, so `[Own]`, `[OrOwn]` and `[Owner]` compare the id with the caller's `sub`. The host registers
+  nothing.
+- The extension properties `user.UserId` and `user.UserIdOrNull` on `ICurrentUser`. The property `user.UserId`
+  refuses anyone but a signed-in user with `Access.NotSignedIn`, as `[SignedIn]` does. The property
+  `user.UserIdOrNull` returns `null` for system work and for somebody who has not signed in.
+
+```csharp
+public sealed class RenameMeHandler(ICurrentUser user, IAccounts accounts) : IResultCommandHandler<RenameMeCommand, Account>
+{
+    public async ValueTask<Result<Account>> Handle(RenameMeCommand command, CancellationToken cancellationToken)
+    {
+        var me = user.UserId;   // the request has [SignedIn], so a signed-in user sent it
+        // ...
+    }
+}
+```
+
+`ICurrentUser.Subject` returns the `sub` as text. `ICurrentUser.Id` stays a `Guid`, and `ICurrentUser.IdOrNull` is its nullable form. For a `sub` that is no uuid,
+`Id` is the name-based uuid of `SubjectIds.From(sub)`, so the same `sub` gives the same `Id` on every request. On a
+Postgres of your own, the interceptor writes that uuid as the claim `ddd_user_id`, and `"ddd".current_user_id()`
+returns it. A row access rule about a `[UserId]` over a `string` compares with `user.Subject`, which is the claim
+`sub` in the policy: `note.Author.Value == user.Subject`.
+
+The Webshop sample marks `CustomerId` with `[UserId]`. The endpoint that places an order writes
+`user.CustomerIdOrNull` into `Order.PlacedBy`. A guest has no customer id, so the order of a guest has no owner.
+`ShipElsewhere` has `[OwnOnly]` and `[Own] OrderId Order`, so the access check compares `Order.PlacedBy` with the
+caller's `sub`. The Webshop registers no `IOwnedByCurrentUser<CustomerId>`.
+
+**Examples/Modules/Ordering/Examples.Webshop.Ordering/Domain/ValueObjects/CustomerId.cs**
+
+```csharp
+[EntityId<Guid>, UserId]
+public readonly partial record struct CustomerId;
+```
+
+**Examples/Modules/Ordering/Examples.Webshop.Ordering/Api/OrderingEndpoints.cs**
+
+```csharp
+var order = new Order(OrderId.Create(), shipTo!, priced.Lines, user.CustomerIdOrNull);
+```
+
+One project marks one id with `[UserId]` ([DDD00126](diagnostics.md#ddd00126)). The id is a `readonly partial record
+struct` over `Guid` or `string` ([DDD00125](diagnostics.md#ddd00125)).
+
 #### The caller's own on a resource
 
 Next to `[OnResource]`, the caller's own alternative is also checked against the resource, like the permission. With
@@ -1071,7 +1146,7 @@ flowchart LR
     Own -- "no" --> Permission{"On: crew permission<br/>on the project?"}
     Sees -- "no" --> Permission
     Permission -- "yes, hold kept" --> Theirs["<b>Let through</b><br/><small>the handler saves as the caller</small>"]
-    Permission -- "no" --> Refused["<b>One access.refused</b><br/><small>both reasons</small>"]
+    Permission -- "no" --> Refused["<b>One Access.Refused</b><br/><small>both reasons</small>"]
     classDef strong fill:#5b2ec933,stroke:#5b2ec9,stroke-width:2px
     classDef good fill:#1f8a5b26,stroke:#1f8a5b
     classDef bad fill:#c93c3c24,stroke:#c93c3c
@@ -1101,7 +1176,7 @@ public sealed record LeaveDocument(                                             
 public sealed class LeaveDocumentHandler(DocumentShareService shares, ICurrentUser user)
 {
     public Task<Document> HandleAsync(LeaveDocument command, CancellationToken cancellationToken)
-        => user.Id is { } id && new UserId(id) == command.Member
+        => user.IdOrNull is { } id && new UserId(id) == command.Member
             ? shares.LeaveAsync(command.Document, cancellationToken, command.ExpectedVersion)                    // the caller's own place: no permission, saved as the document's own work
             : shares.RemoveAsync(command.Document, command.Member, cancellationToken, command.ExpectedVersion);  // anybody else's: documents.share, saved as the caller
 }
@@ -1247,7 +1322,7 @@ operator through. The work is recorded as that operator.
     sees the decision. Refuse everyone else in the handler.
   - When only trusted code ever runs the work, call the work inside the scope. No request is needed.
 - **The handler refuses everyone except system work.** The handler, or the service of the package it calls, checks
-  which caller it runs as. It refuses every other caller with `access.system-only` (`ToolkitRefusals.SystemOnly`).
+  which caller it runs as. It refuses every other caller with `Access.SystemOnly` (`ToolkitRefusals.SystemOnly`).
   - `user.RequireSystemWork()` on `ICurrentUser` does this in any host.
   - In a tenant, Tenancy's access manager has `access.CurrentTenant.IsSystem`. The sample's `MarkTenantAsDemo` reads
     `access.CurrentTenant.Id` first, so a caller without a seat gets its own refusal, and then reads `IsSystem`.
@@ -1299,7 +1374,7 @@ public sealed class MarkTenantAsDemoHandler(TenancyRepositories store, TenancyAc
         var tenant = current.Id;
         if (!current.IsSystem)
         {
-            throw ToolkitRefusals.Refuse(ToolkitRefusals.SystemOnly);           // what only system work may do
+            throw ToolkitRefusals.Refuse(ToolkitRefusals.SystemOnly).ToException();           // what only system work may do
         }
 
         // ... load the tenant, mark it, save, and return it
@@ -1314,7 +1389,7 @@ public sealed class ImportPricesHandler(ICurrentUser user, IPriceList prices) : 
 {
     public async ValueTask<Unit> Handle(ImportPrices command, CancellationToken cancellationToken)
     {
-        user.RequireSystemWork();                                             // access.system-only for anyone else
+        user.RequireSystemWork();                                             // Access.SystemOnly for anyone else
         await prices.ImportAsync(command.File, cancellationToken);
         return Unit.Value;
     }
@@ -1369,7 +1444,7 @@ public sealed class BillingAccessCheck(IInvoiceAccess invoices) : IAccessCheck
         var required = (BillingAccess.OnInvoice)requirement;
         if (!await invoices.HoldsPermissionAsync(required.Permission, required.Invoice, cancellationToken))
         {
-            throw new RefusalException("billing.not-permitted", RefusalKind.NotPermitted, "That takes a permission on the invoice.");
+            throw new NotPermittedError("Billing.Invoice.NotPermitted", "That takes a permission on the invoice.").ToException();
         }
     }
 }

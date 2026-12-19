@@ -1,5 +1,5 @@
 using DTS.DDD.EntityFramework.Conventions;
-using DTS.DDD.Exceptions;
+using DTS.DDD.Results;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 
@@ -11,13 +11,13 @@ namespace DTS.DDD.EntityFramework.Interceptors;
 /// <list type="bullet">
 /// <item>
 /// <b>A unique index that says what it refuses with</b>
-/// (<see cref="IndexBuilderRefusalExtensions.RefusesAs(Microsoft.EntityFrameworkCore.Metadata.Builders.IndexBuilder, string, string, RefusalKind)"/>):
-/// a save that breaks it throws that <see cref="RefusalException"/>, filled from the row that broke it. Two
+/// (<see cref="IndexBuilderRefusalExtensions.RefusesAs(Microsoft.EntityFrameworkCore.Metadata.Builders.IndexBuilder, string, string, ErrorKind)"/>):
+/// a save that breaks it throws an <see cref="ErrorException"/> with that error, filled from the row that broke it. Two
 /// commands that both passed the check in C# and saved at the same moment get the answer the check gives.
 /// </item>
 /// <item>
 /// <b>A row a policy denies.</b> When row level security refuses the row an insert or an update would write,
-/// the save throws <see cref="ToolkitRefusals.Refused"/>, a <see cref="RefusalKind.NotPermitted"/>, and it is
+/// the save throws <see cref="DTS.DDD.Access.ToolkitRefusals.Refused"/>, a <see cref="NotPermittedError"/>, and it is
 /// logged through the context's logger factory, while the caller needs no more than "you may not". Where the
 /// request being handled passed an access check (<see cref="DTS.DDD.Access.RequestInHand"/>), the check is
 /// asked again first. Refusing now, the caller's rights changed between the check and the save, and that is an
@@ -48,7 +48,7 @@ namespace DTS.DDD.EntityFramework.Interceptors;
 public sealed class DatabaseRefusalInterceptor : SaveChangesInterceptor
 {
     /// <inheritdoc />
-    /// <remarks>Throwing from here replaces the outgoing exception, so callers can <c>catch (RefusalException)</c> directly.</remarks>
+    /// <remarks>Throwing from here replaces the outgoing exception, so callers can <c>catch (ErrorException)</c> directly.</remarks>
     public override void SaveChangesFailed(DbContextErrorEventData eventData)
     {
         if (eventData.Context is { } context && DatabaseRefusals.Translate(context, eventData.Exception) is { } refusal)

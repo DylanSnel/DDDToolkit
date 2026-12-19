@@ -54,9 +54,9 @@ public class OrderAccessTests
     [Fact]
     public void The_customer_of_a_caller_is_their_user_and_a_guest_has_none()
     {
-        CustomerId.From(Answering(CurrentUserSnapshot.User(Alice))).Should().Be(new CustomerId(Alice));
-        CustomerId.From(Answering(CurrentUserSnapshot.Anonymous)).Should().BeNull();
-        CustomerId.From(Answering(CurrentUserSnapshot.System)).Should().BeNull();
+        Answering(CurrentUserSnapshot.User(Alice)).CustomerIdOrNull.Should().Be(new CustomerId(Alice));
+        Answering(CurrentUserSnapshot.Anonymous).CustomerIdOrNull.Should().BeNull();
+        Answering(CurrentUserSnapshot.System).CustomerIdOrNull.Should().BeNull();
     }
 
     [Fact]

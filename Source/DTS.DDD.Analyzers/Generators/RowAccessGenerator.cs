@@ -1869,6 +1869,7 @@ public sealed class RowAccessGenerator : IIncrementalGenerator
                 "Id" => "{user:uid}",
                 "IsAuthenticated" => "{user:signedin}",
                 "Role" => "{user:role}",
+                "Subject" => "{user:claim:sub}",
                 _ => null,
             };
         }

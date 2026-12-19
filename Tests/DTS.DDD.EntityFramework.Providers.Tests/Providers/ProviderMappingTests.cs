@@ -167,7 +167,7 @@ public abstract class ProviderMappingTests(ProviderFixture fixture) : ProviderTe
             shelf.Books.Select(b => b.Title).Should().BeEquivalentTo("Dune", "Emma");
             shelf.Books.Single(b => b.Id == duneId).Tags.Should().Equal(new TagId(1), new TagId(2));
             shelf.Books.Should().NotBeAssignableTo<List<Book>>();
-            (await Database.CountRowsAsync("Book", schema: null, Cancellation)).Should().Be(2);
+            (await Database.CountRowsAsync("ShelfBooks", schema: null, Cancellation)).Should().Be(2);
 
             shelf.RemoveBook(duneId).Should().BeTrue();
             await context.SaveChangesAsync(Cancellation);
@@ -177,7 +177,7 @@ public abstract class ProviderMappingTests(ProviderFixture fixture) : ProviderTe
         {
             var shelf = await context.Shelves.SingleAsync(s => s.Id == id, Cancellation);
             shelf.Books.Should().ContainSingle().Which.Title.Should().Be("Emma");
-            (await Database.CountRowsAsync("Book", schema: null, Cancellation)).Should().Be(1);
+            (await Database.CountRowsAsync("ShelfBooks", schema: null, Cancellation)).Should().Be(1);
         }
     }
 
@@ -214,7 +214,7 @@ public abstract class ProviderMappingTests(ProviderFixture fixture) : ProviderTe
 
         // The elements are the ids' int values. How they are held is the provider's business, and the two
         // providers answer differently, which is exactly why this is asserted rather than assumed.
-        (await Database.ColumnTypeAsync("Book", "Tags", Cancellation)).Should().Be(TagsColumnType);
+        (await Database.ColumnTypeAsync("ShelfBooks", "Tags", Cancellation)).Should().Be(TagsColumnType);
     }
 
     [Fact]

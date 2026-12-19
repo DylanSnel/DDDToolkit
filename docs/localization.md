@@ -14,7 +14,7 @@ This covers every failure that the toolkit hands you:
 - `ValidationError`, from a value object or a FluentValidation validator;
 - `InvariantViolation`, from `GetInvariantViolations()`, or from `InvariantViolationException.InvariantViolations`
   when the invariants throw;
-- `RefusalException`, from a refused command.
+- `Error`, from a failed `Result<T>` or a thrown `ErrorException`, such as a refused command.
 
 ## Where translation happens
 
@@ -85,7 +85,7 @@ A template can also name these members of the failure:
 | --- | --- |
 | `ValidationError` | `{PropertyName}`, `{AttemptedValue}`, `{Code}` |
 | `InvariantViolation` | `{EntityType}`, `{EntityId}`, `{Code}` |
-| `RefusalException` | `{Code}`, `{Kind}` |
+| `Error` | `{Code}`, `{Kind}` |
 
 When an argument has the same name as a member, the argument wins.
 
@@ -192,49 +192,45 @@ The `CheckInvariants()` seam reports strings. All its violations carry the code 
 (`CheckInvariants`), so a translation cannot tell them apart. A rule that needs a translation needs its own code,
 so give the rule [a type of its own](invariants.md#a-named-invariant).
 
-### Refusals
+### Errors
 
-A refused command throws `RefusalException`, with a `Code`, a `Kind`, and the `Arguments` that its message names.
+A refused command answers with an `Error`, in a failed `Result<T>` or in a thrown `ErrorException`. The error has a
+`Code`, a kind and the `Arguments` that its message names.
 
-- `IFailureLocalizer.Localize(refusal)` looks the refusal up by its code, like any other failure. A template can
-  name the arguments, `{Code}` and `{Kind}`.
-- The interface has a default body for this method, which returns the refusal's own message. So a localizer that
-  you wrote before refusals existed still compiles and works.
-- The edge picks the HTTP status from `Kind`: `Invalid` is 400, `NotPermitted` is 403, `NotFound` is 404 and
-  `Conflict` is 409.
+- `IFailureLocalizer.Localize(error)` looks the error up by its code, like any other failure. A template can name
+  the arguments, `{Code}` and `{Kind}`.
+- The interface has a default body for this method, which returns the error's own message. So a localizer that
+  you wrote before errors existed still compiles and works.
+- The edge picks the HTTP status from the kind, `error.Kind()`: `Invalid` is 400, `NotPermitted` is 403, `NotFound`
+  is 404, `Conflict` is 409 and `Unexpected` is 500.
 
-A refusal of kind `Invalid` about one input names that input in the argument `RefusalException.FieldArgument`
-(`"Field"`). A form can then show the text under that input:
+An error of kind `Invalid` about one input names that input in the argument `Error.FieldArgument` (`"Field"`). A form
+can then show the text under that input:
 
 ```csharp
-throw new RefusalException(
+return InvalidError.ForField(
     "subscription.plan-name-invalid",
-    RefusalKind.Invalid,
     "A plan's name takes 1 to 40 characters.",
-    new Dictionary<string, object?> { [RefusalException.FieldArgument] = "name", ["Max"] = 40 });
+    "name",
+    [new("Max", 40)]);
 ```
 
 - The value is the domain's name for the input. An edge that names the input differently maps the name, as
   `Prefixed("shipTo")` does for the failures of a value object.
-- `Field` is an argument. `RefusalException` has no `Field` property, because a refusal about the whole command
-  has no field to name.
+- `Error.Field` reads the argument. It is null for an error about the whole command.
 
-The toolkit and its packages keep their codes in a class. Each code has its kind and its English text in that
-class. `Refuse` makes the refusal:
+An `[ErrorCode]` record gives one code its kind, its English text and its arguments, so the code and the text are
+written once (see [Results](results.md#an-error-type-per-code)). The toolkit keeps its own codes in
+`ToolkitRefusals`, where `Refuse` makes the error:
 
-- `throw TenancyRefusals.Refuse(TenancyRefusals.SeatNotFound);`
-- `throw ToolkitRefusals.Refuse(ToolkitRefusals.RoleNotAllowed, ("Role", role));` also fills in `{Role}` in the
-  text.
-
-A module can keep its own codes the same way. A handler then writes
-`throw ProjectRefusals.Refuse(ProjectRefusals.NotFound)`, and the kind and the text are written once. The Tenancy
-sample's `ProjectRefusals` is such a class. Its English and Dutch texts are in the resource files next to it.
+- `return ToolkitRefusals.Refuse(ToolkitRefusals.SystemOnly);`
+- `ToolkitRefusals.Refuse(ToolkitRefusals.RoleNotAllowed, ("Role", role))` also fills in `{Role}` in the text.
 
 ## GraphQL
 
 `DTS.DDD.HotChocolate` has an error filter that does all of this for GraphQL. Every failure that the toolkit
-throws becomes a GraphQL error, with its code in the extensions and its message in the reader's language. A
-refusal becomes one error. Its kind is in the `kind` extension, and the input it names is in the `field`
+throws becomes a GraphQL error, with its code in the extensions and its message in the reader's language. An
+`ErrorException` becomes one error. Its kind is in the `kind` extension, and the input it names is in the `field`
 extension. A validation failure has its property in the `field` extension too.
 
 ```csharp
@@ -320,7 +316,7 @@ back from an `async` method to its caller. So open and dispose a scope in one me
 For a single failure, an overload takes the culture:
 
 ```csharp
-string Localize(this IFailureLocalizer localizer, RefusalException refusal, CultureInfo culture);
+string Localize(this IFailureLocalizer localizer, Error error, CultureInfo culture);
 string Localize(this IFailureLocalizer localizer, ValidationError error, CultureInfo culture);
 string Localize(this IFailureLocalizer localizer, InvariantViolation violation, CultureInfo culture);
 ```
@@ -479,18 +475,18 @@ The toolkit writes eight messages itself, and ships them in English and Dutch:
 
 | Code | Where it comes from | Placeholders |
 | --- | --- | --- |
-| `ddd.value-invalid` | A `Validate()` that returned `false` without a reason. | `{ValueObject}` |
+| `Validation.Value-Invalid` | A `Validate()` that returned `false` without a reason. | `{ValueObject}` |
 | `ValueObjectValidator` | `MustBeValid()` in `DTS.DDD.FluentValidation`. | `{PropertyName}`, `{ValueObject}` |
-| `access.refused` | `ToolkitRefusals.Refused`, in two cases. `DTS.DDD.EntityFramework` makes it when a row level security (RLS) policy or a guard of the database refuses a save. A request that lets one caller or another through (`AccessRequirement.Any`, `[OrOwn]`) makes it when the caller is neither. Its argument `Reasons` then lists the code and the arguments of each case. | none |
-| `access.role-not-allowed` | `ToolkitRefusals.RoleNotAllowed`. `DTS.DDD.EntityFramework.Postgres` makes it for a token whose role is on none of the host's lists, before anything runs for it. | `{Role}` |
-| `access.not-signed-in` | `ToolkitRefusals.NotSignedIn`. A request requires a caller who signed in (`AccessRequirement.SignedIn()`), and the caller did not sign in, or is system work. | none |
-| `access.system-only` | `ToolkitRefusals.SystemOnly`. Only system work may do this, and the caller is not system work. That includes work that began no user. The methods of Tenancy's services that only system work may call, such as provisioning, make it, and so does a handler that only system work may run. | none |
-| `access.not-own` | `ToolkitRefusals.NotOwn`. A request about the caller's own (`AccessRequirement.Own(value)`, `[Own]`) names a value that the caller does not have. | none |
-| `access.not-found` | `ToolkitRefusals.NotFound`. A request about the owner of an aggregate (`AccessRequirement.OwnerOf`, or `[Own]` or `[OrOwn]` on the id of an aggregate with an `[Owner]`) names an aggregate with no row for the caller. The row does not exist, or RLS or a query filter hides it from the caller. | none |
+| `Access.Refused` | `ToolkitRefusals.Refused`, in two cases. `DTS.DDD.EntityFramework` makes it when a row level security (RLS) policy or a guard of the database refuses a save. A request that lets one caller or another through (`AccessRequirement.Any`, `[OrOwn]`) makes it when the caller is neither. Its argument `Reasons` then lists the code and the arguments of each case. | none |
+| `Access.Role-NotAllowed` | `ToolkitRefusals.RoleNotAllowed`. `DTS.DDD.EntityFramework.Postgres` makes it for a token whose role is on none of the host's lists, before anything runs for it. | `{Role}` |
+| `Access.NotSignedIn` | `ToolkitRefusals.NotSignedIn`. A request requires a caller who signed in (`AccessRequirement.SignedIn()`), and the caller did not sign in, or is system work. | none |
+| `Access.SystemOnly` | `ToolkitRefusals.SystemOnly`. Only system work may do this, and the caller is not system work. That includes work that began no user. The methods of Tenancy's services that only system work may call, such as provisioning, make it, and so does a handler that only system work may run. | none |
+| `Access.NotOwn` | `ToolkitRefusals.NotOwn`. A request about the caller's own (`AccessRequirement.Own(value)`, `[Own]`) names a value that the caller does not have. | none |
+| `Access.NotFound` | `ToolkitRefusals.NotFound`. A request about the owner of an aggregate (`AccessRequirement.OwnerOf`, or `[Own]` or `[OrOwn]` on the id of an aggregate with an `[Owner]`) names an aggregate with no row for the caller. The row does not exist, or RLS or a query filter hides it from the caller. | none |
 
 The localizer asks these messages last. So a key with the same name in your own resx overrides them. To add
 another language, add these eight keys to your resx for that language. A refusal of a request that lets one
-caller or another through is translated by its own code, `access.refused`. A client that shows each reason
+caller or another through is translated by its own code, `Access.Refused`. A client that shows each reason
 translates each entry of `Reasons` by its code, the same way.
 
 Override a message in every language you support. `IStringLocalizer` falls back from `SharedFailures.nl.resx` to

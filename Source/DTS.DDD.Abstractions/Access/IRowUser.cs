@@ -19,15 +19,16 @@ namespace DTS.DDD.Abstractions.Access;
 /// </summary>
 /// <remarks>
 /// The members are what the generator translates, <see cref="Id"/>, <see cref="IsAuthenticated"/>, <see cref="Role"/> and
-/// <see cref="FindClaim"/>, and nothing else. So <c>user.RequireId()</c>, <c>user.IsSystem</c> and <c>user.Kind</c> do not
+/// <see cref="FindClaim"/>, and nothing else. So <c>user.IdOrNull</c>, <c>user.IsSystem</c> and <c>user.Kind</c> do not
 /// compile in a rule. A rule still runs in C# for what it can answer, and a test makes the user with
 /// <see cref="RowUser.From"/>.
 /// </remarks>
 public interface IRowUser
 {
     /// <summary>
-    /// The signed-in user's id, the <c>sub</c> of their token. In a policy it is <c>auth.uid()</c>. It is
-    /// <see langword="null"/> for somebody who has not signed in, and for a token whose <c>sub</c> is no <see cref="Guid"/>.
+    /// The signed-in user's id, as <see cref="ICurrentUser.Id"/> returns it. In a policy it is <c>auth.uid()</c> on
+    /// Supabase and <c>"ddd".current_user_id()</c> on a Postgres of your own. It is <see langword="null"/> for somebody
+    /// who has not signed in.
     /// </summary>
     Guid? Id { get; }
 
@@ -43,6 +44,13 @@ public interface IRowUser
     /// without a role claim.
     /// </summary>
     string? Role { get; }
+
+    /// <summary>
+    /// The <c>sub</c> claim of the user's token as text, such as <c>auth0|64f1c2</c>. In a policy it is the claim
+    /// <c>sub</c>, as <c>FindClaim("sub")</c> reads it. A rule about an id marked <c>[UserId]</c> over a
+    /// <see cref="string"/> compares with it: <c>note.Author.Value == user.Subject</c>.
+    /// </summary>
+    string? Subject { get; }
 
     /// <summary>
     /// A claim of the user's token, as text, or <see langword="null"/> when the token has no such claim.

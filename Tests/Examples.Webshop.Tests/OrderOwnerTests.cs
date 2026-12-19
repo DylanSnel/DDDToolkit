@@ -2,6 +2,7 @@ using DTS.DDD.Abstractions.Access;
 using DTS.DDD.Access;
 using DTS.DDD.EntityFramework;
 using DTS.DDD.Exceptions;
+using DTS.DDD.Results;
 using DTS.DDD.Startup;
 using Examples.Hosting;
 using Examples.Webshop.Ordering;
@@ -69,10 +70,10 @@ public sealed class OrderOwnerTests : IAsyncLifetime
     {
         await AskAsync(CurrentUserSnapshot.User(Alice), _alices.Id);
 
-        (await RefusedAsync(CurrentUserSnapshot.User(Alice), _bobs.Id)).Code.Should().Be(ToolkitRefusals.NotOwn, "Bob placed it");
-        (await RefusedAsync(CurrentUserSnapshot.User(Alice), _guests.Id)).Code.Should().Be(ToolkitRefusals.NotOwn, "a guest's order is nobody's");
-        (await RefusedAsync(CurrentUserSnapshot.Anonymous, _guests.Id)).Code.Should().Be(ToolkitRefusals.NotOwn, "not even for a guest, who is no customer");
-        (await RefusedAsync(CurrentUserSnapshot.User(Alice), OrderId.CreateSequential())).Code.Should().Be(ToolkitRefusals.NotFound);
+        (await RefusedAsync(CurrentUserSnapshot.User(Alice), _bobs.Id)).Error.Code.Should().Be(ToolkitRefusals.NotOwn, "Bob placed it");
+        (await RefusedAsync(CurrentUserSnapshot.User(Alice), _guests.Id)).Error.Code.Should().Be(ToolkitRefusals.NotOwn, "a guest's order is nobody's");
+        (await RefusedAsync(CurrentUserSnapshot.Anonymous, _guests.Id)).Error.Code.Should().Be(ToolkitRefusals.NotOwn, "not even for a guest, who is no customer");
+        (await RefusedAsync(CurrentUserSnapshot.User(Alice), OrderId.CreateSequential())).Error.Code.Should().Be(ToolkitRefusals.NotFound);
     }
 
     [Fact]
@@ -105,9 +106,9 @@ public sealed class OrderOwnerTests : IAsyncLifetime
         order.Status.Should().Be(OrderStatus.Confirmed);
 
         var refusal = FluentActions.Invoking(() => order.DeliverTo(new Address("Oudegracht 1", "Utrecht", "3511 AA").ToValid()))
-            .Should().Throw<RefusalException>().Which;
-        refusal.Code.Should().Be(Order.NoLongerPlaced);
-        refusal.Kind.Should().Be(RefusalKind.Conflict);
+            .Should().Throw<ErrorException>().Which;
+        refusal.Error.Code.Should().Be(Order.NoLongerPlaced);
+        refusal.Error.Kind().Should().Be(ErrorKind.Conflict);
         order.ShipTo.Street.Should().Be("Neude 11", "the van was booked for that one");
     }
 
@@ -132,8 +133,8 @@ public sealed class OrderOwnerTests : IAsyncLifetime
             .RequireAsync(new ShipElsewhere(order, "Neude 11", "Utrecht", "3512 AE"), Cancellation);
     }
 
-    private async Task<RefusalException> RefusedAsync(CurrentUserSnapshot caller, OrderId order)
-        => (await FluentActions.Awaiting(() => AskAsync(caller, order)).Should().ThrowAsync<RefusalException>()).Which;
+    private async Task<ErrorException> RefusedAsync(CurrentUserSnapshot caller, OrderId order)
+        => (await FluentActions.Awaiting(() => AskAsync(caller, order)).Should().ThrowAsync<ErrorException>()).Which;
 
     private static Order PlacedBy(Guid? customer)
         => new(

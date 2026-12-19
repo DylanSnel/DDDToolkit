@@ -1,8 +1,10 @@
 using DTS.DDD.Abstractions.Access;
+using DTS.DDD.Access;
 using DTS.DDD.EntityFramework.Interceptors;
 using DTS.DDD.EntityFramework.Postgres;
 using DTS.DDD.EntityFramework.Tests.Infrastructure;
 using DTS.DDD.Exceptions;
+using DTS.DDD.Results;
 using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
@@ -12,7 +14,7 @@ namespace DTS.DDD.EntityFramework.Tests;
 
 /// <summary>
 /// What Postgres refuses in a save, as the caller gets it: the refusal a unique index declares, and
-/// <c>access.refused</c> for a row a policy denies, whether Postgres says so or leaves the statement no row. A lost
+/// <c>Access.Refused</c> for a row a policy denies, whether Postgres says so or leaves the statement no row. A lost
 /// race stays a conflict, and a missing privilege stays the failure it is. Alice and Bob each own a pallet, and
 /// both read both.
 /// </summary>
@@ -42,16 +44,16 @@ public sealed class DatabaseRefusalPostgresTests(PalletDepotDatabase database) :
         await using var context = database.CreateSavingContext(Alice);
         context.Pallets.Add(new Pallet(PalletId.CreateSequential(), PalletDepotDatabase.North, 2, "Alice's second", PalletDepotDatabase.AliceId));
 
-        var refusal = (await FluentActions.Awaiting(() => context.SaveChangesAsync(Cancellation)).Should().ThrowAsync<RefusalException>()).Which;
-        refusal.Code.Should().Be(PalletContext.NumberTaken);
-        refusal.Kind.Should().Be(RefusalKind.Conflict);
+        var refusal = (await FluentActions.Awaiting(() => context.SaveChangesAsync(Cancellation)).Should().ThrowAsync<ErrorException>()).Which;
+        refusal.Error.Code.Should().Be(PalletContext.NumberTaken);
+        refusal.Error.Kind().Should().Be(ErrorKind.Conflict);
         refusal.Message.Should().Be("Depot 1 already has a pallet numbered 2, so 'Alice's second' cannot take it.");
-        refusal.Arguments.Should().BeEquivalentTo(new Dictionary<string, object?> { ["Depot"] = 1, ["Number"] = 2, ["Label"] = "Alice's second" });
+        refusal.Error.Arguments.Should().BeEquivalentTo(new Dictionary<string, object?> { ["Depot"] = 1, ["Number"] = 2, ["Label"] = "Alice's second" });
         refusal.InnerException.Should().BeOfType<DbUpdateException>("the refusal keeps the failure it stands for")
             .Which.InnerException.Should().BeOfType<PostgresException>().Which.ConstraintName.Should().Be("IX_Pallets_Depot_Number");
 
         // The save without await answers the same.
-        FluentActions.Invoking(() => context.SaveChanges()).Should().Throw<RefusalException>().Which.Code.Should().Be(PalletContext.NumberTaken);
+        FluentActions.Invoking(() => context.SaveChanges()).Should().Throw<ErrorException>().Which.Error.Code.Should().Be(PalletContext.NumberTaken);
 
         (await database.CountAsync(Cancellation)).Should().Be(before, "nothing was written");
     }
@@ -68,10 +70,10 @@ public sealed class DatabaseRefusalPostgresTests(PalletDepotDatabase database) :
             new Pallet(PalletId.CreateSequential(), PalletDepotDatabase.South, 7, "A free number", PalletDepotDatabase.AliceId),
             new Pallet(PalletId.CreateSequential(), PalletDepotDatabase.North, 2, "Bob's number", PalletDepotDatabase.AliceId));
 
-        var refusal = (await FluentActions.Awaiting(() => context.SaveChangesAsync(Cancellation)).Should().ThrowAsync<RefusalException>()).Which;
-        refusal.Code.Should().Be(PalletContext.NumberTaken);
+        var refusal = (await FluentActions.Awaiting(() => context.SaveChangesAsync(Cancellation)).Should().ThrowAsync<ErrorException>()).Which;
+        refusal.Error.Code.Should().Be(PalletContext.NumberTaken);
         refusal.Message.Should().Be(PalletContext.NumberTakenText);
-        refusal.Arguments.Should().BeEmpty();
+        refusal.Error.Arguments.Should().BeEmpty();
     }
 
     [Fact]
@@ -84,15 +86,15 @@ public sealed class DatabaseRefusalPostgresTests(PalletDepotDatabase database) :
         await using var context = database.CreateSavingContext(Alice);
         context.Pallets.Add(new Pallet(PalletId.CreateSequential(), PalletDepotDatabase.South, 1, "Bob's, says Alice", PalletDepotDatabase.BobId));
 
-        var refusal = (await FluentActions.Awaiting(() => context.SaveChangesAsync(Cancellation)).Should().ThrowAsync<RefusalException>()).Which;
-        refusal.Code.Should().Be(ToolkitRefusals.Refused);
-        refusal.Kind.Should().Be(RefusalKind.NotPermitted);
+        var refusal = (await FluentActions.Awaiting(() => context.SaveChangesAsync(Cancellation)).Should().ThrowAsync<ErrorException>()).Which;
+        refusal.Error.Code.Should().Be(ToolkitRefusals.Refused);
+        refusal.Error.Kind().Should().Be(ErrorKind.NotPermitted);
         refusal.Message.Should().Be("Access to this was refused.");
-        refusal.Arguments.Should().BeEmpty("the caller is told no more than that");
+        refusal.Error.Arguments.Should().BeEmpty("the caller is told no more than that");
         refusal.InnerException.Should().BeOfType<DbUpdateException>()
             .Which.InnerException.Should().BeOfType<PostgresException>().Which.SqlState.Should().Be(PostgresErrorCodes.InsufficientPrivilege);
 
-        FluentActions.Invoking(() => context.SaveChanges()).Should().Throw<RefusalException>().Which.Code.Should().Be(ToolkitRefusals.Refused);
+        FluentActions.Invoking(() => context.SaveChanges()).Should().Throw<ErrorException>().Which.Error.Code.Should().Be(ToolkitRefusals.Refused);
 
         (await database.CountAsync(Cancellation)).Should().Be(before, "nothing was written");
     }
@@ -109,13 +111,13 @@ public sealed class DatabaseRefusalPostgresTests(PalletDepotDatabase database) :
             var alices = await context.Pallets.SingleAsync(pallet => pallet.Id == PalletDepotDatabase.AlicesPallet, Cancellation);
             alices.Retitle("Bob was here");
 
-            var refusal = (await FluentActions.Awaiting(() => context.SaveChangesAsync(Cancellation)).Should().ThrowAsync<RefusalException>()).Which;
-            refusal.Code.Should().Be(ToolkitRefusals.Refused);
-            refusal.Kind.Should().Be(RefusalKind.NotPermitted);
+            var refusal = (await FluentActions.Awaiting(() => context.SaveChangesAsync(Cancellation)).Should().ThrowAsync<ErrorException>()).Which;
+            refusal.Error.Code.Should().Be(ToolkitRefusals.Refused);
+            refusal.Error.Kind().Should().Be(ErrorKind.NotPermitted);
             refusal.InnerException.Should().BeOfType<ConcurrencyConflictException>("the refusal keeps what the save looked like")
                 .Which.AggregateId.Should().Be(PalletDepotDatabase.AlicesPallet);
 
-            FluentActions.Invoking(() => context.SaveChanges()).Should().Throw<RefusalException>().Which.Code.Should().Be(ToolkitRefusals.Refused);
+            FluentActions.Invoking(() => context.SaveChanges()).Should().Throw<ErrorException>().Which.Error.Code.Should().Be(ToolkitRefusals.Refused);
         }
 
         // Her own pallet, handed to Bob: the row she may change becomes one she may not have written, and
@@ -125,8 +127,8 @@ public sealed class DatabaseRefusalPostgresTests(PalletDepotDatabase database) :
             var hers = await context.Pallets.SingleAsync(pallet => pallet.Id == PalletDepotDatabase.AlicesPallet, Cancellation);
             hers.HandTo(PalletDepotDatabase.BobId);
 
-            var refusal = (await FluentActions.Awaiting(() => context.SaveChangesAsync(Cancellation)).Should().ThrowAsync<RefusalException>()).Which;
-            refusal.Code.Should().Be(ToolkitRefusals.Refused);
+            var refusal = (await FluentActions.Awaiting(() => context.SaveChangesAsync(Cancellation)).Should().ThrowAsync<ErrorException>()).Which;
+            refusal.Error.Code.Should().Be(ToolkitRefusals.Refused);
             refusal.InnerException.Should().BeOfType<DbUpdateException>().Which.InnerException.Should().BeOfType<PostgresException>();
         }
 
@@ -208,8 +210,8 @@ public sealed class DatabaseRefusalPostgresTests(PalletDepotDatabase database) :
         await using var context = database.CreateSavingContext(Bob);
         context.Pallets.Remove(await context.Pallets.SingleAsync(pallet => pallet.Id == PalletDepotDatabase.AlicesPallet, Cancellation));
 
-        var refusal = (await FluentActions.Awaiting(() => context.SaveChangesAsync(Cancellation)).Should().ThrowAsync<RefusalException>()).Which;
-        refusal.Code.Should().Be(ToolkitRefusals.Refused);
+        var refusal = (await FluentActions.Awaiting(() => context.SaveChangesAsync(Cancellation)).Should().ThrowAsync<ErrorException>()).Which;
+        refusal.Error.Code.Should().Be(ToolkitRefusals.Refused);
         refusal.InnerException.Should().BeOfType<ConcurrencyConflictException>();
 
         (await database.CountAsync(Cancellation)).Should().Be(before, "the pallet is still there");
@@ -229,8 +231,8 @@ public sealed class DatabaseRefusalPostgresTests(PalletDepotDatabase database) :
             var loaded = hers.Version;
             hers.Stamps.Should().ContainSingle().Which.Reword("Sturdy");
 
-            var refusal = (await FluentActions.Awaiting(() => context.SaveChangesAsync(Cancellation)).Should().ThrowAsync<RefusalException>()).Which;
-            refusal.Code.Should().Be(ToolkitRefusals.Refused);
+            var refusal = (await FluentActions.Awaiting(() => context.SaveChangesAsync(Cancellation)).Should().ThrowAsync<ErrorException>()).Which;
+            refusal.Error.Code.Should().Be(ToolkitRefusals.Refused);
             refusal.InnerException.Should().BeOfType<ConcurrencyConflictException>();
 
             await using var check = database.CreateContext(Alice);
@@ -271,8 +273,8 @@ public sealed class DatabaseRefusalPostgresTests(PalletDepotDatabase database) :
             var alices = await context.Pallets.SingleAsync(pallet => pallet.Id == PalletDepotDatabase.AlicesPallet, Cancellation);
             alices.Retitle("Bob was here");
 
-            var refusal = (await FluentActions.Awaiting(() => context.SaveChangesAsync(Cancellation)).Should().ThrowAsync<RefusalException>()).Which;
-            refusal.Code.Should().Be(ToolkitRefusals.Refused);
+            var refusal = (await FluentActions.Awaiting(() => context.SaveChangesAsync(Cancellation)).Should().ThrowAsync<ErrorException>()).Which;
+            refusal.Error.Code.Should().Be(ToolkitRefusals.Refused);
             refusal.InnerException.Should().BeOfType<ConcurrencyConflictException>();
 
             (await context.Pallets.AsNoTracking().CountAsync(Cancellation)).Should().Be((int)before, "the transaction is not broken by the refused save");
@@ -288,14 +290,14 @@ public sealed class DatabaseRefusalPostgresTests(PalletDepotDatabase database) :
         {
             var taken = new Pallet(PalletId.CreateSequential(), PalletDepotDatabase.North, 2, "Alice's second", PalletDepotDatabase.AliceId);
             context.Pallets.Add(taken);
-            (await FluentActions.Awaiting(() => context.SaveChangesAsync(Cancellation)).Should().ThrowAsync<RefusalException>())
-                .Which.Code.Should().Be(PalletContext.NumberTaken);
+            (await FluentActions.Awaiting(() => context.SaveChangesAsync(Cancellation)).Should().ThrowAsync<ErrorException>())
+                .Which.Error.Code.Should().Be(PalletContext.NumberTaken);
             context.Entry(taken).State = EntityState.Detached;
 
             var bobs = new Pallet(PalletId.CreateSequential(), PalletDepotDatabase.South, 1, "Bob's, says Alice", PalletDepotDatabase.BobId);
             context.Pallets.Add(bobs);
-            (await FluentActions.Awaiting(() => context.SaveChangesAsync(Cancellation)).Should().ThrowAsync<RefusalException>())
-                .Which.Code.Should().Be(ToolkitRefusals.Refused);
+            (await FluentActions.Awaiting(() => context.SaveChangesAsync(Cancellation)).Should().ThrowAsync<ErrorException>())
+                .Which.Error.Code.Should().Be(ToolkitRefusals.Refused);
             context.Entry(bobs).State = EntityState.Detached;
 
             context.Pallets.Add(new Pallet(kept, PalletDepotDatabase.South, 41, "Kept", PalletDepotDatabase.AliceId));
@@ -367,7 +369,7 @@ public sealed class DatabaseRefusalPostgresTests(PalletDepotDatabase database) :
         await using (var context = database.CreateSavingContext(Alice, factory))
         {
             context.Pallets.Add(new Pallet(PalletId.CreateSequential(), PalletDepotDatabase.South, 1, "Bob's, says Alice", PalletDepotDatabase.BobId));
-            await FluentActions.Awaiting(() => context.SaveChangesAsync(Cancellation)).Should().ThrowAsync<RefusalException>();
+            await FluentActions.Awaiting(() => context.SaveChangesAsync(Cancellation)).Should().ThrowAsync<ErrorException>();
         }
 
         var denied = logs.Of<DatabaseRefusalInterceptor>().Should().ContainSingle().Which;
@@ -381,7 +383,7 @@ public sealed class DatabaseRefusalPostgresTests(PalletDepotDatabase database) :
         {
             var alices = await context.Pallets.SingleAsync(pallet => pallet.Id == PalletDepotDatabase.AlicesPallet, Cancellation);
             alices.Retitle("Bob was here");
-            await FluentActions.Awaiting(() => context.SaveChangesAsync(Cancellation)).Should().ThrowAsync<RefusalException>();
+            await FluentActions.Awaiting(() => context.SaveChangesAsync(Cancellation)).Should().ThrowAsync<ErrorException>();
         }
 
         var hidden = logs.Of<DatabaseRefusalInterceptor>().Should().ContainSingle().Which;
@@ -394,7 +396,7 @@ public sealed class DatabaseRefusalPostgresTests(PalletDepotDatabase database) :
         await using (var context = database.CreateSavingContext(Alice, factory))
         {
             context.Pallets.Add(new Pallet(PalletId.CreateSequential(), PalletDepotDatabase.North, 2, "Alice's second", PalletDepotDatabase.AliceId));
-            await FluentActions.Awaiting(() => context.SaveChangesAsync(Cancellation)).Should().ThrowAsync<RefusalException>();
+            await FluentActions.Awaiting(() => context.SaveChangesAsync(Cancellation)).Should().ThrowAsync<ErrorException>();
         }
 
         await using (var first = database.CreateSavingContext(Alice, factory))
@@ -470,18 +472,18 @@ public sealed class DatabaseRefusalPostgresTests(PalletDepotDatabase database) :
                 var hers = await context.Pallets.SingleAsync(pallet => pallet.Id == PalletDepotDatabase.AlicesPallet, Cancellation);
                 hers.Renumber(9);
 
-                var refusal = (await FluentActions.Awaiting(() => context.SaveChangesAsync(Cancellation)).Should().ThrowAsync<RefusalException>()).Which;
-                refusal.Code.Should().Be(ToolkitRefusals.Refused);
-                refusal.Kind.Should().Be(RefusalKind.NotPermitted);
+                var refusal = (await FluentActions.Awaiting(() => context.SaveChangesAsync(Cancellation)).Should().ThrowAsync<ErrorException>()).Which;
+                refusal.Error.Code.Should().Be(ToolkitRefusals.Refused);
+                refusal.Error.Kind().Should().Be(ErrorKind.NotPermitted);
                 refusal.Message.Should().Be("Access to this was refused.");
-                refusal.Arguments.Should().BeEmpty("the caller is told no more than that, and nothing of the guard");
+                refusal.Error.Arguments.Should().BeEmpty("the caller is told no more than that, and nothing of the guard");
                 var failure = refusal.InnerException.Should().BeOfType<DbUpdateException>().Subject;
                 failure.InnerException.Should().BeOfType<PostgresException>().Which.MessageText.Should().Be("A pallet keeps its number.");
 
                 var read = DatabaseRefusal.From(failure)!;
                 (read.Kind, read.Constraint).Should().Be((DatabaseRefusalKind.GuardRefused, "pallets_number_stays"));
 
-                FluentActions.Invoking(() => context.SaveChanges()).Should().Throw<RefusalException>().Which.Code.Should().Be(ToolkitRefusals.Refused);
+                FluentActions.Invoking(() => context.SaveChanges()).Should().Throw<ErrorException>().Which.Error.Code.Should().Be(ToolkitRefusals.Refused);
             }
 
             var warned = logs.Of<DatabaseRefusalInterceptor>().Should().HaveCount(2).And.Subject.First();

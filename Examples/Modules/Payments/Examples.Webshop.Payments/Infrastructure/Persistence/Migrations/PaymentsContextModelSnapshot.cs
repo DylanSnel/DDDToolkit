@@ -117,8 +117,10 @@ namespace Examples.Webshop.Payments.Migrations
                     b.Property<string>("Refusal")
                         .HasColumnType("text");
 
-                    b.Property<int>("Status")
-                        .HasColumnType("integer");
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(8)
+                        .HasColumnType("character varying(8)");
 
                     b.Property<long>("Version")
                         .IsConcurrencyToken()

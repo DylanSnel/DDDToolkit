@@ -13,11 +13,13 @@ namespace DTS.DDD.Analyzers;
 /// <summary>
 /// Writes <c>Code</c>, <c>Message</c> and <c>Arguments</c> of an error record with <c>[ErrorCode]</c>:
 /// <code>
-/// [ErrorCode("stock.out-of-stock", "Only {Available} left of {Sku}.")]
+/// [ErrorCode("Item.OutOfStock", "Only {Available} left of {Sku}.")]
 /// public sealed partial record OutOfStock(string Sku, int Available) : ConflictError;
 /// </code>
 /// <para>
-/// <c>Code</c> returns the code of the attribute. <c>Message</c> fills the placeholders of the message from the
+/// <c>Code</c> returns the code of the attribute with the prefix of the module in front:
+/// <c>Stock.Item.OutOfStock</c> in the module <c>Stock</c>. The prefix is <c>ErrorPrefix</c> of
+/// <c>[assembly: Module]</c>, then <c>[assembly: ErrorCodePrefix]</c>, then the module's name. <c>Message</c> fills the placeholders of the message from the
 /// properties of the record with <c>FormattableString.Invariant</c>. <c>Arguments</c> holds each public instance
 /// property of the record and of its bases below <c>Error</c>, by its name.
 /// </para>
@@ -27,6 +29,8 @@ namespace DTS.DDD.Analyzers;
 ///   <item><description>DDD00112: the type is no record class that derives from <c>Error</c>.</description></item>
 ///   <item><description>DDD00113: a placeholder names no property of the record.</description></item>
 ///   <item><description>DDD00114: two error records of the assembly have the same code.</description></item>
+///   <item><description>DDD00127: the project has no prefix: it is no module and sets no <c>[assembly: ErrorCodePrefix]</c>.</description></item>
+///   <item><description>DDD00128: the code starts with the prefix, which the generator adds.</description></item>
 /// </list>
 /// </summary>
 [Generator(LanguageNames.CSharp)]
@@ -79,8 +83,31 @@ public sealed class ErrorCodeGenerator : IIncrementalGenerator
         var code = attribute.ConstructorArguments.Length > 0 ? attribute.ConstructorArguments[0].Value as string ?? string.Empty : string.Empty;
         var message = attribute.ConstructorArguments.Length > 1 ? attribute.ConstructorArguments[1].Value as string ?? string.Empty : string.Empty;
 
+        var field = attribute.NamedArguments.FirstOrDefault(static named => named.Key == "Field").Value.Value as string;
+
         var diagnostics = new List<DiagnosticInfo>();
         var canGenerate = true;
+
+        // The generator puts the prefix of the module in front of every code.
+        var prefix = ModuleBoundary.ErrorPrefixOf(context.SemanticModel.Compilation.Assembly);
+        if (code.Length > 0)
+        {
+            if (prefix is null)
+            {
+                diagnostics.Add(DiagnosticInfo.Create(DiagnosticDescriptors.ErrorCodeNeedsModule, type.Location, type.Name, code));
+                canGenerate = false;
+            }
+            else if (code.StartsWith(prefix + ".", StringComparison.Ordinal))
+            {
+                diagnostics.Add(DiagnosticInfo.Create(
+                    DiagnosticDescriptors.ErrorCodeOutsideModule, type.Location, type.Name, code, prefix, code.Substring(prefix.Length + 1)));
+                canGenerate = false;
+            }
+            else
+            {
+                code = prefix + "." + code;
+            }
+        }
 
         if (!type.IsPartial)
         {
@@ -97,7 +124,7 @@ public sealed class ErrorCodeGenerator : IIncrementalGenerator
         if (type.Kind != DeclarationKind.RecordClass || !DerivesFromError(symbol))
         {
             diagnostics.Add(DiagnosticInfo.Create(DiagnosticDescriptors.ErrorCodeNotOnError, type.Location, type.Name));
-            return new ErrorCodeDefinition(type, code, string.Empty, EquatableArray<string>.Empty, CanGenerate: false, diagnostics.ToEquatableArray());
+            return new ErrorCodeDefinition(type, code, string.Empty, field, EquatableArray<string>.Empty, CanGenerate: false, diagnostics.ToEquatableArray());
         }
 
         var properties = PropertiesOf(symbol);
@@ -110,7 +137,7 @@ public sealed class ErrorCodeGenerator : IIncrementalGenerator
             }
         }
 
-        return new ErrorCodeDefinition(type, code, message, properties.ToEquatableArray(), canGenerate, diagnostics.ToEquatableArray());
+        return new ErrorCodeDefinition(type, code, message, field, properties.ToEquatableArray(), canGenerate, diagnostics.ToEquatableArray());
     }
 
     private static bool DerivesFromError(INamedTypeSymbol symbol)
@@ -219,7 +246,7 @@ public sealed class ErrorCodeGenerator : IIncrementalGenerator
                 writer.Line("public override string Message => global::System.FormattableString.Invariant($" + Literal(error.Message) + ");");
                 writer.Line();
                 writer.Line("/// <summary>The properties of the record, by name.</summary>");
-                if (error.Properties.Count == 0)
+                if (error.Properties.Count == 0 && error.Field is null)
                 {
                     writer.Line("public override global::System.Collections.Generic.IReadOnlyDictionary<string, object?> Arguments => ArgumentsFrom(global::System.Array.Empty<global::System.Collections.Generic.KeyValuePair<string, object?>>());");
                 }
@@ -227,6 +254,11 @@ public sealed class ErrorCodeGenerator : IIncrementalGenerator
                 {
                     writer.Line("public override global::System.Collections.Generic.IReadOnlyDictionary<string, object?> Arguments => ArgumentsFrom(new global::System.Collections.Generic.KeyValuePair<string, object?>[]");
                     writer.Line("{");
+                    if (error.Field is not null)
+                    {
+                        writer.Line("    new(\"Field\", " + Literal(error.Field) + "),");
+                    }
+
                     foreach (var property in error.Properties)
                     {
                         writer.Line("    new(" + Literal(property) + ", " + property + "),");
@@ -267,6 +299,7 @@ internal sealed record ErrorCodeDefinition(
     TypeDeclarationInfo Type,
     string Code,
     string Message,
+    string? Field,
     EquatableArray<string> Properties,
     bool CanGenerate,
     EquatableArray<DiagnosticInfo> Diagnostics);

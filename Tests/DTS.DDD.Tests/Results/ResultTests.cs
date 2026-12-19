@@ -1,4 +1,4 @@
-using DTS.DDD.Results;
+﻿using DTS.DDD.Results;
 using FluentAssertions;
 
 namespace DTS.DDD.Tests.Results;
@@ -21,6 +21,18 @@ public sealed class ResultTests
         success.Value.Should().Be(3);
         failure.IsFailure.Should().BeTrue();
         failure.Error.Should().Be(Missing);
+    }
+
+    [Fact]
+    public void ValueOrDefault_is_the_value_after_a_success_and_default_after_a_failure()
+    {
+        Result<string> success = "AAPL";
+        Result<string> failure = Missing;
+        Result<int> failedCount = Missing;
+
+        success.ValueOrDefault.Should().Be("AAPL");
+        failure.ValueOrDefault.Should().BeNull();
+        failedCount.ValueOrDefault.Should().Be(0);
     }
 
     [Fact]
@@ -99,5 +111,19 @@ public sealed class ResultTests
 
         error.Field.Should().Be("ownerEmail");
         error.Failures.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void FirstOr_is_the_first_item_the_error_for_an_empty_list_and_a_failure_passes_on()
+    {
+        Result<IReadOnlyList<string>> two = new[] { "AAPL", "MSFT" };
+        Result<IReadOnlyList<string>> none = Array.Empty<string>();
+        Result<IReadOnlyList<string>> failed = new ConflictError("stock.locked", "The stock is locked.");
+        Result<IEnumerable<string>> sequence = Result<IEnumerable<string>>.Success(new[] { "AAPL" }.Where(_ => true));
+
+        two.FirstOr(Missing).Value.Should().Be("AAPL");
+        none.FirstOr(Missing).Error.Should().Be(Missing);
+        failed.FirstOr(Missing).Error.Code.Should().Be("stock.locked");
+        sequence.FirstOr(Missing).Value.Should().Be("AAPL");
     }
 }

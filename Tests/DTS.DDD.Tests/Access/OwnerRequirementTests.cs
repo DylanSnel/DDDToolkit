@@ -2,6 +2,7 @@ using DTS.DDD.Abstractions.Access;
 using DTS.DDD.Abstractions.Attributes;
 using DTS.DDD.Access;
 using DTS.DDD.Exceptions;
+using DTS.DDD.Results;
 using FluentAssertions;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -34,7 +35,7 @@ public class OwnerRequirementTests
     /// <summary>The application's handle: the caller's own user id is the one over the id its token names.</summary>
     public sealed class CurrentUserId : IOwnedByCurrentUser<UserId>
     {
-        public UserId? Find(ICurrentUser user) => user.Id is { } id ? new UserId(id) : null;
+        public UserId? Find(ICurrentUser user) => user.IdOrNull is { } id ? new UserId(id) : null;
     }
 
     /// <summary>The boards, and who owns each: what a storage reads, kept in a list, and how often it was asked.</summary>
@@ -63,7 +64,7 @@ public class OwnerRequirementTests
         public ValueTask RequireAsync(AccessRequirement requirement, IRequireAccess request, CancellationToken cancellationToken)
         {
             asked.Add(((HoldsPermission)requirement).Key);
-            return ValueTask.FromException(new RefusalException("boards.not-permitted", RefusalKind.NotPermitted, "That takes the permission."));
+            return ValueTask.FromException(new NotPermittedError("boards.not-permitted", "That takes the permission.").ToException());
         }
     }
 
@@ -106,9 +107,9 @@ public class OwnerRequirementTests
         boards.Read.Should().Be(1, "one row is read, once");
 
         var refusal = await RefusedAsync(scope, AccessRequirement.OwnerOf(BobsBoard));
-        refusal.Code.Should().Be(ToolkitRefusals.NotOwn, "Bob's board is not Ann's");
-        refusal.Kind.Should().Be(RefusalKind.NotPermitted);
-        refusal.Arguments.Should().BeEmpty("the board is the request's, and the caller sent it");
+        refusal.Error.Code.Should().Be(ToolkitRefusals.NotOwn, "Bob's board is not Ann's");
+        refusal.Error.Kind().Should().Be(ErrorKind.NotPermitted);
+        refusal.Error.Arguments.Should().BeEmpty("the board is the request's, and the caller sent it");
     }
 
     [Fact]
@@ -117,7 +118,7 @@ public class OwnerRequirementTests
         using var provider = Provider(CurrentUserSnapshot.User(Ann), UsersBoards());
         using var scope = provider.CreateScope();
 
-        (await RefusedAsync(scope, AccessRequirement.OwnerOf(NobodysBoard))).Code.Should().Be(ToolkitRefusals.NotOwn, "a row whose owner is null is nobody's, and nobody is Ann");
+        (await RefusedAsync(scope, AccessRequirement.OwnerOf(NobodysBoard))).Error.Code.Should().Be(ToolkitRefusals.NotOwn, "a row whose owner is null is nobody's, and nobody is Ann");
     }
 
     [Fact]
@@ -127,8 +128,8 @@ public class OwnerRequirementTests
         using var scope = provider.CreateScope();
 
         var refusal = await RefusedAsync(scope, AccessRequirement.OwnerOf(NoBoard));
-        refusal.Code.Should().Be(ToolkitRefusals.NotFound, "a row the storage does not answer, whether none was made or the caller may not see it, is not found");
-        refusal.Kind.Should().Be(RefusalKind.NotFound);
+        refusal.Error.Code.Should().Be(ToolkitRefusals.NotFound, "a row the storage does not answer, whether none was made or the caller may not see it, is not found");
+        refusal.Error.Kind().Should().Be(ErrorKind.NotFound);
         refusal.Message.Should().Be("That was not found, or it is not one you can see.");
     }
 
@@ -148,7 +149,7 @@ public class OwnerRequirementTests
         using var provider = Provider(caller, boards);
         using var scope = provider.CreateScope();
 
-        (await RefusedAsync(scope, AccessRequirement.OwnerOf(NoBoard))).Code.Should().Be(ToolkitRefusals.NotOwn, "{0} owns nothing, whatever the row says", kind);
+        (await RefusedAsync(scope, AccessRequirement.OwnerOf(NoBoard))).Error.Code.Should().Be(ToolkitRefusals.NotOwn, "{0} owns nothing, whatever the row says", kind);
         boards.Read.Should().Be(0, "a database that checks every row may refuse such a caller the table outright, so nothing is sent for it");
     }
 
@@ -166,8 +167,8 @@ public class OwnerRequirementTests
         foreach (var (board, reason) in new[] { (BobsBoard, ToolkitRefusals.NotOwn), (NobodysBoard, ToolkitRefusals.NotOwn), (NoBoard, ToolkitRefusals.NotFound) })
         {
             var refusal = await RefusedAsync(scope, OwnerOrThePermission(board));
-            refusal.Code.Should().Be(ToolkitRefusals.Refused);
-            ((IReadOnlyList<RefusalReason>)refusal.Arguments[ToolkitRefusals.ReasonsArgument]!).Select(each => each.Code)
+            refusal.Error.Code.Should().Be(ToolkitRefusals.Refused);
+            ((IReadOnlyList<RefusalReason>)refusal.Error.Arguments[ToolkitRefusals.ReasonsArgument]!).Select(each => each.Code)
                 .Should().Equal([reason, "boards.not-permitted"], "the owner's way through refused, and the permission was asked after it");
         }
 
@@ -181,7 +182,7 @@ public class OwnerRequirementTests
         using var scope = provider.CreateScope();
 
         await Checks(scope).RequireAsync(new EditBoard(AccessRequirement.OwnerOf(AnnsBoard)), Cancellation);
-        (await RefusedAsync(scope, AccessRequirement.OwnerOf(BobsBoard))).Code.Should().Be(ToolkitRefusals.NotOwn);
+        (await RefusedAsync(scope, AccessRequirement.OwnerOf(BobsBoard))).Error.Code.Should().Be(ToolkitRefusals.NotOwn);
     }
 
     [Fact]
@@ -222,8 +223,8 @@ public class OwnerRequirementTests
         AggregateOwner.Nobody.Owner.Should().BeNull();
     }
 
-    private static async Task<RefusalException> RefusedAsync(IServiceScope scope, AccessRequirement requirement)
-        => (await FluentActions.Awaiting(() => Checks(scope).RequireAsync(new EditBoard(requirement), Cancellation).AsTask()).Should().ThrowAsync<RefusalException>()).Which;
+    private static async Task<ErrorException> RefusedAsync(IServiceScope scope, AccessRequirement requirement)
+        => (await FluentActions.Awaiting(() => Checks(scope).RequireAsync(new EditBoard(requirement), Cancellation).AsTask()).Should().ThrowAsync<ErrorException>()).Which;
 
     private static AccessChecks<IBoardsRequest> Checks(IServiceScope scope) => scope.ServiceProvider.GetRequiredService<AccessChecks<IBoardsRequest>>();
 

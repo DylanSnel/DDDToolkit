@@ -1,5 +1,6 @@
 using DTS.DDD.Abstractions.Attributes;
 using DTS.DDD.Exceptions;
+using DTS.DDD.Results;
 using Examples.Webshop.Ordering.Contracts;
 using Examples.Webshop.SharedKernel;
 
@@ -46,7 +47,7 @@ public partial class Order
     /// <param name="lines">Priced lines. <c>Domain/Services/OrderPricer.cs</c> is what prices them.</param>
     /// <param name="placedBy">
     /// The customer who placed it, or <see langword="null"/> for a guest. The handler takes it from the
-    /// caller, <c>CustomerId.From(caller)</c>; the rules in <c>Access/</c> say who may see the order after.
+    /// caller with <c>user.CustomerIdOrNull</c>. The rules in <c>Access/</c> say who may see the order after.
     /// </param>
     public Order(OrderId id, ValidAddress shipTo, IEnumerable<OrderLine> lines, CustomerId? placedBy) : base(id)
     {
@@ -102,7 +103,7 @@ public partial class Order
     public string? CancellationReason { get; private set; }
 
     /// <summary>What <see cref="DeliverTo"/> refuses an order with that is no longer placed, for a caller to branch on.</summary>
-    public const string NoLongerPlaced = "ordering.no-longer-placed";
+    public const string NoLongerPlaced = "Ordering.Order.NoLongerPlaced";
 
     /// <summary>
     /// Sends the order to another address. Only while it is placed: Shipping books the van with the address the
@@ -114,14 +115,14 @@ public partial class Order
     /// question about the order before the change, and a moved order that was confirmed is a state the order
     /// keeps nothing of to tell afterwards. So it is decided first, and the order is as it was.
     /// </remarks>
-    /// <exception cref="RefusalException"><see cref="NoLongerPlaced"/>, for an order that is confirmed or cancelled.</exception>
+    /// <exception cref="ErrorException"><see cref="NoLongerPlaced"/>, for an order that is confirmed or cancelled.</exception>
     public void DeliverTo(ValidAddress shipTo)
     {
         ArgumentNullException.ThrowIfNull(shipTo);
 
         if (Status is not OrderStatus.Placed)
         {
-            throw new RefusalException(NoLongerPlaced, RefusalKind.Conflict, "An order is sent elsewhere only while it is placed: a confirmed order has its van booked, and a cancelled one goes nowhere.");
+            throw new ConflictError(NoLongerPlaced, "An order is sent elsewhere only while it is placed: a confirmed order has its van booked, and a cancelled one goes nowhere.").ToException();
         }
 
         ShipTo = shipTo;

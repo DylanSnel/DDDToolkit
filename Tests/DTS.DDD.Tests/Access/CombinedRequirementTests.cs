@@ -2,6 +2,7 @@ using System.Text.Json;
 using DTS.DDD.Abstractions.Access;
 using DTS.DDD.Access;
 using DTS.DDD.Exceptions;
+using DTS.DDD.Results;
 using FluentAssertions;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -10,7 +11,7 @@ namespace DTS.DDD.Tests.Access;
 /// <summary>
 /// Requirements that combine cases: <see cref="AccessRequirement.All"/>, every case holds, and a refusal is the first
 /// failing case's own; <see cref="AccessRequirement.Any"/>, the first case that holds lets the caller through, and where
-/// none does one <c>access.refused</c> carries each case's reason in order. Each case is decided by the check that
+/// none does one <c>Access.Refused</c> carries each case's reason in order. Each case is decided by the check that
 /// decides it alone, so cases of different owners combine, and a combination holds another.
 /// </summary>
 public class CombinedRequirementTests
@@ -55,7 +56,7 @@ public class CombinedRequirementTests
                     asked.Entries.Add("board " + board.Name);
                     if (!board.Met)
                     {
-                        throw new RefusalException("boards.not-permitted", RefusalKind.NotPermitted, "Not on that board.", new Dictionary<string, object?> { ["Board"] = board.Name });
+                        throw new NotPermittedError("boards.not-permitted", "Not on that board.", new Dictionary<string, object?> { ["Board"] = board.Name }).ToException();
                     }
 
                     kept.KeepFor(request, board.Name);
@@ -83,7 +84,7 @@ public class CombinedRequirementTests
             asked.Entries.Add("plan " + plan.Plan);
             if (!plan.Met)
             {
-                throw new RefusalException("billing.plan-required", RefusalKind.NotPermitted, "That takes another plan.", new Dictionary<string, object?> { ["Plan"] = plan.Plan });
+                throw new NotPermittedError("billing.plan-required", "That takes another plan.", new Dictionary<string, object?> { ["Plan"] = plan.Plan }).ToException();
             }
         }
     }
@@ -119,8 +120,8 @@ public class CombinedRequirementTests
 
         var refusal = await RefusedAsync(checks, AccessRequirement.All(Met("a"), new OnPlan("pro", Met: false), Refuses("b")));
 
-        refusal.Code.Should().Be("billing.plan-required", "the refusal is the failing case's own, not one of the toolkit's");
-        refusal.Arguments["Plan"].Should().Be("pro");
+        refusal.Error.Code.Should().Be("billing.plan-required", "the refusal is the failing case's own, not one of the toolkit's");
+        refusal.Error.Arguments["Plan"].Should().Be("pro");
         asked.Entries.Should().Equal(["board a", "plan pro"], "what follows the first refusal is not asked");
     }
 
@@ -143,8 +144,8 @@ public class CombinedRequirementTests
 
         var refusal = await RefusedAsync(checks, AccessRequirement.Any(Refuses("a"), new OnPlan("pro", Met: false)));
 
-        refusal.Code.Should().Be(ToolkitRefusals.Refused, "one refusal, of the toolkit's, for a request none of whose ways was met");
-        refusal.Kind.Should().Be(RefusalKind.NotPermitted);
+        refusal.Error.Code.Should().Be(ToolkitRefusals.Refused, "one refusal, of the toolkit's, for a request none of whose ways was met");
+        refusal.Error.Kind().Should().Be(ErrorKind.NotPermitted);
         Reasons(refusal).Should().Equal(
             new RefusalReason("boards.not-permitted", new Dictionary<string, object?> { ["Board"] = "a" }),
             new RefusalReason("billing.plan-required", new Dictionary<string, object?> { ["Plan"] = "pro" }));
@@ -196,7 +197,7 @@ public class CombinedRequirementTests
         var second = await RefusedAsync(checks, requirement);
 
         first.Message.Should().Be(
-            "Access to this was refused: boards.not-permitted (Board = a); access.refused (Reasons = [boards.not-permitted (Board = b); billing.plan-required (Plan = pro)]).",
+            "Access to this was refused: boards.not-permitted (Board = a); Access.Refused (Reasons = [boards.not-permitted (Board = b); billing.plan-required (Plan = pro)]).",
             "a log line names the reasons of a nested combination too, not the type of the list they are kept in");
         Reasons(first).Should().Equal(Reasons(second), "two refusals of the same caller for the same request say the same, a nested combination's reasons compared one by one");
         Reasons(first)[1].GetHashCode().Should().Be(Reasons(second)[1].GetHashCode());
@@ -215,7 +216,7 @@ public class CombinedRequirementTests
         var request = new ExportBoard(AccessRequirement.All(Met("north"), new OnPlan("pro", Met: false)));
 
         await FluentActions.Awaiting(() => scope.ServiceProvider.GetRequiredService<AccessChecks<IBoardRequest>>().RequireAsync(request, Cancellation).AsTask())
-            .Should().ThrowAsync<RefusalException>();
+            .Should().ThrowAsync<ErrorException>();
 
         FluentActions.Invoking(() => scope.ServiceProvider.GetRequiredService<Checked<string>>().TakeFor(request))
             .Should().Throw<InvalidOperationException>("a request its checks refused has nothing kept for it, whichever of its cases passed before the one that refused");
@@ -368,21 +369,21 @@ public class CombinedRequirementTests
         var refusal = await RefusedAsync(checks, AccessRequirement.Any(AccessRequirement.Own(Guid.NewGuid()), Refuses("a")));
 
         // As an edge writes a refusal's arguments, a problem's or an error's: each reason an object, its code and its arguments.
-        var json = JsonSerializer.Serialize(refusal.Arguments, new JsonSerializerOptions(JsonSerializerDefaults.Web));
+        var json = JsonSerializer.Serialize(refusal.Error.Arguments, new JsonSerializerOptions(JsonSerializerDefaults.Web));
 
-        json.Should().Be("""{"Reasons":[{"code":"access.not-own","arguments":{}},{"code":"boards.not-permitted","arguments":{"Board":"a"}}]}""");
-        new RefusalReason("tenancy.not-permitted", new Dictionary<string, object?> { ["permission"] = "tenancy.seats.manage" })
-            .Should().Be(new RefusalReason("tenancy.not-permitted", new Dictionary<string, object?> { ["Permission"] = "tenancy.seats.manage" }), "two reasons that say the same are equal, the names matched as arguments are");
+        json.Should().Be("""{"Reasons":[{"code":"Access.NotOwn","arguments":{}},{"code":"boards.not-permitted","arguments":{"Board":"a"}}]}""");
+        new RefusalReason("Tenancy.NotPermitted", new Dictionary<string, object?> { ["permission"] = "tenancy.seats.manage" })
+            .Should().Be(new RefusalReason("Tenancy.NotPermitted", new Dictionary<string, object?> { ["Permission"] = "tenancy.seats.manage" }), "two reasons that say the same are equal, the names matched as arguments are");
         FluentActions.Invoking(() => new RefusalReason(" ")).Should().Throw<ArgumentException>();
     }
 
     // ------------------------------------------------------------------ helpers
 
-    private static async Task<RefusalException> RefusedAsync(AccessChecks<IBoardRequest> checks, AccessRequirement requirement)
-        => (await FluentActions.Awaiting(() => checks.RequireAsync(new ExportBoard(requirement), Cancellation).AsTask()).Should().ThrowAsync<RefusalException>()).Which;
+    private static async Task<ErrorException> RefusedAsync(AccessChecks<IBoardRequest> checks, AccessRequirement requirement)
+        => (await FluentActions.Awaiting(() => checks.RequireAsync(new ExportBoard(requirement), Cancellation).AsTask()).Should().ThrowAsync<ErrorException>()).Which;
 
-    private static IReadOnlyList<RefusalReason> Reasons(RefusalException refusal)
-        => refusal.Arguments[ToolkitRefusals.ReasonsArgument].Should().BeAssignableTo<IReadOnlyList<RefusalReason>>().Subject;
+    private static IReadOnlyList<RefusalReason> Reasons(ErrorException refusal)
+        => refusal.Error.Arguments[ToolkitRefusals.ReasonsArgument].Should().BeAssignableTo<IReadOnlyList<RefusalReason>>().Subject;
 
     /// <summary>A set of the core's check, the boards' and billing's, made by hand, as a test of a module makes one.</summary>
     private static (AccessChecks<IBoardRequest> Checks, Asked Asked) Checks(CurrentUserSnapshot? caller = null)

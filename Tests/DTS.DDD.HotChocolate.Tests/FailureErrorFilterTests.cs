@@ -1,4 +1,5 @@
 using System.Text.Json;
+using DTS.DDD.Access;
 using DTS.DDD.Exceptions;
 using DTS.DDD.HotChocolate.Tests.Domain;
 using DTS.DDD.Invariants;
@@ -112,7 +113,7 @@ public class FailureErrorFilterTests
         Extensions(error).GetProperty("code").GetString().Should().Be(ToolkitRefusals.Refused);
         Extensions(error).GetProperty("kind").GetString().Should().Be("NOT_PERMITTED");
         var reasons = Extensions(error).GetProperty("arguments").GetProperty(ToolkitRefusals.ReasonsArgument).EnumerateArray().ToList();
-        reasons.Select(reason => reason.GetProperty("code").GetString()).Should().Equal("tenancy.operators-only", "tenancy.not-permitted");
+        reasons.Select(reason => reason.GetProperty("code").GetString()).Should().Equal("Tenancy.OperatorsOnly", "Tenancy.NotPermitted");
         reasons[1].GetProperty("arguments").GetProperty("Permission").GetString().Should().Be("tenancy.seats.manage", "each reason keeps its arguments, written as a refusal's are");
     }
 
@@ -166,6 +167,6 @@ public class FailureErrorFilterTests
 
         public string Localize(InvariantViolation violation) => "LOCALIZED " + violation.Code;
 
-        public string Localize(RefusalException refusal) => "LOCALIZED " + refusal.Code;
+        public string Localize(DTS.DDD.Results.Error error) => "LOCALIZED " + error.Code;
     }
 }

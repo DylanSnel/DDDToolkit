@@ -1,18 +1,18 @@
 using System.Globalization;
 using DTS.DDD.Validation;
 
-namespace DTS.DDD.Exceptions;
+namespace DTS.DDD.Access;
 
 /// <summary>
 /// Why one case of a combined requirement refused the caller: the code and the arguments of its own refusal. A
 /// <see cref="ToolkitRefusals.Refused"/> made at the door, of a request that lets one caller or another through and met
 /// neither, carries one for each case, in their order, as its <see cref="ToolkitRefusals.ReasonsArgument"/>:
 /// <code>
-/// catch (RefusalException refused) when (refused.Code == ToolkitRefusals.Refused
+/// if (result.Error is { Code: ToolkitRefusals.Refused } refused
 ///     &amp;&amp; refused.Arguments.TryGetValue(ToolkitRefusals.ReasonsArgument, out var value)
 ///     &amp;&amp; value is IReadOnlyList&lt;RefusalReason&gt; reasons)
 /// {
-///     // reasons[0].Code is "tenancy.operators-only", reasons[1].Code "tenancy.not-permitted", with its Permission
+///     // reasons[0].Code is "Tenancy.OperatorsOnly", reasons[1].Code "Tenancy.NotPermitted", with its Permission
 /// }
 /// </code>
 /// </summary>
@@ -20,8 +20,8 @@ namespace DTS.DDD.Exceptions;
 /// Its message is left out on purpose: a client phrases a reason from its code, as it phrases any refusal, in the
 /// reader's language. Two reasons are equal when their codes and arguments are, however the arguments were built, and
 /// the reasons of a combination nested in another are compared one by one. Written for a log it is the code and the
-/// arguments by name, <c>tenancy.not-permitted (Permission = tenancy.seats.manage)</c>, and a nested combination's reasons in
-/// brackets, <c>access.refused (Reasons = [access.not-own; tenancy.not-permitted (Permission = tenancy.seats.manage)])</c>.
+/// arguments by name, <c>Tenancy.NotPermitted (Permission = tenancy.seats.manage)</c>, and a nested combination's reasons in
+/// brackets, <c>Access.Refused (Reasons = [Access.NotOwn; Tenancy.NotPermitted (Permission = tenancy.seats.manage)])</c>.
 /// </remarks>
 public sealed record RefusalReason
 {
@@ -46,7 +46,7 @@ public sealed record RefusalReason
     /// <summary>The reason of <paramref name="refusal"/>: its code and its arguments.</summary>
     /// <param name="refusal">A case's refusal.</param>
     /// <exception cref="ArgumentNullException"><paramref name="refusal"/> is null.</exception>
-    public static RefusalReason From(RefusalException refusal)
+    public static RefusalReason From(Results.Error refusal)
     {
         ArgumentNullException.ThrowIfNull(refusal);
         return new RefusalReason(refusal.Code, refusal.Arguments);
@@ -70,7 +70,7 @@ public sealed record RefusalReason
         return HashCode.Combine(StringComparer.Ordinal.GetHashCode(Code), hash);
     }
 
-    /// <summary>The code, and the arguments by name, ordered by name: <c>tenancy.not-permitted (Permission = tenancy.seats.manage)</c>.</summary>
+    /// <summary>The code, and the arguments by name, ordered by name: <c>Tenancy.NotPermitted (Permission = tenancy.seats.manage)</c>.</summary>
     public override string ToString()
         => Arguments.Count == 0
             ? Code

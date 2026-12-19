@@ -1,7 +1,9 @@
 using System.Globalization;
+using DTS.DDD.Access;
 using DTS.DDD.Exceptions;
 using DTS.DDD.Invariants;
 using DTS.DDD.Localization;
+using DTS.DDD.Results;
 using DTS.DDD.Validation;
 using HotChocolate.Resolvers;
 using Microsoft.Extensions.DependencyInjection;
@@ -81,12 +83,12 @@ internal static class FailureValues
 
     /// <summary>
     /// The text the application keeps under <paramref name="code"/>, or <paramref name="own"/> when it keeps
-    /// none. A failure that is neither a refusal, a validation failure nor a violation has no entry of its own
-    /// in <see cref="IFailureLocalizer"/>, so it is looked up the way a refusal is: by its code.
+    /// none. A failure that is neither an error, a validation failure nor a violation has no entry of its own
+    /// in <see cref="IFailureLocalizer"/>, so it is looked up the way an error is: by its code.
     /// </summary>
-    public static string UnderCode(IResolverContext context, string code, RefusalKind kind, string own)
+    public static string UnderCode(IResolverContext context, string code, ErrorKind kind, string own)
         => Localizer(context) is { } localizer
-            ? localizer.Localize(new RefusalException(code, kind, own))
+            ? localizer.Localize(Results.Errors.Create(kind, code, own))
             : own;
 
     /// <summary>

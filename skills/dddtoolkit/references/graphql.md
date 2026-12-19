@@ -51,7 +51,7 @@ public static class OrderQueries
   the feature's route sends and takes no `DbContext`, so what a caller may do is checked where it is for a
   route.
 - A mutation takes its arguments and answers what it changed, read after the save. It declares nothing
-  about errors: with the mutation conventions a `RefusalException` is a `RefusalError` in the payload, and
+  about errors: with the mutation conventions an `ErrorException` is a `RefusalError` in the payload, and
   a stale version a `ConcurrencyConflictError`. A client sends the version it read as `expectedVersion`.
 
 ## A field for one schema only
@@ -177,3 +177,5 @@ endpoint with the schemas it composes, `AddInMemoryFusionGateway("user", [...])`
 - **Register an `IAuthorizationMiddlewareResultHandler` of the host's before `AddInMemoryFusionGateway`**, which wraps
   it so the key passes the endpoint's authorization; after it, mapping a gateway by name fails.
 - Commit each schema as `schema.graphql` and compare it in a test, so a change of the API is seen.
+- Write `error-codes.json` in the same test with `SchemaErrorCodes.ToJson(await SchemaErrorCodes.ForAsync(executors,
+  schemas.SourceSchemaNamesOf(gateway)))`, so the frontend build reads every `[ErrorCode]` of the schema.

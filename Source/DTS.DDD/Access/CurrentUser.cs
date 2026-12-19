@@ -1,5 +1,4 @@
 using DTS.DDD.Abstractions.Access;
-using DTS.DDD.Exceptions;
 
 namespace DTS.DDD.Access;
 
@@ -36,7 +35,7 @@ public sealed class CurrentUser(CurrentUserOptions? options = null, ICurrentUser
     public CurrentUserKind Kind => Snapshot.Kind;
 
     /// <inheritdoc />
-    public Guid? Id => Snapshot.Id;
+    public Guid? IdOrNull => Snapshot.Id;
 
     /// <inheritdoc />
     public bool IsAuthenticated => Snapshot.IsAuthenticated;
@@ -54,13 +53,26 @@ public sealed class CurrentUser(CurrentUserOptions? options = null, ICurrentUser
     public string? FindClaim(string path) => Snapshot.FindClaim(path);
 
     /// <inheritdoc />
-    /// <exception cref="RefusalException"><see cref="ToolkitRefusals.NotSignedIn"/> for anyone but a signed-in user, as <see cref="CurrentUserAccessCheck"/> refuses them for <c>[SignedIn]</c>.</exception>
-    /// <exception cref="NoCurrentUserException">Nothing began a user for the work, and the host requires every flow of work to begin one.</exception>
-    public Guid RequireId()
-        => Snapshot.Id ?? throw ToolkitRefusals.Refuse(ToolkitRefusals.NotSignedIn);
+    public string? Subject => Snapshot.Subject;
 
     /// <inheritdoc />
-    /// <exception cref="RefusalException"><see cref="ToolkitRefusals.SystemOnly"/> for anyone but begun system work.</exception>
+    public string? Email
+    {
+        get
+        {
+            var snapshot = Snapshot;
+            return snapshot.IsAuthenticated ? snapshot.FindClaim("email") : null;
+        }
+    }
+
+    /// <inheritdoc />
+    /// <exception cref="Results.ErrorException"><see cref="ToolkitRefusals.NotSignedIn"/> for anyone but a signed-in user, as <see cref="CurrentUserAccessCheck"/> refuses them for <c>[SignedIn]</c>.</exception>
+    /// <exception cref="NoCurrentUserException">Nothing began a user for the work, and the host requires every flow of work to begin one.</exception>
+    public Guid Id
+        => Snapshot.Id ?? throw ToolkitRefusals.Refuse(ToolkitRefusals.NotSignedIn).ToException();
+
+    /// <inheritdoc />
+    /// <exception cref="Results.ErrorException"><see cref="ToolkitRefusals.SystemOnly"/> for anyone but begun system work.</exception>
     /// <exception cref="NoCurrentUserException">Nothing began a user for the work, and the host requires every flow of work to begin one.</exception>
     public CurrentUserSnapshot RequireSystemWork()
     {
@@ -70,7 +82,7 @@ public sealed class CurrentUser(CurrentUserOptions? options = null, ICurrentUser
         var current = Snapshot;
         if (!current.IsSystem || !IsBegun)
         {
-            throw ToolkitRefusals.Refuse(ToolkitRefusals.SystemOnly);
+            throw ToolkitRefusals.Refuse(ToolkitRefusals.SystemOnly).ToException();
         }
 
         return current;

@@ -1,5 +1,7 @@
+using DTS.DDD.Access;
 using DTS.DDD.Exceptions;
 using DTS.DDD.Invariants;
+using DTS.DDD.Results;
 using DTS.DDD.Validation;
 
 namespace DTS.DDD.HotChocolate.Tests.Domain;
@@ -28,45 +30,29 @@ public sealed class Failing
 
     /// <summary>Refuses a command, naming the value its message was built from.</summary>
     public string Refused()
-        => throw new RefusalException(
-            "subscription.plan-closed",
-            RefusalKind.Conflict,
-            "The gold plan is closed.",
-            new Dictionary<string, object?> { ["Plan"] = "gold", ["Seats"] = 3 });
+        => throw new ConflictError("subscription.plan-closed", "The gold plan is closed.", new Dictionary<string, object?> { ["Plan"] = "gold", ["Seats"] = 3 }).ToException();
 
     /// <summary>Refuses a command for one of its inputs, which it names.</summary>
     public string RefusedAbout()
-        => throw new RefusalException(
-            "subscription.plan-unknown",
-            RefusalKind.Invalid,
-            "There is no such plan.",
-            new Dictionary<string, object?> { [RefusalException.FieldArgument] = "plan" });
+        => throw new InvalidError("subscription.plan-unknown", "There is no such plan.", arguments: new Dictionary<string, object?> { [Error.FieldArgument] = "plan" }).ToException();
 
     /// <summary>Refuses a command because of one of its inputs, and names that input.</summary>
     public string RefusedInput()
-        => throw new RefusalException(
-            "subscription.plan-name-invalid",
-            RefusalKind.Invalid,
-            "A plan's name takes 1 to 40 characters.",
-            new Dictionary<string, object?> { [RefusalException.FieldArgument] = "name", ["Max"] = 40 });
+        => throw new InvalidError("subscription.plan-name-invalid", "A plan's name takes 1 to 40 characters.", arguments: new Dictionary<string, object?> { [Error.FieldArgument] = "name", ["Max"] = 40 }).ToException();
 
     /// <summary>
     /// Refuses a request none of whose ways was met, with each way's reason, as the access checks refuse one that lets one
     /// caller or another through.
     /// </summary>
     public string RefusedEveryWay()
-        => throw new RefusalException(
-            ToolkitRefusals.Refused,
-            RefusalKind.NotPermitted,
-            "Access to this was refused: tenancy.operators-only; tenancy.not-permitted (Key = tenancy.seats.manage).",
-            new Dictionary<string, object?>
+        => throw new NotPermittedError(ToolkitRefusals.Refused, "Access to this was refused: Tenancy.OperatorsOnly; Tenancy.NotPermitted (Key = tenancy.seats.manage).", new Dictionary<string, object?>
             {
                 [ToolkitRefusals.ReasonsArgument] = new[]
                 {
-                    new RefusalReason("tenancy.operators-only"),
-                    new RefusalReason("tenancy.not-permitted", new Dictionary<string, object?> { ["Permission"] = "tenancy.seats.manage" }),
+                    new RefusalReason("Tenancy.OperatorsOnly"),
+                    new RefusalReason("Tenancy.NotPermitted", new Dictionary<string, object?> { ["Permission"] = "tenancy.seats.manage" }),
                 },
-            });
+            }).ToException();
 
     /// <summary>Fails in a way that has nothing to do with the toolkit.</summary>
     public string Crash() => throw new InvalidOperationException("boom");

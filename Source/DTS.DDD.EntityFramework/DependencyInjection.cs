@@ -233,7 +233,7 @@ public static class DependencyInjection
     /// then optimistic concurrency (<see cref="AggregateVersionInterceptor"/>), which comes after them so
     /// a rejected save leaves no version bumped, and last <see cref="DatabaseRefusalInterceptor"/>, which
     /// only answers a save the database refused: the refusal a unique index declares, or
-    /// <c>access.refused</c> for a row a policy denied.
+    /// <c>Access.Refused</c> for a row a policy denied.
     /// <para>
     /// It is for a context that should do without a part the host registered: one on Postgres that runs as the
     /// role the application logged in as while the others run as their caller, say. Such a context takes the parts

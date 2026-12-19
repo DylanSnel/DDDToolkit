@@ -519,36 +519,33 @@ prove that `email` and `shipTo` are set on the last line.
 `InvalidValueObjectException` carries `Errors` and `ObjectType`, so the throwing path also says why. Read them in a
 log line. For control flow, use `TryToValid`.
 
-### Why not a Result type
+### Value objects and results
 
-The toolkit does not ship a `Result<T>`. Teams already use FluentResults, ErrorOr, OneOf or a type of their own. A
-result type also spreads. If the toolkit returned one, it would appear in every signature that touches a value object.
-A codebase with its own result type would then have two.
-
-The toolkit uses the Try pattern instead. A Try method gives you the value and the failures, and you put them in the
-type you already use. Wrapping the call in a `Result<T>` takes one line:
+A value object does not return a `Result<T>`. The toolkit has a `Result<T>` (see [Results](results.md)), but a value
+object is used in every signature that holds one, and a result type there would spread to all of them. A value object
+uses the Try pattern instead. A Try method gives you the value and the failures, and one line puts them in a result:
 
 ```csharp
 public static Result<ValidEmailAddress> ToResult(this EmailAddress email)
     => email.TryToValid(out var valid, out var errors)
-        ? Result.Ok(valid)
-        : Result.Fail(errors.Select(e => e.Message));
+        ? valid
+        : new InvalidError(Errors.ValueInvalidCode, "The address is not valid.", errors);
 ```
 
-The same holds for a command that is refused. An aggregate method or a use case that refuses a request throws
-`RefusalException`. The exception carries:
+A command that is refused answers with an `Error` in a failed `Result<T>`. The error carries:
 
 - a stable `Code`;
-- a `Kind`, which says that the request is invalid (`Invalid`), is not permitted (`NotPermitted`), names something
-  that does not exist (`NotFound`), or conflicts with the current state (`Conflict`);
+- a kind, read with `error.Kind()`, which says that the request is invalid (`Invalid`), is not permitted
+  (`NotPermitted`), names something that does not exist (`NotFound`), or conflicts with the current state
+  (`Conflict`);
 - the `Arguments` that the message was built from.
 
-A refusal is not an invariant violation, because nothing changed. The edge of the application maps `Kind` to a status
-code and translates the message by `Code`. A `Result<T>` can wrap a refusal with one `catch`.
+A refusal is not an invariant violation, because nothing changed. The edge of the application maps the kind to a
+status code and translates the message by `Code`.
 
 ### Limits of validation
 
-- The toolkit has no `Result<T>`, on purpose. See above.
+- A value object has no `Result<T>`. See above.
 - Validation is synchronous. `Validate` cannot call a database.
 - Failures have no severity. There are no warnings.
 - `Message` is the text your rule wrote. To show it in the reader's language, branch on `Code`, or let

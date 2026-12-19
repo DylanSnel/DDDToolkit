@@ -511,7 +511,7 @@ flowchart LR
     route["<b>POST /seats</b><br/><small>sends AddSeatCommand</small>"]
     check["<b>Access behavior</b><br/><small>does the caller hold<br/>tenancy.seats.manage?</small>"]
     handler["<b>AddSeatHandler</b><br/><small>runs</small>"]
-    refused["<b>tenancy.not-permitted</b><br/><small>the handler does not run</small>"]
+    refused["<b>Tenancy.NotPermitted</b><br/><small>the handler does not run</small>"]
     route --> check
     check -- yes --> handler
     check -- no --> refused
@@ -523,7 +523,7 @@ flowchart LR
     class refused bad
 ```
 
-Step 5 turns a refusal into an HTTP response: `tenancy.not-permitted` becomes `403`.
+Step 5 turns a refusal into an HTTP response: `Tenancy.NotPermitted` becomes `403`.
 
 ### What you write
 
@@ -656,8 +656,8 @@ the database before it starts.
 - **Tenant**: the request names the tenant. In Harbor it uses the header `Tenant: harbor`.
 - **Seat**: Tenancy looks up the caller's seat in that tenant. For the rest of the request, the checks, the services
   and the database role (RLS) all use that seat.
-- **Refusal**: when a rule refuses a request, it throws a `RefusalException` with a code, such as
-  `tenancy.not-permitted`. The host turns the exception into a status code: 404, 403, 409 or 400.
+- **Refusal**: when a rule refuses a request, it throws an `ErrorException` with a code, such as
+  `Tenancy.NotPermitted`. The host turns the exception into a status code: 404, 403, 409 or 400.
 
 ### What you write
 
@@ -740,8 +740,8 @@ public static class RequestPipeline
 
 **`src/Harbor.Host/Requests/RefusalsAsProblems.cs`**
 
-```csharp {16-23}
-using DTS.DDD.Exceptions;
+```csharp {16-24}
+using DTS.DDD.Results;
 using Microsoft.AspNetCore.Diagnostics;
 
 namespace Harbor.Host.Requests;
@@ -751,19 +751,20 @@ public sealed class RefusalsAsProblems : IExceptionHandler
 {
     public async ValueTask<bool> TryHandleAsync(HttpContext context, Exception exception, CancellationToken cancellationToken)
     {
-        if (exception is not RefusalException refusal)
+        if (exception is not ErrorException refusal)
         {
             return false;
         }
 
-        context.Response.StatusCode = refusal.Kind switch
+        context.Response.StatusCode = refusal.Error.Kind() switch
         {
-            RefusalKind.NotFound => StatusCodes.Status404NotFound,
-            RefusalKind.NotPermitted => StatusCodes.Status403Forbidden,
-            RefusalKind.Conflict => StatusCodes.Status409Conflict,
-            _ => StatusCodes.Status400BadRequest,
+            ErrorKind.NotFound => StatusCodes.Status404NotFound,
+            ErrorKind.NotPermitted => StatusCodes.Status403Forbidden,
+            ErrorKind.Conflict => StatusCodes.Status409Conflict,
+            ErrorKind.Invalid => StatusCodes.Status400BadRequest,
+            _ => StatusCodes.Status500InternalServerError,
         };
-        await context.Response.WriteAsJsonAsync(new { code = refusal.Code, detail = refusal.Message }, cancellationToken);
+        await context.Response.WriteAsJsonAsync(new { code = refusal.Error.Code, detail = refusal.Error.Message }, cancellationToken);
         return true;
     }
 }
@@ -782,16 +783,16 @@ public sealed class RefusalsAsProblems : IExceptionHandler
   check that the database has every migration and policy, and that the login role may switch to the callers' roles.
   A failed check says how to fix the problem.
 - `AddProblemDetails()`, `AddExceptionHandler<RefusalsAsProblems>()` and `UseExceptionHandler()`: ASP.NET Core's
-  exception handling. `RefusalsAsProblems` handles a `RefusalException`. Any other exception becomes a `500`.
+  exception handling. `RefusalsAsProblems` handles an `ErrorException`. Any other exception becomes a `500`.
 - `CurrentUserSnapshot.User(user)` is a signed-in user with that id. `CurrentUserSnapshot.Anonymous` is a caller
   without a user.
 - `BeginAs` on the toolkit's `AccessManager` makes the caller the current user for the rest of the request.
   `TenancyUsers.Begin` does the same for the caller's seat.
 - `ITenantSelection.ResolveAsync` looks up the caller's active seat in the tenant the `Tenant` header names. It throws
-  nothing. When there is no seat, it returns "nobody" with the refusal's code, such as `tenancy.not-seated`. A
+  nothing. When there is no seat, it returns "nobody" with the refusal's code, such as `Tenancy.NotSeated`. A
   request that needs a seat is then refused with that code.
-- `RefusalKind`: every refusal has one of four kinds. `NotFound` becomes `404`, `NotPermitted` `403`, `Conflict` `409`
-  and `Invalid` `400`. The response body holds the refusal's `code` and its message as `detail`.
+- `ErrorKind`: every error has one of five kinds. `NotFound` becomes `404`, `NotPermitted` `403`, `Conflict` `409`,
+  `Invalid` `400` and `Unexpected` `500`. The response body holds the refusal's `code` and its message as `detail`.
 - `SupabaseLoginRole`: the API logs in as `harbor_api`. This role owns no tables, so RLS applies to it.
 
 ### Run it
@@ -832,11 +833,11 @@ administrators' starter role at the root.
   without a seat.
 - **The access manager**: `TenancyAccessManager`, which the generator wrote in step 2, says who acts and in which
   tenant. A handler takes it in its constructor, as `access`. `access.CurrentUser.Id` is the user id of the signed-in
-  caller, such as Ada's. `[SignedIn]` guarantees that the caller has this id, and `access.CurrentUser.RequireId()`
-  returns it.
+  caller, such as Ada's. `[SignedIn]` guarantees that the caller has this id. For a caller without an id,
+  `access.CurrentUser.Id` throws `Access.NotSignedIn`, and `access.CurrentUser.IdOrNull` returns `null`.
 - **System work**: a seat cannot create a tenant, because the tenant has no seats yet. Creating a tenant is **system
   work**. The handler starts system work with `using (access.BeginSystem())`. It lasts until the `using`
-  ends. Inside it, the system is the caller, and `access.CurrentUser.Id` is `null`.
+  ends. Inside it, the system is the caller, and `access.CurrentUser.IdOrNull` is `null`.
 - `ProvisionAsync` refuses every caller except system work. A handler that forgets `BeginSystem()` gets a refusal on
   its first request.
 - **What provisioning returns**: `ProvisionAsync` returns the new tenant, your `Tenant` class. The root unit and the
@@ -846,7 +847,7 @@ administrators' starter role at the root.
 
   | Shape | The organization | Use it when |
   |---|---|---|
-  | `TenantShape.Flat` | The root alone. Every seat is placed at the root. Adding a unit is refused with `tenancy.flat-tenant`. | The customer has no structure, such as a single shop. Every grant is at the root, so it counts for the whole tenant. |
+  | `TenantShape.Flat` | The root alone. Every seat is placed at the root. Adding a unit is refused with `Tenancy.Tenant.Flat`. | The customer has no structure, such as a single shop. Every grant is at the root, so it counts for the whole tenant. |
   | `TenantShape.Hierarchical` | A tree of units below the root. | The customer has regions, sites or departments, and people manage only their own part. |
 
   Harbor creates hierarchical tenants, because step 8 adds North below the root. A flat tenant can become
@@ -877,7 +878,7 @@ public sealed class ProvisionTenantHandler(TenantService tenants, TenancyAccessM
     public async ValueTask<Tenant> Handle(ProvisionTenantCommand command, CancellationToken cancellationToken)
     {
         // The caller becomes the administrator. Read the id before BeginSystem(): inside it, the system is the caller.
-        var admin = access.CurrentUser.RequireId();
+        var admin = access.CurrentUser.Id;
 
         using (access.BeginSystem())
         {
@@ -989,7 +990,7 @@ app.Run();
   its handler. A query uses `IQuery<T>` and `IQueryHandler<TQuery, T>` instead (step 7).
 - `TenantService`: Tenancy's service of tenants, generated for your classes in step 2.
 - `TenancyAccessManager`: who acts and in which tenant.
-- `access.CurrentUser.RequireId()`: `[SignedIn]` guarantees that the caller has a user id, and `RequireId()` returns
+- `access.CurrentUser.Id`: `[SignedIn]` guarantees that the caller has a user id, and `Id` returns
   it. The handler reads it before `BeginSystem()`, because inside system work the caller is the system, which has no
   id.
 - `using Harbor.Tenancy.Domain;`: your classes, `Tenant` among them, are in the domain project's root namespace.
@@ -999,7 +1000,7 @@ app.Run();
   every starter role, and the caller's seat at the root with the administrators' role.
 - `Slug`: the tenant's short name, such as `harbor`. A request names its tenant by the slug, in the `Tenant` header.
   A slug is 2 to 63 characters: lower case letters, digits and dashes, starting with a letter or a digit. A slug
-  that is in use is refused with `tenancy.slug-taken`.
+  that is in use is refused with `Tenancy.Tenant.Slug-Taken`.
 - `Name` and `RootName`: the tenant's name, and the name of its root unit. Harbor gives the root the tenant's name,
   "Harbor Works".
 - `ConfigureFirstSeat` sets your own fields on the first seat, here the job title. They are written in the same save.
@@ -1169,8 +1170,8 @@ The response shows Ada's seat. It is placed at `Harbor Works` with the role Admi
 
 The request needs a seat in the tenant it names. The tenant selection from step 5 refuses it in two cases:
 
-- without the `Tenant` header: `tenancy.tenant-required`;
-- with `Tenant: meadow`: `tenancy.not-seated`, because Ada has no seat in Meadow Gardens. A slug of a tenant that
+- without the `Tenant` header: `Tenancy.Tenant.Required`;
+- with `Tenant: meadow`: `Tenancy.NotSeated`, because Ada has no seat in Meadow Gardens. A slug of a tenant that
   does not exist gets the same answer, so a caller cannot find out which tenants exist.
 
 ## Step 8: a unit and a seat
@@ -1228,7 +1229,7 @@ public sealed class AddUnitHandler(OrganizationService organization)
 **`Harbor.Tenancy.Application/Units/UnitRefusals.cs`**: Harbor's refusal, with a code that a client can read.
 
 ```csharp {7,9-11}
-using DTS.DDD.Exceptions;
+using DTS.DDD.Results;
 
 namespace Harbor.Tenancy.Application.Units;
 
@@ -1236,9 +1237,9 @@ public static class UnitRefusals
 {
     public const string NameTaken = "units.name-taken";
 
-    internal static RefusalException NameTakenBelow(string name)
-        => new(NameTaken, RefusalKind.Conflict, $"The unit has a unit named {name} below it already.",
-            new Dictionary<string, object?>(StringComparer.OrdinalIgnoreCase) { ["Name"] = name });
+    internal static ErrorException NameTakenBelow(string name)
+        => new ConflictError(NameTaken, $"The unit has a unit named {name} below it already.",
+            new Dictionary<string, object?>(StringComparer.OrdinalIgnoreCase) { ["Name"] = name }).ToException();
 }
 ```
 
@@ -1391,7 +1392,7 @@ public static class TenancyModule
   your `OrganizationUnit` class. The command returns the unit, and the route answers its id, its parent and its name.
 - `UnitStatus.Active`: a unit is `Active` or `Archived`. Nothing new is added to an archived unit, so Harbor's rule
   compares names with active units only.
-- `new RefusalException(code, kind, message, arguments)`: `RefusalKind.Conflict` becomes `409` (step 5). The
+- `new ConflictError(code, message, arguments).ToException()`: the kind `Conflict` becomes `409` (step 5). The
   arguments dictionary carries values a client may show, here the `Name`.
 - `ListUnitsAsync` returns the units this seat can read: the units where it is placed, and every unit below them.
   `Depth` is how deep a unit is in the tree: the root has depth 1, North has depth 2.
@@ -1580,8 +1581,8 @@ public static class TenancyModule
 
 - `RoleService`: Tenancy's service of roles. `CreateAsync` returns the new role, your `Role` class. The command
   returns it, and the route answers its id, its name and its permissions.
-- `CreateAsync` refuses a permission the catalogue does not know (`tenancy.unknown-permission`). It also refuses a
-  name the tenant already uses (`tenancy.role-name-taken`).
+- `CreateAsync` refuses a permission the catalogue does not know (`Tenancy.Role.Permission-Unknown`). It also refuses a
+  name the tenant already uses (`Tenancy.Role.Name-Taken`).
 - `GrantAsync(..., until: null, ...)`: the grant starts now and has no end. A value for `until` ends the grant at
   that moment.
 - `reason: null`: a text of at most 500 characters that says why the role was granted. Tenancy stores it on the
@@ -1597,7 +1598,7 @@ public static class TenancyModule
    ["tenancy.units.manage"] }`: `200`, the role with its id.
 2. As Ada: `POST /grants` with Rhea's seat, North, and that role: `200`, Rhea's seat, with the role at North.
 3. As Rhea (`X-Dev-User` Rhea's id): `POST /units` below North, "North Coast": `200`.
-4. As Rhea: `POST /units` below South Bay: `403`, `tenancy.not-permitted`. Her grant reaches North and the units
+4. As Rhea: `POST /units` below South Bay: `403`, `Tenancy.NotPermitted`. Her grant reaches North and the units
    below it, and South Bay is not below North.
 5. As Rhea: `GET /me`: the response lists `tenancy.units.manage` with `atTenant: false`, reaching
    `Harbor Works / North` and `Harbor Works / North / North Coast`.
@@ -1620,7 +1621,7 @@ units of Harbor Works. Rhea gets North and North Coast.
     without a sign-in.
   - `access.CurrentTenant`: the tenant the request names, and the caller's seat there. `Id` returns the tenant and
     `Seat` returns the seat. For a caller without a seat, both throw the refusal the tenant selection gave, such as
-    `tenancy.not-seated`. System work that acts for no seat gets an `InvalidOperationException` from `Seat`.
+    `Tenancy.NotSeated`. System work that acts for no seat gets an `InvalidOperationException` from `Seat`.
   - `IdOrNull` and `SeatOrNull` return `null` instead of throwing. Use them where work outside a tenant is valid.
 - **Tenancy's queries.** `db.Tenancy()` returns Tenancy's queries for the current caller over a context. The
   generator writes this extension for your ids into the project that holds the context.

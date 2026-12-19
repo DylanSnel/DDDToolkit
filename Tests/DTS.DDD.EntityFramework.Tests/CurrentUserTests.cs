@@ -41,7 +41,7 @@ public sealed class CurrentUserTests
         {
             _accessor.IsBegun.Should().BeTrue();
             _accessor.Kind.Should().Be(CurrentUserKind.User);
-            _accessor.Id.Should().Be(ada);
+            _accessor.IdOrNull.Should().Be(ada);
             _accessor.IsAuthenticated.Should().BeTrue();
             _accessor.IsSystem.Should().BeFalse();
             _accessor.SystemScope.Should().BeNull();
@@ -51,14 +51,14 @@ public sealed class CurrentUserTests
             using (_access.BeginSystem("billing"))
             {
                 _accessor.Kind.Should().Be(CurrentUserKind.SystemIn);
-                _accessor.Id.Should().BeNull("system work has no user id, whoever began it");
+                _accessor.IdOrNull.Should().BeNull("system work has no user id, whoever began it");
                 _accessor.IsAuthenticated.Should().BeFalse();
                 _accessor.IsSystem.Should().BeTrue();
                 _accessor.SystemScope.Should().Be("billing");
                 _accessor.Role.Should().BeNull();
             }
 
-            _accessor.Id.Should().Be(ada, "once the system work ends, the user before it is current again");
+            _accessor.IdOrNull.Should().Be(ada, "once the system work ends, the user before it is current again");
         }
 
         using (new AccessManager(_strict).BeginAs(Alice))
@@ -310,13 +310,14 @@ public sealed class CurrentUserTests
     }
 
     [Fact]
-    public void A_subject_that_is_not_a_guid_is_still_a_user_but_nobody_rules_about_a_user_match()
+    public void A_subject_that_is_not_a_guid_signs_in_with_the_name_based_id()
     {
         var auth0 = CurrentUserSnapshot.FromClaims("""{"sub":"auth0|64f1c2","role":"authenticated"}""");
 
         auth0.Kind.Should().Be(CurrentUserKind.User);
-        auth0.Id.Should().BeNull("\"ddd\".current_user_id() answers null for it as well");
-        auth0.IsAuthenticated.Should().BeFalse();
+        auth0.Id.Should().Be(SubjectIds.From("auth0|64f1c2"), "the interceptor writes the same id as ddd_user_id for \"ddd\".current_user_id()");
+        auth0.Subject.Should().Be("auth0|64f1c2");
+        auth0.IsAuthenticated.Should().BeTrue();
     }
 
     [Theory]

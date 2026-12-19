@@ -98,8 +98,8 @@ public sealed record AdmitStaff([OnResource("folders.staff")] FolderId Folder, S
 var hold = await folderAccess.RequireAsync(command.Folder, "folders.staff", cancellationToken);
 if (hold.Until is { } mine && (command.Until is not { } theirs || theirs > mine))
 {
-    throw new RefusalException("folders.longer-than-held", RefusalKind.NotPermitted,
-        "Nobody is put on a folder for longer than you hold the permission to put them there.");
+    throw new NotPermittedError("folders.longer-than-held",
+        "Nobody is put on a folder for longer than you hold the permission to put them there.").ToException();
 }
 
 return await staff.AddAsync(command.Folder, command.Staff, command.Role, command.Until, cancellationToken, command.ExpectedVersion);
@@ -462,7 +462,7 @@ The toolkit cannot know when one of your scopes begins, so your code says it.
 - `CreateStarterRolesAsync(make)` makes the starter roles a scope does not have yet. It passes your function a draft for
   each, and saves the roles your constructor makes from them. It requires the permission the rules name in `managedWith`.
 - `FollowStarterRolesAsync(make)` does that and makes the rest follow, in one save, and saves only when something changed.
-  Only system work runs it. A seat gets `access.system-only`. It answers `Made`, `Changed` and `WithoutTheirStarterRole`.
+  Only system work runs it. A seat gets `Access.SystemOnly`. It answers `Made`, `Changed` and `WithoutTheirStarterRole`.
   Both take `scope`, for a role class kept per a scope of your own:
 
   ```csharp

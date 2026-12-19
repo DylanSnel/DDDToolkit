@@ -7,7 +7,7 @@ namespace DTS.DDD.EntityFramework.Postgres;
 public enum UnknownTokenRole
 {
     /// <summary>
-    /// Nothing: the caller is refused with <c>access.role-not-allowed</c> before a context connects for it. The
+    /// Nothing: the caller is refused with <c>Access.Role-NotAllowed</c> before a context connects for it. The
     /// default, so a role nobody listed never runs as a role somebody did.
     /// </summary>
     Refuse,

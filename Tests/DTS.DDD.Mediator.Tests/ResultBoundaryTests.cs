@@ -97,7 +97,7 @@ public sealed class ResultBoundaryTests
 
         var send = async () => await provider.CreateAsyncScope().ServiceProvider.GetRequiredService<ISender>().Send(new Count(), Cancellation);
 
-        await send.Should().ThrowAsync<RefusalException>();
+        await send.Should().ThrowAsync<ErrorException>();
     }
 
     [Fact]
@@ -152,7 +152,9 @@ public sealed class ResultBoundaryTests
             {
                 { Sku: "gone" } => new NotFoundError("stock.unknown", "No such stock."),
                 { Sku: "bad" } => throw new InvalidValueObjectException(typeof(Reserve), [new("The SKU is malformed.", "Sku", "sku.format")]),
-                { Quantity: <= 0 } => throw new RefusalException("stock.quantity-invalid", RefusalKind.Invalid, "The quantity must be positive.", new Dictionary<string, object?> { [RefusalException.FieldArgument] = "quantity" }),
+#pragma warning disable DDD00121 // The test throws on purpose: the mediator must turn the ErrorException into a failed result.
+                { Quantity: <= 0 } => throw new InvalidError("stock.quantity-invalid", "The quantity must be positive.", arguments: new Dictionary<string, object?> { [Error.FieldArgument] = "quantity" }).ToException(),
+#pragma warning restore DDD00121
                 _ => command.Quantity,
             };
             return ValueTask.FromResult(result);
@@ -173,7 +175,7 @@ public sealed class ResultBoundaryTests
         where TMessage : notnull, IMessage
     {
         public ValueTask<TResponse> Handle(TMessage message, MessageHandlerDelegate<TMessage, TResponse> next, CancellationToken cancellationToken)
-            => throw new RefusalException("stock.closed", RefusalKind.NotPermitted, "The stock is closed.");
+            => throw new NotPermittedError("stock.closed", "The stock is closed.").ToException();
     }
 
     private sealed class LogLines : ILoggerProvider

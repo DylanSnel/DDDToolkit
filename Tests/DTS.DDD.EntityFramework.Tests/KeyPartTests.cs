@@ -118,7 +118,7 @@ public sealed class KeyPartTests : IDisposable
         using (var context = CreateContext())
         {
             context.Surveys.Should().ContainSingle().Which.RegionId.Should().Be(regionB);
-            _db.CountRows("Question").Should().Be(1, "removing the survey in one region removes only its own questions");
+            _db.CountRows("SurveyQuestions").Should().Be(1, "removing the survey in one region removes only its own questions");
         }
     }
 

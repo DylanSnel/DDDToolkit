@@ -1003,7 +1003,7 @@ Error, at a lambda of a nested `Validator`: the lambda has a block body, or `Rul
 ## DDD00117
 
 Error, at the error that `WithError` creates: the type is no record with `[ErrorCode]` that derives from
-`InvalidError`. Declare `[ErrorCode("code", "Message {Arg}.")] public sealed partial record X(...) : InvalidError;`.
+`InvalidError`. Declare `[ErrorCode("Type.Error", "Message {Arg}.")] public sealed partial record X(...) : InvalidError;`.
 
 ## DDD00118
 
@@ -1014,6 +1014,34 @@ Error, at a statement in the constructor of a nested `Validator` that is no rule
 
 Error, at a name in a rule of a nested `Validator`: the rule uses a local or parameter of the constructor or an
 instance member of the `Validator`. Use a constant or a static member.
+
+## DDD00120
+
+Info, at a comparison in `Handle`: the handler compares the caller's id (`ICurrentUser.Id`, `IdOrNull`, a
+property generated for `[UserId]`, `IOwnedByCurrentUser<T>.Find`, `CurrentTenant.Seat`, or a value built from one of them) with a member of the request.
+Remove the comparison. Put `[OrOwn]` on the member for "own data or a permission", or `[OwnOnly]` on the request and
+`[Own]` on the member for "own data only". The member's type needs an `IOwnedByCurrentUser<T>`.
+
+## DDD00121
+
+Warning, at a `throw` in `Handle`: the response is `Result` or `Result<T>`, and the handler throws an `ErrorException`.
+Return the error record instead: `return new SeatNotFound();`.
+
+## DDD00122
+
+Warning, at a call: `LoadAsync` on a GreenDonut DataLoader whose value is `Result` or `Result<T>`. Call
+`LoadRequiredAsync` instead, because `LoadAsync` returns `default(Result<T>)` for a key the loader did not fill.
+
+## DDD00123
+
+Off by default, turned on with `dotnet_diagnostic.DDD00123.severity = warning`. At `[ExtendObjectType("Query")]`,
+`"Mutation"` or `"Subscription"`: write the root fields as static methods with `[Query]`, `[Mutation]` or
+`[Subscription]` in a static class.
+
+## DDD00124
+
+Off by default, turned on with `dotnet_diagnostic.DDD00124.severity = warning`. At a request type: a command's name
+ends in `Command`, and a query's name ends in `Query`. Rename the type.
 
 ## Not a diagnostic: the owned type must carry the key part
 
@@ -1027,3 +1055,23 @@ the same name and type, get-only, and set it from the parent when the child is c
 Check that the generator's package is referenced (Entity Framework, FluentValidation and HotChocolate
 each bring their own), that the type is `partial` and carries the generic attribute (`[EntityId<Guid>]`),
 and read the generated files with `EmitCompilerGeneratedFiles` turned on.
+
+## DDD00125
+
+Error, at an id marked `[UserId]` that cannot hold the `sub` claim: a record class, an id over another type than
+`Guid` or `string`, or a project without `DTS.DDD`. Make it a `readonly partial record struct` over `Guid` or `string`.
+
+## DDD00126
+
+Error, at the second id of a project marked `[UserId]`. Keep the attribute on one id, and convert to it where an
+older id is stored.
+
+## DDD00127
+
+Error, at a record with `[ErrorCode]` in a project without a prefix: no module and no `[assembly: ErrorCodePrefix]`.
+Declare the module with `[assembly: Module("Billing")]` or `DDD_Module`, or set `[assembly: ErrorCodePrefix("Billing")]`.
+
+## DDD00128
+
+Error, at a record with `[ErrorCode]` whose code starts with the prefix that the generator adds. Write the code without
+the prefix, such as `Account.NotFound` in the module Billing.

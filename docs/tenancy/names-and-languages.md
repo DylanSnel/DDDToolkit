@@ -31,7 +31,7 @@ A path runs from the root down, joined with ` / `, for example `Harbor Works / N
 
 - **Who may call.** Every caller that works in the tenant may call these reads: a seat of the tenant, or system
   work in the tenant. The reads check no permission. A caller that is nobody is refused with the code that says
-  why, such as `tenancy.not-seated`. System work outside any tenant gets an `InvalidOperationException`.
+  why, such as `Tenancy.NotSeated`. System work outside any tenant gets an `InvalidOperationException`.
 - **Which seats.** The seat methods return the seats the caller can read. By default that is every seat of the
   tenant. On Postgres a [read rule of yours](postgres.md#default-read-policies-for-seats-and-invitations) can narrow
   this.
@@ -44,7 +44,7 @@ A path runs from the root down, joined with ` / `, for example `Harbor Works / N
 - **Unknown ids.** The by-id methods leave out an id of another tenant and an id that belongs to nothing. The result
   does not say which of the two an id was.
 - **Limit.** One call takes at most `MostIds` (200) different ids, the same constant on each service. More ids give
-  `tenancy.too-many-ids`, a 400 with the argument `Max`. The service checks the caller first, so nobody learns the
+  `Tenancy.Ids-TooMany`, a 400 with the argument `Max`. The service checks the caller first, so nobody learns the
   limit before their own refusal.
 - **Cost.** Each call runs a fixed number of statements, whatever the number of ids. Seats take one statement,
   roles one, and units two. On Postgres, `UnitsByIdAsync` for a seat is one function call.
@@ -112,7 +112,7 @@ public sealed partial class Seat
     public void Rename(string? displayName)
     {
         var name = displayName?.Trim() ?? string.Empty;
-        DisplayName = name.Length is > 0 and <= 200 ? name : throw new RefusalException("shop.seat.name", RefusalKind.Invalid, "A seat's name is 1 to 200 characters.");
+        DisplayName = name.Length is > 0 and <= 200 ? name : throw new InvalidError("shop.seat.name", "A seat's name is 1 to 200 characters.").ToException();
     }
 }
 
@@ -152,7 +152,7 @@ flowchart LR
     refused["<b>Refused</b><br/><small>the caller's code</small>"]
     none["<b>No seats</b><br/><small>empty list</small>"]
     read["<b>Seats read</b><br/><small>your seat class, untracked</small>"]
-    notFound["<b>tenancy.seat-not-found</b><br/><small>a seat the caller cannot read</small>"]
+    notFound["<b>Tenancy.Seat.NotFound</b><br/><small>a seat the caller cannot read</small>"]
     select["<b>Your Select</b><br/><small>the fields you show</small>"]
     lists --> inTenant
     me --> isSeat
@@ -207,7 +207,7 @@ before changing someone's roles.
   grants, seats or units, or everywhere for a member that manages roles for the whole tenant.
 - **Without policies, your request is the only rule.** On another database, or without RLS, every caller who may
   call sees every grant. There, `[InTenant]` shows every member the access of every other member.
-- A seat the caller does not read gives `tenancy.seat-not-found` (404). The seat may belong to another tenant, may
+- A seat the caller does not read gives `Tenancy.Seat.NotFound` (404). The seat may belong to another tenant, may
   not exist, or may be left out by your read rule. The refusal does not say which.
 - The overview works out the permissions from the grants it read. A permission counts when the seat is active, the
   role is active, the permission is live, and the grant applies at `AsOf`. A suspended seat holds no permission. A
@@ -274,7 +274,7 @@ services.AddDDDToolkitLocalization(options => options.AddResource<TenancyFailure
 - **Form fields.** A refusal of the kind "invalid" about one input names that input in its `Field` argument, in the
   services' word (`name`, `until`, `ids` …). A form shows the text under that input. An API that uses another
   name for the input maps the word. [TenancyRefusals](reference/refusals.md#tenancyrefusals) in the reference lists
-  each code's field. `tenancy.tenant-required` names no field, because the tenant is named next to the command, in
+  each code's field. `Tenancy.Tenant.Required` names no field, because the tenant is named next to the command, in
   a header or the address.
 
 ### Roles in the tenant's language
@@ -310,8 +310,8 @@ services.AddSingleton<IStarterRoleTexts, ShopStarterRoleTexts>();
   that changes language keeps its role names. A role that
   [follows its starter role](roles-and-permissions.md#starter-roles-after-provisioning) follows only the starter role's
   permissions.
-- A translated name is checked like any role name. A blank or too long name gives `tenancy.name-invalid`. A name
-  that another role of the tenant has, ignoring case, gives `tenancy.role-name-taken`. A flat tenant that turns
+- A translated name is checked like any role name. A blank or too long name gives `Tenancy.Name-Invalid`. A name
+  that another role of the tenant has, ignoring case, gives `Tenancy.Role.Name-Taken`. A flat tenant that turns
   hierarchical gets the hierarchical starter roles next to the roles it has. So give every starter role a distinct
   name in every language.
 

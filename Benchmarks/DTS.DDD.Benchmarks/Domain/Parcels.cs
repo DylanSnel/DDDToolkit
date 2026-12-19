@@ -35,7 +35,7 @@ public partial class Parcel
 public sealed class CurrentCourier : IOwnedByCurrentUser<CourierId>
 {
     /// <inheritdoc />
-    public CourierId? Find(ICurrentUser user) => user.Id is { } id ? new CourierId(id) : null;
+    public CourierId? Find(ICurrentUser user) => user.IdOrNull is { } id ? new CourierId(id) : null;
 }
 
 /// <summary>What every request about parcels implements. The generator writes what each request requires into it.</summary>

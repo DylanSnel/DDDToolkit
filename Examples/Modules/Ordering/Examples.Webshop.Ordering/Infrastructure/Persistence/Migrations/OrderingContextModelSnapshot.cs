@@ -149,8 +149,10 @@ namespace Examples.Webshop.Ordering.Migrations
                     b.Property<Guid?>("PlacedBy")
                         .HasColumnType("uuid");
 
-                    b.Property<int>("Status")
-                        .HasColumnType("integer");
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(9)
+                        .HasColumnType("character varying(9)");
 
                     b.Property<bool>("StockReserved")
                         .HasColumnType("boolean");
@@ -223,7 +225,7 @@ namespace Examples.Webshop.Ordering.Migrations
 
                             b1.HasKey("OrderId", "Id");
 
-                            b1.ToTable("OrderLine", "ordering");
+                            b1.ToTable("OrderLines", "ordering");
 
                             b1.WithOwner()
                                 .HasForeignKey("OrderId");

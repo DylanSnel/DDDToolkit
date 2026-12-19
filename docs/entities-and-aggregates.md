@@ -566,7 +566,7 @@ public sealed class AuditInterceptor(ICurrentUser user, TimeProvider clock) : Sa
         DbContextEventData eventData, InterceptionResult<int> result, CancellationToken cancellationToken = default)
     {
         // System work has no user id, so the columns stay null.
-        var by = user.Id;
+        var by = user.IdOrNull;
 
         foreach (var entry in eventData.Context!.ChangeTracker.Entries())
         {

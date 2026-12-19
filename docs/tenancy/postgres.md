@@ -77,7 +77,7 @@ Tenancy's save check.
   ([Requiring an explicit current user](../row-level-security.md#requiring-an-explicit-current-user)).
 - Leaves [the rights](#how-rights-are-written) to the database, by turning on
   `TenancyDatabaseOptions.DatabaseKeepsRights`.
-- Turns the refusal of the administrator trigger into `tenancy.last-admin`, and registers the
+- Turns the refusal of the administrator trigger into `Tenancy.Seat.LastAdmin`, and registers the
   [start-up checks](#the-start-up-checks).
 
 Calling `AddTenancyPostgres()` more than once does no harm.
@@ -142,13 +142,13 @@ for that rule ([`TenancyRefusals`](reference/refusals.md#tenancyrefusals)):
 
 | Refused by | Refusal |
 |---|---|
-| The unique index on a tenant's slug | `tenancy.slug-taken` |
-| The unique index on a seat's identity in a tenant | `tenancy.identity-has-seat` |
-| The unique index on a role's name in a tenant | `tenancy.role-name-taken` |
-| The unique index on a role's key in a tenant | `tenancy.role-key-taken` |
-| The unique index on a tenant's root | `tenancy.one-root` |
-| The unique index on a seat's primary placement | `tenancy.second-primary` |
-| The trigger that keeps an administrator | `tenancy.last-admin` |
+| The unique index on a tenant's slug | `Tenancy.Tenant.Slug-Taken` |
+| The unique index on a seat's identity in a tenant | `Tenancy.Seat.Identity-HasSeat` |
+| The unique index on a role's name in a tenant | `Tenancy.Role.Name-Taken` |
+| The unique index on a role's key in a tenant | `Tenancy.Role.Key-Taken` |
+| The unique index on a tenant's root | `Tenancy.Unit.OneRoot` |
+| The unique index on a seat's primary placement | `Tenancy.Placement.SecondPrimary` |
+| The trigger that keeps an administrator | `Tenancy.Seat.LastAdmin` |
 
 - Each unique index names its refusal in the model mapping. So the same refusals come back on SQLite and SQL Server
   too. Any other database error is thrown unchanged, because it points to a bug.
@@ -285,7 +285,7 @@ rollback;
   ([`TenantSelectionOptions`](reference/access.md#tenantselectionoptions)). A token role mapped to the database
   role of a signed-in user counts as a signed-in user.
 - **Any other [token role](../row-level-security.md#token-roles)**, for example a reporting job's, has no seat in
-  any tenant. `TenantSelection` resolves it as nobody with `tenancy.not-seated`, and `SeatsOfAsync` returns no
+  any tenant. `TenantSelection` resolves it as nobody with `Tenancy.NotSeated`, and `SeatsOfAsync` returns no
   seats for it. Its database role cannot reach Tenancy's tables or any table kept to a tenant, the same as `anon`.
   The exception is an operator's token role. That role reads the rows of Tenancy's tables in every tenant and writes
   none ([Operators](operators-and-history.md#operators)). `TenantSelection` resolves an operator as nobody as well,
@@ -513,7 +513,7 @@ Harbor Works. Her seat reads:
 - In C#, the services and `db.Tenancy()` return the same, also on a database without RLS. `ListUnitsAsync`,
   `RoleService.ListAsync` and `RoleService.ByIdAsync` return nothing. `SeatService.ListAsync` and
   `SeatService.ByIdAsync` return the caller's own seat and its fellow members. `OverviewAsync` of a fellow member
-  returns the seat alone. `OverviewAsync` of any other seat is refused with `tenancy.seat-not-found`.
+  returns the seat alone. `OverviewAsync` of any other seat is refused with `Tenancy.Seat.NotFound`.
   `UnitsByIdAsync` returns no unit. `ITenancyQueries.Seats()` returns the caller's own seat only.
 - Membership's member service admits a new member through `ITenancyQueries.SeatToAdmitAsync`, which reads that one
   seat by its id whatever the caller reads. A seat outside the organization whose role manages a resource's members
@@ -879,7 +879,7 @@ Triggers 6 and 7 check seats only. System work and the tables' owner pass, so a 
 `FromStarterRole` column of older rows.
 
 - Triggers 1 to 4, 8 and 9 enforce what may never happen, and raise `check_violation`. A service that trips one of
-  them has a bug. The repositories turns trigger 1 into the refusal `tenancy.last-admin`, because a race can trip it.
+  them has a bug. The repositories turns trigger 1 into the refusal `Tenancy.Seat.LastAdmin`, because a race can trip it.
 - Triggers 5 to 7 are access guards. They raise `42501` with the toolkit's hint, the same as a policy refusal.
 
 Two more triggers are described on other pages. One keeps an invitation's terms fixed ([Invitations](invitations.md)).
@@ -887,7 +887,7 @@ The other checks who is recorded as having changed a row ([Who changed a row](op
 
 ### Refused saves
 
-A save that a policy or an access guard denies fails with `access.refused` ("not permitted"). This happens for:
+A save that a policy or an access guard denies fails with `Access.Refused` ("not permitted"). This happens for:
 
 - an insert or update whose new row a policy refuses;
 - a status change after the caller lost a permission between check and save;
