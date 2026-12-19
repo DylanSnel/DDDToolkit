@@ -420,6 +420,15 @@ and "Who may change a seat's columns".
       [OnResource(ProjectPermissionNames.Close)] ProjectId Id, [ExpectedVersion] long? ExpectedVersion = null) : ICommand, IProjectsRequest;
   ```
 
+- **GraphQL reads Tenancy through DTS Pro's DataLoaders.** Reference `DylansTechStack.Pro.Tenancy.DataLoaders` in the
+  application project and call `services.AddTenancyDataLoaders()` (and `AddTenancyInvitationDataLoaders()`,
+  `AddTenancyDomainDataLoaders()`). The generator writes `SeatByIdDataLoader`, `SeatOverviewByIdDataLoader`,
+  `SeatsByTenantDataLoader`, `RoleByIdDataLoader`, `RolesByTenantDataLoader`, `RoleHolderCountByIdDataLoader`,
+  `UnitByIdDataLoader`, `UnitsByTenantDataLoader`, `AllUnitsByTenantDataLoader`, `OpenInvitationsByTenantDataLoader`,
+  `AllInvitationsByTenantDataLoader` and `TenantDomainsByTenantDataLoader` into that project. Each fills every key
+  with the value or the refusal (`Tenancy.Seat.NotFound`; another tenant's key is `Tenancy.Tenant.Mismatch`), so a
+  handler returns `await seats.LoadRequiredAsync(id, cancellationToken)`. Do not write these loaders by hand. See
+  `docs/tenancy/dataloaders.md`.
 - **A command saves through the repositories port, a query reads through a read port** on a context of its own
   from a pool, so the queries of one request can run side by side. A query answers data, never an entity.
 - **Scenario tests run on the real database, from one fixture.** A scenario class takes the fixture
