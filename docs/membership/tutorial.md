@@ -1474,7 +1474,7 @@ Content-Type: application/json
 1. As Ada: `POST /grants` with Rhea's seat, North, and that role.
 2. As Rhea (`X-Dev-User` ending in `0002`): `POST /boards` with `{ "unit": "<North's id>", "name": "Crane schedule" }`:
    `200`, the board with its id. Keep the id.
-3. As Rhea: `POST /boards` at the root: `403`, `tenancy.not-permitted`, "You lack the permission boards.create."
+3. As Rhea: `POST /boards` at the root: `403`, `Tenancy.NotPermitted`, "You lack the permission boards.create."
 4. As Rhea: `GET /boards`: Crane schedule, with her seat as its owner.
 5. As Rhea: `GET /boards/<id>`: `version` 1, `owner` Rhea's seat, and one member, Rhea, with no roles.
 6. As Ada: `GET /boards`: `[]`. The read policy leaves the board out. `GET /boards/<id>`: `404`, `boards.not-found`. Ada
@@ -1763,7 +1763,7 @@ public static class BoardsModule
 
 - `AddMemberCommand` and `EditBoardCommand` answer the board as the change left it. Their routes answer it with `Describe`.
 - What the generator wrote in step 5 calls `BoardRoleService.FollowStarterRolesAsync`. It compares `FromStarterRole`, so a
-  renamed role still counts as made. A seat that calls this method gets `access.system-only`.
+  renamed role still counts as made. A seat that calls this method gets `Access.SystemOnly`.
 - A starter role whose name the tenant already gave another role fails that tenant's save, because of the unique index
   on the tenant and the name. The sync reports it at each start, until the tenant renames that role.
 - `roles.ListAsync(...)`: every board role of the caller's tenant, archived ones included, ordered by name. The

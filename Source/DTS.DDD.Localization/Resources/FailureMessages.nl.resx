@@ -12,88 +12,91 @@
   <resheader name="writer">
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
-  <data name="access.refused" xml:space="preserve">
+  <data name="Access.Refused" xml:space="preserve">
     <value>De toegang hiertoe is geweigerd.</value>
   </data>
-  <data name="access.role-not-allowed" xml:space="preserve">
+  <data name="Access.Role-NotAllowed" xml:space="preserve">
     <value>De rol van deze aanmelding geeft hier geen toegang: {Role}.</value>
   </data>
-  <data name="access.not-signed-in" xml:space="preserve">
+  <data name="Access.NotSignedIn" xml:space="preserve">
     <value>Dit kan alleen een aangemelde gebruiker.</value>
   </data>
-  <data name="access.system-only" xml:space="preserve">
+  <data name="Access.SystemOnly" xml:space="preserve">
     <value>Dit kan alleen de applicatie zelf.</value>
   </data>
-  <data name="access.not-own" xml:space="preserve">
+  <data name="Access.RateLimited" xml:space="preserve">
+    <value>Te veel verzoeken. Probeer het over {RetryAfter} seconden opnieuw.</value>
+  </data>
+  <data name="Access.NotOwn" xml:space="preserve">
     <value>Dit kan alleen degene om wie het gaat.</value>
   </data>
-  <data name="access.not-found" xml:space="preserve">
+  <data name="Access.NotFound" xml:space="preserve">
     <value>Dit bestaat niet of is hier niet zichtbaar.</value>
   </data>
-  <data name="ddd.value-invalid" xml:space="preserve">
+  <data name="Validation.Value-Invalid" xml:space="preserve">
     <value>{ValueObject} is niet geldig.</value>
   </data>
   <data name="ValueObjectValidator" xml:space="preserve">
     <value>'{PropertyName}' is geen geldige {ValueObject}.</value>
   </data>
-  <data name="ddd.not-null" xml:space="preserve">
+  <data name="Validation.NotNull" xml:space="preserve">
     <value>'{PropertyName}' mag niet leeg zijn.</value>
   </data>
-  <data name="ddd.null" xml:space="preserve">
+  <data name="Validation.Null" xml:space="preserve">
     <value>'{PropertyName}' moet leeg zijn.</value>
   </data>
-  <data name="ddd.not-empty" xml:space="preserve">
+  <data name="Validation.NotEmpty" xml:space="preserve">
     <value>'{PropertyName}' mag niet leeg zijn.</value>
   </data>
-  <data name="ddd.empty" xml:space="preserve">
+  <data name="Validation.Empty" xml:space="preserve">
     <value>'{PropertyName}' moet leeg zijn.</value>
   </data>
-  <data name="ddd.length" xml:space="preserve">
+  <data name="Validation.Length" xml:space="preserve">
     <value>'{PropertyName}' moet tussen {MinLength} en {MaxLength} tekens lang zijn. Je hebt {TotalLength} tekens ingevoerd.</value>
   </data>
-  <data name="ddd.exact-length" xml:space="preserve">
+  <data name="Validation.ExactLength" xml:space="preserve">
     <value>'{PropertyName}' moet {MaxLength} tekens lang zijn. Je hebt {TotalLength} tekens ingevoerd.</value>
   </data>
-  <data name="ddd.minimum-length" xml:space="preserve">
+  <data name="Validation.MinimumLength" xml:space="preserve">
     <value>'{PropertyName}' moet minstens {MinLength} tekens lang zijn. Je hebt {TotalLength} tekens ingevoerd.</value>
   </data>
-  <data name="ddd.maximum-length" xml:space="preserve">
+  <data name="Validation.MaximumLength" xml:space="preserve">
     <value>'{PropertyName}' mag hoogstens {MaxLength} tekens lang zijn. Je hebt {TotalLength} tekens ingevoerd.</value>
   </data>
-  <data name="ddd.matches" xml:space="preserve">
+  <data name="Validation.Matches" xml:space="preserve">
     <value>'{PropertyName}' heeft niet de juiste vorm.</value>
   </data>
-  <data name="ddd.email-address" xml:space="preserve">
+  <data name="Validation.EmailAddress" xml:space="preserve">
     <value>'{PropertyName}' is geen geldig e-mailadres.</value>
   </data>
-  <data name="ddd.equal" xml:space="preserve">
+  <data name="Validation.Equal" xml:space="preserve">
     <value>'{PropertyName}' moet gelijk zijn aan '{ComparisonValue}'.</value>
   </data>
-  <data name="ddd.not-equal" xml:space="preserve">
+  <data name="Validation.NotEqual" xml:space="preserve">
     <value>'{PropertyName}' mag niet gelijk zijn aan '{ComparisonValue}'.</value>
   </data>
-  <data name="ddd.greater-than" xml:space="preserve">
+  <data name="Validation.GreaterThan" xml:space="preserve">
     <value>'{PropertyName}' moet groter zijn dan '{ComparisonValue}'.</value>
   </data>
-  <data name="ddd.greater-than-or-equal" xml:space="preserve">
+  <data name="Validation.GreaterThanOrEqual" xml:space="preserve">
     <value>'{PropertyName}' moet groter dan of gelijk aan '{ComparisonValue}' zijn.</value>
   </data>
-  <data name="ddd.less-than" xml:space="preserve">
+  <data name="Validation.LessThan" xml:space="preserve">
     <value>'{PropertyName}' moet kleiner zijn dan '{ComparisonValue}'.</value>
   </data>
-  <data name="ddd.less-than-or-equal" xml:space="preserve">
+  <data name="Validation.LessThanOrEqual" xml:space="preserve">
     <value>'{PropertyName}' moet kleiner dan of gelijk aan '{ComparisonValue}' zijn.</value>
   </data>
-  <data name="ddd.inclusive-between" xml:space="preserve">
+  <data name="Validation.InclusiveBetween" xml:space="preserve">
     <value>'{PropertyName}' moet tussen {From} en {To} liggen. Je hebt {AttemptedValue} ingevoerd.</value>
   </data>
-  <data name="ddd.exclusive-between" xml:space="preserve">
+  <data name="Validation.ExclusiveBetween" xml:space="preserve">
     <value>'{PropertyName}' moet tussen {From} en {To} liggen, zonder de grenzen. Je hebt {AttemptedValue} ingevoerd.</value>
   </data>
-  <data name="ddd.enum" xml:space="preserve">
+  <data name="Validation.Enum" xml:space="preserve">
     <value>'{PropertyName}' kent de waarde '{AttemptedValue}' niet.</value>
   </data>
-  <data name="ddd.must" xml:space="preserve">
+  <data name="Validation.Must" xml:space="preserve">
     <value>'{PropertyName}' voldoet niet aan de voorwaarde.</value>
   </data>
 </root>

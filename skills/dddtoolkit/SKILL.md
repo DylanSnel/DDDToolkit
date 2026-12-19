@@ -29,7 +29,8 @@ Three consequences for how you work:
   integration is a package of its own that brings its own generator: `DylansTechStack.DDD` (core, always),
   `DylansTechStack.DDD.EntityFramework`, `.FluentValidation`, `.HotChocolate`, `.Localization`,
   `.Testing`, `.Messaging.*`, `.EntityFramework.Postgres`, `.EntityFramework.Supabase`, `.Auth.Supabase.*`,
-  `.Storage`, `.Storage.Supabase`, `.HotChocolate.Fusion.InMemory`, `.NewtonSoft.Json`.
+  `.AspNetCore.Bff`, `.AspNetCore.Bff.EntityFramework`, `.Storage`, `.Storage.Supabase`,
+  `.HotChocolate.Fusion.InMemory`, `.NewtonSoft.Json`.
   The packages are `DylansTechStack.DDD.*`, and their namespaces are `DTS.DDD.*`. For example, the package
   `DylansTechStack.DDD.EntityFramework` holds `DTS.DDD.EntityFramework`. Add packages by their id.
 - A contracts project that must carry no runtime references `DTS.DDD.Abstractions` and
@@ -59,7 +60,7 @@ Namespaces:
 | `DTS.DDD.Access` | `CurrentUser`, `AccessManager`, the access attributes, `AccessRequirement`, `IAccessCheck`, `AccessChecks<TRequests>`, `Checked<T>`, `RequestInHand` (see [Who may send a request](#who-may-send-a-request)) |
 | `DTS.DDD.Results` | `Result`, `Result<T>`, `Error` and its five kinds, `ErrorException`, `ErrorKind`, `Errors` (see [Results and errors](#results-and-errors)) |
 | `DTS.DDD.Mediator` | `IResultCommand<T>`, `IResultQuery<T>`, `IResultCommandHandler<TCommand, T>`, `IResultQueryHandler<TQuery, T>` |
-| `DTS.DDD.Storage` | `IObjectStorage`, `StorageObject`, `SignedUpload`, `PngHeader`, `ObjectStorageException` (package `DylansTechStack.DDD.Storage`) |
+| `DTS.DDD.Storage` | `IObjectStorage` (with `GetInfoAsync` for size and content type), `StorageObject`, `StorageObjectInfo`, `SignedUpload`, `PngHeader`, `JpegHeader`, `ObjectStorageException` (package `DylansTechStack.DDD.Storage`) |
 
 ## Identifiers
 
@@ -338,7 +339,7 @@ Assert.Single(order.GetInvariantViolations(), v => v.Code == Order.MustHaveLines
 
 - `ICurrentUser` has `Id`, `IdOrNull`, `Subject`, `Email`, `IsAuthenticated`, `IsSystem`, `SystemScope`, `Role` and
   `FindClaim(path)`.
-- `ICurrentUser.Id` throws `access.not-signed-in` for a caller without an id. `ICurrentUser.IdOrNull` returns `null`.
+- `ICurrentUser.Id` throws `Access.NotSignedIn` for a caller without an id. `ICurrentUser.IdOrNull` returns `null`.
 - `Subject` is the `sub` claim as text. `Id` is that `sub` when it is a uuid. A `sub` such as `auth0|64f1c2` gives the
   name-based uuid of `SubjectIds.From(sub)`, so the user still counts as signed in.
 - An application marks its user id with `[UserId]` beside `[EntityId<Guid>]` or `[EntityId<string>]`. The generator
@@ -385,7 +386,7 @@ and takes nothing from the check. Do not write an access check in a handler.
 | an operator of the application | `[Operator]`, with `[ForTenant]` on the tenant the request names |
 
 - Use `[OwnOnly]` and `[OrOwn]` for "the caller's own". A handler that compares `user.Id` or the caller's
-  seat with a member of the request by hand repeats what the check does, and gets DDD00120. Example:
+  seat with a member of the request by hand repeats what the check does, and gets the suggestion DDD00120. Example:
   `[OwnOnly] public sealed record CloseAccount([Own] UserId User) : IAccountsRequest;`.
 - An `IOwnedByCurrentUser<T>` returns the caller's own value of a type. The core has one for a `Guid` and for an id
   marked `[UserId]`, and Tenancy has one for its seat id. Do not write one for the user id: mark the id `[UserId]`. For
@@ -400,14 +401,14 @@ and takes nothing from the check. Do not write an access check in a handler.
 - `AccessRequirement` holds the cases. `CurrentUserAccessCheck` decides `AllowAnonymous()`, `SignedIn()` and
   `Own(value)` in every module. The set of checks decides `All(...)` and `Any(...)` case by case.
   - `All` refuses with the reason of the first case that fails.
-  - `Any` refuses with one `access.refused`. Its `Reasons` argument lists the reason of each case.
+  - `Any` refuses with one `Access.Refused`. Its `Reasons` argument lists the reason of each case.
   - What the check of a case keeps is kept only after the whole combination let the caller through.
 - Next to `[OnResource]`, the caller's own way through still needs to see the resource (`MemberAccess.Sees`).
   `MemberAccess.Sees` compares the version and keeps the hold. The generated member service saves a change to the
   caller's own place as work of the resource, for the request whose check read the resource.
 - Each way of an `Any` onto the application's table needs a row rule of its own.
 - System work is a scope that trusted code begins with `access.BeginSystem(scope)`. No attribute requires system work.
-  `user.RequireSystemWork()` refuses everyone but begun system work after the access check, with `access.system-only`.
+  `user.RequireSystemWork()` refuses everyone but begun system work after the access check, with `Access.SystemOnly`.
 - `IAccessCheck` decides cases. `AccessChecks<TRequests>` runs `RequireAsync`, then runs the handler inside
   `BeginWork(request, isQuery)`. A check that is `IBeginsWork` begins work there: Tenancy begins operator work for an
   `[Operator]` command, and nothing for a query.
@@ -415,13 +416,38 @@ and takes nothing from the check. Do not write an access check in a handler.
 - `RequestInHand` holds the request that the checks let through, with the requirement it passed, in the flow where
   its handler and save run. `StillPassesAsync()` asks its check again.
 
+## Rate limits
+
+- A static class marked `[RateLimits]` lists the rate limits of the application. Each `public const string` is one
+  limit, with one limiter attribute: `[FixedWindow(Permits, WindowSeconds)]`, `[SlidingWindow(Permits,
+  WindowSeconds, Segments)]` or `[TokenBucket(Permits, PerSeconds, Burst)]`. The abstract base is `[RateLimit]`.
+  `TrustedPermits` sets the number for a caller from a trusted network.
+- `[RateLimited(HarborRateLimits.PublicLookup)]` on a request takes one permit per request that the mediator sends,
+  so each alias of a GraphQL field counts. A signed-in caller counts per user id. A caller without a sign-in counts
+  per IP address, an IPv6 address per /64 block. System work takes no permit.
+- A caller without a permit gets `Access.RateLimited` (`ToolkitRefusals.RateLimited`, a `ConflictError`) with
+  `RetryAfter` in whole seconds.
+- `services.AddRequestRateLimits(typeof(HarborRateLimits))` registers the catalogue, the counters, the behavior and
+  `ConfiguredTrustedNetworks`. Call it before the modules, so the behavior runs before the access check.
+- A module registers the limits of its own requests with `services.AddRateLimitCatalogue(typeof(BerthsRateLimits))`
+  in its registration. Start such a name with the module (`Berths.Booking`). The host keeps the HTTP limits.
+- Configuration changes one limit under `RateLimits:<name>`, such as `RateLimits:public-lookup:Permits`.
+  `RateLimits:TrustedNetworks` lists CIDR blocks. Register another `ITrustedNetworks` to read the networks elsewhere.
+- `IClientAddress` gives the address. `AddSupabaseJwtBearer` registers the one that reads `RemoteIpAddress`, so a host
+  behind a proxy runs `UseForwardedHeaders` first.
+- For every HTTP request: `AddRateLimiter(options => options.UseCatalogueLimiter(anonymous: ..., signedIn: ...))`
+  and `app.UseRateLimiter()` after `UseAuthentication()`. A caller over the limit gets 429 with `Retry-After`.
+- A limit of its own for an endpoint, such as BFF sign-in: `options.AddCatalogueLimit(HarborRateLimits.SignIn)` and
+  `app.MapSupabaseBff(signInLimit: HarborRateLimits.SignIn)`.
+- Write a string as the argument and DDD00129 reports it. The counters live in the memory of one process.
+
 ## Results and errors
 
 A handler returns a `Result<T>` (or `Result` without a value) of `DTS.DDD.Results` and does not throw for an answer
 the caller can act on. Full page: `results`.
 
 ```csharp
-[ErrorCode("stock.out-of-stock", "Only {Available} left of {Sku}.", Field = "sku")]
+[ErrorCode("Item.OutOfStock", "Only {Available} left of {Sku}.", Field = "sku")]   // Stock.Item.OutOfStock in the module Stock
 public sealed partial record OutOfStock(string Sku, int Available) : ConflictError;
 
 public sealed record ReserveStock(string Sku, int Quantity) : IResultCommand<Reservation>;
@@ -435,11 +461,34 @@ return item.Reserve(command.Quantity);                // so does a value
   `UnexpectedError`. `error.Kind()` returns the `ErrorKind`.
 - `[ErrorCode(code, message)]` on a `partial record` writes `Code`, `Message` and `Arguments`. `Field = "sku"` names
   the input, and `Error.Field` returns it. DDD00112 to DDD00114 report a wrong record.
+- `SchemaErrorCodes.For(executor.Schema)` (DTS.DDD.HotChocolate) lists the error codes of the assemblies that build a
+  schema and of the assemblies they reference: the `[ErrorCode]` records, the errors of each `IErrorCatalog` that
+  `[assembly: ErrorCatalog(typeof(...))]` names (the core lists `Access.*`, `Validation.*`, `Validation.Value-Invalid`
+  and `Result.NotSet` there, with the full code), and each generic error that `[assembly: UsesError(typeof(NotFound<Vessel>))]` names. The
+  generator writes `[UsesError]` for each `new NotFound<T>(...)` and the other generic errors in the source. A package
+  or an application lists an error without a record in an `IErrorCatalog`. `SchemaErrorCodes.ForAsync(executors, schemaNames)` merges
+  the source schemas of a gateway. `SchemaErrorCodes.ToJson(codes)` writes `error-codes.json`, an array of `code`,
+  `kind` (spelled as `extensions.kind`), `message` and `field`. Write the file in the schema snapshot test. A frontend
+  build turns it into a union type of the codes. Write no list of codes by hand.
+- An error code has the form `Context.Type.Error`, with PascalCase parts and a `-` between two concepts in one part:
+  `Billing.Account.NotFound`, `Tenancy.Tenant.TimeZone-NotSet`. The context is the module. An error about no one type
+  has two parts, such as `Access.NotSignedIn`.
+- Write the code without the module: `[ErrorCode("Account.NotFound", ...)]` in `[assembly: Module("Billing")]` has the
+  code `Billing.Account.NotFound`. The generator puts the prefix in front of every code. The prefix is `ErrorPrefix` of
+  `[assembly: Module("Billing", ErrorPrefix = "Invoicing")]`, then `[assembly: ErrorCodePrefix("Tenancy")]` for a
+  package that is no module, then the module's name. DDD00127 reports a project without a prefix, and DDD00128 a code
+  that starts with the prefix.
+- Generic errors for refusals that repeat per type: `NotFound<T>(id)`, `StateConflict<T>(state, action)`,
+  `NotActive<T>`, `Archived<T>`, `NotArchived<T>`, `Duplicate<T>`. `new NotFound<Account>(id)` in the module Billing has
+  the code `Billing.Account.NotFound`. The other codes end in `.State`, `.NotActive`, `.Archived`, `.NotArchived` and
+  `.Duplicate`. The name is the type's name without `Aggregate`. `[ErrorName("Grant")]` on the type sets another name,
+  and `[ErrorName("Seat", Prefix = "Tenancy")]` also the prefix, for a type in a package that is no module. A derived
+  class inherits `[ErrorName]`. Keep an own `[ErrorCode]` record for an error with data or a rule of its own.
 - A handler of a request with a result returns its errors. A `throw` of an `ErrorException` in `Handle` is DDD00121.
 - Code without a result to return throws `error.ToException()`, an `ErrorException`. The access checks and the
   database interceptor do this. Inside a request with a result, the mediator turns the `ErrorException` into a failed
-  result. An `InvalidValueObjectException` becomes an `InvalidError` with the code `ddd.value-invalid`.
-- `default(Result<T>)` is a failure with the code `ddd.result-not-set`. A DataLoader over `Result<T>` returns `default`
+  result. An `InvalidValueObjectException` becomes an `InvalidError` with the code `Validation.Value-Invalid`.
+- `default(Result<T>)` is a failure with the code `Result.NotSet`. A DataLoader over `Result<T>` returns `default`
   for a key it did not fill, so a handler reads it with `LoadRequiredAsync`. `LoadAsync` on such a loader is DDD00122.
 - Two diagnostics are off by default, and an application turns them on in `.editorconfig`
   (`dotnet_diagnostic.DDD00124.severity = warning`). DDD00123 reports `[ExtendObjectType("Query")]` where root fields
@@ -479,6 +528,58 @@ public sealed partial record InviteSeatCommand([MaskEmail] string Email, [Mask(4
 Application code takes `IObjectStorage` of `DylansTechStack.DDD.Storage` and does not call a storage API directly.
 The host registers a backend, such as `AddSupabaseStorage(...)` of `DylansTechStack.DDD.Storage.Supabase`. The
 application checks access before it calls the storage. Full page: `supabase-storage`.
+
+An application with a table of its files uses Storage of DTS Pro (`DylansTechStack.Pro.Storage`): a class declared
+`[StoredFileAggregate<StoredFileId>]`, kinds as `FileKind` in code, `StorageService.StartUploadAsync` and
+`CompleteUploadAsync` for an upload, slots for one file per target, `UsageAsync`, and `StorageSweep` for the clean-up.
+Do not write a table of files, a key scheme or an image check by hand. Full page: `storage/overview`.
+
+## Sign-in for a web app (BFF)
+
+A web app that must hold no token signs in through the API. `DylansTechStack.DDD.AspNetCore.Bff` keeps the tokens on
+the server and gives the browser one `HttpOnly` cookie. `DylansTechStack.DDD.Auth.Supabase.AspNetCore` adds Supabase
+Auth:
+
+```csharp
+builder.Services.AddAuthentication().AddSupabaseJwtBearer(project);
+builder.Services.AddSupabaseBff(project, supabase => supabase.PublishableKey = publishableKey); // calls AddBff()
+builder.Services.AddBff(bff => bff.CookieDomain = ".has.example.com");                         // optional
+builder.Services.AddBffEntityFrameworkStore<AuthContext>();                                    // optional
+
+app.UseBff();               // before UseAuthentication
+app.UseAuthentication();
+app.MapSupabaseBff();       // also maps the endpoints of MapBff()
+```
+
+- Do not call `MapBff()` next to `MapSupabaseBff()`. The second call throws.
+- The middleware hands the session's access token to the bearer scheme, so `ICurrentUser` and RLS see the same
+  caller as for `Authorization: Bearer`. A request with an `Authorization` header skips the cookie.
+- A cookie request sends `X-CSRF: 1`. A POST below `/bff` without the cookie also needs an allowed `Origin`.
+- Without a store the tokens live in a Data Protection cookie, and a copied cookie works until its access token
+  expires. `AddBffSessionStore<TStore>()` registers a store, `AddBffEntityFrameworkStore<TContext>()` the Postgres one.
+- An `IBffTokenProvider` throws `BffTokenRefusedException` when the provider refuses a token, and the BFF ends the
+  session. Any other exception keeps the session.
+- A return path goes through `BffReturnPath.IsLocal`. Do not write a check of your own.
+- A request to the API whose cookie names no session, for example a copy of the cookie after the sign-out, gets 401
+  with `{ "code": "session_not_found" }`, and the BFF expires the cookie. `BffOptions.ApiPaths` limits this to paths
+  such as `/graphql`. By default it covers every path outside `/bff`. `GET /bff/session` answers `signedIn: false`.
+- `GET /bff/session` returns `signedIn`, `userId`, `expiresAt`, and `email` and `signInMethods` from the claims
+  `email` and `amr` of the access token. Show the email from there. Do not decode a token in the browser.
+- `POST /bff/recover` with `{ "email" }` sends the reset mail of Supabase Auth with a redirect to `/bff/confirm`. It
+  returns 202 for a known and an unknown address.
+- Auth counts its rate limits per IP address, and every call of the BFF comes from the API. On hosted Supabase, turn
+  on IP forwarding in the project and set `SupabaseBffOptions.IpForwardingSecretKey` to a secret key (`sb_secret_…`)
+  from user secrets or an environment variable, next to `PublishableKey`. A call with the IP address of a browser then
+  sends the secret key in `apikey` and the address in `Sb-Forwarded-For`. For a self-hosted Auth, set
+  `ClientIpHeader` to the value of `GOTRUE_RATE_LIMIT_HEADER`. Never put a secret key in `PublishableKey`. The start-up
+  check refuses it.
+- With `IpForwardingSecretKey`, Auth checks no CAPTCHA on the calls without an access token. Pass a rate limiter
+  policy as `app.MapSupabaseBff(signInLimit: HarborRateLimits.SignIn)`. The policy goes on `POST /sign-in/password`,
+  `/sign-up`, `/passkey/options`, `/passkey/verify`, `/recover`, `GET /confirm` and `GET /callback`. `GET /session`,
+  `/sign-out`, `GET /sign-in`, `/password` and the passkey management endpoints take no permit of it. Do not put
+  `RequireRateLimiting` on the whole group. `MapBff(signInLimit:)` limits `GET /callback`.
+
+Full page: `bff`.
 
 ## Persistence, event delivery and modules
 
@@ -609,7 +710,11 @@ this skill:
 | What a request requires of its caller, access checks, the generated behavior | `access-requirements` |
 | `Result<T>`, the five error kinds, `[ErrorCode]`, errors in GraphQL | `results` |
 | `[Secret]`, `[Mask]`, `[MaskEmail]`, redaction in logs | `secrets` |
+| Rate limits per request and per HTTP request (`[RateLimits]`, `[RateLimited]`, `UseCatalogueLimiter`) | `rate-limits` |
 | Files through `IObjectStorage` and Supabase Storage | `supabase-storage` |
+| A table of files with kinds, slots, usage and clean-up (DTS Pro Storage) | `storage/overview` |
+| A web app that signs in through the API and holds no token (`AddBff`, `AddSupabaseBff`, `UseBff`, `MapSupabaseBff`) | `bff` |
+| BFF sessions in a Postgres table (`AddBffSessions`, `AddBffEntityFrameworkStore<TContext>`) | `bff-session-store` |
 | Validation rules for value objects without FluentValidation (`Rules<T>`) | `validation-rules` |
 | Every diagnostic, its cause and its fix | `diagnostics` |
 | One request from its attribute to the rows: the generated line, the check that decides, the statement of the access check, the policies | `how-a-request-is-checked` |

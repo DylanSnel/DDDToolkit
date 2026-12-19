@@ -21,13 +21,13 @@ const sidebars = {
       type: 'category',
       label: 'Persistence',
       collapsed: false,
-      items: ['entity-framework', 'composite-keys', 'event-delivery', 'row-level-security', 'supabase', 'supabase-storage', 'startup-checks'],
+      items: ['entity-framework', 'composite-keys', 'event-delivery', 'row-level-security', 'supabase', 'supabase-storage', 'bff-session-store', 'startup-checks'],
     },
     {
       type: 'category',
       label: 'Modules and messaging',
       collapsed: false,
-      items: ['modules', 'module-contracts', 'access-requirements', 'how-a-request-is-checked', 'integration-events', 'transports'],
+      items: ['modules', 'module-contracts', 'access-requirements', 'how-a-request-is-checked', 'rate-limits', 'integration-events', 'transports'],
     },
     {
       type: 'category',
@@ -56,6 +56,7 @@ const sidebars = {
                 'tenancy/domains',
                 'tenancy/operators-and-history',
                 'tenancy/postgres',
+                'tenancy/dataloaders',
                 {
                   type: 'category',
                   label: 'The sample',
@@ -89,6 +90,13 @@ const sidebars = {
               ],
             },
           ],
+        },
+        {
+          type: 'category',
+          label: 'Storage',
+          collapsed: false,
+          link: { type: 'doc', id: 'storage/overview' },
+          items: [{ type: 'doc', id: 'storage/overview', label: 'Overview' }],
         },
         {
           type: 'category',
@@ -153,7 +161,7 @@ const sidebars = {
       type: 'category',
       label: 'Integrations',
       collapsed: false,
-      items: ['graphql', 'fluent-validation', 'localization'],
+      items: ['graphql', 'bff', 'fluent-validation', 'localization'],
     },
     {
       type: 'category',

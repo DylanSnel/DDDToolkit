@@ -96,6 +96,70 @@ internal static class ModuleBoundary
     }
 
     /// <summary>
+    /// The prefix of the error codes of the assembly: <c>ErrorPrefix</c> of <c>[assembly: Module]</c> when the
+    /// attribute sets it, then <c>[assembly: ErrorCodePrefix]</c>, then the module's name
+    /// (<c>SiteDiary</c> gives <c>SiteDiary</c>). Null when the assembly sets no prefix and is no module.
+    /// </summary>
+    public static string? ErrorPrefixOf(IAssemblySymbol? assembly)
+    {
+        if (assembly is null)
+        {
+            return null;
+        }
+
+        foreach (var attribute in assembly.GetAttributes())
+        {
+            if (!IsToolkitAttribute(attribute, KnownTypes.ModuleAttribute))
+            {
+                continue;
+            }
+
+            foreach (var named in attribute.NamedArguments)
+            {
+                if (named.Key == "ErrorPrefix" && named.Value.Value is string prefix && !string.IsNullOrWhiteSpace(prefix))
+                {
+                    return prefix.Trim();
+                }
+            }
+        }
+
+        foreach (var attribute in assembly.GetAttributes())
+        {
+            if (IsToolkitAttribute(attribute, KnownTypes.ErrorCodePrefixAttribute)
+                && attribute.ConstructorArguments.Length == 1
+                && attribute.ConstructorArguments[0].Value is string declared
+                && !string.IsNullOrWhiteSpace(declared))
+            {
+                return declared.Trim();
+            }
+        }
+
+        return ModuleOf(assembly) is { } module ? CodePart(module) : null;
+    }
+
+    /// <summary>
+    /// A module name as the first part of a code: the letters and digits as they are, in PascalCase. A hyphen stays.
+    /// <c>SiteDiary</c> stays <c>SiteDiary</c>, and <c>Site Diary</c> gives <c>SiteDiary</c>.
+    /// </summary>
+    public static string CodePart(string name)
+    {
+        var builder = new System.Text.StringBuilder(name.Length);
+        foreach (var character in name.Trim())
+        {
+            if (char.IsLetterOrDigit(character))
+            {
+                builder.Append(character);
+            }
+            else if (character == '-' && builder.Length > 0 && builder[builder.Length - 1] != '-')
+            {
+                builder.Append('-');
+            }
+        }
+
+        return builder.ToString().TrimEnd('-');
+    }
+
+    /// <summary>
     /// Whether the assembly carries <c>[assembly: Module]</c> at all, whatever it names. Where it does, the build's
     /// declaration is not read, and the toolkit's generator writes no attribute of its own.
     /// </summary>

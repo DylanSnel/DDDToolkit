@@ -7,7 +7,7 @@ namespace DTS.DDD.Access;
 /// [OwnOnly]
 /// public sealed record LeaveTenant([Own] SeatId Seat) : ITenantsRequest;
 /// </code>
-/// is <c>AccessRequirement.Own(request.Seat)</c>. Anyone else is refused with <c>access.not-own</c>.
+/// is <c>AccessRequirement.Own(request.Seat)</c>. Anyone else is refused with <c>Access.NotOwn</c>.
 /// </summary>
 /// <remarks>
 /// When another caller may send the request with a permission, the request names that permission, on a marker or with

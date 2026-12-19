@@ -65,11 +65,13 @@ public partial class Order { }
 | [Row level security](docs/row-level-security.md) | Running a context's queries as the caller, and row access rules written in C# as Postgres policies |
 | [Supabase](docs/supabase.md) | Exporting each module's migrations for `supabase db push`, as part of the build |
 | [Supabase Storage](docs/supabase-storage.md) | Signed upload and read URLs for private buckets of Supabase Storage, and the PNG header check |
+| [BFF sessions in Entity Framework](docs/bff-session-store.md) | The sessions of the BFF in a Postgres table: the mapping, the encrypted tokens, the refresh under a row lock and the RLS policy |
 | [Start-up checks](docs/startup-checks.md) | What the registrations check before the host serves anything, run with one call, in a fixed order, and turned off by name |
 | [Modules](docs/modules.md) | `DDD_Module`, `[assembly: Module]` and the boundary the analyzer checks |
 | [Module contracts](docs/module-contracts.md) | What a module publishes, why, and where to keep it |
 | [Access requirements](docs/access-requirements.md) | What a command or a query requires of its caller, the checks that hold it to that before the handler, and the behavior written for the toolkit's mediator |
 | [How a request is checked](docs/how-a-request-is-checked.md) | One request followed from the attribute on it to the rows it touches: the generated requirement, the module's checks, the statement the access check sends, the caller on the connection and the policies, with a walk-through to click through |
+| [Rate limits](docs/rate-limits.md) | A catalogue of named limits, `[RateLimited]` on a command or a query, one limit for every HTTP request, trusted networks and numbers from configuration |
 | [Integration events](docs/integration-events.md) | Contracts between modules, the outbox and the inbox, versioning |
 | [Transports](docs/transports.md) | Carrying integration events out of the process: pgmq, Wolverine, MassTransit, or a sink of your own |
 | [Tenancy](docs/tenancy/overview.md) | The first supporting domain: what it is for, what it does and does not do, and how its pieces connect |
@@ -83,6 +85,7 @@ public partial class Order { }
 | [Tenancy: tenant domains](docs/tenancy/domains.md) | A mail domain that a tenant verifies with a DNS TXT record, SSO for that domain, and the login policy for an address |
 | [Tenancy: operators and history](docs/tenancy/operators-and-history.md) | The application's operators across tenants, who wrote and changed each row, and the access history |
 | [Tenancy on Postgres](docs/tenancy/postgres.md) | Tenancy's rules as row level security policies and functions in Postgres, how to set them up, and what they stop |
+| [Tenancy: DataLoaders](docs/tenancy/dataloaders.md) | The GreenDonut DataLoaders of DTS Pro over Tenancy's services, what each key gets, and where the generator writes the classes |
 | [Tenancy: the sample](docs/tenancy/the-sample.md) | The Tenancy sample: what is in it, the people and units of its seed, and its parts |
 | [Tenancy sample: who may do what](docs/tenancy/sample/who-may-do-what.md) | The sample's modules in layers, a request from route to save, what each request declares, roles and crews, paging, operators and invitations |
 | [Tenancy sample: GraphQL](docs/tenancy/sample/graphql.md) | One schema over the sample's three modules, what a query costs, the rules each module's schema keeps, and the administration's gateway |
@@ -110,6 +113,7 @@ public partial class Order { }
 | [Membership API: rules and permissions](docs/membership/reference/rules.md) | Generated from the code: `MembershipRules`, where the roles come from, the permissions on a resource and their settings, reach from above, and who a member is |
 | [Membership API: services and access](docs/membership/reference/services.md) | Generated from the code: the member service, the role service, who may be a member, `MembershipAccessManager`, the requirements and the resource access contracts |
 | [Membership API: refusals](docs/membership/reference/refusals.md) | Generated from the code: every refusal code, the codes of one resource, and their texts |
+| [Storage](docs/storage/overview.md) | A supporting domain for files: stored files with kinds, uploads through signed URLs, slots, usage per category and kind, and the sweep |
 | [Membership API: Entity Framework](docs/membership/reference/entity-framework.md) | Generated from the code: the public API of the Entity Framework package |
 | [Membership API: Postgres](docs/membership/reference/postgres.md) | Generated from the code: the public API of the Postgres package |
 | [Communication](docs/communication/overview.md) | A supporting domain for the messages an application sends: `MailService`, your own `IMailTransport`, secret mails, and the start-up checks |
@@ -119,6 +123,7 @@ public partial class Order { }
 | [Design principles](docs/design-principles.md) | The rules the toolkit's packages follow, each with its reason: what the application writes, how a package plugs in, the domain, access and names |
 | [Writing your own supporting domain](docs/writing-a-supporting-domain.md) | Shipping a domain as a package that applications extend with their own ids and classes, without losing its rules |
 | [GraphQL](docs/graphql.md) | `AddDDDToolkitTypes()`, the generated scalar bindings, errors with codes, Relay node ids, one schema over the modules |
+| [Backend for frontend (BFF)](docs/bff.md) | A web app that holds no token: the API signs in at Supabase Auth, keeps the tokens and gives the browser one cookie, with the CSRF and Origin checks |
 | [FluentValidation](docs/fluent-validation.md) | A value object's rules as a FluentValidation validator, and value objects inside a request validator |
 | [Localization](docs/localization.md) | Validation errors and invariant violations in the reader's language, looked up by code |
 | [Performance](docs/performance.md) | The benchmarks behind the struct-versus-record advice, including where they disagree with it |
@@ -176,7 +181,9 @@ NU1605, a package downgrade, or fails at run time with a `MissingMethodException
 | `DylansTechStack.DDD.EntityFramework.Postgres` | Row level security on any Postgres: each connection a context opens runs as the current user (`ICurrentUser`), as PostgREST's do, and `[RowAccess]` rules written in C# become the policies. |
 | `DylansTechStack.DDD.EntityFramework.Supabase` | Your Entity Framework migrations and row access rules written as Supabase migration files by the build, so `supabase db push` and branching apply them, and a CI build that fails when one is missing. |
 | `DylansTechStack.DDD.Auth.Supabase` | Supabase Auth's access tokens validated in any host, against the keys the project publishes or its JWT secret, and turned into the current user row level security runs your queries as. No Entity Framework needed. For server code, a client for Auth's admin API: invite an address, make a user under an id of your own, and find or delete one by id. |
-| `DylansTechStack.DDD.Auth.Supabase.AspNetCore` | The same in ASP.NET Core: a JWT bearer scheme for Supabase Auth, and each request's user as the current user. |
+| `DylansTechStack.DDD.Auth.Supabase.AspNetCore` | The same in ASP.NET Core: a JWT bearer scheme for Supabase Auth, and each request's user as the current user. `AddSupabaseBff` and `MapSupabaseBff` put Supabase Auth behind the [BFF](docs/bff.md). |
+| `DylansTechStack.DDD.AspNetCore.Bff` | The API as [backend for frontend (BFF)](docs/bff.md) of a web app: the API keeps the tokens and the browser gets one `HttpOnly` cookie. The CSRF and Origin checks, the refresh, and an identity provider behind `IBffTokenProvider`. |
+| `DylansTechStack.DDD.AspNetCore.Bff.EntityFramework` | The sessions of the BFF in a Postgres table, with a refresh under a row lock ([BFF sessions](docs/bff-session-store.md)). |
 | `DylansTechStack.DDD.Auth.Supabase.AzureFunctions` | The same in Azure Functions on the isolated worker: a worker middleware that makes each HTTP invocation's user the current user. |
 | `DylansTechStack.DDD.FluentValidation` | A generated validator per value object. |
 | `DylansTechStack.DDD.Localization` | Validation errors and invariant violations phrased in the reader's language, through `IStringLocalizer`. |
@@ -210,6 +217,9 @@ not published on nuget.org. Their docs are on this site.
 | `DylansTechStack.Pro.Membership.Abstractions` | Membership's markers for domain classes, `[At]` on the property that says where a resource hangs. Membership's package references it. |
 | `DylansTechStack.Pro.Membership.EntityFramework` | A resource's members in a context of your own, mapped by convention, a registration named after each resource, and queries inside your own statements (`db.Boards.WhereIHold(permission)`). Its generator joins a resource to Tenancy where an application has both. |
 | `DylansTechStack.Pro.Membership.Postgres` | A resource's access queries as SQL functions for your row access rules, and a start-up check. |
+| `DylansTechStack.Pro.Storage` | [Storage](docs/storage/overview.md), a supporting domain: stored files with kinds, uploads through signed URLs, slots, usage and the sweep. No database in it. |
+| `DylansTechStack.Pro.Storage.EntityFramework` | The table `StoredFiles` in a context of your own, its repository and the registration of the service and the sweep. |
+| `DylansTechStack.Pro.Storage.Tenancy` | The tenant on every new stored file and first in its object path. |
 
 Requires .NET 10. The generators themselves target `netstandard2.0` and carry no runtime
 dependencies, so they load in any recent SDK.

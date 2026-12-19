@@ -175,7 +175,7 @@ A new organization with its root, through the application's own unit class, and 
 
 **Exceptions**
 
-- `ErrorException`: `tenancy.name-invalid`, for the tenant's name or the root's.
+- `ErrorException`: `Tenancy.Name-Invalid`, for the tenant's name or the root's.
 
 #### `NewSeat(TSeatId, TTenantId, Guid, SeatKind?, TenancyActor<TSeatId>?)`
 
@@ -213,7 +213,7 @@ A new active seat, placed nowhere yet, with [`SeatAdded<TTenantId, TSeatId>`](#s
 
 **Exceptions**
 
-- `ErrorException`: `tenancy.identity-required`.
+- `ErrorException`: `Tenancy.Seat.Identity-Required`.
 
 #### `NewInvitedSeat(TSeatId, TTenantId, SeatKind, TenancyActor<TSeatId>?)`
 
@@ -281,7 +281,7 @@ A new active role, its permissions expanded from the catalogue, with [`RoleCreat
 
 **Exceptions**
 
-- `ErrorException`: `tenancy.name-invalid` or `tenancy.unknown-permission`.
+- `ErrorException`: `Tenancy.Name-Invalid` or `Tenancy.Role.Permission-Unknown`.
 
 #### `NewInvitation(TInvitationId, TTenantId, string, TUnitId, TSeatId, IReadOnlyCollection<TRoleId>, DateTimeOffset?, DateTimeOffset, DateTimeOffset, SeatKind?, TSeatId?, bool, TenancyActor<TSeatId>?)`
 
@@ -337,7 +337,7 @@ A new open invitation, with [`InvitationIssued<TTenantId, TInvitationId, TUnitId
 
 **Exceptions**
 
-- `ErrorException`: `tenancy.address-invalid`.
+- `ErrorException`: `Tenancy.Invitation.Address-Invalid`.
 - `ArgumentException`: `expiresAt` is not after `issuedAt`.
 
 #### `NewTenantDomain(TTenantDomainId, TTenantId, ValidDomainName, string, TenancyActor<TSeatId>?)`
@@ -428,7 +428,7 @@ Puts a provisioned tenant in use.
 
 **Exceptions**
 
-- `ErrorException`: `tenancy.tenant-state`: it is not being provisioned.
+- `ErrorException`: `Tenancy.Tenant.State`: it is not being provisioned.
 
 #### `Suspend(string, TenancyActor<TSeatId>?)`
 
@@ -450,7 +450,7 @@ Stops an active tenant for now.
 
 **Exceptions**
 
-- `ErrorException`: `tenancy.tenant-state` when it is not active, `tenancy.reason-required` without a reason, `tenancy.name-invalid` when the reason is longer than [`MaxReasonLength`](#tenant-tenantaggregatettenantid).
+- `ErrorException`: `Tenancy.Tenant.State` when it is not active, `Tenancy.Tenant.Reason-Required` without a reason, `Tenancy.Name-Invalid` when the reason is longer than [`MaxReasonLength`](#tenant-tenantaggregatettenantid).
 
 #### `Reactivate(TenancyActor<TSeatId>?)`
 
@@ -471,7 +471,7 @@ Puts a suspended tenant back in use. The reason it was suspended stays as the la
 
 **Exceptions**
 
-- `ErrorException`: `tenancy.tenant-state`: it is not suspended.
+- `ErrorException`: `Tenancy.Tenant.State`: it is not suspended.
 
 #### `Close(string, TenancyActor<TSeatId>?)`
 
@@ -493,7 +493,7 @@ Stops an active or suspended tenant for good. A tenant still being provisioned i
 
 **Exceptions**
 
-- `ErrorException`: `tenancy.tenant-state` when it is being provisioned or already closed, `tenancy.reason-required` without a reason, `tenancy.name-invalid` when the reason is too long.
+- `ErrorException`: `Tenancy.Tenant.State` when it is being provisioned or already closed, `Tenancy.Tenant.Reason-Required` without a reason, `Tenancy.Name-Invalid` when the reason is too long.
 
 #### `ChangeShape(TenantShape, TenancyActor<TSeatId>?)`
 
@@ -515,7 +515,7 @@ Changes a flat tenant into a hierarchical one. The way back is refused: the unit
 
 **Exceptions**
 
-- `ErrorException`: `tenancy.tenant-state` when the tenant is closed, `tenancy.shape-change` for anything but flat to hierarchical.
+- `ErrorException`: `Tenancy.Tenant.State` when the tenant is closed, `Tenancy.Tenant.Shape-Change` for anything but flat to hierarchical.
 
 #### `GetOwnInvariantViolations()`
 
@@ -1063,7 +1063,7 @@ Renames the organization. The same name again changes nothing and raises nothing
 
 **Exceptions**
 
-- `ErrorException`: `tenancy.name-invalid`: blank or too long.
+- `ErrorException`: `Tenancy.Name-Invalid`: blank or too long.
 
 #### `AddUnit(TUnitId, TUnitId, string, TenantShape, TenancyActor<TSeatId>?, Action<TUnit>?)`
 
@@ -1097,7 +1097,7 @@ Adds a unit below an active one, in a hierarchical tenant. A field the applicati
 
 **Exceptions**
 
-- `ErrorException`: In this order: `tenancy.flat-tenant`, `tenancy.unit-not-found` for the parent, `tenancy.unit-not-active` when the parent is archived, `tenancy.depth-exceeded`, `tenancy.name-invalid`.
+- `ErrorException`: In this order: `Tenancy.Tenant.Flat`, `Tenancy.Unit.NotFound` for the parent, `Tenancy.Unit.NotActive` when the parent is archived, `Tenancy.Unit.Depth-Exceeded`, `Tenancy.Name-Invalid`.
 - `ArgumentException`: A unit with `id` exists. Ids are made to be new, and one is given only by an import or seeding, so a clash is a mistake in that code rather than something a caller did.
 
 #### `RenameUnit(TUnitId, string, TenancyActor<TSeatId>?)`
@@ -1121,7 +1121,7 @@ Renames an active unit. The same name again changes nothing and raises nothing.
 
 **Exceptions**
 
-- `ErrorException`: `tenancy.unit-not-found`, `tenancy.unit-archived`, `tenancy.name-invalid`.
+- `ErrorException`: `Tenancy.Unit.NotFound`, `Tenancy.Unit.Archived`, `Tenancy.Name-Invalid`.
 
 #### `MoveUnit(TUnitId, TUnitId, TenancyActor<TSeatId>?)`
 
@@ -1144,7 +1144,7 @@ Moves a unit, and everything below it, under another active unit. What a permiss
 
 **Exceptions**
 
-- `ErrorException`: In this order: `tenancy.unit-not-found`, `tenancy.root-immovable`, `tenancy.unit-archived`, `tenancy.unit-not-found` for the new parent, `tenancy.unit-not-active` when it is archived, `tenancy.cycle` when it is the unit or below it, `tenancy.same-parent`, `tenancy.depth-exceeded`.
+- `ErrorException`: In this order: `Tenancy.Unit.NotFound`, `Tenancy.Unit.Root-Immovable`, `Tenancy.Unit.Archived`, `Tenancy.Unit.NotFound` for the new parent, `Tenancy.Unit.NotActive` when it is archived, `Tenancy.Unit.Cycle` when it is the unit or below it, `Tenancy.Unit.SameParent`, `Tenancy.Unit.Depth-Exceeded`.
 
 #### `ArchiveUnit(TUnitId, TenancyActor<TSeatId>?)`
 
@@ -1166,7 +1166,7 @@ Archives a unit that has no active unit below it. Seats placed there and rights 
 
 **Exceptions**
 
-- `ErrorException`: `tenancy.unit-not-found`, `tenancy.root-not-archivable`, `tenancy.unit-archived`, `tenancy.unit-has-active-children`.
+- `ErrorException`: `Tenancy.Unit.NotFound`, `Tenancy.Unit.Root-NotArchivable`, `Tenancy.Unit.Archived`, `Tenancy.Unit.ActiveChildren`.
 
 #### `ReactivateUnit(TUnitId, TenancyActor<TSeatId>?)`
 
@@ -1188,7 +1188,7 @@ Reactivates an archived unit under an active parent. New units, placements and g
 
 **Exceptions**
 
-- `ErrorException`: `tenancy.unit-not-found`, `tenancy.unit-not-archived`, `tenancy.unit-not-active` when the parent is archived, naming the parent.
+- `ErrorException`: `Tenancy.Unit.NotFound`, `Tenancy.Unit.NotArchived`, `Tenancy.Unit.NotActive` when the parent is archived, naming the parent.
 
 #### `FindUnit(TUnitId)`
 
@@ -1216,7 +1216,7 @@ How deep a unit is: 1 for the root, 2 for a unit right below it.
 
 **Exceptions**
 
-- `ErrorException`: `tenancy.unit-not-found`.
+- `ErrorException`: `Tenancy.Unit.NotFound`.
 
 #### `AncestorsOf(TUnitId)`
 
@@ -1228,7 +1228,7 @@ A unit and the units above it, the unit itself first and the root last.
 
 **Exceptions**
 
-- `ErrorException`: `tenancy.unit-not-found`.
+- `ErrorException`: `Tenancy.Unit.NotFound`.
 
 #### `SubtreeOf(TUnitId)`
 
@@ -1240,7 +1240,7 @@ A unit and every unit below it, the unit itself first, archived ones included.
 
 **Exceptions**
 
-- `ErrorException`: `tenancy.unit-not-found`.
+- `ErrorException`: `Tenancy.Unit.NotFound`.
 
 #### `HeightOf(TUnitId)`
 
@@ -1252,7 +1252,7 @@ How many levels a unit and the units below it span: 1 for a unit with nothing be
 
 **Exceptions**
 
-- `ErrorException`: `tenancy.unit-not-found`.
+- `ErrorException`: `Tenancy.Unit.NotFound`.
 
 #### `GetOwnInvariantViolations()`
 
@@ -1857,7 +1857,7 @@ Gives an invited seat the identity that accepted its invitation and makes it act
 
 **Exceptions**
 
-- `ErrorException`: `tenancy.identity-required` for an empty identity, `tenancy.seat-state` when the seat is not invited.
+- `ErrorException`: `Tenancy.Seat.Identity-Required` for an empty identity, `Tenancy.Seat.State` when the seat is not invited.
 
 #### `Suspend(TenancyActor<TSeatId>?)`
 
@@ -1873,7 +1873,7 @@ Stops an active seat for now. Its placements and grants stay, and give it nothin
 
 **Exceptions**
 
-- `ErrorException`: `tenancy.seat-state`: it is not active.
+- `ErrorException`: `Tenancy.Seat.State`: it is not active.
 
 #### `Reactivate(TenancyActor<TSeatId>?)`
 
@@ -1889,7 +1889,7 @@ Makes a suspended seat active again.
 
 **Exceptions**
 
-- `ErrorException`: `tenancy.seat-state`: it is not suspended.
+- `ErrorException`: `Tenancy.Seat.State`: it is not suspended.
 
 #### `Deactivate(TenancyActor<TSeatId>?)`
 
@@ -1905,7 +1905,7 @@ Stops an active, suspended or invited seat for good.
 
 **Exceptions**
 
-- `ErrorException`: `tenancy.seat-state`: it is already deactivated.
+- `ErrorException`: `Tenancy.Seat.State`: it is already deactivated.
 
 #### `Place(TUnitId, bool, DateTimeOffset, TSeatId?, TenancyActor<TSeatId>?)`
 
@@ -1930,7 +1930,7 @@ Places the seat in a unit. Whether the unit is an active unit of the organizatio
 
 **Exceptions**
 
-- `ErrorException`: `tenancy.seat-outside-organization` for a seat of a kind outside the organization, `tenancy.seat-state` when the seat is neither active nor invited, `tenancy.self-assignment` when it would place itself, `tenancy.duplicate-placement`, `tenancy.second-primary`.
+- `ErrorException`: `Tenancy.Seat.OutsideOrganization` for a seat of a kind outside the organization, `Tenancy.Seat.State` when the seat is neither active nor invited, `Tenancy.Placement.SelfAssignment` when it would place itself, `Tenancy.Placement.Duplicate`, `Tenancy.Placement.SecondPrimary`.
 
 #### `Withdraw(TUnitId, TenancyActor<TSeatId>?)`
 
@@ -1947,7 +1947,7 @@ Withdraws the seat from a unit: every role it holds there is revoked first, each
 
 **Exceptions**
 
-- `ErrorException`: `tenancy.placement-not-found`.
+- `ErrorException`: `Tenancy.Placement.NotFound`.
 
 #### `MakePrimary(TUnitId, TenancyActor<TSeatId>?)`
 
@@ -1964,7 +1964,7 @@ Makes the placement in `unit` the seat's primary one. Already primary changes no
 
 **Exceptions**
 
-- `ErrorException`: `tenancy.placement-not-found`.
+- `ErrorException`: `Tenancy.Placement.NotFound`.
 
 #### `Grant(TUnitId, TRoleId, RoleFacts, GrantPeriod, TSeatId?, string?, TenancyActor<TSeatId>?)`
 
@@ -1993,7 +1993,7 @@ Grants the seat a role at a unit where it is placed. Whether the granting seat m
 
 **Exceptions**
 
-- `ErrorException`: `tenancy.seat-state` when the seat is neither active nor invited, `tenancy.placement-not-found`, `tenancy.role-not-active`, `tenancy.duplicate-grant`, `tenancy.name-invalid` for a reason that is too long.
+- `ErrorException`: `Tenancy.Seat.State` when the seat is neither active nor invited, `Tenancy.Placement.NotFound`, `Tenancy.Role.NotActive`, `Tenancy.Grant.Duplicate`, `Tenancy.Name-Invalid` for a reason that is too long.
 
 #### `Revoke(TUnitId, TRoleId, TenancyActor<TSeatId>?)`
 
@@ -2011,7 +2011,7 @@ Revokes a role the seat holds at a unit.
 
 **Exceptions**
 
-- `ErrorException`: `tenancy.grant-not-found`: the seat does not hold the role there.
+- `ErrorException`: `Tenancy.Grant.NotFound`: the seat does not hold the role there.
 
 #### `ChangeGrantEnd(TUnitId, TRoleId, DateTimeOffset?, string?, TenancyActor<TSeatId>?)`
 
@@ -2036,7 +2036,7 @@ Changes the end of a role the seat holds at a unit, and its reason. The grant ke
 
 **Exceptions**
 
-- `ErrorException`: `tenancy.grant-not-found`: the seat does not hold the role there; `tenancy.invalid-period` for an end at or before the start; `tenancy.name-invalid` for a reason that is too long.
+- `ErrorException`: `Tenancy.Grant.NotFound`: the seat does not hold the role there; `Tenancy.Grant.Period-Invalid` for an end at or before the start; `Tenancy.Name-Invalid` for a reason that is too long.
 
 #### `IsAdministratorAt(TUnitId, Func<TRoleId, RoleFacts?>, DateTimeOffset)`
 
@@ -2802,6 +2802,7 @@ Every method that changes the role takes who makes the change, `by`, and puts it
 | [`RoleAggregate()`](#roleaggregate) | Parameterless constructor for persistence frameworks and serializers. |
 | `TTenantId TenantId { get; }` | The tenant the role belongs to. |
 | `string Name { get; }` | The role's name, unique in its tenant. |
+| `RoleKey Key { get; }` | The role's key, such as `site-lead`: unique in its tenant, the same in every environment, and fixed when the role is made. Configuration that moves between environments refers to a role by its key, because the id exists in one database only. A rename leaves the key as it is. |
 | `string Description { get; }` | What the role is for. |
 | `string? FromStarterRole { get; }` | The key of the starter role the role was copied from, or `null` for a role made by hand. Set when it is made. |
 | `RoleStatus Status { get; }` | Whether the role is in use. An archived role grants nothing. |
@@ -2848,7 +2849,7 @@ Renames the role and describes it again. The same name and description change no
 
 **Exceptions**
 
-- `ErrorException`: `tenancy.role-archived`, `tenancy.name-invalid`.
+- `ErrorException`: `Tenancy.Role.Archived`, `Tenancy.Name-Invalid`.
 
 #### `SetPermissions(IReadOnlyCollection<string>, TenancyCatalogue, TenancyActor<TSeatId>?)`
 
@@ -2874,7 +2875,7 @@ Sets the permissions the role grants. A permission the role already holds that t
 
 **Exceptions**
 
-- `ErrorException`: `tenancy.role-archived`, `tenancy.unknown-permission` for a permission that is new to the role and not live.
+- `ErrorException`: `Tenancy.Role.Archived`, `Tenancy.Role.Permission-Unknown` for a permission that is new to the role and not live.
 
 #### `FollowStarterRole(TenancyCatalogue, TenancyActor<TSeatId>?)`
 
@@ -2902,7 +2903,7 @@ A permission that manages access follows the same rule, whoever runs this: only 
 
 **Exceptions**
 
-- `ErrorException`: `tenancy.role-archived`: an archived role follows nothing.
+- `ErrorException`: `Tenancy.Role.Archived`: an archived role follows nothing.
 
 #### `Archive(TenancyActor<TSeatId>?)`
 
@@ -2923,7 +2924,7 @@ Archives the role. It stays, granted wherever it was, and grants nothing from no
 
 **Exceptions**
 
-- `ErrorException`: `tenancy.role-archived`: it already is.
+- `ErrorException`: `Tenancy.Role.Archived`: it already is.
 
 #### `Reactivate(TenancyActor<TSeatId>?)`
 
@@ -2944,7 +2945,7 @@ Reactivates an archived role. It grants its permissions again at every grant of 
 
 **Exceptions**
 
-- `ErrorException`: `tenancy.role-not-archived`: the role is active.
+- `ErrorException`: `Tenancy.Role.NotArchived`: the role is active.
 
 #### `Holds(string)`
 
@@ -3014,20 +3015,22 @@ What a new role is made from.
 
 | Member | Summary |
 |---|---|
-| [`RoleDraft(string, string, IReadOnlyCollection<string>, string?)`](#roledraftstring-string-ireadonlycollectionstring-string) | The primary constructor: the type's summary says what it makes. |
+| [`RoleDraft(string, string, IReadOnlyCollection<string>, string?, RoleKey?)`](#roledraftstring-string-ireadonlycollectionstring-string-rolekey) | The primary constructor: the type's summary says what it makes. |
 | `string Name { get; init; }` | The role's name, 1 to 120 characters, unique in its tenant. |
 | `string Description { get; init; }` | What the role is for, at most 1000 characters. |
 | `IReadOnlyCollection<string> Permissions { get; init; }` | The permissions it grants; the permissions they imply are added. |
 | `string? FromStarterRole { get; init; }` | The key of the starter role it was copied from, or `null` for a role made by hand. |
+| `RoleKey? Key { get; init; }` | The role's key, unique in its tenant ([`RoleKey`](#rolekey)). `null` gives the key from `FromStarterRole`, or else from `Name`, with [`RoleKey.FromText`](#fromtextstring). The services make the key unique before they make the role. |
 
-#### `RoleDraft(string, string, IReadOnlyCollection<string>, string?)`
+#### `RoleDraft(string, string, IReadOnlyCollection<string>, string?, RoleKey?)`
 
 ```csharp
 public RoleDraft(
     string Name,
     string Description,
     IReadOnlyCollection<string> Permissions,
-    string? FromStarterRole = null)
+    string? FromStarterRole = null,
+    RoleKey? Key = null)
 ```
 
 The primary constructor: the type's summary says what it makes.
@@ -3038,6 +3041,7 @@ The primary constructor: the type's summary says what it makes.
 - `Description`: What the role is for, at most 1000 characters.
 - `Permissions`: The permissions it grants; the permissions they imply are added.
 - `FromStarterRole`: The key of the starter role it was copied from, or `null` for a role made by hand.
+- `Key`: The role's key, unique in its tenant ([`RoleKey`](#rolekey)). `null` gives the key from `FromStarterRole`, or else from `Name`, with [`RoleKey.FromText`](#fromtextstring). The services make the key unique before they make the role.
 
 ### `RoleFacts`
 
@@ -3065,6 +3069,148 @@ The primary constructor: the type's summary says what it makes.
 
 - `IsActive`: Whether the role is active; an archived role grants nothing.
 - `Permissions`: The role's permissions, expanded.
+
+### `RoleKey`
+
+```csharp
+public record RoleKey : SingleValueObject<string>, IValidatable<ValidRoleKey>, IValueObject, ISingleValue<RoleKey, string>
+```
+
+The key of a role, such as `site-lead`: 1 to 64 lowercase letters `a` to `z`, digits and single hyphens, with no hyphen at the start or the end. A key is unique in its tenant and the same in every environment, so configuration that moves between environments refers to a role by its key.
+
+[`Create`](#createstring-1) trims and lowercases what it is given, so `" Site-Lead "` and `site-lead` are the same key. [`FromText`](#fromtextstring) turns a name into a key. The generator adds `ValidRoleKey`, the twin that is valid by construction.
+
+| Member | Summary |
+|---|---|
+| `MaxLength = 64` | The longest key. |
+| `Pattern = "^[a-z0-9]+(-[a-z0-9]+)*$"` | What a key looks like: runs of lowercase letters and digits, joined by single hyphens. |
+| `Fallback = "role"` | The key that [`FromText`](#fromtextstring) gives for text without a letter or a digit. |
+| `MaxDerivedLength = 60` | The longest key that [`FromText`](#fromtextstring) gives. The 4 characters left leave room for a suffix such as `-12`, which the services add when the key is taken. |
+| [`RoleKey(string)`](#rolekeystring) | *No documentation.* |
+| [`RoleKey()`](#rolekey-1) | *No documentation.* |
+| `bool IsWellFormed { get; }` | Whether the key follows [`Pattern`](#rolekey) and is at most [`MaxLength`](#rolekey) characters. |
+| [`Create(string)`](#createstring-1) | A key from what a person typed: trimmed and lowercased, and not yet checked. |
+| [`FromText(string?)`](#fromtextstring) | The key for a name or a starter role key: accents removed, lowercase, every run of other characters one hyphen, at most 60 characters. |
+| [`Validate(ValidationErrorBuilder)`](#validatevalidationerrorbuilder-1) | The rules, as a list of reasons. |
+| [`ToValid()`](#tovalid-1) | The always-valid twin. |
+| [`implicit operator string(RoleKey)`](#implicit-operator-stringrolekey) | The value. |
+| [`implicit operator RoleKey(string)`](#implicit-operator-rolekeystring) | A value object of the value, not validated: ToValid() checks it. |
+
+#### `RoleKey(string)`
+
+```csharp
+protected RoleKey(string value)
+```
+
+*No documentation.*
+
+#### `RoleKey()`
+
+```csharp
+protected RoleKey()
+```
+
+*No documentation.*
+
+#### `Create(string)`
+
+```csharp
+public static RoleKey Create(string value)
+```
+
+A key from what a person typed: trimmed and lowercased, and not yet checked.
+
+**Parameters**
+
+- `value`: The key as given.
+
+#### `FromText(string?)`
+
+```csharp
+public static RoleKey FromText(string? text)
+```
+
+The key for a name or a starter role key: accents removed, lowercase, every run of other characters one hyphen, at most 60 characters. `Chef de chantier` gives `chef-de-chantier`, `Café` gives `cafe`. Text without a letter or a digit gives [`Fallback`](#rolekey). The SQL that fills the key of a role stored before roles had keys follows the same steps.
+
+**Parameters**
+
+- `text`: The name or the starter role key.
+
+#### `Validate(ValidationErrorBuilder)`
+
+```csharp
+protected override void Validate(ValidationErrorBuilder errors)
+```
+
+The rules, as a list of reasons. Override this instead of `ValueObject.Validate` when a caller needs to know *why* a value was refused. A run that adds nothing to `errors` is a pass.
+
+Both overloads run, and both must be happy: the value is valid when `ValueObject.Validate` returned `true` and no failure was added here. Overriding only one is the normal case. With DTS.DDD.FluentValidation referenced this overload is generated for you, so override neither and write rules instead.
+
+**Parameters**
+
+- `errors`: Collects this run's failures.
+
+#### `ToValid()`
+
+```csharp
+public ValidRoleKey ToValid()
+```
+
+The always-valid twin. Throws when the value is invalid; call TryToValid() to be handed the failures instead.
+
+#### `implicit operator string(RoleKey)`
+
+```csharp
+public static implicit operator string(RoleKey value)
+```
+
+The value. Set DDD\_ImplicitConversions to false for no conversions.
+
+#### `implicit operator RoleKey(string)`
+
+```csharp
+public static implicit operator RoleKey(string value)
+```
+
+A value object of the value, not validated: ToValid() checks it. Set DDD\_ImplicitConversions to false for no conversions.
+
+### `ValidRoleKey`
+
+```csharp
+public record ValidRoleKey : RoleKey, IAlwaysValid, ISingleValue<ValidRoleKey, string>
+```
+
+*No documentation.*
+
+| Member | Summary |
+|---|---|
+| [`ValidRoleKey(RoleKey)`](#validrolekeyrolekey) | *No documentation.* |
+| [`ValidRoleKey(string)`](#validrolekeystring) | *No documentation.* |
+| [`implicit operator ValidRoleKey(string)`](#implicit-operator-validrolekeystring) | The value, validated. |
+
+#### `ValidRoleKey(RoleKey)`
+
+```csharp
+public ValidRoleKey(RoleKey value)
+```
+
+*No documentation.*
+
+#### `ValidRoleKey(string)`
+
+```csharp
+public ValidRoleKey(string value)
+```
+
+*No documentation.*
+
+#### `implicit operator ValidRoleKey(string)`
+
+```csharp
+public static implicit operator ValidRoleKey(string value)
+```
+
+The value, validated. Throws InvalidValueObjectException when it is invalid. Set DDD\_ImplicitConversions to false for no conversions.
 
 ### `RoleStatus`
 
@@ -3466,7 +3612,7 @@ Cancels an open invitation, one whose time ran out included: it can no longer be
 
 **Exceptions**
 
-- `ErrorException`: `tenancy.invitation-state`: it was accepted or cancelled already.
+- `ErrorException`: `Tenancy.Invitation.State`: it was accepted or cancelled already.
 
 #### `GetOwnInvariantViolations()`
 
@@ -3885,7 +4031,7 @@ Switches the sign-in through an identity provider on or off for the domain. Aski
 
 **Exceptions**
 
-- `ErrorException`: `tenancy.domain-not-verified` to switch it on for an unverified domain.
+- `ErrorException`: `Tenancy.Domain.NotVerified` to switch it on for an unverified domain.
 
 #### `GetOwnInvariantViolations()`
 
@@ -3947,7 +4093,7 @@ public record DomainName : SingleValueObject<string>, IValidatable<ValidDomainNa
 
 The mail domain of a tenant domain, such as `harbor.example`: at most 253 characters, lowercase letters, digits, dots and dashes, ending in a dot and a top-level domain of two or more letters.
 
-[`Create`](#createstring-1) trims and lowercases what it is given, so `" Harbor.Example "` and `harbor.example` are the same domain. [`OfAddress`](#ofaddressstring) takes the part of an address after the `@`. The generator adds `ValidDomainName`, the twin that is valid by construction.
+[`Create`](#createstring-2) trims and lowercases what it is given, so `" Harbor.Example "` and `harbor.example` are the same domain. [`OfAddress`](#ofaddressstring) takes the part of an address after the `@`. The generator adds `ValidDomainName`, the twin that is valid by construction.
 
 | Member | Summary |
 |---|---|
@@ -3956,10 +4102,10 @@ The mail domain of a tenant domain, such as `harbor.example`: at most 253 charac
 | [`DomainName(string)`](#domainnamestring) | *No documentation.* |
 | [`DomainName()`](#domainname-1) | *No documentation.* |
 | `bool IsWellFormed { get; }` | Whether the domain follows [`Pattern`](#domainname) and is at most [`MaxLength`](#domainname) characters. |
-| [`Create(string)`](#createstring-1) | A domain from what a person typed: trimmed and lowercased, and not yet checked. |
+| [`Create(string)`](#createstring-2) | A domain from what a person typed: trimmed and lowercased, and not yet checked. |
 | [`OfAddress(string?)`](#ofaddressstring) | The domain of an e-mail address: the part after its last `@`, trimmed and lowercased. |
-| [`Validate(ValidationErrorBuilder)`](#validatevalidationerrorbuilder-1) | The rules, as a list of reasons. |
-| [`ToValid()`](#tovalid-1) | The always-valid twin. |
+| [`Validate(ValidationErrorBuilder)`](#validatevalidationerrorbuilder-2) | The rules, as a list of reasons. |
+| [`ToValid()`](#tovalid-2) | The always-valid twin. |
 | [`implicit operator string(DomainName)`](#implicit-operator-stringdomainname) | The value. |
 | [`implicit operator DomainName(string)`](#implicit-operator-domainnamestring) | A value object of the value, not validated: ToValid() checks it. |
 
@@ -4355,7 +4501,7 @@ A period from `starts` to `ends`, or with no end when that is `null`.
 
 **Exceptions**
 
-- `ErrorException`: `tenancy.invalid-period`: it ends at or before it starts.
+- `ErrorException`: `Tenancy.Grant.Period-Invalid`: it ends at or before it starts.
 
 #### `AppliesAt(DateTimeOffset)`
 

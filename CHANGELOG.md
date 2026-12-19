@@ -10,6 +10,245 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 
 ## [Unreleased]
 
+## [0.38.0] - 2026-12-19
+
+DTS Pro releases 0.38.0 on this release.
+
+### Added
+
+- `AddRateLimitCatalogue(type)` adds the limits of one `[RateLimits]` class to `RateLimitCatalogue`. A module calls it
+  in its own registration for the limits of its requests.
+
+### Changed
+
+- `RateLimitCatalogue` holds the classes of every `AddRequestRateLimits` and `AddRateLimitCatalogue` call. A second
+  call of `AddRequestRateLimits` took no classes and registered `RateLimitBehavior` twice before.
+
+## [0.37.0] - 2026-12-19
+
+DTS Pro releases 0.37.0 on this release. DTS Pro 0.37.0 adds an interface for each DataLoader of Tenancy.
+
+### Changed
+
+- The alias of a package's interface keeps its `I` when the package also asks a class of the name without the `I`.
+  `ISeatByIdDataLoader<...>` beside the class `SeatByIdDataLoader<...>` gives the alias `ISeatByIdDataLoader`. Before,
+  both came to the name `SeatByIdDataLoader`.
+- `docs/tenancy/dataloaders.md` and the skill's Tenancy reference describe the interface of each DataLoader of DTS Pro.
+  A handler takes `ISeatByIdDataLoader`.
+
+## [0.36.0] - 2026-12-19
+
+DTS Pro releases 0.36.0 on this release.
+
+### Added
+
+- `MapSupabaseBff(signInLimit:)` puts a rate limiter policy on the BFF endpoints that call Supabase Auth without an
+  access token: `POST /sign-in/password`, `/sign-up`, `/passkey/options`, `/passkey/verify`, `/recover`,
+  `GET /confirm` and `GET /callback`.
+- `MapBff(signInLimit:)` puts the policy on `GET /callback`.
+- `GET /session`, `/sign-out`, `GET /sign-in`, `/password` and the passkey management endpoints get no policy.
+- `docs/bff.md` lists the endpoints under "Rate limits on the sign-in endpoints". `docs/rate-limits.md` and the skill
+  show `app.MapSupabaseBff(signInLimit: HarborRateLimits.SignIn)`.
+
+### Fixed
+
+- A project above a module's domain project and its application project writes the alias of a package's interface,
+  such as `TenancyRepositories`, once. Since 0.35.0 both projects can hold classes of `[assembly: TemplateFacade]`
+  closed over the same classes. The project above then reported DDD00075 for each alias and wrote none.
+
+## [0.35.0] - 2026-12-19
+
+DTS Pro releases 0.35.0 on this release with the package `DylansTechStack.Pro.Tenancy.DataLoaders`.
+
+### Added
+
+- A class of `[assembly: TemplateFacade]` from a package that the project declaring the classes does not reference is
+  written into the lowest project of the same module that references the package. A module's application project
+  that references a package of DataLoaders gets `SeatByIdDataLoader` and the others, closed over the classes of the
+  domain project. A project above it sees that class and gets no second one.
+- `docs/tenancy/dataloaders.md` describes the DataLoaders of DTS Pro over Tenancy's services, and the skill's Tenancy
+  reference names them.
+
+## [0.34.0] - 2026-12-19
+
+DTS Pro releases 0.34.0 on this release with `RoleAggregate.Key` and the value object `RoleKey`. The release also holds the BFF changes below.
+
+### Added
+
+- The Tenancy docs describe role keys (`RoleAggregate.Key`, `RoleKey`) and the refusals `Tenancy.Role.Key-Taken`
+  and `Tenancy.Role.Key-Invalid` of DTS Pro.
+- `[RateLimits]` marks a static class whose constants are rate limits. `[FixedWindow]`, `[SlidingWindow]` and
+  `[TokenBucket]` on a constant give the limiter and its numbers. `TrustedPermits` sets the number for a caller from a
+  trusted network.
+- `[RateLimited(limit)]` on a request takes one permit per request that the mediator sends. A signed-in caller counts
+  per user id, a caller without a sign-in per IP address, and an IPv6 address per /64 block. System work takes no
+  permit.
+- `AddRequestRateLimits(params Type[])` registers `RateLimitCatalogue`, `RequestRateLimiter`, `RateLimitBehavior` and
+  `ConfiguredTrustedNetworks`. Configuration changes a limit under `RateLimits:<name>`, and
+  `RateLimits:TrustedNetworks` lists CIDR blocks.
+- The refusal `Access.RateLimited` (`ToolkitRefusals.RateLimited`) is a `ConflictError` with the argument
+  `RetryAfter` in whole seconds. `DTS.DDD.Localization` has the English and the Dutch text.
+- `IClientAddress` gives the IP address of the caller. `AddSupabaseJwtBearer` registers the implementation that reads
+  `RemoteIpAddress`.
+- `UseCatalogueLimiter(anonymous, signedIn)` on the `RateLimiterOptions` of ASP.NET Core counts each HTTP request per
+  IP address or per `sub` claim, and answers 429 with `Retry-After`. `AddCatalogueLimit(limit)` adds one limit as a
+  named policy for `RequireRateLimiting`, such as on the endpoints of `MapSupabaseBff()`.
+- DDD00129 reports a `[RateLimited]` whose argument is no constant of a class marked `[RateLimits]`.
+- The page "Rate limits" (`docs/rate-limits.md`) and a section of the agent skill.
+- `MapSupabaseBff()` maps `POST {BasePath}/recover`. The endpoint sends `POST /recover` to Supabase Auth with
+  `redirect_to` set to `{BasePath}/confirm` and the IP address of the browser in `ClientIpHeader`.
+- `POST {BasePath}/recover` returns 202 for a known and an unknown address, also when Auth refuses the call or cannot
+  be reached. An empty address returns 400 with `validation_failed`.
+- `SupabaseBffOptions.IpForwardingSecretKey` takes a secret key (`sb_secret_…`) for IP forwarding on hosted
+  Supabase. The option carries `[Secret]`.
+- With `IpForwardingSecretKey` set, every call of the BFF to Auth that has the IP address of a browser sends the
+  secret key in `apikey` and the address in `Sb-Forwarded-For`. Hosted Auth then counts its rate limits per browser.
+- A call without the IP address of a browser, such as a refresh outside a request, sends `PublishableKey` and no
+  `Sb-Forwarded-For`.
+- `AddSupabaseBff` refuses an `IpForwardingSecretKey` that does not start with `sb_secret_`, one without
+  `PublishableKey`, and the combination with `ClientIpHeader` set to `Sb-Forwarded-For`.
+- `GET {BasePath}/session` returns `email` from the `email` claim and `signInMethods` from the `amr` claim of the
+  access token. The endpoint reads an `amr` entry as a string or as an object with a `method`.
+- `BffOptions.ApiPaths` lists the paths where a cookie that names no session gets 401. The default is empty, which
+  means every path outside `BasePath`.
+- `IErrorCatalog` and `[assembly: ErrorCatalog(typeof(...))]` list the errors that an assembly returns without an
+  `[ErrorCode]` record. The core lists `Access.Refused`, `Access.NotOwn`, `Access.NotFound`, `Access.Role-NotAllowed`,
+  `Access.NotSignedIn`, `Access.SystemOnly`, the `Validation.<Rule>` codes, `Validation.Value-Invalid` and
+  `Result.NotSet`. DTS.DDD.HotChocolate lists its concurrency code.
+- `[assembly: UsesError(typeof(NotFound<T>))]` names a closed generic error that an assembly creates. The new
+  `ErrorUseGenerator` writes the attribute for each `new NotFound<T>(...)`, `new StateConflict<T>(...)`,
+  `new NotActive<T>(...)`, `new Archived<T>(...)`, `new NotArchived<T>(...)` and `new Duplicate<T>(...)`.
+
+### Changed
+
+- `UseBff()` answers 401 with `{ "code": "session_not_found" }` to a request to the API whose session cookie names no
+  session, for example a copy of the cookie after the sign-out or a cookie that does not decrypt. The request ran
+  without a caller before. The answer expires the cookie.
+- `GET {BasePath}/session` keeps the answer 200 with `signedIn: false` for such a cookie.
+- `SchemaErrorCodes.For` and `ForAsync` list the errors of each `IErrorCatalog` and each `[UsesError]` next to the
+  `[ErrorCode]` records. A generic error has the code of its type argument, such as `Harbor.Vessel.NotFound`. The
+  JSON of `ToJson` keeps the fields `code`, `kind`, `message` and `field`.
+- The `Email` of `SupabasePasswordSignIn` and `SupabaseSignUp` carries `[MaskEmail]`.
+
+## [0.33.0] - 2026-12-19
+
+DTS Pro releases 0.33.0 on this release.
+
+### Changed
+
+- Breaking: an error code has the form `Context.Type.Error`, with PascalCase parts and a `-` between two concepts in
+  one part, such as `Billing.Account.NotFound` and `Tenancy.Tenant.TimeZone-NotSet`. The context is the module.
+- Breaking: the generator puts the prefix in front of every `[ErrorCode]`. `[ErrorCode("Account.NotFound")]` in the
+  module Billing has the code `Billing.Account.NotFound`. A code with a dot is no longer a full code.
+- Breaking: the prefix of a module is its name without spaces and symbols. `SiteDiary` gives `SiteDiary`, where 0.30.0
+  gave `site-diary`.
+- Breaking: the generic errors have the codes `{prefix}.{name}.NotFound`, `.State`, `.NotActive`, `.Archived`,
+  `.NotArchived` and `.Duplicate`. The name is the type's name without `Aggregate`, such as `Seat`.
+- Breaking: the core's own codes have the new form. `access.refused` is `Access.Refused`, and so on for
+  `Access.NotOwn`, `Access.NotFound`, `Access.Role-NotAllowed`, `Access.NotSignedIn` and `Access.SystemOnly`. The
+  validation rules use `Validation.NotNull`, `Validation.MaximumLength` and the other rule names, and
+  `Validation.Value-Invalid`. A default `Result<T>` has the code `Result.NotSet`. The resx keys of
+  `DTS.DDD.Localization` follow.
+- DDD00127 reports a project with `[ErrorCode]` and without a prefix. DDD00128 reports a code that starts with the
+  prefix, and is an error now. The generator writes nothing for such a record.
+- The hint `ddd:access.refused` of the database guards keeps its text, so guards in applied migrations still work.
+
+### Added
+
+- `[assembly: ErrorCodePrefix("Tenancy")]` sets the prefix of the error codes of a package that is no module. The
+  generic errors read it from the assembly of their type argument.
+
+## [0.32.0] - 2026-12-19
+
+DTS Pro releases 0.32.0 on this release, with the Storage supporting domain.
+
+### Added
+
+- `IObjectStorage.GetInfoAsync` returns a `StorageObjectInfo` with the size and the content type of an object, or
+  `null` for a missing object. `SupabaseStorage` reads them from the route `object/info` of Storage. An implementation
+  of `IObjectStorage` outside the toolkit must add the method.
+- `JpegHeader` reads the width and height of a JPEG from the start of the file, also after an EXIF segment.
+  `JpegHeader.ReadLength` is 128 KiB.
+- The page Supabase Storage shows the size check after an upload and the JPEG check.
+- The docs and the skill describe Storage of DTS Pro: stored files with kinds, slots, usage and the sweep.
+
+### Changed
+
+- DDD00120 is a suggestion (`Info`) instead of a warning. The IDE still marks a handler that compares the caller's id
+  with a member of the request, and the build shows no warning. An application raises it with
+  `dotnet_diagnostic.DDD00120.severity = warning`.
+
+## [0.31.0] - 2026-12-18
+
+DTS Pro releases 0.31.0 on this release.
+
+### Changed
+
+- A derived class inherits `[ErrorName]`. `NotFound<Seat>` for an application class `Seat` keeps the name and prefix
+  of its base class, such as `tenancy.seat-not-found`.
+- `NotFound<T>`, `NotActive<T>`, `Archived<T>`, `NotArchived<T>` and `Duplicate<T>` add the argument `Id` only when
+  an id is given. A refusal without an id repeats nothing that the caller sent.
+
+## [0.30.0] - 2026-12-18
+
+DTS Pro releases 0.30.0 on this release.
+
+### Added
+
+- `DTS.DDD.AspNetCore.Bff` makes the API the backend for frontend (BFF) of a web app. The API keeps the access token
+  and the refresh token, and the browser gets one `HttpOnly`, `Secure`, `SameSite=Strict` cookie.
+- `AddBff()`, `UseBff()` and `MapBff()` register the BFF, add the middleware before `UseAuthentication()`, and map
+  `GET /bff/session`, `POST /bff/sign-out`, `GET /bff/sign-in` and `GET /bff/callback`.
+- `UseBff()` hands the access token of the session to the JWT bearer scheme in `OnMessageReceived`. A request with an
+  `Authorization` header skips the cookie.
+- `UseBff()` refuses with 403 a cookie request without `X-CSRF: 1` or with a foreign `Origin`, a POST below `/bff`
+  without `X-CSRF: 1` or an allowed `Origin` when it has no cookie, and a websocket handshake with the cookie and
+  without an allowed `Origin`.
+- `IBffTokenProvider` is the identity provider behind the BFF. A provider throws `BffTokenRefusedException` for a
+  refused token, and the BFF then ends the session.
+- `AddBffSessionStore<TStore>()` registers an optional `IBffSessionStore`. Without a store the tokens live in a cookie
+  encrypted with Data Protection. `InMemoryBffSessionStore` is a store for tests.
+- `BffReturnPath.IsLocal` and `BffReturnPath.Clean` hold the rule for a return path on the same host.
+- `AddSupabaseBff()` and `MapSupabaseBff()` in DTS.DDD.Auth.Supabase.AspNetCore put Supabase Auth behind the BFF.
+  `AddSupabaseBff()` calls `AddBff()`, and `MapSupabaseBff()` calls `MapBff()`.
+- `MapSupabaseBff()` maps `POST /bff/sign-in/password`, `POST /bff/sign-up`, the passkey endpoints, `GET /bff/confirm`
+  for the mail links with `token_hash`, and `POST /bff/password`. No endpoint returns a token.
+- `SupabaseBffTokenProvider` throws `BffTokenRefusedException` for a 4xx answer of Auth other than 408 and 429, with a
+  `SupabaseAuthException` that keeps `Status` and `AuthErrorCode` as its inner exception.
+- `SupabaseBffOptions.ClientIpHeader` sends the IP address of the browser to Auth, for `GOTRUE_RATE_LIMIT_HEADER`.
+- `DTS.DDD.AspNetCore.Bff.EntityFramework` implements `IBffSessionStore` on Postgres with Entity Framework.
+- `modelBuilder.AddBffSessions()` maps the table `"Bff"."Sessions"` into a context. The table and the schema are
+  arguments.
+- `AddBffEntityFrameworkStore<TContext>()` registers `EntityFrameworkBffSessionStore<TContext>` as the scoped
+  `IBffSessionStore` through `AddBffSessionStore`.
+- The store encrypts the access token and the refresh token with ASP.NET Core Data Protection, under a purpose and the
+  row's key.
+- `RefreshAsync` refreshes under `SELECT … FOR UPDATE`, so ten parallel refreshes of one session call the provider
+  once.
+- `TouchAsync` writes `LastSeenAt` only when the stored value is older than `TouchInterval`, 5 minutes by default.
+- The store runs as scoped system work in the scope `bff`. `BffSessionRowAccess` writes the table's policy and
+  privileges for the scoped system role, and `authenticated` and `anon` get none.
+- `SchemaErrorCodes.For(schema)` in DTS.DDD.HotChocolate lists the `[ErrorCode]` records of the assemblies that build
+  a schema and of every assembly they reference.
+- `SchemaErrorCodes.ForAsync(executors, schemaNames)` merges the lists of several schemas, such as the source schemas
+  of a gateway.
+- `SchemaErrorCodes.ToJson(codes)` writes `error-codes.json`: an array with `code`, `kind`, `message` and `field` per
+  record. The kind is spelled as the error filter writes `extensions.kind`.
+- `[ErrorCode]` puts the prefix of the module before a code without a dot. `[ErrorCode("account-not-found", ...)]` in
+  `[assembly: Module("Billing")]` has the code `billing.account-not-found`.
+- The prefix is the module's name in kebab case. `ErrorPrefix` on `[assembly: Module]` sets another prefix.
+- DDD00127 (error) reports a code without a dot in a project that is no module.
+- DDD00128 (warning) reports a full code that starts with another prefix than the module's.
+- Generic errors in `DTS.DDD.Results`: `NotFound<T>`, `StateConflict<T>`, `NotActive<T>`, `Archived<T>`,
+  `NotArchived<T>` and `Duplicate<T>`. Each builds its code from the prefix and the name of `T`, such as
+  `billing.account-not-found`.
+- `[ErrorName(name)]` sets the name of a type in these codes. `Prefix` on the attribute sets the prefix for that type.
+- `ErrorNames.PrefixOf`, `NameOf` and `CodeOf` return the parts of a code for a type.
+
+## [0.29.0] - 2026-12-18
+
+DTS Pro releases 0.29.0 on this release.
+
 ### Added
 
 - `IIdentityAccounts.CreateInvitationLinkAsync(identity, signInRedirect, ct)` returns the invitation link of an account
@@ -21,8 +260,10 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 - `[RequirementArgument]` may go on one marker once for each requirement attribute it goes with. The generator hands
   the marked member to the call of the attribute that the request carries. DDD00102 names every attribute the marker
   goes with.
-- The docs and the skill show Tenancy's `[ForTenant]` beside `[InTenant]`, and the Tenancy API reference is
-  regenerated.
+- A generic permission marker without `IdOf` names the class with its type argument. DDD00081 holds the marked
+  member to the id of that class. Tenancy's `[AtUnitOf<Invitation>(permission)]` goes on an `InvitationId`.
+- The docs and the skill show Tenancy's `[ForTenant]` beside `[InTenant]` and `[AtUnitOf<TAggregate>(permission)]`.
+  The Tenancy API reference is regenerated.
 
 ### Changed
 

@@ -92,7 +92,7 @@ public sealed class PostgresRowLevelSecurityOptions
 
     /// <summary>
     /// What a signed-in user gets whose token carries a role that is on no list. Refused by default, with
-    /// <c>access.role-not-allowed</c>, before a context connects for it.
+    /// <c>Access.Role-NotAllowed</c>, before a context connects for it.
     /// </summary>
     public UnknownTokenRole UnknownTokenRole { get; set; } = UnknownTokenRole.Refuse;
 

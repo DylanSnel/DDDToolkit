@@ -24,14 +24,14 @@
         "Put only the `ProvisionAsync` call inside the `using`.",
         "`TenancyAccessManager` derives from the core's `AccessManager`. Its `BeginSystem()` begins Tenancy's scope, `tenancy`. The core's `BeginSystem(scope)` always takes a scope. Only `BeginSystemBypassingRowAccess()` begins system work that row level security lets past every policy.",
         "Tove becomes the administrator. Her new seat is placed at the root and holds the administrators' role there.",
-        "A seat that calls `ProvisionAsync` gets `access.system-only`. A caller without a seat gets the refusal that tenant selection gave it."
+        "A seat that calls `ProvisionAsync` gets `Access.SystemOnly`. A caller without a seat gets the refusal that tenant selection gave it."
       ],
       "calls": [
         "BeginSystem"
       ],
       "attributes": [],
       "refusals": [
-        "access.system-only"
+        "Access.SystemOnly"
       ],
       "roles": [
         "ddd_system_in"
@@ -91,7 +91,7 @@
       "postgresDetail": "The command does not run as the operator's own database role. It runs as the scoped system role, as a sign-up does.",
       "kind": "operator",
       "notes": [
-        "A caller whose token carries no operator token role gets `tenancy.operators-only` from the access check. The handler does not run.",
+        "A caller whose token carries no operator token role gets `Tenancy.OperatorsOnly` from the access check. The handler does not run.",
         "The handler calls no `Begin…` method. The operator work lasts for the whole handler.",
         "The command names no tenant, so a `Tenant` header on the request is ignored.",
         "The customer gets the administrator seat. The operator gets no seat."
@@ -101,7 +101,7 @@
         "Operator"
       ],
       "refusals": [
-        "tenancy.operators-only"
+        "Tenancy.OperatorsOnly"
       ],
       "roles": [
         "ddd_system_in"
@@ -154,9 +154,9 @@
       "kind": "operator",
       "notes": [
         "The whole handler holds every permission in Harbor Works and none in another tenant. Keep an operator's handler to the operator's act.",
-        "A request whose `Tenant` header names another tenant than the `[ForTenant]` member gets `tenancy.tenant-mismatch`.",
+        "A request whose `Tenant` header names another tenant than the `[ForTenant]` member gets `Tenancy.Tenant.Mismatch`.",
         "`[Operator(Tenant = OperatorTenant.FromRequest)]` takes the tenant from the request's `Tenant` header instead. The command then has no `[ForTenant]` member.",
-        "A caller without an operator token role gets `tenancy.operators-only` before the handler runs."
+        "A caller without an operator token role gets `Tenancy.OperatorsOnly` before the handler runs."
       ],
       "calls": [],
       "attributes": [
@@ -165,8 +165,8 @@
       ],
       "operatorTenant": "FromRequest",
       "refusals": [
-        "tenancy.operators-only",
-        "tenancy.tenant-mismatch"
+        "Tenancy.OperatorsOnly",
+        "Tenancy.Tenant.Mismatch"
       ],
       "roles": [
         "ddd_system_in"
@@ -482,13 +482,13 @@
       "kind": "seat",
       "notes": [
         "The services check every new seat against Ada's rights, as for one seat added by hand.",
-        "A caller without `tenancy.seats.manage` gets `tenancy.not-permitted` from the access check.",
+        "A caller without `tenancy.seats.manage` gets `Tenancy.NotPermitted` from the access check.",
         "Start system work only when the caller's own rights cannot do the work."
       ],
       "calls": [],
       "attributes": [],
       "refusals": [
-        "tenancy.not-permitted"
+        "Tenancy.NotPermitted"
       ],
       "roles": [
         "authenticated"

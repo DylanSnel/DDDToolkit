@@ -1,4 +1,5 @@
 using DTS.DDD.Auth.Supabase;
+using DTS.DDD.AspNetCore.Bff;
 using DTS.DDD.Auth.Supabase.AspNetCore;
 using DTS.DDD.EntityFramework.Postgres;
 using DTS.DDD.EntityFramework.Supabase;
@@ -59,11 +60,19 @@ var database = supabase is not null ? ModuleDatabase.Supabase(supabase) : Module
 var signedIn = supabase is not null && builder.Configuration["Supabase:Url"] is { Length: > 0 };
 if (signedIn)
 {
-    builder.Services.AddAuthentication().AddSupabaseJwtBearer(new SupabaseAuthOptions
+    var project = new SupabaseAuthOptions
     {
         ProjectUrl = builder.Configuration["Supabase:Url"]!,
         JwtSecret = builder.Configuration["Supabase:JwtSecret"],   // unset: published keys only
-    });
+    };
+    builder.Services.AddAuthentication().AddSupabaseJwtBearer(project);
+
+    // A web app on this origin signs in at /bff/sign-in/password and holds no token. The API keeps the tokens of the
+    // session and the browser gets the cookie bff-session. Without a store the tokens live in that cookie, encrypted
+    // with Data Protection. The gateway of the local stack needs the publishable key in Supabase:PublishableKey.
+    // GET /bff/session returns the email of the access token, and POST /bff/recover sends the mail that resets a
+    // password. A request whose cookie names no session gets 401, and the answer expires the cookie.
+    builder.Services.AddSupabaseBff(project, bff => bff.PublishableKey = builder.Configuration["Supabase:PublishableKey"]);
 
     // Every module's context is wired with UseDDDToolkit, which brings this to each context on Postgres: nothing
     // else to write for the modules' queries to run as their caller. The roles are the defaults but one, which the
@@ -123,7 +132,9 @@ app.UseWebSockets();
 
 if (signedIn)
 {
+    app.UseBff();
     app.UseAuthentication();
+    app.MapSupabaseBff();
 }
 
 // Each module brings its own endpoints, so a host that runs a different selection of modules serves

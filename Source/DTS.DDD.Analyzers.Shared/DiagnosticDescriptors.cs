@@ -785,6 +785,33 @@ internal static class DiagnosticDescriptors
         isEnabledByDefault: true,
         description: "A client and a localizer find an error by its code. Two error records with one code show the same text and the same branch for two different errors.");
 
+    public static readonly DiagnosticDescriptor ErrorCodeNeedsModule = Create(
+        id: "DDD00127",
+        title: "A project with [ErrorCode] has an error code prefix",
+        messageFormat: "'{0}' has the code '{1}', and the project has no prefix to put in front of it. Declare the module with [assembly: Module(\"...\")] or DDD_Module, or set [assembly: ErrorCodePrefix(\"...\")].",
+        category: Usage,
+        DiagnosticSeverity.Error,
+        isEnabledByDefault: true,
+        description: "The generator puts the prefix of the module before every code: [ErrorCode(\"Account.NotFound\", ...)] in the module Billing gets the code Billing.Account.NotFound. A project that is no module has no prefix. A package that is no module sets one with [assembly: ErrorCodePrefix(\"Tenancy\")].");
+
+    public static readonly DiagnosticDescriptor ErrorCodeOutsideModule = Create(
+        id: "DDD00128",
+        title: "An error code leaves out the prefix of its module",
+        messageFormat: "The code '{1}' of '{0}' starts with '{2}.', which the generator adds. Write '{3}'.",
+        category: Usage,
+        DiagnosticSeverity.Error,
+        isEnabledByDefault: true,
+        description: "The generator puts the prefix of the module before every code. A code that starts with the prefix would get it twice, such as billing.Billing.Account.NotFound. Write the code without the prefix.");
+
+    public static readonly DiagnosticDescriptor RateLimitNotInCatalogue = Create(
+        id: "DDD00129",
+        title: "[RateLimited] names a constant of a [RateLimits] class",
+        messageFormat: "[RateLimited] on '{0}' names {1}. Name a constant of a static class marked [RateLimits], such as [RateLimited(MyRateLimits.PublicLookup)].",
+        category: Access,
+        DiagnosticSeverity.Error,
+        isEnabledByDefault: true,
+        description: "The catalogue of rate limits holds the constants of the classes marked [RateLimits]. A name written as a string, or a constant of another class, is a limit the catalogue may not have, and the request would fail the first time it is sent.");
+
     public static readonly DiagnosticDescriptor RuleUnknown = Create(
         id: "DDD00115",
         title: "A nested Validator calls only the rules the generator knows",
@@ -852,7 +879,7 @@ internal static class DiagnosticDescriptors
         title: "A handler leaves the caller's own value to the access check",
         messageFormat: "Handle compares the caller's id with '{0}' of the request. Put [OrOwn] on '{0}', or [OwnOnly] on the request and [Own] on '{0}'.",
         category: Access,
-        DiagnosticSeverity.Warning,
+        DiagnosticSeverity.Info,
         isEnabledByDefault: true,
         description: "The access check compares a member marked [Own] or [OrOwn] with the caller's own value of its type, through IOwnedByCurrentUser<T>, before the handler runs. A handler that compares ICurrentUser.Id, ICurrentUser.IdOrNull, the properties generated for an id marked [UserId], IOwnedByCurrentUser<T>.Find or CurrentTenant.Seat with a member of its request repeats that check by hand. The requirement is then missing from the RequiredAccess that the generator writes, which the tests of the requirements read.");
 
@@ -872,7 +899,7 @@ internal static class DiagnosticDescriptors
         category: Usage,
         DiagnosticSeverity.Warning,
         isEnabledByDefault: true,
-        description: "Result<T> is a struct. GreenDonut's LoadAsync returns default for a key that the batch did not fill, and default(Result<T>) is a failure with the code ddd.result-not-set. LoadRequiredAsync throws for such a key, so a loader that forgets a key fails at that key. A loader of Result values fills every key with the value or the error, and the handler returns the result of LoadRequiredAsync.");
+        description: "Result<T> is a struct. GreenDonut's LoadAsync returns default for a key that the batch did not fill, and default(Result<T>) is a failure with the code Result.NotSet. LoadRequiredAsync throws for such a key, so a loader that forgets a key fails at that key. A loader of Result values fills every key with the value or the error, and the handler returns the result of LoadRequiredAsync.");
 
     public static readonly DiagnosticDescriptor OperationTypeExtended = Create(
         id: "DDD00123",

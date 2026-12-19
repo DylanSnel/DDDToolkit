@@ -2,7 +2,7 @@
 
 A value object can declare its rules in a nested `Validator`, in the style of FluentValidation. The generator turns
 each rule into an `if` statement during the build. No validator object exists at run time, and validating a valid
-value allocates nothing. Each failure is a `ValidationError` with a standard code, such as `ddd.not-empty`, or with the
+value allocates nothing. Each failure is a `ValidationError` with a standard code, such as `Validation.NotEmpty`, or with the
 code of your own error record.
 
 The rules are part of `DTS.DDD`. They need no package beside it. For the `Validate()` overrides that you write by
@@ -28,7 +28,7 @@ public partial record EmailAddress
 ```csharp
 var email = EmailAddress.Create("ada.harbor.example");
 email.IsValid;            // false
-email.ValidationErrors;   // one failure: Code "ddd.email-address", PropertyName "Value"
+email.ValidationErrors;   // one failure: Code "Validation.EmailAddress", PropertyName "Value"
 ```
 
 The rules are extension methods in the namespace `DTS.DDD.Validation`, so the file needs `using DTS.DDD.Validation;`.
@@ -132,21 +132,21 @@ directives of your file.
 
 | Rule | Fails when | Code | Arguments |
 |---|---|---|---|
-| `NotNull()` | the value is null | `ddd.not-null` | |
-| `Null()` | the value is not null | `ddd.null` | |
-| `NotEmpty()` | null, empty or white-space text, an empty collection, or the default of a struct | `ddd.not-empty` | |
-| `Empty()` | `NotEmpty()` would pass | `ddd.empty` | |
-| `Length(min, max)` | the text is shorter than `min` or longer than `max` | `ddd.length` | `MinLength`, `MaxLength`, `TotalLength` |
-| `Length(exact)` | the text is not `exact` characters long | `ddd.exact-length` | `MinLength`, `MaxLength`, `TotalLength` |
-| `MinimumLength(min)` | the text is shorter than `min` | `ddd.minimum-length` | `MinLength`, `TotalLength` |
-| `MaximumLength(max)` | the text is longer than `max` | `ddd.maximum-length` | `MaxLength`, `TotalLength` |
-| `Matches(pattern)` | the text does not match | `ddd.matches` | `RegularExpression` |
-| `EmailAddress()` | the text has no `@`, more than one, or one at the start or end | `ddd.email-address` | |
-| `Equal(value)`, `NotEqual(value)` | the value differs, or equals | `ddd.equal`, `ddd.not-equal` | `ComparisonValue` |
-| `GreaterThan(value)` and the other three comparisons | the comparison is false | `ddd.greater-than`, `ddd.greater-than-or-equal`, `ddd.less-than`, `ddd.less-than-or-equal` | `ComparisonValue` |
-| `InclusiveBetween(from, to)`, `ExclusiveBetween(from, to)` | the value is outside the range | `ddd.inclusive-between`, `ddd.exclusive-between` | `From`, `To` |
-| `IsInEnum()` | the value is no named member of its enum | `ddd.enum` | |
-| `Must(v => ...)`, `Must((x, v) => ...)` | the lambda returns false | `ddd.must` | |
+| `NotNull()` | the value is null | `Validation.NotNull` | |
+| `Null()` | the value is not null | `Validation.Null` | |
+| `NotEmpty()` | null, empty or white-space text, an empty collection, or the default of a struct | `Validation.NotEmpty` | |
+| `Empty()` | `NotEmpty()` would pass | `Validation.Empty` | |
+| `Length(min, max)` | the text is shorter than `min` or longer than `max` | `Validation.Length` | `MinLength`, `MaxLength`, `TotalLength` |
+| `Length(exact)` | the text is not `exact` characters long | `Validation.ExactLength` | `MinLength`, `MaxLength`, `TotalLength` |
+| `MinimumLength(min)` | the text is shorter than `min` | `Validation.MinimumLength` | `MinLength`, `TotalLength` |
+| `MaximumLength(max)` | the text is longer than `max` | `Validation.MaximumLength` | `MaxLength`, `TotalLength` |
+| `Matches(pattern)` | the text does not match | `Validation.Matches` | `RegularExpression` |
+| `EmailAddress()` | the text has no `@`, more than one, or one at the start or end | `Validation.EmailAddress` | |
+| `Equal(value)`, `NotEqual(value)` | the value differs, or equals | `Validation.Equal`, `Validation.NotEqual` | `ComparisonValue` |
+| `GreaterThan(value)` and the other three comparisons | the comparison is false | `Validation.GreaterThan`, `Validation.GreaterThanOrEqual`, `Validation.LessThan`, `Validation.LessThanOrEqual` | `ComparisonValue` |
+| `InclusiveBetween(from, to)`, `ExclusiveBetween(from, to)` | the value is outside the range | `Validation.InclusiveBetween`, `Validation.ExclusiveBetween` | `From`, `To` |
+| `IsInEnum()` | the value is no named member of its enum | `Validation.Enum` | |
+| `Must(v => ...)`, `Must((x, v) => ...)` | the lambda returns false | `Validation.Must` | |
 
 - The text, comparison and enum rules let null pass, as in FluentValidation. Put `NotNull()` or `NotEmpty()` first when
   the value is required.
@@ -182,7 +182,7 @@ When(x => x.IsBusiness, () =>
 derives from `InvalidError`:
 
 ```csharp
-[ErrorCode("address.postal-code-required", "A postal code is required in {Country}.")]
+[ErrorCode("Address.PostalCode-Required", "A postal code is required in {Country}.")]
 public sealed partial record PostalCodeRequired(string Country) : InvalidError;
 
 RuleFor(x => x.PostalCode).NotEmpty()
@@ -190,8 +190,8 @@ RuleFor(x => x.PostalCode).NotEmpty()
     .When(x => x.Country == "NL");
 ```
 
-The failure takes the code `address.postal-code-required`, the message `A postal code is required in NL.` and the
-argument `Country`. Its property name stays `PostalCode`. The generator creates the record only when the rule fails.
+In the module Shipping the failure takes the code `Shipping.Address.PostalCode-Required`, the message
+`A postal code is required in NL.` and the argument `Country`. Its property name stays `PostalCode`. The generator creates the record only when the rule fails.
 A handler can return the same record in a `Result`, so a rule and a handler share one code and one translation.
 
 ## Collections and nested value objects
@@ -222,5 +222,5 @@ The rules have the names of FluentValidation, so most validators compile after t
 2. Replace `using FluentValidation;` with `using DTS.DDD.Validation;`.
 3. Replace each `WithMessage` and `WithErrorCode` with a `WithError` and an error record.
 
-The codes change. A failure that had `NotEmptyValidator` now has `ddd.not-empty`. A project that references
+The codes change. A failure that had `NotEmptyValidator` now has `Validation.NotEmpty`. A project that references
 `DTS.DDD.FluentValidation` keeps the FluentValidation generator, and the rule generator writes nothing for it.

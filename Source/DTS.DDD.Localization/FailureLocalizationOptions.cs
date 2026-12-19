@@ -38,7 +38,7 @@ public sealed class FailureLocalizationOptions
     /// <code>
     /// options.AddResource&lt;SubscriptionFailures&gt;(new Dictionary&lt;string, string&gt;
     /// {
-    ///     ["billing.plan-closed"] = "subscription.plan-closed",
+    ///     ["Billing.Plan.Closed"] = "Subscription.Plan.Closed",
     /// });
     /// </code>
     /// <para>
