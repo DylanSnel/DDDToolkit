@@ -12,26 +12,51 @@ public static class ErrorNames
 {
     private const string ModuleMetadata = "DDD_Module";
 
-    private const string PrefixMetadata = "DDD_ErrorPrefix";
-
     private static readonly ConcurrentDictionary<Type, (string? Prefix, string Name)> Cache = new();
 
     /// <summary>
     /// The prefix of the codes for <paramref name="type"/>: <see cref="ErrorNameAttribute.Prefix"/> on the type, then
-    /// <see cref="ModuleAttribute.ErrorPrefix"/> of its assembly, then the MSBuild property <c>DDD_ErrorPrefix</c> of its
-    /// project, then the module's name in kebab case. Null when none of these is set.
+    /// <see cref="ModuleAttribute.ErrorPrefix"/> of its assembly, then <see cref="ErrorCodePrefixAttribute"/> of its
+    /// assembly, then the module's name. Null when the type sets no prefix and its assembly has none.
     /// </summary>
     public static string? PrefixOf(Type type) => Of(type).Prefix;
 
     /// <summary>
     /// The name of <paramref name="type"/> in a code: <see cref="ErrorNameAttribute.Name"/>, or the type's name in
-    /// kebab case without the suffix <c>Aggregate</c> (<c>SeatAggregate</c> gives <c>seat</c>).
+    /// PascalCase without the suffix <c>Aggregate</c> (<c>SeatAggregate</c> gives <c>Seat</c>).
     /// </summary>
     public static string NameOf(Type type) => Of(type).Name;
 
     /// <summary>
+    /// The name of <paramref name="type"/> in words, for an English message. The name from <see cref="ErrorNameAttribute"/>
+    /// or the type's name without <c>Aggregate</c> is split before each capital: <c>RoleGrant</c> gives <c>role grant</c>.
+    /// </summary>
+    public static string WordsOf(Type type)
+    {
+        var name = type.GetCustomAttribute<ErrorNameAttribute>(inherit: true)?.Name ?? BareName(type);
+        var builder = new StringBuilder(name.Length + 4);
+        for (var index = 0; index < name.Length; index++)
+        {
+            if (!char.IsLetterOrDigit(name[index]))
+            {
+                builder.Append(' ');
+                continue;
+            }
+
+            if (index > 0 && char.IsUpper(name[index]) && char.IsLetterOrDigit(name[index - 1]) && !char.IsUpper(name[index - 1]))
+            {
+                builder.Append(' ');
+            }
+
+            builder.Append(char.ToLowerInvariant(name[index]));
+        }
+
+        return builder.ToString();
+    }
+
+    /// <summary>
     /// The code for <paramref name="type"/> from <paramref name="shape"/>, in which <c>{0}</c> stands for the name:
-    /// <c>CodeOf(typeof(SeatAggregate), "{0}-not-found")</c> gives <c>tenancy.seat-not-found</c>. The code has no
+    /// <c>CodeOf(typeof(SeatAggregate), "{0}.NotFound")</c> gives <c>Tenancy.Seat.NotFound</c>. The code has no
     /// prefix when the type has none.
     /// </summary>
     public static string CodeOf(Type type, string shape)
@@ -41,32 +66,35 @@ public static class ErrorNames
         return prefix is null ? code : prefix + "." + code;
     }
 
-    /// <summary>The kebab case of a name: <c>SiteDiary</c> gives <c>site-diary</c>, <c>order management</c> gives <c>order-management</c>.</summary>
-    public static string Kebab(string name)
+    /// <summary>
+    /// The code of an <see cref="ErrorCodeAttribute"/> in <paramref name="assembly"/>, as the generator writes it: the
+    /// prefix of the assembly, a dot and <paramref name="code"/>. <c>CodeOf(stock, "Item.OutOfStock")</c> gives
+    /// <c>Stock.Item.OutOfStock</c> for an assembly of the module Stock. The code stays as it is when the assembly has no
+    /// prefix.
+    /// </summary>
+    public static string CodeOf(Assembly assembly, string code)
+        => ModulePrefixOf(assembly) is { } prefix && !string.IsNullOrWhiteSpace(prefix) ? prefix.Trim() + "." + code : code;
+
+    /// <summary>
+    /// A name as one part of a code: the letters and digits as they are, in PascalCase. A hyphen in the name stays, because it
+    /// separates two concepts. <c>Site Diary</c> gives <c>SiteDiary</c>, and <c>TimeZone-NotSet</c> stays as it is.
+    /// </summary>
+    public static string CodePart(string name)
     {
-        var builder = new StringBuilder(name.Length + 4);
-        var previous = '\0';
-        var pendingBreak = false;
+        var builder = new StringBuilder(name.Length);
         foreach (var character in name.Trim())
         {
-            if (!char.IsLetterOrDigit(character))
+            if (char.IsLetterOrDigit(character))
             {
-                pendingBreak = builder.Length > 0;
-                previous = character;
-                continue;
+                builder.Append(character);
             }
-
-            if (pendingBreak || (char.IsUpper(character) && (char.IsLower(previous) || char.IsDigit(previous))))
+            else if (character == '-' && builder.Length > 0 && builder[builder.Length - 1] != '-')
             {
                 builder.Append('-');
             }
-
-            builder.Append(char.ToLowerInvariant(character));
-            pendingBreak = false;
-            previous = character;
         }
 
-        return builder.ToString();
+        return builder.ToString().TrimEnd('-');
     }
 
     private static (string? Prefix, string Name) Of(Type type)
@@ -78,7 +106,9 @@ public static class ErrorNames
             return (string.IsNullOrWhiteSpace(prefix) ? null : prefix.Trim(), name);
         });
 
-    private static string DefaultName(Type type)
+    private static string DefaultName(Type type) => CodePart(BareName(type));
+
+    private static string BareName(Type type)
     {
         var name = type.Name;
         var tick = name.IndexOf('`', StringComparison.Ordinal);
@@ -92,28 +122,29 @@ public static class ErrorNames
             name = name[..^"Aggregate".Length];
         }
 
-        return Kebab(name);
+        return name;
     }
 
     private static string? ModulePrefixOf(Assembly assembly)
     {
         var module = assembly.GetCustomAttribute<ModuleAttribute>();
-        if (module?.ErrorPrefix is { } explicitPrefix)
+        if (module?.ErrorPrefix is { } modulePrefix)
         {
-            return explicitPrefix;
+            return modulePrefix;
         }
 
-        if (Metadata(assembly, PrefixMetadata) is { } buildPrefix)
+        if (assembly.GetCustomAttribute<ErrorCodePrefixAttribute>() is { } declared)
         {
-            return buildPrefix;
+            return declared.Prefix;
         }
 
-        return module is not null ? Kebab(module.Name)
-            : Metadata(assembly, ModuleMetadata) is { } built ? Kebab(built)
-            : null;
+        if (module is not null)
+        {
+            return CodePart(module.Name);
+        }
+
+        var built = assembly.GetCustomAttributes<AssemblyMetadataAttribute>()
+            .FirstOrDefault(static metadata => metadata.Key == ModuleMetadata && !string.IsNullOrWhiteSpace(metadata.Value));
+        return built is null ? null : CodePart(built.Value!);
     }
-
-    private static string? Metadata(Assembly assembly, string key)
-        => assembly.GetCustomAttributes<AssemblyMetadataAttribute>()
-            .FirstOrDefault(metadata => metadata.Key == key && !string.IsNullOrWhiteSpace(metadata.Value))?.Value;
 }

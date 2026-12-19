@@ -110,18 +110,18 @@ public sealed class CheckDomainHandler(TenantDomainService domains) : ICommandHa
 }
 ```
 
-- `CheckAsync` refuses a second check of one domain within `CheckInterval` with `tenancy.domain-check-too-soon`. The
+- `CheckAsync` refuses a second check of one domain within `CheckInterval` with `Tenancy.Domain.Check-TooSoon`. The
   refusal carries `RetryAfterSeconds`.
 - The lookup is `IDomainTxtLookup`. The default, `DnsOverHttpsTxtLookup`, asks every resolver at once, and a record
   that one of them returns counts. Register your own `IDomainTxtLookup` before `AddTenancyDomains` to replace it, for
   example with fixed records in development.
 - Two checks at two tenants can find the record at the same moment. The filtered unique index then refuses the
-  second save with `tenancy.domain-verified-elsewhere`.
+  second save with `Tenancy.Domain.VerifiedElsewhere`.
 
 ## SSO and the login policy
 
 `ChangeSsoAsync` turns SSO on or off for a verified domain. It refuses an unverified domain with
-`tenancy.domain-not-verified`. Tenancy stores the setting. Your application enforces it where your identity provider
+`Tenancy.Domain.NotVerified`. Tenancy stores the setting. Your application enforces it where your identity provider
 issues tokens. On Supabase Auth, for example, an access token hook calls the database function `login_policy` and
 refuses a password session for an address on an enforced domain.
 
@@ -148,7 +148,7 @@ public sealed class GetLoginPolicyHandler(TenantDomainService domains) : IQueryH
 ## Who may manage domains
 
 Every command requires `tenancy.settings.manage` for the whole tenant. Ada holds it as an administrator. Rhea manages
-grants at North and does not hold it, so `AddAsync` refuses her with `tenancy.not-permitted`.
+grants at North and does not hold it, so `AddAsync` refuses her with `Tenancy.NotPermitted`.
 
 - `ListAsync` returns the domains of the current tenant to a seat that holds `tenancy.settings.manage`. It returns an
   empty list to every other seat.
@@ -162,12 +162,12 @@ The reference lists every member of `TenantDomainService` ([Tenant domains](refe
 
 | Refusal code | When |
 |---|---|
-| `tenancy.domain-invalid` | The domain is not well formed, such as `harbor` or `harbor works.example`. |
-| `tenancy.domain-taken` | The tenant has the domain already. |
-| `tenancy.domain-not-found` | The domain is not one of the current tenant's. |
-| `tenancy.domain-not-verified` | SSO is turned on for an unverified domain. |
-| `tenancy.domain-check-too-soon` | The domain was checked less than `CheckInterval` ago. |
-| `tenancy.domain-verified-elsewhere` | The save of a verification found the domain verified at another tenant. |
+| `Tenancy.Domain.Invalid` | The domain is not well formed, such as `harbor` or `harbor works.example`. |
+| `Tenancy.Domain.Taken` | The tenant has the domain already. |
+| `Tenancy.Domain.NotFound` | The domain is not one of the current tenant's. |
+| `Tenancy.Domain.NotVerified` | SSO is turned on for an unverified domain. |
+| `Tenancy.Domain.Check-TooSoon` | The domain was checked less than `CheckInterval` ago. |
+| `Tenancy.Domain.VerifiedElsewhere` | The save of a verification found the domain verified at another tenant. |
 
 ## Events
 

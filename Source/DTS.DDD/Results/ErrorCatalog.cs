@@ -14,7 +14,7 @@ namespace DTS.DDD.Results;
 /// {
 ///     public static IEnumerable&lt;Error&gt; Errors =>
 ///     [
-///         new ConflictError("harbor.tide-too-low", "The tide is too low for {Vessel}."),
+///         new ConflictError("Harbor.Tide.TooLow", "The tide is too low for {Vessel}."),
 ///     ];
 /// }
 /// </code>
@@ -30,8 +30,9 @@ public interface IErrorCatalog
 
 /// <summary>
 /// Names an <see cref="IErrorCatalog"/> of the assembly. A package of DTS puts the attribute on its assembly for the
-/// codes that it returns without an <c>[ErrorCode]</c> record. The core lists the <c>access.*</c> refusals of
-/// <see cref="ToolkitRefusals"/>, <c>ddd.value-invalid</c> and <c>ddd.result-not-set</c> this way.
+/// codes that it returns without an <c>[ErrorCode]</c> record. The core lists the <c>Access.*</c> refusals of
+/// <see cref="ToolkitRefusals"/>, the <c>Validation.*</c> codes, <c>Validation.Value-Invalid</c> and <c>Result.NotSet</c>
+/// this way. The code of a catalog error is the full code: <c>SchemaErrorCodes</c> puts no prefix in front of it.
 /// </summary>
 /// <param name="catalog">A class that implements <see cref="IErrorCatalog"/>.</param>
 [AttributeUsage(AttributeTargets.Assembly, AllowMultiple = true)]
@@ -57,13 +58,43 @@ public sealed class UsesErrorAttribute(Type error) : Attribute
     public Type Error { get; } = error;
 }
 
-/// <summary>The errors that the core makes without an <c>[ErrorCode]</c> record.</summary>
+/// <summary>
+/// The errors that the core makes without an <c>[ErrorCode]</c> record: the <c>Access.*</c> refusals of
+/// <see cref="ToolkitRefusals"/>, the <c>Validation.*</c> codes of <see cref="RuleFailures"/>, <c>Validation.Value-Invalid</c>
+/// and <c>Result.NotSet</c>. The English texts are the neutral texts of <c>DTS.DDD.Localization</c>.
+/// </summary>
 internal sealed class ToolkitErrorCatalog : IErrorCatalog
 {
     public static IEnumerable<Error> Errors =>
     [
         .. ToolkitRefusals.Codes.Select(ToolkitRefusals.Refuse),
-        new InvalidError(Results.Errors.ValueInvalidCode, "The value of {" + ValidationError.ValueObjectArgument + "} is not valid."),
+        new InvalidError(Results.Errors.ValueInvalidCode, "{" + ValidationError.ValueObjectArgument + "} is not valid."),
+        .. Rules.Select(static rule => new InvalidError(rule.Code, rule.Message)),
         new UnexpectedError(Result<object>.DefaultCode, "A result was never set."),
+    ];
+
+    // The FromValidation path of the GraphQL error filter writes the code of the first failure to extensions.code.
+    private static readonly (string Code, string Message)[] Rules =
+    [
+        (RuleFailures.NotNullCode, "'{PropertyName}' must not be null."),
+        (RuleFailures.NullCode, "'{PropertyName}' must be null."),
+        (RuleFailures.NotEmptyCode, "'{PropertyName}' must not be empty."),
+        (RuleFailures.EmptyCode, "'{PropertyName}' must be empty."),
+        (RuleFailures.LengthCode, "'{PropertyName}' must be between {MinLength} and {MaxLength} characters. You entered {TotalLength} characters."),
+        (RuleFailures.ExactLengthCode, "'{PropertyName}' must be {MaxLength} characters long. You entered {TotalLength} characters."),
+        (RuleFailures.MinimumLengthCode, "'{PropertyName}' must be at least {MinLength} characters long. You entered {TotalLength} characters."),
+        (RuleFailures.MaximumLengthCode, "'{PropertyName}' must be at most {MaxLength} characters long. You entered {TotalLength} characters."),
+        (RuleFailures.MatchesCode, "'{PropertyName}' is not in the correct format."),
+        (RuleFailures.EmailAddressCode, "'{PropertyName}' is not a valid email address."),
+        (RuleFailures.EqualCode, "'{PropertyName}' must be equal to '{ComparisonValue}'."),
+        (RuleFailures.NotEqualCode, "'{PropertyName}' must not be equal to '{ComparisonValue}'."),
+        (RuleFailures.GreaterThanCode, "'{PropertyName}' must be greater than '{ComparisonValue}'."),
+        (RuleFailures.GreaterThanOrEqualCode, "'{PropertyName}' must be greater than or equal to '{ComparisonValue}'."),
+        (RuleFailures.LessThanCode, "'{PropertyName}' must be less than '{ComparisonValue}'."),
+        (RuleFailures.LessThanOrEqualCode, "'{PropertyName}' must be less than or equal to '{ComparisonValue}'."),
+        (RuleFailures.InclusiveBetweenCode, "'{PropertyName}' must be between {From} and {To}. You entered {AttemptedValue}."),
+        (RuleFailures.ExclusiveBetweenCode, "'{PropertyName}' must be between {From} and {To} (exclusive). You entered {AttemptedValue}."),
+        (RuleFailures.EnumCode, "'{PropertyName}' has a range of values which does not include '{AttemptedValue}'."),
+        (RuleFailures.MustCode, "The specified condition was not met for '{PropertyName}'."),
     ];
 }

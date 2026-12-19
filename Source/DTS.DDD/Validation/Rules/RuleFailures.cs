@@ -13,64 +13,64 @@ namespace DTS.DDD.Validation;
 public static class RuleFailures
 {
     /// <summary>The code of <c>NotNull()</c>.</summary>
-    public const string NotNullCode = "ddd.not-null";
+    public const string NotNullCode = "Validation.NotNull";
 
     /// <summary>The code of <c>Null()</c>.</summary>
-    public const string NullCode = "ddd.null";
+    public const string NullCode = "Validation.Null";
 
     /// <summary>The code of <c>NotEmpty()</c>.</summary>
-    public const string NotEmptyCode = "ddd.not-empty";
+    public const string NotEmptyCode = "Validation.NotEmpty";
 
     /// <summary>The code of <c>Empty()</c>.</summary>
-    public const string EmptyCode = "ddd.empty";
+    public const string EmptyCode = "Validation.Empty";
 
     /// <summary>The code of <c>Length(min, max)</c>.</summary>
-    public const string LengthCode = "ddd.length";
+    public const string LengthCode = "Validation.Length";
 
     /// <summary>The code of <c>Length(exact)</c>.</summary>
-    public const string ExactLengthCode = "ddd.exact-length";
+    public const string ExactLengthCode = "Validation.ExactLength";
 
     /// <summary>The code of <c>MinimumLength</c>.</summary>
-    public const string MinimumLengthCode = "ddd.minimum-length";
+    public const string MinimumLengthCode = "Validation.MinimumLength";
 
     /// <summary>The code of <c>MaximumLength</c>.</summary>
-    public const string MaximumLengthCode = "ddd.maximum-length";
+    public const string MaximumLengthCode = "Validation.MaximumLength";
 
     /// <summary>The code of <c>Matches</c>.</summary>
-    public const string MatchesCode = "ddd.matches";
+    public const string MatchesCode = "Validation.Matches";
 
     /// <summary>The code of <c>EmailAddress()</c>.</summary>
-    public const string EmailAddressCode = "ddd.email-address";
+    public const string EmailAddressCode = "Validation.EmailAddress";
 
     /// <summary>The code of <c>Equal</c>.</summary>
-    public const string EqualCode = "ddd.equal";
+    public const string EqualCode = "Validation.Equal";
 
     /// <summary>The code of <c>NotEqual</c>.</summary>
-    public const string NotEqualCode = "ddd.not-equal";
+    public const string NotEqualCode = "Validation.NotEqual";
 
     /// <summary>The code of <c>GreaterThan</c>.</summary>
-    public const string GreaterThanCode = "ddd.greater-than";
+    public const string GreaterThanCode = "Validation.GreaterThan";
 
     /// <summary>The code of <c>GreaterThanOrEqualTo</c>.</summary>
-    public const string GreaterThanOrEqualCode = "ddd.greater-than-or-equal";
+    public const string GreaterThanOrEqualCode = "Validation.GreaterThanOrEqual";
 
     /// <summary>The code of <c>LessThan</c>.</summary>
-    public const string LessThanCode = "ddd.less-than";
+    public const string LessThanCode = "Validation.LessThan";
 
     /// <summary>The code of <c>LessThanOrEqualTo</c>.</summary>
-    public const string LessThanOrEqualCode = "ddd.less-than-or-equal";
+    public const string LessThanOrEqualCode = "Validation.LessThanOrEqual";
 
     /// <summary>The code of <c>InclusiveBetween</c>.</summary>
-    public const string InclusiveBetweenCode = "ddd.inclusive-between";
+    public const string InclusiveBetweenCode = "Validation.InclusiveBetween";
 
     /// <summary>The code of <c>ExclusiveBetween</c>.</summary>
-    public const string ExclusiveBetweenCode = "ddd.exclusive-between";
+    public const string ExclusiveBetweenCode = "Validation.ExclusiveBetween";
 
     /// <summary>The code of <c>IsInEnum()</c>.</summary>
-    public const string EnumCode = "ddd.enum";
+    public const string EnumCode = "Validation.Enum";
 
     /// <summary>The code of <c>Must</c>.</summary>
-    public const string MustCode = "ddd.must";
+    public const string MustCode = "Validation.Must";
 
     /// <summary><c>NotNull()</c> failed.</summary>
     public static ValidationError NotNull(string propertyName)

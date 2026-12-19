@@ -96,19 +96,11 @@ internal static class ModuleBoundary
     }
 
     /// <summary>
-    /// The prefix of the error codes of the assembly. The first of these that is set:
-    /// <list type="number">
-    /// <item><description><c>ErrorPrefix</c> of <c>[assembly: Module]</c>.</description></item>
-    /// <item><description><paramref name="buildPrefix"/>, the MSBuild property <c>DDD_ErrorPrefix</c>.</description></item>
-    /// <item><description>The module's name in kebab case (<c>SiteDiary</c> gives <c>site-diary</c>).</description></item>
-    /// </list>
-    /// Null when none is set and the assembly is no module.
+    /// The prefix of the error codes of the assembly: <c>ErrorPrefix</c> of <c>[assembly: Module]</c> when the
+    /// attribute sets it, then <c>[assembly: ErrorCodePrefix]</c>, then the module's name
+    /// (<c>SiteDiary</c> gives <c>SiteDiary</c>). Null when the assembly sets no prefix and is no module.
     /// </summary>
-    public static string? ErrorPrefixOf(IAssemblySymbol? assembly, string? buildPrefix = null)
-        => ExplicitErrorPrefixOf(assembly) ?? buildPrefix ?? ModulePrefixOf(assembly);
-
-    /// <summary><c>ErrorPrefix</c> of <c>[assembly: Module]</c>, or null when the attribute does not set it.</summary>
-    public static string? ExplicitErrorPrefixOf(IAssemblySymbol? assembly)
+    public static string? ErrorPrefixOf(IAssemblySymbol? assembly)
     {
         if (assembly is null)
         {
@@ -131,52 +123,40 @@ internal static class ModuleBoundary
             }
         }
 
-        return null;
+        foreach (var attribute in assembly.GetAttributes())
+        {
+            if (IsToolkitAttribute(attribute, KnownTypes.ErrorCodePrefixAttribute)
+                && attribute.ConstructorArguments.Length == 1
+                && attribute.ConstructorArguments[0].Value is string declared
+                && !string.IsNullOrWhiteSpace(declared))
+            {
+                return declared.Trim();
+            }
+        }
+
+        return ModuleOf(assembly) is { } module ? CodePart(module) : null;
     }
 
-    /// <summary>The module's name in kebab case, or null when the assembly is no module.</summary>
-    public static string? ModulePrefixOf(IAssemblySymbol? assembly)
-        => ModuleOf(assembly) is { } module ? Kebab(module) : null;
-
     /// <summary>
-    /// The MSBuild property <c>DDD_ErrorPrefix</c> from <c>build_property.DDD_ErrorPrefix</c>, without spaces and
-    /// without a dot at the end. Null when the property is not set.
+    /// A module name as the first part of a code: the letters and digits as they are, in PascalCase. A hyphen stays.
+    /// <c>SiteDiary</c> stays <c>SiteDiary</c>, and <c>Site Diary</c> gives <c>SiteDiary</c>.
     /// </summary>
-    public static string? BuildErrorPrefixOf(Microsoft.CodeAnalysis.Diagnostics.AnalyzerConfigOptions options)
-        => options.TryGetValue("build_property.DDD_ErrorPrefix", out var value) && value.Trim().TrimEnd('.').Trim() is { Length: > 0 } prefix
-            ? prefix
-            : null;
-
-    /// <summary>
-    /// The kebab case of a module name: a hyphen before each capital that follows a small letter or a digit, and
-    /// before each run of letters and digits after another character. <c>SiteDiary</c> gives <c>site-diary</c>,
-    /// <c>order management</c> gives <c>order-management</c>.
-    /// </summary>
-    public static string Kebab(string name)
+    public static string CodePart(string name)
     {
-        var builder = new System.Text.StringBuilder(name.Length + 4);
-        var previous = '\0';
-        var pendingBreak = false;
+        var builder = new System.Text.StringBuilder(name.Length);
         foreach (var character in name.Trim())
         {
-            if (!char.IsLetterOrDigit(character))
+            if (char.IsLetterOrDigit(character))
             {
-                pendingBreak = builder.Length > 0;
-                previous = character;
-                continue;
+                builder.Append(character);
             }
-
-            if (pendingBreak || (char.IsUpper(character) && (char.IsLower(previous) || char.IsDigit(previous))))
+            else if (character == '-' && builder.Length > 0 && builder[builder.Length - 1] != '-')
             {
                 builder.Append('-');
             }
-
-            builder.Append(char.ToLowerInvariant(character));
-            pendingBreak = false;
-            previous = character;
         }
 
-        return builder.ToString();
+        return builder.ToString().TrimEnd('-');
     }
 
     /// <summary>

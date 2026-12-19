@@ -33,11 +33,11 @@ public static class CurrentUserIds
     }
 
     /// <summary>
-    /// The caller's id. Anyone else is refused with <c>access.not-signed-in</c>, as <c>[SignedIn]</c> refuses them.
+    /// The caller's id. Anyone else is refused with <c>Access.NotSignedIn</c>, as <c>[SignedIn]</c> refuses them.
     /// </summary>
     /// <param name="user">The caller.</param>
     /// <typeparam name="TUserId">The id marked <c>[UserId]</c>.</typeparam>
-    /// <exception cref="Results.ErrorException"><c>access.not-signed-in</c> for anyone but a signed-in user.</exception>
+    /// <exception cref="Results.ErrorException"><c>Access.NotSignedIn</c> for anyone but a signed-in user.</exception>
     public static TUserId IdOf<TUserId>(ICurrentUser user)
         where TUserId : struct, IUserId<TUserId>, IEquatable<TUserId>
         => IdOrNullOf<TUserId>(user) ?? throw ToolkitRefusals.Refuse(ToolkitRefusals.NotSignedIn).ToException();

@@ -23,6 +23,13 @@ public interface IObjectStorage
     Task<IReadOnlyDictionary<StorageObject, Uri>> SignUrlsAsync(IEnumerable<StorageObject> objects, TimeSpan lifetime, CancellationToken cancellationToken);
 
     /// <summary>
+    /// The size and the content type of <paramref name="storageObject"/>, or <see langword="null"/> when the storage has
+    /// no such object. A signed upload URL of S3 or Azure Blob does not limit the size, so check the size here after an
+    /// upload.
+    /// </summary>
+    Task<StorageObjectInfo?> GetInfoAsync(StorageObject storageObject, CancellationToken cancellationToken);
+
+    /// <summary>
     /// The first <paramref name="length"/> bytes of <paramref name="storageObject"/>. Fewer bytes when the object is
     /// shorter. <see langword="null"/> when the storage has no such object.
     /// </summary>

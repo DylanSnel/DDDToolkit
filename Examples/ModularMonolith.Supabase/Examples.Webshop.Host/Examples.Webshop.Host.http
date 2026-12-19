@@ -77,7 +77,7 @@ Content-Type: application/json
 
 { "reason": "Changed my mind." }
 
-### Sending it elsewhere: 403, access.not-own. This order was placed as a guest's, and a guest's order is
+### Sending it elsewhere: 403, Access.NotOwn. This order was placed as a guest's, and a guest's order is
 ### nobody's: the door read who placed it and let nobody through, whoever has its id. A customer who placed
 ### an order, with the access token Supabase Auth gave them, sends it elsewhere while it is placed.
 POST {{host}}/orders/{{placed.response.body.id}}/ship-to

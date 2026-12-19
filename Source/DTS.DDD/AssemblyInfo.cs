@@ -6,5 +6,5 @@ using DTS.DDD.Access;
 // beside [OwnOnly] with [Own] on a Guid says nothing more.
 [assembly: OwnedByCurrentUser(typeof(Guid), Implies = [typeof(SignedInAttribute)])]
 
-// The access.* refusals, ddd.value-invalid and ddd.result-not-set have no [ErrorCode] record. SchemaErrorCodes reads them here.
+// The Access.* refusals, the Validation.* codes and Result.NotSet have no [ErrorCode] record. SchemaErrorCodes reads them here.
 [assembly: DTS.DDD.Results.ErrorCatalog(typeof(DTS.DDD.Results.ToolkitErrorCatalog))]

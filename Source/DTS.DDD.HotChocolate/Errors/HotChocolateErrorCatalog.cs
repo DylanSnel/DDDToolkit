@@ -1,6 +1,6 @@
 using DTS.DDD.Results;
 
-// concurrency-conflict has no [ErrorCode] record. SchemaErrorCodes reads it here.
+// ConcurrencyConflictError.ConcurrencyConflict has no [ErrorCode] record. SchemaErrorCodes reads it here.
 [assembly: ErrorCatalog(typeof(DTS.DDD.HotChocolate.Errors.HotChocolateErrorCatalog))]
 
 namespace DTS.DDD.HotChocolate.Errors;

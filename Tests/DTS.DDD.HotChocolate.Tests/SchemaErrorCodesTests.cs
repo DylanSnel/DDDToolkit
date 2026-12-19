@@ -19,8 +19,13 @@ public sealed class SchemaErrorCodesTests
     /// <summary>The codes that the core and this package list in their error catalogs.</summary>
     private static readonly string[] ToolkitCodes =
     [
-        "access.not-found", "access.not-own", "access.not-signed-in", "access.refused", "access.role-not-allowed", "access.system-only",
-        "concurrency-conflict", "ddd.result-not-set", "ddd.value-invalid",
+        "Access.NotFound", "Access.NotOwn", "Access.NotSignedIn", "Access.Refused", "Access.Role-NotAllowed", "Access.SystemOnly",
+        "Result.NotSet",
+        "Validation.EmailAddress", "Validation.Empty", "Validation.Enum", "Validation.Equal", "Validation.ExactLength",
+        "Validation.ExclusiveBetween", "Validation.GreaterThan", "Validation.GreaterThanOrEqual", "Validation.InclusiveBetween",
+        "Validation.Length", "Validation.LessThan", "Validation.LessThanOrEqual", "Validation.Matches", "Validation.MaximumLength",
+        "Validation.MinimumLength", "Validation.Must", "Validation.NotEmpty", "Validation.NotEqual", "Validation.NotNull", "Validation.Null",
+        "Validation.Value-Invalid", "concurrency-conflict",
     ];
 
     [Fact]
@@ -29,10 +34,10 @@ public sealed class SchemaErrorCodesTests
         // HarborErrors.cs is in the domain project. The schema's types and resolvers are in the API project.
         var codes = SchemaErrorCodes.For((await HarborAsync()).Schema);
 
-        codes.Where(code => code.Code.StartsWith("harbor.", StringComparison.Ordinal)).Should().Equal(
-            new SchemaErrorCode("harbor.berth-not-found", "NOT_FOUND", "The berth was not found.", null),
-            new SchemaErrorCode("harbor.berth-taken", "CONFLICT", "Berth {Berth} is taken.", null),
-            new SchemaErrorCode("harbor.vessel-unknown", "NOT_FOUND", "No vessel has the call sign \"{CallSign}\".", "callSign"));
+        codes.Where(code => code.Code.StartsWith("Harbor.", StringComparison.Ordinal)).Should().Equal(
+            new SchemaErrorCode("Harbor.Berth.NotFound", "NOT_FOUND", "The berth was not found.", null),
+            new SchemaErrorCode("Harbor.Berth.Taken", "CONFLICT", "Berth {Berth} is taken.", null),
+            new SchemaErrorCode("Harbor.Vessel.Unknown", "NOT_FOUND", "No vessel has the call sign \"{CallSign}\".", "callSign"));
     }
 
     [Fact]
@@ -40,9 +45,11 @@ public sealed class SchemaErrorCodesTests
     {
         var codes = SchemaErrorCodes.For((await HarborAsync()).Schema);
 
-        codes.Should().ContainEquivalentOf(new SchemaErrorCode("access.not-signed-in", "NOT_PERMITTED", "Only a signed-in user can do this.", null));
-        codes.Should().ContainEquivalentOf(new SchemaErrorCode("access.role-not-allowed", "NOT_PERMITTED", "The role this sign-in carries gives no access here: {Role}.", null));
-        codes.Should().ContainEquivalentOf(new SchemaErrorCode("harbor.berth-not-found", "NOT_FOUND", "The berth was not found.", null));
+        codes.Should().ContainEquivalentOf(new SchemaErrorCode("Access.NotSignedIn", "NOT_PERMITTED", "Only a signed-in user can do this.", null));
+        codes.Should().ContainEquivalentOf(new SchemaErrorCode("Access.Role-NotAllowed", "NOT_PERMITTED", "The role this sign-in carries gives no access here: {Role}.", null));
+        codes.Should().ContainEquivalentOf(new SchemaErrorCode("Harbor.Berth.NotFound", "NOT_FOUND", "The berth was not found.", null));
+        codes.Should().ContainEquivalentOf(new SchemaErrorCode(
+            "Validation.MaximumLength", "INVALID", "'{PropertyName}' must be at most {MaxLength} characters long. You entered {TotalLength} characters.", null));
         codes.Select(code => code.Code).Should().Contain(ToolkitCodes).And.OnlyHaveUniqueItems().And.BeInAscendingOrder(StringComparer.Ordinal);
     }
 
@@ -51,8 +58,8 @@ public sealed class SchemaErrorCodesTests
     {
         var codes = SchemaErrorCodes.For([typeof(SchemaErrorCodesTests).Assembly]);
 
-        codes.Should().ContainEquivalentOf(new SchemaErrorCode("tests.vessel-state", "CONFLICT", "The vessel is {State}, so it cannot {Action}.", null));
-        codes.Should().ContainEquivalentOf(new SchemaErrorCode("tests.duplicate-vessel", "CONFLICT", "The vessel exists already.", null));
+        codes.Should().ContainEquivalentOf(new SchemaErrorCode("Tests.Vessel.State", "CONFLICT", "The vessel is {State}, so it cannot {Action}.", null));
+        codes.Should().ContainEquivalentOf(new SchemaErrorCode("Tests.Vessel.Duplicate", "CONFLICT", "The vessel exists already.", null));
     }
 
     [Fact]
@@ -60,8 +67,8 @@ public sealed class SchemaErrorCodesTests
     {
         var codes = SchemaErrorCodes.For((await GalleryAsync()).Schema);
 
-        codes.Select(code => code.Code).Should().Equal(new[] { "room.closed" }.Concat(ToolkitCodes).Order(StringComparer.Ordinal));
-        codes.Should().ContainEquivalentOf(new SchemaErrorCode("room.closed", "NOT_FOUND", "The room is closed.", null));
+        codes.Select(code => code.Code).Should().Equal(new[] { "Gallery.Room.Closed" }.Concat(ToolkitCodes).Order(StringComparer.Ordinal));
+        codes.Should().ContainEquivalentOf(new SchemaErrorCode("Gallery.Room.Closed", "NOT_FOUND", "The room is closed.", null));
     }
 
     [Fact]
@@ -73,7 +80,7 @@ public sealed class SchemaErrorCodesTests
             .AddHarborSchema()
             .BuildRequestExecutorAsync(cancellationToken: Cancellation);
 
-        SchemaErrorCodes.For(executor.Schema).Where(code => code.Code.StartsWith("harbor.", StringComparison.Ordinal)).Select(code => code.Kind)
+        SchemaErrorCodes.For(executor.Schema).Where(code => code.Code.StartsWith("Harbor.", StringComparison.Ordinal)).Select(code => code.Kind)
             .Should().Equal("not_found", "conflict", "not_found");
     }
 
@@ -89,7 +96,7 @@ public sealed class SchemaErrorCodesTests
         var codes = await SchemaErrorCodes.ForAsync(provider.GetRequiredService<IRequestExecutorProvider>(), ["harbor", "gallery", "harbor-again"], Cancellation);
 
         codes.Select(code => code.Code).Should().Equal(
-            new[] { "harbor.berth-not-found", "harbor.berth-taken", "harbor.vessel-unknown", "room.closed" }.Concat(ToolkitCodes).Order(StringComparer.Ordinal));
+            new[] { "Gallery.Room.Closed", "Harbor.Berth.NotFound", "Harbor.Berth.Taken", "Harbor.Vessel.Unknown" }.Concat(ToolkitCodes).Order(StringComparer.Ordinal));
     }
 
     [Fact]
@@ -97,21 +104,21 @@ public sealed class SchemaErrorCodesTests
     {
         var json = SchemaErrorCodes.ToJson(
         [
-            new SchemaErrorCode("harbor.berth-taken", "CONFLICT", "Berth {Berth} is taken.", null),
-            new SchemaErrorCode("harbor.vessel-unknown", "NOT_FOUND", "No vessel has the call sign \"{CallSign}\".", "callSign"),
+            new SchemaErrorCode("Harbor.Berth.Taken", "CONFLICT", "Berth {Berth} is taken.", null),
+            new SchemaErrorCode("Harbor.Vessel.Unknown", "NOT_FOUND", "No vessel has the call sign \"{CallSign}\".", "callSign"),
         ]);
 
         json.Should().Be(
             """
             [
               {
-                "code": "harbor.berth-taken",
+                "code": "Harbor.Berth.Taken",
                 "kind": "CONFLICT",
                 "message": "Berth {Berth} is taken.",
                 "field": null
               },
               {
-                "code": "harbor.vessel-unknown",
+                "code": "Harbor.Vessel.Unknown",
                 "kind": "NOT_FOUND",
                 "message": "No vessel has the call sign \"{CallSign}\".",
                 "field": "callSign"
@@ -137,7 +144,7 @@ public sealed class SchemaErrorCodesTests
             .BuildRequestExecutorAsync(cancellationToken: Cancellation);
 
     /// <summary>A vessel for the generic errors that <see cref="A_generic_error_gets_a_placeholder_for_each_text_argument"/> reads.</summary>
-    [DTS.DDD.Abstractions.Attributes.ErrorName("vessel", Prefix = "tests")]
+    [DTS.DDD.Abstractions.Attributes.ErrorName("Vessel", Prefix = "Tests")]
     public sealed class Vessel
     {
         public static DTS.DDD.Results.Error InUse() => new DTS.DDD.Results.StateConflict<Vessel>("moored", "sail");

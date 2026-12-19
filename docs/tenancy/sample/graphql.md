@@ -323,9 +323,9 @@ module against these rules. Projects' schema is the example:
 ## Access, language and the database
 
 - **A token, then a seat.** `/graphql` requires a token. `SeatGate` runs the routes' seat check
-  (`SeatRequirement.RefusalFor`) in front of every root field. So a client gets `tenancy.tenant-required` or
-  `tenancy.not-seated` with its code. `seatsOfMine` and `invitationAccept` need no seat. The operators' fields need an
-  operator (`tenancy.operators-only`).
+  (`SeatRequirement.RefusalFor`) in front of every root field. So a client gets `Tenancy.Tenant.Required` or
+  `Tenancy.NotSeated` with its code. `seatsOfMine` and `invitationAccept` need no seat. The operators' fields need an
+  operator (`Tenancy.OperatorsOnly`).
 - **The request's language.** The gateway runs after `UseRequestLocalization()`. So a refusal's `message` follows
   `Accept-Language` ([A sample in two languages](../../localization.md#a-sample-in-two-languages)).
 - **The caller in the database.** A field only sends a request. So its reads run under the caller's database role and
@@ -368,12 +368,12 @@ whole tenant, which is the sample's choice.
 - Each schema is composed with Projects and Inspections in a gateway of its own
   ([Several gateways](../../graphql.md#several-gateways), `SampleGateways`). The host maps the administration gateway
   behind the seat policy.
-- Maud reads Rhea's roles there. Leo gets `tenancy.not-permitted`. Another tenant's seat returns
-  `tenancy.seat-not-found`. `/graphql` refuses the field when it validates the document, because its schema has no
+- Maud reads Rhea's roles there. Leo gets `Tenancy.NotPermitted`. Another tenant's seat returns
+  `Tenancy.Seat.NotFound`. `/graphql` refuses the field when it validates the document, because its schema has no
   such field.
 - The schema decides which fields a caller is offered. The request's check decides who may read the answer.
 - The operators' fields are in both schemas. `/admin/graphql` admits only callers with a seat, so there those fields
-  return `tenancy.operators-only`.
+  return `Tenancy.OperatorsOnly`.
 
 ## Schema files and tool access
 

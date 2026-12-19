@@ -14,7 +14,7 @@ namespace DTS.DDD.EntityFramework.Tests;
 
 /// <summary>
 /// What Postgres refuses in a save, as the caller gets it: the refusal a unique index declares, and
-/// <c>access.refused</c> for a row a policy denies, whether Postgres says so or leaves the statement no row. A lost
+/// <c>Access.Refused</c> for a row a policy denies, whether Postgres says so or leaves the statement no row. A lost
 /// race stays a conflict, and a missing privilege stays the failure it is. Alice and Bob each own a pallet, and
 /// both read both.
 /// </summary>

@@ -366,7 +366,7 @@ The interceptor checks the rows of this table from top to bottom:
 | an entry in `TokenRoles` | the role that the entry maps to, with the token's claims |
 | `authenticated`, `UserRole` by its name, or no claim | `UserRole`, with the token's claims |
 | `anon`, or `AnonymousRole` by its name | `AnonymousRole`, with the token's claims |
-| anything else | no role. The caller is refused with `access.role-not-allowed`. |
+| anything else | no role. The caller is refused with `Access.Role-NotAllowed`. |
 
 `TokenRoles` comes first, so a map entry for `authenticated` or `anon` wins over the rows below it.
 
@@ -1986,10 +1986,10 @@ toolkit's packages everywhere, and does not write such a policy.
   every script, and of every migration of a module with rules, removes the trigger with the policies. So a rule that
   you remove loses its trigger with the next script. A migration may also drop or change a column that a column rule
   holds, which the trigger would otherwise block.
-- **The database refuses, and the caller gets the refusal code `access.refused`.** The trigger raises `42501`,
+- **The database refuses, and the caller gets the refusal code `Access.Refused`.** The trigger raises `42501`,
   `insufficient_privilege`, with a message that names the rule, the trigger's name as the constraint, and the
   toolkit's hint. Every access guard that the toolkit writes refuses this way. Through Entity Framework, the save is
-  refused like a save that a policy refuses: an `ErrorException` with the refusal code `access.refused`, and a
+  refused like a save that a policy refuses: an `ErrorException` with the refusal code `Access.Refused`, and a
   warning that names the trigger ([When the database refuses](#when-the-database-refuses)).
 - **It also holds a field of yours on a package's class.** A package can ship a class that you derive from, such as
   Tenancy's seat. Such a package writes the policies of its table itself. It guards its own columns there, and
@@ -2409,7 +2409,7 @@ refuses only what that check let through:
 - a rule that the database holds more strictly than C# checks it.
 
 `UseDDDToolkit` answers each case the same way. The save throws an `ErrorException` with the refusal code
-`access.refused` and a `NotPermittedError`. A route answers it with 403, and a GraphQL mutation with a
+`Access.Refused` and a `NotPermittedError`. A route answers it with 403, and a GraphQL mutation with a
 `RefusalError`. A line is also logged:
 
 - information, where the caller's permissions changed between the check and the save. The toolkit detects this by
@@ -2453,9 +2453,9 @@ the two cases apart, and answers a hidden row with the same refusal.
   - Tenancy's repositories answer the last-administrator check with a refusal of its own.
 - **Only a save is answered.** `DatabaseRefusalInterceptor` sees what a `SaveChanges` threw. A statement of yours,
   such as an `ExecuteUpdate`, an `ExecuteDelete` or SQL, is not a save. An access guard's refusal of such a statement
-  reaches you as the `PostgresException` itself. To answer it with `access.refused` too, read it with
+  reaches you as the `PostgresException` itself. To answer it with `Access.Refused` too, read it with
   `DatabaseRefusal.From(exception)`, as for a save.
-- **The caller gets `access.refused`, and nothing more.** The caller does not learn which guard refused, or the
+- **The caller gets `Access.Refused`, and nothing more.** The caller does not learn which guard refused, or the
   guard's message. The access check in C# is where a refusal is specific, with the missing permission, in the
   reader's language. When the database refuses what that check let through, the two disagree. The fix is in the check
   or in the rule, unless the caller's permissions changed in between. The toolkit detects that case by running the
@@ -2475,8 +2475,8 @@ In the diagram, purple is the failed save, red is a refusal, and grey is a failu
 flowchart LR
     failed["<b>A save fails</b>"]
     code{"What did<br/>Postgres send?"}
-    guard["<b>An access guard</b><br/><small>access.refused, the log line names it</small>"]
-    policy["<b>A policy</b><br/><small>access.refused</small>"]
+    guard["<b>An access guard</b><br/><small>Access.Refused, the log line names it</small>"]
+    policy["<b>A policy</b><br/><small>Access.Refused</small>"]
     index["<b>A unique index with RefusesAs</b><br/><small>the index's own refusal</small>"]
     other["<b>Any other failure</b><br/><small>as it was: a 500</small>"]
     failed --> code
@@ -2913,7 +2913,7 @@ RLS ([Supabase](supabase.md#privileges-forced-policies-and-the-bookkeeping-role)
 
 With RLS, a command is checked twice: by the access check, before its handler runs, and by the policies, when its
 statements reach the database. When the policies refuse what the access check let through, `UseDDDToolkit` refuses
-the save with the refusal code `access.refused` (`ToolkitRefusals.Refused`). It is a refusal of the kind "not
+the save with the refusal code `Access.Refused` (`ToolkitRefusals.Refused`). It is a refusal of the kind "not
 permitted", which the Tenancy sample answers with 403. The refusal carries what the save threw as its inner
 exception. The refusal shows up in two ways:
 
@@ -3031,7 +3031,7 @@ request's access check and its save, the tenant's roles manager changes the crew
 `projects.view`. The project's row did not change. So the handler loads what was checked, renames it, and saves. The
 policy on `projects.Projects` reads the role's permissions as they are now. It finds no permission of Vic's that
 writes the row, and leaves the statement no row to change. The request gets 403 with the refusal code
-`access.refused`, and the first line above is logged:
+`Access.Refused`, and the first line above is logged:
 
 ```csharp
 // RequestPipelineTests.A_permission_taken_from_a_crew_role_since_the_check_is_refused_by_the_database_and_logged_as_a_change_of_rights

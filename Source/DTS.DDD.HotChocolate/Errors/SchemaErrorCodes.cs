@@ -14,7 +14,7 @@ namespace DTS.DDD.HotChocolate.Errors;
 /// One error code that a schema can return, as <see cref="SchemaErrorCodes.ToJson"/> writes it to
 /// <c>error-codes.json</c>.
 /// </summary>
-/// <param name="Code">The code, such as <c>harbor.berth-taken</c>. The error filter writes it to <c>extensions.code</c>.</param>
+/// <param name="Code">The code with its prefix, such as <c>Harbor.Berth.Taken</c>. The error filter writes it to <c>extensions.code</c>.</param>
 /// <param name="Kind">
 /// The kind of the error base, spelled as the error filter writes it to <c>extensions.kind</c>, such as
 /// <c>CONFLICT</c> for a <see cref="ConflictError"/>.
@@ -42,22 +42,26 @@ public sealed record SchemaErrorCode(string Code, string Kind, string Message, s
 /// The list holds three sources of codes from these assemblies:
 /// </para>
 /// <list type="bullet">
-/// <item><description>Every record with <c>[ErrorCode]</c>.</description></item>
 /// <item><description>
-/// Every error of an <see cref="IErrorCatalog"/> that <c>[assembly: ErrorCatalog]</c> names. The core lists its
-/// <c>access.*</c> refusals, <c>ddd.value-invalid</c> and <c>ddd.result-not-set</c> this way, and this package lists
-/// <c>concurrency-conflict</c>.
+/// Every record with <c>[ErrorCode]</c>, with the prefix of its assembly in front of the code, such as
+/// <c>Harbor.Berth.Taken</c>.
+/// </description></item>
+/// <item><description>
+/// Every error of an <see cref="IErrorCatalog"/> that <c>[assembly: ErrorCatalog]</c> names, with the code as the
+/// catalog writes it. The core lists <c>Access.Refused</c> and the other <c>Access.*</c> refusals, the
+/// <c>Validation.*</c> codes, <c>Validation.Value-Invalid</c> and <c>Result.NotSet</c> this way. This package lists
+/// the code of <see cref="ConcurrencyConflictError"/>.
 /// </description></item>
 /// <item><description>
 /// Every closed generic error that <c>[assembly: UsesError]</c> names, such as <c>NotFound&lt;Vessel&gt;</c> with the
-/// code <c>harbor.vessel-not-found</c>. The generator writes the attribute for each <c>new NotFound&lt;Vessel&gt;(...)</c>
-/// in the source. The message has a placeholder for each string argument, such as
-/// <c>The vessel is {State}, so it cannot {Action}.</c>.
+/// code <c>Harbor.Vessel.NotFound</c>. The prefix comes from the assembly of <c>Vessel</c>, as <see cref="ErrorNames"/>
+/// reads it. The generator writes the attribute for each <c>new NotFound&lt;Vessel&gt;(...)</c> in the source. The
+/// message has a placeholder for each string argument, such as <c>The vessel is {State}, so it cannot {Action}.</c>.
 /// </description></item>
 /// </list>
 /// <para>
-/// An error that code creates with its constructor, such as <c>new NotFoundError("room.closed", "...")</c>, and that
-/// no catalog lists, is not in the list.
+/// An error that code creates with its constructor, such as <c>new NotFoundError("Gallery.Room.Closed", "...")</c>,
+/// and that no catalog lists, is not in the list.
 /// </para>
 /// </remarks>
 public static class SchemaErrorCodes
@@ -134,7 +138,7 @@ public static class SchemaErrorCodes
             .SelectMany(LoadableTypes)
             .Select(type => (Type: type, Attribute: type.GetCustomAttribute<ErrorCodeAttribute>(inherit: false)))
             .Where(error => error.Attribute is not null && typeof(DTS.DDD.Results.Error).IsAssignableFrom(error.Type))
-            .Select(error => new SchemaErrorCode(error.Attribute!.Code, Kind(error.Type, kindSpelling), error.Attribute.Message, error.Attribute.Field));
+            .Select(error => new SchemaErrorCode(ErrorNames.CodeOf(error.Type.Assembly, error.Attribute!.Code), Kind(error.Type, kindSpelling), error.Attribute.Message, error.Attribute.Field));
 
         var declared = referenced
             .SelectMany(CatalogErrors)
@@ -157,7 +161,7 @@ public static class SchemaErrorCodes
     /// <code>
     /// [
     ///   {
-    ///     "code": "harbor.berth-taken",
+    ///     "code": "Harbor.Berth.Taken",
     ///     "kind": "CONFLICT",
     ///     "message": "Berth {Berth} is taken.",
     ///     "field": null

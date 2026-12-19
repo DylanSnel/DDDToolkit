@@ -27,6 +27,7 @@ internal static class KnownTypes
     public const string SingleValueObjectAttribute = AttributesNamespace + ".SingleValueObjectAttribute`1";
     public const string ValueObjectAttribute = AttributesNamespace + ".ValueObjectAttribute";
     public const string ErrorCodeAttribute = AttributesNamespace + ".ErrorCodeAttribute";
+    public const string ErrorCodePrefixAttribute = AttributesNamespace + ".ErrorCodePrefixAttribute";
     public const string SecretAttribute = AttributesNamespace + ".SecretAttribute";
     public const string MaskAttribute = AttributesNamespace + ".MaskAttribute";
     public const string MaskEmailAttribute = AttributesNamespace + ".MaskEmailAttribute";

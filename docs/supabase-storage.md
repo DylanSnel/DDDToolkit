@@ -1,12 +1,14 @@
 # Supabase Storage
 
 `DTS.DDD.Storage.Supabase` calls Supabase Storage from server code with the project's secret key. The client signs
-upload URLs, signs read URLs for many objects in one call, reads the first bytes of an object, copies objects and
-deletes objects.
-`PngHeader` reads the width and height of a PNG from its first 24 bytes.
+upload URLs, signs read URLs for many objects in one call, reads the size and the content type of an object, reads
+the first bytes of an object, copies objects and deletes objects.
+`PngHeader` reads the width and height of a PNG from its first 24 bytes. `JpegHeader` reads them from the start of a
+JPEG.
 
 `SupabaseStorage` implements `IObjectStorage` of the package `DTS.DDD.Storage`. That package holds the interface,
-`StorageObject`, `SignedUpload`, `PngHeader` and `ObjectStorageException`, and has no dependencies. Application code
+`StorageObject`, `StorageObjectInfo`, `SignedUpload`, `PngHeader`, `JpegHeader` and `ObjectStorageException`, and has
+no dependencies. Application code
 takes `IObjectStorage`, so only the host's registration names Supabase. Another backend, such as S3, implements the same
 interface.
 
@@ -143,6 +145,41 @@ file copied unchecked. The bucket still applies its size limit and content types
 
 A bucket accepts the content type that the browser sends. `PngHeader` checks the bytes. A JPEG that the browser sends
 as `image/png` fails `TryRead`.
+
+## Check the size and the format
+
+`GetInfoAsync` returns a `StorageObjectInfo` with the size in bytes and the content type that Storage keeps for the
+object. The method returns `null` when Storage has no object at the path. Supabase Storage enforces the bucket's size
+limit during the upload. A signed upload URL of S3 or Azure Blob limits no size, so a command that must work on every
+backend checks the size after the upload:
+
+```csharp
+if (await storage.GetInfoAsync(upload, cancellationToken) is not { } info)
+{
+    return new FileNotUploaded();
+}
+
+if (info.ByteSize > 2 * 1024 * 1024)
+{
+    await storage.DeleteAsync(upload, cancellationToken);
+    return new FileTooLarge(2 * 1024 * 1024);
+}
+```
+
+The browser chose the content type, so check the bytes for a format that matters. A JPEG from a phone camera starts
+with an EXIF segment of up to 64 KiB, so its frame header can be far from the start. `JpegHeader.ReadLength` is 128 KiB:
+
+```csharp
+var start = await storage.ReadStartAsync(photo, JpegHeader.ReadLength, cancellationToken);
+if (start is null || !JpegHeader.TryRead(start, out var jpeg))
+{
+    return new ImageNotReadable();
+}
+// jpeg.Width: 4032, jpeg.Height: 3024
+```
+
+`JpegHeader.TryRead` reads the first start-of-frame segment, baseline or progressive. It returns `false` for bytes
+that do not start with the JPEG marker `FF D8`, and for a start that ends before the frame header.
 
 ## Read through signed URLs
 

@@ -14,7 +14,7 @@ namespace DTS.DDD.HotChocolate.Authorization;
 ///     public async ValueTask&lt;Error?&gt; RefusedAsync(Shelf parent, string permission, IResolverContext context, CancellationToken cancellationToken)
 ///         =&gt; (await context.Service&lt;HeldPermissionsByShelfLoader&gt;().LoadAsync(parent.Id, cancellationToken))?.Contains(permission) is true
 ///             ? null
-///             : new NotPermittedError("library.not-permitted", "The caller may not read this.", [new("Permission", permission)]);
+///             : new NotPermittedError("Library.NotPermitted", "The caller may not read this.", [new("Permission", permission)]);
 /// }
 /// </code>
 /// <para>

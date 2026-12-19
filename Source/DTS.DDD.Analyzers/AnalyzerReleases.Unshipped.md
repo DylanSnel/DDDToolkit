@@ -20,5 +20,5 @@ DDD00122 | DTS.DDD.Usage | Warning | A DataLoader of Result values is read with 
 DDD00124 | DTS.DDD.Mediator | Disabled | A command ends in Command and a query ends in Query
 DDD00125 | DTS.DDD.EntityIds | Error | [UserId] is on a readonly record struct id over Guid or string in a project that references DTS.DDD
 DDD00126 | DTS.DDD.EntityIds | Error | One project marks one id with [UserId]
-DDD00127 | DTS.DDD.Usage | Error | An error code without a prefix is in a module
-DDD00128 | DTS.DDD.Usage | Warning | An error code starts with the prefix of its module
+DDD00127 | DTS.DDD.Usage | Error | A project with [ErrorCode] has an error code prefix
+DDD00128 | DTS.DDD.Usage | Error | An error code leaves out the prefix of its module

@@ -45,12 +45,12 @@ public sealed class Failing
     /// caller or another through.
     /// </summary>
     public string RefusedEveryWay()
-        => throw new NotPermittedError(ToolkitRefusals.Refused, "Access to this was refused: tenancy.operators-only; tenancy.not-permitted (Key = tenancy.seats.manage).", new Dictionary<string, object?>
+        => throw new NotPermittedError(ToolkitRefusals.Refused, "Access to this was refused: Tenancy.OperatorsOnly; Tenancy.NotPermitted (Key = tenancy.seats.manage).", new Dictionary<string, object?>
             {
                 [ToolkitRefusals.ReasonsArgument] = new[]
                 {
-                    new RefusalReason("tenancy.operators-only"),
-                    new RefusalReason("tenancy.not-permitted", new Dictionary<string, object?> { ["Permission"] = "tenancy.seats.manage" }),
+                    new RefusalReason("Tenancy.OperatorsOnly"),
+                    new RefusalReason("Tenancy.NotPermitted", new Dictionary<string, object?> { ["Permission"] = "tenancy.seats.manage" }),
                 },
             }).ToException();
 

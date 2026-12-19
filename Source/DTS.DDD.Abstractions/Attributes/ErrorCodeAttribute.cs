@@ -4,14 +4,16 @@ namespace DTS.DDD.Abstractions.Attributes;
 /// Gives an error record its code and its English message. The generator overrides <c>Code</c>, <c>Message</c> and
 /// <c>Arguments</c> of the record, so the record declares only its data:
 /// <code>
-/// [ErrorCode("out-of-stock", "Only {Available} left of {Sku}.")]
+/// [ErrorCode("Item.OutOfStock", "Only {Available} left of {Sku}.")]
 /// public sealed partial record OutOfStock(string Sku, int Available) : ConflictError;
 /// </code>
 /// <para>
-/// The first part of a code names the module that the error belongs to. A code without a dot gets the prefix of the
-/// module in front, so the record above has the code <c>stock.out-of-stock</c> in the module <c>Stock</c>. The prefix
-/// is <c>ErrorPrefix</c> of <c>[assembly: Module]</c>, or the module's name in kebab case. A code with a dot is the
-/// full code. In a project that is no module, a code without a dot is diagnostic DDD00127.
+/// A code has the form <c>context.type.error</c>. The context is the module, and the generator puts its prefix in
+/// front, so the record above has the code <c>Stock.Item.OutOfStock</c> in the module <c>Stock</c>. Write the type
+/// and the error, such as <c>Item.OutOfStock</c>. An error about no one type has only the error, such as
+/// <c>not-permitted</c>. The prefix is <c>ErrorPrefix</c> of <c>[assembly: Module]</c>, then
+/// <c>[assembly: ErrorCodePrefix]</c>, then the module's name. A project without a prefix is
+/// diagnostic DDD00127. A code that starts with the prefix is diagnostic DDD00128.
 /// </para>
 /// <para>
 /// The record is a <c>partial record</c> that derives from <c>DTS.DDD.Results.Error</c>, directly or through one of
@@ -27,7 +29,7 @@ namespace DTS.DDD.Abstractions.Attributes;
 [AttributeUsage(AttributeTargets.Class, Inherited = false)]
 public sealed class ErrorCodeAttribute : Attribute
 {
-    /// <param name="code">The code after the prefix of the module, such as <c>out-of-stock</c>, or the full code, such as <c>stock.out-of-stock</c>.</param>
+    /// <param name="code">The code after the prefix of the module, such as <c>Item.OutOfStock</c>.</param>
     /// <param name="message">The English message, with a placeholder for each property it shows.</param>
     public ErrorCodeAttribute(string code, string message)
     {

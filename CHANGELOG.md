@@ -20,13 +20,10 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
   access token. The endpoint reads an `amr` entry as a string or as an object with a `method`.
 - `BffOptions.ApiPaths` lists the paths where a cookie that names no session gets 401. The default is empty, which
   means every path outside `BasePath`.
-- The MSBuild property `DDD_ErrorPrefix` sets the prefix of the error codes of each project that it reaches.
-  `ErrorPrefix` on `[assembly: Module]` wins over the property.
-- The generator writes `[assembly: AssemblyMetadata("DDD_ErrorPrefix", ...)]`, and `ErrorNames` reads it for
-  `NotFound<T>` and the other generic errors.
 - `IErrorCatalog` and `[assembly: ErrorCatalog(typeof(...))]` list the errors that an assembly returns without an
-  `[ErrorCode]` record. The core lists the `access.*` refusals, `ddd.value-invalid` and `ddd.result-not-set`.
-  DTS.DDD.HotChocolate lists `concurrency-conflict`.
+  `[ErrorCode]` record. The core lists `Access.Refused`, `Access.NotOwn`, `Access.NotFound`, `Access.Role-NotAllowed`,
+  `Access.NotSignedIn`, `Access.SystemOnly`, the `Validation.<Rule>` codes, `Validation.Value-Invalid` and
+  `Result.NotSet`. DTS.DDD.HotChocolate lists its concurrency code.
 - `[assembly: UsesError(typeof(NotFound<T>))]` names a closed generic error that an assembly creates. The new
   `ErrorUseGenerator` writes the attribute for each `new NotFound<T>(...)`, `new StateConflict<T>(...)`,
   `new NotActive<T>(...)`, `new Archived<T>(...)`, `new NotArchived<T>(...)` and `new Duplicate<T>(...)`.
@@ -38,10 +35,54 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
   without a caller before. The answer expires the cookie.
 - `GET {BasePath}/session` keeps the answer 200 with `signedIn: false` for such a cookie.
 - `SchemaErrorCodes.For` and `ForAsync` list the errors of each `IErrorCatalog` and each `[UsesError]` next to the
-  `[ErrorCode]` records. The JSON of `ToJson` keeps the fields `code`, `kind`, `message` and `field`.
-- DDD00127 is not reported in a project that sets `DDD_ErrorPrefix`. DDD00128 compares a full code with the prefix of
-  `DDD_ErrorPrefix` when `[assembly: Module]` sets no `ErrorPrefix`.
+  `[ErrorCode]` records. A generic error has the code of its type argument, such as `Harbor.Vessel.NotFound`. The
+  JSON of `ToJson` keeps the fields `code`, `kind`, `message` and `field`.
 - The `Email` of `SupabasePasswordSignIn` and `SupabaseSignUp` carries `[MaskEmail]`.
+
+## [0.33.0] - 2026-12-19
+
+DTS Pro releases 0.33.0 on this release.
+
+### Changed
+
+- Breaking: an error code has the form `Context.Type.Error`, with PascalCase parts and a `-` between two concepts in
+  one part, such as `Billing.Account.NotFound` and `Tenancy.Tenant.TimeZone-NotSet`. The context is the module.
+- Breaking: the generator puts the prefix in front of every `[ErrorCode]`. `[ErrorCode("Account.NotFound")]` in the
+  module Billing has the code `Billing.Account.NotFound`. A code with a dot is no longer a full code.
+- Breaking: the prefix of a module is its name without spaces and symbols. `SiteDiary` gives `SiteDiary`, where 0.30.0
+  gave `site-diary`.
+- Breaking: the generic errors have the codes `{prefix}.{name}.NotFound`, `.State`, `.NotActive`, `.Archived`,
+  `.NotArchived` and `.Duplicate`. The name is the type's name without `Aggregate`, such as `Seat`.
+- Breaking: the core's own codes have the new form. `access.refused` is `Access.Refused`, and so on for
+  `Access.NotOwn`, `Access.NotFound`, `Access.Role-NotAllowed`, `Access.NotSignedIn` and `Access.SystemOnly`. The
+  validation rules use `Validation.NotNull`, `Validation.MaximumLength` and the other rule names, and
+  `Validation.Value-Invalid`. A default `Result<T>` has the code `Result.NotSet`. The resx keys of
+  `DTS.DDD.Localization` follow.
+- DDD00127 reports a project with `[ErrorCode]` and without a prefix. DDD00128 reports a code that starts with the
+  prefix, and is an error now. The generator writes nothing for such a record.
+- The hint `ddd:access.refused` of the database guards keeps its text, so guards in applied migrations still work.
+
+### Added
+
+- `[assembly: ErrorCodePrefix("Tenancy")]` sets the prefix of the error codes of a package that is no module. The
+  generic errors read it from the assembly of their type argument.
+
+## [0.32.0] - 2026-12-19
+
+DTS Pro releases 0.32.0 on this release, with the Storage supporting domain.
+
+### Added
+
+- `IObjectStorage.GetInfoAsync` returns a `StorageObjectInfo` with the size and the content type of an object, or
+  `null` for a missing object. `SupabaseStorage` reads them from the route `object/info` of Storage. An implementation
+  of `IObjectStorage` outside the toolkit must add the method.
+- `JpegHeader` reads the width and height of a JPEG from the start of the file, also after an EXIF segment.
+  `JpegHeader.ReadLength` is 128 KiB.
+- The page Supabase Storage shows the size check after an upload and the JPEG check.
+- The docs and the skill describe Storage of DTS Pro: stored files with kinds, slots, usage and the sweep.
+
+### Changed
+
 - DDD00120 is a suggestion (`Info`) instead of a warning. The IDE still marks a handler that compares the caller's id
   with a member of the request, and the build shows no warning. An application raises it with
   `dotnet_diagnostic.DDD00120.severity = warning`.

@@ -17,6 +17,8 @@ public class ValidatorGeneratorTests
         using System.Collections.Generic;
         using System.Text.RegularExpressions;
 
+        [assembly: ErrorCodePrefix("Sample")]
+
         namespace Sample;
 
 
@@ -196,7 +198,7 @@ public class ValidatorGeneratorTests
     {
         var emitted = Run(
             """
-            [ErrorCode("address.postal-code-required", "A postal code is required in {Country}.")]
+            [ErrorCode("Address.PostalCode-Required", "A postal code is required in {Country}.")]
             public sealed partial record PostalCodeRequired(string Country) : InvalidError;
 
             [ValueObject]
@@ -216,7 +218,7 @@ public class ValidatorGeneratorTests
             """).Emit();
 
         var failure = Failures(emitted, emitted.New("Sample.Address", "NL", null)).Should().ContainSingle().Subject;
-        failure.Code.Should().Be("address.postal-code-required");
+        failure.Code.Should().Be("Sample.Address.PostalCode-Required");
         failure.Message.Should().Be("A postal code is required in NL.");
         failure.PropertyName.Should().Be("PostalCode");
         failure.Arguments["Country"].Should().Be("NL");

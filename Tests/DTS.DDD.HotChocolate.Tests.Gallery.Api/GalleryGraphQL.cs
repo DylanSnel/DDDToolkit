@@ -104,7 +104,7 @@ public static partial class CuratorProfileType
 public sealed record GalleryRoom(string Name);
 
 /// <summary>The error of a room that is closed.</summary>
-[DTS.DDD.Abstractions.Attributes.ErrorCode("room.closed", "The room is closed.")]
+[DTS.DDD.Abstractions.Attributes.ErrorCode("Room.Closed", "The room is closed.")]
 public sealed partial record RoomClosed : DTS.DDD.Results.NotFoundError;
 
 /// <summary>A type class whose resolvers answer a result, as a handler of a module answers one.</summary>
