@@ -15,6 +15,8 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 - The alias of a package's interface keeps its `I` when the package also asks a class of the name without the `I`.
   `ISeatByIdDataLoader<...>` beside the class `SeatByIdDataLoader<...>` gives the alias `ISeatByIdDataLoader`. Before,
   both came to the name `SeatByIdDataLoader`.
+- `docs/tenancy/dataloaders.md` and the skill's Tenancy reference describe the interface of each DataLoader of DTS Pro.
+  A handler takes `ISeatByIdDataLoader`.
 
 ## [0.36.0] - 2026-12-19
 

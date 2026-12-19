@@ -52,7 +52,7 @@ a loader did not fill, and [DDD00122](../diagnostics.md#ddd00122) reports it.
 [InTenant]
 public sealed record GetSeatQuery(SeatId Seat) : IResultQuery<Seat>, ITenancyRequest;
 
-public sealed class GetSeatHandler(SeatByIdDataLoader seats) : IResultQueryHandler<GetSeatQuery, Seat>
+public sealed class GetSeatHandler(ISeatByIdDataLoader seats) : IResultQueryHandler<GetSeatQuery, Seat>
 {
     public async ValueTask<Result<Seat>> Handle(GetSeatQuery query, CancellationToken cancellationToken)
         => await seats.LoadRequiredAsync(query.Seat, cancellationToken);
@@ -78,3 +78,14 @@ services.AddTenancyDomainDataLoaders();
 ```
 
 Each registration adds its DataLoaders per request scope, with GreenDonut's `AddDataLoader`.
+
+## The interface of each DataLoader
+
+Each DataLoader has an interface over the same classes, such as `ISeatByIdDataLoader<...>` beside
+`SeatByIdDataLoader<...>`. The generator writes a `global using` alias of the interface into the same project:
+`ISeatByIdDataLoader`. The alias keeps the `I`, because the class has the name without it. A handler takes the
+interface, as a handler takes the interface that HotChocolate's generator writes for a `[DataLoader]` method. A test
+can then hand the handler a fake loader.
+
+The registrations register each interface to the DataLoader of the same scope, so `ISeatByIdDataLoader` and
+`SeatByIdDataLoader` give one instance per request.

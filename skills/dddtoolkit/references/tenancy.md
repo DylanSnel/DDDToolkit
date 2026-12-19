@@ -425,7 +425,8 @@ and "Who may change a seat's columns".
   `AddTenancyDomainDataLoaders()`). The generator writes `SeatByIdDataLoader`, `SeatOverviewByIdDataLoader`,
   `SeatsByTenantDataLoader`, `RoleByIdDataLoader`, `RolesByTenantDataLoader`, `RoleHolderCountByIdDataLoader`,
   `UnitByIdDataLoader`, `UnitsByTenantDataLoader`, `AllUnitsByTenantDataLoader`, `OpenInvitationsByTenantDataLoader`,
-  `AllInvitationsByTenantDataLoader` and `TenantDomainsByTenantDataLoader` into that project. Each fills every key
+  `AllInvitationsByTenantDataLoader` and `TenantDomainsByTenantDataLoader` into that project, and an alias of each interface with its `I` (`ISeatByIdDataLoader`). A handler takes the
+  interface. Each fills every key
   with the value or the refusal (`Tenancy.Seat.NotFound`; another tenant's key is `Tenancy.Tenant.Mismatch`), so a
   handler returns `await seats.LoadRequiredAsync(id, cancellationToken)`. Do not write these loaders by hand. See
   `docs/tenancy/dataloaders.md`.
