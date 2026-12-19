@@ -1,5 +1,6 @@
 using DTS.DDD.AspNetCore.Bff;
 using DTS.DDD.Auth.Supabase.AspNetCore;
+using DTS.DDD.RateLimiting;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Hosting.Server;
@@ -42,7 +43,12 @@ internal sealed class BffHost : IAsyncDisposable
 
     /// <param name="project">The project. With a JWT secret the bearer scheme checks HS256 tokens without a fetch.</param>
     /// <param name="auth">A <see cref="StubAuthServer"/>, or <c>null</c> to call the Auth server of <paramref name="project"/>.</param>
-    public static async Task<BffHost> StartAsync(SupabaseAuthOptions project, HttpMessageHandler? auth, CancellationToken cancellation, Action<BffOptions>? bff = null)
+    /// <param name="signInLimit">
+    /// A limit of <see cref="BffRateLimits"/> for <c>MapSupabaseBff(signInLimit:)</c>, added with <c>AddCatalogueLimit</c>
+    /// next to the global limiter of <c>UseCatalogueLimiter</c>. The host then calls <c>UseRateLimiter()</c> after
+    /// <c>UseAuthentication()</c>.
+    /// </param>
+    public static async Task<BffHost> StartAsync(SupabaseAuthOptions project, HttpMessageHandler? auth, CancellationToken cancellation, Action<BffOptions>? bff = null, string? signInLimit = null)
     {
         var builder = WebApplication.CreateSlimBuilder();
         builder.WebHost.UseUrls("http://127.0.0.1:0");
@@ -54,6 +60,14 @@ internal sealed class BffHost : IAsyncDisposable
         builder.Services.AddBff(options => bff?.Invoke(options));
         builder.Services.AddBffSessionStore<InMemoryBffSessionStore>(ServiceLifetime.Singleton);
 
+        if (signInLimit is not null)
+        {
+            builder.Services.AddRequestRateLimits(typeof(BffRateLimits));
+            builder.Services.AddRateLimiter(options => options
+                .UseCatalogueLimiter(anonymous: BffRateLimits.AnonymousHttp, signedIn: BffRateLimits.SignedInHttp)
+                .AddCatalogueLimit(signInLimit));
+        }
+
         if (auth is not null)
         {
             builder.Services.AddHttpClient(SupabaseBffOptions.HttpClientName)
@@ -64,9 +78,14 @@ internal sealed class BffHost : IAsyncDisposable
         var app = builder.Build();
         app.UseBff();
         app.UseAuthentication();
+        if (signInLimit is not null)
+        {
+            app.UseRateLimiter();
+        }
+
         app.UseAuthorization();
         app.MapPost("/graphql", (HttpContext context) => Microsoft.AspNetCore.Http.Results.Text(context.User.FindFirst("sub")?.Value)).RequireAuthorization();
-        app.MapSupabaseBff();
+        app.MapSupabaseBff(signInLimit);
 
         await app.StartAsync(cancellation);
         var address = app.Services.GetRequiredService<IServer>().Features.Get<IServerAddressesFeature>()!.Addresses.Single();
@@ -115,4 +134,21 @@ internal sealed class BffHost : IAsyncDisposable
         _client.Dispose();
         await _app.DisposeAsync();
     }
+}
+
+/// <summary>
+/// The limits of <see cref="BffHost"/>. One sign-in per minute makes the second call get 429. The global limits are
+/// high, so a test reaches no global limit.
+/// </summary>
+[RateLimits]
+internal static class BffRateLimits
+{
+    [FixedWindow(Permits = 1000, WindowSeconds = 60)]
+    public const string AnonymousHttp = "anonymous-http";
+
+    [FixedWindow(Permits = 1000, WindowSeconds = 60)]
+    public const string SignedInHttp = "signed-in-http";
+
+    [FixedWindow(Permits = 1, WindowSeconds = 60)]
+    public const string SignIn = "sign-in";
 }

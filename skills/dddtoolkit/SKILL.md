@@ -436,7 +436,7 @@ and takes nothing from the check. Do not write an access check in a handler.
 - For every HTTP request: `AddRateLimiter(options => options.UseCatalogueLimiter(anonymous: ..., signedIn: ...))`
   and `app.UseRateLimiter()` after `UseAuthentication()`. A caller over the limit gets 429 with `Retry-After`.
 - A limit of its own for an endpoint, such as BFF sign-in: `options.AddCatalogueLimit(HarborRateLimits.SignIn)` and
-  `app.MapSupabaseBff().RequireRateLimiting(HarborRateLimits.SignIn)`.
+  `app.MapSupabaseBff(signInLimit: HarborRateLimits.SignIn)`.
 - Write a string as the argument and DDD00129 reports it. The counters live in the memory of one process.
 
 ## Results and errors
@@ -571,6 +571,11 @@ app.MapSupabaseBff();       // also maps the endpoints of MapBff()
   sends the secret key in `apikey` and the address in `Sb-Forwarded-For`. For a self-hosted Auth, set
   `ClientIpHeader` to the value of `GOTRUE_RATE_LIMIT_HEADER`. Never put a secret key in `PublishableKey`. The start-up
   check refuses it.
+- With `IpForwardingSecretKey`, Auth checks no CAPTCHA on the calls without an access token. Pass a rate limiter
+  policy as `app.MapSupabaseBff(signInLimit: HarborRateLimits.SignIn)`. The policy goes on `POST /sign-in/password`,
+  `/sign-up`, `/passkey/options`, `/passkey/verify`, `/recover`, `GET /confirm` and `GET /callback`. `GET /session`,
+  `/sign-out`, `GET /sign-in`, `/password` and the passkey management endpoints take no permit of it. Do not put
+  `RequireRateLimiting` on the whole group. `MapBff(signInLimit:)` limits `GET /callback`.
 
 Full page: `bff`.
 

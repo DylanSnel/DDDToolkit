@@ -108,22 +108,49 @@ public static partial class SupabaseBff
     /// <para>
     /// The CSRF check and the Origin check of <c>UseBff()</c> cover these endpoints, because they lie below the
     /// base path. A sign-in throws <see cref="InvalidOperationException"/> when the request did not pass
-    /// <c>UseBff()</c>. The method returns the route group, so the host can add a rate limiter policy with
-    /// <c>RequireRateLimiting</c>.
+    /// <c>UseBff()</c>.
+    /// </para>
+    /// <para>
+    /// <paramref name="signInLimit"/> adds a rate limiter policy to the endpoints that call Auth without an access
+    /// token of the caller: <c>POST /sign-in/password</c>, <c>POST /sign-up</c>, <c>POST /passkey/options</c>,
+    /// <c>POST /passkey/verify</c>, <c>POST /recover</c>, <c>GET /confirm</c> and <c>GET /callback</c>. With
+    /// <see cref="SupabaseBffOptions.IpForwardingSecretKey"/> these calls reach hosted Auth as <c>service_role</c>,
+    /// and Auth checks no CAPTCHA. <c>GET /session</c>, <c>POST /sign-out</c>, <c>GET /sign-in</c>, <c>POST /password</c>
+    /// and the passkey management endpoints get no policy. <c>GET /sign-in</c> calls no Auth, because the browser
+    /// follows the redirect to Auth itself.
     /// </para>
     /// </summary>
-    public static RouteGroupBuilder MapSupabaseBff(this IEndpointRouteBuilder endpoints)
+    /// <param name="endpoints">The endpoints of the host.</param>
+    /// <param name="signInLimit">
+    /// The name of a rate limiter policy, such as a limit of the catalogue that <c>AddCatalogueLimit</c> adds.
+    /// <c>null</c> (the default) adds no policy. The host registers the policy with <c>AddRateLimiter</c> and calls
+    /// <c>UseRateLimiter()</c> after <c>UseAuthentication()</c>.
+    /// </param>
+    /// <exception cref="ArgumentException"><paramref name="signInLimit"/> is empty.</exception>
+    public static RouteGroupBuilder MapSupabaseBff(this IEndpointRouteBuilder endpoints, string? signInLimit = null)
     {
         ArgumentNullException.ThrowIfNull(endpoints);
 
-        var group = endpoints.MapBff();
+        var group = endpoints.MapBff(signInLimit);
 
-        group.MapPost("/sign-in/password", SignInWithPasswordAsync);
-        group.MapPost("/sign-up", SignUpAsync);
-        group.MapPost("/passkey/options", PasskeySignInOptionsAsync);
-        group.MapPost("/passkey/verify", PasskeySignInAsync);
-        group.MapPost("/recover", RecoverAsync);
-        group.MapGet("/confirm", ConfirmAsync);
+        RouteHandlerBuilder[] signIn =
+        [
+            group.MapPost("/sign-in/password", SignInWithPasswordAsync),
+            group.MapPost("/sign-up", SignUpAsync),
+            group.MapPost("/passkey/options", PasskeySignInOptionsAsync),
+            group.MapPost("/passkey/verify", PasskeySignInAsync),
+            group.MapPost("/recover", RecoverAsync),
+            group.MapGet("/confirm", ConfirmAsync),
+        ];
+
+        if (signInLimit is not null)
+        {
+            foreach (var endpoint in signIn)
+            {
+                endpoint.RequireRateLimiting(signInLimit);
+            }
+        }
+
         group.MapPost("/password", ChangePasswordAsync);
         group.MapGet("/passkeys", ListPasskeysAsync);
         group.MapPost("/passkeys/options", PasskeyRegistrationOptionsAsync);
