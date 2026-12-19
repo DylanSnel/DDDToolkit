@@ -10,6 +10,30 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 
 ## [Unreleased]
 
+### Added
+
+- Every runtime package targets `net11.0` beside `net10.0`. The `net11.0` build depends on Entity Framework Core 11,
+  ASP.NET Core 11, Microsoft.Extensions 11 and Npgsql 11. The `net10.0` build keeps the 10.0 versions.
+- `DylansTechStack.DDD.Abstractions` targets `netstandard2.0`, `net10.0` and `net11.0`.
+
+### Changed
+
+- `global.json` names the .NET 11 SDK (11.0.100). The workflows install the .NET 10 runtime beside it, and `dotnet test`
+  runs every test project for `net10.0` and for `net11.0`.
+- `Directory.Build.targets` sets the package versions for `net11.0`. `Directory.Packages.props` keeps the versions for
+  `net10.0`.
+- The examples, the samples, the benchmarks and the package consumers target `net11.0` only.
+
+### Fixed
+
+- The Supabase export compares an exported file without the statements that create `__EFMigrationsHistory`. Npgsql 11
+  wraps them in a `DO $EFHistory$` block, so the first file of each context no longer counts as changed after a move
+  to Entity Framework 11.
+- `ReadOnlyCollectionConvention` adds a get-only collection as a primitive collection on Entity Framework 11.
+  Entity Framework 11 no longer has `SetElementType` on the property builder.
+- The refusal of a unique index reads the column names on Entity Framework 11, where the properties of an index are
+  `IReadOnlyPropertyBase`.
+
 ## [0.38.0] - 2026-12-19
 
 DTS Pro releases 0.38.0 on this release.

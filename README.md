@@ -218,7 +218,8 @@ not published on nuget.org. Their docs are on this site.
 | `DylansTechStack.Pro.Storage.EntityFramework` | The table `StoredFiles` in a context of your own, its repository and the registration of the service and the sweep. |
 | `DylansTechStack.Pro.Storage.Tenancy` | The tenant on every new stored file and first in its object path. |
 
-Requires .NET 10. The generators themselves target `netstandard2.0` and carry no runtime
+Requires .NET 10 or .NET 11. Every runtime package has a `net10.0` build and a `net11.0` build. The `net11.0` build
+depends on Entity Framework Core 11, ASP.NET Core 11 and Npgsql 11. The generators themselves target `netstandard2.0` and carry no runtime
 dependencies, so they load in any recent SDK.
 
 The core has a mediator of its own, for domain events and for requests. Every domain event is its `INotification`,

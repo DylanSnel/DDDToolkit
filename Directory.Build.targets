@@ -6,4 +6,37 @@
     file is imported here, as Directory.Build.props imports its props file.
   -->
   <Import Project="$(MSBuildThisFileDirectory)Source\DTS.DDD.Analyzers\build\DTS.DDD.Analyzers.targets" />
+
+  <!--
+    The packages target net10.0 and net11.0. Directory.Packages.props holds the versions for net10.0. The groups below
+    replace them for net11.0, where Entity Framework Core, ASP.NET Core, Npgsql and Microsoft.Extensions have a release
+    line of their own (EF Core 11 and Npgsql 11 ship for net11.0 only). They sit in this file because MSBuild reads
+    Directory.Packages.props before the project file, and TargetFramework is not known there for a project that sets it
+    in its own file. MSBuild reads this file after the project file and evaluates the PackageVersion items after every
+    property, so the items in Directory.Packages.props get these values.
+  -->
+  <PropertyGroup Label="Floors for net11.0" Condition="'$(TargetFramework)' == 'net11.0' and '$(DDDDependencyVersions)' == 'Floor'">
+    <MicrosoftExtensionsVersion>11.0.0</MicrosoftExtensionsVersion>
+    <EntityFrameworkCoreVersion>11.0.0</EntityFrameworkCoreVersion>
+    <AspNetCoreVersion>11.0.0</AspNetCoreVersion>
+    <!-- What JwtBearer 11.0.0 itself depends on. -->
+    <IdentityModelVersion>8.19.2</IdentityModelVersion>
+    <NpgsqlVersion>11.0.0</NpgsqlVersion>
+    <ComplianceVersion>11.0.0</ComplianceVersion>
+  </PropertyGroup>
+
+  <PropertyGroup Label="Latest for net11.0" Condition="'$(TargetFramework)' == 'net11.0' and '$(DDDDependencyVersions)' == 'Latest'">
+    <MicrosoftExtensionsVersion>11.0.1</MicrosoftExtensionsVersion>
+    <EntityFrameworkCoreVersion>11.0.1</EntityFrameworkCoreVersion>
+    <AspNetCoreVersion>11.0.1</AspNetCoreVersion>
+    <IdentityModelVersion>8.19.2</IdentityModelVersion>
+    <NpgsqlVersion>11.0.0</NpgsqlVersion>
+    <!-- 11.1.0 asks for Microsoft.Extensions 11.0.1, the version above. -->
+    <ComplianceVersion>11.1.0</ComplianceVersion>
+    <!-- Exactly what Microsoft.EntityFrameworkCore.Design 11.0.1 pins. See RoslynVersion in Directory.Packages.props. -->
+    <RoslynVersion>5.9.0</RoslynVersion>
+    <RoslynAnalyzersVersion>5.9.0</RoslynAnalyzersVersion>
+    <EFCoreNamingConventionsVersion>11.0.0</EFCoreNamingConventionsVersion>
+    <CryptographyPkcsVersion>11.0.1</CryptographyPkcsVersion>
+  </PropertyGroup>
 </Project>

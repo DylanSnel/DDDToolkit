@@ -8,8 +8,10 @@ namespace DTS.DDD.Analyzers.Tests.Harness;
 /// <summary>
 /// The metadata references the test snippets compile against.
 /// <para>
-/// The framework itself comes from <c>Basic.Reference.Assemblies.Net100</c> — the real .NET 10 reference
-/// assemblies, so the snippets see exactly what a <c>net10.0</c> project sees (including
+/// The framework itself comes from <c>Basic.Reference.Assemblies.Net100</c> in the net10.0 run and from
+/// <c>Basic.Reference.Assemblies.Net110</c> in the net11.0 run. These are the real reference assemblies of the
+/// run's target framework, so the snippets see what a project on that framework sees, and the DDDToolkit
+/// assemblies of the same build reference no newer System.Runtime (including
 /// <c>System.Collections.ObjectModel.ReadOnlySet&lt;T&gt;</c> and <c>Guid.CreateVersion7</c>).
 /// </para>
 /// <para>
@@ -31,7 +33,11 @@ public static partial class ReferenceSets
 {
     private static readonly Lazy<ImmutableArray<PortableExecutableReference>> LazyFramework = new(() =>
     [
+#if NET11_0_OR_GREATER
+        .. Basic.Reference.Assemblies.Net110.References.All,
+#else
         .. Basic.Reference.Assemblies.Net100.References.All,
+#endif
     ]);
 
     private static readonly Lazy<ImmutableArray<PortableExecutableReference>> LazyCore = new(() =>

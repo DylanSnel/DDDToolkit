@@ -370,7 +370,7 @@ internal static class DatabaseRefusals
                     ? string.Equals(index.GetDatabaseName(store), refused.Constraint, StringComparison.Ordinal)
                     : refused.Table is not null
                       && refused.Columns.Count > 0
-                      && index.Properties.Select(property => property.GetColumnName(store)).SequenceEqual(refused.Columns, StringComparer.Ordinal);
+                      && index.Properties.Select(property => ColumnName(property, store)).SequenceEqual(refused.Columns, StringComparer.Ordinal);
                 if (fits)
                 {
                     found.Add(index);
@@ -386,6 +386,13 @@ internal static class DatabaseRefusals
         var first = IndexRefusal.Of(found[0]);
         return found.Skip(1).All(index => IndexRefusal.Of(index) == first) ? found[0] : null;
     }
+
+    /// <summary>
+    /// The column of <paramref name="property"/> in <paramref name="store"/>. EF Core 11 types the properties of an index
+    /// as <c>IReadOnlyPropertyBase</c>, so a property of a complex type gets no column here and the index does not fit.
+    /// </summary>
+    private static string? ColumnName(IReadOnlyPropertyBase property, in StoreObjectIdentifier store)
+        => property is IReadOnlyProperty scalar ? scalar.GetColumnName(store) : null;
 
     /// <summary>The refusal <paramref name="index"/> declares, filled from the row that broke it where the save names it.</summary>
     private static ErrorException Declared(DbContext context, IReadOnlyIndex index, IndexRefusal declared, Exception failure)
