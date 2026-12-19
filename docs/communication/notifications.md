@@ -192,15 +192,30 @@ The package `DylansTechStack.Pro.Communication.Razor` renders the HTML of a mail
 **People/Notifications/InvitationAcceptedMail.razor**
 
 ```razor
-<HarborLayout Notification="Notification">
-    <p>@Model.InviteeName accepted your invitation.</p>
-    <p><a href="@Model.Profile">See the profile</a></p>
-</HarborLayout>
+<p>@Model.InviteeName accepted your invitation.</p>
+<p><a href="@Model.Profile">See the profile</a></p>
 
 @code {
     [Parameter] public InvitationAccepted Model { get; set; } = default!;
+}
+```
 
-    [Parameter] public NotificationToText Notification { get; set; } = default!;
+**Mail/HarborLayout.razor**
+
+```razor
+<div class="harbor">
+    <header>Harbor Works</header>
+    @Body
+    @if (UnsubscribeToken is { } token)
+    {
+        <footer><a href="https://harbor.example/unsubscribe/@token">Unsubscribe</a></footer>
+    }
+</div>
+
+@code {
+    [Parameter] public RenderFragment? Body { get; set; }
+
+    [Parameter] public string? UnsubscribeToken { get; set; }
 }
 ```
 
@@ -215,13 +230,14 @@ public sealed class InvitationAcceptedText(MailRenderer renderer)
 }
 ```
 
-- `services.AddRazorMails()` registers the scoped `MailRenderer`.
+- `services.AddRazorMails()` registers the scoped `MailRenderer`. Every module with Razor mails may call it.
 - `Title` is the subject of the mail, the title of a push message and the line in the notification list. Only a mail
   renders the component.
 - Razor escapes every value. A name such as `<Rhea>` reaches the mail as `&lt;Rhea&gt;`.
 - The plain text part of the mail is the HTML without its tags. Override `Text` to write your own.
-- A shared layout component, such as `HarborLayout`, holds the house style and the unsubscribe link from
-  `Notification.UnsubscribeToken`.
+- The module that owns the house style sets one layout with `AddRazorMails(mails => mails.Layout<HarborLayout>())`.
+  The layout renders the mail of the type as `Body`, and adds the header, the footer and the unsubscribe link. It may
+  declare `Recipient`, `UnsubscribeToken`, `Notification` and `Digest`.
 - `RazorDigestText<TComponent>` renders the overview mail from a component with the parameter `Digest`.
 - A Razor component is code. Do not let a tenant edit a component.
 
