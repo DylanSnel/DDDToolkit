@@ -855,9 +855,9 @@ Tenancy's part of every save, in Tenancy's own context and in every context with
 
 | Tenancy user | What the check does |
 |---|---|
-| A seat, or system work in a tenant | Refuses a row of another tenant with `tenancy.other-tenant`. |
-| Nobody | Refuses every such row with `tenancy.not-seated`. |
-| System work outside any tenant | Refuses every such row with `tenancy.other-tenant`: it acts in no tenant, and provisioning saves as system work in the tenant it makes. |
+| A seat, or system work in a tenant | Refuses a row of another tenant with `Tenancy.Tenant.Other`. |
+| Nobody | Refuses every such row with `Tenancy.NotSeated`. |
+| System work outside any tenant | Refuses every such row with `Tenancy.Tenant.Other`: it acts in no tenant, and provisioning saves as system work in the tenant it makes. |
 
 Rows of owned types (units, placements, grants) are checked through the aggregate that owns them, and rows of a derived type as rows of the type at the root of its hierarchy, which is the one kept to a tenant. The check also refuses, on the first save, a model in which an entity type kept to a tenant has lost the tenant filter.
 

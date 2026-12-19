@@ -105,6 +105,42 @@ public sealed class SupabaseStorage : IObjectStorage, IDisposable
     }
 
     /// <summary>
+    /// The size and the content type of <paramref name="storageObject"/>, from the route <c>object/info</c> of
+    /// Storage. <see langword="null"/> when Storage has no such object.
+    /// </summary>
+    /// <exception cref="SupabaseStorageException">Storage refused, for example because the bucket does not exist.</exception>
+    public async Task<StorageObjectInfo?> GetInfoAsync(StorageObject storageObject, CancellationToken cancellationToken)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Get, Route($"object/info/authenticated/{storageObject.Bucket}/{Escaped(storageObject)}"));
+        var answer = await SendAsync(request, cancellationToken).ConfigureAwait(false);
+        if (answer.IsNotFound)
+        {
+            return null;
+        }
+
+        answer.ThrowUnlessSucceeded("reading the info of an object");
+        using var json = JsonDocument.Parse(answer.Body);
+        var root = json.RootElement;
+
+        // Storage gives size and content_type at the top. Older versions give them in metadata as size and mimetype.
+        var metadata = root.TryGetProperty("metadata", out var inner) && inner.ValueKind == JsonValueKind.Object ? inner : default;
+        var size = Number(root, "size") ?? Number(metadata, "size")
+            ?? throw new SupabaseStorageException("reading the info of an object", answer.Status, "no size");
+        var contentType = Text(root, "content_type") ?? Text(metadata, "mimetype") ?? Text(metadata, "contentType");
+        return new StorageObjectInfo(size, contentType);
+
+        static long? Number(JsonElement element, string name)
+            => element.ValueKind == JsonValueKind.Object && element.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.Number && value.TryGetInt64(out var number)
+                ? number
+                : null;
+
+        static string? Text(JsonElement element, string name)
+            => element.ValueKind == JsonValueKind.Object && element.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.String && value.GetString() is { Length: > 0 } text
+                ? text
+                : null;
+    }
+
+    /// <summary>
     /// The first <paramref name="length"/> bytes of <paramref name="storageObject"/>, with a range request. Fewer bytes
     /// when the object is shorter. <see langword="null"/> when Storage has no such object.
     /// </summary>

@@ -1830,6 +1830,7 @@ the build writes none.
 - [Entity Framework](entity-framework.md#migrations) for migrations on any other database.
 - [Row level security](row-level-security.md) for callers, work outside a request, and rules written in C#.
 - [Modules](modules.md) for `[assembly: Module("Ordering")]`, the name in the file names.
+- [Backend for frontend (BFF)](bff.md) for a web app that signs in at Supabase Auth through the API and holds no token.
 - [Diagnostics](diagnostics.md#ddd00031) for the build error about a context or factory the build cannot make.
   [DDD00054](diagnostics.md#ddd00054), [DDD00070](diagnostics.md#ddd00070), [DDD00071](diagnostics.md#ddd00071),
   [DDD00072](diagnostics.md#ddd00072) and [DDD00073](diagnostics.md#ddd00073) are about a package's row access

@@ -11,7 +11,7 @@ namespace DTS.DDD.Abstractions.Attributes;
 ///   <item><description><c>IUserId&lt;TSelf&gt;</c> with <c>FromSubject</c>, so <c>[Own]</c>, <c>[OrOwn]</c> and
 ///   <c>[Owner]</c> compare the id with the caller's without a registration.</description></item>
 ///   <item><description>The extension properties <c>{Name}</c> and <c>{Name}OrNull</c> on <c>ICurrentUser</c>, such as
-///   <c>user.UserId</c>. <c>{Name}</c> refuses anyone but a signed-in user with <c>access.not-signed-in</c>.</description></item>
+///   <c>user.UserId</c>. <c>{Name}</c> refuses anyone but a signed-in user with <c>Access.NotSignedIn</c>.</description></item>
 /// </list>
 /// </remarks>
 /// <example>

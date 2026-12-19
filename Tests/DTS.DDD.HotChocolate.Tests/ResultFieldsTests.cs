@@ -95,7 +95,7 @@ public sealed class ResultFieldsTests
         var answer = JsonDocument.Parse((await executor.ExecuteAsync("""{ room(name: "closed") { capacity } }""", TestContext.Current.CancellationToken)).ToJson());
 
         var error = answer.RootElement.GetProperty("errors").EnumerateArray().Should().ContainSingle().Which;
-        error.GetProperty("extensions").GetProperty("code").GetString().Should().Be("room.closed");
+        error.GetProperty("extensions").GetProperty("code").GetString().Should().Be("Gallery.Room.Closed");
     }
 
     // The gallery's type classes, which HotChocolate's generator writes.

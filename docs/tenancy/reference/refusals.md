@@ -21,7 +21,7 @@ public static class TenancyRefusals
 
 Every way Tenancy refuses a command, as codes a caller branches on, and the one place their kind and English text are written down.
 
-An argument a message shows is a value, such as a permission or an id, never a word: the English and the Dutch texts are whole sentences of their own. Where a client wants to say more, it reads the stable tokens the arguments carry. A refusal of kind `ErrorKind.Invalid` that is about one input names it in the argument `Error.FieldArgument`, in the word the services call that input by, such as `name` or `until`, so a form puts the text under the input; an edge whose input is called otherwise maps the word. `tenancy.tenant-required` carries none, because the tenant is no input of the command: a request names it beside the command, in a header or in its address.
+An argument a message shows is a value, such as a permission or an id, never a word: the English and the Dutch texts are whole sentences of their own. Where a client wants to say more, it reads the stable tokens the arguments carry. A refusal of kind `ErrorKind.Invalid` that is about one input names it in the argument `Error.FieldArgument`, in the word the services call that input by, such as `name` or `until`, so a form puts the text under the input; an edge whose input is called otherwise maps the word. `Tenancy.Tenant.Required` carries none, because the tenant is no input of the command: a request names it beside the command, in a header or in its address.
 
 The Dutch texts have no word for the reader. Dutch makes a writer choose between a familiar and a formal word for "you", and that choice is the application's, so a Dutch sentence says what is the case or what is needed and leaves the word out. An application that wants another tone, or other words, registers a resx of its own in front of this one.
 
@@ -34,77 +34,79 @@ services.AddDDDToolkitLocalization(options => options.AddResource<TenancyFailure
 
 | Member | Summary |
 |---|---|
-| `NotSeated = "tenancy.not-seated"` | The caller has no seat in the tenant it named. |
-| `TenantRequired = "tenancy.tenant-required"` | The caller named no tenant. It carries no field: the tenant is named beside the command, not in it. |
-| `SeatSuspended = "tenancy.seat-suspended"` | The caller's seat in the tenant is suspended. |
-| `TenantInactive = "tenancy.tenant-inactive"` | The tenant the caller named is not active. |
-| `NotPermitted = "tenancy.not-permitted"` | The caller does not hold the permission the command needs where it needs it. Arguments: `Permission` and `Unit` (the unit asked about, or `null` for the whole tenant). The message names only the permission: a client that shows the unit finds it among the arguments. |
-| `GrantExceedsOwn = "tenancy.grant-exceeds-own"` | A seat would give or take away, at a unit, a role that manages access without holding there each of its permissions that do, for at least as long as the grant runs, or suspend, deactivate or reactivate a seat that holds one; would give itself a role for longer than it holds `tenancy.grants.manage` there; would add or take out a permission that manages access, or archive a role that holds one, without being an administrator; or would, by moving a unit, gain permissions or hold one for longer, or give or take away from anyone a permission that manages access it lacks at the unit for that long. Arguments: `Missing`, the permissions it lacks there or lacks for long enough, and `Role`, the role refused, for all but a move. |
-| `SelfAssignment = "tenancy.self-assignment"` | A seat would be placed by itself. |
-| `SelfAppointment = "tenancy.self-appointment"` | A seat would give itself a role that manages access. Argument: `Role`. |
-| `OtherTenant = "tenancy.other-tenant"` | A change would write a row of another tenant. |
-| `StartSystemOnly = "tenancy.start-system-only"` | Only system work chooses when a grant starts. |
-| `OperatorsOnly = "tenancy.operators-only"` | Only an operator of the application lists the tenants (`TenantService.ListAsync`), or sends a request that requires one (`[Operator]`, `TenancyAccess.Operator()`). |
-| `TenantMismatch = "tenancy.tenant-mismatch"` | A request names one tenant with its `[ForTenant]` member and another beside it, as tenant selection reads it. An operator's request and a request marked `[InTenant]` are both refused with it. It carries no field, since the tenant beside the request is no input of the request. |
-| `AddressMismatch = "tenancy.address-mismatch"` | The invitation is for another address than the one the application says the accepting identity has. It names neither address. |
-| `UnitNotFound = "tenancy.unit-not-found"` | The unit is not one of the tenant's. |
-| `SeatNotFound = "tenancy.seat-not-found"` | The seat is not one of the tenant's, or belongs to another tenant. |
-| `RoleNotFound = "tenancy.role-not-found"` | The role is not one of the tenant's, or belongs to another tenant. |
-| `PlacementNotFound = "tenancy.placement-not-found"` | The seat has no placement at the unit. |
-| `GrantNotFound = "tenancy.grant-not-found"` | The seat was never granted the role at the unit, or it was revoked. |
-| `InvitationNotFound = "tenancy.invitation-not-found"` | No invitation has the token, or what was sent is not written as a token is. It is the one answer for both, and for an invitation of another tenant, so it says nothing about which tokens exist. |
-| `DomainNotFound = "tenancy.domain-not-found"` | No tenant domain has the id, or the caller may not manage the domains of its tenant. It is the one answer for both, so it says nothing about the domains of other tenants. |
-| `LastAdmin = "tenancy.last-admin"` | After the change the tenant, which has an administrator now, would have none. |
-| `SlugTaken = "tenancy.slug-taken"` | Another tenant has the slug. Argument: `Slug`. |
-| `DomainTaken = "tenancy.domain-taken"` | The tenant claims the domain already. Argument: `Domain`. |
-| `DomainNotVerified = "tenancy.domain-not-verified"` | The sign-in through an identity provider is switched on for a domain that no check verified. Argument: `Domain`. |
-| `DomainCheckTooSoon = "tenancy.domain-check-too-soon"` | A domain is checked again before the interval since its last check has passed. Argument: `RetryAfterSeconds`, the whole seconds until a check may run. |
-| `DomainVerifiedElsewhere = "tenancy.domain-verified-elsewhere"` | Two tenants verify the same domain at the same moment, and the unique index on verified domains refuses the second save. A new check of the second tenant's domain gives `VerifiedElsewhere`. |
-| `IdentityHasSeat = "tenancy.identity-has-seat"` | The person already has a seat in the tenant. |
-| `RoleNameTaken = "tenancy.role-name-taken"` | Another role of the tenant has the name, ignoring case. Argument: `Name`. |
-| `TenantState = "tenancy.tenant-state"` | The tenant's status does not allow the change. Arguments: `Status`, the status in lowercase, and `Action`, one of `activate`, `suspend`, `reactivate`, `close` and `change-shape`. |
-| `SeatState = "tenancy.seat-state"` | The seat's status does not allow the change. Arguments: `Status`, the status in lowercase, and `Action`, one of `suspend`, `reactivate`, `deactivate`, `place` and `grant`. |
-| `UnitNotActive = "tenancy.unit-not-active"` | Something new would go to an archived unit. Argument: `Unit`. |
-| `RootImmovable = "tenancy.root-immovable"` | A move names the root. |
-| `RootNotArchivable = "tenancy.root-not-archivable"` | An archive names the root. |
-| `OneRoot = "tenancy.one-root"` | The organization has no root, or more than one. |
-| `Cycle = "tenancy.cycle"` | A move would hang a unit below itself. |
-| `SameParent = "tenancy.same-parent"` | A move names the parent the unit has now. |
-| `DepthExceeded = "tenancy.depth-exceeded"` | The tree would have more levels than it may. Argument: `Max`. |
-| `UnitHasActiveChildren = "tenancy.unit-has-active-children"` | An archive names a unit that still has active children. |
-| `UnitArchived = "tenancy.unit-archived"` | A rename, move or archive names an archived unit. |
-| `UnitNotArchived = "tenancy.unit-not-archived"` | A reactivation names a unit that is not archived. |
-| `FlatTenant = "tenancy.flat-tenant"` | A unit would be added to a flat tenant, which has its root alone. |
-| `ShapeChange = "tenancy.shape-change"` | A shape change other than flat to hierarchical. |
-| `DuplicatePlacement = "tenancy.duplicate-placement"` | A second placement of one seat at one unit. |
-| `SecondPrimary = "tenancy.second-primary"` | A second primary placement of one seat. |
-| `DuplicateGrant = "tenancy.duplicate-grant"` | A second grant of one role at one placement. |
-| `RoleNotActive = "tenancy.role-not-active"` | A grant names an archived role. |
-| `RoleArchived = "tenancy.role-archived"` | A change names an archived role. |
-| `RoleNotArchived = "tenancy.role-not-archived"` | A reactivation names a role that is not archived. |
-| `InvitationLapsed = "tenancy.invitation-lapsed"` | The invitation's time ran out before it was accepted. |
-| `InvitationUsed = "tenancy.invitation-used"` | The invitation was accepted already, by somebody else. |
-| `InvitationCancelled = "tenancy.invitation-cancelled"` | The invitation was cancelled before it was accepted. |
-| `InvitationDeclined = "tenancy.invitation-declined"` | The person the invitation was sent to declined it before anybody accepted it. |
-| `InvitationState = "tenancy.invitation-state"` | The invitation's state does not allow the change. Arguments: `State`, the state in lowercase, and `Action`, one of `cancel`, `decline`, `accept` and `reissue`. |
-| `InvitationUnbacked = "tenancy.invitation-unbacked"` | The seat that issued the invitation may no longer give what it offers: it is not active, or it lacks a permission it needed to issue it, or holds one for too short a time. It names neither the seat nor the permissions: the person it is told to is no member of the tenant. |
-| `SeatOutsideOrganization = "tenancy.seat-outside-organization"` | A seat of a kind outside the organization would be placed in a unit. Such a seat has no placement, and so no organization role either. |
-| `NameInvalid = "tenancy.name-invalid"` | A name is blank, or a name or text is too long. Arguments: `What`, one of `tenant-name`, `unit-name`, `role-name`, `role-description` and `reason`; `Min` and `Max`, the lengths allowed; and `Field`, the input it is about: `name` for the name of a tenant, a unit or a role, `description` or `reason`. A seat has no name in Tenancy, so none is refused here. |
-| `InvalidSlug = "tenancy.invalid-slug"` | A slug does not follow the pattern. Argument: `Field`, which is `slug`. |
-| `InvalidPeriod = "tenancy.invalid-period"` | A grant would end at or before its start. Argument: `Field`, which is `until`. |
-| `ReasonRequired = "tenancy.reason-required"` | A tenant would be suspended or closed without a reason. Argument: `Field`, which is `reason`. |
-| `UnknownPermission = "tenancy.unknown-permission"` | Permissions that are new to a role are unknown to the catalogue, or retired. Arguments: `Permissions`, the permissions refused, and `Field`, which is `permissions`. |
-| `IdentityRequired = "tenancy.identity-required"` | A seat would have no verified identity. Argument: `Field`, which is `identity`. |
-| `PermissionsNotNormalized = "tenancy.permissions-not-normalized"` | A role's permissions are not expanded, or hold duplicates, or are out of order. Argument: `Field`, which is `permissions`. |
-| `TooManyIds = "tenancy.too-many-ids"` | A question by id asks about more ids than one question takes. Arguments: `Max`, and `Field`, which is `ids`. |
-| `PageSizeInvalid = "tenancy.page-size-invalid"` | A page of the tenants an operator lists would hold no tenant, or more than a page holds. Arguments: `Max`, and `Field`, which is `size`. |
-| `CursorInvalid = "tenancy.cursor-invalid"` | The marker a page of the tenants an operator lists continues from is not one `TenantService.ListAsync` gave. Argument: `Field`, which is `after`. |
-| `AddressInvalid = "tenancy.address-invalid"` | An invitation is not for one address a message can be sent to. Arguments: `Max`, the most characters an address has, and `Field`, which is `address`. |
-| `InvitationLifetime = "tenancy.invitation-lifetime"` | An invitation would stay open for less or for longer than an invitation may. Arguments: `Min` and `Max`, in minutes, and `Field`, which is `lifetime`. |
-| `InvitationGrantEndsFirst = "tenancy.invitation-grant-ends-first"` | The grant an invitation offers would end before the invitation does, so it could be accepted for a role that is already over. Argument: `Field`, which is `grantUntil`. |
-| `DomainInvalid = "tenancy.domain-invalid"` | A tenant domain is not a well-formed domain of at most 253 characters, such as `example.com`. Argument: `Field`, which is `domain`. |
-| `SeatKindUnknown = "tenancy.seat-kind-unknown"` | A seat or an invitation names a kind of seat the catalogue does not declare. Arguments: `Kind`, the kind named, and `Field`, which is `kind`. |
-| `InvitationKind = "tenancy.invitation-kind"` | An invitation's role does not fit its kind of seat: an invitation for a kind inside the organization names a role, and one for a kind outside it names none. `IssueAsync` takes a kind inside the organization, and `IssueOutsideAsync` a kind outside it. Argument: `Field`, which is `kind`. |
+| `NotSeated = "Tenancy.NotSeated"` | The caller has no seat in the tenant it named. |
+| `TenantRequired = "Tenancy.Tenant.Required"` | The caller named no tenant. It carries no field: the tenant is named beside the command, not in it. |
+| `SeatSuspended = "Tenancy.Seat.Suspended"` | The caller's seat in the tenant is suspended. |
+| `TenantInactive = "Tenancy.Tenant.Inactive"` | The tenant the caller named is not active. |
+| `NotPermitted = "Tenancy.NotPermitted"` | The caller does not hold the permission the command needs where it needs it. Arguments: `Permission` and `Unit` (the unit asked about, or `null` for the whole tenant). The message names only the permission: a client that shows the unit finds it among the arguments. |
+| `GrantExceedsOwn = "Tenancy.Grant.ExceedsOwn"` | A seat would give or take away, at a unit, a role that manages access without holding there each of its permissions that do, for at least as long as the grant runs, or suspend, deactivate or reactivate a seat that holds one; would give itself a role for longer than it holds `tenancy.grants.manage` there; would add or take out a permission that manages access, or archive a role that holds one, without being an administrator; or would, by moving a unit, gain permissions or hold one for longer, or give or take away from anyone a permission that manages access it lacks at the unit for that long. Arguments: `Missing`, the permissions it lacks there or lacks for long enough, and `Role`, the role refused, for all but a move. |
+| `SelfAssignment = "Tenancy.Placement.SelfAssignment"` | A seat would be placed by itself. |
+| `SelfAppointment = "Tenancy.Grant.SelfAppointment"` | A seat would give itself a role that manages access. Argument: `Role`. |
+| `OtherTenant = "Tenancy.Tenant.Other"` | A change would write a row of another tenant. |
+| `StartSystemOnly = "Tenancy.Grant.Start-SystemOnly"` | Only system work chooses when a grant starts. |
+| `OperatorsOnly = "Tenancy.OperatorsOnly"` | Only an operator of the application lists the tenants (`TenantService.ListAsync`), or sends a request that requires one (`[Operator]`, `TenancyAccess.Operator()`). |
+| `TenantMismatch = "Tenancy.Tenant.Mismatch"` | A request names one tenant with its `[ForTenant]` member and another beside it, as tenant selection reads it. An operator's request and a request marked `[InTenant]` are both refused with it. It carries no field, since the tenant beside the request is no input of the request. |
+| `AddressMismatch = "Tenancy.Invitation.Address-Mismatch"` | The invitation is for another address than the one the application says the accepting identity has. It names neither address. |
+| `UnitNotFound = "Tenancy.Unit.NotFound"` | The unit is not one of the tenant's. |
+| `SeatNotFound = "Tenancy.Seat.NotFound"` | The seat is not one of the tenant's, or belongs to another tenant. |
+| `RoleNotFound = "Tenancy.Role.NotFound"` | The role is not one of the tenant's, or belongs to another tenant. |
+| `PlacementNotFound = "Tenancy.Placement.NotFound"` | The seat has no placement at the unit. |
+| `GrantNotFound = "Tenancy.Grant.NotFound"` | The seat was never granted the role at the unit, or it was revoked. |
+| `InvitationNotFound = "Tenancy.Invitation.NotFound"` | No invitation has the token, or what was sent is not written as a token is. It is the one answer for both, and for an invitation of another tenant, so it says nothing about which tokens exist. |
+| `DomainNotFound = "Tenancy.Domain.NotFound"` | No tenant domain has the id, or the caller may not manage the domains of its tenant. It is the one answer for both, so it says nothing about the domains of other tenants. |
+| `LastAdmin = "Tenancy.Seat.LastAdmin"` | After the change the tenant, which has an administrator now, would have none. |
+| `SlugTaken = "Tenancy.Tenant.Slug-Taken"` | Another tenant has the slug. Argument: `Slug`. |
+| `DomainTaken = "Tenancy.Domain.Taken"` | The tenant claims the domain already. Argument: `Domain`. |
+| `DomainNotVerified = "Tenancy.Domain.NotVerified"` | The sign-in through an identity provider is switched on for a domain that no check verified. Argument: `Domain`. |
+| `DomainCheckTooSoon = "Tenancy.Domain.Check-TooSoon"` | A domain is checked again before the interval since its last check has passed. Argument: `RetryAfterSeconds`, the whole seconds until a check may run. |
+| `DomainVerifiedElsewhere = "Tenancy.Domain.VerifiedElsewhere"` | Two tenants verify the same domain at the same moment, and the unique index on verified domains refuses the second save. A new check of the second tenant's domain gives `VerifiedElsewhere`. |
+| `IdentityHasSeat = "Tenancy.Seat.Identity-HasSeat"` | The person already has a seat in the tenant. |
+| `RoleNameTaken = "Tenancy.Role.Name-Taken"` | Another role of the tenant has the name, ignoring case. Argument: `Name`. |
+| `RoleKeyTaken = "Tenancy.Role.Key-Taken"` | Another role of the tenant has the key. Argument: `Key`. |
+| `TenantState = "Tenancy.Tenant.State"` | The tenant's status does not allow the change. Arguments: `Status`, the status in lowercase, and `Action`, one of `activate`, `suspend`, `reactivate`, `close` and `change-shape`. |
+| `SeatState = "Tenancy.Seat.State"` | The seat's status does not allow the change. Arguments: `Status`, the status in lowercase, and `Action`, one of `suspend`, `reactivate`, `deactivate`, `place` and `grant`. |
+| `UnitNotActive = "Tenancy.Unit.NotActive"` | Something new would go to an archived unit. Argument: `Unit`. |
+| `RootImmovable = "Tenancy.Unit.Root-Immovable"` | A move names the root. |
+| `RootNotArchivable = "Tenancy.Unit.Root-NotArchivable"` | An archive names the root. |
+| `OneRoot = "Tenancy.Unit.OneRoot"` | The organization has no root, or more than one. |
+| `Cycle = "Tenancy.Unit.Cycle"` | A move would hang a unit below itself. |
+| `SameParent = "Tenancy.Unit.SameParent"` | A move names the parent the unit has now. |
+| `DepthExceeded = "Tenancy.Unit.Depth-Exceeded"` | The tree would have more levels than it may. Argument: `Max`. |
+| `UnitHasActiveChildren = "Tenancy.Unit.ActiveChildren"` | An archive names a unit that still has active children. |
+| `UnitArchived = "Tenancy.Unit.Archived"` | A rename, move or archive names an archived unit. |
+| `UnitNotArchived = "Tenancy.Unit.NotArchived"` | A reactivation names a unit that is not archived. |
+| `FlatTenant = "Tenancy.Tenant.Flat"` | A unit would be added to a flat tenant, which has its root alone. |
+| `ShapeChange = "Tenancy.Tenant.Shape-Change"` | A shape change other than flat to hierarchical. |
+| `DuplicatePlacement = "Tenancy.Placement.Duplicate"` | A second placement of one seat at one unit. |
+| `SecondPrimary = "Tenancy.Placement.SecondPrimary"` | A second primary placement of one seat. |
+| `DuplicateGrant = "Tenancy.Grant.Duplicate"` | A second grant of one role at one placement. |
+| `RoleNotActive = "Tenancy.Role.NotActive"` | A grant names an archived role. |
+| `RoleArchived = "Tenancy.Role.Archived"` | A change names an archived role. |
+| `RoleNotArchived = "Tenancy.Role.NotArchived"` | A reactivation names a role that is not archived. |
+| `InvitationLapsed = "Tenancy.Invitation.Lapsed"` | The invitation's time ran out before it was accepted. |
+| `InvitationUsed = "Tenancy.Invitation.Used"` | The invitation was accepted already, by somebody else. |
+| `InvitationCancelled = "Tenancy.Invitation.Cancelled"` | The invitation was cancelled before it was accepted. |
+| `InvitationDeclined = "Tenancy.Invitation.Declined"` | The person the invitation was sent to declined it before anybody accepted it. |
+| `InvitationState = "Tenancy.Invitation.State"` | The invitation's state does not allow the change. Arguments: `State`, the state in lowercase, and `Action`, one of `cancel`, `decline`, `accept` and `reissue`. |
+| `InvitationUnbacked = "Tenancy.Invitation.Unbacked"` | The seat that issued the invitation may no longer give what it offers: it is not active, or it lacks a permission it needed to issue it, or holds one for too short a time. It names neither the seat nor the permissions: the person it is told to is no member of the tenant. |
+| `SeatOutsideOrganization = "Tenancy.Seat.OutsideOrganization"` | A seat of a kind outside the organization would be placed in a unit. Such a seat has no placement, and so no organization role either. |
+| `NameInvalid = "Tenancy.Name-Invalid"` | A name is blank, or a name or text is too long. Arguments: `What`, one of `tenant-name`, `unit-name`, `role-name`, `role-description` and `reason`; `Min` and `Max`, the lengths allowed; and `Field`, the input it is about: `name` for the name of a tenant, a unit or a role, `description` or `reason`. A seat has no name in Tenancy, so none is refused here. |
+| `InvalidSlug = "Tenancy.Tenant.Slug-Invalid"` | A slug does not follow the pattern. Argument: `Field`, which is `slug`. |
+| `RoleKeyInvalid = "Tenancy.Role.Key-Invalid"` | A role key that is not 1 to 64 lowercase letters, digits and single hyphens, such as `site-lead`. |
+| `InvalidPeriod = "Tenancy.Grant.Period-Invalid"` | A grant would end at or before its start. Argument: `Field`, which is `until`. |
+| `ReasonRequired = "Tenancy.Tenant.Reason-Required"` | A tenant would be suspended or closed without a reason. Argument: `Field`, which is `reason`. |
+| `UnknownPermission = "Tenancy.Role.Permission-Unknown"` | Permissions that are new to a role are unknown to the catalogue, or retired. Arguments: `Permissions`, the permissions refused, and `Field`, which is `permissions`. |
+| `IdentityRequired = "Tenancy.Seat.Identity-Required"` | A seat would have no verified identity. Argument: `Field`, which is `identity`. |
+| `PermissionsNotNormalized = "Tenancy.Role.Permissions-NotNormalized"` | A role's permissions are not expanded, or hold duplicates, or are out of order. Argument: `Field`, which is `permissions`. |
+| `TooManyIds = "Tenancy.Ids-TooMany"` | A question by id asks about more ids than one question takes. Arguments: `Max`, and `Field`, which is `ids`. |
+| `PageSizeInvalid = "Tenancy.PageSize-Invalid"` | A page of the tenants an operator lists would hold no tenant, or more than a page holds. Arguments: `Max`, and `Field`, which is `size`. |
+| `CursorInvalid = "Tenancy.Cursor-Invalid"` | The marker a page of the tenants an operator lists continues from is not one `TenantService.ListAsync` gave. Argument: `Field`, which is `after`. |
+| `AddressInvalid = "Tenancy.Invitation.Address-Invalid"` | An invitation is not for one address a message can be sent to. Arguments: `Max`, the most characters an address has, and `Field`, which is `address`. |
+| `InvitationLifetime = "Tenancy.Invitation.Lifetime-Invalid"` | An invitation would stay open for less or for longer than an invitation may. Arguments: `Min` and `Max`, in minutes, and `Field`, which is `lifetime`. |
+| `InvitationGrantEndsFirst = "Tenancy.Invitation.Grant-EndsFirst"` | The grant an invitation offers would end before the invitation does, so it could be accepted for a role that is already over. Argument: `Field`, which is `grantUntil`. |
+| `DomainInvalid = "Tenancy.Domain.Invalid"` | A tenant domain is not a well-formed domain of at most 253 characters, such as `example.com`. Argument: `Field`, which is `domain`. |
+| `SeatKindUnknown = "Tenancy.Seat.Kind-Unknown"` | A seat or an invitation names a kind of seat the catalogue does not declare. Arguments: `Kind`, the kind named, and `Field`, which is `kind`. |
+| `InvitationKind = "Tenancy.Invitation.Kind-Mismatch"` | An invitation's role does not fit its kind of seat: an invitation for a kind inside the organization names a role, and one for a kind outside it names none. `IssueAsync` takes a kind inside the organization, and `IssueOutsideAsync` a kind outside it. Argument: `Field`, which is `kind`. |
 | `static IReadOnlyCollection<string> Codes { get; }` | Every code, in the order the table lists them. |
 | [`KindOf(string)`](#kindofstring) | The kind of refusal a code is. |
 | [`TemplateOf(string)`](#templateofstring) | The English text of a code, as a template: a placeholder such as `{Max}` is filled from the argument of that name. |
@@ -159,6 +161,952 @@ The refusal for `code`, with its kind, its English message filled from `argument
 
 - `ArgumentException`: The code is not one of Tenancy's: a refusal nobody can look up is a bug.
 
+### `TenancyErrors.AddressInvalid`
+
+```csharp
+public sealed record AddressInvalid : InvalidError
+```
+
+An invitation is not for one address a message can be sent to. Arguments: `Max`, the most characters an address has, and `Field`, which is `address`.
+
+| Member | Summary |
+|---|---|
+| [`AddressInvalid(int)`](#addressinvalidint) | The primary constructor: the type's summary says what it makes. |
+| `int Max { get; init; }` | *No documentation.* |
+| `override string Code { get; }` | The code from \[ErrorCode\]: `Tenancy.Invitation.Address-Invalid`. |
+| `override string Message { get; }` | The English message from \[ErrorCode\], filled in with the invariant culture. |
+| `override IReadOnlyDictionary<string, object?> Arguments { get; }` | The properties of the record, by name. |
+
+#### `AddressInvalid(int)`
+
+```csharp
+public AddressInvalid(int Max)
+```
+
+The primary constructor: the type's summary says what it makes.
+
+### `TenancyErrors.AddressMismatch`
+
+```csharp
+public sealed record AddressMismatch : NotPermittedError
+```
+
+The invitation is for another address than the one the application says the accepting identity has. It names neither address.
+
+| Member | Summary |
+|---|---|
+| `override string Code { get; }` | The code from \[ErrorCode\]: `Tenancy.Invitation.Address-Mismatch`. |
+| `override string Message { get; }` | The English message from \[ErrorCode\], filled in with the invariant culture. |
+| `override IReadOnlyDictionary<string, object?> Arguments { get; }` | The properties of the record, by name. |
+
+### `TenancyErrors.CursorInvalid`
+
+```csharp
+public sealed record CursorInvalid : InvalidError
+```
+
+The marker a page of the tenants an operator lists continues from is not one `TenantService.ListAsync` gave. Argument: `Field`, which is `after`.
+
+| Member | Summary |
+|---|---|
+| `override string Code { get; }` | The code from \[ErrorCode\]: `Tenancy.Cursor-Invalid`. |
+| `override string Message { get; }` | The English message from \[ErrorCode\], filled in with the invariant culture. |
+| `override IReadOnlyDictionary<string, object?> Arguments { get; }` | The properties of the record, by name. |
+
+### `TenancyErrors.Cycle`
+
+```csharp
+public sealed record Cycle : ConflictError
+```
+
+A move would hang a unit below itself.
+
+| Member | Summary |
+|---|---|
+| `override string Code { get; }` | The code from \[ErrorCode\]: `Tenancy.Unit.Cycle`. |
+| `override string Message { get; }` | The English message from \[ErrorCode\], filled in with the invariant culture. |
+| `override IReadOnlyDictionary<string, object?> Arguments { get; }` | The properties of the record, by name. |
+
+### `TenancyErrors.DepthExceeded`
+
+```csharp
+public sealed record DepthExceeded : ConflictError
+```
+
+The tree would have more levels than it may. Argument: `Max`.
+
+| Member | Summary |
+|---|---|
+| [`DepthExceeded(int)`](#depthexceededint) | The primary constructor: the type's summary says what it makes. |
+| `int Max { get; init; }` | *No documentation.* |
+| `override string Code { get; }` | The code from \[ErrorCode\]: `Tenancy.Unit.Depth-Exceeded`. |
+| `override string Message { get; }` | The English message from \[ErrorCode\], filled in with the invariant culture. |
+| `override IReadOnlyDictionary<string, object?> Arguments { get; }` | The properties of the record, by name. |
+
+#### `DepthExceeded(int)`
+
+```csharp
+public DepthExceeded(int Max)
+```
+
+The primary constructor: the type's summary says what it makes.
+
+### `TenancyErrors.DomainCheckTooSoon`
+
+```csharp
+public sealed record DomainCheckTooSoon : ConflictError
+```
+
+A domain is checked again before the interval since its last check has passed. Argument: `RetryAfterSeconds`, the whole seconds until a check may run.
+
+| Member | Summary |
+|---|---|
+| [`DomainCheckTooSoon(int)`](#domainchecktoosoonint) | The primary constructor: the type's summary says what it makes. |
+| `int RetryAfterSeconds { get; init; }` | *No documentation.* |
+| `override string Code { get; }` | The code from \[ErrorCode\]: `Tenancy.Domain.Check-TooSoon`. |
+| `override string Message { get; }` | The English message from \[ErrorCode\], filled in with the invariant culture. |
+| `override IReadOnlyDictionary<string, object?> Arguments { get; }` | The properties of the record, by name. |
+
+#### `DomainCheckTooSoon(int)`
+
+```csharp
+public DomainCheckTooSoon(int RetryAfterSeconds)
+```
+
+The primary constructor: the type's summary says what it makes.
+
+### `TenancyErrors.DomainInvalid`
+
+```csharp
+public sealed record DomainInvalid : InvalidError
+```
+
+A tenant domain is not a well-formed domain of at most 253 characters, such as `example.com`. Argument: `Field`, which is `domain`.
+
+| Member | Summary |
+|---|---|
+| `override string Code { get; }` | The code from \[ErrorCode\]: `Tenancy.Domain.Invalid`. |
+| `override string Message { get; }` | The English message from \[ErrorCode\], filled in with the invariant culture. |
+| `override IReadOnlyDictionary<string, object?> Arguments { get; }` | The properties of the record, by name. |
+
+### `TenancyErrors.DomainNotVerified`
+
+```csharp
+public sealed record DomainNotVerified : ConflictError
+```
+
+The sign-in through an identity provider is switched on for a domain that no check verified. Argument: `Domain`.
+
+| Member | Summary |
+|---|---|
+| [`DomainNotVerified(object?)`](#domainnotverifiedobject) | The primary constructor: the type's summary says what it makes. |
+| `object? Domain { get; init; }` | *No documentation.* |
+| `override string Code { get; }` | The code from \[ErrorCode\]: `Tenancy.Domain.NotVerified`. |
+| `override string Message { get; }` | The English message from \[ErrorCode\], filled in with the invariant culture. |
+| `override IReadOnlyDictionary<string, object?> Arguments { get; }` | The properties of the record, by name. |
+
+#### `DomainNotVerified(object?)`
+
+```csharp
+public DomainNotVerified(object? Domain)
+```
+
+The primary constructor: the type's summary says what it makes.
+
+### `TenancyErrors.DomainTaken`
+
+```csharp
+public sealed record DomainTaken : ConflictError
+```
+
+The tenant claims the domain already. Argument: `Domain`.
+
+| Member | Summary |
+|---|---|
+| [`DomainTaken(object?)`](#domaintakenobject) | The primary constructor: the type's summary says what it makes. |
+| `object? Domain { get; init; }` | *No documentation.* |
+| `override string Code { get; }` | The code from \[ErrorCode\]: `Tenancy.Domain.Taken`. |
+| `override string Message { get; }` | The English message from \[ErrorCode\], filled in with the invariant culture. |
+| `override IReadOnlyDictionary<string, object?> Arguments { get; }` | The properties of the record, by name. |
+
+#### `DomainTaken(object?)`
+
+```csharp
+public DomainTaken(object? Domain)
+```
+
+The primary constructor: the type's summary says what it makes.
+
+### `TenancyErrors.DomainVerifiedElsewhere`
+
+```csharp
+public sealed record DomainVerifiedElsewhere : ConflictError
+```
+
+Two tenants verify the same domain at the same moment, and the unique index on verified domains refuses the second save. A new check of the second tenant's domain gives `VerifiedElsewhere`.
+
+| Member | Summary |
+|---|---|
+| `override string Code { get; }` | The code from \[ErrorCode\]: `Tenancy.Domain.VerifiedElsewhere`. |
+| `override string Message { get; }` | The English message from \[ErrorCode\], filled in with the invariant culture. |
+| `override IReadOnlyDictionary<string, object?> Arguments { get; }` | The properties of the record, by name. |
+
+### `TenancyErrors.FlatTenant`
+
+```csharp
+public sealed record FlatTenant : ConflictError
+```
+
+A unit would be added to a flat tenant, which has its root alone.
+
+| Member | Summary |
+|---|---|
+| `override string Code { get; }` | The code from \[ErrorCode\]: `Tenancy.Tenant.Flat`. |
+| `override string Message { get; }` | The English message from \[ErrorCode\], filled in with the invariant culture. |
+| `override IReadOnlyDictionary<string, object?> Arguments { get; }` | The properties of the record, by name. |
+
+### `TenancyErrors.GrantExceedsOwn`
+
+```csharp
+public sealed record GrantExceedsOwn : NotPermittedError
+```
+
+A seat would give or take away, at a unit, a role that manages access without holding there each of its permissions that do, for at least as long as the grant runs, or suspend, deactivate or reactivate a seat that holds one; would give itself a role for longer than it holds `tenancy.grants.manage` there; would add or take out a permission that manages access, or archive a role that holds one, without being an administrator; or would, by moving a unit, gain permissions or hold one for longer, or give or take away from anyone a permission that manages access it lacks at the unit for that long. Arguments: `Missing`, the permissions it lacks there or lacks for long enough, and `Role`, the role refused, for all but a move.
+
+| Member | Summary |
+|---|---|
+| [`GrantExceedsOwn(object?, object?)`](#grantexceedsownobject-object) | The primary constructor: the type's summary says what it makes. |
+| `object? Missing { get; init; }` | *No documentation.* |
+| `object? Role { get; init; }` | *No documentation.* |
+| `override string Code { get; }` | The code from \[ErrorCode\]: `Tenancy.Grant.ExceedsOwn`. |
+| `override string Message { get; }` | The English message from \[ErrorCode\], filled in with the invariant culture. |
+| `override IReadOnlyDictionary<string, object?> Arguments { get; }` | The properties of the record, by name. |
+
+#### `GrantExceedsOwn(object?, object?)`
+
+```csharp
+public GrantExceedsOwn(object? Missing, object? Role)
+```
+
+The primary constructor: the type's summary says what it makes.
+
+### `TenancyErrors.IdentityHasSeat`
+
+```csharp
+public sealed record IdentityHasSeat : ConflictError
+```
+
+The person already has a seat in the tenant.
+
+| Member | Summary |
+|---|---|
+| `override string Code { get; }` | The code from \[ErrorCode\]: `Tenancy.Seat.Identity-HasSeat`. |
+| `override string Message { get; }` | The English message from \[ErrorCode\], filled in with the invariant culture. |
+| `override IReadOnlyDictionary<string, object?> Arguments { get; }` | The properties of the record, by name. |
+
+### `TenancyErrors.IdentityRequired`
+
+```csharp
+public sealed record IdentityRequired : InvalidError
+```
+
+A seat would have no verified identity. Argument: `Field`, which is `identity`.
+
+| Member | Summary |
+|---|---|
+| `override string Code { get; }` | The code from \[ErrorCode\]: `Tenancy.Seat.Identity-Required`. |
+| `override string Message { get; }` | The English message from \[ErrorCode\], filled in with the invariant culture. |
+| `override IReadOnlyDictionary<string, object?> Arguments { get; }` | The properties of the record, by name. |
+
+### `TenancyErrors.InvalidPeriod`
+
+```csharp
+public sealed record InvalidPeriod : InvalidError
+```
+
+A grant would end at or before its start. Argument: `Field`, which is `until`.
+
+| Member | Summary |
+|---|---|
+| `override string Code { get; }` | The code from \[ErrorCode\]: `Tenancy.Grant.Period-Invalid`. |
+| `override string Message { get; }` | The English message from \[ErrorCode\], filled in with the invariant culture. |
+| `override IReadOnlyDictionary<string, object?> Arguments { get; }` | The properties of the record, by name. |
+
+### `TenancyErrors.InvalidSlug`
+
+```csharp
+public sealed record InvalidSlug : InvalidError
+```
+
+A slug does not follow the pattern. Argument: `Field`, which is `slug`.
+
+| Member | Summary |
+|---|---|
+| `override string Code { get; }` | The code from \[ErrorCode\]: `Tenancy.Tenant.Slug-Invalid`. |
+| `override string Message { get; }` | The English message from \[ErrorCode\], filled in with the invariant culture. |
+| `override IReadOnlyDictionary<string, object?> Arguments { get; }` | The properties of the record, by name. |
+
+### `TenancyErrors.InvitationCancelled`
+
+```csharp
+public sealed record InvitationCancelled : ConflictError
+```
+
+The invitation was cancelled before it was accepted.
+
+| Member | Summary |
+|---|---|
+| `override string Code { get; }` | The code from \[ErrorCode\]: `Tenancy.Invitation.Cancelled`. |
+| `override string Message { get; }` | The English message from \[ErrorCode\], filled in with the invariant culture. |
+| `override IReadOnlyDictionary<string, object?> Arguments { get; }` | The properties of the record, by name. |
+
+### `TenancyErrors.InvitationDeclined`
+
+```csharp
+public sealed record InvitationDeclined : ConflictError
+```
+
+The person the invitation was sent to declined it before anybody accepted it.
+
+| Member | Summary |
+|---|---|
+| `override string Code { get; }` | The code from \[ErrorCode\]: `Tenancy.Invitation.Declined`. |
+| `override string Message { get; }` | The English message from \[ErrorCode\], filled in with the invariant culture. |
+| `override IReadOnlyDictionary<string, object?> Arguments { get; }` | The properties of the record, by name. |
+
+### `TenancyErrors.InvitationGrantEndsFirst`
+
+```csharp
+public sealed record InvitationGrantEndsFirst : InvalidError
+```
+
+The grant an invitation offers would end before the invitation does, so it could be accepted for a role that is already over. Argument: `Field`, which is `grantUntil`.
+
+| Member | Summary |
+|---|---|
+| `override string Code { get; }` | The code from \[ErrorCode\]: `Tenancy.Invitation.Grant-EndsFirst`. |
+| `override string Message { get; }` | The English message from \[ErrorCode\], filled in with the invariant culture. |
+| `override IReadOnlyDictionary<string, object?> Arguments { get; }` | The properties of the record, by name. |
+
+### `TenancyErrors.InvitationKind`
+
+```csharp
+public sealed record InvitationKind : InvalidError
+```
+
+An invitation's role does not fit its kind of seat: an invitation for a kind inside the organization names a role, and one for a kind outside it names none. `IssueAsync` takes a kind inside the organization, and `IssueOutsideAsync` a kind outside it. Argument: `Field`, which is `kind`.
+
+| Member | Summary |
+|---|---|
+| `override string Code { get; }` | The code from \[ErrorCode\]: `Tenancy.Invitation.Kind-Mismatch`. |
+| `override string Message { get; }` | The English message from \[ErrorCode\], filled in with the invariant culture. |
+| `override IReadOnlyDictionary<string, object?> Arguments { get; }` | The properties of the record, by name. |
+
+### `TenancyErrors.InvitationLapsed`
+
+```csharp
+public sealed record InvitationLapsed : ConflictError
+```
+
+The invitation's time ran out before it was accepted.
+
+| Member | Summary |
+|---|---|
+| `override string Code { get; }` | The code from \[ErrorCode\]: `Tenancy.Invitation.Lapsed`. |
+| `override string Message { get; }` | The English message from \[ErrorCode\], filled in with the invariant culture. |
+| `override IReadOnlyDictionary<string, object?> Arguments { get; }` | The properties of the record, by name. |
+
+### `TenancyErrors.InvitationLifetime`
+
+```csharp
+public sealed record InvitationLifetime : InvalidError
+```
+
+An invitation would stay open for less or for longer than an invitation may. Arguments: `Min` and `Max`, in minutes, and `Field`, which is `lifetime`.
+
+| Member | Summary |
+|---|---|
+| [`InvitationLifetime(long, long)`](#invitationlifetimelong-long) | The primary constructor: the type's summary says what it makes. |
+| `long Max { get; init; }` | *No documentation.* |
+| `long Min { get; init; }` | *No documentation.* |
+| `override string Code { get; }` | The code from \[ErrorCode\]: `Tenancy.Invitation.Lifetime-Invalid`. |
+| `override string Message { get; }` | The English message from \[ErrorCode\], filled in with the invariant culture. |
+| `override IReadOnlyDictionary<string, object?> Arguments { get; }` | The properties of the record, by name. |
+
+#### `InvitationLifetime(long, long)`
+
+```csharp
+public InvitationLifetime(long Max, long Min)
+```
+
+The primary constructor: the type's summary says what it makes.
+
+### `TenancyErrors.InvitationUnbacked`
+
+```csharp
+public sealed record InvitationUnbacked : ConflictError
+```
+
+The seat that issued the invitation may no longer give what it offers: it is not active, or it lacks a permission it needed to issue it, or holds one for too short a time. It names neither the seat nor the permissions: the person it is told to is no member of the tenant.
+
+| Member | Summary |
+|---|---|
+| `override string Code { get; }` | The code from \[ErrorCode\]: `Tenancy.Invitation.Unbacked`. |
+| `override string Message { get; }` | The English message from \[ErrorCode\], filled in with the invariant culture. |
+| `override IReadOnlyDictionary<string, object?> Arguments { get; }` | The properties of the record, by name. |
+
+### `TenancyErrors.InvitationUsed`
+
+```csharp
+public sealed record InvitationUsed : ConflictError
+```
+
+The invitation was accepted already, by somebody else.
+
+| Member | Summary |
+|---|---|
+| `override string Code { get; }` | The code from \[ErrorCode\]: `Tenancy.Invitation.Used`. |
+| `override string Message { get; }` | The English message from \[ErrorCode\], filled in with the invariant culture. |
+| `override IReadOnlyDictionary<string, object?> Arguments { get; }` | The properties of the record, by name. |
+
+### `TenancyErrors.LastAdmin`
+
+```csharp
+public sealed record LastAdmin : ConflictError
+```
+
+After the change the tenant, which has an administrator now, would have none.
+
+| Member | Summary |
+|---|---|
+| `override string Code { get; }` | The code from \[ErrorCode\]: `Tenancy.Seat.LastAdmin`. |
+| `override string Message { get; }` | The English message from \[ErrorCode\], filled in with the invariant culture. |
+| `override IReadOnlyDictionary<string, object?> Arguments { get; }` | The properties of the record, by name. |
+
+### `TenancyErrors.NameInvalid`
+
+```csharp
+public sealed record NameInvalid : InvalidError
+```
+
+A name is blank, or a name or text is too long. Arguments: `What`, one of `tenant-name`, `unit-name`, `role-name`, `role-description` and `reason`; `Min` and `Max`, the lengths allowed; and `Field`, the input it is about: `name` for the name of a tenant, a unit or a role, `description` or `reason`. A seat has no name in Tenancy, so none is refused here.
+
+| Member | Summary |
+|---|---|
+| [`NameInvalid(string, int, int, string)`](#nameinvalidstring-int-int-string) | The primary constructor: the type's summary says what it makes. |
+| `string What { get; init; }` | *No documentation.* |
+| `int Min { get; init; }` | *No documentation.* |
+| `int Max { get; init; }` | *No documentation.* |
+| `string Field { get; }` | The input the name is in, such as `name` or `description`. |
+| `override string Code { get; }` | The code from \[ErrorCode\]: `Tenancy.Name-Invalid`. |
+| `override string Message { get; }` | The English message from \[ErrorCode\], filled in with the invariant culture. |
+| `override IReadOnlyDictionary<string, object?> Arguments { get; }` | The properties of the record, by name. |
+
+#### `NameInvalid(string, int, int, string)`
+
+```csharp
+public NameInvalid(string What, int Min, int Max, string Field)
+```
+
+The primary constructor: the type's summary says what it makes.
+
+### `TenancyErrors.NotPermitted`
+
+```csharp
+public sealed record NotPermitted : NotPermittedError
+```
+
+The caller does not hold the permission the command needs where it needs it. Arguments: `Permission` and `Unit` (the unit asked about, or `null` for the whole tenant). The message names only the permission: a client that shows the unit finds it among the arguments.
+
+| Member | Summary |
+|---|---|
+| [`NotPermitted(string, object?)`](#notpermittedstring-object) | The primary constructor: the type's summary says what it makes. |
+| `string Permission { get; init; }` | *No documentation.* |
+| `object? Unit { get; init; }` | *No documentation.* |
+| `override string Code { get; }` | The code from \[ErrorCode\]: `Tenancy.NotPermitted`. |
+| `override string Message { get; }` | The English message from \[ErrorCode\], filled in with the invariant culture. |
+| `override IReadOnlyDictionary<string, object?> Arguments { get; }` | The properties of the record, by name. |
+
+#### `NotPermitted(string, object?)`
+
+```csharp
+public NotPermitted(string Permission, object? Unit)
+```
+
+The primary constructor: the type's summary says what it makes.
+
+### `TenancyErrors.NotSeated`
+
+```csharp
+public sealed record NotSeated : NotPermittedError
+```
+
+The caller has no seat in the tenant it named.
+
+| Member | Summary |
+|---|---|
+| `override string Code { get; }` | The code from \[ErrorCode\]: `Tenancy.NotSeated`. |
+| `override string Message { get; }` | The English message from \[ErrorCode\], filled in with the invariant culture. |
+| `override IReadOnlyDictionary<string, object?> Arguments { get; }` | The properties of the record, by name. |
+
+### `TenancyErrors.OneRoot`
+
+```csharp
+public sealed record OneRoot : ConflictError
+```
+
+The organization has no root, or more than one.
+
+| Member | Summary |
+|---|---|
+| `override string Code { get; }` | The code from \[ErrorCode\]: `Tenancy.Unit.OneRoot`. |
+| `override string Message { get; }` | The English message from \[ErrorCode\], filled in with the invariant culture. |
+| `override IReadOnlyDictionary<string, object?> Arguments { get; }` | The properties of the record, by name. |
+
+### `TenancyErrors.OperatorsOnly`
+
+```csharp
+public sealed record OperatorsOnly : NotPermittedError
+```
+
+Only an operator of the application lists the tenants (`TenantService.ListAsync`), or sends a request that requires one (`[Operator]`, `TenancyAccess.Operator()`).
+
+| Member | Summary |
+|---|---|
+| `override string Code { get; }` | The code from \[ErrorCode\]: `Tenancy.OperatorsOnly`. |
+| `override string Message { get; }` | The English message from \[ErrorCode\], filled in with the invariant culture. |
+| `override IReadOnlyDictionary<string, object?> Arguments { get; }` | The properties of the record, by name. |
+
+### `TenancyErrors.OtherTenant`
+
+```csharp
+public sealed record OtherTenant : NotPermittedError
+```
+
+A change would write a row of another tenant.
+
+| Member | Summary |
+|---|---|
+| `override string Code { get; }` | The code from \[ErrorCode\]: `Tenancy.Tenant.Other`. |
+| `override string Message { get; }` | The English message from \[ErrorCode\], filled in with the invariant culture. |
+| `override IReadOnlyDictionary<string, object?> Arguments { get; }` | The properties of the record, by name. |
+
+### `TenancyErrors.PageSizeInvalid`
+
+```csharp
+public sealed record PageSizeInvalid : InvalidError
+```
+
+A page of the tenants an operator lists would hold no tenant, or more than a page holds. Arguments: `Max`, and `Field`, which is `size`.
+
+| Member | Summary |
+|---|---|
+| [`PageSizeInvalid(int)`](#pagesizeinvalidint) | The primary constructor: the type's summary says what it makes. |
+| `int Max { get; init; }` | *No documentation.* |
+| `override string Code { get; }` | The code from \[ErrorCode\]: `Tenancy.PageSize-Invalid`. |
+| `override string Message { get; }` | The English message from \[ErrorCode\], filled in with the invariant culture. |
+| `override IReadOnlyDictionary<string, object?> Arguments { get; }` | The properties of the record, by name. |
+
+#### `PageSizeInvalid(int)`
+
+```csharp
+public PageSizeInvalid(int Max)
+```
+
+The primary constructor: the type's summary says what it makes.
+
+### `TenancyErrors.PermissionsNotNormalized`
+
+```csharp
+public sealed record PermissionsNotNormalized : InvalidError
+```
+
+A role's permissions are not expanded, or hold duplicates, or are out of order. Argument: `Field`, which is `permissions`.
+
+| Member | Summary |
+|---|---|
+| `override string Code { get; }` | The code from \[ErrorCode\]: `Tenancy.Role.Permissions-NotNormalized`. |
+| `override string Message { get; }` | The English message from \[ErrorCode\], filled in with the invariant culture. |
+| `override IReadOnlyDictionary<string, object?> Arguments { get; }` | The properties of the record, by name. |
+
+### `TenancyErrors.ReasonRequired`
+
+```csharp
+public sealed record ReasonRequired : InvalidError
+```
+
+A tenant would be suspended or closed without a reason. Argument: `Field`, which is `reason`.
+
+| Member | Summary |
+|---|---|
+| `override string Code { get; }` | The code from \[ErrorCode\]: `Tenancy.Tenant.Reason-Required`. |
+| `override string Message { get; }` | The English message from \[ErrorCode\], filled in with the invariant culture. |
+| `override IReadOnlyDictionary<string, object?> Arguments { get; }` | The properties of the record, by name. |
+
+### `TenancyErrors.RoleKeyInvalid`
+
+```csharp
+public sealed record RoleKeyInvalid : InvalidError
+```
+
+A role key that is not 1 to 64 lowercase letters, digits and single hyphens, such as `site-lead`.
+
+| Member | Summary |
+|---|---|
+| `override string Code { get; }` | The code from \[ErrorCode\]: `Tenancy.Role.Key-Invalid`. |
+| `override string Message { get; }` | The English message from \[ErrorCode\], filled in with the invariant culture. |
+| `override IReadOnlyDictionary<string, object?> Arguments { get; }` | The properties of the record, by name. |
+
+### `TenancyErrors.RoleKeyTaken`
+
+```csharp
+public sealed record RoleKeyTaken : ConflictError
+```
+
+Another role of the tenant has the key. Argument: `Key`.
+
+| Member | Summary |
+|---|---|
+| [`RoleKeyTaken(object?)`](#rolekeytakenobject) | The primary constructor: the type's summary says what it makes. |
+| `object? Key { get; init; }` | *No documentation.* |
+| `override string Code { get; }` | The code from \[ErrorCode\]: `Tenancy.Role.Key-Taken`. |
+| `override string Message { get; }` | The English message from \[ErrorCode\], filled in with the invariant culture. |
+| `override IReadOnlyDictionary<string, object?> Arguments { get; }` | The properties of the record, by name. |
+
+#### `RoleKeyTaken(object?)`
+
+```csharp
+public RoleKeyTaken(object? Key)
+```
+
+The primary constructor: the type's summary says what it makes.
+
+### `TenancyErrors.RoleNameTaken`
+
+```csharp
+public sealed record RoleNameTaken : ConflictError
+```
+
+Another role of the tenant has the name, ignoring case. Argument: `Name`.
+
+| Member | Summary |
+|---|---|
+| [`RoleNameTaken(object?)`](#rolenametakenobject) | The primary constructor: the type's summary says what it makes. |
+| `object? Name { get; init; }` | *No documentation.* |
+| `override string Code { get; }` | The code from \[ErrorCode\]: `Tenancy.Role.Name-Taken`. |
+| `override string Message { get; }` | The English message from \[ErrorCode\], filled in with the invariant culture. |
+| `override IReadOnlyDictionary<string, object?> Arguments { get; }` | The properties of the record, by name. |
+
+#### `RoleNameTaken(object?)`
+
+```csharp
+public RoleNameTaken(object? Name)
+```
+
+The primary constructor: the type's summary says what it makes.
+
+### `TenancyErrors.RootImmovable`
+
+```csharp
+public sealed record RootImmovable : ConflictError
+```
+
+A move names the root.
+
+| Member | Summary |
+|---|---|
+| `override string Code { get; }` | The code from \[ErrorCode\]: `Tenancy.Unit.Root-Immovable`. |
+| `override string Message { get; }` | The English message from \[ErrorCode\], filled in with the invariant culture. |
+| `override IReadOnlyDictionary<string, object?> Arguments { get; }` | The properties of the record, by name. |
+
+### `TenancyErrors.RootNotArchivable`
+
+```csharp
+public sealed record RootNotArchivable : ConflictError
+```
+
+An archive names the root.
+
+| Member | Summary |
+|---|---|
+| `override string Code { get; }` | The code from \[ErrorCode\]: `Tenancy.Unit.Root-NotArchivable`. |
+| `override string Message { get; }` | The English message from \[ErrorCode\], filled in with the invariant culture. |
+| `override IReadOnlyDictionary<string, object?> Arguments { get; }` | The properties of the record, by name. |
+
+### `TenancyErrors.SameParent`
+
+```csharp
+public sealed record SameParent : ConflictError
+```
+
+A move names the parent the unit has now.
+
+| Member | Summary |
+|---|---|
+| `override string Code { get; }` | The code from \[ErrorCode\]: `Tenancy.Unit.SameParent`. |
+| `override string Message { get; }` | The English message from \[ErrorCode\], filled in with the invariant culture. |
+| `override IReadOnlyDictionary<string, object?> Arguments { get; }` | The properties of the record, by name. |
+
+### `TenancyErrors.SeatKindUnknown`
+
+```csharp
+public sealed record SeatKindUnknown : InvalidError
+```
+
+A seat or an invitation names a kind of seat the catalogue does not declare. Arguments: `Kind`, the kind named, and `Field`, which is `kind`.
+
+| Member | Summary |
+|---|---|
+| [`SeatKindUnknown(object?)`](#seatkindunknownobject) | The primary constructor: the type's summary says what it makes. |
+| `object? Kind { get; init; }` | *No documentation.* |
+| `override string Code { get; }` | The code from \[ErrorCode\]: `Tenancy.Seat.Kind-Unknown`. |
+| `override string Message { get; }` | The English message from \[ErrorCode\], filled in with the invariant culture. |
+| `override IReadOnlyDictionary<string, object?> Arguments { get; }` | The properties of the record, by name. |
+
+#### `SeatKindUnknown(object?)`
+
+```csharp
+public SeatKindUnknown(object? Kind)
+```
+
+The primary constructor: the type's summary says what it makes.
+
+### `TenancyErrors.SeatOutsideOrganization`
+
+```csharp
+public sealed record SeatOutsideOrganization : ConflictError
+```
+
+A seat of a kind outside the organization would be placed in a unit. Such a seat has no placement, and so no organization role either.
+
+| Member | Summary |
+|---|---|
+| `override string Code { get; }` | The code from \[ErrorCode\]: `Tenancy.Seat.OutsideOrganization`. |
+| `override string Message { get; }` | The English message from \[ErrorCode\], filled in with the invariant culture. |
+| `override IReadOnlyDictionary<string, object?> Arguments { get; }` | The properties of the record, by name. |
+
+### `TenancyErrors.SeatSuspended`
+
+```csharp
+public sealed record SeatSuspended : NotPermittedError
+```
+
+The caller's seat in the tenant is suspended.
+
+| Member | Summary |
+|---|---|
+| `override string Code { get; }` | The code from \[ErrorCode\]: `Tenancy.Seat.Suspended`. |
+| `override string Message { get; }` | The English message from \[ErrorCode\], filled in with the invariant culture. |
+| `override IReadOnlyDictionary<string, object?> Arguments { get; }` | The properties of the record, by name. |
+
+### `TenancyErrors.SecondPrimary`
+
+```csharp
+public sealed record SecondPrimary : ConflictError
+```
+
+A second primary placement of one seat.
+
+| Member | Summary |
+|---|---|
+| `override string Code { get; }` | The code from \[ErrorCode\]: `Tenancy.Placement.SecondPrimary`. |
+| `override string Message { get; }` | The English message from \[ErrorCode\], filled in with the invariant culture. |
+| `override IReadOnlyDictionary<string, object?> Arguments { get; }` | The properties of the record, by name. |
+
+### `TenancyErrors.SelfAppointment`
+
+```csharp
+public sealed record SelfAppointment : NotPermittedError
+```
+
+A seat would give itself a role that manages access. Argument: `Role`.
+
+| Member | Summary |
+|---|---|
+| [`SelfAppointment(object?)`](#selfappointmentobject) | The primary constructor: the type's summary says what it makes. |
+| `object? Role { get; init; }` | *No documentation.* |
+| `override string Code { get; }` | The code from \[ErrorCode\]: `Tenancy.Grant.SelfAppointment`. |
+| `override string Message { get; }` | The English message from \[ErrorCode\], filled in with the invariant culture. |
+| `override IReadOnlyDictionary<string, object?> Arguments { get; }` | The properties of the record, by name. |
+
+#### `SelfAppointment(object?)`
+
+```csharp
+public SelfAppointment(object? Role)
+```
+
+The primary constructor: the type's summary says what it makes.
+
+### `TenancyErrors.SelfAssignment`
+
+```csharp
+public sealed record SelfAssignment : NotPermittedError
+```
+
+A seat would be placed by itself.
+
+| Member | Summary |
+|---|---|
+| `override string Code { get; }` | The code from \[ErrorCode\]: `Tenancy.Placement.SelfAssignment`. |
+| `override string Message { get; }` | The English message from \[ErrorCode\], filled in with the invariant culture. |
+| `override IReadOnlyDictionary<string, object?> Arguments { get; }` | The properties of the record, by name. |
+
+### `TenancyErrors.ShapeChange`
+
+```csharp
+public sealed record ShapeChange : ConflictError
+```
+
+A shape change other than flat to hierarchical.
+
+| Member | Summary |
+|---|---|
+| `override string Code { get; }` | The code from \[ErrorCode\]: `Tenancy.Tenant.Shape-Change`. |
+| `override string Message { get; }` | The English message from \[ErrorCode\], filled in with the invariant culture. |
+| `override IReadOnlyDictionary<string, object?> Arguments { get; }` | The properties of the record, by name. |
+
+### `TenancyErrors.SlugTaken`
+
+```csharp
+public sealed record SlugTaken : ConflictError
+```
+
+Another tenant has the slug. Argument: `Slug`.
+
+| Member | Summary |
+|---|---|
+| [`SlugTaken(object?)`](#slugtakenobject) | The primary constructor: the type's summary says what it makes. |
+| `object? Slug { get; init; }` | *No documentation.* |
+| `override string Code { get; }` | The code from \[ErrorCode\]: `Tenancy.Tenant.Slug-Taken`. |
+| `override string Message { get; }` | The English message from \[ErrorCode\], filled in with the invariant culture. |
+| `override IReadOnlyDictionary<string, object?> Arguments { get; }` | The properties of the record, by name. |
+
+#### `SlugTaken(object?)`
+
+```csharp
+public SlugTaken(object? Slug)
+```
+
+The primary constructor: the type's summary says what it makes.
+
+### `TenancyErrors.StartSystemOnly`
+
+```csharp
+public sealed record StartSystemOnly : NotPermittedError
+```
+
+Only system work chooses when a grant starts.
+
+| Member | Summary |
+|---|---|
+| `override string Code { get; }` | The code from \[ErrorCode\]: `Tenancy.Grant.Start-SystemOnly`. |
+| `override string Message { get; }` | The English message from \[ErrorCode\], filled in with the invariant culture. |
+| `override IReadOnlyDictionary<string, object?> Arguments { get; }` | The properties of the record, by name. |
+
+### `TenancyErrors.TenantInactive`
+
+```csharp
+public sealed record TenantInactive : NotPermittedError
+```
+
+The tenant the caller named is not active.
+
+| Member | Summary |
+|---|---|
+| `override string Code { get; }` | The code from \[ErrorCode\]: `Tenancy.Tenant.Inactive`. |
+| `override string Message { get; }` | The English message from \[ErrorCode\], filled in with the invariant culture. |
+| `override IReadOnlyDictionary<string, object?> Arguments { get; }` | The properties of the record, by name. |
+
+### `TenancyErrors.TenantMismatch`
+
+```csharp
+public sealed record TenantMismatch : InvalidError
+```
+
+An operator's request names one tenant with its `[ForTenant]` member and another beside it, as tenant selection reads it. It carries no field, since the tenant beside the request is no input of the command.
+
+| Member | Summary |
+|---|---|
+| `override string Code { get; }` | The code from \[ErrorCode\]: `Tenancy.Tenant.Mismatch`. |
+| `override string Message { get; }` | The English message from \[ErrorCode\], filled in with the invariant culture. |
+| `override IReadOnlyDictionary<string, object?> Arguments { get; }` | The properties of the record, by name. |
+
+### `TenancyErrors.TenantRequired`
+
+```csharp
+public sealed record TenantRequired : InvalidError
+```
+
+The caller named no tenant. It carries no field: the tenant is named beside the command, not in it.
+
+| Member | Summary |
+|---|---|
+| `override string Code { get; }` | The code from \[ErrorCode\]: `Tenancy.Tenant.Required`. |
+| `override string Message { get; }` | The English message from \[ErrorCode\], filled in with the invariant culture. |
+| `override IReadOnlyDictionary<string, object?> Arguments { get; }` | The properties of the record, by name. |
+
+### `TenancyErrors.TooManyIds`
+
+```csharp
+public sealed record TooManyIds : InvalidError
+```
+
+A question by id asks about more ids than one question takes. Arguments: `Max`, and `Field`, which is `ids`.
+
+| Member | Summary |
+|---|---|
+| [`TooManyIds(int)`](#toomanyidsint) | The primary constructor: the type's summary says what it makes. |
+| `int Max { get; init; }` | *No documentation.* |
+| `override string Code { get; }` | The code from \[ErrorCode\]: `Tenancy.Ids-TooMany`. |
+| `override string Message { get; }` | The English message from \[ErrorCode\], filled in with the invariant culture. |
+| `override IReadOnlyDictionary<string, object?> Arguments { get; }` | The properties of the record, by name. |
+
+#### `TooManyIds(int)`
+
+```csharp
+public TooManyIds(int Max)
+```
+
+The primary constructor: the type's summary says what it makes.
+
+### `TenancyErrors.UnitHasActiveChildren`
+
+```csharp
+public sealed record UnitHasActiveChildren : ConflictError
+```
+
+An archive names a unit that still has active children.
+
+| Member | Summary |
+|---|---|
+| `override string Code { get; }` | The code from \[ErrorCode\]: `Tenancy.Unit.ActiveChildren`. |
+| `override string Message { get; }` | The English message from \[ErrorCode\], filled in with the invariant culture. |
+| `override IReadOnlyDictionary<string, object?> Arguments { get; }` | The properties of the record, by name. |
+
+### `TenancyErrors.UnknownPermission`
+
+```csharp
+public sealed record UnknownPermission : InvalidError
+```
+
+Permissions that are new to a role are unknown to the catalogue, or retired. Arguments: `Permissions`, the permissions refused, and `Field`, which is `permissions`.
+
+| Member | Summary |
+|---|---|
+| [`UnknownPermission(object?)`](#unknownpermissionobject) | The primary constructor: the type's summary says what it makes. |
+| `object? Permissions { get; init; }` | *No documentation.* |
+| `override string Code { get; }` | The code from \[ErrorCode\]: `Tenancy.Role.Permission-Unknown`. |
+| `override string Message { get; }` | The English message from \[ErrorCode\], filled in with the invariant culture. |
+| `override IReadOnlyDictionary<string, object?> Arguments { get; }` | The properties of the record, by name. |
+
+#### `UnknownPermission(object?)`
+
+```csharp
+public UnknownPermission(object? Permissions)
+```
+
+The primary constructor: the type's summary says what it makes.
+
 ## Texts
 
 Namespace `DTS.Tenancy`.
@@ -179,3 +1127,15 @@ services.AddDDDToolkitLocalization(options => options.AddResource<TenancyFailure
 A language the package does not ship is a resx of your own with the same keys, added before this one.
 
 The Dutch texts never use a word for the reader, neither the familiar one nor the formal one: which of the two fits is the application's to say. Another tone, or another word for a tenant or a seat, is a resx of your own as well, with the permissions you want to say differently, in every language you support, added before this one.
+
+## Other
+
+Namespace `DTS.Tenancy`.
+
+### `TenancyErrors`
+
+```csharp
+public static class TenancyErrors
+```
+
+One error record per refusal code of Tenancy. The generator writes `Code`, `Message` and `Arguments` from `[ErrorCode]`. A service returns a record as a failed `Result<T>`, for example `return new TenancyErrors.UnitNotFound();`. `TenancyFailures.resx` translates each code.

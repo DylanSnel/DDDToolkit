@@ -1,0 +1,30 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Title>Domain Driven Design Toolkit - Backend for frontend sessions in Entity Framework</Title>
+    <PackageTags>ddd;domain;driven;design;toolkit;aspnetcore;bff;session;entity;framework;efcore;postgres;postgresql;supabase</PackageTags>
+    <Description>The server-side session store of DTS.DDD.AspNetCore.Bff on Postgres through Entity Framework: one table in the application's context, the tokens encrypted with ASP.NET Core Data Protection, a refresh under SELECT ... FOR UPDATE, and the row level security policy of the table.</Description>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+  <!--
+    DTS.DDD.EntityFramework for IsFixedAfterInsert, which keeps the key, the user and the sign-in time out of the
+    UPDATE privilege. DTS.DDD.EntityFramework.Postgres for the row access contribution that writes the table's policy.
+    No Npgsql: the store writes its SQL through the relational layer, and the application brings its provider.
+  -->
+  <ItemGroup>
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Relational" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\DTS.DDD.AspNetCore.Bff\DTS.DDD.AspNetCore.Bff.csproj" />
+    <ProjectReference Include="..\DTS.DDD.EntityFramework\DTS.DDD.EntityFramework.csproj" />
+    <ProjectReference Include="..\DTS.DDD.EntityFramework.Postgres\DTS.DDD.EntityFramework.Postgres.csproj" />
+  </ItemGroup>
+
+</Project>

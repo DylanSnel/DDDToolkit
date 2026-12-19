@@ -5,3 +5,6 @@ using DTS.DDD.Access;
 // and [Own] on a type nothing says the caller's own of. Only a signed-in user has a verified identity, so [SignedIn]
 // beside [OwnOnly] with [Own] on a Guid says nothing more.
 [assembly: OwnedByCurrentUser(typeof(Guid), Implies = [typeof(SignedInAttribute)])]
+
+// The Access.* refusals, the Validation.* codes and Result.NotSet have no [ErrorCode] record. SchemaErrorCodes reads them here.
+[assembly: DTS.DDD.Results.ErrorCatalog(typeof(DTS.DDD.Results.ToolkitErrorCatalog))]

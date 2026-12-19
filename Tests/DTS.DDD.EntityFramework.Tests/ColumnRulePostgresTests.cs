@@ -59,7 +59,7 @@ public sealed class ColumnRulePostgresTests(PostgresRowAccessDatabase database) 
             (refused.SqlState, refused.MessageText, refused.ConstraintName).Should().Be((PostgresErrorCodes.InsufficientPrivilege, StatusHeldByTheOwners, "tickets_status_column_rule"));
 
             // With the toolkit's hint, as every access guard it writes: a save Entity Framework makes would be refused with
-            // access.refused, as one a policy refuses is, and the warning would name the trigger.
+            // Access.Refused, as one a policy refuses is, and the warning would name the trigger.
             refused.Hint.Should().Be(DatabaseRefusal.GuardHint);
             (DatabaseRefusal.From(refused)?.Kind, DatabaseRefusal.From(refused)?.Constraint).Should().Be((DatabaseRefusalKind.GuardRefused, "tickets_status_column_rule"));
 

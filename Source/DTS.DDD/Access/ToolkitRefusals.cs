@@ -39,7 +39,7 @@ public static class ToolkitRefusals
     /// </description></item>
     /// </list>
     /// </summary>
-    public const string Refused = "access.refused";
+    public const string Refused = "Access.Refused";
 
     /// <summary>
     /// The argument of a <see cref="Refused"/> made at the door that holds each case's own refusal, in their order: a
@@ -59,7 +59,7 @@ public static class ToolkitRefusals
     /// caller.
     /// </para>
     /// </summary>
-    public const string NotOwn = "access.not-own";
+    public const string NotOwn = "Access.NotOwn";
 
     /// <summary>
     /// A request is about the owner of an aggregate (<see cref="Access.AccessRequirement.OwnerOf{TId}"/>, <see cref="Access.OwnAttribute"/>
@@ -69,7 +69,7 @@ public static class ToolkitRefusals
     /// that does not exist. The core's <c>CurrentUserAccessCheck</c> makes it, before the handler runs, as Membership makes its
     /// own <c>not-found</c> for a resource the caller does not see. No arguments: the id is the request's.
     /// </summary>
-    public const string NotFound = "access.not-found";
+    public const string NotFound = "Access.NotFound";
 
     /// <summary>
     /// A signed-in user's token carries a role the host gave no database role: neither the role of a signed-in
@@ -78,7 +78,7 @@ public static class ToolkitRefusals
     /// role. <c>DTS.DDD.EntityFramework.Postgres</c> makes it before a context connects for such a caller.
     /// Its argument <c>Role</c> is the role the token carries.
     /// </summary>
-    public const string RoleNotAllowed = "access.role-not-allowed";
+    public const string RoleNotAllowed = "Access.Role-NotAllowed";
 
     /// <summary>
     /// A request requires a signed-in user (<c>AccessRequirement.SignedIn()</c>), and the caller is not one: it
@@ -87,7 +87,7 @@ public static class ToolkitRefusals
     /// core's <c>CurrentUserAccessCheck</c> makes it, before the handler runs. <see cref="Abstractions.Access.ICurrentUser.Id"/>
     /// makes it too, in code that reads the id of a signed-in user. No arguments.
     /// </summary>
-    public const string NotSignedIn = "access.not-signed-in";
+    public const string NotSignedIn = "Access.NotSignedIn";
 
     /// <summary>
     /// What only the application's own work may do, and the caller is not that work: a signed-in user, whatever
@@ -97,7 +97,7 @@ public static class ToolkitRefusals
     /// supporting domain's use case that only system work may call, such as Tenancy's provisioning of a tenant,
     /// and by a handler that only system work may run. So "only the application itself" has one code. No arguments.
     /// </summary>
-    public const string SystemOnly = "access.system-only";
+    public const string SystemOnly = "Access.SystemOnly";
 
     /// <summary>
     /// The kind and English text of every code. The text is a template, as a translation of it is: a placeholder

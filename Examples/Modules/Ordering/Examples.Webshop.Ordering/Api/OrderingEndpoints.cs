@@ -175,8 +175,8 @@ public static class OrderingEndpoints
     }
 
     /// <summary>
-    /// A refusal as a problem, by its kind, with its code to branch on: the door's, <c>access.not-own</c> and
-    /// <c>access.not-found</c>, and the order's own, <c>ordering.no-longer-placed</c>.
+    /// A refusal as a problem, by its kind, with its code to branch on: the door's, <c>Access.NotOwn</c> and
+    /// <c>Access.NotFound</c>, and the order's own, <c>Ordering.Order.NoLongerPlaced</c>.
     /// </summary>
     private static IResult Refused(ErrorException refused)
         => Results.Problem(

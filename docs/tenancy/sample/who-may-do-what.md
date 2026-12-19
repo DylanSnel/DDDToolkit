@@ -128,7 +128,7 @@ sample:
   the response is 409 `concurrency-conflict`.
 - Three things protect the write: the version, the project's rules, and the database, which checks every row as the
   caller. A caller who has lost every permission that writes the row by the time of the save gets 403
-  `access.refused`.
+  `Access.Refused`.
 - The sample leaves out [the expert hold](../../membership/checks-and-saves.md#the-expert-hold). The expert hold ties
   the save to the version that the check read.
 
@@ -140,7 +140,7 @@ not reach. It refuses nobody for seeing nothing.
 
 | Projects request | Declares | The handler also checks |
 |---|---|---|
-| `VisibleProjects`, `AllCrewMembers`, `PermissionOnProject` | Seen with `projects.view`. | `AllCrewMembers` and `PermissionOnProject` ask about one project, and return `projects.not-found` when it is out of sight. `PermissionOnProject` first returns `tenancy.unknown-permission` for a permission the catalogue does not know. |
+| `VisibleProjects`, `AllCrewMembers`, `PermissionOnProject` | Seen with `projects.view`. | `AllCrewMembers` and `PermissionOnProject` ask about one project, and return `projects.not-found` when it is out of sight. `PermissionOnProject` first returns `Tenancy.Role.Permission-Unknown` for a permission the catalogue does not know. |
 | `ProjectsById`, `CrewsOfProjects`, `AbilitiesOnProjects`, `PermissionsOnProjects` | Seen with `projects.view`. | A project out of sight is left out of the result. |
 | `ProjectDetail` | `projects.view` on the project. | What the caller may do, checked with the permission of each command. |
 | `PermissionsHeldAtRoot`, `TenantProjectRoles`, `ProjectRolesById` | In a tenant, the module default. | A role's permissions are returned only to a caller with `tenancy.roles.manage` for the whole tenant. |
@@ -192,7 +192,7 @@ declared, and then its own rules. The table names each service's method. The ref
 | `InviteGuest` | `tenancy.externals.invite` at the unit. | `InvitationService.IssueOutsideAsync`, with the kind `guest` |
 | `AcceptInvitation` | Signed in, with no seat yet. | `InvitationService.AcceptAsync` |
 | `RenameSeat` | The caller's own seat, or `tenancy.seats.manage` for the whole tenant (`[OrOwn]`). | No service. The rule is the sample's own ([How a seat is shown](../names-and-languages.md#how-a-seat-is-shown)). A column rule enforces it in the database. |
-| `MarkTenantAsDemo` | In a tenant. No route sends it. | No service. The handler accepts only system work in the tenant it marks. Anyone else gets `access.system-only`. |
+| `MarkTenantAsDemo` | In a tenant. No route sends it. | No service. The handler accepts only system work in the tenant it marks. Anyone else gets `Access.SystemOnly`. |
 | `AccessHistory` | `tenancy.history.view` for the whole tenant. | |
 | `AllTenants`, `TenantAccessHistory` | An operator only. | `AllTenants` uses `TenantService.ListAsync`. |
 
@@ -446,7 +446,7 @@ Projects and Inspections return units, seats and crew roles as ids. The
 - **Enums** travel as names in lower snake case (`open`, `hierarchical`). The host sets this once, in its JSON
   options.
 - **The seat policy.** A route inside a tenant needs a seat. A host authorization policy checks the seat before the
-  route reads its arguments. So a malformed body returns 403 `tenancy.not-seated` to a caller without a seat, and 400
+  route reads its arguments. So a malformed body returns 403 `Tenancy.NotSeated` to a caller without a seat, and 400
   `invalid-request` to a caller with one.
 
 ### Invalid cursors
@@ -461,7 +461,7 @@ before they read (`TakingOnlyItsOwnCursors`):
 | A cursor of this list with a header added (pages to skip, a total) | A page built from the header's values | Refuses it |
 
 - Each list refuses with its own code: 400 `projects.cursor-invalid`, `inspections.cursor-invalid` or
-  `tenancy.cursor-invalid`. In GraphQL the refusal is a coded error on the field, and the rest of the response stays.
+  `Tenancy.Cursor-Invalid`. In GraphQL the refusal is a coded error on the field, and the rest of the response stays.
 - One class does the check: `ListCursors` in `Shared/Examples.Tenancy.Shared.Infrastructure`. Only infrastructure
   projects reference it, because cursors belong to storage. It decodes the cursor with the keys of the query about to
   run, as the library will, without a database call.
@@ -479,7 +479,7 @@ Three directory routes return the names for a list of ids:
 | `POST /tenancy/directory/roles` | `[ { id, name, fromStarterRole, status, permissions, managesAccess } ]`, active roles first, then by name |
 
 The body is `{ "ids": [ ... ] }`. Any caller with a seat gets 200, with another tenant's ids left out. A body without
-the list returns 400 `invalid-request`. More than 200 ids return 400 `tenancy.too-many-ids`.
+the list returns 400 `invalid-request`. More than 200 ids return 400 `Tenancy.Ids-TooMany`.
 
 ## Operators, who changed a row, and the access history
 
@@ -500,15 +500,15 @@ staff. With the dev login, the role goes to the people that `DevLogin:Operators`
 - Each module owns its operator routes and [GraphQL fields](graphql.md), in an `Operators` feature. The host maps them
   outside the seated group, behind `SamplePolicies.OperatorRequired`.
 - The policy is an early check only. Each request also declares `[Operator]`. The access check refuses anyone else
-  with `tenancy.operators-only`, seats and system work included.
+  with `Tenancy.OperatorsOnly`, seats and system work included.
 - **The reads.** A query with `[Operator]` starts no work. It runs as Orla, through her database role, and reads past
   the tenant filter (`IgnoreTenantFilter()`) for the tenant in the path. Her database role
   holds only `SELECT`. It reads a table only where a row rule of the table's module allows it.
 - **The one change.** `RenameTenantProject` declares `[Operator(Scope = ProjectMembership.Scope)]` and names its tenant
   with a `[ForTenant] TenantId Tenant` member. The access check runs its handler as operator work in that tenant, in the
   Projects module's scope. The work is recorded as `operator`, with Orla's identity. A `Tenant` header that names
-  another tenant gets `tenancy.tenant-mismatch`. The GraphQL field is `tenantProjectRename`.
-- Every other route inside a tenant requires a seat, so Orla gets `tenancy.not-seated` there.
+  another tenant gets `Tenancy.Tenant.Mismatch`. The GraphQL field is `tenantProjectRename`.
+- Every other route inside a tenant requires a seat, so Orla gets `Tenancy.NotSeated` there.
 
 Projects' read rule for the operators' role is below. Inspections has the same rule for its table.
 
@@ -555,9 +555,9 @@ The Tenants module turns [invitations](../invitations.md) on, in its own feature
 | `POST /invitations/accept` | `AcceptInvitation` | The tenant and the new seat. The next request names the tenant by its `slug`. The body is `{ token, displayName }`. |
 
 - Who may invite is the [package's rule](../invitations.md#who-may-issue-an-invitation). Hana adds no seats, so she gets
-  `tenancy.not-permitted`.
+  `Tenancy.NotPermitted`.
 - Accepting needs a signed-in caller and no tenant. The host maps the route beside `GET /me/seats`. The handler passes
-  the address in the caller's token, so only the invited account can accept (`tenancy.address-mismatch`). One save
+  the address in the caller's token, so only the invited account can accept (`Tenancy.Invitation.Address-Mismatch`). One save
   creates the seat, its primary placement and the grant.
 - The API returns the token once and keeps only its digest. The UI shows the token as a link, with the token after the
   `#`. Browsers do not send that part of a URL to a server. Between the UI and the API, the token travels in a request
@@ -614,7 +614,7 @@ The Tenants module turns [tenant domains](../domains.md) on, in its own feature 
 | `POST /sign-in/policy` | `GetLoginPolicy` | The tenant's id and slug and `isSsoEnforced`, or 204 when no active tenant verified the domain. The body is `{ address }`. |
 
 - The four commands require `tenancy.settings.manage` for the whole tenant. Ada holds it as Harbor Works'
-  administrator. Rhea does not, so `POST /tenancy/domains` refuses her with `tenancy.not-permitted`.
+  administrator. Rhea does not, so `POST /tenancy/domains` refuses her with `Tenancy.NotPermitted`.
 - `GetLoginPolicy` declares `[AllowAnonymous]`. The host maps `POST /sign-in/policy` outside every group that requires
   a token, because the sign-in screen sends it before the person signs in. It is the one route of the sample without a
   token.

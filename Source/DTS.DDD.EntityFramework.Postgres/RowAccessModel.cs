@@ -131,7 +131,7 @@ public static class RowAccessModel
 
     /// <summary>
     /// The refusal of an access guard, a trigger of your own that holds who may say: the PL/pgSQL statement it
-    /// raises, so that a save it refuses through Entity Framework is refused with <c>access.refused</c>, as one a
+    /// raises, so that a save it refuses through Entity Framework is refused with <c>Access.Refused</c>, as one a
     /// policy refuses is. SQLSTATE <c>42501</c>, the guard's name as the constraint, and the toolkit's hint,
     /// <c>DatabaseRefusal.GuardHint</c> of <c>DTS.DDD.EntityFramework</c>.
     /// <code>
@@ -142,7 +142,7 @@ public static class RowAccessModel
     /// </summary>
     /// <remarks>
     /// The message is the database's, for a log and for whoever runs the statement by hand: a caller of the
-    /// application is told <c>access.refused</c> and no more, and the warning the refusal is logged with names
+    /// application is told <c>Access.Refused</c> and no more, and the warning the refusal is logged with names
     /// the guard. Every access guard the toolkit writes refuses with this statement: a column rule's trigger, the
     /// Membership package's lock on an owner column, Tenancy's guards of a seat's status and of who changed a row.
     /// A trigger that holds what may never be, whoever writes, is no access guard and raises a code of its own.

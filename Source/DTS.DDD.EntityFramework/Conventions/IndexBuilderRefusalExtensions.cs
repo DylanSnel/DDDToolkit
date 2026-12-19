@@ -15,7 +15,7 @@ public static class IndexBuilderRefusalExtensions
     /// <code>
     /// project.HasIndex(row => new { row.TenantId, row.Number })
     ///     .IsUnique()
-    ///     .RefusesAs("projects.number-taken", "Another project already has the number {Number}.");
+    ///     .RefusesAs("Projects.Project.Number-Taken", "Another project already has the number {Number}.");
     /// </code>
     /// <para>
     /// <paramref name="message"/> may name properties of the row in braces, <c>{Number}</c>: the index's own, or

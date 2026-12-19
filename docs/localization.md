@@ -475,18 +475,18 @@ The toolkit writes eight messages itself, and ships them in English and Dutch:
 
 | Code | Where it comes from | Placeholders |
 | --- | --- | --- |
-| `ddd.value-invalid` | A `Validate()` that returned `false` without a reason. | `{ValueObject}` |
+| `Validation.Value-Invalid` | A `Validate()` that returned `false` without a reason. | `{ValueObject}` |
 | `ValueObjectValidator` | `MustBeValid()` in `DTS.DDD.FluentValidation`. | `{PropertyName}`, `{ValueObject}` |
-| `access.refused` | `ToolkitRefusals.Refused`, in two cases. `DTS.DDD.EntityFramework` makes it when a row level security (RLS) policy or a guard of the database refuses a save. A request that lets one caller or another through (`AccessRequirement.Any`, `[OrOwn]`) makes it when the caller is neither. Its argument `Reasons` then lists the code and the arguments of each case. | none |
-| `access.role-not-allowed` | `ToolkitRefusals.RoleNotAllowed`. `DTS.DDD.EntityFramework.Postgres` makes it for a token whose role is on none of the host's lists, before anything runs for it. | `{Role}` |
-| `access.not-signed-in` | `ToolkitRefusals.NotSignedIn`. A request requires a caller who signed in (`AccessRequirement.SignedIn()`), and the caller did not sign in, or is system work. | none |
-| `access.system-only` | `ToolkitRefusals.SystemOnly`. Only system work may do this, and the caller is not system work. That includes work that began no user. The methods of Tenancy's services that only system work may call, such as provisioning, make it, and so does a handler that only system work may run. | none |
-| `access.not-own` | `ToolkitRefusals.NotOwn`. A request about the caller's own (`AccessRequirement.Own(value)`, `[Own]`) names a value that the caller does not have. | none |
-| `access.not-found` | `ToolkitRefusals.NotFound`. A request about the owner of an aggregate (`AccessRequirement.OwnerOf`, or `[Own]` or `[OrOwn]` on the id of an aggregate with an `[Owner]`) names an aggregate with no row for the caller. The row does not exist, or RLS or a query filter hides it from the caller. | none |
+| `Access.Refused` | `ToolkitRefusals.Refused`, in two cases. `DTS.DDD.EntityFramework` makes it when a row level security (RLS) policy or a guard of the database refuses a save. A request that lets one caller or another through (`AccessRequirement.Any`, `[OrOwn]`) makes it when the caller is neither. Its argument `Reasons` then lists the code and the arguments of each case. | none |
+| `Access.Role-NotAllowed` | `ToolkitRefusals.RoleNotAllowed`. `DTS.DDD.EntityFramework.Postgres` makes it for a token whose role is on none of the host's lists, before anything runs for it. | `{Role}` |
+| `Access.NotSignedIn` | `ToolkitRefusals.NotSignedIn`. A request requires a caller who signed in (`AccessRequirement.SignedIn()`), and the caller did not sign in, or is system work. | none |
+| `Access.SystemOnly` | `ToolkitRefusals.SystemOnly`. Only system work may do this, and the caller is not system work. That includes work that began no user. The methods of Tenancy's services that only system work may call, such as provisioning, make it, and so does a handler that only system work may run. | none |
+| `Access.NotOwn` | `ToolkitRefusals.NotOwn`. A request about the caller's own (`AccessRequirement.Own(value)`, `[Own]`) names a value that the caller does not have. | none |
+| `Access.NotFound` | `ToolkitRefusals.NotFound`. A request about the owner of an aggregate (`AccessRequirement.OwnerOf`, or `[Own]` or `[OrOwn]` on the id of an aggregate with an `[Owner]`) names an aggregate with no row for the caller. The row does not exist, or RLS or a query filter hides it from the caller. | none |
 
 The localizer asks these messages last. So a key with the same name in your own resx overrides them. To add
 another language, add these eight keys to your resx for that language. A refusal of a request that lets one
-caller or another through is translated by its own code, `access.refused`. A client that shows each reason
+caller or another through is translated by its own code, `Access.Refused`. A client that shows each reason
 translates each entry of `Reasons` by its code, the same way.
 
 Override a message in every language you support. `IStringLocalizer` falls back from `SharedFailures.nl.resx` to

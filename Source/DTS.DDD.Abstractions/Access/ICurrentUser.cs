@@ -165,16 +165,16 @@ public interface ICurrentUser
     /// <code>
     /// public async Task HandleAsync(PlaceOrder command, CancellationToken cancellationToken)
     /// {
-    ///     var customer = user.Id;   // access.not-signed-in for anyone else
+    ///     var customer = user.Id;   // Access.NotSignedIn for anyone else
     ///     // ... the order
     /// }
     /// </code>
-    /// Anyone else is refused with <c>access.not-signed-in</c>, as <c>[SignedIn]</c> refuses them. So a handler that
+    /// Anyone else is refused with <c>Access.NotSignedIn</c>, as <c>[SignedIn]</c> refuses them. So a handler that
     /// runs without the access check refuses such a caller in the same way. Where both cases happen, such as behind
     /// <c>[AllowAnonymous]</c>, code reads <see cref="IdOrNull"/>.
     /// </summary>
     /// <exception cref="Exception">
-    /// an <c>ErrorException</c> with <c>access.not-signed-in</c> for somebody who has not signed in, for system work, and
+    /// an <c>ErrorException</c> with <c>Access.NotSignedIn</c> for somebody who has not signed in, for system work, and
     /// for a token without a <c>sub</c>.
     /// </exception>
     /// <exception cref="InvalidOperationException">
@@ -189,7 +189,7 @@ public interface ICurrentUser
     /// <code>
     /// public async Task HandleAsync(ImportPrices command, CancellationToken cancellationToken)
     /// {
-    ///     user.RequireSystemWork();          // access.system-only for anyone else
+    ///     user.RequireSystemWork();          // Access.SystemOnly for anyone else
     ///     // ... the import
     /// }
     /// </code>
@@ -198,7 +198,7 @@ public interface ICurrentUser
     /// </summary>
     /// <returns>The system work the flow runs as.</returns>
     /// <exception cref="Exception">
-    /// an <c>ErrorException</c> with <c>access.system-only</c> for a user, for somebody who has not signed in, and for work
+    /// an <c>ErrorException</c> with <c>Access.SystemOnly</c> for a user, for somebody who has not signed in, and for work
     /// that began no system work.
     /// </exception>
     /// <exception cref="InvalidOperationException">

@@ -35,11 +35,11 @@ in a module that declares a domain class.
 
 ## What each key gets
 
-- A DataLoader by id fills every key. A seat that the caller does not read gets the refusal `tenancy.seat-not-found`,
-  a role `tenancy.role-not-found` and a unit `tenancy.unit-not-found`. `SeatOverviewByIdDataLoader` stores the
+- A DataLoader by id fills every key. A seat that the caller does not read gets the refusal `Tenancy.Seat.NotFound`,
+  a role `Tenancy.Role.NotFound` and a unit `Tenancy.Unit.NotFound`. `SeatOverviewByIdDataLoader` stores the
   refusal of `OverviewAsync` for that id.
 - A DataLoader by tenant reads the list of the current tenant once per batch. The key of the current tenant gets the
-  list. Another tenant's id gets `tenancy.tenant-mismatch`. Work outside a tenant gets `tenancy.tenant-required`. Put
+  list. Another tenant's id gets `Tenancy.Tenant.Mismatch`. Work outside a tenant gets `Tenancy.Tenant.Required`. Put
   `[ForTenant]` on the tenant member of the query, so the access check refuses another tenant before the handler runs.
 - `RoleHolderCountByIdDataLoader` counts 0 for a role without holders and for a role that the caller does not read.
 

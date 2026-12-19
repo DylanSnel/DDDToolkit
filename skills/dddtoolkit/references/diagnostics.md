@@ -1003,7 +1003,7 @@ Error, at a lambda of a nested `Validator`: the lambda has a block body, or `Rul
 ## DDD00117
 
 Error, at the error that `WithError` creates: the type is no record with `[ErrorCode]` that derives from
-`InvalidError`. Declare `[ErrorCode("code", "Message {Arg}.")] public sealed partial record X(...) : InvalidError;`.
+`InvalidError`. Declare `[ErrorCode("Type.Error", "Message {Arg}.")] public sealed partial record X(...) : InvalidError;`.
 
 ## DDD00118
 
@@ -1017,7 +1017,7 @@ instance member of the `Validator`. Use a constant or a static member.
 
 ## DDD00120
 
-Warning, at a comparison in `Handle`: the handler compares the caller's id (`ICurrentUser.Id`, `IdOrNull`, a
+Info, at a comparison in `Handle`: the handler compares the caller's id (`ICurrentUser.Id`, `IdOrNull`, a
 property generated for `[UserId]`, `IOwnedByCurrentUser<T>.Find`, `CurrentTenant.Seat`, or a value built from one of them) with a member of the request.
 Remove the comparison. Put `[OrOwn]` on the member for "own data or a permission", or `[OwnOnly]` on the request and
 `[Own]` on the member for "own data only". The member's type needs an `IOwnedByCurrentUser<T>`.
@@ -1065,3 +1065,13 @@ Error, at an id marked `[UserId]` that cannot hold the `sub` claim: a record cla
 
 Error, at the second id of a project marked `[UserId]`. Keep the attribute on one id, and convert to it where an
 older id is stored.
+
+## DDD00127
+
+Error, at a record with `[ErrorCode]` in a project without a prefix: no module and no `[assembly: ErrorCodePrefix]`.
+Declare the module with `[assembly: Module("Billing")]` or `DDD_Module`, or set `[assembly: ErrorCodePrefix("Billing")]`.
+
+## DDD00128
+
+Error, at a record with `[ErrorCode]` whose code starts with the prefix that the generator adds. Write the code without
+the prefix, such as `Account.NotFound` in the module Billing.

@@ -37,7 +37,7 @@
 
   <!--
     The hint an access guard of the database refuses with. DTS.DDD.EntityFramework reads it from a failed save
-    and answers access.refused; this package writes it into every access guard it writes, and hands it to a guard
+    and answers Access.Refused; this package writes it into every access guard it writes, and hands it to a guard
     of the application's own through RowAccessModel.Refusal. One file, compiled into both, as KeptRows is.
   -->
   <ItemGroup>

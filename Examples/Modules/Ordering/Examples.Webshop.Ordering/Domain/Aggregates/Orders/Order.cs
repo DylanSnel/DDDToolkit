@@ -103,7 +103,7 @@ public partial class Order
     public string? CancellationReason { get; private set; }
 
     /// <summary>What <see cref="DeliverTo"/> refuses an order with that is no longer placed, for a caller to branch on.</summary>
-    public const string NoLongerPlaced = "ordering.no-longer-placed";
+    public const string NoLongerPlaced = "Ordering.Order.NoLongerPlaced";
 
     /// <summary>
     /// Sends the order to another address. Only while it is placed: Shipping books the van with the address the

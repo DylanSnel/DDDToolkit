@@ -84,7 +84,7 @@ sequenceDiagram
     end
     rect rgba(201, 60, 60, 0.14)
         UseCase->>UseCase: the role manages access,<br/>with permissions that<br/>Rhea lacks there
-        UseCase-->>UI: 403 problem+json,<br/>tenancy.grant-exceeds-own
+        UseCase-->>UI: 403 problem+json,<br/>Tenancy.Grant.ExceedsOwn
     end
     UI->>UI: shows the status, the code<br/>and the missing permissions
 ```
@@ -95,7 +95,7 @@ The response, shortened. It also carries the problem's `type` and a `traceId`.
 {
   "status": 403,
   "title": "That reaches past what you hold yourself, there or for that long: tenancy.roles.manage, tenancy.settings.manage.",
-  "code": "tenancy.grant-exceeds-own",
+  "code": "Tenancy.Grant.ExceedsOwn",
   "arguments": {
     "Role": "e0000000-0000-4000-8000-000000000107",
     "Missing": "tenancy.roles.manage, tenancy.settings.manage"
@@ -104,7 +104,7 @@ The response, shortened. It also carries the problem's `type` and a `traceId`.
 ```
 
 - The header only names a tenant. The seat comes from the person's own seats, found by the token's verified
-  identity. So a tenant where the caller has no seat returns `tenancy.not-seated`, the same as a tenant that does not
+  identity. So a tenant where the caller has no seat returns `Tenancy.NotSeated`, the same as a tenant that does not
   exist.
 - The status follows the kind of refusal: 400, 403, 404 or 409. A broken aggregate rule returns 422. A lost race
   returns 409 `concurrency-conflict`.
@@ -121,7 +121,7 @@ allowed read. All the others are refusals of the seeded data, so running them ch
 | Preset | Who tries what | Response |
 |---|---|---|
 | `other-tenants-project` | Tove, in Harbor Works, opens Garden shed of Meadow Gardens. | 404 `projects.not-found` |
-| `other-tenants-slug` | Rhea sends `meadow` in the `Tenant` header. | 403 `tenancy.not-seated` |
+| `other-tenants-slug` | Rhea sends `meadow` in the `Tenant` header. | 403 `Tenancy.NotSeated` |
 | `outside-your-region` | Rhea opens Bay bridge. | 404 `projects.not-found` |
 | `through-an-expired-grant` | Vic opens Inland depot. | 404 `projects.not-found` |
 | `close-as-observer` | Vic closes Pier 7. | 403 `projects.not-permitted` (`projects.close`) |
@@ -131,26 +131,26 @@ allowed read. All the others are refusals of the seeded data, so running them ch
 | `crew-role-held-twice` | Leo gives Juno Surveyor on Pier 7, a role she already holds there. | 409 `projects.crew-role-held` |
 | `inspection-outside-the-planned-range` | Rhea records an inspection on Inland depot for days in 2000. | 409 `inspections.outside-planned-range` |
 | `owner-change-from-the-crew` | Leo, the owner of Pier 7, names Juno as the owner. | 403 `projects.not-permitted` (`projects.owner.change`) |
-| `grant-above-your-rights` | Rhea grants Access admin to Leo at North Coast. | 403 `tenancy.grant-exceeds-own` |
-| `grant-outside-your-region` | Rhea grants Observer to Tove at South Bay. | 403 `tenancy.not-permitted` |
-| `give-a-role-that-manages-access` | Hana gives Leo Area manager at North Coast. | 403 `tenancy.grant-exceeds-own` |
-| `give-access-admin-from-the-people-office` | Hana gives Leo Access admin at North Coast. | 403 `tenancy.grant-exceeds-own` |
-| `give-crew-lead-from-the-people-office` | Hana gives Leo Crew lead at North Coast. | 403 `tenancy.grant-exceeds-own` |
-| `take-away-a-role-that-manages-access` | Hana revokes Rhea's Area manager at North. | 403 `tenancy.grant-exceeds-own` |
-| `appoint-yourself` | Hana gives herself Area manager at the root. | 403 `tenancy.self-appointment` |
-| `appoint-yourself-holding-its-permission` | Rhea gives herself People office at North. | 403 `tenancy.self-appointment` |
-| `only-administrator-revokes` | Tove, in Meadow Gardens, revokes her own Tenant admin grant. | 409 `tenancy.last-admin` |
-| `only-administrator-suspends` | Tove, in Meadow Gardens, suspends her own seat. | 409 `tenancy.last-admin` |
-| `only-administrator-withdraws` | Tove, in Meadow Gardens, withdraws her placement at the root. | 409 `tenancy.last-admin` |
+| `grant-above-your-rights` | Rhea grants Access admin to Leo at North Coast. | 403 `Tenancy.Grant.ExceedsOwn` |
+| `grant-outside-your-region` | Rhea grants Observer to Tove at South Bay. | 403 `Tenancy.NotPermitted` |
+| `give-a-role-that-manages-access` | Hana gives Leo Area manager at North Coast. | 403 `Tenancy.Grant.ExceedsOwn` |
+| `give-access-admin-from-the-people-office` | Hana gives Leo Access admin at North Coast. | 403 `Tenancy.Grant.ExceedsOwn` |
+| `give-crew-lead-from-the-people-office` | Hana gives Leo Crew lead at North Coast. | 403 `Tenancy.Grant.ExceedsOwn` |
+| `take-away-a-role-that-manages-access` | Hana revokes Rhea's Area manager at North. | 403 `Tenancy.Grant.ExceedsOwn` |
+| `appoint-yourself` | Hana gives herself Area manager at the root. | 403 `Tenancy.Grant.SelfAppointment` |
+| `appoint-yourself-holding-its-permission` | Rhea gives herself People office at North. | 403 `Tenancy.Grant.SelfAppointment` |
+| `only-administrator-revokes` | Tove, in Meadow Gardens, revokes her own Tenant admin grant. | 409 `Tenancy.Seat.LastAdmin` |
+| `only-administrator-suspends` | Tove, in Meadow Gardens, suspends her own seat. | 409 `Tenancy.Seat.LastAdmin` |
+| `only-administrator-withdraws` | Tove, in Meadow Gardens, withdraws her placement at the root. | 409 `Tenancy.Seat.LastAdmin` |
 | `remove-the-owner` | Leo, the owner, leaves the crew of Pier 7. | 409 `projects.owner-protected` |
 | `give-the-owner-a-role` | Leo, the owner, gives himself Surveyor on Pier 7. | 409 `projects.owner-protected` |
 | `history-with-the-permission` | Maud reads the access history. | 200 |
-| `history-without-the-permission` | Rhea reads the access history. | 403 `tenancy.not-permitted` (`tenancy.history.view`) |
-| `invite-without-seat-management` | Hana invites a person. | 403 `tenancy.not-permitted` |
-| `accept-an-invitation-nobody-sent` | Leo accepts with a token that nobody was given. | 404 `tenancy.invitation-not-found` |
-| `suspended-seat` | Seth asks who he is. | 403 `tenancy.seat-suspended` |
+| `history-without-the-permission` | Rhea reads the access history. | 403 `Tenancy.NotPermitted` (`tenancy.history.view`) |
+| `invite-without-seat-management` | Hana invites a person. | 403 `Tenancy.NotPermitted` |
+| `accept-an-invitation-nobody-sent` | Leo accepts with a token that nobody was given. | 404 `Tenancy.Invitation.NotFound` |
+| `suspended-seat` | Seth asks who he is. | 403 `Tenancy.Seat.Suspended` |
 | `no-token` | Rhea's projects are asked for without a token. | 401 |
-| `no-tenant-header` | Rhea asks who she is, without a `Tenant` header. | 400 `tenancy.tenant-required` |
+| `no-tenant-header` | Rhea asks who she is, without a `Tenant` header. | 400 `Tenancy.Tenant.Required` |
 
 - A role given from the UI first can make a preset succeed. For example, with Crew lead at North Coast, Juno may give
   Vic Crew lead on Pier 7. Restart the AppHost to have every preset refused again.
