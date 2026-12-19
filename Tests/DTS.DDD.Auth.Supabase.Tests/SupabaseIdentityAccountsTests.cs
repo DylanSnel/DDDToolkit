@@ -326,6 +326,69 @@ public sealed class SupabaseIdentityAccountsTests
         refused.Which.Message.Should().Contain(Ada.ToString()).And.NotContain(SomebodyElse.ToString()).And.NotContain("lindqvist");
     }
 
+    // ---- An invitation link of an account, for a mail of the application's own ------------------------------
+
+    private const string ActionLink = StubAuthServer.Url + "/verify?token=6f1f0c5c0a3e&type=invite&redirect_to=https%3A%2F%2Fcrews.example.test%2Fwelcome";
+
+    [Fact]
+    public async Task An_invitation_link_is_made_for_the_address_auth_has_for_the_id_and_mails_nobody()
+    {
+        _auth.Answers(200, AuthAnswers.User(Ada, Address));
+        _auth.Answers(200, AuthAnswers.Link(Ada, Address, ActionLink));
+
+        var outcome = await Accounts.CreateInvitationLinkAsync(Ada, new Uri("https://crews.example.test/welcome"), Cancellation);
+
+        outcome.Should().Be(new IdentityInvitationLink.Made(new Uri(ActionLink)));
+        _auth.Requests.Select(request => (request.Method, request.Uri.AbsoluteUri)).Should().Equal(
+            (HttpMethod.Get, AdaUrl),
+            (HttpMethod.Post, StubAuthServer.Url + "/admin/generate_link"));
+        var body = _auth.Requests[1].Json;
+        body.GetProperty("type").GetString().Should().Be("invite");
+        body.GetProperty("email").GetString().Should().Be(Address);
+        body.GetProperty("redirect_to").GetString().Should().Be("https://crews.example.test/welcome");
+    }
+
+    [Fact]
+    public void An_invitation_link_prints_without_the_link()
+    {
+        new IdentityInvitationLink.Made(new Uri(ActionLink)).ToString().Should().NotContain("token");
+        new SupabaseInvitationLinkResult.Made(Ada, new Uri(ActionLink)).ToString().Should().NotContain("token");
+    }
+
+    [Fact]
+    public async Task An_invitation_link_for_an_account_that_is_not_there_is_no_such_account()
+    {
+        _auth.Answers(404, AuthAnswers.Refusal(404, "user_not_found", "User not found"));
+
+        var outcome = await Accounts.CreateInvitationLinkAsync(Ada, signInRedirect: null, Cancellation);
+
+        outcome.Should().Be(new IdentityInvitationLink.NoSuchAccount());
+        _auth.Requests.Should().ContainSingle();
+    }
+
+    [Fact]
+    public async Task An_invitation_link_for_a_proven_address_is_already_proven()
+    {
+        _auth.Answers(200, AuthAnswers.User(Ada, Address, emailConfirmedAt: "2026-03-03T08:00:00.101216Z"));
+        _auth.Answers(422, AuthAnswers.Refusal(422, "email_exists", AuthAnswers.AddressExistsText));
+
+        var outcome = await Accounts.CreateInvitationLinkAsync(Ada, signInRedirect: null, Cancellation);
+
+        outcome.Should().Be(new IdentityInvitationLink.AlreadyProven());
+    }
+
+    [Fact]
+    public async Task An_invitation_link_for_another_account_at_the_address_is_refused()
+    {
+        _auth.Answers(200, AuthAnswers.User(Ada, Address));
+        _auth.Answers(200, AuthAnswers.Link(SomebodyElse, Address, ActionLink));
+
+        var refused = await Accounts.Invoking(a => a.CreateInvitationLinkAsync(Ada, signInRedirect: null, Cancellation))
+            .Should().ThrowAsync<SupabaseAuthAdminException>();
+
+        refused.Which.Message.Should().Contain(Ada.ToString()).And.NotContain(SomebodyElse.ToString()).And.NotContain("token=");
+    }
+
     // ---- Refusals, reading and deleting ---------------------------------------------------------------------
 
     [Theory]

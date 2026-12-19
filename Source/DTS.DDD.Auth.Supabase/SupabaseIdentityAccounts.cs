@@ -147,6 +147,24 @@ public sealed class SupabaseIdentityAccounts(SupabaseAuthAdmin admin) : IIdentit
     }
 
     /// <inheritdoc />
+    public async Task<IdentityInvitationLink> CreateInvitationLinkAsync(Guid identity, Uri? signInRedirect, CancellationToken cancellationToken)
+    {
+        if (identity == Guid.Empty)
+        {
+            throw new ArgumentException("The id of the account to make a link for is the empty one: give the id the account was made under.", nameof(identity));
+        }
+
+        var options = InvitationTo(signInRedirect);
+
+        return await _admin.CreateInvitationLinkAsync(identity, options, cancellationToken).ConfigureAwait(false) switch
+        {
+            null => new IdentityInvitationLink.NoSuchAccount(),
+            SupabaseInvitationLinkResult.Made made => new IdentityInvitationLink.Made(made.Link),
+            _ => new IdentityInvitationLink.AlreadyProven(),
+        };
+    }
+
+    /// <inheritdoc />
     public async Task<IdentityAccount?> FindAsync(Guid identity, CancellationToken cancellationToken)
         => await _admin.FindUserAsync(identity, cancellationToken).ConfigureAwait(false) is { } user
             ? new IdentityAccount(user.Id, user.HasSignedIn)

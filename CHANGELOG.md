@@ -279,6 +279,12 @@ DTS Pro releases 0.29.0 on this release.
 
 ### Added
 
+- `IIdentityAccounts.CreateInvitationLinkAsync(identity, signInRedirect, ct)` returns the invitation link of an account
+  and mails nobody. The application sends the link in a mail of its own.
+- The result is `IdentityInvitationLink`: `Made` with the link, `AlreadyProven` or `NoSuchAccount`. `Made.ToString()`
+  prints no link.
+- `SupabaseIdentityAccounts` implements it with `SupabaseAuthAdmin.CreateInvitationLinkAsync`, which calls
+  `POST admin/generate_link` with the type `invite` for the address Auth has for the id.
 - `[RequirementArgument]` may go on one marker once for each requirement attribute it goes with. The generator hands
   the marked member to the call of the attribute that the request carries. DDD00102 names every attribute the marker
   goes with.
@@ -286,6 +292,10 @@ DTS Pro releases 0.29.0 on this release.
   member to the id of that class. Tenancy's `[AtUnitOf<Invitation>(permission)]` goes on an `InvitationId`.
 - The docs and the skill show Tenancy's `[ForTenant]` beside `[InTenant]` and `[AtUnitOf<TAggregate>(permission)]`.
   The Tenancy API reference is regenerated.
+
+### Changed
+
+- `IIdentityAccounts` has one more member. An adapter of your own implements `CreateInvitationLinkAsync`.
 
 ## [0.28.0] - 2026-12-18
 

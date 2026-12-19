@@ -106,3 +106,27 @@ public abstract record SupabaseInvitationResult
     /// </summary>
     public sealed record AlreadyRegistered : SupabaseInvitationResult;
 }
+
+/// <summary>
+/// What came of <see cref="SupabaseAuthAdmin.CreateInvitationLinkAsync"/>: <see cref="Made"/> or
+/// <see cref="AlreadyRegistered"/>.
+/// </summary>
+public abstract record SupabaseInvitationLinkResult
+{
+    // Closed: Auth answers one of the two below, so a switch over them is complete.
+    private SupabaseInvitationLinkResult()
+    {
+    }
+
+    /// <summary>Auth made the link and mailed nobody. The link lets the person in once.</summary>
+    /// <param name="UserId">The user the link is for.</param>
+    /// <param name="Link">The link. Whoever holds it signs in as the user, so keep it out of logs.</param>
+    public sealed record Made(Guid UserId, Uri Link) : SupabaseInvitationLinkResult
+    {
+        /// <summary>The user's id and no link: a record prints every member, and the link signs a person in.</summary>
+        public override string ToString() => "Made { UserId = " + UserId + " }";
+    }
+
+    /// <summary>The user has proven the address, so Auth made no invitation link. The person signs in the ordinary way.</summary>
+    public sealed record AlreadyRegistered : SupabaseInvitationLinkResult;
+}

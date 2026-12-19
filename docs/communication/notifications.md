@@ -1,0 +1,447 @@
+---
+title: Notifications
+sidebar_label: Notifications
+slug: /communication/notifications
+---
+
+# Notifications
+
+Notifications are the second part of Communication. A notification is a message to one person in the application,
+such as "Rhea accepted your invitation". The person sees it in the notification list. The package can also send it as
+a mail, a push message or a message on a channel of your own, such as Slack, at once or in a daily, weekly or Own week
+overview mail.
+
+The classes are in `DylansTechStack.Pro.Communication`. The Entity Framework mapping, the repositories and the
+registration are in `DylansTechStack.Pro.Communication.EntityFramework`.
+
+## The pieces
+
+The diagram shows the classes of one person (purple: the classes your application declares; green: the package's own
+classes; grey: what your application implements).
+
+```mermaid
+classDiagram
+    direction LR
+    class Notification
+    class Delivery
+    class DeliveryAttempt
+    class NotificationSettings
+    class NotificationPreference
+    class DigestSlot
+    class Digest
+    class PushSubscription
+    class UnsubscribeToken
+    class MailOptOut
+    Notification --> Delivery : one per channel
+    Delivery --> DeliveryAttempt : many attempts
+    Delivery --> Digest : waits for at most one
+    NotificationSettings --> NotificationPreference : one per type and channel
+    NotificationSettings --> DigestSlot : many places
+    class Notification:::strong
+    class Delivery:::strong
+    class NotificationSettings:::strong
+    class Digest:::strong
+    class DeliveryAttempt:::good
+    class NotificationPreference:::good
+    class DigestSlot:::good
+    class PushSubscription:::good
+    class UnsubscribeToken:::good
+    class MailOptOut:::good
+    classDef strong fill:#5b2ec933,stroke:#5b2ec9,stroke-width:2px
+    classDef good fill:#1f8a5b26,stroke:#1f8a5b
+```
+
+- The **catalogue** lists the notification types and their groups in code. A type has a key (`invitations.accepted`),
+  a group, a class (`Decision`, `Action` or `Information`) and the channels it goes out on.
+- A **notification** belongs to one recipient and one type. Its state is `Published` (unread), `Read`, `Dismissed`,
+  `Superseded` or `Suppressed`.
+- A **delivery** sends one notification on one channel. A failed attempt waits 2 to the power of the attempt number in
+  minutes, at most 60. After 5 attempts the delivery is `Failed`.
+- The **settings** of a person hold a preference for each type and channel the person changed, the times of the
+  overview mails and the places of Own week.
+- A **digest** is one overview mail. It collects the mail of a person that waits for the same moment.
+- A **push subscription** belongs to one install of the app. An **unsubscribe token** is behind the link in the footer
+  of a mail. A **mail opt-out** stops the mail of one type, or of every type, to one address.
+
+## Declare the classes
+
+Your application declares four classes with the package's attributes. The generator derives each from the package's
+base class and writes `NotificationService`, `DeliverySender`, `AddNotifications()` for the model and
+`AddNotifications<TContext>()` for the services into the project. Harbor Works sends notifications to its seats.
+
+**Notifications/Notices.cs**
+
+```csharp
+[NotificationAggregate<NoticeId, SeatId>]
+public sealed partial class Notice
+{
+    [OfTenant] public TenantId TenantId { get; private set; }
+}
+
+[DeliveryAggregate<NoticeDeliveryId>]
+public sealed partial class NoticeDelivery
+{
+    [OfTenant] public TenantId TenantId { get; private set; }
+}
+
+[NotificationSettingsAggregate<NoticeSettingsId, SeatId>]
+public sealed partial class NoticeSettings
+{
+    [OfTenant] public TenantId TenantId { get; private set; }
+}
+
+[DigestAggregate<NoticeDigestId, SeatId>]
+public sealed partial class NoticeDigest
+{
+    [OfTenant] public TenantId TenantId { get; private set; }
+}
+```
+
+Your `ICommunicationFields` implementation fills `TenantId` on each new row. The package does not know Tenancy.
+
+## Write the catalogue
+
+**Notifications/HarborNotifications.cs**
+
+```csharp
+public static class HarborNotifications
+{
+    public static NotificationCatalogue Catalogue { get; } = new(
+        groups:
+        [
+            new NotificationGroup("people", 10),
+            new NotificationGroup("reports", 20) { DefaultMail = DeliveryChoice.Daily },
+        ],
+        types:
+        [
+            new NotificationType("invitations.accepted", "people", NotificationClass.Information),
+            new NotificationType("reports.approval", "reports", NotificationClass.Decision),
+            new NotificationType("reports.ready", "reports", NotificationClass.Information)
+            {
+                Channels = [OutboundChannel.Mail, OutboundChannel.Push],
+            },
+            new NotificationType("account.password-changed", "people", NotificationClass.Information)
+            {
+                Transactional = true,
+            },
+        ]);
+}
+```
+
+- `Channels` lists the channels besides the notification list. The default is mail.
+- `DefaultChannels` lists the channels a person without a preference gets. The default is every channel of `Channels`.
+- `DefaultMail` of a group sends the mail of its types in an overview for a person without a preference. Tove gets
+  `reports.ready` in her daily overview until she changes it.
+- A `Decision` always goes out on mail at once. A person cannot switch it off or move it to an overview.
+- A `Transactional` type, such as a changed password, always goes out at once, has no unsubscribe link and ignores
+  opt-outs.
+
+## Texts per module
+
+The module that causes a notification registers its type, its model and its text. The people module of Harbor Works
+owns `invitations.accepted`, so the text of that mail lives in the people module.
+
+A model is a record whose constructor parameters are the facts of the notification. Rhea accepts Ada's invitation, so
+the model holds Rhea's name and the link to her profile.
+
+**People/Notifications/InvitationAccepted.cs**
+
+```csharp
+public sealed record InvitationAccepted(string InviteeName, Uri Profile, string? Message = null);
+
+public sealed class InvitationAcceptedText : NotificationText<InvitationAccepted>
+{
+    protected override ValueTask<ComposedNotification> ComposeAsync(
+        InvitationAccepted model, NotificationToText what, CancellationToken cancellationToken)
+        => ValueTask.FromResult(new ComposedNotification(
+            model.InviteeName + " accepted your invitation",
+            "See the profile at " + model.Profile));
+}
+```
+
+**People/PeopleModule.cs**
+
+```csharp
+services.AddNotificationGroup(new NotificationGroup("people", 10));
+services.AddNotificationType<InvitationAccepted, InvitationAcceptedText>(
+    new NotificationType("invitations.accepted", "people", NotificationClass.Information));
+```
+
+- `AddNotificationType` adds the type to the catalogue and sets `NotificationType.Model` to the record. The catalogue of
+  `CommunicationOptions.Catalogue` and the registered types and groups form one catalogue.
+- `NotificationFacts.From(model)` turns the model into facts. A `DateTimeOffset` is stored with the format `O`, and a
+  number, a `Guid` or an id is stored with the invariant culture.
+- `PublishAsync` refuses a notification whose facts miss a required parameter or cannot be parsed, with the refusal code
+  `Communication.Notification.Fact-Invalid`. A nullable parameter, such as `Message`, or a parameter with a default value is
+  optional.
+- The default composer `NotificationTexts` renders each notification with the text registered for its type key. A
+  notification of a type without a text fails its delivery.
+- The application registers the text of the overview mail with `AddNotificationDigestText<TText>()`. That text gets the
+  line of each notification on the channel `List` and puts them in one mail.
+- An application that renders every type in one place registers its own `INotificationComposer<TNotification>`. That
+  composer replaces `NotificationTexts`.
+- The module publishes through `INotificationPublisher<TRecipientId>`. `AddNotifications` registers `NotificationService`
+  as this interface, so the people module needs no reference to the module that declares `Notice`.
+
+## Razor mails
+
+The package `DylansTechStack.Pro.Communication.Razor` renders the HTML of a mail from a Razor component. It uses the
+`HtmlRenderer` of ASP.NET Core and needs no MVC. The component gets the model as `Model` and the notification as
+`Notification`.
+
+**People/Notifications/InvitationAcceptedMail.razor**
+
+```razor
+<p>@Model.InviteeName accepted your invitation.</p>
+<p><a href="@Model.Profile">See the profile</a></p>
+
+@code {
+    [Parameter] public InvitationAccepted Model { get; set; } = default!;
+}
+```
+
+**Mail/HarborLayout.razor**
+
+```razor
+<div class="harbor">
+    <header>Harbor Works</header>
+    @Body
+    @if (UnsubscribeToken is { } token)
+    {
+        <footer><a href="https://harbor.example/unsubscribe/@token">Unsubscribe</a></footer>
+    }
+</div>
+
+@code {
+    [Parameter] public RenderFragment? Body { get; set; }
+
+    [Parameter] public string? UnsubscribeToken { get; set; }
+}
+```
+
+**People/Notifications/InvitationAcceptedText.cs**
+
+```csharp
+public sealed class InvitationAcceptedText(MailRenderer renderer)
+    : RazorNotificationText<InvitationAccepted, InvitationAcceptedMail>(renderer)
+{
+    protected override string Title(InvitationAccepted model, NotificationToText what)
+        => model.InviteeName + " accepted your invitation";
+}
+```
+
+- `services.AddRazorMails()` registers the scoped `MailRenderer`. Every module with Razor mails may call it.
+- `Title` is the subject of the mail, the title of a push message and the line in the notification list. Only a mail
+  renders the component.
+- Razor escapes every value. A name such as `<Rhea>` reaches the mail as `&lt;Rhea&gt;`.
+- The plain text part of the mail is the HTML without its tags. Override `Text` to write your own.
+- The module that owns the house style sets one layout with `AddRazorMails(mails => mails.Layout<HarborLayout>())`.
+  The layout renders the mail of the type as `Body`, and adds the header, the footer and the unsubscribe link. It may
+  declare `Recipient`, `UnsubscribeToken`, `Notification` and `Digest`.
+- `RazorDigestText<TComponent>` renders the overview mail from a component with the parameter `Digest`.
+- A Razor component is code. Do not let a tenant edit a component.
+
+## Mail templates
+
+A mail template is text with placeholders in a small markdown dialect. `TemplateNotificationText<TModel>` renders it
+into the house style of the application. Use it instead of a Razor component when the texts of a type should be data,
+such as texts copied from an existing product or texts that a tenant may later change.
+
+**People/Notifications/InvitationAcceptedText.cs**
+
+```csharp
+public sealed class InvitationAcceptedText(IMailFrame frame) : TemplateNotificationText<InvitationAccepted>(frame)
+{
+    protected override MailTemplate? TemplateFor(OutboundChannel channel, string language)
+        => channel != OutboundChannel.Mail ? null : language switch
+        {
+            "en" => new MailTemplate(
+                "{{invitee_name}} accepted your invitation",
+                null,
+                """
+                **{{invitee_name}}** accepted your invitation to {{tenant_name}}.
+
+                [See the profile]({{profile}})
+                """),
+            _ => null,
+        };
+}
+```
+
+- `TemplateFor` returns the template of one channel in one language. A channel without a template takes the mail
+  template. The subject becomes the title, and the body becomes the plain text.
+- The language is the two-letter name of the recipient's language. Without a template in that language the text takes
+  `FallbackLanguage`, which is `en` by default.
+- `Values` gives each property of the model as a placeholder in snake case. `InviteeName` becomes `{{invitee_name}}`.
+  A `DateTimeOffset` shows in the recipient's time zone with the format `f` of the language.
+- `{{recipient_name?}}` reads `NotificationRecipient.Name`, which the application's `INotificationRecipients` sets.
+  A template writes "Hello {{recipient_name?}},", and a recipient without a name gets "Hello,".
+- `UnknownPlaceholders(sample, recipient, channels, languages)` lists the placeholders that the model does not fill.
+  A test asserts that the list is empty.
+- `TemplateDigestText` renders the overview mail from a template with the placeholder `{{count}}` and the block
+  `{{sections}}`.
+
+The dialect has these blocks. Every value is escaped before it reaches the HTML.
+
+| Text | Block |
+|---|---|
+| `{{name}}` | A required value. A missing value throws `MailTemplateException`. |
+| `{{name?}}` | An optional value. A missing value removes the placeholder and one space before it. |
+| `# Heading` | A heading. |
+| `**bold**`, `[label](url)` inside a paragraph | Bold text and an inline link. |
+| A line with only `[label](url)` | The button of the mail. |
+| A line with only `<url>` | A copyable link. A paragraph above it that ends in a colon is its label. |
+| `---` | A divider. |
+| Lines that start with `>` | Small print. |
+| Lines that start with `- ` | A checklist. An empty item is left out. |
+| `{{sections}}` | Groups of links, such as the lines of an overview mail. |
+| `{{groups}}` inside a paragraph | Links joined as "A, B and C". |
+
+A link renders only for an `http` or `https` address. Any other address renders as text.
+
+### The frame of a template mail
+
+The module that owns the house style implements `IMailFrame` once. `MarkupAsync` returns the `IMailBlockMarkup` of
+the mail: the HTML of each block, with the tables and inline styles that mail clients render and the colours of the
+sending tenant. `FrameAsync` puts the rendered rows inside the header and the footer. `RazorMailFrame<TFrame>` in the
+Razor package renders the frame from a component with the parameters `Body` and `Mail`.
+
+**Mail/HarborMailFrame.cs**
+
+```csharp
+public sealed class HarborMailFrame(MailRenderer renderer) : RazorMailFrame<HarborFrame>(renderer)
+{
+    public override ValueTask<IMailBlockMarkup> MarkupAsync(MailToFrame mail, CancellationToken cancellationToken)
+        => ValueTask.FromResult<IMailBlockMarkup>(new HarborMarkup());
+
+    protected override string TextFooter(MailToFrame mail)
+        => "Questions? Mail support@harbor.example.";
+}
+```
+
+- `MailToFrame` holds the subject, the preview line, the language of the template that rendered, the recipient and
+  the unsubscribe token. The footer follows that language.
+- Register the frame with `services.AddScoped<IMailFrame, HarborMailFrame>()`.
+
+## Register the services
+
+**Program.cs**
+
+```csharp
+builder.Services.AddCommunication(mail => mail.From = "noreply@harbor.example");
+builder.Services.AddNotifications<HarborContext>(options => options.Catalogue = HarborNotifications.Catalogue);
+builder.Services.AddScoped<IMailTransport, SmtpMailTransport>();
+builder.Services.AddScoped<INotificationRecipients<SeatId>, SeatRecipients>();
+builder.Services.AddNotificationDigestText<HarborOverviewText>();
+```
+
+Your context calls `modelBuilder.AddNotifications()` in `OnModelCreating`. The mapping writes these tables:
+`Notifications`, `Deliveries`, `DeliveryAttempts`, `NotificationSettings`, `NotificationPreferences`, `DigestSlots`,
+`Digests`, `MailOptOuts`, `UnsubscribeTokens` and `PushSubscriptions`.
+
+Your application implements these interfaces:
+
+| Interface | What it does | Required |
+|---|---|---|
+| `INotificationRecipients<TRecipientId>` | Returns the language, the time zone, the tenant and the destination of each channel of a recipient. | Yes |
+| `INotificationText` | Renders the title and the text of one type. The module of the type registers it with `AddNotificationType`. | One per type |
+| `INotificationDigestText` | Renders an overview mail around the lines of its notifications. | For overview mails |
+| `INotificationComposer<TNotification>` | Renders every type in one place. It replaces the default `NotificationTexts`. | No |
+| `IMailTransport` | Sends a mail. | For mail |
+| `IPushTransport` | Sends a push message, for example with Web Push and VAPID keys. | For push |
+| `INotificationTransport` | Sends on a channel of your own, such as Slack. | For that channel |
+| `INotificationGate<TRecipientId>` | Refuses a type for a recipient, such as a module the tenant did not buy. | No |
+| `ICommunicationFields<...>` | Fills your own fields, such as `TenantId`, on new rows. | No |
+| `IDeliveryWorkScope<TDelivery, TDigest>` | Begins the worker's work in your access model. | With row level security |
+
+## Publish a notification
+
+Your handler publishes after the work it reports. `PublishAsync` writes the notifications and their deliveries in one
+save.
+
+**Invitations/AcceptInvitation.cs**
+
+```csharp
+await notifications.PublishAsync(
+    new NotificationToPublish<SeatId>("invitations.accepted", [invitation.InvitedBy])
+    {
+        Actor = rhea,
+        Subject = new NotificationSubject("invitation", invitation.Id.Value),
+        Facts = NotificationFacts.From(new InvitationAccepted("Rhea", rheaProfile)),
+    },
+    cancellationToken);
+```
+
+- The type decides the channels. A preference of the recipient can switch a channel on or off, or move the mail to an
+  overview.
+- The actor gets no notification, unless the type sets `NotifiesActor`.
+- A `DedupeKey` supersedes the listed notification of the recipient with the same key.
+- `RetractAsync(subject, typeKeys, reasonKey, keep, by)` supersedes the notifications about a subject when the work is
+  done, such as an approval that Leo already gave. Their deliveries that have not gone out are cancelled.
+
+## The notification list
+
+`ListAsync(recipient, page)` returns a page of the listed notifications, newest first. `CountUnreadAsync` returns the
+number of unread ones. `MarkReadAsync`, `MarkReadBeforeAsync` and `DismissAsync` change them. Each method takes the
+recipient and finds only the recipient's own notifications.
+
+## The delivery worker
+
+The delivery worker is a hosted service. Every `PollInterval` (10 seconds by default) it reads at most `BatchSize`
+(50) due deliveries and due overviews, and sends each in a scope of its own.
+
+- A claim saves the delivery with its version, so two hosts never send the same attempt.
+- The worker asks the [outbound check](../outbound/overview.md) for every message. A sandbox captures the message.
+- A notification that left the list before its delivery went out cancels the delivery.
+- The error that a delivery keeps never holds the address of the recipient.
+
+An application with row level security registers `IDeliveryWorkScope`. It begins `BeginSystemBypassingRowAccess()`
+for the read of the due rows and `BeginSystemIn(tenant, scope: "communication")` for each send.
+
+## Preferences
+
+`SetPreferenceAsync(recipient, typeKey, channel, choice)` stores a `DeliveryChoice`:
+
+| Choice | What happens |
+|---|---|
+| `DeliveryChoice.Immediate` | The notification goes out on the channel when it is published. |
+| `DeliveryChoice.Daily` | The mail waits for the daily overview. |
+| `DeliveryChoice.Weekly` | The mail waits for the weekly overview. |
+| `DeliveryChoice.Off` | The notification stays in the notification list only. |
+
+An overview is mail only. A change also moves the mail that waits for an overview. Off cancels it, another window takes
+it along, and at once leaves it in its overview.
+
+## Overview mails
+
+A mail that waits for an overview is a delivery with the status `Batched`. One open overview exists for each person and
+window. At its moment the worker counts its notifications again. A notification that is read or no longer listed drops
+out, and an overview with nothing left is cancelled. The worker renders one mail with `ComposeDigestAsync`.
+
+- The settings hold `DailyAt` (07:00 by default) and `WeeklyDay` (Monday by default). `SetDigestScheduleAsync`
+  changes them and moves the open overviews.
+- The times are whole quarter hours, such as 07:00 or 07:15. `SetDigestScheduleAsync` refuses 07:10 with
+  `Communication.NotificationSettings.Time-NotAQuarterHour`.
+- The moments are wall-clock times in `NotificationRecipient.TimeZone`. Rhea in Amsterdam keeps 07:00 after the switch
+  to summer time.
+- The unsubscribe link of an overview switches the mail of each type in it off, as preferences of the person.
+
+## Own week
+
+Own week is a grid of 7 days by 3 dayparts: morning (07:00), midday (12:30) and end of the day (17:00). Leo switches it
+on with `SetOwnWeekAsync` and places `reports.ready` on Monday and Wednesday morning with `SetWeekPlacesAsync`.
+
+- A mail of a type in the daily or weekly overview then waits for the next place of its type.
+- Two types with the same moment share one overview mail.
+- A type without places takes every morning when its preference is daily, and the morning of `WeeklyDay` when it is
+  weekly.
+- `SetDaypartTimesAsync` changes the three times. The morning comes before midday, and midday before the end of the day.
+- Switching Own week off keeps the places. The waiting mail moves to the daily or weekly overview.
+
+## Unsubscribe and push
+
+- The worker makes an unsubscribe token for each mail of a type that the person may switch off, and passes it to the
+  composer as `UnsubscribeToken`. Your page calls `UnsubscribeAsync(token, everyType)`. The token table stores only a
+  SHA-256 hash of the token.
+- `RegisterPushSubscriptionAsync(owner, endpoint, p256dh, auth)` registers an install each time the app opens. A
+  subscription is live for 21 days after its last registration. A push service that answers 404 or 410 deletes it.

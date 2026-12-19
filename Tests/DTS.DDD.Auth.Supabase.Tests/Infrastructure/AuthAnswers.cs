@@ -70,6 +70,21 @@ internal static class AuthAnswers
         return JsonSerializer.Serialize(user);
     }
 
+    /// <summary>The answer of <c>admin/generate_link</c>: the user and, beside its fields, the link.</summary>
+    /// <param name="id">The user's id.</param>
+    /// <param name="address">The user's address.</param>
+    /// <param name="link">The <c>action_link</c>.</param>
+    public static string Link(Guid id, string address, string link)
+    {
+        var user = JsonSerializer.Deserialize<Dictionary<string, object?>>(User(id, address))!;
+        user["action_link"] = link;
+        user["email_otp"] = "123456";
+        user["hashed_token"] = "6f1f0c5c0a3e";
+        user["verification_type"] = "invite";
+        user["redirect_to"] = "http://127.0.0.1:3000";
+        return JsonSerializer.Serialize(user);
+    }
+
     /// <summary>A refusal in the shape Auth gives by default: the status as <c>code</c>, the code as <c>error_code</c>.</summary>
     public static string Refusal(int status, string code, string text)
         => JsonSerializer.Serialize(new { code = status, error_code = code, msg = text });
