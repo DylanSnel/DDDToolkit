@@ -25,6 +25,11 @@
     <ComplianceVersion>11.0.0</ComplianceVersion>
   </PropertyGroup>
 
+  <PropertyGroup Label="Both sets for net11.0" Condition="'$(TargetFramework)' == 'net11.0'">
+    <!-- Tests only. 10.0.1 asks for Entity Framework below 11, so the floor run on net11.0 needs this one too. -->
+    <EFCoreNamingConventionsVersion>11.0.0</EFCoreNamingConventionsVersion>
+  </PropertyGroup>
+
   <PropertyGroup Label="Latest for net11.0" Condition="'$(TargetFramework)' == 'net11.0' and '$(DDDDependencyVersions)' == 'Latest'">
     <MicrosoftExtensionsVersion>11.0.1</MicrosoftExtensionsVersion>
     <EntityFrameworkCoreVersion>11.0.1</EntityFrameworkCoreVersion>
@@ -36,7 +41,6 @@
     <!-- Exactly what Microsoft.EntityFrameworkCore.Design 11.0.1 pins. See RoslynVersion in Directory.Packages.props. -->
     <RoslynVersion>5.9.0</RoslynVersion>
     <RoslynAnalyzersVersion>5.9.0</RoslynAnalyzersVersion>
-    <EFCoreNamingConventionsVersion>11.0.0</EFCoreNamingConventionsVersion>
     <CryptographyPkcsVersion>11.0.1</CryptographyPkcsVersion>
   </PropertyGroup>
 </Project>
