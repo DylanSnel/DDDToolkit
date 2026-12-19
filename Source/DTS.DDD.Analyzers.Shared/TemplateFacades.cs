@@ -566,7 +566,8 @@ internal static class TemplateFacades
     /// What the application keeps of the name stays its own without a word, as in the project that declares the classes:
     /// a type or a namespace of the name in the global namespace, or an alias of it at the top of one of its files. A type
     /// of the name it declares in a namespace keeps the alias out, DDD00065 on that type. Two modules' aliases of one name
-    /// are DDD00075 at the project file, and neither is written: no line of this project is wrong.
+    /// are DDD00075 at the project file, and neither is written: no line of this project is wrong. Two projects of one
+    /// module whose classes are closed over the same classes give one alias.
     /// </para>
     /// </summary>
     private static IEnumerable<FacadeOutcome> AliasesAbove(
@@ -635,7 +636,10 @@ internal static class TemplateFacades
         foreach (var named in found.GroupBy(static each => each.Name).OrderBy(static group => group.Key, StringComparer.Ordinal))
         {
             var name = named.Key;
-            var all = named.ToList();
+
+            // The domain project and the application project of one module can both have classes the generator wrote,
+            // closed over the same classes. Their aliases are the same closed type, so this project writes it once.
+            var all = named.GroupBy(static each => each.Closed, StringComparer.Ordinal).Select(static same => same.First()).ToList();
             if (taken.Contains(name) || TakenInTheGlobalNamespace(name, compilation, none) is not null)
             {
                 continue;
