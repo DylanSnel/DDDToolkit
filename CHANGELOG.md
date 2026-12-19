@@ -10,6 +10,20 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 
 ## [Unreleased]
 
+## [0.36.0] - 2026-12-19
+
+DTS Pro releases 0.36.0 on this release.
+
+### Added
+
+- `MapSupabaseBff(signInLimit:)` puts a rate limiter policy on the BFF endpoints that call Supabase Auth without an
+  access token: `POST /sign-in/password`, `/sign-up`, `/passkey/options`, `/passkey/verify`, `/recover`,
+  `GET /confirm` and `GET /callback`.
+- `MapBff(signInLimit:)` puts the policy on `GET /callback`.
+- `GET /session`, `/sign-out`, `GET /sign-in`, `/password` and the passkey management endpoints get no policy.
+- `docs/bff.md` lists the endpoints under "Rate limits on the sign-in endpoints". `docs/rate-limits.md` and the skill
+  show `app.MapSupabaseBff(signInLimit: HarborRateLimits.SignIn)`.
+
 ### Fixed
 
 - A project above a module's domain project and its application project writes the alias of a package's interface,

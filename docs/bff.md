@@ -179,8 +179,8 @@ When Auth refuses a call, the endpoint returns the status of Auth and `{ "code":
 A return path (`return` and `next`) must be a path on the same host, such as `/projects?tab=open`.
 `BffReturnPath.IsLocal` holds the rule. The BFF replaces `//evil.example` and `https://evil.example` with `/`.
 
-`MapSupabaseBff()` returns the route group, so the host can add a rate limiter with
-`app.MapSupabaseBff().RequireRateLimiting("sign-in")`. The policy then covers every endpoint below `/bff`.
+`MapSupabaseBff(signInLimit: "sign-in")` puts a rate limiter policy on the endpoints that call Auth without an
+access token. See [Rate limits on the sign-in endpoints](#rate-limits-on-the-sign-in-endpoints).
 
 ### The session endpoint
 
@@ -373,7 +373,8 @@ Supabase Auth 2.197.0 reads the role of such a call in two places:
   role through without a CAPTCHA token. The BFF sends no CAPTCHA token, so the BFF endpoints already fail when the
   project has CAPTCHA protection on. With `IpForwardingSecretKey`, these endpoints work and Auth checks no CAPTCHA.
   Protect `/bff/sign-up`, `/bff/sign-in/password` and `/bff/recover` in the host, for example with a CAPTCHA check
-  of your own and a rate limiter policy on the route group that `MapSupabaseBff()` returns.
+  of your own and the parameter `signInLimit` of `MapSupabaseBff`, as in
+  [Rate limits on the sign-in endpoints](#rate-limits-on-the-sign-in-endpoints).
 - An admin endpoint below `/admin` and `/invite` accepts the call. The BFF calls no such endpoint, and the BFF builds
   each path itself. A path from the browser, such as the passkey id, is a `Guid`.
 
@@ -394,6 +395,55 @@ GOTRUE_RATE_LIMIT_HEADER=X-Client-IP
 A self-hosted Auth with `GOTRUE_SECURITY_SB_FORWARDED_FOR_ENABLED=true` also reads `Sb-Forwarded-For`. Auth then
 prefers `Sb-Forwarded-For` over the header of `GOTRUE_RATE_LIMIT_HEADER`. Without a gateway, Auth reads no `apikey`,
 so `ClientIpHeader = "Sb-Forwarded-For"` works there without a secret key.
+
+### Rate limits on the sign-in endpoints
+
+With `IpForwardingSecretKey`, a call without an access token reaches hosted Auth as `service_role`, and Auth checks
+no CAPTCHA. The host then limits the BFF endpoints that make such a call. `MapSupabaseBff` takes the name of a rate
+limiter policy in `signInLimit`:
+
+**Program.cs**
+
+```csharp
+builder.Services.AddRequestRateLimits(typeof(HarborRateLimits));
+builder.Services.AddRateLimiter(options => options
+    .UseCatalogueLimiter(anonymous: HarborRateLimits.AnonymousHttp, signedIn: HarborRateLimits.SignedInHttp)
+    .AddCatalogueLimit(HarborRateLimits.SignIn));
+
+var app = builder.Build();
+app.UseForwardedHeaders();
+app.UseBff();
+app.UseAuthentication();
+app.UseRateLimiter();
+app.MapSupabaseBff(signInLimit: HarborRateLimits.SignIn);
+```
+
+`HarborRateLimits.SignIn` is a limit of the catalogue, such as `[FixedWindow(Permits = 10, WindowSeconds = 300)]`.
+[Rate limits](rate-limits.md) describes the catalogue. Any policy name of `AddRateLimiter` also works. The default
+`null` adds no policy.
+
+The policy goes on each endpoint that calls Auth without an access token of the caller:
+
+| Endpoint | Call to Auth |
+|---|---|
+| `POST /sign-in/password` | `POST /token?grant_type=password` |
+| `POST /sign-up` | `POST /signup` |
+| `POST /passkey/options` | `POST /passkeys/authentication/options` |
+| `POST /passkey/verify` | `POST /passkeys/authentication/verify` |
+| `POST /recover` | `POST /recover` |
+| `GET /confirm` | `POST /verify` with the token hash of the mail link |
+| `GET /callback` | `POST /token?grant_type=pkce`, the code exchange of the code flow |
+
+These endpoints get no policy:
+
+- `GET /session` reads the session. The web app calls it on each page load.
+- `POST /sign-out`, `POST /password` and the passkey management endpoints below `/passkeys` call Auth with the access
+  token of the session.
+- `GET /sign-in` calls no Auth. The endpoint redirects the browser to Auth, and Auth counts that request under the IP
+  address of the browser.
+
+A caller over the limit gets 429 from the rate limiter and the BFF calls no Auth. `MapBff(signInLimit:)` of
+`DTS.DDD.AspNetCore.Bff` puts the policy on `GET /callback`, for a host with another identity provider.
 
 ### Refused and failed refreshes
 

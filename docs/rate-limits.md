@@ -53,6 +53,10 @@ public static class HarborRateLimits
     /// <summary>The requests that a caller without a sign-in may send.</summary>
     [FixedWindow(Permits = 30, TrustedPermits = 1000, WindowSeconds = 300)]
     public const string PublicLookup = "public-lookup";
+
+    /// <summary>The sign-in endpoints of the BFF.</summary>
+    [FixedWindow(Permits = 10, TrustedPermits = 300, WindowSeconds = 300)]
+    public const string SignIn = "sign-in";
 }
 ```
 
@@ -154,11 +158,21 @@ builder.Services.AddRateLimiter(options => options
     .UseCatalogueLimiter(anonymous: HarborRateLimits.AnonymousHttp, signedIn: HarborRateLimits.SignedInHttp)
     .AddCatalogueLimit(HarborRateLimits.SignIn));
 
-app.MapSupabaseBff().RequireRateLimiting(HarborRateLimits.SignIn);
+app.MapSupabaseBff(signInLimit: HarborRateLimits.SignIn);
 ```
 
 The policy counts a signed-in caller per `sub` claim and a caller without a token per IP address, under a counter of
-its own. A request below `/bff` then takes a permit of `sign-in` and a permit of the global limiter.
+its own. `MapSupabaseBff` puts the policy on the seven endpoints that call Auth without an access token, such as
+`POST /bff/sign-in/password` and `POST /bff/sign-up`. [Rate limits on the sign-in endpoints](bff.md#rate-limits-on-the-sign-in-endpoints)
+lists them. A request to one of these endpoints takes a permit of `sign-in` and a permit of the global limiter.
+`GET /bff/session` and the passkey management endpoints take only a permit of the global limiter.
+
+`RequireRateLimiting` on the route group that `MapSupabaseBff()` returns would also count `GET /bff/session`, which
+the web app calls on each page load, under `sign-in`.
+
+The rate limiter of ASP.NET Core answers a refused request with status 503 by default. `UseCatalogueLimiter` sets
+status 429. A host that calls `AddCatalogueLimit` without `UseCatalogueLimiter` sets
+`options.RejectionStatusCode = StatusCodes.Status429TooManyRequests` itself.
 
 ## Numbers from configuration
 

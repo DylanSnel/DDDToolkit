@@ -77,7 +77,7 @@ public static class CatalogueLimiter
     ///     .UseCatalogueLimiter(HarborRateLimits.AnonymousHttp, HarborRateLimits.SignedInHttp)
     ///     .AddCatalogueLimit(HarborRateLimits.SignIn));
     /// ...
-    /// app.MapSupabaseBff().RequireRateLimiting(HarborRateLimits.SignIn);
+    /// app.MapSupabaseBff(signInLimit: HarborRateLimits.SignIn);
     /// </code>
     /// </summary>
     /// <param name="options">The options of the ASP.NET Core rate limiter.</param>
