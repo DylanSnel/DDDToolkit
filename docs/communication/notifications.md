@@ -241,6 +241,86 @@ public sealed class InvitationAcceptedText(MailRenderer renderer)
 - `RazorDigestText<TComponent>` renders the overview mail from a component with the parameter `Digest`.
 - A Razor component is code. Do not let a tenant edit a component.
 
+## Mail templates
+
+A mail template is text with placeholders in a small markdown dialect. `TemplateNotificationText<TModel>` renders it
+into the house style of the application. Use it instead of a Razor component when the texts of a type should be data,
+such as texts copied from an existing product or texts that a tenant may later change.
+
+**People/Notifications/InvitationAcceptedText.cs**
+
+```csharp
+public sealed class InvitationAcceptedText(IMailFrame frame) : TemplateNotificationText<InvitationAccepted>(frame)
+{
+    protected override MailTemplate? TemplateFor(OutboundChannel channel, string language)
+        => channel != OutboundChannel.Mail ? null : language switch
+        {
+            "en" => new MailTemplate(
+                "{{invitee_name}} accepted your invitation",
+                null,
+                """
+                **{{invitee_name}}** accepted your invitation to {{tenant_name}}.
+
+                [See the profile]({{profile}})
+                """),
+            _ => null,
+        };
+}
+```
+
+- `TemplateFor` returns the template of one channel in one language. A channel without a template takes the mail
+  template. The subject becomes the title, and the body becomes the plain text.
+- The language is the two-letter name of the recipient's language. Without a template in that language the text takes
+  `FallbackLanguage`, which is `en` by default.
+- `Values` gives each property of the model as a placeholder in snake case. `InviteeName` becomes `{{invitee_name}}`.
+  A `DateTimeOffset` shows in the recipient's time zone with the format `f` of the language.
+- `UnknownPlaceholders(sample, recipient, channels, languages)` lists the placeholders that the model does not fill.
+  A test asserts that the list is empty.
+- `TemplateDigestText` renders the overview mail from a template with the placeholder `{{count}}` and the block
+  `{{sections}}`.
+
+The dialect has these blocks. Every value is escaped before it reaches the HTML.
+
+| Text | Block |
+|---|---|
+| `{{name}}` | A required value. A missing value throws `MailTemplateException`. |
+| `{{name?}}` | An optional value. A missing value removes the placeholder and one space before it. |
+| `# Heading` | A heading. |
+| `**bold**`, `[label](url)` inside a paragraph | Bold text and an inline link. |
+| A line with only `[label](url)` | The button of the mail. |
+| A line with only `<url>` | A copyable link. A paragraph above it that ends in a colon is its label. |
+| `---` | A divider. |
+| Lines that start with `>` | Small print. |
+| Lines that start with `- ` | A checklist. An empty item is left out. |
+| `{{sections}}` | Groups of links, such as the lines of an overview mail. |
+| `{{groups}}` inside a paragraph | Links joined as "A, B and C". |
+
+A link renders only for an `http` or `https` address. Any other address renders as text.
+
+### The frame of a template mail
+
+The module that owns the house style implements `IMailFrame` once. `MarkupAsync` returns the `IMailBlockMarkup` of
+the mail: the HTML of each block, with the tables and inline styles that mail clients render and the colours of the
+sending tenant. `FrameAsync` puts the rendered rows inside the header and the footer. `RazorMailFrame<TFrame>` in the
+Razor package renders the frame from a component with the parameters `Body` and `Mail`.
+
+**Mail/HarborMailFrame.cs**
+
+```csharp
+public sealed class HarborMailFrame(MailRenderer renderer) : RazorMailFrame<HarborFrame>(renderer)
+{
+    public override ValueTask<IMailBlockMarkup> MarkupAsync(MailToFrame mail, CancellationToken cancellationToken)
+        => ValueTask.FromResult<IMailBlockMarkup>(new HarborMarkup());
+
+    protected override string TextFooter(MailToFrame mail)
+        => "Questions? Mail support@harbor.example.";
+}
+```
+
+- `MailToFrame` holds the subject, the preview line, the language of the template that rendered, the recipient and
+  the unsubscribe token. The footer follows that language.
+- Register the frame with `services.AddScoped<IMailFrame, HarborMailFrame>()`.
+
 ## Register the services
 
 **Program.cs**

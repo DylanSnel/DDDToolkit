@@ -154,6 +154,30 @@ if (!outcome.Delivered)
 returns `Delivered: false`. The log names no address. A cancelled `cancellationToken` throws
 `OperationCanceledException`.
 
+## Subject tag and headers
+
+`MailOptions` and `OutgoingMail` set what a mail carries besides its text:
+
+- `MailOptions.SubjectTag` goes in front of every subject, such as `[STAGING]`. Line breaks become spaces, and the tag
+  is cut at `MaxSubjectTagLength` (40).
+- `MailOptions.RedirectPrefix` writes the original address in front of the subject of a redirected mail. The default
+  writes `[leo@other.test] `.
+- `OutgoingMail.SubjectMarker` goes in front of the tag, such as `[TEST]` for the mail of a test tenant.
+- `OutgoingMail.Headers` passes headers to the transport, such as `List-Unsubscribe`. A redirected mail drops every
+  `List-Unsubscribe` header, because the address in the header belongs to the original recipient.
+- `OutgoingMail.Language` is the language of the mail. `RedirectPrefix` gets it, so the prefix can read
+  `[voor leo@other.test] ` in Dutch.
+
+A mail with all three markers has this subject:
+
+```text
+[TEST] [STAGING] [leo@other.test] You are invited
+```
+
+The delivery worker sets `List-Unsubscribe` and `List-Unsubscribe-Post: List-Unsubscribe=One-Click` (RFC 8058) on
+every notification mail with an unsubscribe token, when `CommunicationOptions.OneClickUnsubscribeUrl` returns the
+address of the token.
+
 ## Start-up checks
 
 - `AddCommunication` throws `InvalidOperationException` when `From` is set and is no valid address.
