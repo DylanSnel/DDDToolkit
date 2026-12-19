@@ -105,13 +105,24 @@ public static class BffApplicationExtensions
     /// <c>GET /sign-in</c> and <c>GET /callback</c>. The endpoints allow anonymous callers. Returns the group, so a
     /// provider package can map its own sign-in endpoints next to them.
     /// </summary>
+    /// <param name="endpoints">The endpoints of the host.</param>
+    /// <param name="signInLimit">
+    /// The name of a rate limiter policy for <c>GET /callback</c>, the endpoint that calls the identity provider
+    /// without an access token of the caller. <c>null</c> (the default) adds no policy. The host registers the policy
+    /// with <c>AddRateLimiter</c> and calls <c>UseRateLimiter()</c>.
+    /// </param>
+    /// <exception cref="ArgumentException"><paramref name="signInLimit"/> is empty.</exception>
     /// <exception cref="InvalidOperationException">
     /// No <see cref="IBffTokenProvider"/> is registered, or <c>MapBff()</c> already ran on <paramref name="endpoints"/>,
     /// for example inside <c>MapSupabaseBff()</c>.
     /// </exception>
-    public static RouteGroupBuilder MapBff(this IEndpointRouteBuilder endpoints)
+    public static RouteGroupBuilder MapBff(this IEndpointRouteBuilder endpoints, string? signInLimit = null)
     {
         ArgumentNullException.ThrowIfNull(endpoints);
+        if (signInLimit is not null)
+        {
+            ArgumentException.ThrowIfNullOrWhiteSpace(signInLimit);
+        }
 
         if (endpoints.ServiceProvider.GetService<IBffTokenProvider>() is null)
         {
@@ -130,8 +141,11 @@ public static class BffApplicationExtensions
         group.MapGet("/session", (Delegate)BffEndpoints.SessionAsync);
         group.MapPost("/sign-out", (Delegate)BffEndpoints.SignOutAsync);
         group.MapGet("/sign-in", (Delegate)BffEndpoints.SignIn);
-        group.MapGet("/callback", (Delegate)BffEndpoints.CallbackAsync);
+        group.MapGet("/callback", (Delegate)BffEndpoints.CallbackAsync).WithSignInLimit(signInLimit);
 
         return group;
     }
+
+    private static RouteHandlerBuilder WithSignInLimit(this RouteHandlerBuilder endpoint, string? signInLimit) =>
+        signInLimit is null ? endpoint : endpoint.RequireRateLimiting(signInLimit);
 }
