@@ -57,7 +57,7 @@ public sealed class BffRefreshTests
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
-    public async Task A_refused_refresh_expires_the_cookie_and_the_request_runs_anonymous(bool withStore)
+    public async Task A_refused_refresh_expires_the_cookie_and_the_request_gets_401(bool withStore)
     {
         await using var app = await BffApplication.StartAsync(withStore, Cancellation);
         using var browser = app.NewBrowser();
@@ -70,6 +70,7 @@ public sealed class BffRefreshTests
         var response = await browser.SendAsync(HttpMethod.Get, "/me", csrf: true);
 
         response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+        (await response.Content.ReadAsStringAsync(Cancellation)).Should().Be("""{"code":"session_not_found"}""");
         browser.Cookies.Should().NotContainKey("bff-session");
         app.Store?.Sessions.Should().BeEmpty();
     }

@@ -12,7 +12,7 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 
 ## [0.34.0] - 2026-12-19
 
-DTS Pro releases 0.34.0 on this release with `RoleAggregate.Key` and the value object `RoleKey`.
+DTS Pro releases 0.34.0 on this release with `RoleAggregate.Key` and the value object `RoleKey`. The release also holds the BFF changes below.
 
 ### Added
 
@@ -36,6 +36,32 @@ DTS Pro releases 0.34.0 on this release with `RoleAggregate.Key` and the value o
   named policy for `RequireRateLimiting`, such as on the endpoints of `MapSupabaseBff()`.
 - DDD00129 reports a `[RateLimited]` whose argument is no constant of a class marked `[RateLimits]`.
 - The page "Rate limits" (`docs/rate-limits.md`) and a section of the agent skill.
+- `MapSupabaseBff()` maps `POST {BasePath}/recover`. The endpoint sends `POST /recover` to Supabase Auth with
+  `redirect_to` set to `{BasePath}/confirm` and the IP address of the browser in `ClientIpHeader`.
+- `POST {BasePath}/recover` returns 202 for a known and an unknown address, also when Auth refuses the call or cannot
+  be reached. An empty address returns 400 with `validation_failed`.
+- `GET {BasePath}/session` returns `email` from the `email` claim and `signInMethods` from the `amr` claim of the
+  access token. The endpoint reads an `amr` entry as a string or as an object with a `method`.
+- `BffOptions.ApiPaths` lists the paths where a cookie that names no session gets 401. The default is empty, which
+  means every path outside `BasePath`.
+- `IErrorCatalog` and `[assembly: ErrorCatalog(typeof(...))]` list the errors that an assembly returns without an
+  `[ErrorCode]` record. The core lists `Access.Refused`, `Access.NotOwn`, `Access.NotFound`, `Access.Role-NotAllowed`,
+  `Access.NotSignedIn`, `Access.SystemOnly`, the `Validation.<Rule>` codes, `Validation.Value-Invalid` and
+  `Result.NotSet`. DTS.DDD.HotChocolate lists its concurrency code.
+- `[assembly: UsesError(typeof(NotFound<T>))]` names a closed generic error that an assembly creates. The new
+  `ErrorUseGenerator` writes the attribute for each `new NotFound<T>(...)`, `new StateConflict<T>(...)`,
+  `new NotActive<T>(...)`, `new Archived<T>(...)`, `new NotArchived<T>(...)` and `new Duplicate<T>(...)`.
+
+### Changed
+
+- `UseBff()` answers 401 with `{ "code": "session_not_found" }` to a request to the API whose session cookie names no
+  session, for example a copy of the cookie after the sign-out or a cookie that does not decrypt. The request ran
+  without a caller before. The answer expires the cookie.
+- `GET {BasePath}/session` keeps the answer 200 with `signedIn: false` for such a cookie.
+- `SchemaErrorCodes.For` and `ForAsync` list the errors of each `IErrorCatalog` and each `[UsesError]` next to the
+  `[ErrorCode]` records. A generic error has the code of its type argument, such as `Harbor.Vessel.NotFound`. The
+  JSON of `ToJson` keeps the fields `code`, `kind`, `message` and `field`.
+- The `Email` of `SupabasePasswordSignIn` and `SupabaseSignUp` carries `[MaskEmail]`.
 
 ## [0.33.0] - 2026-12-19
 
