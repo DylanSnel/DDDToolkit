@@ -10,6 +10,10 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 
 ## [Unreleased]
 
+## [0.38.0] - 2026-12-19
+
+DTS Pro releases 0.38.0 on this release.
+
 ### Added
 
 - `AddRateLimitCatalogue(type)` adds the limits of one `[RateLimits]` class to `RateLimitCatalogue`. A module calls it
