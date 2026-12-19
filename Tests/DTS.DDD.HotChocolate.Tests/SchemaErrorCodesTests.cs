@@ -19,7 +19,8 @@ public sealed class SchemaErrorCodesTests
     /// <summary>The codes that the core and this package list in their error catalogs.</summary>
     private static readonly string[] ToolkitCodes =
     [
-        "Access.NotFound", "Access.NotOwn", "Access.NotSignedIn", "Access.Refused", "Access.Role-NotAllowed", "Access.SystemOnly",
+        "Access.NotFound", "Access.NotOwn", "Access.NotSignedIn", "Access.RateLimited", "Access.Refused", "Access.Role-NotAllowed",
+        "Access.SystemOnly",
         "Result.NotSet",
         "Validation.EmailAddress", "Validation.Empty", "Validation.Enum", "Validation.Equal", "Validation.ExactLength",
         "Validation.ExclusiveBetween", "Validation.GreaterThan", "Validation.GreaterThanOrEqual", "Validation.InclusiveBetween",

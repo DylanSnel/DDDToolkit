@@ -1075,3 +1075,8 @@ Declare the module with `[assembly: Module("Billing")]` or `DDD_Module`, or set 
 
 Error, at a record with `[ErrorCode]` whose code starts with the prefix that the generator adds. Write the code without
 the prefix, such as `Account.NotFound` in the module Billing.
+
+## DDD00129
+
+Error, at the argument of `[RateLimited]` that is a string or a constant of a class without `[RateLimits]`. Name a
+constant of a static class marked `[RateLimits]`, such as `[RateLimited(HarborRateLimits.PublicLookup)]`.

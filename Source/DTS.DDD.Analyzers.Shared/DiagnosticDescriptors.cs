@@ -803,6 +803,15 @@ internal static class DiagnosticDescriptors
         isEnabledByDefault: true,
         description: "The generator puts the prefix of the module before every code. A code that starts with the prefix would get it twice, such as billing.Billing.Account.NotFound. Write the code without the prefix.");
 
+    public static readonly DiagnosticDescriptor RateLimitNotInCatalogue = Create(
+        id: "DDD00129",
+        title: "[RateLimited] names a constant of a [RateLimits] class",
+        messageFormat: "[RateLimited] on '{0}' names {1}. Name a constant of a static class marked [RateLimits], such as [RateLimited(MyRateLimits.PublicLookup)].",
+        category: Access,
+        DiagnosticSeverity.Error,
+        isEnabledByDefault: true,
+        description: "The catalogue of rate limits holds the constants of the classes marked [RateLimits]. A name written as a string, or a constant of another class, is a limit the catalogue may not have, and the request would fail the first time it is sent.");
+
     public static readonly DiagnosticDescriptor RuleUnknown = Create(
         id: "DDD00115",
         title: "A nested Validator calls only the rules the generator knows",
