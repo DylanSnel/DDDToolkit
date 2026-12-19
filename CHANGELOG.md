@@ -10,6 +10,10 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 
 ## [Unreleased]
 
+## [0.37.0] - 2026-12-19
+
+DTS Pro releases 0.37.0 on this release. DTS Pro 0.37.0 adds an interface for each DataLoader of Tenancy.
+
 ### Changed
 
 - The alias of a package's interface keeps its `I` when the package also asks a class of the name without the `I`.
