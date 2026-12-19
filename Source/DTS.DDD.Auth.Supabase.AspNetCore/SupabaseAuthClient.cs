@@ -10,8 +10,18 @@ namespace DTS.DDD.Auth.Supabase.AspNetCore;
 /// <param name="Auth">The address of Auth with a trailing slash, such as <c>https://ref.supabase.co/auth/v1/</c>.</param>
 /// <param name="PublishableKey">The value of the <c>apikey</c> header, or <c>null</c>.</param>
 /// <param name="ClientIpHeader">The header for the IP address of the browser, or <c>null</c>.</param>
+/// <param name="IpForwardingSecretKey">The secret key that a call with <c>Sb-Forwarded-For</c> sends in <c>apikey</c>, or <c>null</c>.</param>
 /// <param name="ReturnPath">The local path that <c>/confirm</c> redirects to without a valid <c>next</c>.</param>
-internal sealed record SupabaseBffSettings(Uri Auth, string? PublishableKey, string? ClientIpHeader, string ReturnPath);
+internal sealed record SupabaseBffSettings(Uri Auth, string? PublishableKey, string? ClientIpHeader, string? IpForwardingSecretKey, string ReturnPath)
+{
+    // Writes *** for the secret key, so ToString() and a log of the settings do not show it.
+    private bool PrintMembers(System.Text.StringBuilder builder)
+    {
+        builder.Append($"Auth = {Auth}, PublishableKey = {PublishableKey}, ClientIpHeader = {ClientIpHeader}, ");
+        builder.Append($"IpForwardingSecretKey = {(IpForwardingSecretKey is null ? "" : "***")}, ReturnPath = {ReturnPath}");
+        return true;
+    }
+}
 
 /// <summary>The answer of Auth to one call.</summary>
 internal readonly record struct AuthAnswer(int Status, byte[] Body)
@@ -122,15 +132,20 @@ internal readonly record struct AuthAnswer(int Status, byte[] Body)
 }
 
 /// <summary>
-/// Calls Supabase Auth (GoTrue) for the BFF. Every call carries the <c>apikey</c> header when a publishable key
-/// is set, the header <c>X-Supabase-Api-Version: 2024-01-01</c> so Auth writes its error code in <c>code</c>, and
-/// the IP address of the browser in <see cref="SupabaseBffSettings.ClientIpHeader"/> when that is set.
+/// Calls Supabase Auth (GoTrue) for the BFF. Every call carries the header <c>X-Supabase-Api-Version: 2024-01-01</c>,
+/// so Auth writes its error code in <c>code</c>. The <c>apikey</c> header holds the publishable key when one is set.
+/// When <see cref="SupabaseBffSettings.IpForwardingSecretKey"/> is set and the call has the IP address of a browser,
+/// <c>apikey</c> holds the secret key and <c>Sb-Forwarded-For</c> holds the address. The header
+/// <see cref="SupabaseBffSettings.ClientIpHeader"/> also holds the address when that header is set.
 /// </summary>
 internal sealed class SupabaseAuthClient(IHttpClientFactory clients, SupabaseBffSettings settings, IHttpContextAccessor requests)
 {
     internal const string ApiVersionHeader = "X-Supabase-Api-Version";
 
     internal const string ApiVersion = "2024-01-01";
+
+    /// <summary>The header from which hosted Supabase Auth reads the IP address of the end user.</summary>
+    internal const string ForwardedForHeader = "Sb-Forwarded-For";
 
     public Task<AuthAnswer> SendAsync(HttpMethod method, string path, JsonNode? body, string? accessToken, CancellationToken cancellationToken)
         => SendAsync(method, path, body, accessToken, requests.HttpContext, cancellationToken);
@@ -141,7 +156,14 @@ internal sealed class SupabaseAuthClient(IHttpClientFactory clients, SupabaseBff
         request.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
         request.Headers.TryAddWithoutValidation(ApiVersionHeader, ApiVersion);
 
-        if (settings.PublishableKey is { } key)
+        var ip = ClientIpOf(browser);
+        if (settings.IpForwardingSecretKey is { } secret && ip is not null)
+        {
+            // The gateway accepts Sb-Forwarded-For only with a secret key in apikey.
+            request.Headers.TryAddWithoutValidation("apikey", secret);
+            request.Headers.TryAddWithoutValidation(ForwardedForHeader, ip);
+        }
+        else if (settings.PublishableKey is { } key)
         {
             request.Headers.TryAddWithoutValidation("apikey", key);
         }
@@ -151,7 +173,7 @@ internal sealed class SupabaseAuthClient(IHttpClientFactory clients, SupabaseBff
             request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
         }
 
-        if (settings.ClientIpHeader is { } header && ClientIpOf(browser) is { } ip)
+        if (settings.ClientIpHeader is { } header && ip is not null)
         {
             request.Headers.TryAddWithoutValidation(header, ip);
         }

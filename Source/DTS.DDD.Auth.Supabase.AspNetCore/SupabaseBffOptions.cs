@@ -1,3 +1,4 @@
+using DTS.DDD.Abstractions.Attributes;
 using DTS.DDD.AspNetCore.Bff;
 using Microsoft.AspNetCore.Http;
 
@@ -13,9 +14,23 @@ public sealed class SupabaseBffOptions
     /// The publishable key of the project (<c>sb_publishable_…</c>) or the legacy anon key. The BFF sends it in the
     /// <c>apikey</c> header of every call to Auth, because the gateway of a hosted project refuses a call without
     /// it. Default <c>null</c>: no <c>apikey</c> header, which suits an Auth server without a gateway. A secret key
-    /// (<c>sb_secret_…</c>) is refused, because the gateway would run the call with the service role.
+    /// (<c>sb_secret_…</c>) is refused, because the gateway would run the call with the service role. A secret key
+    /// for IP forwarding goes into <see cref="IpForwardingSecretKey"/>.
     /// </summary>
     public string? PublishableKey { get; set; }
+
+    /// <summary>
+    /// A secret key of the project (<c>sb_secret_…</c>) for IP forwarding on hosted Supabase. Hosted Auth reads the
+    /// IP address of the browser from the header <c>Sb-Forwarded-For</c> only when the call carries a secret key in
+    /// <c>apikey</c>, and only when the project has IP forwarding on. With this key set, every call to Auth that has
+    /// the IP address of a browser sends the secret key in <c>apikey</c> and the address in <c>Sb-Forwarded-For</c>.
+    /// A call without an address, such as a refresh outside a request, sends <see cref="PublishableKey"/>. The
+    /// gateway runs a call without a user's access token with the service role, and Auth then skips its CAPTCHA
+    /// check. See "Rate limits per browser" in the BFF docs. Needs <see cref="PublishableKey"/>. Default
+    /// <c>null</c>: no IP forwarding. Read the key from user secrets or an environment variable.
+    /// </summary>
+    [Secret]
+    public string? IpForwardingSecretKey { get; set; }
 
     /// <summary>
     /// The header in which every call to Auth carries the IP address of the browser, such as

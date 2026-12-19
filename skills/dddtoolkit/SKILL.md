@@ -565,6 +565,12 @@ app.MapSupabaseBff();       // also maps the endpoints of MapBff()
   `email` and `amr` of the access token. Show the email from there. Do not decode a token in the browser.
 - `POST /bff/recover` with `{ "email" }` sends the reset mail of Supabase Auth with a redirect to `/bff/confirm`. It
   returns 202 for a known and an unknown address.
+- Auth counts its rate limits per IP address, and every call of the BFF comes from the API. On hosted Supabase, turn
+  on IP forwarding in the project and set `SupabaseBffOptions.IpForwardingSecretKey` to a secret key (`sb_secret_…`)
+  from user secrets or an environment variable, next to `PublishableKey`. A call with the IP address of a browser then
+  sends the secret key in `apikey` and the address in `Sb-Forwarded-For`. For a self-hosted Auth, set
+  `ClientIpHeader` to the value of `GOTRUE_RATE_LIMIT_HEADER`. Never put a secret key in `PublishableKey`. The start-up
+  check refuses it.
 
 Full page: `bff`.
 
