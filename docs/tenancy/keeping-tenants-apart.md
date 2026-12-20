@@ -126,15 +126,21 @@ and starts the work with one of its `Begin…` methods:
 // An import that an administrator started. It runs in a job, so no request carries the tenant.
 public sealed class UnitImport(OrganizationService organization, TenancyAccessManager access)
 {
-    public async Task RunAsync(ImportJob job, CancellationToken cancellationToken)
+    public async Task<Result> RunAsync(ImportJob job, CancellationToken cancellationToken)
     {
         using (access.BeginSystemIn(job.Tenant, actingSeat: job.StartedBy))
         {
             foreach (var name in job.UnitNames)
             {
-                await organization.AddUnitAsync(job.Parent, name, cancellationToken);
+                var added = await organization.AddUnitAsync(job.Parent, name, cancellationToken);
+                if (added.IsFailure)
+                {
+                    return added.Error;
+                }
             }
         }
+
+        return Result.Success();
     }
 }
 ```

@@ -103,9 +103,9 @@ at the domain.
 | `VerifiedElsewhere` | A TXT record holds the token, and another tenant verified the domain first. |
 
 ```csharp
-public sealed class CheckDomainHandler(TenantDomainService domains) : ICommandHandler<CheckDomain, TenantDomain>
+public sealed class CheckDomainHandler(TenantDomainService domains) : IResultCommandHandler<CheckDomain, TenantDomain>
 {
-    public async ValueTask<TenantDomain> Handle(CheckDomain command, CancellationToken cancellationToken)
+    public async ValueTask<Result<TenantDomain>> Handle(CheckDomain command, CancellationToken cancellationToken)
         => await domains.CheckAsync(command.Domain, cancellationToken);
 }
 ```

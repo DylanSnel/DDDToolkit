@@ -268,13 +268,13 @@ When the service's first check needs data from the database, the request declare
 a unit requires `tenancy.units.manage` at the unit's parent, and only the service loads the parent.
 
 ```csharp
-public sealed record MakeGrant(SeatId Seat, RoleId Role, [AtUnit(TenancyPermissions.GrantsManage)] OrganizationUnitId Unit) : ICommand<Seat>, ITenantsRequest;
+public sealed record MakeGrant(SeatId Seat, RoleId Role, [AtUnit(TenancyPermissions.GrantsManage)] OrganizationUnitId Unit) : IResultCommand<Seat>, ITenantsRequest;
 
-public sealed class MakeGrantHandler(SeatService seats) : ICommandHandler<MakeGrant, Seat>
+public sealed class MakeGrantHandler(SeatService seats) : IResultCommandHandler<MakeGrant, Seat>
 {
     // The access check let through a caller with tenancy.grants.manage at the unit. GrantAsync checks it again,
-    // then the rules that need stored data.
-    public async ValueTask<Seat> Handle(MakeGrant command, CancellationToken cancellationToken)
+    // then the rules that need stored data. A refusal comes back in the result.
+    public async ValueTask<Result<Seat>> Handle(MakeGrant command, CancellationToken cancellationToken)
         => await seats.GrantAsync(command.Seat, command.Role, command.Unit, until: null, reason: null, cancellationToken);
 }
 ```
@@ -332,19 +332,19 @@ involves two separate decisions: who may send the request, and what the work run
 
 ```csharp
 [SignedIn]
-public sealed record RegisterOrganization(string Slug, string Name, string AdministratorName) : ICommand<Tenant>, ITenantsRequest;
+public sealed record RegisterOrganization(string Slug, string Name, string AdministratorName) : IResultCommand<Tenant>, ITenantsRequest;
 
 public sealed class RegisterOrganizationHandler(TenantService tenants, TenancyAccessManager access)
-    : ICommandHandler<RegisterOrganization, Tenant>
+    : IResultCommandHandler<RegisterOrganization, Tenant>
 {
-    public async ValueTask<Tenant> Handle(RegisterOrganization command, CancellationToken cancellationToken)
+    public async ValueTask<Result<Tenant>> Handle(RegisterOrganization command, CancellationToken cancellationToken)
     {
         // Read the user before the system work begins. Inside the system work, the current user is system work.
         // [SignedIn] guarantees the id. An anonymous sign-in has one too, so the handler refuses that claim itself.
         var administrator = access.CurrentUser.Id;
         if (string.Equals(access.CurrentUser.FindClaim("is_anonymous"), "true", StringComparison.OrdinalIgnoreCase))
         {
-            throw TenancyRefusals.Refuse(TenancyRefusals.IdentityRequired).ToException();
+            return new TenancyErrors.IdentityRequired();
         }
 
         using (access.BeginSystem())

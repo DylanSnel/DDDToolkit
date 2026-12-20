@@ -217,7 +217,7 @@ public sealed class WhoAmIHandler(SeatService seats) : IQueryHandler<WhoAmIQuery
 {
     public async ValueTask<MyOverview> Handle(WhoAmIQuery query, CancellationToken cancellationToken)
     {
-        var overview = await seats.WhoAmIAsync(cancellationToken);
+        var overview = (await seats.WhoAmIAsync(cancellationToken)).Value;
         return new MyOverview(
             overview.Tenant.Slug.Value,
             overview.Seat.Id,
@@ -428,7 +428,7 @@ public sealed class InviteGuestHandler(InvitationService invitations) : ICommand
 {
     // A guest's seat, at the unit the request names. The answer holds the token, this once.
     public async ValueTask<InvitationService.IssuedInvitation> Handle(InviteGuestCommand command, CancellationToken cancellationToken)
-        => await invitations.IssueOutsideAsync(command.Address, HarborSeatKinds.Guest, command.Unit, lifetime: null, cancellationToken);
+        => (await invitations.IssueOutsideAsync(command.Address, HarborSeatKinds.Guest, command.Unit, lifetime: null, cancellationToken)).Value;
 }
 ```
 
@@ -451,7 +451,7 @@ public sealed class AcceptInvitationHandler(InvitationService invitations)
 {
     // Harbor's development header carries no verified address, so the token and the sign-in are what accepts.
     public async ValueTask<InvitationService.AcceptedInvitation> Handle(AcceptInvitationCommand command, CancellationToken cancellationToken)
-        => await invitations.AcceptAsync(command.Token, verifiedAddress: null, cancellationToken);
+        => (await invitations.AcceptAsync(command.Token, verifiedAddress: null, cancellationToken)).Value;
 }
 ```
 
