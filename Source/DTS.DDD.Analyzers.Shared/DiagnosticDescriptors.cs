@@ -910,6 +910,15 @@ internal static class DiagnosticDescriptors
         isEnabledByDefault: false,
         description: "HotChocolate's source generator registers a static method with [Query], [Mutation] or [Subscription] as a field of the root type. An application that writes its root fields that way turns this diagnostic on with dotnet_diagnostic.DDD00123.severity = warning. HotChocolate supports both forms, so the diagnostic is off by default.");
 
+    public static readonly DiagnosticDescriptor EntityFieldIgnored = Create(
+        id: "DDD00130",
+        title: "A member of an entity leaves the schema through an attribute on the member",
+        messageFormat: "'{0}' hides '{1}' of the entity '{2}' with Ignore(). Put [Internal] or [Bookkeeping] on '{1}'. A member of a package's template gets the attribute in the package.",
+        category: GraphQL,
+        DiagnosticSeverity.Warning,
+        isEnabledByDefault: true,
+        description: "DTS.DDD.HotChocolate leaves a member marked [Bookkeeping] or [Internal] out of every type that binds its fields by convention. A call to descriptor.Field(x => x.Member).Ignore() in the Configure method of an [ObjectType<T>] class, or of an ObjectType<T>, hides the member in that one type and repeats a fact about the entity in the API layer. [Bookkeeping] marks a stored member that a package keeps for its own work. [Internal] marks a member that is never stored. Ignore(false) is not reported.");
+
     public static readonly DiagnosticDescriptor RequestNameSuffix = Create(
         id: "DDD00124",
         title: "A command ends in Command and a query ends in Query",

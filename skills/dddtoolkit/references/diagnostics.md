@@ -1079,3 +1079,17 @@ the prefix, such as `Account.NotFound` in the module Billing.
 
 Error, at the argument of `[RateLimited]` that is a string or a constant of a class without `[RateLimits]`. Name a
 constant of a static class marked `[RateLimits]`, such as `[RateLimited(HarborRateLimits.PublicLookup)]`.
+
+## DDD00130
+
+Warning, at `descriptor.Field(x => x.Member).Ignore()` in the type class of an entity or aggregate root. Remove the
+call and put `[Bookkeeping]` (stored, kept for a package's own work) or `[Internal]` (never stored) on the member.
+`AddDDDToolkitTypes()` then hides it in every type. For a member of a package's template, change the template in the
+package. Do not write `Ignore()` for a member of an entity.
+
+## DDD10004
+
+Error, at the creation of a request in a method with a `[Parent]` tenant parameter (the class marked
+`[TenantAggregate<TTenantId>]`, or a class with `[GraphQLName("Tenant")]`). The request has no `[ForTenant]` member.
+Mark the request `[InTenant]`, add `[ForTenant] TenantId Tenant`, and pass `tenant.Id`.
+
