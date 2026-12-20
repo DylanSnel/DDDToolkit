@@ -135,6 +135,23 @@ const sidebars = {
             },
           ],
         },
+        {
+          type: 'category',
+          label: 'Communication',
+          collapsed: false,
+          link: { type: 'doc', id: 'communication/overview' },
+          items: [
+            { type: 'doc', id: 'communication/overview', label: 'Overview' },
+            { type: 'doc', id: 'communication/notifications', label: 'Notifications' },
+          ],
+        },
+        {
+          type: 'category',
+          label: 'Outbound check',
+          collapsed: false,
+          link: { type: 'doc', id: 'outbound/overview' },
+          items: [{ type: 'doc', id: 'outbound/overview', label: 'Overview' }],
+        },
         'package-guarantees',
         'design-principles',
         'writing-a-supporting-domain',

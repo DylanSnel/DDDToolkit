@@ -116,6 +116,9 @@ public partial class Order { }
 | [Storage](docs/storage/overview.md) | A supporting domain for files: stored files with kinds, uploads through signed URLs, slots, usage per category and kind, and the sweep |
 | [Membership API: Entity Framework](docs/membership/reference/entity-framework.md) | Generated from the code: the public API of the Entity Framework package |
 | [Membership API: Postgres](docs/membership/reference/postgres.md) | Generated from the code: the public API of the Postgres package |
+| [Communication](docs/communication/overview.md) | A supporting domain for the messages an application sends: `MailService`, your own `IMailTransport`, secret mails, and the start-up checks |
+| [Notifications](docs/communication/notifications.md) | Notifications in the application, deliveries with retries, preferences, daily, weekly and Own week overview mails, unsubscribe links and push |
+| [Outbound check](docs/outbound/overview.md) | The check for every message that leaves the product: the environments `Production`, `Sandbox` and development, open channels, your own allowlist and a virtual inbox |
 | [What the packages guarantee](docs/package-guarantees.md) | Each rule of Tenancy and Membership about kinds of seat, role sets and places, with the test class that proves it |
 | [Design principles](docs/design-principles.md) | The rules the toolkit's packages follow, each with its reason: what the application writes, how a package plugs in, the domain, access and names |
 | [Writing your own supporting domain](docs/writing-a-supporting-domain.md) | Shipping a domain as a package that applications extend with their own ids and classes, without losing its rules |

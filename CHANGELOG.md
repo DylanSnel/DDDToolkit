@@ -8,6 +8,27 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 [commit log](https://github.com/DylansTechStack/DDDToolkit/commits/main) and the
 [git tags](https://github.com/DylansTechStack/DDDToolkit/tags).
 
+## [0.43.0] - 2026-12-20
+
+DTS Pro releases 0.43.0 on this release. DTS Pro 0.43.0 adds the Communication module (mail, notifications, overview
+mails and push) and the package `DylansTechStack.Pro.Outbound`.
+
+### Added
+
+- `IIdentityAccounts.CreateInvitationLinkAsync(identity, signInRedirect, ct)` returns the invitation link of an account
+  and mails nobody. The application sends the link in a mail of its own.
+- The result is `IdentityInvitationLink`: `Made` with the link, `AlreadyProven` or `NoSuchAccount`. `Made.ToString()`
+  prints no link.
+- `SupabaseIdentityAccounts` implements it with `SupabaseAuthAdmin.CreateInvitationLinkAsync`, which calls
+  `POST admin/generate_link` with the type `invite` for the address Auth has for the id.
+- The docs have pages for Communication (`docs/communication/overview.md`, `docs/communication/notifications.md`) and
+  for the outbound check of DTS Pro (`docs/outbound/overview.md`).
+- The Tenancy sample pages describe the sample's own invitation mail, sent with `MailService`.
+
+### Changed
+
+- `IIdentityAccounts` has one more member. An adapter of your own implements `CreateInvitationLinkAsync`.
+
 ## [0.42.0] - 2026-12-20
 
 DTS Pro releases 0.42.0 on this release. In DTS Pro 0.42.0 Membership refuses with fixed `Membership.*` codes, and

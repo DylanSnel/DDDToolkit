@@ -414,6 +414,72 @@ public sealed class SupabaseAuthAdmin : IDisposable
         };
     }
 
+    /// <summary>
+    /// Has Auth make the invitation link for the user with this id, without a mail. The application sends
+    /// the link in a mail of its own. Auth's endpoint is <c>POST admin/generate_link</c> with the type
+    /// <c>invite</c>.
+    /// </summary>
+    /// <remarks>
+    /// Auth makes links by address. This method reads the user first and asks for a link to the address Auth
+    /// has for that user. Then it checks that the answer names the same user. The address goes from one
+    /// answer into the next request and nowhere else. It is two requests, and neither is retried.
+    /// </remarks>
+    /// <param name="id">The user's id.</param>
+    /// <param name="options">Where the link leads after Auth has let the person in; <see langword="null"/> for the project's site URL. <see cref="SupabaseInvitation.Data"/> is ignored.</param>
+    /// <param name="cancellationToken">Stops waiting for Auth.</param>
+    /// <returns>
+    /// <see cref="SupabaseInvitationLinkResult.Made"/> with the link, <see cref="SupabaseInvitationLinkResult.AlreadyRegistered"/>
+    /// when the user has proven the address, or <see langword="null"/> when Auth has no user with this id.
+    /// </returns>
+    /// <exception cref="SupabaseAuthAdminException">
+    /// Auth refused, the user has no e-mail address, the answer has no link, or the answer names another user.
+    /// </exception>
+    public async Task<SupabaseInvitationLinkResult?> CreateInvitationLinkAsync(Guid id, SupabaseInvitation? options, CancellationToken cancellationToken)
+    {
+        const string Operation = "making an invitation link";
+
+        var answer = await SendAsync(HttpMethod.Get, UserPath(id), body: null, cancellationToken).ConfigureAwait(false);
+        if (!answer.Succeeded)
+        {
+            var code = ErrorCodeOf(answer);
+            return IsNoSuchUser(answer, code) ? null : throw new SupabaseAuthAdminException(answer.Status, code, Operation);
+        }
+
+        if (UserOf(answer, Operation).Id != id)
+        {
+            throw SupabaseAuthAdminException.Unreadable(answer.Status, Operation);
+        }
+
+        var address = AddressIn(answer) ?? throw SupabaseAuthAdminException.NoAddress(answer.Status, id);
+        var body = Json(json =>
+        {
+            json.WriteString("type", "invite");
+            json.WriteString("email", address);
+            if (options?.RedirectTo is { Length: > 0 } redirect)
+            {
+                json.WriteString("redirect_to", redirect);
+            }
+        });
+
+        var linked = await SendAsync(HttpMethod.Post, "admin/generate_link", body, cancellationToken).ConfigureAwait(false);
+        if (!linked.Succeeded)
+        {
+            var code = ErrorCodeOf(linked);
+            return linked.Status == 422 && code == SupabaseAuthAdminException.AddressExists
+                ? new SupabaseInvitationLinkResult.AlreadyRegistered()
+                : throw new SupabaseAuthAdminException(linked.Status, code, Operation);
+        }
+
+        // Auth answers with the user and the link side by side. Another user than the one read above means
+        // the user was removed in between, and the link would let somebody else in.
+        if (UserOf(linked, Operation).Id != id)
+        {
+            throw SupabaseAuthAdminException.LinkedAnother(id);
+        }
+
+        return new SupabaseInvitationLinkResult.Made(id, LinkIn(linked) ?? throw SupabaseAuthAdminException.Unreadable(linked.Status, Operation));
+    }
+
     /// <summary>Disposes the client this made for itself; a client the host passed in stays the host's.</summary>
     public void Dispose()
     {
@@ -620,6 +686,17 @@ public sealed class SupabaseAuthAdmin : IDisposable
         return document.RootElement.TryGetProperty("email", out var email) && email.ValueKind == JsonValueKind.String && !string.IsNullOrWhiteSpace(email.GetString())
             ? email.GetString()
             : null;
+    }
+
+    /// <summary>The <c>action_link</c> in an answer of <c>admin/generate_link</c>, or <see langword="null"/> when it has no absolute link.</summary>
+    private static Uri? LinkIn(Answer answer)
+    {
+        using var document = JsonDocument.Parse(answer.Body);
+        return document.RootElement.TryGetProperty("action_link", out var link)
+            && link.ValueKind == JsonValueKind.String
+            && Uri.TryCreate(link.GetString(), UriKind.Absolute, out var uri)
+                ? uri
+                : null;
     }
 
     private static bool IsJsonObject(Answer answer)

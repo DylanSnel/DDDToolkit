@@ -1649,6 +1649,7 @@ identity provider, or a development host without one, registers its own adapter.
 | `InviteByEmailAsync(address, signInRedirect, ct)` | Makes an account with an id the provider chooses, then has the account mailed its invitation | `Created` with the id, or `AddressTaken` |
 | `CreateAsync(identity, address, ct)` | Makes an account with your id. Mails nobody | `Created` with that id, or `AddressTaken` |
 | `InviteAccountAsync(identity, signInRedirect, ct)` | Has the account with that id mailed its invitation | `IdentityInvitation.Sent`, `AlreadyProven` when the address is proven and nobody was mailed, or `NoSuchAccount` |
+| `CreateInvitationLinkAsync(identity, signInRedirect, ct)` | Asks Auth for the invitation link of the account with that id (`POST admin/generate_link`). Mails nobody | `IdentityInvitationLink.Made` with the link, `AlreadyProven`, or `NoSuchAccount` |
 | `FindAsync(identity, ct)` | Reads the account | An `IdentityAccount` with `HasSignedIn`, or `null` |
 | `DeleteAsync(identity, ct)` | Deletes the account permanently | `false` when it was already gone |
 
@@ -1723,6 +1724,7 @@ Which call to use:
 | To invite someone, and the id may be one that Auth chooses | `InviteByEmailAsync(address, ...)`, and keep the id of `Created` |
 | An account with an id your application already uses for the person, from an import or a seeding | `CreateAsync(id, address, ...)`. It mails nobody. Call `InviteAccountAsync(id, ...)` when the person should hear about it |
 | The id stored before Auth is called, so that work that failed halfway can find the account again | Store the id, then call `CreateAsync(id, address, ...)` and `InviteAccountAsync(id, ...)`. `FindAsync(id, ...)` shows how far the work got |
+| To send the invitation in a mail of your own, for example with your own text and language | `CreateAsync(id, address, ...)`, then `CreateInvitationLinkAsync(id, ...)`, and put `Made.Link` in your mail. Auth mails nobody |
 | To mail an account again, because the person never followed the link or the link expired | `InviteAccountAsync(id, ...)` with the id you kept. A second `InviteByEmailAsync` returns `AddressTaken`, for your own account as for anyone else's |
 
 `InviteByEmailAsync` makes two requests to Auth. When the second request fails, for example because Auth's mail limit
@@ -1741,6 +1743,9 @@ After the same failure, `FindAsync(id, ...)` finds the account and `InviteAccoun
 > [!NOTE]
 > Auth has no invitation for a user who has proven the address. `InviteAccountAsync` returns `AlreadyProven` and
 > mails nobody. That person signs in, or resets the password, the usual way.
+
+The link of `CreateInvitationLinkAsync` signs the person in once, like the link in Auth's own mail. Send it to the
+account's address only, and keep it out of logs and stored rows. `Made.ToString()` prints no link.
 
 ## Exporting by hand
 
