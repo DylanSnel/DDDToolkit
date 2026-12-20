@@ -3,7 +3,9 @@
 # Install-OpenInVisualStudio.ps1 registers the scheme dts-vs for the current Windows user.
 #
 # The script:
-# 1. finds the clone below the folders in roots.txt whose remote origin is https://github.com/<owner>/<name>,
+# 1. finds the clone below the folders in roots.txt whose remote origin is https://github.com/<owner>/<name>.
+#    With more than one such clone, the clone in the folder <owner>\<name> wins, then a clone in a folder <name>,
+#    then any other clone.
 # 2. stops when the clone has uncommitted changes and another branch is checked out,
 # 3. fetches the branch, checks it out and fast-forwards it, and updates the submodules,
 # 4. opens the solution in the root of the clone, unless a Visual Studio window shows that solution already.
@@ -73,21 +75,31 @@ function ConvertTo-RepositoryKey([string] $Url) {
 }
 
 $wanted = "https://github.com/$repository".ToLowerInvariant()
-$clone = $null
+$owner, $name = $repository.Split('/')
+# More than one clone can have the same origin, for example E:\Repos\Owner\Repository and E:\Repos\Repository-review.
+# The script takes the clone in the folder <owner>\<name> first, then a clone in a folder <name>, then any other clone.
+# A tie goes to the clone below the root that comes first in roots.txt.
+$found = @()
+$rootIndex = 0
 foreach ($root in $roots) {
-    if (-not (Test-Path $root)) { continue }
-    # A clone sits in a root or one or two folders below it, for example E:\Repos\Owner\Repository.
-    $candidates = @(Get-Item $root) + @(Get-ChildItem $root -Directory -Depth 1 -ErrorAction SilentlyContinue)
-    foreach ($folder in $candidates) {
-        if (-not (Test-Path (Join-Path $folder.FullName '.git'))) { continue }
-        $origin = & git -C $folder.FullName config --get remote.origin.url 2>$null
-        if ($LASTEXITCODE -eq 0 -and (ConvertTo-RepositoryKey $origin).ToLowerInvariant() -eq $wanted) {
-            $clone = $folder.FullName
-            break
+    if (Test-Path $root) {
+        # A clone sits in a root or one or two folders below it, for example E:\Repos\Owner\Repository.
+        $candidates = @(Get-Item $root) + @(Get-ChildItem $root -Directory -Depth 1 -ErrorAction SilentlyContinue)
+        foreach ($folder in $candidates) {
+            if (-not (Test-Path (Join-Path $folder.FullName '.git'))) { continue }
+            $origin = & git -C $folder.FullName config --get remote.origin.url 2>$null
+            if ($LASTEXITCODE -ne 0 -or (ConvertTo-RepositoryKey $origin).ToLowerInvariant() -ne $wanted) { continue }
+            $rank = 2
+            if ($folder.Name -ieq $name) {
+                $rank = 1
+                if ($folder.Parent -and $folder.Parent.Name -ieq $owner) { $rank = 0 }
+            }
+            $found += [pscustomobject]@{ Path = $folder.FullName; Rank = $rank; Root = $rootIndex }
         }
     }
-    if ($clone) { break }
+    $rootIndex++
 }
+$clone = ($found | Sort-Object Rank, Root, Path | Select-Object -First 1).Path
 if (-not $clone) { Stop-WithMessage "No clone of $repository found below: $($roots -join ', ')." }
 Write-Host "Clone: $clone"
 
