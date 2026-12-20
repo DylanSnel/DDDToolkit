@@ -3,8 +3,8 @@
 # link goes to a page of the DTS docs site. That page forwards to dts-vs://open, which
 # tools/OpenInVisualStudio/Install-OpenInVisualStudio.ps1 in DylanSnel/DDDToolkit registers on Windows.
 #
-# The run also starts when someone edits the body. A body with the marker on a line of its own keeps its text. An edit with the
-# GITHUB_TOKEN starts no new run.
+# The run also starts when someone edits the body. A body with the marker on a line of its own keeps its text.
+# An edit with the GITHUB_TOKEN starts no new run.
 name: Visual Studio link
 
 on:
