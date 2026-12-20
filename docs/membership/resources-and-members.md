@@ -65,15 +65,16 @@ public sealed partial class Document
     {
         if (Archived)
         {
-            throw new ConflictError("documents.archived", "The document is archived.").ToException();
+            throw new ConflictError("Filing.Document.Archived", "The document is archived.").ToException();
         }
     }
 }
 ```
 
 - `Members` is the **member list**. The generator writes it over `Shares`
-  ([The generated member list](#the-generated-member-list)), with the name `documents` ([Names](#names)), the codes in
-  `Codes` (`documents.already-member` and the others), and the system-work scope `filing`.
+  ([The generated member list](#the-generated-member-list)), with the name `documents` ([Names](#names)) and the
+  system-work scope `filing`. Its errors carry the name in the argument `Resource`, such as
+  `Membership.Member.Duplicate` with `Resource` = `documents`.
 - The generator also writes `DocumentShareService`, the **member service**, named after the member class
   ([The services](#the-services)). Every change to the shares goes through it. The document has no method for them.
 - `OnChangingMembers` is a **hook**. The generator declares it on the document, and the member service calls it
@@ -105,8 +106,8 @@ public static class DocumentPermissions
 - On Postgres, the database also refuses a direct write to the member rows or the owner column from a caller without
   `Share` ([Who writes the member rows](postgres.md#who-writes-the-member-rows)).
 
-**The rules.** The check in C# and the functions in the database read the same rules. `For<Document>` reads the name,
-the codes and the permissions from the type, so the rules only say where the roles come from.
+**The rules.** The check in C# and the functions in the database read the same rules. `For<Document>` reads the name
+and the permissions from the type, so the rules only say where the roles come from.
 
 ```csharp
 public static class DocumentMembership
@@ -171,12 +172,12 @@ public sealed record ShareDocument([OnResource(DocumentPermissions.Share)] Docum
 public sealed class DocumentHandlers(DocumentShareService shares, ICurrentUser user, TimeProvider clock)
 {
     // The user who writes a document owns it: the service adds the new document and saves it
-    public Task<Document> WriteAsync(CancellationToken cancellationToken)
+    public Task<Result<Document>> WriteAsync(CancellationToken cancellationToken)
         => shares.OpenAsync(new Document(DocumentId.Create(), new UserId(user.Id), clock.GetUtcNow()), cancellationToken);
 
     // Runs after the check let the request through: the service loads the document at the version named,
     // checks the role, calls the hook, adds the share from now and saves
-    public Task<Document> HandleAsync(ShareDocument command, CancellationToken cancellationToken)
+    public Task<Result<Document>> HandleAsync(ShareDocument command, CancellationToken cancellationToken)
         => shares.AddAsync(command.Document, command.With, new NamedRole(command.Role), command.Until, cancellationToken, command.ExpectedVersion);
 }
 ```
@@ -213,7 +214,7 @@ member service makes every other change through it.
 partial class Document
 {
     private global::DTS.Membership.MemberList<global::Filing.DocumentShare, global::Filing.DocumentShareId, global::Filing.UserId, global::DTS.Membership.NamedRole> Members
-        => new(_shares, OwnerId, Codes);
+        => new(_shares, OwnerId, "documents");
 }
 ```
 
@@ -222,10 +223,7 @@ partial class Document
 ```csharp
 partial class Document : global::DTS.Membership.IMembershipResource
 {
-    public static global::DTS.Membership.MembershipCodes Codes { get; } = global::DTS.Membership.MembershipCodes.Under("documents");
-
     static string IMembershipResource.MembershipName => "documents";
-    static MembershipCodes IMembershipResource.MembershipCodes => Codes;
     static string? IMembershipResource.MembershipScope => "filing";
 }
 ```
@@ -249,22 +247,21 @@ partial class Document : global::DTS.Membership.IMembershipResource<global::Fili
 
 </details>
 
-- **The generator writes the list from three things on the resource.** Each must be the only one of its kind, so the
+- **The generator writes the list from two things on the resource.** Each must be the only one of its kind, so the
   generator guesses nothing:
   - the get-only `partial` collection of the member class, typed `IReadOnlyList<T>`, `IReadOnlyCollection<T>` or
     `IEnumerable<T>`;
-  - the `[Owner]` property, of the member id's type;
-  - the static `MembershipCodes`, which the generator also writes unless you declare one.
+  - the `[Owner]` property, of the member id's type.
+- **The list passes the resource's name to every error it returns**, as the argument `Resource`.
 - **A new member row gets its id in code**, from `DocumentShareId.Create()`. The generator writes `Create()` for an
   `[EntityId<Guid>]`. An id over any other type declares its own `Create()`.
 - **When the generator cannot write the list**, [DDD00059](../diagnostics.md#ddd00059) says what stands in the way.
-- **For another shape, declare the list yourself.** Two examples are codes in a class of their own, and a collection
-  called `Members`. The generator then writes no list and no services. It still writes the name, the codes and the
-  scope. `_shares` is the field behind `Shares`:
+- **For another shape, declare the list yourself.** An example is a collection called `Members`. The generator then
+  writes no list and no services. It still writes the name and the scope. `_shares` is the field behind `Shares`:
 
 ```csharp
-private MemberList<DocumentShare, DocumentShareId, UserId, NamedRole> Members
-    => new(_shares, OwnerId, DocumentRefusals.Membership);
+private MemberList<DocumentShare, DocumentShareId, UserId, NamedRole> Sharing
+    => new(_shares, OwnerId, MembershipRules.NameOf<Document>());
 ```
 
 ### Names
@@ -273,14 +270,14 @@ private MemberList<DocumentShare, DocumentShareId, UserId, NamedRole> Members
   `crane-boards`, and `Category` becomes `categories`. Only the last word is made plural, by the plain English
   rules. A word that ends in `s`, `x`, `z`, `ch` or `sh` takes `es`. A consonant and `y` become `ies`. Any other word
   takes `s`.
-- **The name is written two ways.** Codes use dashes (`crane-boards.already-member`). Functions use underscores
-  (`crane_boards_i_see`).
-- **`[Members("People")]` sets another name.** It gives `people.already-member` and `people_i_see`. This name is not
+- **The name is written two ways.** The argument `Resource` of the errors uses dashes (`crane-boards`). Functions use
+  underscores (`crane_boards_i_see`).
+- **`[Members("People")]` sets another name.** It gives `Resource` = `people` and `people_i_see`. This name is not
   made plural. Write it as a class name (`People`, `CraneBoards`) or in its final form (`crane-boards`). It may hold
   letters and digits, with `-` or `_` between words. A space, any other symbol, or a digit at the start is
   [DDD00091](../diagnostics.md#ddd00091).
-- **Renaming the class renames the codes and the functions.** Clients then read other codes, and the next access file
-  makes new functions. The export reports once which names went and which came
+- **Renaming the class renames the argument `Resource` and the functions.** Clients then read another `Resource`, and
+  the next access file makes new functions. The export reports once which names went and which came
   ([DDD00090](../diagnostics.md#ddd00090)). To keep the old name, write `[Members("Documents")]`.
 - **The system-work scope is named after the module**, for example `filing` for `Filing`
   ([System work](checks-and-saves.md#system-work)).
@@ -296,7 +293,8 @@ The generator writes two services for a resource, into the project of the member
 
 - **A handler takes them like any service.** The resource's registration, `AddDocumentMembership` or
   `AddBoardMembershipWithTenancy`, adds both per scope.
-- **Each method loads, checks, changes and saves**, and returns what it saved. A change takes the resource or its id.
+- **Each method loads, checks, changes and saves**, and returns a `Result<T>` with what it saved, or the error that
+  refused the change. A change takes the resource or its id.
   After the cancellation token comes the version the caller read, for a command that names one.
 - **Your code keeps the resource, its constructor and its hooks.** The services keep the rest. The base classes are
   `MemberService<...>` and `CustomRoleService<...>` in `DTS.Membership.Managers`
@@ -322,7 +320,7 @@ The generator writes two services for a resource, into the project of the member
 What a change checks, in this order:
 
 1. **The caller's right.** The refusals come as the access manager's do: the caller's own refusal when the caller is
-   nobody, `not-found`, then `not-permitted` naming the permission. When the request in hand was checked for that
+   nobody, `Membership.Resource.NotFound`, then `Membership.NotPermitted` naming the permission. When the request in hand was checked for that
    permission on that resource, the service uses the check's answer and sends no statement. A resource whose rules
    mark no such permission lets only system work make the change.
 2. **Who may go on the list.** An active member, where you registered an `IMemberDirectory`. A role that exists for
@@ -334,6 +332,9 @@ What a change checks, in this order:
    [rules](#rules-of-the-member-list), and the hook of the change runs.
 5. **The save**, as the caller ([The caller's own place](#the-callers-own-place) has the exception). The method
    returns the resource as saved, with the events your hooks raised.
+
+A refusal of steps 1, 2 and 4 is a failed `Result`. Your guard and the access check of the request throw an
+`ErrorException`, as before.
 
 The hooks are `partial` methods that the generator declares on the resource. Implement the ones you need:
 
@@ -369,12 +370,12 @@ changes them. A seat keeps its kind, so the copy stays right.
 
 | Code | When |
 |---|---|
-| `documents.kind-in-no-set` | No role set of the rules takes the member's kind. The `Kind` argument names the kind. |
-| `documents.role-not-in-set` | The role given is in another set than the member's kind is in. The `Field` argument is `role`. |
-| `documents.owner-outside-organization` | The owner named, or the one that opens the resource, is a seat outside the organization. |
-| `documents.set-unknown` | A role draft names a set the rules do not declare. The `Field` argument is `set`. |
-| `documents.permission-not-for-set` | A role lists permissions that a kind of its set may not hold. The `Field` argument is `permissions`. |
-| `membership.member-kind-missing` | A member row has no kind. A resource saved without `OpenAsync`, or a list changed another way, reports it from the invariant `KindIsGiven`. |
+| `Membership.Member.Kind-InNoSet` | No role set of the rules takes the member's kind. The `Kind` argument names the kind. |
+| `Membership.Role.NotInSet` | The role given is in another set than the member's kind is in. The `Field` argument is `role`. |
+| `Membership.Owner.OutsideOrganization` | The owner named, or the one that opens the resource, is a seat outside the organization. |
+| `Membership.Role.Set-Unknown` | A role draft names a set the rules do not declare. The `Field` argument is `set`. |
+| `Membership.Role.Permission-NotForSet` | A role lists permissions that a kind of its set may not hold. The `Field` argument is `permissions`. |
+| `Membership.Member.Kind-Missing` | A member row has no kind. A resource saved without `OpenAsync`, or a list changed another way, reports it from the invariant `KindIsGiven`. |
 
 ### The caller's own place
 
@@ -414,27 +415,28 @@ The role service changes the roles a customer makes, `Roles.Custom(...)`
 
 ## Rules of the member list
 
-The member list refuses each of the following before it changes anything. The member service calls it, so these
-refusals reach your handler from the service.
+The member list refuses each of the following before it changes anything. Each method of the list returns a
+`Result`, and a refusal is a failed result. The member service calls the list, so these refusals reach your handler
+in the result of the service.
 [`MemberList`](reference/resource-and-members.md#memberlisttmember-tid-tmemberid-troleid) lists every method and
 refusal.
 
 - **A member is on the list once, for a period.** A membership that has ended is over. The member comes back with a
   new membership, without the old roles. While a membership runs or is still to start, adding the member again is
-  refused (`documents.already-member`), whatever start the new membership has. The member service passes the
+  refused (`Membership.Member.Duplicate`), whatever start the new membership has. The member service passes the
   current time to decide this.
 - **A period ends after it starts.** A period that ends at or before its start is refused
-  (`documents.invalid-period`).
+  (`Membership.Period-Invalid`).
 - **A member holds each role once, for a period of its own.** A role counts only while the membership counts.
 - **Every member row has a kind.** `Add` and `NameOwner` take the member's kind. `Members.Open(now)` puts the owner on
   the list without a kind, and the member service gives it one with `GiveOwnerKind(kind)` before the save. The invariant
-  `KindIsGiven` reports a row without a kind (`membership.member-kind-missing`).
+  `KindIsGiven` reports a row without a kind (`Membership.Member.Kind-Missing`).
 - **A resource has one owner.** `Members.Open(now)` puts the owner on the list, with no end and no role. The owner
-  cannot be removed and cannot get a role (`documents.owner-protected`) until somebody else is named owner.
+  cannot be removed and cannot get a role (`Membership.Owner.Protected`) until somebody else is named owner.
 - **`NameOwnerAsync(resource, owner, formerOwner)` names a new owner.** The new owner is a member from now on, with no
   end and no role. The call adds the member if needed, drops the member's roles, lifts its end and moves its start to
   now. Handing the resource on again restores none of this. Naming the current owner is refused
-  (`documents.already-owner`).
+  (`Membership.Owner.Same`).
 - **You choose what happens to the former owner.** `FormerOwner.StaysAs(role)` keeps the former owner as a member in
   that role. `FormerOwner.Leaves` takes the former owner off the list. There is no default.
 - **[`OwnerNamed`](reference/resource-and-members.md#ownernamedtmemberid-troleid) lists every change**, and the
@@ -442,8 +444,10 @@ refusal.
   old membership would have ended.
 - **The members live inside your aggregate**, under its single version, so `If-Match` covers them. The package
   raises no events. Raise your own events from the [hooks](#the-member-service).
-- **Refusals carry your codes.** `Document.Codes.Refuse(MembershipRefusals.NotFound)` gives `documents.not-found`.
-  `With` renames one code, and `WithMemberArgument("Staff")` renames the argument that carries the member
+- **Every resource refuses with the same codes.** The codes start with `Membership`, such as
+  `Membership.Member.Duplicate`. Each error carries the resource's name in the argument `Resource`, so a client reads
+  which resource refused. Each code has an error record in `MembershipErrors`. A handler that refuses on its own
+  returns the record: `new MembershipErrors.NotFound(MembershipRules.NameOf<Document>())`
   ([Refusals](reference/refusals.md)).
 - **The registration brings the texts**, in English and Dutch, for your
   [failure localizer](../localization.md#texts-a-packages-registration-offers). A text of your own for the same code
@@ -455,7 +459,7 @@ refusal.
 
 ## Several kinds of resource
 
-Each resource has its own member class, rules, registrations, tables, codes, functions, access manager
+Each resource has its own member class, rules, registrations, tables, functions, access manager
 (`MembershipAccessManager<Folder>` beside `MembershipAccessManager<Document>`) and member service (`FolderMemberService`
 beside `DocumentShareService`). Two resources share none of these. The
 module keeps one request interface, which gets one check per resource. Adding a second resource changes none of the

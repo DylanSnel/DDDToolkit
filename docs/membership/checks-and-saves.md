@@ -25,7 +25,7 @@ registers its check for the same request interface, and each check decides its o
 **A permission on each of two resources.** A request with an `[OnResource(p)]` on each of two resources requires
 both permissions. Filing a document in a folder needs the permission that edits the document and the permission that
 files in the folder. The document's check reads the document, and the folder's check reads the folder. Each check
-keeps a hold on its resource, and refuses with that resource's codes. `[ExpectedVersion<Document>]` names the resource
+keeps a hold on its resource, and its refusal names that resource in the argument `Resource`. `[ExpectedVersion<Document>]` names the resource
 whose version the caller read. So the document's check compares the version, and the folder's check only reads the
 folder ([Where the permission is held](../access-requirements.md#where-the-permission-is-held)).
 
@@ -38,7 +38,7 @@ public sealed record ArchiveBoardsCommand([OnResource(BoardPermissions.Edit)] IR
 
 - The generator writes `MemberAccess.OnEach(BoardPermissions.Edit, request.Boards)`.
 - The check reads the boards in one statement for every 200 ids. A board named twice is read once.
-- One board that is refused refuses the request. `boards.not-found` comes before `boards.not-permitted`, and the
+- One board that is refused refuses the request. `Membership.Resource.NotFound` comes before `Membership.NotPermitted`, and the
   refusal names no board.
 - An empty collection lets the caller through. The check reads nothing.
 - The check keeps a hold on each board, and each save is held to its own.
@@ -78,7 +78,7 @@ flowchart TD
 ```
 
 - `MemberAccess.Sees` requires that the caller sees the document, whether or not the caller holds the permission.
-  Like `On`, it refuses with `documents.not-found`, compares the version and keeps the hold.
+  Like `On`, it refuses with `Membership.Resource.NotFound`, compares the version and keeps the hold.
 - Where a permission is marked `ManagesMembers`, the database lets only callers with that permission write member
   rows. A member without it cannot remove its own row. So the member service saves that change as the resource's own
   work, for the request this check let through
@@ -98,10 +98,10 @@ longer allowed:
 
 | Step | What it checks | Refused with |
 |---|---|---|
-| 1. The request's check | The caller holds the permission. Then, the version the caller named is the current one. | `not-found`, `not-permitted`, 409 |
+| 1. The request's check | The caller holds the permission. Then, the version the caller named is the current one. | `Membership.Resource.NotFound`, `Membership.NotPermitted`, 409 |
 | 2. The load by id at the version named: the member service's `expectedVersion`, or `db.ExpectVersion(document, command.ExpectedVersion)` in a handler of yours | The checked resource still exists at the version named. With no version named, any version passes. | 404 when the resource is gone, 409 |
 | 3. The save | The resource is still at the version the handler loaded. | 409 |
-| 4. The aggregate's rules | Rules that apply at any version, such as "an archived document takes no member" and "the owner stays". | your codes |
+| 4. The aggregate's rules | Rules that apply at any version, such as "an archived document takes no member" and "the owner stays". | your codes and the `Membership.*` codes of the member list |
 | 5. The database, which checks every row as the caller ([On Postgres](postgres.md)) | The write, for a caller who lost every permission that writes the resource. | 403 `Access.Refused`. A resource that is hidden by then is a 404 at the load. |
 
 The permission is about who acts. The version is about what the caller read. A rule about how, and until when, the
@@ -150,8 +150,8 @@ document, or the document's id:
 | Question | Returns | Refuses |
 |---|---|---|
 | `HoldAsync(document, p)` | a `MemberHold<Document>`: how the caller holds `p` (`Via`), until when (`Until`), and the document's `Version`. `null` when the caller does not see the document. | nobody |
-| `RequireAsync(document, p)` | the hold | the caller's own refusal when the caller is nobody, then `documents.not-found`, then `documents.not-permitted` |
-| `ViaAsync(document, p)` | how the caller holds `p` (`Members`, `Above` or `System`), or `null` | the caller's own refusal, then `documents.not-found` |
+| `RequireAsync(document, p)` | a `Result` with the hold | the caller's own refusal when the caller is nobody, then `Membership.Resource.NotFound`, then `Membership.NotPermitted` |
+| `ViaAsync(document, p)` | a `Result` with how the caller holds `p` (`Members`, `Above` or `System`), or `null` | the caller's own refusal, then `Membership.Resource.NotFound` |
 | `PermissionsOnAsync(documents, ps)` | which of `ps` the caller holds on each document it sees, for at most 200 documents (`MembershipAccessManager.MostResources`) | nobody |
 
 This handler shows a document and whether the caller may edit it:
@@ -162,14 +162,17 @@ public sealed record ShowDocument([OnResource(DocumentPermissions.View)] Documen
 public sealed class ShowDocumentHandler(FilingContext db, MembershipAccessManager<Document> documentAccess)
 {
     // Runs after the check let the request through: the caller holds documents.view on the document
-    public async Task<DocumentView> HandleAsync(ShowDocument query, CancellationToken cancellationToken)
+    public async Task<Result<DocumentView>> HandleAsync(ShowDocument query, CancellationToken cancellationToken)
     {
-        var document = await db.Documents.SingleOrDefaultAsync(row => row.Id == query.Document, cancellationToken)
-            ?? throw Document.Codes.Refuse(MembershipRefusals.NotFound).ToException();
+        var document = await db.Documents.SingleOrDefaultAsync(row => row.Id == query.Document, cancellationToken);
+        if (document is null)
+        {
+            return new MembershipErrors.NotFound(MembershipRules.NameOf<Document>());
+        }
 
         // How the caller holds documents.edit on this document, or null when the caller does not hold it
         var edit = await documentAccess.ViaAsync(document, DocumentPermissions.Edit, cancellationToken);
-        return new DocumentView(document.Id, document.Archived, CanEdit: edit is not null);
+        return edit.Map(via => new DocumentView(document.Id, document.Archived, CanEdit: via is not null));
     }
 }
 ```
@@ -269,7 +272,7 @@ var via = answer is null ? null : edit.Via(answer.AsMember, answer.FromAbove);
 - `[SeenWith]` refuses nobody for lacking the permission. `WhereIHold` in the query is the filter. So `[SeenWith]`
   goes on queries only. On a command or a plain `IRequest` it is [DDD00082](../diagnostics.md#ddd00082).
   With another dispatcher, a [test](../access-requirements.md#testing-the-requirements) checks it.
-- A caller who did not sign in reaches nothing. The check refuses that caller with `documents.not-permitted`, and no
+- A caller who did not sign in reaches nothing. The check refuses that caller with `Membership.NotPermitted`, and no
   statement is sent.
 - With Tenancy, the check first refuses a caller without an active seat in the tenant, with Tenancy's code:
   `Tenancy.Tenant.Required` when the caller names no tenant, `Tenancy.NotSeated` or `Tenancy.Seat.Suspended`. A

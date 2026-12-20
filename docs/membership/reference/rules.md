@@ -7,7 +7,7 @@ sidebar_label: Rules and permissions
 
 # Membership API: Rules and permissions
 
-The rules of one kind of resource, as one declaration: `MembershipRules.For<TResource>` and the mark that hands them to the export, where the roles come from, the permissions declared on the resource and their settings, reach from above, and who the caller is as a member. The codes a resource refuses under are with the refusals, under [`MembershipCodes`](refusals.md#membershipcodes).
+The rules of one kind of resource, as one declaration: `MembershipRules.For<TResource>` and the mark that hands them to the export, where the roles come from, the permissions declared on the resource and their settings, reach from above, and who the caller is as a member. The refusals of every resource are on the page [Refusals](refusals.md).
 
 ## Rules
 
@@ -26,7 +26,7 @@ public static MembershipRules Rules { get; } = MembershipRules.For<Board>(
     Roles.Custom(starters: [new("editor", [BoardPermissions.View, BoardPermissions.Edit, BoardPermissions.Comment])]));
 ```
 
-Made through the resource's type, which says its name and its codes ([`IMembershipResource`](resource-and-members.md#imembershipresource)), and from the permissions declared on it, the constants of a `[Permissions]` class marked [`OnAttribute<TResource>`](#onattributetresource): the owner holds those marked `Owner`, every member the one marked `EveryMember`, and a role those marked `InRoles`. So nothing of the resource is said twice.
+Made through the resource's type, which says its name ([`IMembershipResource`](resource-and-members.md#imembershipresource)), and from the permissions declared on it, the constants of a `[Permissions]` class marked [`OnAttribute<TResource>`](#onattributetresource): the owner holds those marked `Owner`, every member the one marked `EveryMember`, and a role those marked `InRoles`. So nothing of the resource is said twice.
 
 They say who holds a permission: the owner by owning the resource, a member by being one and through its roles. They also name the permission that manages the members and the one that names the owner (`ManagesMembers`, `NamesOwner`), which the resource's member service requires, and, where a customer makes the roles, the permission that manages those roles ([`Roles.ManagedWith`](#roles-1)). A rule of the application's own beyond those, such as that nobody gives a role for longer than they hold the permission, it writes itself.
 
@@ -37,8 +37,7 @@ Three things are said apart from each other, and any of the one goes with any of
 | Member | Summary |
 |---|---|
 | `Type Resource { get; }` | The resource's class. |
-| `string Name { get; }` | The resource's name: what its codes and its functions are named after. |
-| `MembershipCodes Codes { get; }` | The codes the resource refuses with. |
+| `string Name { get; }` | The resource's name, such as `documents`. Every error about the resource carries it as the argument `Resource`, and its functions in the database are named after it. |
 | `MembershipFunctions Functions { get; }` | The names of the resource's set functions in the database, which follow from its name. |
 | `MemberSource Members { get; }` | Who the caller is as a member. |
 | `Roles Roles { get; }` | Where the roles a member holds come from, and the roles declared in code. |
@@ -53,6 +52,7 @@ Three things are said apart from each other, and any of the one goes with any of
 | `IReadOnlyList<RoleSet> Sets { get; }` | The role sets, at least one, in the order they are declared. The first is the resource's own. |
 | `RoleSet FirstSet { get; }` | The first role set: the resource's own, managed with the permission marked `ManagesMembers`. |
 | [`For(Roles, MemberSource?, bool, IReadOnlyList<string>?)`](#forroles-membersource-bool-ireadonlyliststring) | The rules of the resource `TResource`. |
+| [`NameOf()`](#nameof) | The name of `TResource` ([`IMembershipResource.MembershipName`](resource-and-members.md#imembershipresource)), such as `documents`. |
 | [`MembershipGives(string)`](#membershipgivesstring) | Whether being a member gives `permission` by itself, whatever roles the member holds: so for [`EveryMemberPermission`](#membershiprules), and for nothing else. |
 | [`OwnerHolds(string)`](#ownerholdsstring) | Whether a resource's owner holds `permission` on it by being its owner: so for every one of [`OwnerPermissions`](#membershiprules), and for no other permission, with no end. |
 | [`MembersHold(string)`](#membersholdstring) | Whether a member can hold `permission` on the resource at all, by being a member or through a role: [`EveryMemberPermission`](#membershiprules), and every permission within [`RolePermissions`](#membershiprules). |
@@ -149,6 +149,19 @@ The rules of the resource `TResource`.
 
 - `ArgumentNullException`: `roles` is null.
 - `ArgumentException`: The rules do not hold together; the message says which entry, and what to write.
+
+#### `NameOf()`
+
+```csharp
+public static string NameOf<TResource>()
+    where TResource : IMembershipResource
+```
+
+The name of `TResource` ([`IMembershipResource.MembershipName`](resource-and-members.md#imembershipresource)), such as `documents`. A handler passes it to an error of [`MembershipErrors`](refusals.md#membershiperrors), for example `new MembershipErrors.NotFound(MembershipRules.NameOf<Document>())` for a document that was deleted after the access check.
+
+**Type parameters**
+
+- `TResource`: The resource.
 
 #### `MembershipGives(string)`
 
@@ -809,7 +822,7 @@ A set of roles for the members of the kinds named.
 
 **Exceptions**
 
-- `ArgumentException`: The name cannot be converted to a code or is too long, a kind entry is not one, an entry is listed twice, both `starters` and `roles` are given, or a role is declared wrongly.
+- `ArgumentException`: The name cannot be converted to a resource name or is too long, a kind entry is not one, an entry is listed twice, both `starters` and `roles` are given, or a role is declared wrongly.
 
 #### `Holds(MemberKind)`
 

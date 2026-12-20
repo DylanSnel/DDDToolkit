@@ -443,8 +443,7 @@ Warning, on the aggregate a `[Member<TId, TMemberId, TRoleId, TResource>]` class
 aggregate, a `MemberList<TMember, TId, TMemberId, TRoleId>`, and could not: the message lists what it could
 not tell. It needs exactly one of each on the aggregate: a get-only `partial` collection of the member class
 (`IReadOnlyList<T>`, `IReadOnlyCollection<T>` or `IEnumerable<T>`); the one property of `TMemberId` marked
-`[Owner]`; at most one static property or field of `MembershipCodes` (none: the generator writes `Codes` under the
-resource's name); and `TId` must have a `Create()`, which the generator writes for an
+`[Owner]`; and `TId` must have a `Create()`, which the generator writes for an
 `[EntityId<Guid>]` and an id over a `long` declares itself. A member id that
 another generator writes, the id of an `[AggregateRoot<Guid>]`, cannot be seen by it: declare that id with
 `[EntityId<Guid>]` yourself. Add what is missing,
@@ -810,7 +809,7 @@ interface; several are `All`, in the order written.
 
 Warning, from the build that runs the Supabase export: the names of resources with members differ from the ones the
 newest access file recorded. A resource is named after its class, made plural (`Board` is `boards`), and the name
-is what its codes start with (`boards.already-member`) and what its database functions are called
+is the argument `Resource` of its refusals (`boards` on `Membership.Member.Duplicate`) and what its database functions are called
 (`boards_i_see`). A class renamed on purpose that should keep its name says `[Members("Boards")]` on the class; one
 that should take the new name needs nothing, and the warning is gone once the new access file is written. Do not
 rename the class back to dodge it.

@@ -60,7 +60,7 @@ AddCrewMember request => MemberAccess.On("projects.crew.manage", request.Project
 await _checks.RequireAsync(message, cancellationToken);
 
 // 5. One statement, as the caller: how the caller holds the permission on that project, and its version
-// 6. Refused with the caller's own reason, projects.not-found, projects.not-permitted or a lost race; or let through
+// 6. Refused with the caller's own reason, Membership.Resource.NotFound, Membership.NotPermitted or a lost race; or let through
 // 7. The handler saves the new crew member, and Postgres asks the policies of projects."ProjectCrewMembers"
 ```
 
@@ -401,7 +401,7 @@ statement is sent. Only four cases read from the database.
 | `AtTenant(permission)` | Tenancy's | One statement for a seat: the permission at the tenant's root. Nothing for system work in the tenant, which holds every permission there. | `Tenancy.NotPermitted` with the permission, 403 |
 | `AtUnit(permission, unit)` | Tenancy's | One statement for a seat: the permission at the unit or above it. For system work in the tenant: whether the unit belongs to the tenant. | `Tenancy.NotPermitted` with the permission and the unit, 403 |
 | `Operator()`, `Operator(tenant)` | Tenancy's check of operators | Nothing. It looks at the token's role, and compares the tenant the request names with the command's `[ForTenant]` member. | `Tenancy.OperatorsOnly`, 403. `Tenancy.Tenant.Mismatch`, 400, for a request that names another tenant than the command. |
-| `On(permission, project, version)` | Membership's | One statement: the project as the caller sees it, how the caller holds the permission there, and the project's version. Nothing for a caller who is nobody. | For nobody, the caller's own reason. For a project the caller cannot see, `projects.not-found`, 404. Without the permission, `projects.not-permitted` with the permission, 403. Then a changed version, 409. |
+| `On(permission, project, version)` | Membership's | One statement: the project as the caller sees it, how the caller holds the permission there, and the project's version. Nothing for a caller who is nobody. | For nobody, the caller's own reason. For a project the caller cannot see, `Membership.Resource.NotFound`, 404. Without the permission, `Membership.NotPermitted` with the permission, 403. Then a changed version, 409. |
 | `All(...)`, `Any(...)` | the set, case by case | What each case reads, in order, until the result is known | For `All`, the refusal of the first failing case. For `Any`, one `Access.Refused` with each case's reason, 403. |
 
 Membership's check always tests in this order: nobody, not found, not permitted, version. So a caller who cannot see a
@@ -476,10 +476,10 @@ return TenancyWork.BeginOperatorIn<TTenantId, TSeatId>(required.Tenant, operator
 public bool Decides(AccessRequirement requirement) => requirement is MemberAccess<ProjectId>;
 
 case MemberAccess<ProjectId>.On required:
-    var hold = await access.RequireAsync(required.Resource, required.Permission, cancellationToken);
+    var hold = (await access.RequireAsync(required.Resource, required.Permission, cancellationToken)).Value;
     //   nobody                         -> the caller's own refusal, Tenancy.NotSeated
-    //   does not see the project       -> projects.not-found
-    //   sees it, does not hold the permission -> projects.not-permitted
+    //   does not see the project       -> Membership.Resource.NotFound
+    //   sees it, does not hold the permission -> Membership.NotPermitted
     if (required.ExpectedVersion is { } expected && expected != hold.Version)
         throw new ConcurrencyConflictException(typeof(Project), required.Resource);    // 409, only now
     kept.KeepFor(request, hold);                                 // what the save is held to
@@ -584,7 +584,7 @@ FROM "projects"."Projects" AS p
 WHERE p."Id" = @project
   AND (/* the caller sees it: on the crew, its owner, or projects.view where it sits */)
 LIMIT 1
--- no row: projects.not-found; a row whose AsMember and FromAbove are both false: projects.not-permitted
+-- no row: Membership.Resource.NotFound; a row whose AsMember and FromAbove are both false: Membership.NotPermitted
 ```
 
 ```sql shortened
@@ -1148,8 +1148,8 @@ These tables give the walk-through's answers, request by request. The columns:
 |---|---|---|---|---|
 | Ada, either project, the version she read | let through, because she holds `projects.crew.manage` at the root, which counts from above | `HoldAsync`, one statement | the seat is on the crew. The permissive policy and Membership's lock both allow her. | – |
 | Ada, an old version | a changed version, 409 `concurrency-conflict`. The version is compared only after the check finds that she may act. | `HoldAsync` | none. Read the project again, and decide again. | – |
-| Juno, Pier 7 | `projects.not-permitted`, 403, with the permission. She can see the project, but a surveyor has no permission to manage the crew. | `HoldAsync` | none | refused, 42501. Pier 7 is not in `projects_where_i_hold('projects.crew.manage')` for her, so Membership's lock refuses the row. |
-| Juno, Bay bridge | `projects.not-found`, 404. She cannot see the project, so for her it does not exist. | `HoldAsync`, which returns no row | none | refused, 42501. Membership's lock refuses her row as well. |
+| Juno, Pier 7 | `Membership.NotPermitted`, 403, with the permission. She can see the project, but a surveyor has no permission to manage the crew. | `HoldAsync` | none | refused, 42501. Pier 7 is not in `projects_where_i_hold('projects.crew.manage')` for her, so Membership's lock refuses the row. |
+| Juno, Bay bridge | `Membership.Resource.NotFound`, 404. She cannot see the project, so for her it does not exist. | `HoldAsync`, which returns no row | none | refused, 42501. Membership's lock refuses her row as well. |
 | the new sign-in, Orla, Anonymous | `Tenancy.NotSeated`, 403 | nothing | none | refused, 42501. The crew's policies find no seat for the new sign-in. Orla's role has only `SELECT` on the crew table. `anon` cannot use the schema. |
 | System work, the version it read | let through, because the projects' own work, in its scope, holds every permission | the project and its version | the seat is on the crew, allowed by the policy for system work in its tenant and Membership's lock, which lets the projects' scope through | – |
 | System work, an old version | a changed version, 409 `concurrency-conflict` | the project and its version | none | – |

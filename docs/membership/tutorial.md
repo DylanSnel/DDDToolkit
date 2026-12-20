@@ -123,8 +123,9 @@ projects build with 0 warnings.
 - **The rules are passed in**: the role checks its permissions against the rules (step 2). The rules live in the
   application layer, and the role's constructor takes them. The domain describes what a board is. The application
   layer decides who may do what with a board.
-- **The name**: Membership names the resource `boards`, the class name in the plural. Refusal codes start with it,
-  such as `boards.already-member`, and so do the database functions, such as `boards_i_see`. `[Members("...")]` on
+- **The name**: Membership names the resource `boards`, the class name in the plural. Every refusal carries it in the
+  argument `Resource`, such as `Membership.Member.Duplicate` with `Resource` = `boards`. The database functions start
+  with it, such as `boards_i_see`. `[Members("...")]` on
   the class sets another name.
 
 ### What you write
@@ -338,8 +339,9 @@ dotnet build Harbor.slnx
 - `[Member<...>]`: the generator writes the other half of `BoardMember`, which derives from the member template.
 - `People`: a get-only `partial` property. The generator writes its body over a private list, and the member list
   stores the members in that list.
-- On `Board`, the generator writes `Members`, which works on `People` and on the property marked `[Owner]`. It also
-  writes `Codes`, which makes refusals with codes that start with `boards.`.
+- On `Board`, the generator writes `Members`, which works on `People` and on the property marked `[Owner]`. Its
+  refusals carry the board's name in the argument `Resource`, such as `Membership.Member.Duplicate` with
+  `Resource` = `boards`.
 - `Members.Open(now)` puts the owner on the board from now, with no end and no role.
 - `[CustomRole<...>]`: `BoardRole` derives from the role template. The template checks a new role's name and
   permissions against the rules passed to the constructor.
@@ -387,7 +389,7 @@ declaration: each tenant has its own board roles, starts with one role called `e
   | `InRoles` | on: a role may give it | `boards.members.manage` sets `false`: no board role gives it, so the owner decides who is on a board |
 
 - **Rules**: one declaration per kind of resource, `MembershipRules.For<Board>(...)`. From the board's type, the rules
-  read the resource name, the refusal codes and the permissions. You only say where the roles come from.
+  read the resource name and the permissions. You only say where the roles come from.
 - **Where roles come from**: there are three kinds.
 
   | Kind | Who makes them | In code |
@@ -904,7 +906,7 @@ public sealed class EditBoardHandler(IBoardRepository boards) : ICommandHandler<
     public async ValueTask<Board> Handle(EditBoardCommand command, CancellationToken cancellationToken)
     {
         var board = await boards.FindAsync(command.Board, cancellationToken)
-            ?? throw Board.Codes.Refuse(MembershipRefusals.NotFound).ToException();
+            ?? throw new MembershipErrors.NotFound(MembershipRules.NameOf<Board>()).ToException();
         board.Rename(command.Name);
         await boards.SaveAsync(cancellationToken);
         return board;
@@ -919,8 +921,8 @@ flowchart LR
     route["<b>PUT /boards/{id}</b><br/><small>sends EditBoardCommand</small>"]
     check["<b>Membership's check</b><br/><small>boards.edit on this board?</small>"]
     handler["<b>EditBoardHandler</b><br/><small>runs</small>"]
-    hidden["<b>boards.not-found</b><br/><small>the caller does not see the board</small>"]
-    lacks["<b>boards.not-permitted</b><br/><small>sees it, lacks boards.edit</small>"]
+    hidden["<b>Membership.Resource.NotFound</b><br/><small>the caller does not see the board</small>"]
+    lacks["<b>Membership.NotPermitted</b><br/><small>sees it, lacks boards.edit</small>"]
     route --> check
     check -- holds it --> handler
     check -- does not see it --> hidden
@@ -1185,7 +1187,7 @@ not see it yet.
 - **Request names.** A request is `<Feature>Query` or `<Feature>Command`, and its handler is `<Feature>Handler`. The
   file and the folder carry the feature's name, so `Boards/ListBoard/ListBoard.cs` holds `ListBoardQuery` and
   `ListBoardHandler`. Reading one thing is `Get`. A list is singular: `ListBoardQuery`.
-- **Hidden boards**: for a board the caller does not see, the answer is `404`, `boards.not-found`. An id that is not a
+- **Hidden boards**: for a board the caller does not see, the answer is `404`, `Membership.Resource.NotFound`. An id that is not a
   board gets the same answer, so a caller cannot find out that a board exists.
 - **A list does not filter again.** Harbor runs every query as its caller. The read policy `MembersSeeTheirBoards` of
   step 4 already leaves out the boards the caller does not see. So a list is `db.Boards`, and the request says
@@ -1320,7 +1322,7 @@ public sealed class OpenBoardHandler(
 
         // The member service checks the owner's seat with the tenant, adds the board and saves it.
         var board = new Board(BoardId.Create(), current.Id, command.Unit, command.Name, current.Seat, clock.GetUtcNow());
-        return await members.OpenAsync(board, cancellationToken);
+        return (await members.OpenAsync(board, cancellationToken)).Value;
     }
 }
 ```
@@ -1340,7 +1342,7 @@ public sealed class GetBoardHandler(IBoardRepository boards) : IQueryHandler<Get
 {
     public async ValueTask<Board> Handle(GetBoardQuery query, CancellationToken cancellationToken)
         => await boards.FindAsync(query.Board, cancellationToken)
-            ?? throw Board.Codes.Refuse(MembershipRefusals.NotFound).ToException();
+            ?? throw new MembershipErrors.NotFound(MembershipRules.NameOf<Board>()).ToException();
 }
 ```
 
@@ -1445,12 +1447,13 @@ public static class BoardsModule
 - `TimeProvider`: .NET's clock. Tenancy registers `TimeProvider.System` unless the host registered another one, such
   as a fixed clock in a test. The handler passes `clock.GetUtcNow()` to the board, because the board reads no clock.
 - `BoardId.Create()` makes the new board's id in code, before the save.
-- `members.OpenAsync(board)` refuses an owner whose seat is not active in the tenant with `boards.member-not-active`.
-  Otherwise it adds the board, saves it and returns it.
+- `members.OpenAsync(board)` returns a `Result<Board>`. It refuses an owner whose seat is not active in the tenant
+  with `Membership.Member.NotActive`. Otherwise it adds the board, saves it and returns it. `.Value` throws a refusal
+  as an `ErrorException`, which the host answers with the refusal's status, as in the Tenancy tutorial.
 - `[OnResource(BoardPermissions.View)] Board`: before the handler runs, the check reads that board. It refuses a
   caller who does not see the board, and a caller who sees it without the permission.
-- `Board.Codes.Refuse(MembershipRefusals.NotFound)`: for a board deleted between the check and the load. The refusal
-  uses the board's code, `boards.not-found`.
+- `MembershipErrors.NotFound(MembershipRules.NameOf<Board>())`: for a board deleted between the check and the load.
+  The refusal is `Membership.Resource.NotFound` with `Resource` = `boards`, the same as the check's.
 - `[InTenant]`: Tenancy's check lets through a seat of the tenant. `db.Boards` then returns the rows the policies leave.
 - `Include(board => board.People).ThenInclude(member => member.Roles)`: the query loads the two member tables with the
   boards. A membership that has ended is in the list too. `member.AppliesAt(now)` says whether it counts at a moment.
@@ -1477,7 +1480,7 @@ Content-Type: application/json
 3. As Rhea: `POST /boards` at the root: `403`, `Tenancy.NotPermitted`, "You lack the permission boards.create."
 4. As Rhea: `GET /boards`: Crane schedule, with her seat as its owner.
 5. As Rhea: `GET /boards/<id>`: `version` 1, `owner` Rhea's seat, and one member, Rhea, with no roles.
-6. As Ada: `GET /boards`: `[]`. The read policy leaves the board out. `GET /boards/<id>`: `404`, `boards.not-found`. Ada
+6. As Ada: `GET /boards`: `[]`. The read policy leaves the board out. `GET /boards/<id>`: `404`, `Membership.Resource.NotFound`. Ada
    holds `boards.view` at the root, and Rhea holds it at North. Until step 8, a permission held at a unit does not count
    on a board. Only the board's owner and members hold permissions on it.
 
@@ -1537,7 +1540,7 @@ it.
   - the seat is an active seat of this tenant;
   - the role is one of this tenant's board roles, and is in use.
 - **The member list then applies its rules**: it refuses a seat that is already on the board with `409`,
-  `boards.already-member`.
+  `Membership.Member.Duplicate`.
 - **Period**: a membership starts now. `until: null` gives it no end, and a moment ends it then.
 - **What a role gives**: `editor` gives `boards.view` and `boards.edit` on each board where a member holds it. It
   gives nothing else.
@@ -1621,7 +1624,7 @@ public sealed class AddMemberHandler(BoardMemberService members) : ICommandHandl
 {
     // From now, with no end, in the role, added by the caller's seat.
     public async ValueTask<Board> Handle(AddMemberCommand command, CancellationToken cancellationToken)
-        => await members.AddAsync(command.Board, command.Seat, command.Role, until: null, cancellationToken);
+        => (await members.AddAsync(command.Board, command.Seat, command.Role, until: null, cancellationToken)).Value;
 }
 ```
 
@@ -1642,7 +1645,7 @@ public sealed class EditBoardHandler(IBoardRepository boards) : ICommandHandler<
     public async ValueTask<Board> Handle(EditBoardCommand command, CancellationToken cancellationToken)
     {
         var board = await boards.FindAsync(command.Board, cancellationToken)
-            ?? throw Board.Codes.Refuse(MembershipRefusals.NotFound).ToException();
+            ?? throw new MembershipErrors.NotFound(MembershipRules.NameOf<Board>()).ToException();
 
         board.Rename(command.Name);
         await boards.SaveAsync(cancellationToken);
@@ -1770,8 +1773,8 @@ public static class BoardsModule
   tenant filter keeps other tenants' roles out.
 - `[OnResource(BoardPermissions.ManageMembers)] Board`, `boards.members.manage`: the owner passes the check. A member
   fails it, whatever role the member holds.
-- `members.AddAsync(...)` refuses with the board's codes: `boards.member-not-active` for a seat that is not active in
-  the tenant, and `boards.role-not-for-members` for a role that is not one of the tenant's board roles in use.
+- `members.AddAsync(...)` returns a failed result with `Membership.Member.NotActive` for a seat that is not active in
+  the tenant, and `Membership.Role.NotForMembers` for a role that is not one of the tenant's board roles in use.
 - The member list then adds Leo, with the role for the same period, and refuses him a second time. The service saves
   the board and returns it.
 - The service stores the caller's seat on the member row, as `AddedBy`. It is `null` when system work without a seat
@@ -1789,9 +1792,9 @@ public static class BoardsModule
    with Leo and `editor` among its members.
 5. As Leo: `GET /boards`: Crane schedule. `PUT /boards/<id>` with `{ "name": "Crane schedule, week 44" }`: `200`, the
    board with its new name.
-6. As Leo: `POST /boards/<id>/members` with Ada's seat: `403`, `boards.not-permitted`, "Doing this needs the permission
+6. As Leo: `POST /boards/<id>/members` with Ada's seat: `403`, `Membership.NotPermitted`, "Doing this needs the permission
    boards.members.manage."
-7. As Rhea: Leo again: `409`, `boards.already-member`.
+7. As Rhea: Leo again: `409`, `Membership.Member.Duplicate`.
 8. As Rhea: `GET /boards/<id>`: `version` 3, with Rhea, the owner, who holds no role, and Leo with `editor`.
 
 You can test the lock of step 4 without the API. Open psql in the database with
@@ -1935,7 +1938,7 @@ Build the host, run `npx supabase migration up --local`, and start the host agai
 2. As Ada: `POST /boards` with `{ "unit": "<North Coast's id>", "name": "Quay plan" }`: Ada owns it.
 3. As Rhea: `GET /boards`: Crane schedule and Quay plan. Her `boards.view` at North reaches North Coast.
 4. As Leo: `GET /boards`: Crane schedule only. He holds no permission in the organization.
-5. As Rhea: `PUT /boards/<Quay plan's id>`: `403`, `boards.not-permitted`, "Doing this needs the permission
+5. As Rhea: `PUT /boards/<Quay plan's id>`: `403`, `Membership.NotPermitted`, "Doing this needs the permission
    boards.edit." Board keeper gives only `boards.create` and `boards.view`.
 6. As Ada: `POST /boards/<Crane schedule's id>/members` with her own seat and `editor`: `200`. Ada is not a member or
    the owner of the board. Her `boards.members.manage` at the root reaches it.
@@ -1969,8 +1972,8 @@ that answer before the caller sends a command. Since step 8, the answer differs 
   | Question | Returns | Refuses |
   |---|---|---|
   | `HoldAsync(board, p)` | how the caller holds `p` (`Via`: `Members`, `Above` or `System`), until when, and the board's version. `null` when the caller does not see the board. | nobody |
-  | `ViaAsync(board, p)` | how the caller holds `p`, or `null` | `boards.not-found` for a board the caller does not see |
-  | `RequireAsync(board, p)` | the hold | as the access check does: `boards.not-found`, then `boards.not-permitted` |
+  | `ViaAsync(board, p)` | how the caller holds `p`, or `null` | `Membership.Resource.NotFound` for a board the caller does not see |
+  | `RequireAsync(board, p)` | the hold | as the access check does: `Membership.Resource.NotFound`, then `Membership.NotPermitted` |
   | `PermissionsOnAsync(boards, ps)` | which of `ps` the caller holds on each board it sees, for at most 200 boards | nobody |
 
 - **Pairs in a query**: `db.Boards.WhereIHold([BoardPermissions.Edit, BoardPermissions.ManageMembers])` returns one
@@ -2065,7 +2068,7 @@ public sealed class GetBoardHandler(
     public async ValueTask<BoardWithPermissions> Handle(GetBoardQuery query, CancellationToken cancellationToken)
     {
         var board = await boards.FindAsync(query.Board, cancellationToken)
-            ?? throw Board.Codes.Refuse(MembershipRefusals.NotFound).ToException();
+            ?? throw new MembershipErrors.NotFound(MembershipRules.NameOf<Board>()).ToException();
 
         // Which of the two permissions the caller holds on this board: one statement, for the screen's buttons.
         var held = await boardAccess.PermissionsOnAsync([board], [BoardPermissions.Edit, BoardPermissions.ManageMembers], cancellationToken);

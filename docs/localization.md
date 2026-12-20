@@ -405,19 +405,18 @@ services.AddDDDToolkitLocalization(o => o.AddResource<SubscriptionFailures>(new 
 
 ### Texts a package's registration offers
 
-A package that knows the codes at registration can add the map itself. Its registration offers its texts with the
-map, and you write nothing for them:
+A package's registration can offer its texts, with or without a map, and you write nothing for them:
 
 ```csharp
-// In the package's registration: the texts of what this resource refuses with, under the codes it was given
-services.AddFailureTexts<MembershipFailures>(rules.Codes.TextKeys);
+// In the package's registration: the texts of the codes that the package refuses with
+services.AddFailureTexts<MembershipFailures>();
 
 // In your host: nothing about the package's texts
 services.AddDDDToolkitLocalization(o => o.AddResource<SharedFailures>());
 ```
 
-[Membership](membership/overview.md) offers its texts this way, once for each resource you register, under the
-codes of that resource.
+[Membership](membership/overview.md) offers its texts this way once, however many resources you register. Every
+resource refuses with the same `Membership.*` codes, and the argument `Resource` names the resource.
 
 - **An offer adds no localizer.** `AddFailureTexts` is in the core package and registers a `FailureTexts`. Only
   `AddDDDToolkitLocalization` reads it. An application that does not translate its failures gets no localizer from

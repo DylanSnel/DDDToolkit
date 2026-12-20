@@ -106,7 +106,7 @@ The member service of one kind of resource. The container makes it; the generate
 #### `OpenAsync(TResource, CancellationToken)`
 
 ```csharp
-public Task<TResource> OpenAsync(TResource resource, CancellationToken cancellationToken)
+public Task<Result<TResource>> OpenAsync(TResource resource, CancellationToken cancellationToken)
 ```
 
 Opens a new resource: the owner its constructor put on its member list is admitted, and the resource is added and saved. Who may open one is the request's to say: there is no resource yet to hold a permission on.
@@ -118,9 +118,9 @@ Opens a new resource: the owner its constructor put on its member list is admitt
 
 **Returns**: The resource, saved.
 
-**Exceptions**
+**Remarks**
 
-- `ErrorException`: `member-not-active` for an owner the application's directory does not admit; `owner-outside-organization` for an owner whose kind is outside the organization; `kind-in-no-set` for an owner whose kind no role set holds.
+Fails with [`MembershipErrors.MemberNotActive`](refusals.md#membershiperrorsmembernotactive) for an owner the application's directory does not admit, [`MembershipErrors.OwnerOutsideOrganization`](refusals.md#membershiperrorsowneroutsideorganization) for an owner whose kind is outside the organization, and [`MembershipErrors.KindInNoSet`](refusals.md#membershiperrorskindinnoset) for an owner whose kind no role set holds.
 
 **Example**
 
@@ -131,7 +131,7 @@ var board = await members.OpenAsync(new Board(BoardId.Create(), command.Name, ow
 #### `AddAsync(TResourceId, TMemberId, TRoleId?, DateTimeOffset?, CancellationToken, long?)`
 
 ```csharp
-public Task<TResource> AddAsync(
+public Task<Result<TResource>> AddAsync(
     TResourceId resource,
     TMemberId member,
     TRoleId? role,
@@ -155,12 +155,11 @@ Adds a member, from now until `until` or for good, with `role` for the same peri
 
 **Exceptions**
 
-- `ErrorException`: `not-found`, `not-permitted` without the permission that manages the members of the member's role set, `member-not-active`, `kind-in-no-set`, `role-not-for-members`, `role-not-in-set`, what the resource's guard refuses, `invalid-period` and `already-member`, under the resource's codes.
 - `ConcurrencyConflictException`: The resource is not at `expectedVersion`, or changed while this was saved.
 
 **Remarks**
 
-The member's role set follows from its kind of seat. With one set, the caller's permission is asked first. With several, the set decides which permission manages the member, so the member and its kind are asked first.
+Fails with [`MembershipErrors.NotFound`](refusals.md#membershiperrorsnotfound), [`MembershipErrors.NotPermitted`](refusals.md#membershiperrorsnotpermitted) without the permission that manages the members of the member's role set, [`MembershipErrors.MemberNotActive`](refusals.md#membershiperrorsmembernotactive), [`MembershipErrors.KindInNoSet`](refusals.md#membershiperrorskindinnoset), [`MembershipErrors.RoleNotForMembers`](refusals.md#membershiperrorsrolenotformembers), [`MembershipErrors.RoleNotInSet`](refusals.md#membershiperrorsrolenotinset), [`MembershipErrors.InvalidPeriod`](refusals.md#membershiperrorsinvalidperiod) and [`MembershipErrors.AlreadyMember`](refusals.md#membershiperrorsalreadymember). The resource's guard throws what it refuses.
 
 **Example**
 
@@ -171,7 +170,7 @@ var board = await members.AddAsync(command.Board, command.Seat, command.Role, un
 #### `AddAsync(TResource, TMemberId, TRoleId?, DateTimeOffset?, CancellationToken, long?)`
 
 ```csharp
-public Task<TResource> AddAsync(
+public Task<Result<TResource>> AddAsync(
     TResource resource,
     TMemberId member,
     TRoleId? role,
@@ -195,12 +194,11 @@ Adds a member, as [`AddAsync`](#addasynctresourceid-tmemberid-troleid-datetimeof
 
 **Exceptions**
 
-- `ErrorException`: `not-found`, `not-permitted` without the permission that manages the members of the member's role set, `member-not-active`, `kind-in-no-set`, `role-not-for-members`, `role-not-in-set`, what the resource's guard refuses, `invalid-period` and `already-member`, under the resource's codes.
 - `ConcurrencyConflictException`: The resource is not at `expectedVersion`, or changed while this was saved.
 
 **Remarks**
 
-The member's role set follows from its kind of seat. With one set, the caller's permission is asked first. With several, the set decides which permission manages the member, so the member and its kind are asked first.
+Fails with [`MembershipErrors.NotFound`](refusals.md#membershiperrorsnotfound), [`MembershipErrors.NotPermitted`](refusals.md#membershiperrorsnotpermitted) without the permission that manages the members of the member's role set, [`MembershipErrors.MemberNotActive`](refusals.md#membershiperrorsmembernotactive), [`MembershipErrors.KindInNoSet`](refusals.md#membershiperrorskindinnoset), [`MembershipErrors.RoleNotForMembers`](refusals.md#membershiperrorsrolenotformembers), [`MembershipErrors.RoleNotInSet`](refusals.md#membershiperrorsrolenotinset), [`MembershipErrors.InvalidPeriod`](refusals.md#membershiperrorsinvalidperiod) and [`MembershipErrors.AlreadyMember`](refusals.md#membershiperrorsalreadymember). The resource's guard throws what it refuses.
 
 **Example**
 
@@ -211,7 +209,7 @@ var board = await members.AddAsync(command.Board, command.Seat, command.Role, un
 #### `GiveRoleAsync(TResourceId, TMemberId, TRoleId, DateTimeOffset?, CancellationToken, long?)`
 
 ```csharp
-public Task<TResource> GiveRoleAsync(
+public Task<Result<TResource>> GiveRoleAsync(
     TResourceId resource,
     TMemberId member,
     TRoleId role,
@@ -235,13 +233,16 @@ Gives a member a role, from now until `until` or for good, next to whatever role
 
 **Exceptions**
 
-- `ErrorException`: `not-found`, `not-permitted` without the permission that manages the members of the role's set, `role-not-for-members`, `role-not-in-set` for a role of another set than the member's, what the resource's guard refuses, `invalid-period`, `member-not-found`, `role-held`, and `owner-protected` for the owner, under the resource's codes.
 - `ConcurrencyConflictException`: The resource is not at `expectedVersion`, or changed while this was saved.
+
+**Remarks**
+
+Fails with [`MembershipErrors.NotFound`](refusals.md#membershiperrorsnotfound), [`MembershipErrors.NotPermitted`](refusals.md#membershiperrorsnotpermitted) without the permission that manages the members of the role's set, [`MembershipErrors.RoleNotForMembers`](refusals.md#membershiperrorsrolenotformembers), [`MembershipErrors.RoleNotInSet`](refusals.md#membershiperrorsrolenotinset) for a role of another set than the member's, [`MembershipErrors.InvalidPeriod`](refusals.md#membershiperrorsinvalidperiod), [`MembershipErrors.MemberNotFound`](refusals.md#membershiperrorsmembernotfound), [`MembershipErrors.RoleHeld`](refusals.md#membershiperrorsroleheld), and [`MembershipErrors.OwnerProtected`](refusals.md#membershiperrorsownerprotected) for the owner. The resource's guard throws what it refuses.
 
 #### `GiveRoleAsync(TResource, TMemberId, TRoleId, DateTimeOffset?, CancellationToken, long?)`
 
 ```csharp
-public Task<TResource> GiveRoleAsync(
+public Task<Result<TResource>> GiveRoleAsync(
     TResource resource,
     TMemberId member,
     TRoleId role,
@@ -265,13 +266,16 @@ Gives a member a role, as [`GiveRoleAsync`](#giveroleasynctresourceid-tmemberid-
 
 **Exceptions**
 
-- `ErrorException`: `not-found`, `not-permitted` without the permission that manages the members of the role's set, `role-not-for-members`, `role-not-in-set` for a role of another set than the member's, what the resource's guard refuses, `invalid-period`, `member-not-found`, `role-held`, and `owner-protected` for the owner, under the resource's codes.
 - `ConcurrencyConflictException`: The resource is not at `expectedVersion`, or changed while this was saved.
+
+**Remarks**
+
+Fails with [`MembershipErrors.NotFound`](refusals.md#membershiperrorsnotfound), [`MembershipErrors.NotPermitted`](refusals.md#membershiperrorsnotpermitted) without the permission that manages the members of the role's set, [`MembershipErrors.RoleNotForMembers`](refusals.md#membershiperrorsrolenotformembers), [`MembershipErrors.RoleNotInSet`](refusals.md#membershiperrorsrolenotinset) for a role of another set than the member's, [`MembershipErrors.InvalidPeriod`](refusals.md#membershiperrorsinvalidperiod), [`MembershipErrors.MemberNotFound`](refusals.md#membershiperrorsmembernotfound), [`MembershipErrors.RoleHeld`](refusals.md#membershiperrorsroleheld), and [`MembershipErrors.OwnerProtected`](refusals.md#membershiperrorsownerprotected) for the owner. The resource's guard throws what it refuses.
 
 #### `TakeRoleAsync(TResourceId, TMemberId, TRoleId, CancellationToken, long?)`
 
 ```csharp
-public Task<TResource> TakeRoleAsync(
+public Task<Result<TResource>> TakeRoleAsync(
     TResourceId resource,
     TMemberId member,
     TRoleId role,
@@ -293,13 +297,16 @@ Takes a role from a member, who stays a member with whatever else it holds. Any 
 
 **Exceptions**
 
-- `ErrorException`: `not-found`, `not-permitted` without the permission that manages the members of the member's role set, what the resource's guard refuses, `member-not-found` and `role-not-held`, under the resource's codes.
 - `ConcurrencyConflictException`: The resource is not at `expectedVersion`, or changed while this was saved.
+
+**Remarks**
+
+Fails with [`MembershipErrors.NotFound`](refusals.md#membershiperrorsnotfound), [`MembershipErrors.NotPermitted`](refusals.md#membershiperrorsnotpermitted) without the permission that manages the members of the member's role set, [`MembershipErrors.MemberNotFound`](refusals.md#membershiperrorsmembernotfound) and [`MembershipErrors.RoleNotHeld`](refusals.md#membershiperrorsrolenotheld). The resource's guard throws what it refuses.
 
 #### `TakeRoleAsync(TResource, TMemberId, TRoleId, CancellationToken, long?)`
 
 ```csharp
-public Task<TResource> TakeRoleAsync(
+public Task<Result<TResource>> TakeRoleAsync(
     TResource resource,
     TMemberId member,
     TRoleId role,
@@ -321,13 +328,16 @@ Takes a role from a member, as [`TakeRoleAsync`](#takeroleasynctresourceid-tmemb
 
 **Exceptions**
 
-- `ErrorException`: `not-found`, `not-permitted` without the permission that manages the members of the member's role set, what the resource's guard refuses, `member-not-found` and `role-not-held`, under the resource's codes.
 - `ConcurrencyConflictException`: The resource is not at `expectedVersion`, or changed while this was saved.
+
+**Remarks**
+
+Fails with [`MembershipErrors.NotFound`](refusals.md#membershiperrorsnotfound), [`MembershipErrors.NotPermitted`](refusals.md#membershiperrorsnotpermitted) without the permission that manages the members of the member's role set, [`MembershipErrors.MemberNotFound`](refusals.md#membershiperrorsmembernotfound) and [`MembershipErrors.RoleNotHeld`](refusals.md#membershiperrorsrolenotheld). The resource's guard throws what it refuses.
 
 #### `RemoveAsync(TResourceId, TMemberId, CancellationToken, long?)`
 
 ```csharp
-public Task<TResource> RemoveAsync(
+public Task<Result<TResource>> RemoveAsync(
     TResourceId resource,
     TMemberId member,
     CancellationToken cancellationToken,
@@ -347,13 +357,16 @@ Takes a member off the resource, with every role it holds. The owner stays until
 
 **Exceptions**
 
-- `ErrorException`: `not-found`, `not-permitted` without the permission that manages the members of the member's role set, what the resource's guard refuses, `member-not-found` and `owner-protected`, under the resource's codes.
 - `ConcurrencyConflictException`: The resource is not at `expectedVersion`, or changed while this was saved.
+
+**Remarks**
+
+Fails with [`MembershipErrors.NotFound`](refusals.md#membershiperrorsnotfound), [`MembershipErrors.NotPermitted`](refusals.md#membershiperrorsnotpermitted) without the permission that manages the members of the member's role set, [`MembershipErrors.MemberNotFound`](refusals.md#membershiperrorsmembernotfound) and [`MembershipErrors.OwnerProtected`](refusals.md#membershiperrorsownerprotected). The resource's guard throws what it refuses.
 
 #### `RemoveAsync(TResource, TMemberId, CancellationToken, long?)`
 
 ```csharp
-public Task<TResource> RemoveAsync(
+public Task<Result<TResource>> RemoveAsync(
     TResource resource,
     TMemberId member,
     CancellationToken cancellationToken,
@@ -373,13 +386,16 @@ Takes a member off the resource, as [`RemoveAsync`](#removeasynctresourceid-tmem
 
 **Exceptions**
 
-- `ErrorException`: `not-found`, `not-permitted` without the permission that manages the members of the member's role set, what the resource's guard refuses, `member-not-found` and `owner-protected`, under the resource's codes.
 - `ConcurrencyConflictException`: The resource is not at `expectedVersion`, or changed while this was saved.
+
+**Remarks**
+
+Fails with [`MembershipErrors.NotFound`](refusals.md#membershiperrorsnotfound), [`MembershipErrors.NotPermitted`](refusals.md#membershiperrorsnotpermitted) without the permission that manages the members of the member's role set, [`MembershipErrors.MemberNotFound`](refusals.md#membershiperrorsmembernotfound) and [`MembershipErrors.OwnerProtected`](refusals.md#membershiperrorsownerprotected). The resource's guard throws what it refuses.
 
 #### `LeaveAsync(TResourceId, CancellationToken, long?)`
 
 ```csharp
-public Task<TResource> LeaveAsync(
+public Task<Result<TResource>> LeaveAsync(
     TResourceId resource,
     CancellationToken cancellationToken,
     long? expectedVersion = null)
@@ -397,13 +413,17 @@ Takes the caller off the resource, with every role it holds there. It needs no p
 
 **Exceptions**
 
-- `ErrorException`: The caller's own refusal when it is nobody; `not-found` for a resource it does not see; what the resource's guard refuses; `member-not-found` for a caller that is no member; `owner-protected` for the owner. Under the resource's codes.
+- `ErrorException`: The caller's own refusal when it is nobody.
 - `ConcurrencyConflictException`: The resource is not at `expectedVersion`, or changed while this was saved.
+
+**Remarks**
+
+Fails with [`MembershipErrors.NotFound`](refusals.md#membershiperrorsnotfound) for a resource the caller does not see, [`MembershipErrors.MemberNotFound`](refusals.md#membershiperrorsmembernotfound) for a caller that is no member, and [`MembershipErrors.OwnerProtected`](refusals.md#membershiperrorsownerprotected) for the owner. The resource's guard throws what it refuses.
 
 #### `LeaveAsync(TResource, CancellationToken, long?)`
 
 ```csharp
-public Task<TResource> LeaveAsync(
+public Task<Result<TResource>> LeaveAsync(
     TResource resource,
     CancellationToken cancellationToken,
     long? expectedVersion = null)
@@ -421,13 +441,17 @@ Takes the caller off the resource, as [`LeaveAsync`](#leaveasynctresourceid-canc
 
 **Exceptions**
 
-- `ErrorException`: The caller's own refusal when it is nobody; `not-found` for a resource it does not see; what the resource's guard refuses; `member-not-found` for a caller that is no member; `owner-protected` for the owner. Under the resource's codes.
+- `ErrorException`: The caller's own refusal when it is nobody.
 - `ConcurrencyConflictException`: The resource is not at `expectedVersion`, or changed while this was saved.
+
+**Remarks**
+
+Fails with [`MembershipErrors.NotFound`](refusals.md#membershiperrorsnotfound) for a resource the caller does not see, [`MembershipErrors.MemberNotFound`](refusals.md#membershiperrorsmembernotfound) for a caller that is no member, and [`MembershipErrors.OwnerProtected`](refusals.md#membershiperrorsownerprotected) for the owner. The resource's guard throws what it refuses.
 
 #### `NameOwnerAsync(TResourceId, TMemberId, FormerOwner<TRoleId>, CancellationToken, long?)`
 
 ```csharp
-public Task<TResource> NameOwnerAsync(
+public Task<Result<TResource>> NameOwnerAsync(
     TResourceId resource,
     TMemberId owner,
     FormerOwner<TRoleId> formerOwner,
@@ -449,13 +473,16 @@ Names another owner: a member from now on and with no end, added when not a memb
 
 **Exceptions**
 
-- `ErrorException`: `not-found`, `not-permitted` without the permission that names the owner, `member-not-active` for the new owner, `owner-outside-organization` and `kind-in-no-set` for the new owner's kind, `role-not-for-members` and `role-not-in-set` for the role the owner before stays in, what the resource's guard refuses, and `already-owner`, under the resource's codes.
 - `ConcurrencyConflictException`: The resource is not at `expectedVersion`, or changed while this was saved.
+
+**Remarks**
+
+Fails with [`MembershipErrors.NotFound`](refusals.md#membershiperrorsnotfound), [`MembershipErrors.NotPermitted`](refusals.md#membershiperrorsnotpermitted) without the permission that names the owner, [`MembershipErrors.MemberNotActive`](refusals.md#membershiperrorsmembernotactive) for the new owner, [`MembershipErrors.OwnerOutsideOrganization`](refusals.md#membershiperrorsowneroutsideorganization) and [`MembershipErrors.KindInNoSet`](refusals.md#membershiperrorskindinnoset) for the new owner's kind, [`MembershipErrors.RoleNotForMembers`](refusals.md#membershiperrorsrolenotformembers) and [`MembershipErrors.RoleNotInSet`](refusals.md#membershiperrorsrolenotinset) for the role the owner before stays in, and [`MembershipErrors.AlreadyOwner`](refusals.md#membershiperrorsalreadyowner). The resource's guard throws what it refuses.
 
 #### `NameOwnerAsync(TResource, TMemberId, FormerOwner<TRoleId>, CancellationToken, long?)`
 
 ```csharp
-public Task<TResource> NameOwnerAsync(
+public Task<Result<TResource>> NameOwnerAsync(
     TResource resource,
     TMemberId owner,
     FormerOwner<TRoleId> formerOwner,
@@ -477,13 +504,16 @@ Names another owner, as [`NameOwnerAsync`](#nameownerasynctresourceid-tmemberid-
 
 **Exceptions**
 
-- `ErrorException`: `not-found`, `not-permitted` without the permission that names the owner, `member-not-active` for the new owner, `owner-outside-organization` and `kind-in-no-set` for the new owner's kind, `role-not-for-members` and `role-not-in-set` for the role the owner before stays in, what the resource's guard refuses, and `already-owner`, under the resource's codes.
 - `ConcurrencyConflictException`: The resource is not at `expectedVersion`, or changed while this was saved.
+
+**Remarks**
+
+Fails with [`MembershipErrors.NotFound`](refusals.md#membershiperrorsnotfound), [`MembershipErrors.NotPermitted`](refusals.md#membershiperrorsnotpermitted) without the permission that names the owner, [`MembershipErrors.MemberNotActive`](refusals.md#membershiperrorsmembernotactive) for the new owner, [`MembershipErrors.OwnerOutsideOrganization`](refusals.md#membershiperrorsowneroutsideorganization) and [`MembershipErrors.KindInNoSet`](refusals.md#membershiperrorskindinnoset) for the new owner's kind, [`MembershipErrors.RoleNotForMembers`](refusals.md#membershiperrorsrolenotformembers) and [`MembershipErrors.RoleNotInSet`](refusals.md#membershiperrorsrolenotinset) for the role the owner before stays in, and [`MembershipErrors.AlreadyOwner`](refusals.md#membershiperrorsalreadyowner). The resource's guard throws what it refuses.
 
 #### `ListAsync(TResourceId, CancellationToken)`
 
 ```csharp
-public Task<IReadOnlyList<TMember>> ListAsync(
+public Task<Result<IReadOnlyList<TMember>>> ListAsync(
     TResourceId resource,
     CancellationToken cancellationToken)
 ```
@@ -499,12 +529,16 @@ The members of a resource the caller sees, read for showing: the owner first, th
 
 **Exceptions**
 
-- `ErrorException`: The caller's own refusal when it is nobody; `not-found` for a resource it does not see.
+- `ErrorException`: The caller's own refusal when it is nobody.
+
+**Remarks**
+
+Fails with [`MembershipErrors.NotFound`](refusals.md#membershiperrorsnotfound) for a resource the caller does not see.
 
 #### `ListAsync(TResource, CancellationToken)`
 
 ```csharp
-public Task<IReadOnlyList<TMember>> ListAsync(
+public Task<Result<IReadOnlyList<TMember>>> ListAsync(
     TResource resource,
     CancellationToken cancellationToken)
 ```
@@ -520,7 +554,11 @@ The members of a resource, as [`ListAsync`](#listasynctresourceid-cancellationto
 
 **Exceptions**
 
-- `ErrorException`: The caller's own refusal when it is nobody; `not-found` for a resource it does not see.
+- `ErrorException`: The caller's own refusal when it is nobody.
+
+**Remarks**
+
+Fails with [`MembershipErrors.NotFound`](refusals.md#membershiperrorsnotfound) for a resource the caller does not see.
 
 #### `ListAsync(IReadOnlyCollection<TResourceId>, CancellationToken)`
 
@@ -758,7 +796,7 @@ The role service of one role class. The container makes it; the generated class 
 #### `CreateAsync(TRole, CancellationToken)`
 
 ```csharp
-public Task<TRole> CreateAsync(TRole role, CancellationToken cancellationToken)
+public Task<Result<TRole>> CreateAsync(TRole role, CancellationToken cancellationToken)
 ```
 
 Adds a role made with your class's constructor, and saves it.
@@ -770,9 +808,9 @@ Adds a role made with your class's constructor, and saves it.
 
 **Returns**: The role, saved.
 
-**Exceptions**
+**Remarks**
 
-- `ErrorException`: `not-permitted` without the permission that changes the roles; whatever your context refuses a second role of one name with.
+Fails with [`MembershipErrors.NotPermitted`](refusals.md#membershiperrorsnotpermitted) without the permission that changes the roles. Your context throws what it refuses a second role of one name with.
 
 **Example**
 
@@ -783,7 +821,7 @@ var role = await roles.CreateAsync(new BoardRole(BoardRoleId.Create(), organizat
 #### `CreateStarterRolesAsync(Func<CustomRoleDraft, TRole>, CancellationToken, Expression<Func<TRole, bool>>?)`
 
 ```csharp
-public Task<IReadOnlyList<TRole>> CreateStarterRolesAsync(
+public Task<Result<IReadOnlyList<TRole>>> CreateStarterRolesAsync(
     Func<CustomRoleDraft, TRole> make,
     CancellationToken cancellationToken,
     Expression<Func<TRole, bool>>? scope = null)
@@ -799,9 +837,9 @@ Makes the starter roles the rules declare that the roles there are for the calle
 
 **Returns**: The roles it made, in the order the rules declare them; none when every one is there.
 
-**Exceptions**
+**Remarks**
 
-- `ErrorException`: `not-permitted` without the permission that changes the roles.
+Fails with [`MembershipErrors.NotPermitted`](refusals.md#membershiperrorsnotpermitted) without the permission that changes the roles.
 
 **Example**
 
@@ -848,7 +886,7 @@ using (access.BeginSystem("gardens"))
 #### `RenameAsync(TRoleId, string, string?, CancellationToken)`
 
 ```csharp
-public Task<TRole> RenameAsync(
+public Task<Result<TRole>> RenameAsync(
     TRoleId role,
     string name,
     string? description,
@@ -866,14 +904,14 @@ Renames a role and says again what it is for. The same name and description agai
 
 **Returns**: The role, renamed.
 
-**Exceptions**
+**Remarks**
 
-- `ErrorException`: `not-permitted` without the permission that changes the roles; `role-not-found`, `role-archived`, `role-name-invalid`, under the resource's codes; whatever your context refuses a second role of one name with.
+Fails with [`MembershipErrors.NotPermitted`](refusals.md#membershiperrorsnotpermitted) without the permission that changes the roles, [`MembershipErrors.RoleNotFound`](refusals.md#membershiperrorsrolenotfound), [`MembershipErrors.RoleArchived`](refusals.md#membershiperrorsrolearchived) and [`MembershipErrors.RoleNameInvalid`](refusals.md#membershiperrorsrolenameinvalid). Your context throws what it refuses a second role of one name with.
 
 #### `RenameAsync(TRole, string, string?, CancellationToken)`
 
 ```csharp
-public Task<TRole> RenameAsync(
+public Task<Result<TRole>> RenameAsync(
     TRole role,
     string name,
     string? description,
@@ -891,14 +929,14 @@ Renames a role, as [`RenameAsync`](#renameasynctroleid-string-string-cancellatio
 
 **Returns**: The role, renamed.
 
-**Exceptions**
+**Remarks**
 
-- `ErrorException`: `not-permitted` without the permission that changes the roles; `role-not-found`, `role-archived`, `role-name-invalid`, under the resource's codes; whatever your context refuses a second role of one name with.
+Fails with [`MembershipErrors.NotPermitted`](refusals.md#membershiperrorsnotpermitted) without the permission that changes the roles, [`MembershipErrors.RoleNotFound`](refusals.md#membershiperrorsrolenotfound), [`MembershipErrors.RoleArchived`](refusals.md#membershiperrorsrolearchived) and [`MembershipErrors.RoleNameInvalid`](refusals.md#membershiperrorsrolenameinvalid). Your context throws what it refuses a second role of one name with.
 
 #### `SetPermissionsAsync(TRoleId, IReadOnlyCollection<string>, CancellationToken)`
 
 ```csharp
-public Task<TRole> SetPermissionsAsync(
+public Task<Result<TRole>> SetPermissionsAsync(
     TRoleId role,
     IReadOnlyCollection<string> permissions,
     CancellationToken cancellationToken)
@@ -914,14 +952,14 @@ Sets the permissions a role gives, for every member that holds it. The same perm
 
 **Returns**: The role, with its new permissions.
 
-**Exceptions**
+**Remarks**
 
-- `ErrorException`: `not-permitted` without the permission that changes the roles; `role-not-found`, `role-archived`, `permission-not-for-members`, under the resource's codes.
+Fails with [`MembershipErrors.NotPermitted`](refusals.md#membershiperrorsnotpermitted) without the permission that changes the roles, [`MembershipErrors.RoleNotFound`](refusals.md#membershiperrorsrolenotfound), [`MembershipErrors.RoleArchived`](refusals.md#membershiperrorsrolearchived), [`MembershipErrors.PermissionNotForMembers`](refusals.md#membershiperrorspermissionnotformembers) and [`MembershipErrors.PermissionNotForSet`](refusals.md#membershiperrorspermissionnotforset).
 
 #### `SetPermissionsAsync(TRole, IReadOnlyCollection<string>, CancellationToken)`
 
 ```csharp
-public Task<TRole> SetPermissionsAsync(
+public Task<Result<TRole>> SetPermissionsAsync(
     TRole role,
     IReadOnlyCollection<string> permissions,
     CancellationToken cancellationToken)
@@ -937,14 +975,14 @@ Sets the permissions a role gives, as [`SetPermissionsAsync`](#setpermissionsasy
 
 **Returns**: The role, with its new permissions.
 
-**Exceptions**
+**Remarks**
 
-- `ErrorException`: `not-permitted` without the permission that changes the roles; `role-not-found`, `role-archived`, `permission-not-for-members`, under the resource's codes.
+Fails with [`MembershipErrors.NotPermitted`](refusals.md#membershiperrorsnotpermitted) without the permission that changes the roles, [`MembershipErrors.RoleNotFound`](refusals.md#membershiperrorsrolenotfound), [`MembershipErrors.RoleArchived`](refusals.md#membershiperrorsrolearchived), [`MembershipErrors.PermissionNotForMembers`](refusals.md#membershiperrorspermissionnotformembers) and [`MembershipErrors.PermissionNotForSet`](refusals.md#membershiperrorspermissionnotforset).
 
 #### `ArchiveAsync(TRoleId, CancellationToken)`
 
 ```csharp
-public Task<TRole> ArchiveAsync(TRoleId role, CancellationToken cancellationToken)
+public Task<Result<TRole>> ArchiveAsync(TRoleId role, CancellationToken cancellationToken)
 ```
 
 Archives a role: it stays on every member that holds it, gives nothing from now on, and is not given again.
@@ -956,14 +994,14 @@ Archives a role: it stays on every member that holds it, gives nothing from now 
 
 **Returns**: The role, archived.
 
-**Exceptions**
+**Remarks**
 
-- `ErrorException`: `not-permitted` without the permission that changes the roles; `role-not-found` and `role-archived`, under the resource's codes.
+Fails with [`MembershipErrors.NotPermitted`](refusals.md#membershiperrorsnotpermitted) without the permission that changes the roles, [`MembershipErrors.RoleNotFound`](refusals.md#membershiperrorsrolenotfound) and [`MembershipErrors.RoleArchived`](refusals.md#membershiperrorsrolearchived).
 
 #### `ArchiveAsync(TRole, CancellationToken)`
 
 ```csharp
-public Task<TRole> ArchiveAsync(TRole role, CancellationToken cancellationToken)
+public Task<Result<TRole>> ArchiveAsync(TRole role, CancellationToken cancellationToken)
 ```
 
 Archives a role, as [`ArchiveAsync`](#archiveasynctroleid-cancellationtoken) does with its id.
@@ -975,9 +1013,9 @@ Archives a role, as [`ArchiveAsync`](#archiveasynctroleid-cancellationtoken) doe
 
 **Returns**: The role, archived.
 
-**Exceptions**
+**Remarks**
 
-- `ErrorException`: `not-permitted` without the permission that changes the roles; `role-not-found` and `role-archived`, under the resource's codes.
+Fails with [`MembershipErrors.NotPermitted`](refusals.md#membershiperrorsnotpermitted) without the permission that changes the roles, [`MembershipErrors.RoleNotFound`](refusals.md#membershiperrorsrolenotfound) and [`MembershipErrors.RoleArchived`](refusals.md#membershiperrorsrolearchived).
 
 #### `ListAsync(CancellationToken, Expression<Func<TRole, bool>>?)`
 
@@ -1127,7 +1165,7 @@ Optional. Without one only system work changes the roles. The join with an organ
 #### `RequireAsync(string, CancellationToken)`
 
 ```csharp
-ValueTask RequireAsync(string permission, CancellationToken cancellationToken)
+ValueTask<Result> RequireAsync(string permission, CancellationToken cancellationToken)
 ```
 
 Requires the caller to hold `permission` for the whole of what the roles are kept for.
@@ -1137,9 +1175,11 @@ Requires the caller to hold `permission` for the whole of what the roles are kep
 - `permission`: The permission the rules name for changing the roles.
 - `cancellationToken`: Cancels the question.
 
+**Returns**: A success, or the error that says the caller does not hold it.
+
 **Exceptions**
 
-- `ErrorException`: The caller does not hold it.
+- `ErrorException`: The caller is nobody, as the caller's own check refuses it.
 
 ### `StarterRolesFollowed<TRole, TRoleId>`
 
@@ -1319,7 +1359,7 @@ Each question takes the resource, and has an overload that takes its id, for a c
 
 Which resources the caller holds a permission on is asked of the resource's own set, inside a statement of your own: `db.Boards.WhereIHold(BoardPermissions.View)`, which the storage package writes. [`Reach`](#reachstring) is the lower level under it, for a statement that reads more than which resources are held.
 
-The order of what a caller is refused with is the same for every question: the caller's own refusal when it is nobody; then `not-found` for a resource it may not see, exactly as for one that does not exist, so nobody learns a resource is there; then `not-permitted`, naming the permission, for a resource it sees without holding the permission. All under the codes of the resource ([`MembershipRules.Codes`](rules.md#membershiprules)).
+The order of what a caller is refused with is the same for every question: the caller's own refusal when it is nobody; then `not-found` for a resource it may not see, exactly as for one that does not exist, so nobody learns a resource is there; then `not-permitted`, naming the permission, for a resource it sees without holding the permission. Each error carries the resource's name as the argument `Resource`.
 
 It answers what a caller holds and nothing more. Who may add a member, give a role or hand a resource on is the application's to decide, by requiring a permission of its choice on each of its commands, and by whatever further rule it writes over the answer. The storage package registers it for each kind of resource, per scope; every question is asked for the caller that is current when it is asked, so it follows every `Begin` made after it was handed out.
 
@@ -1396,7 +1436,7 @@ What the caller holds on `resource`, in one statement: `null` when the caller do
 #### `RequireAsync(TResource, string, CancellationToken)`
 
 ```csharp
-public Task<MemberHold<TResource>> RequireAsync(
+public Task<Result<MemberHold<TResource>>> RequireAsync(
     TResource resource,
     string permission,
     CancellationToken cancellationToken)
@@ -1410,16 +1450,16 @@ Requires the caller to hold `permission` on `resource`: what a command about one
 - `permission`: The permission needed on it.
 - `cancellationToken`: Cancels the query.
 
-**Returns**: The resource, with the version it was checked at and how the permission is held.
+**Returns**: The resource, with the version it was checked at and how the permission is held. A failure holds [`MembershipErrors.NotFound`](refusals.md#membershiperrorsnotfound) when the caller may not see the resource, or [`MembershipErrors.NotPermitted`](refusals.md#membershiperrorsnotpermitted), with the `Permission`, when it sees the resource but does not hold the permission on it.
 
 **Exceptions**
 
-- `ErrorException`: The caller's own refusal when it is nobody; `not-found` when it may not see the resource; `not-permitted`, with the `Permission`, when it sees the resource but does not hold the permission on it.
+- `ErrorException`: The caller's own refusal when it is nobody.
 
 #### `ViaAsync(TResource, string, CancellationToken)`
 
 ```csharp
-public Task<MemberVia?> ViaAsync(
+public Task<Result<MemberVia?>> ViaAsync(
     TResource resource,
     string permission,
     CancellationToken cancellationToken)
@@ -1433,9 +1473,11 @@ How the caller holds `permission` on a resource it may see, or `null` when it do
 - `permission`: A permission.
 - `cancellationToken`: Cancels the query.
 
+**Returns**: The hold, or a failure with [`MembershipErrors.NotFound`](refusals.md#membershiperrorsnotfound) when the caller may not see the resource.
+
 **Exceptions**
 
-- `ErrorException`: The caller's own refusal when it is nobody; `not-found` when the caller may not see the resource.
+- `ErrorException`: The caller's own refusal when it is nobody.
 
 #### `PermissionsOnAsync(IReadOnlyCollection<TResource>, IReadOnlyCollection<string>, CancellationToken)`
 
@@ -1514,7 +1556,7 @@ What the caller holds on the resource `resource` names, in one statement: `null`
 #### `RequireAsync(MembershipAccessManager<TResource>, TResourceId, string, CancellationToken)`
 
 ```csharp
-public static Task<MemberHold<TResourceId>> RequireAsync<TResource, TResourceId>(
+public static Task<Result<MemberHold<TResourceId>>> RequireAsync<TResource, TResourceId>(
     this MembershipAccessManager<TResource> access,
     TResourceId resource,
     string permission,
@@ -1537,11 +1579,11 @@ Requires the caller to hold `permission` on the resource `resource` names: what 
 - `TResource`: The resource's aggregate.
 - `TResourceId`: The resource's id.
 
-**Returns**: The resource's id, with the version it was checked at and how the permission is held.
+**Returns**: The resource's id, with the version it was checked at and how the permission is held. A failure holds [`MembershipErrors.NotFound`](refusals.md#membershiperrorsnotfound) when the caller may not see the resource, for a missing one too, or [`MembershipErrors.NotPermitted`](refusals.md#membershiperrorsnotpermitted), with the `Permission`, when it sees the resource but does not hold the permission.
 
 **Exceptions**
 
-- `ErrorException`: The caller's own refusal when it is nobody; `not-found` when it may not see the resource, for a missing one too; `not-permitted`, with the `Permission`, when it sees the resource but does not hold the permission.
+- `ErrorException`: The caller's own refusal when it is nobody.
 
 #### `HoldEachAsync(MembershipAccessManager<TResource>, IReadOnlyCollection<TResourceId>, string, CancellationToken)`
 
@@ -1576,7 +1618,7 @@ What the caller holds on each of the resources `resources` names, in one stateme
 #### `RequireEachAsync(MembershipAccessManager<TResource>, IEnumerable<TResourceId>, string, CancellationToken)`
 
 ```csharp
-public static Task<IReadOnlyList<MemberHold<TResourceId>>> RequireEachAsync<TResource, TResourceId>(
+public static Task<Result<IReadOnlyList<MemberHold<TResourceId>>>> RequireEachAsync<TResource, TResourceId>(
     this MembershipAccessManager<TResource> access,
     IEnumerable<TResourceId> resources,
     string permission,
@@ -1599,16 +1641,16 @@ Requires the caller to hold `permission` on each of the resources `resources` na
 - `TResource`: The resource's aggregate.
 - `TResourceId`: The resource's id.
 
-**Returns**: A hold for each resource, in the order the resources are first named.
+**Returns**: A hold for each resource, in the order the resources are first named. A failure holds [`MembershipErrors.NotFound`](refusals.md#membershiperrorsnotfound) when the caller may not see one of the resources, for a missing one too, or [`MembershipErrors.NotPermitted`](refusals.md#membershiperrorsnotpermitted), with the `Permission`, when it sees all of them but does not hold the permission on one.
 
 **Exceptions**
 
-- `ErrorException`: The caller's own refusal when it is nobody; `not-found` when it may not see one of the resources, for a missing one too; `not-permitted`, with the `Permission`, when it sees all of them but does not hold the permission on one.
+- `ErrorException`: The caller's own refusal when it is nobody.
 
 #### `ViaAsync(MembershipAccessManager<TResource>, TResourceId, string, CancellationToken)`
 
 ```csharp
-public static Task<MemberVia?> ViaAsync<TResource, TResourceId>(
+public static Task<Result<MemberVia?>> ViaAsync<TResource, TResourceId>(
     this MembershipAccessManager<TResource> access,
     TResourceId resource,
     string permission,
@@ -1631,9 +1673,11 @@ How the caller holds `permission` on the resource `resource` names, or `null` wh
 - `TResource`: The resource's aggregate.
 - `TResourceId`: The resource's id.
 
+**Returns**: The hold, or a failure with [`MembershipErrors.NotFound`](refusals.md#membershiperrorsnotfound) when the caller may not see the resource.
+
 **Exceptions**
 
-- `ErrorException`: The caller's own refusal when it is nobody; `not-found` when the caller may not see the resource.
+- `ErrorException`: The caller's own refusal when it is nobody.
 
 #### `PermissionsOnAsync(MembershipAccessManager<TResource>, IReadOnlyCollection<TResourceId>, IReadOnlyCollection<string>, CancellationToken)`
 

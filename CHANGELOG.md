@@ -8,10 +8,23 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 [commit log](https://github.com/DylansTechStack/DDDToolkit/commits/main) and the
 [git tags](https://github.com/DylansTechStack/DDDToolkit/tags).
 
-## [Unreleased]
+## [0.42.0] - 2026-12-20
+
+DTS Pro releases 0.42.0 on this release. In DTS Pro 0.42.0 Membership refuses with fixed `Membership.*` codes, and
+its services return `Result<T>` or `Result`.
 
 ### Changed
 
+- The Membership docs, the Membership examples on the access pages and the Tenancy sample pages use the codes
+  `Membership.Resource.NotFound`, `Membership.NotPermitted`, `Membership.Member.Duplicate` and the others of DTS Pro
+  0.42.0. Each refusal names the resource in its argument `Resource`.
+- The Membership docs show the member and role services returning `Result<T>`. The tutorial, which builds a REST
+  application, calls `.Value`.
+- The agent skill says that Membership's services return `Result<T>` and names Membership's codes.
+- DDD00059, DDD00090 and DDD00091 speak of the resource name that a refusal carries in `Resource`. The diagnostics
+  keep their ids and severities.
+- The board explorer and the request walkthrough on the site show the new codes.
+- The Membership API reference is written again from DTS Pro 0.42.0.
 - The repository moved from `DylanSnel/DDDToolkit` to `DylansTechStack/DDDToolkit` on GitHub. GitHub redirects links to
   the old repository.
 - The documentation site moved to [dylanstechstack.github.io/DDDToolkit](https://dylanstechstack.github.io/DDDToolkit/).
