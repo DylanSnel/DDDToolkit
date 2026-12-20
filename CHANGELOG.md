@@ -8,6 +8,18 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 [commit log](https://github.com/DylansTechStack/DDDToolkit/commits/main) and the
 [git tags](https://github.com/DylansTechStack/DDDToolkit/tags).
 
+## [0.44.0] - 2026-12-20
+
+DTS Pro releases 0.44.0 on this release. DTS Pro 0.44.0 adds the package `DylansTechStack.Pro.Storage.DataLoaders` and
+marks the storage columns of `[StoredFileAggregate]` `[Bookkeeping]` and `[Internal]`.
+
+### Added
+
+- `docs/storage/overview.md` lists the package `DylansTechStack.Pro.Storage.DataLoaders` and has the section
+  "DataLoaders for files" with `StoredFileByIdDataLoader`, `StoredFileBySlotDataLoader`, `StoredFileUrlDataLoader` and
+  `AddStorageDataLoaders`.
+- The skill describes the Storage DataLoaders.
+
 ## [0.43.0] - 2026-12-20
 
 DTS Pro releases 0.43.0 on this release. DTS Pro 0.43.0 adds the Communication module (mail, notifications, overview
