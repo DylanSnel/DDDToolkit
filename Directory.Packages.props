@@ -191,7 +191,7 @@
     <EFCoreNamingConventionsVersion>10.0.1</EFCoreNamingConventionsVersion>
     <CryptographyPkcsVersion>10.0.14</CryptographyPkcsVersion>
     <BclCryptographyVersion>10.0.16</BclCryptographyVersion>
-    <AspireVersion>13.6.5</AspireVersion>
+    <AspireVersion>17.0.1</AspireVersion>
     <OpenTelemetryVersion>1.19.1</OpenTelemetryVersion>
     <OpenTelemetryInstrumentationVersion>1.19.0</OpenTelemetryInstrumentationVersion>
   </PropertyGroup>
