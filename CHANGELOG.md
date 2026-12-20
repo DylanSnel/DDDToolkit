@@ -8,6 +8,18 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 [commit log](https://github.com/DylanSnel/DDDToolkit/commits/main) and the
 [git tags](https://github.com/DylanSnel/DDDToolkit/tags).
 
+## [Unreleased]
+
+### Added
+
+- `IOutboxObserver` receives the domain events that a batch of `OutboxProcessor<TContext>` delivered, once per batch
+  and after the batch saved its marks. `ObservedEvent` holds `MessageId`, `Event`, `AggregateType` and
+  `AggregateId`.
+- `outbox.Observe<TObserver>()`, `Observe<TObserver>(Func<IServiceProvider, TObserver>)` and
+  `Observe(IOutboxObserver)` register an observer. `OutboxOptions.Observers` and `HasObservers` list them.
+- The processor logs an exception of an observer and calls the next observer. The messages stay delivered.
+- An outbox with only an observer is valid. The processor no longer requires a sink or `DispatchInProcess` for it.
+
 ## [0.40.0] - 2026-12-20
 
 DTS Pro releases 0.40.0 on this release. DTS Pro has no changes of its own in 0.40.0.

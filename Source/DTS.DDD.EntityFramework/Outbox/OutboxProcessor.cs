@@ -26,7 +26,9 @@ namespace DTS.DDD.EntityFramework.Outbox;
 /// delegate of <see cref="DDDEntityFrameworkOptions.DispatchInProcess"/>, which keeps the event inside
 /// this process. Sinks win when both are configured, unless
 /// <see cref="OutboxOptions.AlsoDispatchInProcess"/> asks for both, in which case the delegate runs
-/// first with the domain event and the sinks follow with the published contract.
+/// first with the domain event and the sinks follow with the published contract. After the batch, every
+/// <see cref="IOutboxObserver"/> of <see cref="OutboxOptions.Observe{TObserver}()"/> gets the domain events that the
+/// batch delivered.
 /// </para>
 /// <para>
 /// Guarantees: at-least-once. A message is marked processed (and saved) only after everything it was
@@ -135,7 +137,7 @@ public sealed class OutboxProcessor<TContext> where TContext : DbContext
         {
             throw new InvalidOperationException(
                 $"The outbox processor has nowhere to deliver to. Call {nameof(DDDEntityFrameworkOptions.DispatchInProcess)}(...) to handle events inside this process, " +
-                $"or outbox.{nameof(OutboxOptions.SendTo)}<TSink>() to publish them to a transport.");
+                $"or outbox.{nameof(OutboxOptions.SendTo)}<TSink>() to publish them to a transport, or outbox.{nameof(OutboxOptions.Observe)}<TObserver>().");
         }
     }
 
@@ -185,6 +187,9 @@ public sealed class OutboxProcessor<TContext> where TContext : DbContext
         // One slot per sink, filled when the first message reaches the sink.
         var sinks = outbox.HasSinks ? new IIntegrationEventSink?[outbox.Sinks.Count] : [];
 
+        // The events of the messages whose mark is saved, for the observers after the batch.
+        var observed = outbox.HasObservers ? new List<ObservedEvent>() : null;
+
         // Cancellation of the batch starts the timer of the outcome token. The outcome token cancels the save of an
         // outcome only when that timer runs out.
         using var outcomes = cancellationToken.CanBeCanceled ? new CancellationTokenSource() : null;
@@ -223,7 +228,7 @@ public sealed class OutboxProcessor<TContext> where TContext : DbContext
 
                 try
                 {
-                    if (await DeliverOneAsync(entry, outbox, sinks, outcomeToken, cancellationToken).ConfigureAwait(false))
+                    if (await DeliverOneAsync(entry, outbox, sinks, observed, outcomeToken, cancellationToken).ConfigureAwait(false))
                     {
                         processed++;
                     }
@@ -244,6 +249,11 @@ public sealed class OutboxProcessor<TContext> where TContext : DbContext
             if (finished < messages.Count)
             {
                 await ReleaseAsync(claim).ConfigureAwait(false);
+            }
+
+            if (observed is { Count: > 0 })
+            {
+                await NotifyObserversAsync(observed, outbox, outcomeToken).ConfigureAwait(false);
             }
         }
 
@@ -393,10 +403,12 @@ public sealed class OutboxProcessor<TContext> where TContext : DbContext
         EntityEntry<OutboxMessage> entry,
         OutboxOptions outbox,
         IIntegrationEventSink?[] sinks,
+        List<ObservedEvent>? observed,
         CancellationToken outcomes,
         CancellationToken cancellationToken)
     {
         var message = entry.Entity;
+        IDomainEvent? domainEvent = null;
 
         // Owned only when the caller has none: joining theirs is what lets a caller batch the whole run.
         var transaction = outbox.DeliverInTransaction && _context.Database.CurrentTransaction is null
@@ -410,7 +422,7 @@ public sealed class OutboxProcessor<TContext> where TContext : DbContext
 
             try
             {
-                await DeliverAsync(message, outbox, sinks, cancellationToken).ConfigureAwait(false);
+                domainEvent = await DeliverAsync(message, outbox, sinks, cancellationToken).ConfigureAwait(false);
 
                 message.ProcessedAt = _options.TimeProvider.GetUtcNow();
                 message.NextAttemptAt = null;
@@ -465,6 +477,11 @@ public sealed class OutboxProcessor<TContext> where TContext : DbContext
             if (transaction is not null)
             {
                 await transaction.CommitAsync(outcomes).ConfigureAwait(false);
+            }
+
+            if (delivered && observed is not null)
+            {
+                observed.Add(new ObservedEvent(message.Id, domainEvent!, message.AggregateType, message.AggregateId));
             }
 
             return delivered;
@@ -573,7 +590,7 @@ public sealed class OutboxProcessor<TContext> where TContext : DbContext
         return delay < DateTimeOffset.MaxValue - now ? now + delay : DateTimeOffset.MaxValue;
     }
 
-    private async Task DeliverAsync(OutboxMessage message, OutboxOptions outbox, IIntegrationEventSink?[] sinks, CancellationToken cancellationToken)
+    private async Task<IDomainEvent> DeliverAsync(OutboxMessage message, OutboxOptions outbox, IIntegrationEventSink?[] sinks, CancellationToken cancellationToken)
     {
         var domainEvent = Deserialize(message, outbox, _options.Contracts);
 
@@ -584,16 +601,37 @@ public sealed class OutboxProcessor<TContext> where TContext : DbContext
 
         if (!outbox.HasSinks)
         {
-            return;
+            return domainEvent;
         }
 
         if (await BuildMessageAsync(message, domainEvent, outbox, cancellationToken).ConfigureAwait(false) is not { } published)
         {
             _logger.LogDebug("Outbox message {MessageId} ({EventName}) is mapped as not published; no sink was called.", message.Id, message.EventName);
-            return;
+            return domainEvent;
         }
 
         await PublishAsync(published, outbox, sinks, cancellationToken).ConfigureAwait(false);
+        return domainEvent;
+    }
+
+    /// <summary>
+    /// Calls every observer once with the events that the batch delivered. The processor logs an exception of an
+    /// observer and calls the next observer. The messages stay marked as delivered.
+    /// </summary>
+    private async Task NotifyObserversAsync(List<ObservedEvent> observed, OutboxOptions outbox, CancellationToken cancellationToken)
+    {
+        foreach (var registration in outbox.Observers)
+        {
+            try
+            {
+                var observer = registration.Resolve(_serviceProvider);
+                await observer.ObserveAsync(observed, cancellationToken).ConfigureAwait(false);
+            }
+            catch (Exception exception)
+            {
+                _logger.LogError(exception, "Observer {Observer} failed on {Count} delivered outbox messages of {Context}; the messages stay delivered.", registration.Name, observed.Count, typeof(TContext).Name);
+            }
+        }
     }
 
     /// <summary>
@@ -743,7 +781,8 @@ public sealed class OutboxProcessor<TContext> where TContext : DbContext
         };
     }
 
-    private static bool DispatchesInProcess(OutboxOptions outbox) => !outbox.HasSinks || outbox.AlsoDispatchInProcess;
+    private bool DispatchesInProcess(OutboxOptions outbox)
+        => outbox.AlsoDispatchInProcess || (!outbox.HasSinks && (_options.Dispatcher is not null || !outbox.HasObservers));
 
     /// <summary>The version the event type was registered at, or what its attributes say when nobody registered it with one.</summary>
     private static int CurrentVersionOf(Type eventType, OutboxOptions outbox)

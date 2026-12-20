@@ -338,6 +338,49 @@ options.UseOutbox(outbox =>
 [Integration events](integration-events.md) covers sinks, the published contract that differs from your domain
 event, and the inbox that makes at-least-once delivery safe to consume.
 
+### Observers
+
+An observer receives the domain events that a batch delivered. Register it with `outbox.Observe<TObserver>()`. An
+observer suits work that may be lost, such as a push to the screens that are open at that moment.
+
+```csharp
+options.UseOutbox(outbox =>
+{
+    outbox.RegisterEventsFromAssemblyContaining<Program>();
+    outbox.SendToModules();
+    outbox.Observe<ScreenPush>();
+});
+```
+
+```csharp
+public sealed class ScreenPush(ITopicEventSender sender) : IOutboxObserver
+{
+    public async Task ObserveAsync(IReadOnlyList<ObservedEvent> events, CancellationToken cancellationToken)
+    {
+        foreach (var observed in events)
+        {
+            // observed.Event is the domain event. AggregateType and AggregateId name the aggregate that raised it.
+            await sender.SendAsync($"changed:{observed.AggregateId}", observed.AggregateType ?? "", cancellationToken);
+        }
+    }
+}
+```
+
+An observer differs from a sink in four ways:
+
+- The processor calls an observer once per batch, with the events of every message whose `ProcessedAt` the batch
+  saved. A sink gets one call per message.
+- An observer receives the domain event. It also receives events that the integration event map does not publish.
+- The processor calls the observers after the sinks and after the in-process dispatch. A message that failed is not
+  in the list.
+- The processor logs an exception that an observer throws, and calls the next observer. The messages stay delivered
+  and get no new attempt.
+
+An outbox with only an observer needs no sink and no `DispatchInProcess`. The processor marks each message delivered
+and gives it to the observers. An observer is resolved from the scope of the processor when it is registered there.
+Otherwise the processor constructs it with its constructor services. `Observe<TObserver>(Func<IServiceProvider,
+TObserver>)` and `Observe(IOutboxObserver)` register a factory or an instance.
+
 ## The outbox in detail
 
 ### The table
@@ -723,7 +766,8 @@ context.
 
 `Tests/DTS.DDD.EntityFramework.Tests/OutboxTests.cs` tests the transactional write, the retries, `MaxAttempts`,
 unknown event names and the background service. `OutboxRetryTests.cs` next to it tests the wait between attempts.
-`OutboxLeaseTests.cs` tests the claim, a takeover, the release and two processors on one database. The provider tests
+`OutboxLeaseTests.cs` tests the claim, a takeover, the release and two processors on one database.
+`OutboxObserverTests.cs` tests the observers. The provider tests
 run two processors on Postgres and on SQL Server.
 
 ## The dispatch loop
