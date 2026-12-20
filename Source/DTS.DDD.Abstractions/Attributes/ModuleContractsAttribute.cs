@@ -27,7 +27,7 @@ namespace DTS.DDD.Abstractions.Attributes;
 /// <para>
 /// Publishing a type is not the same as making it safe to hold. An entity or aggregate root of another module stays
 /// off limits as stored state even when its assembly publishes it, which reports
-/// <see href="https://github.com/DylanSnel/DDDToolkit/blob/main/docs/diagnostics.md#ddd00023">DDD00023</see>. A
+/// <see href="https://github.com/DylansTechStack/DDDToolkit/blob/main/docs/diagnostics.md#ddd00023">DDD00023</see>. A
 /// contracts project holds ids, value objects, integration events and read models instead.
 /// </para>
 /// </remarks>

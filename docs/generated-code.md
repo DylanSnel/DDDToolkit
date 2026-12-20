@@ -376,7 +376,7 @@ public sealed class ShopAccessStreamBehavior<TMessage, TResponse> : IStreamPipel
 }
 ```
 
-The generator recognizes the mediator by its types, which `DylansTechStack.DDD.Abstractions` declares for .NET 10. A
+The generator recognizes the mediator by its types, which `DylansTechStack.DDD.Abstractions` declares for .NET 10 and .NET 11. A
 project for netstandard2.0 gets none of these classes.
 
 The file starts with an assembly attribute that lists what the file contains: the interface, both behaviors, and the

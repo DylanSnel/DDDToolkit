@@ -6,7 +6,7 @@
     the output of the generators as they are, never a hand-written imitation of it.
   -->
   <PropertyGroup>
-    <TargetFramework>net10.0</TargetFramework>
+    <TargetFramework>net11.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <IsPackable>false</IsPackable>
     <DDD_Module>Shop</DDD_Module>

@@ -3,7 +3,7 @@
 A supporting domain is a package that ships aggregates an application extends: the package states the
 rules every application shares, and the application declares the classes, with its own ids, fields and
 rules. Tenancy is the toolkit's first: who a person is in a tenant, and what they may do where in its
-organization. Full pages: `https://dylansnel.github.io/DDDToolkit/docs/tenancy/overview.md`, the topic pages
+organization. Full pages: `https://dylanstechstack.github.io/DDDToolkit/docs/tenancy/overview.md`, the topic pages
 beside it under `docs/tenancy/` (listed on the overview and in `llms.txt`), and
 `writing-a-supporting-domain.md`. The Tenancy packages, `DylansTechStack.Pro.Tenancy` and the others, are part of DTS Pro and are not on nuget.org.
 Their names can change while they are 0.x; read the project's references before writing against them.
@@ -132,11 +132,11 @@ public sealed partial class ShopSeat
    ```csharp
    public sealed class FirstTenant(TenantService tenants, TenancyAccessManager access)
    {
-       public async Task<Tenant> SetUpAsync(Guid identity, CancellationToken cancellationToken)
+       public async Task<Result<Tenant>> SetUpAsync(Guid identity, CancellationToken cancellationToken)
        {
            using (access.BeginSystem())                           // provisioning is system work outside any tenant
            {
-               return await tenants.ProvisionAsync(               // returns the new Tenant
+               return await tenants.ProvisionAsync(               // returns the new Tenant, or the refusal
                    new TenantToProvision(
                        "harbor", "Harbor Works", TenantShape.Hierarchical, "Harbor Works", identity,
                        ConfigureFirstSeat: seat => seat.Rename("Ada")),   // a seat's name is a field of yours
@@ -296,11 +296,17 @@ public sealed partial class ShopSeat
   what it lost is taken out, what the tenant changed itself stays, and each role that changes raises `RoleFollowedItsStarterRole`,
   which the access history keeps. It needs the roles' nullable `PermissionsFromStarterRole` column: add a migration. A host
   that syncs from a deployment step runs `IStarterRoleSync` instead; one tenant is `RoleService.FollowStarterRolesAsync`.
-- **A refusal is an `ErrorException` with a code**: `Tenancy.NotPermitted`, `Tenancy.NotSeated`,
-  `Tenancy.Grant.ExceedsOwn`, `Tenancy.Seat.LastAdmin`. Branch on `Error.Code`, never on the message. A refusal
-  about one input names it in its `Field` argument. A class of codes makes its refusal with `Refuse`,
-  `throw TenancyRefusals.Refuse(TenancyRefusals.SeatNotFound).ToException()`, and a module's own does the same,
-  `throw ProjectRefusals.Refuse(ProjectRefusals.NotFound).ToException()`; a method that converts is `From`, one that looks up `For`.
+- **A refusal is an `Error` with a code**: `Tenancy.NotPermitted`, `Tenancy.NotSeated`,
+  `Tenancy.Grant.ExceedsOwn`, `Tenancy.Seat.LastAdmin`. Branch on `Error.Code` or on the record type
+  (`TenancyErrors.GrantExceedsOwn`), never on the message. A refusal about one input names it in its `Field` argument.
+  Every method of Tenancy's services (`SeatService`, `RoleService`, `OrganizationService`, `TenantService`,
+  `InvitationService`, `TenantDomainService`) returns `Result<T>` or `Result`, and a handler returns it as its own
+  result: `IResultCommandHandler<GrantRole, Seat>` with `=> await seats.GrantAsync(...)`. Two calls in a row check the
+  first: `if (!placed.TryGetValue(out var seat)) return placed.Error;`. `.Value` throws the refusal as an
+  `ErrorException`, for code that has no result to return, such as a REST route. The access check, the database's
+  save refusals and an aggregate's invariants still throw an `ErrorException`, and `ResultBoundary` turns it into a
+  failed result. An error is a record of `TenancyErrors`, `return new TenancyErrors.IdentityRequired();`, and a
+  module's own does the same with its records; a method that converts is `From`, one that looks up `For`.
 - **Operators** are the application's own staff: a token role listed in `TenancyOptions.OperatorTokenRoles`.
   They hold no seat and no permission. A request for them carries `[Operator]`; every other caller is refused with
   `Tenancy.OperatorsOnly`. On a query nothing begins: an operator reads across tenants through its token's database

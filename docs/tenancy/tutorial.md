@@ -171,8 +171,8 @@ packages always have the same version. Write a prerelease version in full, such 
     <PackageVersion Include="DylansTechStack.Pro.Tenancy.Postgres" Version="3.2.0-preview.13" />
     <PackageVersion Include="DylansTechStack.DDD.EntityFramework.Supabase" Version="3.2.0-preview.13" />
     <PackageVersion Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="10.0.3" />
-    <PackageVersion Include="Microsoft.EntityFrameworkCore.Relational" Version="10.0.12" />
-    <PackageVersion Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.12" />
+    <PackageVersion Include="Microsoft.EntityFrameworkCore.Relational" Version="10.0.14" />
+    <PackageVersion Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.14" />
   </ItemGroup>
 </Project>
 ```
@@ -497,8 +497,8 @@ public sealed class AddSeatHandler(SeatService seats) : ICommandHandler<AddSeatC
     // Runs only for a caller who holds tenancy.seats.manage for the whole tenant.
     public async ValueTask<Seat> Handle(AddSeatCommand command, CancellationToken cancellationToken)
     {
-        var seat = await seats.AddAsync(command.Identity, cancellationToken);
-        return await seats.PlaceAsync(seat.Id, command.Unit, primary: true, cancellationToken);
+        var seat = (await seats.AddAsync(command.Identity, cancellationToken)).Value;
+        return (await seats.PlaceAsync(seat.Id, command.Unit, primary: true, cancellationToken)).Value;
     }
 }
 ```
@@ -656,8 +656,10 @@ the database before it starts.
 - **Tenant**: the request names the tenant. In Harbor it uses the header `Tenant: harbor`.
 - **Seat**: Tenancy looks up the caller's seat in that tenant. For the rest of the request, the checks, the services
   and the database role (RLS) all use that seat.
-- **Refusal**: when a rule refuses a request, it throws an `ErrorException` with a code, such as
-  `Tenancy.NotPermitted`. The host turns the exception into a status code: 404, 403, 409 or 400.
+- **Refusal**: when a rule refuses a request, the refusal is an error with a code, such as `Tenancy.NotPermitted`.
+  The access check throws it as an `ErrorException`. Tenancy's services return it in a `Result<T>`, and `.Value`
+  on that result throws it as an `ErrorException`. The host turns the exception into a status code: 404, 403, 409
+  or 400.
 
 ### What you write
 
@@ -882,7 +884,7 @@ public sealed class ProvisionTenantHandler(TenantService tenants, TenancyAccessM
 
         using (access.BeginSystem())
         {
-            return await tenants.ProvisionAsync(
+            return (await tenants.ProvisionAsync(
                 new TenantToProvision(
                     Slug: command.Slug,
                     Name: command.Name,
@@ -890,7 +892,7 @@ public sealed class ProvisionTenantHandler(TenantService tenants, TenancyAccessM
                     RootName: command.Name,
                     AdminIdentity: admin,
                     ConfigureFirstSeat: seat => seat.ChangeJobTitle("Harbor master")),
-                cancellationToken);
+                cancellationToken)).Value;
         }
     }
 }
@@ -1064,7 +1066,7 @@ public sealed class WhoAmIHandler(SeatService seats) : IQueryHandler<WhoAmIQuery
 {
     public async ValueTask<MyOverview> Handle(WhoAmIQuery query, CancellationToken cancellationToken)
     {
-        var overview = await seats.WhoAmIAsync(cancellationToken);
+        var overview = (await seats.WhoAmIAsync(cancellationToken)).Value;
         return new MyOverview(
             overview.Tenant.Slug.Value,
             overview.Seat.Id,
@@ -1213,7 +1215,7 @@ public sealed class AddUnitHandler(OrganizationService organization)
     {
         // Harbor's own rule: no two active units of one name below one parent.
         var name = command.Name.Trim();
-        var units = await organization.ListUnitsAsync(cancellationToken);
+        var units = (await organization.ListUnitsAsync(cancellationToken)).Value;
         if (units.Any(found => found.Unit.ParentId == command.Parent
             && found.Unit.Status == UnitStatus.Active
             && string.Equals(found.Unit.Name.Trim(), name, StringComparison.OrdinalIgnoreCase)))
@@ -1221,7 +1223,7 @@ public sealed class AddUnitHandler(OrganizationService organization)
             throw UnitRefusals.NameTakenBelow(name);
         }
 
-        return await organization.AddUnitAsync(command.Parent, command.Name, cancellationToken);
+        return (await organization.AddUnitAsync(command.Parent, command.Name, cancellationToken)).Value;
     }
 }
 ```
@@ -1256,7 +1258,7 @@ public sealed record ListUnitQuery : IQuery<IReadOnlyList<UnitListing>>, ITenanc
 public sealed class ListUnitHandler(OrganizationService organization) : IQueryHandler<ListUnitQuery, IReadOnlyList<UnitListing>>
 {
     public async ValueTask<IReadOnlyList<UnitListing>> Handle(ListUnitQuery query, CancellationToken cancellationToken)
-        => [.. (await organization.ListUnitsAsync(cancellationToken))
+        => [.. (await organization.ListUnitsAsync(cancellationToken)).Value
             .Select(found => new UnitListing(found.Unit.Id, found.Unit.ParentId, found.Unit.Name, found.Unit.Status, found.Path, found.Depth))];
 }
 
@@ -1278,8 +1280,8 @@ public sealed class AddSeatHandler(SeatService seats) : ICommandHandler<AddSeatC
 {
     public async ValueTask<Seat> Handle(AddSeatCommand command, CancellationToken cancellationToken)
     {
-        var seat = await seats.AddAsync(command.Identity, cancellationToken);
-        return await seats.PlaceAsync(seat.Id, command.Unit, primary: true, cancellationToken);
+        var seat = (await seats.AddAsync(command.Identity, cancellationToken)).Value;
+        return (await seats.PlaceAsync(seat.Id, command.Unit, primary: true, cancellationToken)).Value;
     }
 }
 ```
@@ -1458,7 +1460,7 @@ public sealed record CreateRoleCommand(string Name, string Description, IReadOnl
 public sealed class CreateRoleHandler(RoleService roles) : ICommandHandler<CreateRoleCommand, Role>
 {
     public async ValueTask<Role> Handle(CreateRoleCommand command, CancellationToken cancellationToken)
-        => await roles.CreateAsync(command.Name, command.Description, command.Permissions, cancellationToken);
+        => (await roles.CreateAsync(command.Name, command.Description, command.Permissions, cancellationToken)).Value;
 }
 ```
 
@@ -1475,7 +1477,7 @@ public sealed record GrantRoleCommand(SeatId Seat, [AtUnit(TenancyPermissions.Gr
 public sealed class GrantRoleHandler(SeatService seats) : ICommandHandler<GrantRoleCommand, Seat>
 {
     public async ValueTask<Seat> Handle(GrantRoleCommand command, CancellationToken cancellationToken)
-        => await seats.GrantAsync(command.Seat, command.Role, command.Unit, until: null, reason: null, cancellationToken);
+        => (await seats.GrantAsync(command.Seat, command.Role, command.Unit, until: null, reason: null, cancellationToken)).Value;
 }
 ```
 

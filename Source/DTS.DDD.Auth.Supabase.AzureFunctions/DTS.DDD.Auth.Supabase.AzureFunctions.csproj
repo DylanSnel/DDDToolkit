@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
-    <TargetFramework>net10.0</TargetFramework>
+    <TargetFrameworks>net10.0;net11.0</TargetFrameworks>
     <ImplicitUsings>enable</ImplicitUsings>
     <Title>Domain Driven Design Toolkit - Supabase Auth for Azure Functions</Title>
     <PackageTags>ddd;domain;driven;design;toolkit;azure;functions;isolated;supabase;auth;jwt;rls;row-level-security;postgres</PackageTags>

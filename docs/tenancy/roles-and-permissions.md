@@ -219,7 +219,7 @@ services.AddTenancy<ShopTenancyContext>();
 public static ApplicationCatalogue Application { get; } = new(Permissions: ShopPermissions.All);
 
 // In a request that names the tenant: the tenant's role made from the default administrators' starter role
-var administrators = (await roles.ListAsync(cancellationToken))   // roles: RoleService
+var administrators = (await roles.ListAsync(cancellationToken)).Value   // roles: RoleService
     .Single(role => role.FromStarterRole == TenancyStarterRoles.DefaultAdministratorsKey);
 
 // Administrators of your own, one seeded for each shape of tenant, and a starter role that every tenant gets
@@ -332,13 +332,13 @@ if (!report.Succeeded)
 // so the events record the operator.
 [Operator]
 public sealed record FollowStarterRolesIn([ForTenant] TenantId Tenant)
-    : ICommand<RoleService.StarterRolesFollowed>, ITenantsRequest;
+    : IResultCommand<RoleService.StarterRolesFollowed>, ITenantsRequest;
 
 public sealed class FollowStarterRolesInHandler(RoleService roles)
-    : ICommandHandler<FollowStarterRolesIn, RoleService.StarterRolesFollowed>
+    : IResultCommandHandler<FollowStarterRolesIn, RoleService.StarterRolesFollowed>
 {
     // followed.Changed, followed.KeptForAnAdministrator, followed.WithoutTheirStarterRole
-    public async ValueTask<RoleService.StarterRolesFollowed> Handle(FollowStarterRolesIn command, CancellationToken cancellationToken)
+    public async ValueTask<Result<RoleService.StarterRolesFollowed>> Handle(FollowStarterRolesIn command, CancellationToken cancellationToken)
         => await roles.FollowStarterRolesAsync(cancellationToken);
 }
 ```
@@ -466,17 +466,15 @@ and `projects.crew.manage`, and both manage access. At North Coast:
 
 ```csharp
 // seats: SeatService. GrantAsync finds the calling seat and applies the rules above before it saves.
-try
+var granted = await seats.GrantAsync(leo, crewLead, northCoast, until: null, reason: null, cancellationToken);   // until: null, for good
+if (granted.IsFailure && granted.Error is TenancyErrors.GrantExceedsOwn refusal)
 {
-    await seats.GrantAsync(leo, crewLead, northCoast, until: null, reason: null, cancellationToken);   // until: null, for good
-}
-catch (ErrorException refusal) when (refusal.Error.Code == TenancyRefusals.GrantExceedsOwn)
-{
-    var missing = refusal.Error.Arguments["Missing"];   // what the caller lacks there, or lacks for long enough
+    var missing = refusal.Missing;   // what the caller lacks there, or lacks for long enough
 }
 ```
 
-`GrantAsync` takes your `Seat`, `Role` and unit objects, or their ids. It returns the seat with its new grant.
+`GrantAsync` takes your `Seat`, `Role` and unit objects, or their ids. It returns a `Result<Seat>`: the seat with its
+new grant, or the refusal.
 [`SeatService`](reference/services.md#seats) lists every parameter and refusal.
 
 ### Which permissions manage access
@@ -593,7 +591,7 @@ flowchart LR
 
 ```csharp
 // Rhea previews Crew lead for Leo at North. until: null means a grant with no end.
-var preview = await seats.PreviewGrantAsync(crewLead, north, leo, until: null, cancellationToken);
+var preview = (await seats.PreviewGrantAsync(crewLead, north, leo, until: null, cancellationToken)).Value;
 var reaches = preview.Reaches.Select(unit => unit.Path);          // "Harbor Works / North", "Harbor Works / North / North Coast"
 var blocked = preview.Refusal;                                     // null, or a code such as "Tenancy.Grant.ExceedsOwn"
 var missing = preview.Missing;                                     // the permissions Rhea lacks for this grant
@@ -644,7 +642,7 @@ var catalogue = new ApplicationCatalogue(starterRoles, permissions)
 };
 
 // Leo, a member without any management permission, asks who invites people.
-var holders = await seats.HoldersAsync([TenancyPermissions.SeatsInvite], at: null, cancellationToken);
+var holders = (await seats.HoldersAsync([TenancyPermissions.SeatsInvite], at: null, cancellationToken)).Value;
 var ask = holders.Single().Seats;          // Ada's seat, and every other seat that invites for the whole tenant
 var me = holders.Single().CallerHolds;     // false for Leo
 ```
@@ -756,28 +754,36 @@ public static class ShopCatalogue
 // that passed is the caller, and the role and the unit come from the quiz. System work gives whatever it is told, so
 // the client chooses neither.
 [InTenant]
-public sealed record PassQuiz(QuizId Quiz, QuizAnswers Answers) : ICommand<Seat>, ITenantsRequest;
+public sealed record PassQuiz(QuizId Quiz, QuizAnswers Answers) : IResultCommand<Seat>, ITenantsRequest;
 
 public sealed class PassQuizHandler(SeatService seats, TenancyAccessManager access, IQuizzes quizzes)
-    : ICommandHandler<PassQuiz, Seat>
+    : IResultCommandHandler<PassQuiz, Seat>
 {
-    public async ValueTask<Seat> Handle(PassQuiz command, CancellationToken cancellationToken)
+    public async ValueTask<Result<Seat>> Handle(PassQuiz command, CancellationToken cancellationToken)
     {
         // The tenant the request names, and the caller's seat in it. System work in the tenant has no seat here.
         var current = access.CurrentTenant;
-        var seat = current.IsSystem ? throw QuizRefusals.Refuse(QuizRefusals.SeatsOnly).ToException() : current.Seat;
+        if (current.IsSystem)
+        {
+            return new QuizErrors.SeatsOnly();
+        }
 
-        var quiz = await quizzes.FindAsync(command.Quiz, cancellationToken) ?? throw QuizRefusals.Refuse(QuizRefusals.NotFound).ToException();
+        var quiz = await quizzes.FindAsync(command.Quiz, cancellationToken);
+        if (quiz is null)
+        {
+            return new QuizErrors.NotFound();
+        }
+
         if (!quiz.Passes(command.Answers))
         {
-            throw QuizRefusals.Refuse(QuizRefusals.NotPassed).ToException();
+            return new QuizErrors.NotPassed();
         }
 
         // An administrator set the quiz's role and unit when making the quiz. No person asks for this grant, so
         // the system work names no acting seat. The reason says why the role was given. The seat comes back with it.
         using (access.BeginSystemIn(current.Id))
         {
-            return await seats.GrantAsync(seat, quiz.Role, quiz.Unit, until: null, reason: "passed " + quiz.Name, cancellationToken);
+            return await seats.GrantAsync(current.Seat, quiz.Role, quiz.Unit, until: null, reason: "passed " + quiz.Name, cancellationToken);
         }
     }
 }

@@ -721,6 +721,8 @@ public sealed class TransactionScopeTests(PoolerFixture database) : IAsyncLifeti
         await openPerTransaction.Should().NotThrowAsync("nothing is left on a session in this scope, so there is nothing for a pooler, or a skipped reset, to hand on");
     }
 
+#if NET10_0
+    // Npgsql 11, the provider for net11.0, has no multiplexing and refuses the keyword itself.
     [Theory]
     [InlineData(RowLevelSecurityScope.Connection, "so one caller's role would be every caller's")]
     [InlineData(RowLevelSecurityScope.Transaction, "row level security has not been proven on it")]
@@ -733,6 +735,7 @@ public sealed class TransactionScopeTests(PoolerFixture database) : IAsyncLifeti
 
         (await open.Should().ThrowAsync<InvalidOperationException>()).WithMessage($"Row level security sets the caller's role and claims*Multiplexing*{why}*Turn Multiplexing off.");
     }
+#endif
 
     [Theory]
     [InlineData(RowLevelSecurityScope.Connection)]
@@ -768,10 +771,13 @@ public sealed class TransactionScopeTests(PoolerFixture database) : IAsyncLifeti
         }
 
         // The refusals read the data source's connection string, as they read a context's own.
+#if NET10_0
+        // Npgsql 11, the provider for net11.0, has no multiplexing.
         await using var multiplexing = NpgsqlDataSource.Create(new NpgsqlConnectionStringBuilder(connectionString) { Multiplexing = true }.ConnectionString);
         await using var refused = OnDataSource(multiplexing, scope);
         var read2 = () => TextsAsync(refused);
         (await read2.Should().ThrowAsync<InvalidOperationException>()).WithMessage("*Turn Multiplexing off.");
+#endif
 
         await using var unreset = NpgsqlDataSource.Create(new NpgsqlConnectionStringBuilder(connectionString) { NoResetOnClose = true, ApplicationName = _pool + "-unreset" }.ConnectionString);
         await using var onUnreset = OnDataSource(unreset, scope);

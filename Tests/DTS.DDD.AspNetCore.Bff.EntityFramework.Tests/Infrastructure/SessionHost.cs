@@ -7,10 +7,10 @@ using Npgsql;
 
 namespace DTS.DDD.AspNetCore.Bff.EntityFramework.Tests.Infrastructure;
 
-/// <summary>The context of the tests. It maps the session table as an application maps it.</summary>
+/// <summary>The context of the tests. It maps the session table and the key table as an application maps them.</summary>
 public sealed class SessionContext(DbContextOptions<SessionContext> options) : DbContext(options)
 {
-    protected override void OnModelCreating(ModelBuilder modelBuilder) => modelBuilder.AddBffSessions();
+    protected override void OnModelCreating(ModelBuilder modelBuilder) => modelBuilder.AddBffSessions().AddBffKeys();
 }
 
 /// <summary>A service provider with the store over <see cref="SessionContext"/> on a database of one test.</summary>

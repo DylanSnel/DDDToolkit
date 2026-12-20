@@ -17,6 +17,9 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
+permissions:
+  contents: read
+
 jobs:
   sample-tests:
     # One job per sample, so a red check names the sample that is red.
@@ -47,11 +50,13 @@ jobs:
       MINIMUM_TESTS: 5
 
     steps:
-      - uses: actions/checkout@v5
-
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
       - name: Setup .NET
-        uses: actions/setup-dotnet@v5
+        uses: actions/setup-dotnet@26b0ec14cb23fa6904739307f278c14f94c95bf1 # v5.4.0
         with:
+          # global.json names the .NET 11 SDK. The packages and the tests also target net10.0, and those tests
+          # run on the .NET 10 runtime, which the 10.0 line brings.
+          dotnet-version: 10.0.x
           global-json-file: global.json
 
       - name: Restore dependencies
@@ -92,7 +97,7 @@ jobs:
 
       - name: Upload test results
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: sample-tests-${{ matrix.sample }}
           path: TestResults

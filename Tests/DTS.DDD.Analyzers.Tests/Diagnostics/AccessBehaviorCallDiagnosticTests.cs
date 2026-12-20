@@ -103,6 +103,8 @@ public class AccessBehaviorCallDiagnosticTests
             .And.Contain("AccessChecks<IBillingRequest>.RequireAsync");
     }
 
+#if NET10_0
+    // .NET 11 has IServiceCollection in its base framework, so a project on net11.0 always sees it.
     [Fact]
     public void A_referenced_project_with_a_behavior_and_no_registration_reports_nothing()
     {
@@ -116,6 +118,7 @@ public class AccessBehaviorCallDiagnosticTests
         ShouldBeCs1061(result);
         result.ShouldHaveExactlyDiagnostics();
     }
+#endif
 
     // ------------------------------------------------------------------ the namespace is not imported
 

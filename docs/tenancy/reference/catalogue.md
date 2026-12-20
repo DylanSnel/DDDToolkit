@@ -358,7 +358,7 @@ The permissions of a role that manage access, each once, in ordinal order: none 
 #### `Expand(IEnumerable<string>)`
 
 ```csharp
-public IReadOnlyList<string> Expand(IEnumerable<string> permissions)
+public Result<IReadOnlyList<string>> Expand(IEnumerable<string> permissions)
 ```
 
 The permissions a role made of `permissions` grants: trimmed, with the live permissions each one implies added, distinct, in ordinal order.
@@ -367,9 +367,7 @@ The permissions a role made of `permissions` grants: trimmed, with the live perm
 
 - `permissions`: The permissions asked for.
 
-**Exceptions**
-
-- `ErrorException`: `Tenancy.Role.Permission-Unknown`, with the offending permissions in `Permissions`: a permission the catalogue does not know, or has retired.
+**Returns**: The permissions, or `Tenancy.Role.Permission-Unknown` with the offending permissions in `Permissions` for a permission the catalogue does not know or has retired.
 
 #### `StarterRolesFor(TenantShape)`
 

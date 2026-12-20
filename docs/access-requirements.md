@@ -750,16 +750,20 @@ A request that needs two permissions at two places has a marker on each place:
 public sealed record MoveSeat(
     SeatId Seat,
     [AtUnit(TenancyPermissions.SeatsManage)] OrganizationUnitId From,
-    [AtUnit(TenancyPermissions.SeatsManage)] OrganizationUnitId To) : ICommand, ISeatsRequest;
+    [AtUnit(TenancyPermissions.SeatsManage)] OrganizationUnitId To) : IResultCommand, ISeatsRequest;
 
-public sealed class MoveSeatHandler(SeatService seats) : ICommandHandler<MoveSeat>
+public sealed class MoveSeatHandler(SeatService seats) : IResultCommandHandler<MoveSeat>
 {
-    public async ValueTask<Unit> Handle(MoveSeat command, CancellationToken cancellationToken)
+    public async ValueTask<Result> Handle(MoveSeat command, CancellationToken cancellationToken)
     {
         // Only the units the access check tested: a seat placed elsewhere is not moved from there.
-        await seats.WithdrawAsync(command.Seat, command.From, cancellationToken);   // refuses a seat not placed at From
-        await seats.PlaceAsync(command.Seat, command.To, primary: true, cancellationToken);
-        return Unit.Value;
+        var withdrawn = await seats.WithdrawAsync(command.Seat, command.From, cancellationToken);   // refuses a seat not placed at From
+        if (withdrawn.IsFailure)
+        {
+            return withdrawn.Error;
+        }
+
+        return await seats.PlaceAsync(command.Seat, command.To, primary: true, cancellationToken);
     }
 }
 
@@ -1721,7 +1725,7 @@ public static class BillingAccessBehaviorRegistration
 - A notification reaches its handlers through neither pipeline, so nothing would check its requirement. A
   notification that implements the interface is [DDD00058](diagnostics.md#ddd00058). Send work that needs a check as
   a command or a query.
-- The mediator is declared for .NET 10. A project for netstandard2.0 gets no behavior and no registration. You call
+- The mediator is declared for .NET 10 and .NET 11. A project for netstandard2.0 gets no behavior and no registration. You call
   `RequireAsync` yourself there, [as described above](#asking-the-checks-yourself). The generator still writes the
   requirements of the attributes into a `partial` interface, because your call reads them. A call to the registration
   of such a project is [DDD00107](diagnostics.md#ddd00107).

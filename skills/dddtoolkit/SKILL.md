@@ -545,6 +545,7 @@ builder.Services.AddAuthentication().AddSupabaseJwtBearer(project);
 builder.Services.AddSupabaseBff(project, supabase => supabase.PublishableKey = publishableKey); // calls AddBff()
 builder.Services.AddBff(bff => bff.CookieDomain = ".has.example.com");                         // optional
 builder.Services.AddBffEntityFrameworkStore<AuthContext>();                                    // optional
+builder.Services.AddDataProtection().PersistKeysToBffTable<AuthContext>();                    // with the store
 
 app.UseBff();               // before UseAuthentication
 app.UseAuthentication();
@@ -689,8 +690,8 @@ the page in the last column before you use one.
 
 ## Further reading
 
-Every page of the documentation is Markdown at `https://dylansnel.github.io/DDDToolkit/docs/<page>.md`,
-and `https://dylansnel.github.io/DDDToolkit/llms.txt` lists them. Fetch the page when a task goes past
+Every page of the documentation is Markdown at `https://dylanstechstack.github.io/DDDToolkit/docs/<page>.md`,
+and `https://dylanstechstack.github.io/DDDToolkit/llms.txt` lists them. Fetch the page when a task goes past
 this skill:
 
 | Task | Page |
@@ -714,7 +715,7 @@ this skill:
 | Files through `IObjectStorage` and Supabase Storage | `supabase-storage` |
 | A table of files with kinds, slots, usage and clean-up (DTS Pro Storage) | `storage/overview` |
 | A web app that signs in through the API and holds no token (`AddBff`, `AddSupabaseBff`, `UseBff`, `MapSupabaseBff`) | `bff` |
-| BFF sessions in a Postgres table (`AddBffSessions`, `AddBffEntityFrameworkStore<TContext>`) | `bff-session-store` |
+| BFF sessions in a Postgres table (`AddBffSessions`, `AddBffEntityFrameworkStore<TContext>`, `AddBffKeys`, `PersistKeysToBffTable<TContext>`) | `bff-session-store` |
 | Validation rules for value objects without FluentValidation (`Rules<T>`) | `validation-rules` |
 | Every diagnostic, its cause and its fix | `diagnostics` |
 | One request from its attribute to the rows: the generated line, the check that decides, the statement of the access check, the policies | `how-a-request-is-checked` |

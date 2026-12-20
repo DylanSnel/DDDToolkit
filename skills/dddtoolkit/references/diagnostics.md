@@ -2,8 +2,8 @@
 
 Every id below comes from a DDDToolkit generator or analyzer. The build output shows the id and the
 message; the full entry, with examples, is at
-`https://dylansnel.github.io/DDDToolkit/docs/diagnostics#ddd000xx` (lower case id), and the whole page
-as Markdown at `https://dylansnel.github.io/DDDToolkit/docs/diagnostics.md`.
+`https://dylanstechstack.github.io/DDDToolkit/docs/diagnostics#ddd000xx` (lower case id), and the whole page
+as Markdown at `https://dylanstechstack.github.io/DDDToolkit/docs/diagnostics.md`.
 
 How to work with them:
 
@@ -542,7 +542,7 @@ are made in code before the save, never by the database. The message says what i
 - An id written by hand, without `[EntityId<T>]`: add the `Create()` and `ICreatableEntityId<TenantId>`, since no
   generator completes it.
 - A fitting `Create()` without the interface: add the interface, or, for an id of a project that does not target
-  `net10.0`, target `net10.0` there; only that build of DTS.DDD.Abstractions has the interface.
+  `net10.0` or `net11.0`, target one of them there; only those builds of DTS.DDD.Abstractions have the interface.
 - A `Create()` that is not `public static` or answers another type: make it fit.
 
 The code fix adds a `Create()` stub that throws, the interface, or both; replace the stub's body. Do not switch the
@@ -939,7 +939,7 @@ change members and roles; never add member-changing methods to the resource inst
 Error, at a call such as `services.AddBillingAccessBehavior()`, beside the compiler's CS1061. The message names the
 cause. The generator declares the registration in the namespace of the `[AccessRequests]` interface. If the file does
 not import that namespace, add the `using` the message names, or a `global using`. If the interface's project was
-built without the toolkit's mediator, for netstandard2.0 say, build it for .NET 10 with `DylansTechStack.DDD`, or remove
+built without the toolkit's mediator, for netstandard2.0 say, build it for .NET 10 or .NET 11 with `DylansTechStack.DDD`, or remove
 the call and ask `AccessChecks<TRequests>.RequireAsync` yourself.
 
 ## DDD00108

@@ -125,7 +125,7 @@ public readonly partial record struct TicketNumber
 
 Only a package that makes ids of a type requires that type's `Create()` ([DDD00067](diagnostics.md#ddd00067)). An id
 over a `long` that you create yourself, with the public constructor, needs no `Create()`. The interface is in the
-.NET 10 build of DTS.DDD.Abstractions.
+.NET 10 and .NET 11 builds of DTS.DDD.Abstractions.
 
 ## Prefixes
 

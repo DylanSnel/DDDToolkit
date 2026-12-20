@@ -167,7 +167,10 @@ public sealed class SupabaseRowLevelSecurityTests(SupabaseRowLevelSecurityDataba
 
     [Theory]
     [InlineData("Host=db.example.com;Database=postgres;No Reset On Close=true", "No Reset On Close")]
+#if NET10_0
+    // Npgsql 11, the provider for net11.0, has no multiplexing and refuses the keyword itself.
     [InlineData("Host=db.example.com;Database=postgres;Multiplexing=true", "Multiplexing")]
+#endif
     [InlineData("Host=aws-0-eu-west-1.pooler.supabase.com;Port=6543;Database=postgres", "6543")]
     [InlineData("Host=aws-0-eu-west-1.pooler.supabase.com:6543;Database=postgres", "6543")]
     public async Task Connection_strings_that_would_hand_a_callers_role_to_someone_else_are_refused_before_connecting(string connectionString, string named)

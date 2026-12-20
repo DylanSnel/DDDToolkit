@@ -98,7 +98,7 @@ runs, and the statement sent to Postgres.
 <div data-interactive="RequestWalkthrough">
 
 > [!TIP]
-> On the [docs site](https://dylansnel.github.io/DDDToolkit/docs/how-a-request-is-checked) this is a walk-through
+> On the [docs site](https://dylanstechstack.github.io/DDDToolkit/docs/how-a-request-is-checked) this is a walk-through
 > you can click through. Pick a request, a caller and a situation, and step through the seven layers. The walk-through
 > shows only what is on this page. The tables in
 > [Results for each request and caller](#results-for-each-request-and-caller) give the same answers.
@@ -129,9 +129,9 @@ handler then reads the same constant. `AddCrewMember` names the catalogue's cons
 
 ```csharp
 [InTenant]
-public sealed record OrganizationUnits : IQuery<IReadOnlyList<OrganizationService.UnitInTree>>, ITenantsRequest;
+public sealed record OrganizationUnits : IResultQuery<IReadOnlyList<OrganizationService.UnitInTree>>, ITenantsRequest;
 
-public sealed record AddOrganizationUnit([AtUnit(TenancyPermissions.UnitsManage)] OrganizationUnitId Parent, string Name, UnitKind? Kind) : ICommand<OrganizationUnit>, ITenantsRequest;
+public sealed record AddOrganizationUnit([AtUnit(TenancyPermissions.UnitsManage)] OrganizationUnitId Parent, string Name, UnitKind? Kind) : IResultCommand<OrganizationUnit>, ITenantsRequest;
 
 [RequiresPermission(RequiredPermission)]
 public sealed record RenameSeat([OrOwn] SeatId Seat, string? DisplayName) : ICommand<Seat>, ITenantsRequest
@@ -159,7 +159,7 @@ public sealed record TenantAuditLog(TenantId Tenant, PagingArguments Paging) : I
 }
 
 [SignedIn]
-public sealed record RegisterOrganization(string Slug, string Name, string AdministratorName) : ICommand<Tenant>, ITenantsRequest;
+public sealed record RegisterOrganization(string Slug, string Name, string AdministratorName) : IResultCommand<Tenant>, ITenantsRequest;
 ```
 
 Each attribute stands for one method call, and the property can return the same call. Written with the property, the
@@ -168,12 +168,12 @@ sample's four requests and the registration look as below. The sample does not w
 one way of writing each requirement.
 
 ```csharp
-public sealed record OrganizationUnits : IQuery<IReadOnlyList<OrganizationService.UnitInTree>>, ITenantsRequest
+public sealed record OrganizationUnits : IResultQuery<IReadOnlyList<OrganizationService.UnitInTree>>, ITenantsRequest
 {
     AccessRequirement IRequireAccess.RequiredAccess => TenancyAccess.InTenant();
 }
 
-public sealed record AddOrganizationUnit(OrganizationUnitId Parent, string Name, UnitKind? Kind) : ICommand<OrganizationUnit>, ITenantsRequest
+public sealed record AddOrganizationUnit(OrganizationUnitId Parent, string Name, UnitKind? Kind) : IResultCommand<OrganizationUnit>, ITenantsRequest
 {
     AccessRequirement IRequireAccess.RequiredAccess => TenancyAccess.AtUnit(TenancyPermissions.UnitsManage, Parent);
 }
@@ -190,7 +190,7 @@ public sealed record AddCrewMember(ProjectId Project, SeatId Seat, ProjectRoleId
     AccessRequirement IRequireAccess.RequiredAccess => MemberAccess.On(ProjectPermissionNames.ManageCrew, Project, ExpectedVersion);
 }
 
-public sealed record RegisterOrganization(string Slug, string Name, string AdministratorName) : ICommand<Tenant>, ITenantsRequest
+public sealed record RegisterOrganization(string Slug, string Name, string AdministratorName) : IResultCommand<Tenant>, ITenantsRequest
 {
     AccessRequirement IRequireAccess.RequiredAccess => AccessRequirement.SignedIn();
 }
@@ -990,7 +990,7 @@ its handler refuses everyone else ([System work](access-requirements.md#system-w
 var administrator = access.CurrentUser.Id;                        // read before the system work begins
 if (access.CurrentUser.FindClaim("is_anonymous") == "true")
 {
-    throw TenancyRefusals.Refuse(TenancyRefusals.IdentityRequired).ToException();
+    return new TenancyErrors.IdentityRequired();
 }
 
 using (access.BeginSystem())                                      // system work outside any tenant, begun here
