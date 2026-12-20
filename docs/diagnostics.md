@@ -129,6 +129,7 @@ problem, and the fix.
 | [DDD00127](#ddd00127) | Error | An error code without a prefix is in a module |
 | [DDD00128](#ddd00128) | Warning | An error code starts with the prefix of its module |
 | [DDD00129](#ddd00129) | Error | [RateLimited] names a constant of a [RateLimits] class |
+| [DDD00130](#ddd00130) | Warning | A member of an entity leaves the schema through an attribute on the member |
 | [DDD10001](#ddd10001) | Error | A [SeatKinds] class is a static partial class |
 | [DDD10002](#ddd10002) | Error | A kind of seat is a string constant with one marker and a value of its own |
 | [DDD10003](#ddd10003) | Error | The kinds of seat have one default kind inside the organization |
@@ -4514,6 +4515,40 @@ public sealed record GetLoginPolicyQuery(string Email) : IResultQuery<LoginPolic
 The catalogue of rate limits holds the constants of the classes marked `[RateLimits]`. A string, or a constant of
 another class, names a limit that the catalogue may not have. The request would then fail the first time that a
 caller sends it. Write `[RateLimited(HarborRateLimits.PublicLookup)]`. See [Rate limits](rate-limits.md).
+
+## DDD00130
+
+**A member of an entity leaves the schema through an attribute on the member.**
+
+```csharp
+[ObjectType<Board>]
+public static partial class BoardType
+{
+    static partial void Configure(IObjectTypeDescriptor<Board> descriptor)
+    {
+        descriptor.Field(board => board.DeleteAttempts).Ignore();   // DDD00130
+    }
+}
+
+[AggregateRoot<BoardId>]
+public partial class Board
+{
+    [Bookkeeping] public int DeleteAttempts { get; private set; }   // the fix
+}
+```
+
+The analyzer of `DTS.DDD.HotChocolate` reports `descriptor.Field(x => x.Member).Ignore()` on an
+`IObjectTypeDescriptor<T>` when `T` is an entity or an aggregate root of the toolkit. `Ignore(false)` is not reported.
+`AddDDDToolkitTypes()` leaves a member marked `[Bookkeeping]` or `[Internal]` out of every type that binds its fields
+by convention. A call to `Ignore()` hides the member in one type class only.
+
+- Put `[Bookkeeping]` on a member that is stored and that a package or the application keeps for its own work.
+- Put `[Internal]` on a member that is never stored or serialized.
+- A member that a package's template declares, such as a column of a stored file in DTS Pro, gets the attribute in
+  the package. Ask for that change in the package instead of hiding the member in the application.
+
+The diagnostic is a warning. A project with `TreatWarningsAsErrors` fails its build on it. See
+[Personal data and bookkeeping are left out](graphql.md#personal-data-and-bookkeeping-are-left-out) for the interceptors that read the attributes.
 
 ## DDD10002
 

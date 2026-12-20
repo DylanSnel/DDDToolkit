@@ -8,6 +8,15 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 [commit log](https://github.com/DylansTechStack/DDDToolkit/commits/main) and the
 [git tags](https://github.com/DylansTechStack/DDDToolkit/tags).
 
+## [Unreleased]
+
+### Added
+
+- DDD00130 (warning, analyzer of `DTS.DDD.HotChocolate`) reports `descriptor.Field(x => x.Member).Ignore()` on an
+  `IObjectTypeDescriptor<T>` when `T` is an entity or an aggregate root. The fix is `[Bookkeeping]` or `[Internal]` on
+  the member. `Ignore(false)` is not reported.
+- `docs/diagnostics.md`, `docs/graphql.md` and the agent skill describe DDD00130.
+
 ## [0.43.0] - 2026-12-20
 
 DTS Pro releases 0.43.0 on this release. DTS Pro 0.43.0 adds the Communication module (mail, notifications, overview
