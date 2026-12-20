@@ -197,8 +197,8 @@ A caller holds a permission on a board in five cases. One query checks all five:
 | holds the permission at the board's unit, or above it | that permission, with reach from above | Ada, from the root |
 | is system work in the module's scope | every permission | seed data written as system work in `boards` |
 
-A caller who holds none of these does not see the board, and gets `boards.not-found`, the same answer as for a
-board that does not exist. A caller who sees the board but lacks the permission gets `boards.not-permitted`.
+A caller who holds none of these does not see the board, and gets `Membership.Resource.NotFound`, the same answer as for a
+board that does not exist. A caller who sees the board but lacks the permission gets `Membership.NotPermitted`.
 
 Each permission also lists the kinds of seat that may hold it (`Kinds`). Left out, only kinds inside the organization
 may. A member whose kind is not in the list does not hold the permission, whatever its roles give. Reach from above
@@ -211,7 +211,7 @@ checks the caller's own kind against the same list. The owner counts as inside t
 > On the [docs site](https://dylanstechstack.github.io/DDDToolkit/docs/membership#who-holds-a-permission-on-a-board) this
 > section has an explorer. Pick Ada, Rhea, Leo or system work, a board and a permission. The explorer answers each of
 > the five ways with yes or no and why. It then gives the answer to the tutorial's request: let through,
-> `boards.not-found` or `boards.not-permitted`.
+> `Membership.Resource.NotFound` or `Membership.NotPermitted`.
 
 </div>
 
@@ -260,7 +260,7 @@ Most choices have a default. The smallest application decides only where the rol
 | Reach from above | Off. Only the members and the owner have access. | `reachFromAbove: true`, and `[At]` on the property that holds the board's unit, and on one property for each other kind of place ([A resource at several places](beside-an-organization.md#a-resource-at-several-places)). |
 | How the caller's member id is found | From the member id's type: the caller's seat for Tenancy's seat id, the user id for an id over a `Guid`. | `members: MemberSource.Claim(...)` reads a claim of the token. `MemberSource.Resolved(...)` uses an id you resolve. |
 | System work | System work in the module's scope, `boards`, holds every permission on every board. | `systemScopes: [...]` names other scopes, `[]` none ([System work](checks-and-saves.md#system-work)). |
-| The name in refusal codes and functions | The class name in the plural: `boards.not-found`, `boards_i_see`. | `[Members("...")]` on the class ([Names](resources-and-members.md#names)). |
+| The name in refusal codes and functions | The class name in the plural: `Membership.Resource.NotFound`, `boards_i_see`. | `[Members("...")]` on the class ([Names](resources-and-members.md#names)). |
 | A save tied to its check | Off. The check, the load by id, the version, the board's rules and RLS protect a change. | `UseMemberHolds` on the context ([The expert hold](checks-and-saves.md#the-expert-hold)). |
 | How the tables are mapped | By convention. A context with `AddDDDToolkitConventions()` maps a resource's members and a custom role class. A role class with `[OfTenant]` also gets a unique index on the tenant and the name, and one on the tenant and the starter role. | `HasMembers(...)` and `IsCustomRole()` in `OnModelCreating`, for table names of your own ([Several kinds of resource](resources-and-members.md#several-kinds-of-resource)). |
 | With or without Tenancy | Works without: members are your users. | Add Tenancy's Entity Framework package to the project: members become seats, and the connecting code is generated ([With Tenancy](beside-an-organization.md#with-tenancy)). |

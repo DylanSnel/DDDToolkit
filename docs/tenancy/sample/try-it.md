@@ -120,17 +120,17 @@ allowed read. All the others are refusals of the seeded data, so running them ch
 
 | Preset | Who tries what | Response |
 |---|---|---|
-| `other-tenants-project` | Tove, in Harbor Works, opens Garden shed of Meadow Gardens. | 404 `projects.not-found` |
+| `other-tenants-project` | Tove, in Harbor Works, opens Garden shed of Meadow Gardens. | 404 `Membership.Resource.NotFound` |
 | `other-tenants-slug` | Rhea sends `meadow` in the `Tenant` header. | 403 `Tenancy.NotSeated` |
-| `outside-your-region` | Rhea opens Bay bridge. | 404 `projects.not-found` |
-| `through-an-expired-grant` | Vic opens Inland depot. | 404 `projects.not-found` |
-| `close-as-observer` | Vic closes Pier 7. | 403 `projects.not-permitted` (`projects.close`) |
-| `rename-as-access-admin` | Maud renames Pier 7. | 403 `projects.not-permitted` (`projects.edit`) |
-| `crew-role-without-crew-management` | Juno gives Vic Crew lead on Pier 7. | 403 `projects.not-permitted` (`projects.crew.manage`) |
-| `organization-role-on-a-crew` | Leo gives Vic Area manager, an organization role, on Pier 7. | 400 `projects.role-not-for-members` |
+| `outside-your-region` | Rhea opens Bay bridge. | 404 `Membership.Resource.NotFound` |
+| `through-an-expired-grant` | Vic opens Inland depot. | 404 `Membership.Resource.NotFound` |
+| `close-as-observer` | Vic closes Pier 7. | 403 `Membership.NotPermitted` (`projects.close`) |
+| `rename-as-access-admin` | Maud renames Pier 7. | 403 `Membership.NotPermitted` (`projects.edit`) |
+| `crew-role-without-crew-management` | Juno gives Vic Crew lead on Pier 7. | 403 `Membership.NotPermitted` (`projects.crew.manage`) |
+| `organization-role-on-a-crew` | Leo gives Vic Area manager, an organization role, on Pier 7. | 400 `Membership.Role.NotForMembers` |
 | `crew-role-held-twice` | Leo gives Juno Surveyor on Pier 7, a role she already holds there. | 409 `projects.crew-role-held` |
 | `inspection-outside-the-planned-range` | Rhea records an inspection on Inland depot for days in 2000. | 409 `inspections.outside-planned-range` |
-| `owner-change-from-the-crew` | Leo, the owner of Pier 7, names Juno as the owner. | 403 `projects.not-permitted` (`projects.owner.change`) |
+| `owner-change-from-the-crew` | Leo, the owner of Pier 7, names Juno as the owner. | 403 `Membership.NotPermitted` (`projects.owner.change`) |
 | `grant-above-your-rights` | Rhea grants Access admin to Leo at North Coast. | 403 `Tenancy.Grant.ExceedsOwn` |
 | `grant-outside-your-region` | Rhea grants Observer to Tove at South Bay. | 403 `Tenancy.NotPermitted` |
 | `give-a-role-that-manages-access` | Hana gives Leo Area manager at North Coast. | 403 `Tenancy.Grant.ExceedsOwn` |
@@ -142,8 +142,8 @@ allowed read. All the others are refusals of the seeded data, so running them ch
 | `only-administrator-revokes` | Tove, in Meadow Gardens, revokes her own Tenant admin grant. | 409 `Tenancy.Seat.LastAdmin` |
 | `only-administrator-suspends` | Tove, in Meadow Gardens, suspends her own seat. | 409 `Tenancy.Seat.LastAdmin` |
 | `only-administrator-withdraws` | Tove, in Meadow Gardens, withdraws her placement at the root. | 409 `Tenancy.Seat.LastAdmin` |
-| `remove-the-owner` | Leo, the owner, leaves the crew of Pier 7. | 409 `projects.owner-protected` |
-| `give-the-owner-a-role` | Leo, the owner, gives himself Surveyor on Pier 7. | 409 `projects.owner-protected` |
+| `remove-the-owner` | Leo, the owner, leaves the crew of Pier 7. | 409 `Membership.Owner.Protected` |
+| `give-the-owner-a-role` | Leo, the owner, gives himself Surveyor on Pier 7. | 409 `Membership.Owner.Protected` |
 | `history-with-the-permission` | Maud reads the access history. | 200 |
 | `history-without-the-permission` | Rhea reads the access history. | 403 `Tenancy.NotPermitted` (`tenancy.history.view`) |
 | `invite-without-seat-management` | Hana invites a person. | 403 `Tenancy.NotPermitted` |

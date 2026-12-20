@@ -307,6 +307,13 @@ public sealed partial class ShopSeat
   save refusals and an aggregate's invariants still throw an `ErrorException`, and `ResultBoundary` turns it into a
   failed result. An error is a record of `TenancyErrors`, `return new TenancyErrors.IdentityRequired();`, and a
   module's own does the same with its records; a method that converts is `From`, one that looks up `For`.
+- **Membership refuses with fixed codes** of `MembershipErrors`: `Membership.Resource.NotFound`,
+  `Membership.NotPermitted`, `Membership.Member.Duplicate`, `Membership.Owner.Protected`. Every refusal carries the
+  resource's name in its `Resource` argument (`boards`), and a refusal about a member carries `Member`. The generated
+  member and role services (`BoardMemberService`, `BoardRoleService`) and the `MembershipAccessManager` methods
+  (`RequireAsync`, `ViaAsync`) return `Result<T>` or `Result`. `ListAsync` of a role service returns a plain list. A
+  handler that refuses a resource it cannot find returns
+  `new MembershipErrors.NotFound(MembershipRules.NameOf<Board>())`, so the code equals the access check's.
 - **Operators** are the application's own staff: a token role listed in `TenancyOptions.OperatorTokenRoles`.
   They hold no seat and no permission. A request for them carries `[Operator]`; every other caller is refused with
   `Tenancy.OperatorsOnly`. On a query nothing begins: an operator reads across tenants through its token's database

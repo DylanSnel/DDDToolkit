@@ -140,7 +140,7 @@ not reach. It refuses nobody for seeing nothing.
 
 | Projects request | Declares | The handler also checks |
 |---|---|---|
-| `VisibleProjects`, `AllCrewMembers`, `PermissionOnProject` | Seen with `projects.view`. | `AllCrewMembers` and `PermissionOnProject` ask about one project, and return `projects.not-found` when it is out of sight. `PermissionOnProject` first returns `Tenancy.Role.Permission-Unknown` for a permission the catalogue does not know. |
+| `VisibleProjects`, `AllCrewMembers`, `PermissionOnProject` | Seen with `projects.view`. | `AllCrewMembers` and `PermissionOnProject` ask about one project, and return `Membership.Resource.NotFound` when it is out of sight. `PermissionOnProject` first returns `Tenancy.Role.Permission-Unknown` for a permission the catalogue does not know. |
 | `ProjectsById`, `CrewsOfProjects`, `AbilitiesOnProjects`, `PermissionsOnProjects` | Seen with `projects.view`. | A project out of sight is left out of the result. |
 | `ProjectDetail` | `projects.view` on the project. | What the caller may do, checked with the permission of each command. |
 | `PermissionsHeldAtRoot`, `TenantProjectRoles`, `ProjectRolesById` | In a tenant, the module default. | A role's permissions are returned only to a caller with `tenancy.roles.manage` for the whole tenant. |
@@ -150,9 +150,9 @@ not reach. It refuses nobody for seeing nothing.
 | `ChangeProjectName`, `PlanProject` | `projects.edit` on the project. | |
 | `MoveProjectToUnit` | `projects.edit` on the project and `projects.open` at the new unit, with a marker on each (`AccessRequirement.All`). | The new unit is active. |
 | `CloseProject`, `ReopenProject` | `projects.close` on the project. | |
-| `AddCrewMember`, `GiveCrewRole` | `projects.crew.manage` on the project. | The crew manager checks that a new member's seat is active, and that a role is one of the tenant's project roles in use. An end that has passed is `projects.invalid-period`. |
+| `AddCrewMember`, `GiveCrewRole` | `projects.crew.manage` on the project. | The crew manager checks that a new member's seat is active, and that a role is one of the tenant's project roles in use. An end that has passed is `Membership.Period-Invalid`. |
 | `TakeCrewRole`, `RemoveCrewMember` | `projects.crew.manage` on the project. | When a seat changes its own place on the crew, the crew manager saves the change as the module's work. |
-| `AddGuest`, `RemoveGuest` | `projects.guests.manage` on the project. | The crew manager takes the set from the seat's kind and asks that set's permission again. A team role for a guest is `projects.role-not-in-set`. |
+| `AddGuest`, `RemoveGuest` | `projects.guests.manage` on the project. | The crew manager takes the set from the seat's kind and asks that set's permission again. A team role for a guest is `Membership.Role.NotInSet`. |
 | `ChangeProjectOwner` | `projects.owner.change` on the project. | The new owner's seat is active. The old owner stays on the crew in the project role that `FormerOwnerRole` names, or leaves the crew. |
 | `MakeProjectRole`, `RenameProjectRole`, `SetProjectRolePermissions`, `ArchiveProjectRole` | `tenancy.roles.manage` for the whole tenant. | The role service asks the same permission, the one the projects' rules name in `managedWith`. |
 
@@ -167,9 +167,9 @@ not reach. It refuses nobody for seeing nothing.
 Inspections checks no permission itself. Its access check calls Projects' gate, `IProjectGate.AskAsync`, and turns
 the result into a refusal:
 
-- A project out of sight returns `projects.not-found`.
+- A project out of sight returns `Membership.Resource.NotFound`.
 - A closed project returns `projects.closed`, for a request that adds an inspection.
-- A permission the caller does not hold returns `projects.not-permitted`.
+- A permission the caller does not hold returns `Membership.NotPermitted`.
 
 Most Tenants requests hand their work to one of Tenancy's services. The service checks again what the request
 declared, and then its own rules. The table names each service's method. The reference lists them under
@@ -362,9 +362,9 @@ sample is that package's worked example.
   `projectRolePermissionsSet` and `projectRoleArchive` mutations, or the Crew roles page. Anyone in the tenant can read
   the names.
 - A project role with a permission of the organization or of Tenancy returns 400
-  `projects.permission-not-for-members`.
+  `Membership.Role.Permission-NotForMembers`.
 - Giving a crew member an organization role, an archived project role or another tenant's role returns 400
-  `projects.role-not-for-members`.
+  `Membership.Role.NotForMembers`.
 - An archived role stays with the members who hold it. It gives no permissions, and it can still be taken away.
 - In the database, a seat that writes a crew's roles can write only roles of its own tenant. The Membership lock reads
   the project roles table as that seat.
@@ -379,7 +379,7 @@ sample is that package's worked example.
   - move the project, which needs `projects.open` at the new unit;
   - name another owner, which needs `projects.owner.change` at the unit or above (declared with `Owner = false`).
 - The owner stays on the crew, with no role, until the organization names another owner
-  (`projects.owner-protected`).
+  (`Membership.Owner.Protected`).
 - A new owner joins the crew if not on it already, and loses the project roles held there. The old owner stays on the
   crew in the project role that `formerOwnerRoleId` names, or leaves the crew.
 

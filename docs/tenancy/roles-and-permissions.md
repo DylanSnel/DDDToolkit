@@ -219,7 +219,7 @@ services.AddTenancy<ShopTenancyContext>();
 public static ApplicationCatalogue Application { get; } = new(Permissions: ShopPermissions.All);
 
 // In a request that names the tenant: the tenant's role made from the default administrators' starter role
-var administrators = (await roles.ListAsync(cancellationToken)).Value   // roles: RoleService
+var administrators = await roles.ListAsync(cancellationToken)   // roles: RoleService
     .Single(role => role.FromStarterRole == TenancyStarterRoles.DefaultAdministratorsKey);
 
 // Administrators of your own, one seeded for each shape of tenant, and a starter role that every tenant gets

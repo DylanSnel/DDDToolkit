@@ -2220,7 +2220,6 @@ guess:
 | the members | the one get-only `partial` property of `IReadOnlyList<TMember>`, `IReadOnlyCollection<TMember>` or `IEnumerable<TMember>`, which the toolkit keeps in a list | there is none, or there are two. A set property does not count, because the toolkit keeps a set in a `HashSet` |
 | the owner | the one property marked `[Owner]`, of the type a member is known by, the template's second type argument | no property is marked, two are marked, or the marked one has another type |
 | a new row's id | the `Create()` of the member class's own id, which the generator writes for an `[EntityId<Guid>]` | the id is over another type, such as a `long`, and declares no `Create()` |
-| the codes | the one static property or field of type `MembershipCodes` on the resource. If the resource declares none, the codes that the generator writes under the resource's [name](membership/resources-and-members.md#names) | there are two, or there is a member called `Codes` of another type |
 
 The generator also does not write the list in these cases:
 
@@ -3525,13 +3524,14 @@ whole tenant, because a default reads no member and has no marker.
 
 ```text
 warning DDD00090: Membership names changed since the last access file. Gone: boards (was Board). New: whiteboards
-(Whiteboard). Codes clients read change with them, and the database gets new functions. A class you renamed keeps
+(Whiteboard). The argument Resource of their errors changes with them, and the database gets new functions. A class you renamed keeps
 its old name with [Members("...")].
 ```
 
-A resource with members is [named after its class](membership/resources-and-members.md#names). Its refusal codes
-start with that name, `boards.already-member`, and its six functions in the database are named after it,
-`boards_i_see`. Renaming the class renames both. A client that branches on a refusal code then reads another code.
+A resource with members is [named after its class](membership/resources-and-members.md#names). Its refusals carry
+that name in the argument `Resource`, such as `boards` on `Membership.Member.Duplicate`, and its six functions in the
+database are named after it, `boards_i_see`. Renaming the class renames both. A client that reads `Resource` then
+reads another name.
 The next access file writes new functions and drops the old ones.
 
 The Supabase export that the build runs compares the names of the resources it writes with the names that the
@@ -3544,7 +3544,7 @@ with `SupabaseMigrationsExport` unset, nothing compares the names, and no warnin
 
 ## DDD00091
 
-**[Members] names a resource with what can be converted to a code and a function's name.**
+**[Members] names a resource with what can be converted to a resource name and a function's name.**
 
 ```csharp
 [Members("Crane boards")]                              // DDD00091: a space
@@ -3554,7 +3554,7 @@ public sealed partial class Board;
 
 The name that `[Members]` gives is written in two forms, as a class name is:
 
-- in lower case with a dash between words, for the resource's refusal codes: `crane-boards.already-member`;
+- in lower case with a dash between words, for the argument `Resource` of its refusals: `crane-boards`;
 - with an underscore between words, for its functions: `crane_boards_i_see`.
 
 The generator converts the name in the same way as a class name, and splits PascalCase into words. It takes the

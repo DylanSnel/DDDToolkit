@@ -58,7 +58,7 @@ class that proves it. The test classes are in the DTS Pro repository, under `Tes
 | C# reads the caller's kind from tenant selection, so reach from above with the kind check is still one statement. | `InternshipsReachedThroughTheirPartnerTests` | SQLite, Postgres |
 | The filter adds no statement: a caller inside and one outside each send one statement of one shape. | `KindsOfSeatTests` | SQLite |
 | A member row carries its seat's kind. A row written with another kind is refused. | `MemberManagerKindTests`, `KindGuardTests` | C#, Postgres |
-| A member row without a kind breaks the member's own rule, `membership.member-kind-missing`. | `MemberManagerKindTests` | C# |
+| A member row without a kind breaks the member's own rule, `Membership.Member.Kind-Missing`. | `MemberManagerKindTests` | C# |
 
 ## Role sets and who manages members
 

@@ -95,11 +95,16 @@ rule about who gives what to whom.
 public sealed record AdmitStaff([OnResource("folders.staff")] FolderId Folder, StaffCode Staff, NamedRole Role, DateTimeOffset? Until, [ExpectedVersion] long? ExpectedVersion = null) : IFilingRequest;
 
 // In the handler. folderAccess is the MembershipAccessManager<Folder>, and staff the FolderMemberService, the handler takes.
-var hold = await folderAccess.RequireAsync(command.Folder, "folders.staff", cancellationToken);
+var held = await folderAccess.RequireAsync(command.Folder, "folders.staff", cancellationToken);
+if (!held.TryGetValue(out var hold))
+{
+    return held.Error;
+}
+
 if (hold.Until is { } mine && (command.Until is not { } theirs || theirs > mine))
 {
-    throw new NotPermittedError("folders.longer-than-held",
-        "Nobody is put on a folder for longer than you hold the permission to put them there.").ToException();
+    return new NotPermittedError("Filing.Folder.LongerThanHeld",
+        "Nobody is put on a folder for longer than you hold the permission to put them there.");
 }
 
 return await staff.AddAsync(command.Folder, command.Staff, command.Role, command.Until, cancellationToken, command.ExpectedVersion);
@@ -203,7 +208,7 @@ What the code does:
   with `membersManagedWith`. Without a `ManagesMembers` permission, only system work changes the first set's members,
   in the member service and on Postgres.
 - **`AddAsync`** reads the member's kind first, finds its set, and requires that set's permission. A role given must be
-  in that set. A kind in no set is refused with `boards.kind-in-no-set`.
+  in that set. A kind in no set is refused with `Membership.Member.Kind-InNoSet`.
 
 Each way of holding a permission is filtered by the kind:
 
@@ -301,7 +306,7 @@ What the code does:
   checks her own kind on the card against the same list.
 - **A permission whose `Kinds` leave the kind out stays refused.** `cards.move` lists no kinds, so only kinds inside
   the organization hold it, on the card and on the board. A starter role of the guests' set that lists it stops the
-  host at start-up. A role a customer makes with it is refused with `boards.permission-not-for-set`. A role row
+  host at start-up. A role a customer makes with it is refused with `Membership.Role.Permission-NotForSet`. A role row
   written past the application gives Mira nothing of it, in C# and on Postgres.
 - **The kinds are read when a question asks for them.** The cards' module references the boards' module for the
   `BoardId`, and the boards' module does not reference the cards'. So the board's rules can be made before the cards'
@@ -386,7 +391,7 @@ for `AddBoardMembershipWithTenancy` ([step 7](tutorial.md#step-7-members)).
   `null` for the first set and never changes. `Set` is `[Bookkeeping]` too. A starter role that the rules move to another
   set no longer matches its rows. `FollowStarterRolesAsync` lists such a row in `WithoutTheirStarterRole` and leaves it.
 - **A role a customer makes names its set** in `CustomRoleDraft.Set`, by the set's name. An unknown set is refused with
-  `boards.set-unknown`. A permission that a kind of the set may not hold is refused with `boards.permission-not-for-set`.
+  `Membership.Role.Set-Unknown`. A permission that a kind of the set may not hold is refused with `Membership.Role.Permission-NotForSet`.
   One `managedWith` permission changes the roles of every set.
 
 ### Starter roles with Tenancy
@@ -476,7 +481,7 @@ The toolkit cannot know when one of your scopes begins, so your code says it.
 ### Changing a role
 
 The role service has three changes. Each loads the role, checks the caller, changes the role, saves it and returns
-it:
+a `Result<TRole>` with the role, or the error that refused the change:
 
 ```csharp
 // roles is the BoardRoleService the handler takes
@@ -490,9 +495,9 @@ var archived = await roles.ArchiveAsync(command.Role, cancellationToken);
 - **For your own events, implement the role's hooks**: `OnRenamed()`, `OnPermissionsSet(set)` with `set.Added` and
   `set.Removed`, and `OnArchived()`. Each runs only when the role changed.
 - **The role checks every change against the rules.** A role row does not store them. The rules say what a role may
-  give, and which codes it refuses with.
+  give.
 - **A role gives only permissions a role may give** (`InRoles`). Other permissions are refused with
-  `boards.permission-not-for-members`, which names them. The rules are checked again whenever a role is read. So a
+  `Membership.Role.Permission-NotForMembers`, which names them. The rules are checked again whenever a role is read. So a
   permission later marked `InRoles = false` is given by no role, whatever the row holds.
 - **Permissions of another module**, such as an inspection's permission on a project, need `otherPermissions`, as in
   `Roles.Custom(starters: [...], otherPermissions: OtherPermissions.AllBut(...))`. This lets them through, except
@@ -501,18 +506,18 @@ var archived = await roles.ArchiveAsync(command.Role, cancellationToken);
   no permission to leave out. The kinds that may hold such a permission come from the resource that declares it
   ([A permission of another resource](#a-permission-of-another-resource)).
 - **A name is trimmed and has 1 to 120 characters.** A description has at most 1000. Both are refused with
-  `boards.role-name-invalid`, which names the field. `RenameAsync` takes both values as they should be, so `null`
+  `Membership.Role.Name-Invalid`, which names the field. `RenameAsync` takes both values as they should be, so `null`
   clears the description.
 - **A name is unique through a unique index** over the scope column and `Name`
   ([Which customer a role belongs to](#which-customer-a-role-belongs-to)). `RefusesAs` on that index gives a second
   role with the same name your refusal code, for example
   `role.HasIndex(row => new { row.TenantId, row.Name }).RefusesAs("boards.role-name-taken", "Another role is called {Name} already.")`.
 - **An archived role** gives nothing from then on, and nobody can give it again. It can no longer be changed
-  (`boards.role-archived`). It stays on the members that hold it, so what they held keeps a name. Roles are never
+  (`Membership.Role.Archived`). It stays on the members that hold it, so what they held keeps a name. Roles are never
   deleted.
 - **`FromStarterRole` cannot change after insert** (`IsFixedAfterInsert`). A save that changes it is refused, and the
   exported privileges leave the column out of `UPDATE`.
-- **A role that is not there for the caller** is refused with `boards.role-not-found`, the same as a role that does
+- **A role that is not there for the caller** is refused with `Membership.Role.NotFound`, the same as a role that does
   not exist.
 
 ### Which customer a role belongs to

@@ -660,7 +660,7 @@ Build the host. The export writes a new `<v>_access.boards.ddd.sql`. Apply it wi
 ### Try it
 
 As Ada: `POST /boards/<Quay plan's id>/members` with `{ "seat": "<Mira's seat>", "role": "<editor's id>" }`: `409`,
-`boards.kind-in-no-set`, "That one cannot be a member here. No role set takes the kind guest." The board's roles are
+`Membership.Member.Kind-InNoSet`, "That one cannot be a member here. No role set takes the kind guest." The board's roles are
 for the kinds inside the organization. Step 4 adds roles for guests.
 
 > **Going further.** Every setting of a permission: [The settings of a permission](permissions-and-roles.md#the-settings-of-a-permission).
@@ -699,7 +699,7 @@ flowchart LR
     kind{"<b>The new member's kind</b>"}
     team["<b>Team</b><br/><small>the kinds inside the organization<br/>roles: editor<br/>asks boards.members.manage</small>"]
     guests["<b>Guests</b><br/><small>guest<br/>roles: client-contact<br/>asks boards.guests.manage</small>"]
-    none["<b>boards.kind-in-no-set</b><br/><small>a kind no set takes</small>"]
+    none["<b>Membership.Member.Kind-InNoSet</b><br/><small>a kind no set takes</small>"]
     kind -- "member" --> team
     kind -- "guest" --> guests
     kind -- "any other kind" --> none
@@ -847,7 +847,7 @@ Build the host. The export writes a new `<v>_access.boards.ddd.sql`. Apply it wi
 ### Try it
 
 1. As Ada: `GET /board-roles`: `editor` and `client-contact`, each with its id. Keep the id of `client-contact`.
-2. As Ada: `POST /boards/<Quay plan's id>/members` with Mira's seat and `editor`: `400`, `boards.role-not-in-set`,
+2. As Ada: `POST /boards/<Quay plan's id>/members` with Mira's seat and `editor`: `400`, `Membership.Role.NotInSet`,
    "That role is not one for this member's kind." Mira's kind put her in Guests. `editor` is a role of Team.
 
 > **Going further.** Sets of fixed roles, and every check the rules make: [Kinds of seat and role
@@ -889,7 +889,7 @@ public sealed class AddGuestHandler(BoardMemberService members) : ICommandHandle
 {
     // From now, with no end, in a role of the guests' set, added by the caller's seat.
     public async ValueTask<Board> Handle(AddGuestCommand command, CancellationToken cancellationToken)
-        => await members.AddAsync(command.Board, command.Seat, command.Role, until: null, cancellationToken);
+        => (await members.AddAsync(command.Board, command.Seat, command.Role, until: null, cancellationToken)).Value;
 }
 ```
 
@@ -968,15 +968,15 @@ dotnet build Harbor.slnx
   owns Quay plan, so she holds it.
 - `members.AddAsync(...)`: with two sets, the service reads the seat's kind first. Mira's kind puts her in Guests. The
   service then asks Guests' permission, which the request's check answered already.
-- A role of Team is refused with `boards.role-not-in-set`. A seat of a kind no set takes is refused with
-  `boards.kind-in-no-set`.
+- A role of Team is refused with `Membership.Role.NotInSet`. A seat of a kind no set takes is refused with
+  `Membership.Member.Kind-InNoSet`.
 - `member.Kind`: the kind on the member row, `guest` for Mira and `member` for Ada. `member.InOrganization` says its
   side.
 - Mira's role gives `boards.view`, which lists guests. So she sees Quay plan, and the read policy lets her read the
   board and its member rows.
 - `PermissionsOnAsync` answers her no permission on Quay plan, so `may` is empty.
 - An owner is always a seat inside the organization. Naming Mira the owner of a board is refused with
-  `boards.owner-outside-organization`.
+  `Membership.Owner.OutsideOrganization`.
 - `GET /board-roles` answers Mira the tenant's board roles, as it answers every seat of the tenant. The rule
   `SeatsReadTheirTenantsBoardRoles` of the Membership tutorial lets every seat read them.
 - Tenancy's restrictive policies keep a seat outside the organization from units, roles and placements. A rule of yours
@@ -990,8 +990,8 @@ dotnet build Harbor.slnx
 3. As Mira: `GET /boards/<Quay plan's id>`: `200`, with two members. Ada is the owner, with no role and
    `"kind": "member"`. Mira holds `client-contact`.
 4. As Mira: `PUT /boards/<Quay plan's id>` with `{ "name": "Quay plan, by the client" }`: `403`,
-   `boards.not-permitted`, "Doing this needs the permission boards.edit."
-5. As Mira: `GET /boards/<Crane schedule's id>`: `404`, `boards.not-found`. She does not see it, so it is not there for
+   `Membership.NotPermitted`, "Doing this needs the permission boards.edit."
+5. As Mira: `GET /boards/<Crane schedule's id>`: `404`, `Membership.Resource.NotFound`. She does not see it, so it is not there for
    her.
 6. As Mira: `GET /units`: `[]`. `GET /me`: no placements and no permissions.
 
