@@ -519,7 +519,7 @@ Only the ids changed.
 
 | Package | 2.0.22 | 3.0.0 |
 |---|---|---|
-| Microsoft.EntityFrameworkCore | 8.0.8 | 10.0.12 |
+| Microsoft.EntityFrameworkCore | 8.0.8 | 10.0.14 |
 | FluentValidation | 11.9.2 | 12.1.1 |
 | HotChocolate.AspNetCore | 14.0.0-rc.1 | 16.6.6 |
 | HotChocolate.Execution | 14.0.0-rc.1 | replaced by `HotChocolate` 16.6.6 |

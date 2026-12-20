@@ -359,7 +359,7 @@ with CS1705. To prevent this, name the version once in the project file. Use the
 with:
 
 ```xml
-<PackageReference Include="Microsoft.EntityFrameworkCore.Relational" Version="10.0.12" />
+<PackageReference Include="Microsoft.EntityFrameworkCore.Relational" Version="10.0.14" />
 ```
 
 The Entity Framework package brings its own generator. The generator writes a value converter for every identifier,

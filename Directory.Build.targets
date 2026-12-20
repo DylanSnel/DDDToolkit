@@ -42,5 +42,6 @@
     <RoslynVersion>5.9.0</RoslynVersion>
     <RoslynAnalyzersVersion>5.9.0</RoslynAnalyzersVersion>
     <CryptographyPkcsVersion>11.0.1</CryptographyPkcsVersion>
+    <BclCryptographyVersion>11.0.1</BclCryptographyVersion>
   </PropertyGroup>
 </Project>
