@@ -1395,13 +1395,13 @@
       "language": "csharp",
       "lines": [
         "[InTenant]",
-        "public sealed record OrganizationUnits : IQuery<IReadOnlyList<OrganizationService.UnitInTree>>, ITenantsRequest;"
+        "public sealed record OrganizationUnits : IResultQuery<IReadOnlyList<OrganizationService.UnitInTree>>, ITenantsRequest;"
       ]
     },
     "write.add-unit": {
       "language": "csharp",
       "lines": [
-        "public sealed record AddOrganizationUnit([AtUnit(TenancyPermissions.UnitsManage)] OrganizationUnitId Parent, string Name, UnitKind? Kind) : ICommand<OrganizationUnit>, ITenantsRequest;"
+        "public sealed record AddOrganizationUnit([AtUnit(TenancyPermissions.UnitsManage)] OrganizationUnitId Parent, string Name, UnitKind? Kind) : IResultCommand<OrganizationUnit>, ITenantsRequest;"
       ]
     },
     "write.rename-seat": {
@@ -1435,13 +1435,13 @@
       "language": "csharp",
       "lines": [
         "[SignedIn]",
-        "public sealed record RegisterOrganization(string Slug, string Name, string AdministratorName) : ICommand<Tenant>, ITenantsRequest;"
+        "public sealed record RegisterOrganization(string Slug, string Name, string AdministratorName) : IResultCommand<Tenant>, ITenantsRequest;"
       ]
     },
     "write.organization-units.property": {
       "language": "csharp",
       "lines": [
-        "public sealed record OrganizationUnits : IQuery<IReadOnlyList<OrganizationService.UnitInTree>>, ITenantsRequest",
+        "public sealed record OrganizationUnits : IResultQuery<IReadOnlyList<OrganizationService.UnitInTree>>, ITenantsRequest",
         "{",
         "    AccessRequirement IRequireAccess.RequiredAccess => TenancyAccess.InTenant();",
         "}"
@@ -1450,7 +1450,7 @@
     "write.add-unit.property": {
       "language": "csharp",
       "lines": [
-        "public sealed record AddOrganizationUnit(OrganizationUnitId Parent, string Name, UnitKind? Kind) : ICommand<OrganizationUnit>, ITenantsRequest",
+        "public sealed record AddOrganizationUnit(OrganizationUnitId Parent, string Name, UnitKind? Kind) : IResultCommand<OrganizationUnit>, ITenantsRequest",
         "{",
         "    AccessRequirement IRequireAccess.RequiredAccess => TenancyAccess.AtUnit(TenancyPermissions.UnitsManage, Parent);",
         "}"
@@ -1479,7 +1479,7 @@
     "write.register.property": {
       "language": "csharp",
       "lines": [
-        "public sealed record RegisterOrganization(string Slug, string Name, string AdministratorName) : ICommand<Tenant>, ITenantsRequest",
+        "public sealed record RegisterOrganization(string Slug, string Name, string AdministratorName) : IResultCommand<Tenant>, ITenantsRequest",
         "{",
         "    AccessRequirement IRequireAccess.RequiredAccess => AccessRequirement.SignedIn();",
         "}"

@@ -412,7 +412,7 @@ Parameterless constructor for persistence frameworks and serializers.
 #### `Activate(TenancyActor<TSeatId>?)`
 
 ```csharp
-public void Activate<TSeatId>(TenancyActor<TSeatId>? by = null)
+public Result Activate<TSeatId>(TenancyActor<TSeatId>? by = null)
     where TSeatId : struct, IEntityId, IEquatable<TSeatId>
 ```
 
@@ -426,14 +426,12 @@ Puts a provisioned tenant in use.
 
 - `TSeatId`: The application's seat id, which the actor is closed over: a tenant does not know it by itself.
 
-**Exceptions**
-
-- `ErrorException`: `Tenancy.Tenant.State`: it is not being provisioned.
+**Returns**: A success, or `Tenancy.Tenant.State` when it is not being provisioned.
 
 #### `Suspend(string, TenancyActor<TSeatId>?)`
 
 ```csharp
-public void Suspend<TSeatId>(string reason, TenancyActor<TSeatId>? by = null)
+public Result Suspend<TSeatId>(string reason, TenancyActor<TSeatId>? by = null)
     where TSeatId : struct, IEntityId, IEquatable<TSeatId>
 ```
 
@@ -448,14 +446,12 @@ Stops an active tenant for now.
 
 - `TSeatId`: The application's seat id, which the actor is closed over: a tenant does not know it by itself.
 
-**Exceptions**
-
-- `ErrorException`: `Tenancy.Tenant.State` when it is not active, `Tenancy.Tenant.Reason-Required` without a reason, `Tenancy.Name-Invalid` when the reason is longer than [`MaxReasonLength`](#tenant-tenantaggregatettenantid).
+**Returns**: A success, `Tenancy.Tenant.State` when it is not active, `Tenancy.Tenant.Reason-Required` without a reason, or `Tenancy.Name-Invalid` when the reason is longer than [`MaxReasonLength`](#tenant-tenantaggregatettenantid).
 
 #### `Reactivate(TenancyActor<TSeatId>?)`
 
 ```csharp
-public void Reactivate<TSeatId>(TenancyActor<TSeatId>? by = null)
+public Result Reactivate<TSeatId>(TenancyActor<TSeatId>? by = null)
     where TSeatId : struct, IEntityId, IEquatable<TSeatId>
 ```
 
@@ -469,14 +465,12 @@ Puts a suspended tenant back in use. The reason it was suspended stays as the la
 
 - `TSeatId`: The application's seat id, which the actor is closed over: a tenant does not know it by itself.
 
-**Exceptions**
-
-- `ErrorException`: `Tenancy.Tenant.State`: it is not suspended.
+**Returns**: A success, or `Tenancy.Tenant.State` when it is not suspended.
 
 #### `Close(string, TenancyActor<TSeatId>?)`
 
 ```csharp
-public void Close<TSeatId>(string reason, TenancyActor<TSeatId>? by = null)
+public Result Close<TSeatId>(string reason, TenancyActor<TSeatId>? by = null)
     where TSeatId : struct, IEntityId, IEquatable<TSeatId>
 ```
 
@@ -491,14 +485,12 @@ Stops an active or suspended tenant for good. A tenant still being provisioned i
 
 - `TSeatId`: The application's seat id, which the actor is closed over: a tenant does not know it by itself.
 
-**Exceptions**
-
-- `ErrorException`: `Tenancy.Tenant.State` when it is being provisioned or already closed, `Tenancy.Tenant.Reason-Required` without a reason, `Tenancy.Name-Invalid` when the reason is too long.
+**Returns**: A success, `Tenancy.Tenant.State` when it is being provisioned or already closed, `Tenancy.Tenant.Reason-Required` without a reason, or `Tenancy.Name-Invalid` when the reason is too long.
 
 #### `ChangeShape(TenantShape, TenancyActor<TSeatId>?)`
 
 ```csharp
-public void ChangeShape<TSeatId>(TenantShape to, TenancyActor<TSeatId>? by = null)
+public Result ChangeShape<TSeatId>(TenantShape to, TenancyActor<TSeatId>? by = null)
     where TSeatId : struct, IEntityId, IEquatable<TSeatId>
 ```
 
@@ -513,9 +505,7 @@ Changes a flat tenant into a hierarchical one. The way back is refused: the unit
 
 - `TSeatId`: The application's seat id, which the actor is closed over: a tenant does not know it by itself.
 
-**Exceptions**
-
-- `ErrorException`: `Tenancy.Tenant.State` when the tenant is closed, `Tenancy.Tenant.Shape-Change` for anything but flat to hierarchical.
+**Returns**: A success, `Tenancy.Tenant.State` when the tenant is closed, or `Tenancy.Tenant.Shape-Change` for anything but flat to hierarchical.
 
 #### `GetOwnInvariantViolations()`
 
@@ -1046,7 +1036,7 @@ The one unit with no parent.
 #### `Rename(string, TenancyActor<TSeatId>?)`
 
 ```csharp
-public void Rename<TSeatId>(string name, TenancyActor<TSeatId>? by = null)
+public Result Rename<TSeatId>(string name, TenancyActor<TSeatId>? by = null)
     where TSeatId : struct, IEntityId, IEquatable<TSeatId>
 ```
 
@@ -1061,14 +1051,12 @@ Renames the organization. The same name again changes nothing and raises nothing
 
 - `TSeatId`: The application's seat id, which the actor is closed over: an organization does not know it by itself.
 
-**Exceptions**
-
-- `ErrorException`: `Tenancy.Name-Invalid`: blank or too long.
+**Returns**: A success, or `Tenancy.Name-Invalid` for a name that is blank or too long.
 
 #### `AddUnit(TUnitId, TUnitId, string, TenantShape, TenancyActor<TSeatId>?, Action<TUnit>?)`
 
 ```csharp
-public TUnit AddUnit<TSeatId>(
+public Result<TUnit> AddUnit<TSeatId>(
     TUnitId id,
     TUnitId parentId,
     string name,
@@ -1093,17 +1081,16 @@ Adds a unit below an active one, in a hierarchical tenant. A field the applicati
 
 - `TSeatId`: The application's seat id, which the actor is closed over: an organization does not know it by itself.
 
-**Returns**: The new unit, an instance of the application's own class.
+**Returns**: The new unit, an instance of the application's own class. The refusals come in this order: `Tenancy.Tenant.Flat`, `Tenancy.Unit.NotFound` for the parent, `Tenancy.Unit.NotActive` when the parent is archived, `Tenancy.Unit.Depth-Exceeded`, `Tenancy.Name-Invalid`.
 
 **Exceptions**
 
-- `ErrorException`: In this order: `Tenancy.Tenant.Flat`, `Tenancy.Unit.NotFound` for the parent, `Tenancy.Unit.NotActive` when the parent is archived, `Tenancy.Unit.Depth-Exceeded`, `Tenancy.Name-Invalid`.
 - `ArgumentException`: A unit with `id` exists. Ids are made to be new, and one is given only by an import or seeding, so a clash is a mistake in that code rather than something a caller did.
 
 #### `RenameUnit(TUnitId, string, TenancyActor<TSeatId>?)`
 
 ```csharp
-public void RenameUnit<TSeatId>(TUnitId id, string name, TenancyActor<TSeatId>? by = null)
+public Result RenameUnit<TSeatId>(TUnitId id, string name, TenancyActor<TSeatId>? by = null)
     where TSeatId : struct, IEntityId, IEquatable<TSeatId>
 ```
 
@@ -1119,14 +1106,12 @@ Renames an active unit. The same name again changes nothing and raises nothing.
 
 - `TSeatId`: The application's seat id, which the actor is closed over: an organization does not know it by itself.
 
-**Exceptions**
-
-- `ErrorException`: `Tenancy.Unit.NotFound`, `Tenancy.Unit.Archived`, `Tenancy.Name-Invalid`.
+**Returns**: A success, `Tenancy.Unit.NotFound`, `Tenancy.Unit.Archived`, or `Tenancy.Name-Invalid`.
 
 #### `MoveUnit(TUnitId, TUnitId, TenancyActor<TSeatId>?)`
 
 ```csharp
-public void MoveUnit<TSeatId>(TUnitId id, TUnitId newParentId, TenancyActor<TSeatId>? by = null)
+public Result MoveUnit<TSeatId>(TUnitId id, TUnitId newParentId, TenancyActor<TSeatId>? by = null)
     where TSeatId : struct, IEntityId, IEquatable<TSeatId>
 ```
 
@@ -1142,14 +1127,12 @@ Moves a unit, and everything below it, under another active unit. What a permiss
 
 - `TSeatId`: The application's seat id, which the actor is closed over: an organization does not know it by itself.
 
-**Exceptions**
-
-- `ErrorException`: In this order: `Tenancy.Unit.NotFound`, `Tenancy.Unit.Root-Immovable`, `Tenancy.Unit.Archived`, `Tenancy.Unit.NotFound` for the new parent, `Tenancy.Unit.NotActive` when it is archived, `Tenancy.Unit.Cycle` when it is the unit or below it, `Tenancy.Unit.SameParent`, `Tenancy.Unit.Depth-Exceeded`.
+**Returns**: A success, or in this order: `Tenancy.Unit.NotFound`, `Tenancy.Unit.Root-Immovable`, `Tenancy.Unit.Archived`, `Tenancy.Unit.NotFound` for the new parent, `Tenancy.Unit.NotActive` when it is archived, `Tenancy.Unit.Cycle` when it is the unit or below it, `Tenancy.Unit.SameParent`, `Tenancy.Unit.Depth-Exceeded`.
 
 #### `ArchiveUnit(TUnitId, TenancyActor<TSeatId>?)`
 
 ```csharp
-public void ArchiveUnit<TSeatId>(TUnitId id, TenancyActor<TSeatId>? by = null)
+public Result ArchiveUnit<TSeatId>(TUnitId id, TenancyActor<TSeatId>? by = null)
     where TSeatId : struct, IEntityId, IEquatable<TSeatId>
 ```
 
@@ -1164,14 +1147,12 @@ Archives a unit that has no active unit below it. Seats placed there and rights 
 
 - `TSeatId`: The application's seat id, which the actor is closed over: an organization does not know it by itself.
 
-**Exceptions**
-
-- `ErrorException`: `Tenancy.Unit.NotFound`, `Tenancy.Unit.Root-NotArchivable`, `Tenancy.Unit.Archived`, `Tenancy.Unit.ActiveChildren`.
+**Returns**: A success, `Tenancy.Unit.NotFound`, `Tenancy.Unit.Root-NotArchivable`, `Tenancy.Unit.Archived`, or `Tenancy.Unit.ActiveChildren`.
 
 #### `ReactivateUnit(TUnitId, TenancyActor<TSeatId>?)`
 
 ```csharp
-public void ReactivateUnit<TSeatId>(TUnitId id, TenancyActor<TSeatId>? by = null)
+public Result ReactivateUnit<TSeatId>(TUnitId id, TenancyActor<TSeatId>? by = null)
     where TSeatId : struct, IEntityId, IEquatable<TSeatId>
 ```
 
@@ -1186,9 +1167,7 @@ Reactivates an archived unit under an active parent. New units, placements and g
 
 - `TSeatId`: The application's seat id, which the actor is closed over: an organization does not know it by itself.
 
-**Exceptions**
-
-- `ErrorException`: `Tenancy.Unit.NotFound`, `Tenancy.Unit.NotArchived`, `Tenancy.Unit.NotActive` when the parent is archived, naming the parent.
+**Returns**: A success, `Tenancy.Unit.NotFound`, `Tenancy.Unit.NotArchived`, or `Tenancy.Unit.NotActive` when the parent is archived, naming the parent.
 
 #### `FindUnit(TUnitId)`
 
@@ -1845,7 +1824,7 @@ Parameterless constructor for persistence frameworks and serializers.
 #### `Admit(Guid, TenancyActor<TSeatId>?)`
 
 ```csharp
-public void Admit(Guid identity, TenancyActor<TSeatId>? by = null)
+public Result Admit(Guid identity, TenancyActor<TSeatId>? by = null)
 ```
 
 Gives an invited seat the identity that accepted its invitation and makes it active, with the placements and grants the invitation gave it. Raises [`SeatAdded<TTenantId, TSeatId>`](#seataddedttenantid-tseatid), as a seat added directly does.
@@ -1855,14 +1834,12 @@ Gives an invited seat the identity that accepted its invitation and makes it act
 - `identity`: The verified identity that accepted.
 - `by`: Who makes the change, for the event; `null` when nobody is named.
 
-**Exceptions**
-
-- `ErrorException`: `Tenancy.Seat.Identity-Required` for an empty identity, `Tenancy.Seat.State` when the seat is not invited.
+**Returns**: A success, `Tenancy.Seat.Identity-Required` for an empty identity, or `Tenancy.Seat.State` when the seat is not invited.
 
 #### `Suspend(TenancyActor<TSeatId>?)`
 
 ```csharp
-public void Suspend(TenancyActor<TSeatId>? by = null)
+public Result Suspend(TenancyActor<TSeatId>? by = null)
 ```
 
 Stops an active seat for now. Its placements and grants stay, and give it nothing while it is suspended.
@@ -1871,14 +1848,12 @@ Stops an active seat for now. Its placements and grants stay, and give it nothin
 
 - `by`: Who makes the change, for the event; `null` when nobody is named.
 
-**Exceptions**
-
-- `ErrorException`: `Tenancy.Seat.State`: it is not active.
+**Returns**: A success, or `Tenancy.Seat.State` when the seat is not active.
 
 #### `Reactivate(TenancyActor<TSeatId>?)`
 
 ```csharp
-public void Reactivate(TenancyActor<TSeatId>? by = null)
+public Result Reactivate(TenancyActor<TSeatId>? by = null)
 ```
 
 Makes a suspended seat active again.
@@ -1887,14 +1862,12 @@ Makes a suspended seat active again.
 
 - `by`: Who makes the change, for the event; `null` when nobody is named.
 
-**Exceptions**
-
-- `ErrorException`: `Tenancy.Seat.State`: it is not suspended.
+**Returns**: A success, or `Tenancy.Seat.State` when the seat is not suspended.
 
 #### `Deactivate(TenancyActor<TSeatId>?)`
 
 ```csharp
-public void Deactivate(TenancyActor<TSeatId>? by = null)
+public Result Deactivate(TenancyActor<TSeatId>? by = null)
 ```
 
 Stops an active, suspended or invited seat for good.
@@ -1903,14 +1876,12 @@ Stops an active, suspended or invited seat for good.
 
 - `by`: Who makes the change, for the event; `null` when nobody is named.
 
-**Exceptions**
-
-- `ErrorException`: `Tenancy.Seat.State`: it is already deactivated.
+**Returns**: A success, or `Tenancy.Seat.State` when the seat is already deactivated.
 
 #### `Place(TUnitId, bool, DateTimeOffset, TSeatId?, TenancyActor<TSeatId>?)`
 
 ```csharp
-public Placement<TSeatId, TUnitId, TRoleId> Place(
+public Result<Placement<TSeatId, TUnitId, TRoleId>> Place(
     TUnitId unit,
     bool primary,
     DateTimeOffset at,
@@ -1928,14 +1899,12 @@ Places the seat in a unit. Whether the unit is an active unit of the organizatio
 - `placedBy`: The seat placing it, or `null` for system work with no seat acting.
 - `by`: Who makes the change, for the event; `null` when nobody is named.
 
-**Exceptions**
-
-- `ErrorException`: `Tenancy.Seat.OutsideOrganization` for a seat of a kind outside the organization, `Tenancy.Seat.State` when the seat is neither active nor invited, `Tenancy.Placement.SelfAssignment` when it would place itself, `Tenancy.Placement.Duplicate`, `Tenancy.Placement.SecondPrimary`.
+**Returns**: The placement, `Tenancy.Seat.OutsideOrganization` for a seat of a kind outside the organization, `Tenancy.Seat.State` when the seat is neither active nor invited, `Tenancy.Placement.SelfAssignment` when it would place itself, `Tenancy.Placement.Duplicate`, or `Tenancy.Placement.SecondPrimary`.
 
 #### `Withdraw(TUnitId, TenancyActor<TSeatId>?)`
 
 ```csharp
-public void Withdraw(TUnitId unit, TenancyActor<TSeatId>? by = null)
+public Result Withdraw(TUnitId unit, TenancyActor<TSeatId>? by = null)
 ```
 
 Withdraws the seat from a unit: every role it holds there is revoked first, each with its own event, and then the placement goes.
@@ -1945,14 +1914,12 @@ Withdraws the seat from a unit: every role it holds there is revoked first, each
 - `unit`: The unit of the placement.
 - `by`: Who makes the change, for the event; `null` when nobody is named.
 
-**Exceptions**
-
-- `ErrorException`: `Tenancy.Placement.NotFound`.
+**Returns**: A success, or `Tenancy.Placement.NotFound`.
 
 #### `MakePrimary(TUnitId, TenancyActor<TSeatId>?)`
 
 ```csharp
-public void MakePrimary(TUnitId unit, TenancyActor<TSeatId>? by = null)
+public Result MakePrimary(TUnitId unit, TenancyActor<TSeatId>? by = null)
 ```
 
 Makes the placement in `unit` the seat's primary one. Already primary changes nothing and raises nothing.
@@ -1962,14 +1929,12 @@ Makes the placement in `unit` the seat's primary one. Already primary changes no
 - `unit`: The unit of the placement.
 - `by`: Who makes the change, for the event; `null` when nobody is named.
 
-**Exceptions**
-
-- `ErrorException`: `Tenancy.Placement.NotFound`.
+**Returns**: A success, or `Tenancy.Placement.NotFound`.
 
 #### `Grant(TUnitId, TRoleId, RoleFacts, GrantPeriod, TSeatId?, string?, TenancyActor<TSeatId>?)`
 
 ```csharp
-public void Grant(
+public Result Grant(
     TUnitId unit,
     TRoleId role,
     RoleFacts facts,
@@ -1991,14 +1956,12 @@ Grants the seat a role at a unit where it is placed. Whether the granting seat m
 - `reason`: Why, at most [`MaxReasonLength`](#seat-seataggregatetseatid-ttenantid-tunitid-troleid) characters, or `null`.
 - `by`: Who makes the change, for the event; `null` when nobody is named.
 
-**Exceptions**
-
-- `ErrorException`: `Tenancy.Seat.State` when the seat is neither active nor invited, `Tenancy.Placement.NotFound`, `Tenancy.Role.NotActive`, `Tenancy.Grant.Duplicate`, `Tenancy.Name-Invalid` for a reason that is too long.
+**Returns**: A success, `Tenancy.Seat.State` when the seat is neither active nor invited, `Tenancy.Placement.NotFound`, `Tenancy.Role.NotActive`, `Tenancy.Grant.Duplicate`, or `Tenancy.Name-Invalid` for a reason that is too long.
 
 #### `Revoke(TUnitId, TRoleId, TenancyActor<TSeatId>?)`
 
 ```csharp
-public void Revoke(TUnitId unit, TRoleId role, TenancyActor<TSeatId>? by = null)
+public Result Revoke(TUnitId unit, TRoleId role, TenancyActor<TSeatId>? by = null)
 ```
 
 Revokes a role the seat holds at a unit.
@@ -2009,14 +1972,12 @@ Revokes a role the seat holds at a unit.
 - `role`: The role.
 - `by`: Who makes the change, for the event; `null` when nobody is named.
 
-**Exceptions**
-
-- `ErrorException`: `Tenancy.Grant.NotFound`: the seat does not hold the role there.
+**Returns**: A success, or `Tenancy.Grant.NotFound` when the seat does not hold the role there.
 
 #### `ChangeGrantEnd(TUnitId, TRoleId, DateTimeOffset?, string?, TenancyActor<TSeatId>?)`
 
 ```csharp
-public void ChangeGrantEnd(
+public Result ChangeGrantEnd(
     TUnitId unit,
     TRoleId role,
     DateTimeOffset? until,
@@ -2034,9 +1995,7 @@ Changes the end of a role the seat holds at a unit, and its reason. The grant ke
 - `reason`: Why, at most [`MaxReasonLength`](#seat-seataggregatetseatid-ttenantid-tunitid-troleid) characters; `null` keeps the grant's reason.
 - `by`: Who makes the change, for the event; `null` when nobody is named.
 
-**Exceptions**
-
-- `ErrorException`: `Tenancy.Grant.NotFound`: the seat does not hold the role there; `Tenancy.Grant.Period-Invalid` for an end at or before the start; `Tenancy.Name-Invalid` for a reason that is too long.
+**Returns**: A success, `Tenancy.Grant.NotFound` when the seat does not hold the role there, `Tenancy.Grant.Period-Invalid` for an end at or before the start, or `Tenancy.Name-Invalid` for a reason that is too long.
 
 #### `IsAdministratorAt(TUnitId, Func<TRoleId, RoleFacts?>, DateTimeOffset)`
 
@@ -2831,7 +2790,7 @@ Parameterless constructor for persistence frameworks and serializers.
 #### `Rename(string, string, TenancyActor<TSeatId>?)`
 
 ```csharp
-public void Rename<TSeatId>(string name, string description, TenancyActor<TSeatId>? by = null)
+public Result Rename<TSeatId>(string name, string description, TenancyActor<TSeatId>? by = null)
     where TSeatId : struct, IEntityId, IEquatable<TSeatId>
 ```
 
@@ -2847,14 +2806,12 @@ Renames the role and describes it again. The same name and description change no
 
 - `TSeatId`: The application's seat id, which the actor is closed over: a role does not know it by itself.
 
-**Exceptions**
-
-- `ErrorException`: `Tenancy.Role.Archived`, `Tenancy.Name-Invalid`.
+**Returns**: A success, `Tenancy.Role.Archived`, or `Tenancy.Name-Invalid`.
 
 #### `SetPermissions(IReadOnlyCollection<string>, TenancyCatalogue, TenancyActor<TSeatId>?)`
 
 ```csharp
-public void SetPermissions<TSeatId>(
+public Result SetPermissions<TSeatId>(
     IReadOnlyCollection<string> permissions,
     TenancyCatalogue catalogue,
     TenancyActor<TSeatId>? by = null)
@@ -2873,14 +2830,14 @@ Sets the permissions the role grants. A permission the role already holds that t
 
 - `TSeatId`: The application's seat id, which the actor is closed over: a role does not know it by itself.
 
-**Exceptions**
-
-- `ErrorException`: `Tenancy.Role.Archived`, `Tenancy.Role.Permission-Unknown` for a permission that is new to the role and not live.
+**Returns**: A success, `Tenancy.Role.Archived`, or `Tenancy.Role.Permission-Unknown` for a permission that is new to the role and not live.
 
 #### `FollowStarterRole(TenancyCatalogue, TenancyActor<TSeatId>?)`
 
 ```csharp
-public bool FollowStarterRole<TSeatId>(TenancyCatalogue catalogue, TenancyActor<TSeatId>? by = null)
+public Result<bool> FollowStarterRole<TSeatId>(
+    TenancyCatalogue catalogue,
+    TenancyActor<TSeatId>? by = null)
     where TSeatId : struct, IEntityId, IEquatable<TSeatId>
 ```
 
@@ -2901,14 +2858,14 @@ A permission that manages access follows the same rule, whoever runs this: only 
 
 **Returns**: Whether the role changed: its permissions, which raises [`RoleFollowedItsStarterRole<TTenantId, TRoleId, TSeatId>`](#rolefolloweditsstarterrolettenantid-troleid-tseatid), or only what it remembers of its starter role, or the order its permissions were stored in, which raises nothing. `false` for a role made by hand, one whose starter role the catalogue no longer has, and one that follows its starter role already.
 
-**Exceptions**
+**Remarks**
 
-- `ErrorException`: `Tenancy.Role.Archived`: an archived role follows nothing.
+`Tenancy.Role.Archived` is the refusal for an archived role, which follows nothing.
 
 #### `Archive(TenancyActor<TSeatId>?)`
 
 ```csharp
-public void Archive<TSeatId>(TenancyActor<TSeatId>? by = null)
+public Result Archive<TSeatId>(TenancyActor<TSeatId>? by = null)
     where TSeatId : struct, IEntityId, IEquatable<TSeatId>
 ```
 
@@ -2922,14 +2879,12 @@ Archives the role. It stays, granted wherever it was, and grants nothing from no
 
 - `TSeatId`: The application's seat id, which the actor is closed over: a role does not know it by itself.
 
-**Exceptions**
-
-- `ErrorException`: `Tenancy.Role.Archived`: it already is.
+**Returns**: A success, or `Tenancy.Role.Archived` when it already is.
 
 #### `Reactivate(TenancyActor<TSeatId>?)`
 
 ```csharp
-public void Reactivate<TSeatId>(TenancyActor<TSeatId>? by = null)
+public Result Reactivate<TSeatId>(TenancyActor<TSeatId>? by = null)
     where TSeatId : struct, IEntityId, IEquatable<TSeatId>
 ```
 
@@ -2943,9 +2898,7 @@ Reactivates an archived role. It grants its permissions again at every grant of 
 
 - `TSeatId`: The application's seat id, which the actor is closed over: a role does not know it by itself.
 
-**Exceptions**
-
-- `ErrorException`: `Tenancy.Role.NotArchived`: the role is active.
+**Returns**: A success, or `Tenancy.Role.NotArchived` when the role is active.
 
 #### `Holds(string)`
 
@@ -3600,7 +3553,7 @@ Whether the invitation is for `address`: the same address, whatever the case of 
 #### `Cancel(DateTimeOffset, TenancyActor<TSeatId>?)`
 
 ```csharp
-public void Cancel(DateTimeOffset at, TenancyActor<TSeatId>? by = null)
+public Result Cancel(DateTimeOffset at, TenancyActor<TSeatId>? by = null)
 ```
 
 Cancels an open invitation, one whose time ran out included: it can no longer be accepted, and forgets the address it was for. Deactivating its seat is the service's, in the same save.
@@ -3610,9 +3563,7 @@ Cancels an open invitation, one whose time ran out included: it can no longer be
 - `at`: When.
 - `by`: Who makes the change, for the event; `null` when nobody is named.
 
-**Exceptions**
-
-- `ErrorException`: `Tenancy.Invitation.State`: it was accepted or cancelled already.
+**Returns**: A success, or `Tenancy.Invitation.State` when it was accepted or cancelled already.
 
 #### `GetOwnInvariantViolations()`
 
@@ -4014,7 +3965,7 @@ Stores what a check found. [`DomainCheckResult.Verified`](#domaincheckresult) se
 #### `ChangeSso(bool, TenancyActor<TSeatId>?)`
 
 ```csharp
-public void ChangeSso<TSeatId>(bool enforced, TenancyActor<TSeatId>? by = null)
+public Result ChangeSso<TSeatId>(bool enforced, TenancyActor<TSeatId>? by = null)
     where TSeatId : struct, IEntityId, IEquatable<TSeatId>
 ```
 
@@ -4029,9 +3980,7 @@ Switches the sign-in through an identity provider on or off for the domain. Aski
 
 - `TSeatId`: The application's seat id, which the actor is closed over.
 
-**Exceptions**
-
-- `ErrorException`: `Tenancy.Domain.NotVerified` to switch it on for an unverified domain.
+**Returns**: A success, or `Tenancy.Domain.NotVerified` to switch it on for an unverified domain.
 
 #### `GetOwnInvariantViolations()`
 
@@ -4489,7 +4438,7 @@ A period from `starts` with no end.
 #### `Between(DateTimeOffset, DateTimeOffset?)`
 
 ```csharp
-public static GrantPeriod Between(DateTimeOffset starts, DateTimeOffset? ends)
+public static Result<GrantPeriod> Between(DateTimeOffset starts, DateTimeOffset? ends)
 ```
 
 A period from `starts` to `ends`, or with no end when that is `null`.
@@ -4499,9 +4448,7 @@ A period from `starts` to `ends`, or with no end when that is `null`.
 - `starts`: The first moment the grant applies.
 - `ends`: The first moment it no longer applies.
 
-**Exceptions**
-
-- `ErrorException`: `Tenancy.Grant.Period-Invalid`: it ends at or before it starts.
+**Returns**: The period, or `Tenancy.Grant.Period-Invalid` when it ends at or before it starts.
 
 #### `AppliesAt(DateTimeOffset)`
 

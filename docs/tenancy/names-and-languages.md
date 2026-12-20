@@ -85,8 +85,9 @@ calls the service like this:
 ```csharp
 public sealed class ProjectScreen(SeatService seats)
 {
-    public async Task<IReadOnlyDictionary<SeatId, string>> NamesOfAsync(IReadOnlyCollection<SeatId> ids, CancellationToken cancellationToken)
-        => (await seats.ByIdAsync(ids, cancellationToken)).ToDictionary(seat => seat.Id, seat => seat.DisplayName);
+    public async Task<Result<IReadOnlyDictionary<SeatId, string>>> NamesOfAsync(IReadOnlyCollection<SeatId> ids, CancellationToken cancellationToken)
+        => (await seats.ByIdAsync(ids, cancellationToken))
+            .Map<IReadOnlyDictionary<SeatId, string>>(found => found.ToDictionary(seat => seat.Id, seat => seat.DisplayName));
 }
 ```
 
@@ -118,11 +119,11 @@ public sealed partial class Seat
 
 // Set the name where the seat is made: at provisioning, when a seat is added, and when an invitation is accepted.
 new TenantToProvision(slug, name, shape, name, identity, ConfigureFirstSeat: seat => seat.Rename("Ada"));
-await seats.AddAsync(identity, cancellationToken, configure: seat => seat.Rename("Leo"));
-await invitations.AcceptAsync(command.Token, verifiedAddress, cancellationToken, configure: seat => seat.Rename(command.DisplayName));
+var leo = await seats.AddAsync(identity, cancellationToken, configure: seat => seat.Rename("Leo"));
+var accepted = await invitations.AcceptAsync(command.Token, verifiedAddress, cancellationToken, configure: seat => seat.Rename(command.DisplayName));
 
 // SeatService returns your seat class, so the name is on every seat it returns.
-IReadOnlyList<Seat> listed = await seats.ListAsync(cancellationToken);
+Result<IReadOnlyList<Seat>> listed = await seats.ListAsync(cancellationToken);
 ```
 
 - Each callback runs before anything is saved. When your rule refuses the name, nothing is saved, and an invitation

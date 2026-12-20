@@ -298,7 +298,7 @@ public static class HarborCatalogue
 Add a seat of a kind with `kind`:
 
 ```csharp
-var mira = await seats.AddAsync(identity, cancellationToken, kind: HarborSeatKinds.Guest);
+Result<Seat> mira = await seats.AddAsync(identity, cancellationToken, kind: HarborSeatKinds.Guest);
 ```
 
 - A kind the catalogue does not declare is refused with `Tenancy.Seat.Kind-Unknown`.
@@ -393,12 +393,12 @@ the class by that name:
 | `TenantToProvision` | The record `ProvisionAsync` takes. Your code makes it with `new`. | (a record) |
 
 ```csharp
-public sealed record GrantRole(SeatId Seat, RoleId Role, [AtUnit(TenancyPermissions.GrantsManage)] OrganizationUnitId Unit) : ICommand<Seat>, ITenancyRequest;
+public sealed record GrantRole(SeatId Seat, RoleId Role, [AtUnit(TenancyPermissions.GrantsManage)] OrganizationUnitId Unit) : IResultCommand<Seat>, ITenancyRequest;
 
-public sealed class GrantRoleHandler(SeatService seats) : ICommandHandler<GrantRole, Seat>
+public sealed class GrantRoleHandler(SeatService seats) : IResultCommandHandler<GrantRole, Seat>
 {
-    // The request carries ids, so the handler passes ids. GrantAsync returns the seat with its new grant.
-    public async ValueTask<Seat> Handle(GrantRole command, CancellationToken cancellationToken)
+    // The request carries ids, so the handler passes ids. GrantAsync returns the seat with its new grant, or the refusal.
+    public async ValueTask<Result<Seat>> Handle(GrantRole command, CancellationToken cancellationToken)
         => await seats.GrantAsync(command.Seat, command.Role, command.Unit, until: null, reason: null, cancellationToken);
 }
 ```
@@ -648,7 +648,7 @@ Your fields start at their default values. `TenantToProvision` has three callbac
 its root unit and its first seat:
 
 ```csharp
-await tenants.ProvisionAsync(
+Result<Tenant> harbor = await tenants.ProvisionAsync(
     new TenantToProvision(
         "harbor", "Harbor Works", TenantShape.Hierarchical, "Harbor Works", identity,
         ConfigureTenant: tenant => tenant.MarkAsDemo(),
@@ -807,11 +807,11 @@ public sealed partial class OrganizationUnit
 
 // The command's handler. The service adds the unit, the callback sets the kind, and one save writes both.
 // AddUnitAsync returns the new unit with its kind.
-public async ValueTask<OrganizationUnit> Handle(AddOrganizationUnit command, CancellationToken cancellationToken)
+public async ValueTask<Result<OrganizationUnit>> Handle(AddOrganizationUnit command, CancellationToken cancellationToken)
     => await organization.AddUnitAsync(command.Parent, command.Name, cancellationToken, configure: unit => unit.SetKind(command.Kind));
 
 // The query's handler. ListUnitsAsync returns the units the caller reads. Each UnitInTree holds your unit with its kind.
-IReadOnlyList<OrganizationService.UnitInTree> units = await organization.ListUnitsAsync(cancellationToken);
+Result<IReadOnlyList<OrganizationService.UnitInTree>> units = await organization.ListUnitsAsync(cancellationToken);
 
 // AddDDDToolkitConventions() stores the kind by the name of its value. The context writes no conversion.
 ```

@@ -83,8 +83,8 @@ public sealed class InviteColleague(InvitationService invitations, IShopMail mai
 {
     public async Task HandleAsync(string address, OrganizationUnitId unit, IReadOnlyList<RoleId> roles, CancellationToken cancellationToken)
     {
-        var issued = await invitations.IssueAsync(
-            address, unit, roles, grantUntil: null, lifetime: null, cancellationToken);
+        var issued = (await invitations.IssueAsync(
+            address, unit, roles, grantUntil: null, lifetime: null, cancellationToken)).Value;
 
         // The token goes in the link's fragment (after #). Browsers do not send the fragment, so no server log holds the token.
         await mail.SendAsync(address, $"https://shop.example/join#{issued.Token}", cancellationToken);
@@ -97,12 +97,14 @@ app.MapPost("/invitations/accept", async (
     InvitationService invitations,
     CancellationToken cancellationToken) =>
 {
-    var accepted = await invitations.AcceptAsync(request.Token, verifiedAddress: null, cancellationToken,
-        configure: seat => seat.Rename(request.DisplayName));
+    var accepted = (await invitations.AcceptAsync(request.Token, verifiedAddress: null, cancellationToken,
+        configure: seat => seat.Rename(request.DisplayName))).Value;
     return Results.Ok(new { tenant = accepted.Tenant.Slug.Value });
 });
 ```
 
+- The services return a `Result<T>`. A refusal, such as `Tenancy.Invitation.Lapsed`, is the result's error. `.Value`
+  returns the value, or throws the refusal as an `ErrorException` for the host to turn into a status code.
 - `IssueAsync` takes the unit and a list of role ids, at least one. It checks each role as `SeatService.GrantAsync`
   checks a role, in the order given, and grants a role named twice once. An overload takes one role, as an id or as
   your object. It returns an `IssuedInvitation` with your `Invitation` and its `Token`. An empty list is refused with
@@ -189,7 +191,7 @@ An invitation can bring in a person of a kind outside the organization. Harbor W
 of a client, as a `guest`. Rhea holds `tenancy.externals.invite` at North, so she invites Mira at North:
 
 ```csharp
-var issued = await invitations.IssueOutsideAsync(
+Result<InvitationService.IssuedInvitation> issued = await invitations.IssueOutsideAsync(
     "mira@client.example", HarborSeatKinds.Guest, north, lifetime: null, cancellationToken,
     configure: invitation => invitation.ForSite(command.Site));
 ```
@@ -233,15 +235,20 @@ through a handler of yours:
 
 ```csharp
 public sealed record InviteGuestCommand([OnResource(BoardPermissions.ManageGuests)] BoardId Board, string Address)
-    : ICommand<InvitationService.IssuedInvitation>, IBoardsRequest;
+    : IResultCommand<InvitationService.IssuedInvitation>, IBoardsRequest;
 
 public sealed class InviteGuestHandler(IBoardRepository boards, TenancyAccessManager access, InvitationService invitations)
-    : ICommandHandler<InviteGuestCommand, InvitationService.IssuedInvitation>
+    : IResultCommandHandler<InviteGuestCommand, InvitationService.IssuedInvitation>
 {
-    public async ValueTask<InvitationService.IssuedInvitation> Handle(InviteGuestCommand command, CancellationToken cancellationToken)
+    public async ValueTask<Result<InvitationService.IssuedInvitation>> Handle(InviteGuestCommand command, CancellationToken cancellationToken)
     {
         // The request's check let the caller through, so the caller manages the board's guests.
-        var board = await boards.FindAsync(command.Board, cancellationToken) ?? throw Board.Codes.Refuse(MembershipRefusals.NotFound).ToException();
+        var board = await boards.FindAsync(command.Board, cancellationToken);
+        if (board is null)
+        {
+            return Board.Codes.Refuse(MembershipRefusals.NotFound);
+        }
+
         var caller = access.CurrentTenant;
 
         // Tenancy's own work in the caller's tenant, done for the caller's seat.

@@ -750,16 +750,20 @@ A request that needs two permissions at two places has a marker on each place:
 public sealed record MoveSeat(
     SeatId Seat,
     [AtUnit(TenancyPermissions.SeatsManage)] OrganizationUnitId From,
-    [AtUnit(TenancyPermissions.SeatsManage)] OrganizationUnitId To) : ICommand, ISeatsRequest;
+    [AtUnit(TenancyPermissions.SeatsManage)] OrganizationUnitId To) : IResultCommand, ISeatsRequest;
 
-public sealed class MoveSeatHandler(SeatService seats) : ICommandHandler<MoveSeat>
+public sealed class MoveSeatHandler(SeatService seats) : IResultCommandHandler<MoveSeat>
 {
-    public async ValueTask<Unit> Handle(MoveSeat command, CancellationToken cancellationToken)
+    public async ValueTask<Result> Handle(MoveSeat command, CancellationToken cancellationToken)
     {
         // Only the units the access check tested: a seat placed elsewhere is not moved from there.
-        await seats.WithdrawAsync(command.Seat, command.From, cancellationToken);   // refuses a seat not placed at From
-        await seats.PlaceAsync(command.Seat, command.To, primary: true, cancellationToken);
-        return Unit.Value;
+        var withdrawn = await seats.WithdrawAsync(command.Seat, command.From, cancellationToken);   // refuses a seat not placed at From
+        if (withdrawn.IsFailure)
+        {
+            return withdrawn.Error;
+        }
+
+        return await seats.PlaceAsync(command.Seat, command.To, primary: true, cancellationToken);
     }
 }
 

@@ -48,12 +48,12 @@ seat**. So an operator is not an administrator of every tenant.
 ```csharp
 // Support suspends a tenant for its owner. The command names the tenant.
 [Operator]
-public sealed record SuspendTenant([ForTenant] TenantId Tenant, string Reason) : ICommand<Tenant>, ITenantsRequest;
+public sealed record SuspendTenant([ForTenant] TenantId Tenant, string Reason) : IResultCommand<Tenant>, ITenantsRequest;
 
-public sealed class SuspendTenantHandler(TenantService tenants) : ICommandHandler<SuspendTenant, Tenant>
+public sealed class SuspendTenantHandler(TenantService tenants) : IResultCommandHandler<SuspendTenant, Tenant>
 {
     // Runs as operator work in that tenant, recorded as the operator who sent the command.
-    public async ValueTask<Tenant> Handle(SuspendTenant command, CancellationToken cancellationToken)
+    public async ValueTask<Result<Tenant>> Handle(SuspendTenant command, CancellationToken cancellationToken)
         => await tenants.SuspendAsync(command.Reason, cancellationToken);
 }
 

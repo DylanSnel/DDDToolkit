@@ -8,6 +8,20 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 [commit log](https://github.com/DylanSnel/DDDToolkit/commits/main) and the
 [git tags](https://github.com/DylanSnel/DDDToolkit/tags).
 
+## [0.41.0] - 2026-12-20
+
+DTS Pro releases 0.41.0 on this release. In DTS Pro 0.41.0 every method of Tenancy's services that can refuse returns
+`Result<T>` or `Result`.
+
+### Changed
+
+- The Tenancy docs and the Tenancy page of the agent skill show the services returning `Result<T>`. A handler
+  implements `IResultCommandHandler<TCommand, T>` and returns the service's result. The tutorials, which build a REST
+  application, call `.Value`, which throws the refusal as an `ErrorException` for the host to turn into a status code.
+- The Tenancy API reference is written again from DTS Pro 0.41.0.
+- `RegisterOrganization` on "Who may do what" and "How a request is checked" returns
+  `new TenancyErrors.IdentityRequired()` for an anonymous sign-in.
+
 ## [0.40.0] - 2026-12-20
 
 DTS Pro releases 0.40.0 on this release. DTS Pro has no changes of its own in 0.40.0.
