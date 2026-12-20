@@ -10,6 +10,16 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 
 ## [Unreleased]
 
+### Added
+
+- `modelBuilder.AddBffKeys()` maps the Data Protection key ring to `"Bff"."DataProtectionKeys"` (table and schema are
+  arguments). Every column is fixed after the insert.
+- `AddDataProtection().PersistKeysToBffTable<TContext>()` keeps the key ring in that table through
+  `EntityFrameworkBffKeyRepository<TContext>`. The repository runs as scoped system work in the scope `bff`, so every
+  instance of an API and every restart reads the same keys.
+- `BffSessionRowAccess` also writes the policy `BFF system work keeps the keys` for the key table. The scoped system
+  role gets `SELECT`, `INSERT` and `DELETE` on it. `authenticated` and `anon` get no privilege.
+
 ## [0.39.0] - 2026-12-19
 
 DTS Pro releases 0.39.0 on this release. DTS Pro 0.39.0 targets `net10.0` and `net11.0` as well.

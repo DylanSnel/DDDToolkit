@@ -128,7 +128,10 @@ public sealed class OrderingContext(DbContextOptions<OrderingContext> options) :
   `services.AddBffEntityFrameworkStore<TContext>()` registers the `IBffSessionStore` of
   `DTS.DDD.AspNetCore.Bff.EntityFramework`. Postgres only. The store runs as scoped system work in the scope `bff`, and
   the package's row access contribution gives only `ddd_system_in` of that scope the table. All instances share one
-  Data Protection key ring. See `bff-session-store.md`.
+  Data Protection key ring: `modelBuilder.AddBffKeys()` maps `"Bff"."DataProtectionKeys"`, and
+  `services.AddDataProtection().PersistKeysToBffTable<TContext>()` keeps the key ring there, as the same scoped system
+  work. Add a key encryptor such as `ProtectKeysWithAzureKeyVault`, or the table holds the keys as plain XML. See
+  `bff-session-store.md`.
 - A property that never changes once its row is saved: `builder.Property(order => order.CustomerId).IsFixedAfterInsert()`.
   Entity Framework throws when a save would change it, and a policy script written with
   `RowAccessExport.WriteGrants` leaves its column out of the `UPDATE` privilege. Write the tables'

@@ -65,17 +65,19 @@ builder.Services.AddDbContext<AuthContext>((services, options) => options
     .UseDDDToolkit(services));
 
 builder.Services.AddBffEntityFrameworkStore<AuthContext>();
-builder.Services.AddDataProtection().PersistKeysToDbContext<KeysContext>();
+builder.Services.AddDataProtection()
+    .SetApplicationName("harbor-works")
+    .PersistKeysToBffTable<AuthContext>();
 ```
 
 - `AddBffEntityFrameworkStore<TContext>()` registers `EntityFrameworkBffSessionStore<TContext>` as the scoped
   `IBffSessionStore` with `AddBffSessionStore`. It replaces a store that was registered before.
 - The store uses the `TContext` of the request's scope. It sends its own SQL and uses no change tracker. A
   `SaveChanges` of the application never writes a session.
-- The registration adds Data Protection with its defaults. `PersistKeysToDbContext` in the example comes from the
-  package `Microsoft.AspNetCore.DataProtection.EntityFrameworkCore`. Every instance of the API must read the tokens that
-  another instance wrote. So all instances of one environment share one key ring, for example in the database or in
-  Azure Key Vault. The key ring of one environment never serves another environment.
+- The registration adds Data Protection with its defaults. Every instance of the API must read the tokens that another
+  instance wrote. So all instances of one environment share one key ring. The key ring of one environment never serves
+  another environment. `PersistKeysToBffTable<TContext>()` keeps the key ring in a table of the same context, see
+  [The key ring in the table](#the-key-ring-in-the-table).
 - `AddBffEntityFrameworkStore<TContext>(store => store.TouchInterval = TimeSpan.FromMinutes(1))` changes the options.
 
 ## Tokens in the table
@@ -133,6 +135,42 @@ transaction.
 statement matches no row and writes nothing. `TouchInterval` is 5 minutes by default. `TimeSpan.Zero` writes on
 every call.
 
+## The key ring in the table
+
+Data Protection keeps its keys in a folder of the machine by default. A container loses that folder at a restart or a
+new deploy. The tokens in the session table then no longer decrypt, and every person has to sign in again.
+`PersistKeysToBffTable<TContext>()` keeps the key ring in a table of `TContext` instead. Map the table with
+`AddBffKeys()` next to `AddBffSessions()`:
+
+**AuthContext.cs**
+
+```csharp
+protected override void OnModelCreating(ModelBuilder modelBuilder)
+{
+    modelBuilder.AddBffSessions();   // "Bff"."Sessions"
+    modelBuilder.AddBffKeys();       // "Bff"."DataProtectionKeys"
+}
+```
+
+| Column | Type on Postgres | What it holds |
+|---|---|---|
+| `Id` | `uuid`, primary key | A version 7 uuid that the repository makes. |
+| `FriendlyName` | `character varying(200)` | The name that Data Protection gives the element, for example `key-6a0e8a7c-…`. |
+| `Xml` | `text` | The key or the revocation as XML. |
+| `CreatedAt` | `timestamp with time zone` | When the repository wrote the row. |
+
+- Every column is fixed after the insert. Data Protection adds a new key every 90 days by default and never changes a
+  row.
+- `EntityFrameworkBffKeyRepository<TContext>` reads and writes the rows as scoped system work in the scope `bff`, from
+  a service scope of its own. Data Protection calls it at start-up and when it adds a key, outside any request.
+- Data Protection isolates key rings by the application name, and the default name is the content root path. Set
+  `SetApplicationName` to one value for every instance of an environment.
+- Without a key encryptor the table holds the keys as plain XML. Whoever reads the table and the session table can
+  then decrypt the tokens. Add a key encryptor of Data Protection to close that gap, for example
+  `ProtectKeysWithAzureKeyVault(keyUri, credential)` from `Azure.Extensions.AspNetCore.DataProtection.Keys`, or
+  `ProtectKeysWithCertificate(certificate)`. The choice of encryptor belongs to the application, so an on-premise
+  installation can use its own vault.
+
 ## Row level security
 
 The BFF reads the session before `UseAuthentication`, so the request has no caller yet. The store therefore runs every
@@ -144,12 +182,14 @@ The package declares `BffSessionRowAccess` with `[assembly: RowAccessContributio
 application that references the package writes its SQL into the access file of the context that maps the table
 ([Policies a package ships](row-level-security.md#policies-a-package-ships)):
 
-- The table gets RLS. Only this contribution writes policies for it.
-- One policy, `BFF system work keeps the sessions`, lets the scoped system role read and write every row while the
-  scope claim is `bff`. Scoped system work of another module sees no row.
+- The session table and the key table get RLS. Only this contribution writes policies for them.
+- The policy `BFF system work keeps the sessions` lets the scoped system role read and write every row of the session
+  table while the scope claim is `bff`. The policy `BFF system work keeps the keys` does the same for the key table.
+  Scoped system work of another module sees no row.
 - With the written privileges, the default on Supabase, the scoped system role gets `SELECT`, `INSERT`, `DELETE` and
-  `UPDATE` on `Tokens`, `ExpiresAt` and `LastSeenAt`.
-- `authenticated` and `anon` get no privilege on the table. A query through PostgREST, or with a token from a
+  `UPDATE` on `Tokens`, `ExpiresAt` and `LastSeenAt` of the session table. On the key table it gets `SELECT`, `INSERT`
+  and `DELETE`.
+- `authenticated` and `anon` get no privilege on either table. A query through PostgREST, or with a token from a
   browser, fails with `permission denied`.
 
 The role the application logs in as needs the scoped system role. The login role file of the Supabase build grants it
