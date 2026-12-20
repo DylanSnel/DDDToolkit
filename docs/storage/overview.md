@@ -33,6 +33,7 @@ access attributes of DTS. Storage references no other supporting domain. `DTS.St
 | `DylansTechStack.Pro.Storage` | The template `[StoredFileAggregate<TStoredFileId>]`, `FileKind`, `StorageService`, `StorageSweep` and the `storage.*` errors. |
 | `DylansTechStack.Pro.Storage.EntityFramework` | The table `StoredFiles` with its indexes, the repository and the registration of the service and the sweep. |
 | `DylansTechStack.Pro.Storage.Tenancy` | The tenant in every new row and as the first segment of every object path. |
+| `DylansTechStack.Pro.Storage.DataLoaders` | GreenDonut DataLoaders over `StorageService`: files by id, the file in a slot and signed read URLs. |
 
 ## How the pieces connect
 
@@ -186,6 +187,29 @@ at the same moment with `Storage.Slot.Changed`. Only the user who started the up
 - `ListFilesAsync(filter)` returns one page of files, filtered by category, kind, target, context, orphan state, name
   or age, ordered by date, size or name.
 - `ListContextsAsync()` returns the usage per context, largest first, with the names of `IFileContexts`.
+
+### DataLoaders for files
+
+`DylansTechStack.Pro.Storage.DataLoaders` holds three GreenDonut DataLoaders over `StorageService`. The generator
+closes each DataLoader and its interface over the stored file class, in the project that declares the class.
+`services.AddStorageDataLoaders()` registers them per request scope. Each batch reads in a service scope of its own.
+
+| DataLoader | Key | Value |
+|---|---|---|
+| `StoredFileByIdDataLoader` | `StoredFileId` | `Result<StoredFile>`, with `Storage.File.NotFound` for an id outside the caller's scope |
+| `StoredFileBySlotDataLoader` | `FileSlot(kind, targetId)` | The stored file in the slot, or `null` for an empty slot. One `SlotsAsync` call per kind. |
+| `StoredFileUrlDataLoader` | The stored file | `Result<Uri>`, with `Storage.File.NotFound` for a file that is not stored. One `SignUrlsAsync` call per batch. |
+
+A list of 40 seats with their photos reads the 40 slots with one statement and signs the URLs with one call:
+
+```csharp
+var photo = await slots.LoadAsync(new FileSlot("seat-photo", seat.Value), cancellationToken);
+var url = photo is null ? null : await urls.LoadRequiredAsync(photo, cancellationToken);
+```
+
+`slots` is an `IStoredFileBySlotDataLoader` and `urls` an `IStoredFileUrlDataLoader`, both taken by the handler's
+constructor. Only this package references GreenDonut, so an application with plain HTTP routes uses Storage without
+it.
 
 The category comes from the content type by a fixed map: `Image`, `Document`, `Spreadsheet`, `Presentation`, `Video`,
 `Audio`, `Archive` or `Other`. `FileCategories.Of("application/pdf")` returns `Document`.
