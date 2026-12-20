@@ -8,6 +8,8 @@ using Microsoft.AspNetCore.Routing;
 using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 using HttpResults = Microsoft.AspNetCore.Http.Results;
 
 namespace DTS.DDD.Auth.Supabase.AspNetCore;
@@ -25,7 +27,7 @@ namespace DTS.DDD.Auth.Supabase.AspNetCore;
 /// app.MapSupabaseBff();
 /// </code>
 /// </summary>
-public static class SupabaseBff
+public static partial class SupabaseBff
 {
     private const string NoSession = "session_not_found";
     private const string Unexpected = "unexpected_failure";
@@ -42,11 +44,12 @@ public static class SupabaseBff
     /// </summary>
     /// <param name="services">The services of the host.</param>
     /// <param name="supabase">The project. The BFF calls Auth at <see cref="SupabaseAuthOptions.AuthUrl"/>, or at <c>{ProjectUrl}/auth/v1</c>.</param>
-    /// <param name="configure">Sets the publishable key, the client IP header and the return path.</param>
+    /// <param name="configure">Sets the publishable key, the client IP header, the secret key for IP forwarding and the return path.</param>
     /// <exception cref="ArgumentException">
     /// The Auth address is no absolute http or https URL, or plain http to another machine without
-    /// <see cref="SupabaseAuthOptions.AllowPlainHttp"/>. Or the key is a secret key, the header name is no valid
-    /// header name, or the return path is no local path.
+    /// <see cref="SupabaseAuthOptions.AllowPlainHttp"/>. Or the publishable key is a secret key, the key for IP
+    /// forwarding is no secret key or has no publishable key next to it, the header name is no valid header name, or
+    /// the return path is no local path.
     /// </exception>
     public static IServiceCollection AddSupabaseBff(this IServiceCollection services, SupabaseAuthOptions supabase, Action<SupabaseBffOptions>? configure = null)
     {
@@ -85,6 +88,7 @@ public static class SupabaseBff
     /// <item><term><c>POST /sign-up</c></term><description><c>POST /signup</c>. Signs in when Auth returns a session (auto-confirm), otherwise returns 202.</description></item>
     /// <item><term><c>POST /passkey/options</c></term><description><c>POST /passkeys/authentication/options</c>. Returns the answer of Auth.</description></item>
     /// <item><term><c>POST /passkey/verify</c></term><description><c>POST /passkeys/authentication/verify</c>, then <see cref="IBffSignIn.SignInAsync"/>.</description></item>
+    /// <item><term><c>POST /recover</c></term><description><c>POST /recover?redirect_to={BasePath}/confirm</c>. Returns 202 whatever Auth answers.</description></item>
     /// <item><term><c>GET /confirm?token_hash=&amp;type=&amp;next=</c></term><description><c>POST /verify</c>, then <see cref="IBffSignIn.SignInAsync"/> and a redirect to <c>next</c>.</description></item>
     /// <item><term><c>POST /password</c></term><description><c>PUT /user</c> with <c>password</c> and <c>current_password</c>.</description></item>
     /// <item><term><c>GET /passkeys</c></term><description><c>GET /passkeys</c>.</description></item>
@@ -104,21 +108,49 @@ public static class SupabaseBff
     /// <para>
     /// The CSRF check and the Origin check of <c>UseBff()</c> cover these endpoints, because they lie below the
     /// base path. A sign-in throws <see cref="InvalidOperationException"/> when the request did not pass
-    /// <c>UseBff()</c>. The method returns the route group, so the host can add a rate limiter policy with
-    /// <c>RequireRateLimiting</c>.
+    /// <c>UseBff()</c>.
+    /// </para>
+    /// <para>
+    /// <paramref name="signInLimit"/> adds a rate limiter policy to the endpoints that call Auth without an access
+    /// token of the caller: <c>POST /sign-in/password</c>, <c>POST /sign-up</c>, <c>POST /passkey/options</c>,
+    /// <c>POST /passkey/verify</c>, <c>POST /recover</c>, <c>GET /confirm</c> and <c>GET /callback</c>. With
+    /// <see cref="SupabaseBffOptions.IpForwardingSecretKey"/> these calls reach hosted Auth as <c>service_role</c>,
+    /// and Auth checks no CAPTCHA. <c>GET /session</c>, <c>POST /sign-out</c>, <c>GET /sign-in</c>, <c>POST /password</c>
+    /// and the passkey management endpoints get no policy. <c>GET /sign-in</c> calls no Auth, because the browser
+    /// follows the redirect to Auth itself.
     /// </para>
     /// </summary>
-    public static RouteGroupBuilder MapSupabaseBff(this IEndpointRouteBuilder endpoints)
+    /// <param name="endpoints">The endpoints of the host.</param>
+    /// <param name="signInLimit">
+    /// The name of a rate limiter policy, such as a limit of the catalogue that <c>AddCatalogueLimit</c> adds.
+    /// <c>null</c> (the default) adds no policy. The host registers the policy with <c>AddRateLimiter</c> and calls
+    /// <c>UseRateLimiter()</c> after <c>UseAuthentication()</c>.
+    /// </param>
+    /// <exception cref="ArgumentException"><paramref name="signInLimit"/> is empty.</exception>
+    public static RouteGroupBuilder MapSupabaseBff(this IEndpointRouteBuilder endpoints, string? signInLimit = null)
     {
         ArgumentNullException.ThrowIfNull(endpoints);
 
-        var group = endpoints.MapBff();
+        var group = endpoints.MapBff(signInLimit);
 
-        group.MapPost("/sign-in/password", SignInWithPasswordAsync);
-        group.MapPost("/sign-up", SignUpAsync);
-        group.MapPost("/passkey/options", PasskeySignInOptionsAsync);
-        group.MapPost("/passkey/verify", PasskeySignInAsync);
-        group.MapGet("/confirm", ConfirmAsync);
+        RouteHandlerBuilder[] signIn =
+        [
+            group.MapPost("/sign-in/password", SignInWithPasswordAsync),
+            group.MapPost("/sign-up", SignUpAsync),
+            group.MapPost("/passkey/options", PasskeySignInOptionsAsync),
+            group.MapPost("/passkey/verify", PasskeySignInAsync),
+            group.MapPost("/recover", RecoverAsync),
+            group.MapGet("/confirm", ConfirmAsync),
+        ];
+
+        if (signInLimit is not null)
+        {
+            foreach (var endpoint in signIn)
+            {
+                endpoint.RequireRateLimiting(signInLimit);
+            }
+        }
+
         group.MapPost("/password", ChangePasswordAsync);
         group.MapGet("/passkeys", ListPasskeysAsync);
         group.MapPost("/passkeys/options", PasskeyRegistrationOptionsAsync);
@@ -173,6 +205,52 @@ public static class SupabaseBff
         var answer = await auth.SendAsync(HttpMethod.Post, "passkeys/authentication/verify", CredentialOf(body), accessToken: null, context, context.RequestAborted).ConfigureAwait(false);
         return await SignInAsync(answer, context, signIn, time, StatusCodes.Status204NoContent).ConfigureAwait(false);
     }
+
+    /// <summary>
+    /// Asks Auth to send the mail with the link that resets the password. The link goes to <c>{BasePath}/confirm</c>
+    /// through <c>redirect_to</c>. The endpoint returns 202 for a known and an unknown address, and also when Auth
+    /// refuses the call or fails, so the answer does not tell whether an account exists. Only an empty address
+    /// returns 400. The log holds the status and the error code of Auth, and no address.
+    /// </summary>
+    private static async Task<IResult> RecoverAsync(SupabaseRecover body, HttpContext context, SupabaseAuthClient auth, IOptions<BffOptions> bff, ILoggerFactory loggers)
+    {
+        if (string.IsNullOrWhiteSpace(body.Email))
+        {
+            return HttpResults.Json(new { code = ValidationFailed }, statusCode: StatusCodes.Status400BadRequest);
+        }
+
+        var request = context.Request;
+        var confirm = $"{request.Scheme}://{request.Host.Value}{request.PathBase.Add(bff.Value.BasePath).Add("/confirm")}";
+        var logger = loggers.CreateLogger(typeof(SupabaseBff));
+
+        try
+        {
+            var answer = await auth.SendAsync(
+                HttpMethod.Post,
+                "recover?redirect_to=" + Uri.EscapeDataString(confirm),
+                new JsonObject { ["email"] = body.Email.Trim() },
+                accessToken: null,
+                context,
+                context.RequestAborted).ConfigureAwait(false);
+
+            if (!answer.Succeeded)
+            {
+                LogRecoverRefused(logger, answer.Status, answer.ErrorCode() ?? Unexpected);
+            }
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            LogRecoverFailed(logger, exception.GetType().Name);
+        }
+
+        return HttpResults.StatusCode(StatusCodes.Status202Accepted);
+    }
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Supabase Auth answered a recover call with {Status} {Code}. The BFF answered 202.")]
+    private static partial void LogRecoverRefused(ILogger logger, int status, string code);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "The recover call to Supabase Auth threw {ExceptionType}. The BFF answered 202.")]
+    private static partial void LogRecoverFailed(ILogger logger, string exceptionType);
 
     /// <summary>
     /// The target of the links in the mails of Auth: <c>{host}{BasePath}/confirm?token_hash={{ .TokenHash }}&amp;type=recovery&amp;next=/account/password</c>.
@@ -342,7 +420,7 @@ public static class SupabaseBff
         var key = string.IsNullOrWhiteSpace(options.PublishableKey) ? null : options.PublishableKey.Trim();
         if (key is not null && key.StartsWith("sb_secret_", StringComparison.Ordinal))
         {
-            throw new ArgumentException("SupabaseBffOptions.PublishableKey holds a secret key. The gateway would run every call of the BFF with the service role. Use the publishable key.", nameof(options));
+            throw new ArgumentException("SupabaseBffOptions.PublishableKey holds a secret key. The gateway would run every call of the BFF with the service role. Use the publishable key, and put a secret key for IP forwarding in IpForwardingSecretKey.", nameof(options));
         }
 
         if (key is not null && key.Any(character => character is <= ' ' or >= (char)0x7F))
@@ -360,6 +438,30 @@ public static class SupabaseBff
             throw new ArgumentException($"SupabaseBffOptions.ClientIpHeader '{header}' is no header name that the BFF can use, such as X-Client-IP.", nameof(options));
         }
 
+        var secret = string.IsNullOrWhiteSpace(options.IpForwardingSecretKey) ? null : options.IpForwardingSecretKey.Trim();
+        if (secret is not null)
+        {
+            if (!secret.StartsWith("sb_secret_", StringComparison.Ordinal))
+            {
+                throw new ArgumentException("SupabaseBffOptions.IpForwardingSecretKey is no secret key. Hosted Supabase accepts Sb-Forwarded-For only with a key that starts with sb_secret_.", nameof(options));
+            }
+
+            if (secret.Any(character => character is <= ' ' or >= (char)0x7F))
+            {
+                throw new ArgumentException("SupabaseBffOptions.IpForwardingSecretKey has a space, a line break or another character that a header cannot carry.", nameof(options));
+            }
+
+            if (key is null)
+            {
+                throw new ArgumentException("SupabaseBffOptions.IpForwardingSecretKey needs PublishableKey. A call without the IP address of a browser sends the publishable key.", nameof(options));
+            }
+
+            if (header is not null && header.Equals(SupabaseAuthClient.ForwardedForHeader, StringComparison.OrdinalIgnoreCase))
+            {
+                throw new ArgumentException("SupabaseBffOptions.ClientIpHeader is Sb-Forwarded-For, which IpForwardingSecretKey already sends. Leave ClientIpHeader empty.", nameof(options));
+            }
+        }
+
         if (!BffReturnPath.IsLocal(options.ReturnPath))
         {
             throw new ArgumentException("SupabaseBffOptions.ReturnPath is no local path. Use a path such as / or /account.", nameof(options));
@@ -370,6 +472,6 @@ public static class SupabaseBff
             throw new ArgumentException("SupabaseBffOptions.Timeout must be longer than zero.", nameof(options));
         }
 
-        return new SupabaseBffSettings(new Uri(auth.GetLeftPart(UriPartial.Path).TrimEnd('/') + "/"), key, header, options.ReturnPath);
+        return new SupabaseBffSettings(new Uri(auth.GetLeftPart(UriPartial.Path).TrimEnd('/') + "/"), key, header, secret, options.ReturnPath);
     }
 }

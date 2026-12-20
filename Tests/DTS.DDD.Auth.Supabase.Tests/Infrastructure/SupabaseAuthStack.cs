@@ -222,7 +222,8 @@ public sealed class SupabaseAuthStack : IAsyncLifetime
             new Uri($"http://{auth.Hostname}:{auth.GetMappedPublicPort(AuthPort)}/"),
             ServiceRoleKey(),
             new MailCatcher(_http, new Uri($"http://{mail.Hostname}:{mail.GetMappedPublicPort(MailApiPort)}/")),
-            ProjectUrl + GatewayPath);
+            ProjectUrl + GatewayPath,
+            asSuperuser.ConnectionString);
     }
 
     private static Dictionary<string, string> AuthSettings(string authPassword) => new()
@@ -246,6 +247,9 @@ public sealed class SupabaseAuthStack : IAsyncLifetime
         // with it and its public half is published. The secret still reads the service role's token.
         [AuthSigningKeys.Setting] = AuthSigningKeys.New(),
         [AuthSigningKeys.MethodsSetting] = AuthSigningKeys.Methods,
+
+        // Auth reads the IP address of the end user from Sb-Forwarded-For, as a hosted project with IP forwarding on.
+        ["GOTRUE_SECURITY_SB_FORWARDED_FOR_ENABLED"] = "true",
 
         // Anybody may sign up, with an address and a password of their choosing, and gets in once the address
         // is proven by a link that was mailed to it: the setting an invitation has to be safe under.
@@ -296,9 +300,11 @@ public sealed class SupabaseAuthServer
     private readonly HttpClient _http;
     private readonly string _serviceRoleKey;
     private readonly string _linkPrefix;
+    private readonly string _database;
 
-    internal SupabaseAuthServer(HttpClient http, Uri url, string serviceRoleKey, MailCatcher mail, string linkPrefix)
+    internal SupabaseAuthServer(HttpClient http, Uri url, string serviceRoleKey, MailCatcher mail, string linkPrefix, string database)
     {
+        _database = database;
         _http = http;
         _serviceRoleKey = serviceRoleKey;
         _linkPrefix = linkPrefix;
@@ -411,6 +417,27 @@ public sealed class SupabaseAuthServer
         return answer.StatusCode == HttpStatusCode.OK && link.TryGetProperty("hashed_token", out var hash)
             ? hash.GetString()!
             : throw new InvalidOperationException($"Auth answered the link with {(int)answer.StatusCode}: {link}");
+    }
+
+    /// <summary>
+    /// The IP addresses of the sessions of <paramref name="userId"/>, as Auth wrote them in <c>auth.sessions</c>.
+    /// Auth writes the address of <c>Sb-Forwarded-For</c> when it accepts the header, otherwise the address of the
+    /// connection.
+    /// </summary>
+    public async Task<IReadOnlyList<string>> SessionIpAddressesAsync(Guid userId, CancellationToken cancellationToken)
+    {
+        await using var connection = new NpgsqlConnection(_database);
+        await connection.OpenAsync(cancellationToken);
+        await using var command = new NpgsqlCommand("SELECT coalesce(host(ip), '') FROM auth.sessions WHERE user_id = @user ORDER BY created_at", connection);
+        command.Parameters.AddWithValue("user", userId);
+        await using var reader = await command.ExecuteReaderAsync(cancellationToken);
+        var addresses = new List<string>();
+        while (await reader.ReadAsync(cancellationToken))
+        {
+            addresses.Add(reader.GetString(0));
+        }
+
+        return addresses;
     }
 
     private static Guid SubjectOf(string accessToken) => Guid.Parse(new JsonWebToken(accessToken).Subject);

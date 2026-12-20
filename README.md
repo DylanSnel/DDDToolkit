@@ -71,6 +71,7 @@ public partial class Order { }
 | [Module contracts](docs/module-contracts.md) | What a module publishes, why, and where to keep it |
 | [Access requirements](docs/access-requirements.md) | What a command or a query requires of its caller, the checks that hold it to that before the handler, and the behavior written for the toolkit's mediator |
 | [How a request is checked](docs/how-a-request-is-checked.md) | One request followed from the attribute on it to the rows it touches: the generated requirement, the module's checks, the statement the access check sends, the caller on the connection and the policies, with a walk-through to click through |
+| [Rate limits](docs/rate-limits.md) | A catalogue of named limits, `[RateLimited]` on a command or a query, one limit for every HTTP request, trusted networks and numbers from configuration |
 | [Integration events](docs/integration-events.md) | Contracts between modules, the outbox and the inbox, versioning |
 | [Transports](docs/transports.md) | Carrying integration events out of the process: pgmq, Wolverine, MassTransit, or a sink of your own |
 | [Tenancy](docs/tenancy/overview.md) | The first supporting domain: what it is for, what it does and does not do, and how its pieces connect |
@@ -84,6 +85,7 @@ public partial class Order { }
 | [Tenancy: tenant domains](docs/tenancy/domains.md) | A mail domain that a tenant verifies with a DNS TXT record, SSO for that domain, and the login policy for an address |
 | [Tenancy: operators and history](docs/tenancy/operators-and-history.md) | The application's operators across tenants, who wrote and changed each row, and the access history |
 | [Tenancy on Postgres](docs/tenancy/postgres.md) | Tenancy's rules as row level security policies and functions in Postgres, how to set them up, and what they stop |
+| [Tenancy: DataLoaders](docs/tenancy/dataloaders.md) | The GreenDonut DataLoaders of DTS Pro over Tenancy's services, what each key gets, and where the generator writes the classes |
 | [Tenancy: the sample](docs/tenancy/the-sample.md) | The Tenancy sample: what is in it, the people and units of its seed, and its parts |
 | [Tenancy sample: who may do what](docs/tenancy/sample/who-may-do-what.md) | The sample's modules in layers, a request from route to save, what each request declares, roles and crews, paging, operators and invitations |
 | [Tenancy sample: GraphQL](docs/tenancy/sample/graphql.md) | One schema over the sample's three modules, what a query costs, the rules each module's schema keeps, and the administration's gateway |
@@ -216,7 +218,8 @@ not published on nuget.org. Their docs are on this site.
 | `DylansTechStack.Pro.Storage.EntityFramework` | The table `StoredFiles` in a context of your own, its repository and the registration of the service and the sweep. |
 | `DylansTechStack.Pro.Storage.Tenancy` | The tenant on every new stored file and first in its object path. |
 
-Requires .NET 10. The generators themselves target `netstandard2.0` and carry no runtime
+Requires .NET 10 or .NET 11. Every runtime package has a `net10.0` build and a `net11.0` build. The `net11.0` build
+depends on Entity Framework Core 11, ASP.NET Core 11 and Npgsql 11. The generators themselves target `netstandard2.0` and carry no runtime
 dependencies, so they load in any recent SDK.
 
 The core has a mediator of its own, for domain events and for requests. Every domain event is its `INotification`,

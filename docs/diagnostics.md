@@ -128,6 +128,7 @@ problem, and the fix.
 | [DDD00126](#ddd00126) | Error | One project marks one id with [UserId] |
 | [DDD00127](#ddd00127) | Error | An error code without a prefix is in a module |
 | [DDD00128](#ddd00128) | Warning | An error code starts with the prefix of its module |
+| [DDD00129](#ddd00129) | Error | [RateLimited] names a constant of a [RateLimits] class |
 | [DDD10001](#ddd10001) | Error | A [SeatKinds] class is a static partial class |
 | [DDD10002](#ddd10002) | Error | A kind of seat is a string constant with one marker and a value of its own |
 | [DDD10003](#ddd10003) | Error | The kinds of seat have one default kind inside the organization |
@@ -2621,7 +2622,7 @@ what to write:
 - An id written by hand, without `[EntityId<T>]`, which no generator completes: write the `Create()`, and add
   `ICreatableEntityId<TenantId>` to the interfaces it implements.
 - An id with a fitting `Create()` and without the interface: add the interface. For an id of a project that does
-  not target `net10.0`, change that project's target instead. Only the `net10.0` build of DTS.DDD.Abstractions
+  not target `net10.0` or `net11.0`, change that project's target instead. Only the `net10.0` and `net11.0` builds of DTS.DDD.Abstractions
   has `ICreatableEntityId<T>`, and the generator implements it where the project sees it.
 - A `Create()` that is not `public static`, or that returns another type: make it `public static`, returning the
   id.
@@ -4048,9 +4049,9 @@ Code anywhere else needs a using directive, and this includes a class one namesp
 using Shop.Billing.Access;
 ```
 
-**The project of the interface was built without the mediator.** The mediator is declared for .NET 10, so a project
+**The project of the interface was built without the mediator.** The mediator is declared for .NET 10 and .NET 11, so a project
 for netstandard2.0 gets no behavior and no registration. The message names the project of the interface, which can
-differ from the project of the call. Build that project for .NET 10 with `DylansTechStack.DDD`. Or remove the call and
+differ from the project of the call. Build that project for .NET 10 or .NET 11 with `DylansTechStack.DDD`. Or remove the call and
 ask the checks yourself, as [Asking the checks yourself](access-requirements.md#asking-the-checks-yourself) shows.
 
 A project without a behavior that asks the checks itself writes no such call, so DDD00107 is not reported there. For
@@ -4500,6 +4501,19 @@ The generator puts the prefix of the module in front of every code, so this code
 `Billing.Billing.Account.NotFound`. Write `[ErrorCode("Account.NotFound", ...)]`, and the generator writes
 `Billing.Account.NotFound`. The generator writes nothing for the record until then. See
 [The prefix of the module](results.md#the-prefix-of-the-module).
+
+## DDD00129
+
+**[RateLimited] names a constant of a [RateLimits] class.**
+
+```csharp
+[RateLimited("public-lookup")]   // DDD00129
+public sealed record GetLoginPolicyQuery(string Email) : IResultQuery<LoginPolicy?>;
+```
+
+The catalogue of rate limits holds the constants of the classes marked `[RateLimits]`. A string, or a constant of
+another class, names a limit that the catalogue may not have. The request would then fail the first time that a
+caller sends it. Write `[RateLimited(HarborRateLimits.PublicLookup)]`. See [Rate limits](rate-limits.md).
 
 ## DDD10002
 

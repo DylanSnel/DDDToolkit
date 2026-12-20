@@ -11,7 +11,7 @@ namespace DTS.DDD.Auth.Supabase.AspNetCore;
 /// <param name="Email">The e-mail address of the person.</param>
 /// <param name="Password">The password of the person.</param>
 public sealed record SupabasePasswordSignIn(
-    [property: JsonPropertyName("email")] string Email,
+    [property: JsonPropertyName("email"), MaskEmail] string Email,
     [property: JsonPropertyName("password"), Secret] string Password);
 
 /// <summary>The body of <c>POST {BasePath}/sign-up</c>.</summary>
@@ -19,9 +19,14 @@ public sealed record SupabasePasswordSignIn(
 /// <param name="Password">The password that the person chose. Auth checks its length and strength.</param>
 /// <param name="Data">The user metadata that Auth stores in <c>raw_user_meta_data</c>, such as a display name, or <c>null</c>.</param>
 public sealed record SupabaseSignUp(
-    [property: JsonPropertyName("email")] string Email,
+    [property: JsonPropertyName("email"), MaskEmail] string Email,
     [property: JsonPropertyName("password"), Secret] string Password,
     [property: JsonPropertyName("data")] JsonElement? Data = null);
+
+/// <summary>The body of <c>POST {BasePath}/recover</c>.</summary>
+/// <param name="Email">The e-mail address that gets the link to reset the password.</param>
+public sealed record SupabaseRecover(
+    [property: JsonPropertyName("email"), MaskEmail] string Email);
 
 /// <summary>The body of <c>POST {BasePath}/password</c>.</summary>
 /// <param name="Password">The new password.</param>

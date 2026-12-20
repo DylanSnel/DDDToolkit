@@ -416,6 +416,31 @@ and takes nothing from the check. Do not write an access check in a handler.
 - `RequestInHand` holds the request that the checks let through, with the requirement it passed, in the flow where
   its handler and save run. `StillPassesAsync()` asks its check again.
 
+## Rate limits
+
+- A static class marked `[RateLimits]` lists the rate limits of the application. Each `public const string` is one
+  limit, with one limiter attribute: `[FixedWindow(Permits, WindowSeconds)]`, `[SlidingWindow(Permits,
+  WindowSeconds, Segments)]` or `[TokenBucket(Permits, PerSeconds, Burst)]`. The abstract base is `[RateLimit]`.
+  `TrustedPermits` sets the number for a caller from a trusted network.
+- `[RateLimited(HarborRateLimits.PublicLookup)]` on a request takes one permit per request that the mediator sends,
+  so each alias of a GraphQL field counts. A signed-in caller counts per user id. A caller without a sign-in counts
+  per IP address, an IPv6 address per /64 block. System work takes no permit.
+- A caller without a permit gets `Access.RateLimited` (`ToolkitRefusals.RateLimited`, a `ConflictError`) with
+  `RetryAfter` in whole seconds.
+- `services.AddRequestRateLimits(typeof(HarborRateLimits))` registers the catalogue, the counters, the behavior and
+  `ConfiguredTrustedNetworks`. Call it before the modules, so the behavior runs before the access check.
+- A module registers the limits of its own requests with `services.AddRateLimitCatalogue(typeof(BerthsRateLimits))`
+  in its registration. Start such a name with the module (`Berths.Booking`). The host keeps the HTTP limits.
+- Configuration changes one limit under `RateLimits:<name>`, such as `RateLimits:public-lookup:Permits`.
+  `RateLimits:TrustedNetworks` lists CIDR blocks. Register another `ITrustedNetworks` to read the networks elsewhere.
+- `IClientAddress` gives the address. `AddSupabaseJwtBearer` registers the one that reads `RemoteIpAddress`, so a host
+  behind a proxy runs `UseForwardedHeaders` first.
+- For every HTTP request: `AddRateLimiter(options => options.UseCatalogueLimiter(anonymous: ..., signedIn: ...))`
+  and `app.UseRateLimiter()` after `UseAuthentication()`. A caller over the limit gets 429 with `Retry-After`.
+- A limit of its own for an endpoint, such as BFF sign-in: `options.AddCatalogueLimit(HarborRateLimits.SignIn)` and
+  `app.MapSupabaseBff(signInLimit: HarborRateLimits.SignIn)`.
+- Write a string as the argument and DDD00129 reports it. The counters live in the memory of one process.
+
 ## Results and errors
 
 A handler returns a `Result<T>` (or `Result` without a value) of `DTS.DDD.Results` and does not throw for an answer
@@ -436,8 +461,12 @@ return item.Reserve(command.Quantity);                // so does a value
   `UnexpectedError`. `error.Kind()` returns the `ErrorKind`.
 - `[ErrorCode(code, message)]` on a `partial record` writes `Code`, `Message` and `Arguments`. `Field = "sku"` names
   the input, and `Error.Field` returns it. DDD00112 to DDD00114 report a wrong record.
-- `SchemaErrorCodes.For(executor.Schema)` (DTS.DDD.HotChocolate) lists the `[ErrorCode]` records of the assemblies
-  that build a schema and of the assemblies they reference. `SchemaErrorCodes.ForAsync(executors, schemaNames)` merges
+- `SchemaErrorCodes.For(executor.Schema)` (DTS.DDD.HotChocolate) lists the error codes of the assemblies that build a
+  schema and of the assemblies they reference: the `[ErrorCode]` records, the errors of each `IErrorCatalog` that
+  `[assembly: ErrorCatalog(typeof(...))]` names (the core lists `Access.*`, `Validation.*`, `Validation.Value-Invalid`
+  and `Result.NotSet` there, with the full code), and each generic error that `[assembly: UsesError(typeof(NotFound<Vessel>))]` names. The
+  generator writes `[UsesError]` for each `new NotFound<T>(...)` and the other generic errors in the source. A package
+  or an application lists an error without a record in an `IErrorCatalog`. `SchemaErrorCodes.ForAsync(executors, schemaNames)` merges
   the source schemas of a gateway. `SchemaErrorCodes.ToJson(codes)` writes `error-codes.json`, an array of `code`,
   `kind` (spelled as `extensions.kind`), `message` and `field`. Write the file in the schema snapshot test. A frontend
   build turns it into a union type of the codes. Write no list of codes by hand.
@@ -531,6 +560,24 @@ app.MapSupabaseBff();       // also maps the endpoints of MapBff()
 - An `IBffTokenProvider` throws `BffTokenRefusedException` when the provider refuses a token, and the BFF ends the
   session. Any other exception keeps the session.
 - A return path goes through `BffReturnPath.IsLocal`. Do not write a check of your own.
+- A request to the API whose cookie names no session, for example a copy of the cookie after the sign-out, gets 401
+  with `{ "code": "session_not_found" }`, and the BFF expires the cookie. `BffOptions.ApiPaths` limits this to paths
+  such as `/graphql`. By default it covers every path outside `/bff`. `GET /bff/session` answers `signedIn: false`.
+- `GET /bff/session` returns `signedIn`, `userId`, `expiresAt`, and `email` and `signInMethods` from the claims
+  `email` and `amr` of the access token. Show the email from there. Do not decode a token in the browser.
+- `POST /bff/recover` with `{ "email" }` sends the reset mail of Supabase Auth with a redirect to `/bff/confirm`. It
+  returns 202 for a known and an unknown address.
+- Auth counts its rate limits per IP address, and every call of the BFF comes from the API. On hosted Supabase, turn
+  on IP forwarding in the project and set `SupabaseBffOptions.IpForwardingSecretKey` to a secret key (`sb_secret_…`)
+  from user secrets or an environment variable, next to `PublishableKey`. A call with the IP address of a browser then
+  sends the secret key in `apikey` and the address in `Sb-Forwarded-For`. For a self-hosted Auth, set
+  `ClientIpHeader` to the value of `GOTRUE_RATE_LIMIT_HEADER`. Never put a secret key in `PublishableKey`. The start-up
+  check refuses it.
+- With `IpForwardingSecretKey`, Auth checks no CAPTCHA on the calls without an access token. Pass a rate limiter
+  policy as `app.MapSupabaseBff(signInLimit: HarborRateLimits.SignIn)`. The policy goes on `POST /sign-in/password`,
+  `/sign-up`, `/passkey/options`, `/passkey/verify`, `/recover`, `GET /confirm` and `GET /callback`. `GET /session`,
+  `/sign-out`, `GET /sign-in`, `/password` and the passkey management endpoints take no permit of it. Do not put
+  `RequireRateLimiting` on the whole group. `MapBff(signInLimit:)` limits `GET /callback`.
 
 Full page: `bff`.
 
@@ -663,6 +710,7 @@ this skill:
 | What a request requires of its caller, access checks, the generated behavior | `access-requirements` |
 | `Result<T>`, the five error kinds, `[ErrorCode]`, errors in GraphQL | `results` |
 | `[Secret]`, `[Mask]`, `[MaskEmail]`, redaction in logs | `secrets` |
+| Rate limits per request and per HTTP request (`[RateLimits]`, `[RateLimited]`, `UseCatalogueLimiter`) | `rate-limits` |
 | Files through `IObjectStorage` and Supabase Storage | `supabase-storage` |
 | A table of files with kinds, slots, usage and clean-up (DTS Pro Storage) | `storage/overview` |
 | A web app that signs in through the API and holds no token (`AddBff`, `AddSupabaseBff`, `UseBff`, `MapSupabaseBff`) | `bff` |

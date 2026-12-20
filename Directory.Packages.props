@@ -12,6 +12,8 @@
     and the main test run use current releases. Transitive pinning is on in this mode, so a test project
     also gets the latest version of a dependency that only arrives through a Source project.
 
+    Both sets name the versions for net10.0. Directory.Build.targets replaces them for net11.0.
+
     Projects under Source/ use Floor, everything else Latest. Build with -p:DDDDependencyVersions=Floor
     to run the whole solution, tests included, against the floors; the Build and Test workflow does
     that in a job of its own, which is what keeps the floors honest.
@@ -86,17 +88,23 @@
     <RoslynVersion>5.0.0</RoslynVersion>
   </PropertyGroup>
 
+  <PropertyGroup>
+    <!-- The generators build against 3.11.0. Directory.Build.targets raises it for the net11.0 Latest set, where Roslyn 5.9.0 asks for 5.9.0. -->
+    <RoslynAnalyzersVersion>3.11.0</RoslynAnalyzersVersion>
+  </PropertyGroup>
+
   <ItemGroup Label="Roslyn">
     <PackageVersion Include="Microsoft.CodeAnalysis.CSharp" Version="$(RoslynVersion)" />
     <!-- The code fixes only; the generators must not depend on the Workspaces layer. -->
     <PackageVersion Include="Microsoft.CodeAnalysis.CSharp.Workspaces" Version="$(RoslynVersion)" />
-    <PackageVersion Include="Microsoft.CodeAnalysis.Analyzers" Version="3.11.0" />
+    <PackageVersion Include="Microsoft.CodeAnalysis.Analyzers" Version="$(RoslynAnalyzersVersion)" />
   </ItemGroup>
 
   <ItemGroup Label="Runtime">
     <PackageVersion Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="$(MicrosoftExtensionsVersion)" />
     <PackageVersion Include="Microsoft.Extensions.Configuration.Abstractions" Version="$(MicrosoftExtensionsVersion)" />
     <PackageVersion Include="Microsoft.Extensions.Hosting.Abstractions" Version="$(MicrosoftExtensionsVersion)" />
+    <PackageVersion Include="System.Threading.RateLimiting" Version="$(MicrosoftExtensionsVersion)" />
     <PackageVersion Include="Microsoft.Extensions.Logging.Abstractions" Version="$(MicrosoftExtensionsVersion)" />
     <PackageVersion Include="Microsoft.Extensions.Localization.Abstractions" Version="$(MicrosoftExtensionsVersion)" />
     <!-- The resx-backed IStringLocalizerFactory. Tests and examples only: the toolkit asks for the abstraction. -->
@@ -179,6 +187,10 @@
     no floor to keep.
   -->
   <PropertyGroup>
+    <!-- Directory.Build.targets replaces these for net11.0. -->
+    <EFCoreNamingConventionsVersion>10.0.1</EFCoreNamingConventionsVersion>
+    <CryptographyPkcsVersion>10.0.14</CryptographyPkcsVersion>
+    <BclCryptographyVersion>10.0.16</BclCryptographyVersion>
     <AspireVersion>13.6.5</AspireVersion>
     <OpenTelemetryVersion>1.19.1</OpenTelemetryVersion>
     <OpenTelemetryInstrumentationVersion>1.19.0</OpenTelemetryInstrumentationVersion>
@@ -213,6 +225,7 @@
     <!-- FluentAssertions 8+ is commercially licensed; 7.x is the last Apache-2.0 line. -->
     <PackageVersion Include="FluentAssertions" Version="7.2.2" />
     <PackageVersion Include="Basic.Reference.Assemblies.Net100" Version="1.8.11" />
+    <PackageVersion Include="Basic.Reference.Assemblies.Net110" Version="1.8.15" />
     <!-- Runs a sample's web host in the test process (WebApplicationFactory), as the Tenancy sample's tests do. -->
     <PackageVersion Include="Microsoft.AspNetCore.Mvc.Testing" Version="$(AspNetCoreVersion)" />
     <!--
@@ -228,7 +241,7 @@
       Entity Framework 10.0.1, a patch above the floor, so the one project that uses it leaves it out of a
       floor run and says there what it does instead.
     -->
-    <PackageVersion Include="EFCore.NamingConventions" Version="10.0.1" />
+    <PackageVersion Include="EFCore.NamingConventions" Version="$(EFCoreNamingConventionsVersion)" />
   </ItemGroup>
 
   <!--
@@ -244,7 +257,7 @@
       asks for 9.0.11 (6.1.6 and 6.1.7, through Microsoft.EntityFrameworkCore.SqlServer). Aspire.Hosting.SqlServer
       13.6.5 asks for 10.0.14, so the pin is 10.0.14 to avoid a downgrade.
     -->
-    <PackageVersion Include="System.Security.Cryptography.Pkcs" Version="10.0.14" />
+    <PackageVersion Include="System.Security.Cryptography.Pkcs" Version="$(CryptographyPkcsVersion)" />
     <!--
       GHSA-qhrr-8q5h-9q3h names every 2.x before 2.5.303. The AppHosts and their tests get it through Aspire 13.6.5,
       whose StreamJsonRpc 2.25.29 asks for 2.5.302. 2.5.307 is what StreamJsonRpc asks for in its newest release.
@@ -254,6 +267,6 @@
       GHSA-jhxf-6qff-p2jg names Microsoft.Bcl.Cryptography before 10.0.16. Microsoft.IdentityModel.Tokens 8.19.2
       asks for 10.0.2.
     -->
-    <PackageVersion Include="Microsoft.Bcl.Cryptography" Version="10.0.16" />
+    <PackageVersion Include="Microsoft.Bcl.Cryptography" Version="$(BclCryptographyVersion)" />
   </ItemGroup>
 </Project>

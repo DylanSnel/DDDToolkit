@@ -24,6 +24,9 @@
   <data name="Access.SystemOnly" xml:space="preserve">
     <value>Dit kan alleen de applicatie zelf.</value>
   </data>
+  <data name="Access.RateLimited" xml:space="preserve">
+    <value>Te veel verzoeken. Probeer het over {RetryAfter} seconden opnieuw.</value>
+  </data>
   <data name="Access.NotOwn" xml:space="preserve">
     <value>Dit kan alleen degene om wie het gaat.</value>
   </data>

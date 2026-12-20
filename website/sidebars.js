@@ -27,7 +27,7 @@ const sidebars = {
       type: 'category',
       label: 'Modules and messaging',
       collapsed: false,
-      items: ['modules', 'module-contracts', 'access-requirements', 'how-a-request-is-checked', 'integration-events', 'transports'],
+      items: ['modules', 'module-contracts', 'access-requirements', 'how-a-request-is-checked', 'rate-limits', 'integration-events', 'transports'],
     },
     {
       type: 'category',
@@ -56,6 +56,7 @@ const sidebars = {
                 'tenancy/domains',
                 'tenancy/operators-and-history',
                 'tenancy/postgres',
+                'tenancy/dataloaders',
                 {
                   type: 'category',
                   label: 'The sample',

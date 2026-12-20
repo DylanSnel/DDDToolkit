@@ -24,6 +24,9 @@ internal sealed class FakeTokenProvider : IBffTokenProvider
     /// <summary>How long a refresh takes, so parallel requests overlap.</summary>
     public TimeSpan RefreshDelay { get; set; } = TimeSpan.FromMilliseconds(200);
 
+    /// <summary>The claims that every next access token carries besides <c>sub</c>, such as <c>email</c>.</summary>
+    public Dictionary<string, object> Claims { get; } = new(StringComparer.Ordinal);
+
     /// <summary>How many refreshes the provider answered.</summary>
     public int Refreshes => Volatile.Read(ref _refreshes);
 
@@ -80,7 +83,7 @@ internal sealed class FakeTokenProvider : IBffTokenProvider
         var expiresAt = DateTimeOffset.UtcNow + AccessTokenLifetime;
         var refreshToken = "refresh-" + Convert.ToHexString(RandomNumberGenerator.GetBytes(16));
         _refreshTokens[refreshToken] = userId;
-        var tokens = new BffTokens(TestTokens.For(userId, expiresAt), refreshToken, expiresAt);
+        var tokens = new BffTokens(TestTokens.For(userId, expiresAt, claims: Claims), refreshToken, expiresAt);
         _issued.Enqueue(tokens);
         return tokens;
     }

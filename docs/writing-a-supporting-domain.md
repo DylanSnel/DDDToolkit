@@ -1258,6 +1258,9 @@ global using SubscriptionStore = global::Acme.Subscriptions.ISubscriptionStore<g
   above.
 - A project that sees two modules' classes would get two aliases of one name. It gets neither, and
   [DDD00075](diagnostics.md#ddd00075) says so at its project file.
+- An interface keeps its `I` when the package also asks a class of the name without the `I`. A package of DataLoaders
+  with the class `SeatByIdDataLoader<...>` and the interface `ISeatByIdDataLoader<...>` gives the application the
+  class `SeatByIdDataLoader` and the alias `ISeatByIdDataLoader`.
 
 ### Rules for the generated classes
 
@@ -1269,6 +1272,12 @@ global using SubscriptionStore = global::Acme.Subscriptions.ISubscriptionStore<g
   generators. The same applies to the class in the project it is generated into. Another generator in that project does
   not see it. So a module of one project that names the records in such a generator's attributes or resolvers keeps an
   alias with exactly that name there, and gets no generated class.
+- **A package the classes do not see.** A second package can name classes over the first package's templates, such
+  as a package of DataLoaders over Tenancy's services. An application may reference that package only in its
+  application project, above the domain project that declares the classes. The domain project then does not see the
+  package's `[assembly: TemplateFacade]`. The class is written into the lowest project of the same module that
+  references the package, closed over the classes of the module's projects below it. A project above that one sees the
+  class through the reference and gets no second one. A project of another module, or of no module, gets nothing.
 - **Named as your class is.** The application's class has your class's name, without the type parameters. It is the
   name your documentation uses, whatever the module is called. It does not clash with your class, because C# tells the
   two apart by their type parameters, even in a file that imports your namespace. So name the generic class for what

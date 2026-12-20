@@ -6,6 +6,8 @@ using DTS.DDD.Auth.Supabase.AspNetCore;
 using DTS.DDD.Auth.Supabase.Tests.Infrastructure;
 using FluentAssertions;
 using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.RateLimiting;
+using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.IdentityModel.JsonWebTokens;
 using Microsoft.IdentityModel.Tokens;
@@ -99,6 +101,87 @@ public sealed class SupabaseBffHostTests
 
         signIn.StatusCode.Should().Be(HttpStatusCode.Forbidden);
         auth.Requests.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task With_signInLimit_the_second_password_sign_in_within_the_window_gets_429_and_the_session_endpoint_does_not()
+    {
+        var auth = new StubAuthServer().Answers(400, """{"error_code":"invalid_credentials"}""");
+        await using var host = await BffHost.StartAsync(Project, auth, Cancellation, signInLimit: BffRateLimits.SignIn);
+
+        using (var first = await host.SendAsync(HttpMethod.Post, "/bff/sign-in/password", JsonContent.Create(new { email = "leo@harbor.example", password = "wrong" })))
+        {
+            first.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        }
+
+        using (var second = await host.SendAsync(HttpMethod.Post, "/bff/sign-in/password", JsonContent.Create(new { email = "leo@harbor.example", password = "wrong" })))
+        {
+            second.StatusCode.Should().Be(HttpStatusCode.TooManyRequests);
+        }
+
+        // The sign-up counts under the same limit, so it gets 429 as well and calls no Auth.
+        using (var signUp = await host.SendAsync(HttpMethod.Post, "/bff/sign-up", JsonContent.Create(new { email = "leo@harbor.example", password = "Leo-password-1" })))
+        {
+            signUp.StatusCode.Should().Be(HttpStatusCode.TooManyRequests);
+        }
+
+        auth.Requests.Should().ContainSingle();
+
+        for (var request = 0; request < 3; request++)
+        {
+            using var session = await host.SendAsync(HttpMethod.Get, "/bff/session");
+            session.StatusCode.Should().Be(HttpStatusCode.OK);
+        }
+
+        // A passkey management endpoint without a session returns 401 each time, and never 429.
+        for (var request = 0; request < 3; request++)
+        {
+            using var passkeys = await host.SendAsync(HttpMethod.Get, "/bff/passkeys");
+            passkeys.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+        }
+    }
+
+    [Fact]
+    public void With_signInLimit_MapSupabaseBff_limits_the_endpoints_that_call_auth_without_an_access_token()
+    {
+        var builder = WebApplication.CreateSlimBuilder();
+        builder.Services.AddAuthentication().AddSupabaseJwtBearer(Project);
+        builder.Services.AddSupabaseBff(Project);
+        var app = builder.Build();
+        app.MapSupabaseBff(signInLimit: "sign-in");
+
+        var endpoints = ((IEndpointRouteBuilder)app).DataSources.SelectMany(source => source.Endpoints).OfType<RouteEndpoint>().ToList();
+        var limited = endpoints
+            .Where(endpoint => endpoint.Metadata.GetMetadata<EnableRateLimitingAttribute>()?.PolicyName == "sign-in")
+            .Select(Route)
+            .Order(StringComparer.Ordinal);
+
+        limited.Should().Equal(
+            "GET /bff/callback",
+            "GET /bff/confirm",
+            "POST /bff/passkey/options",
+            "POST /bff/passkey/verify",
+            "POST /bff/recover",
+            "POST /bff/sign-in/password",
+            "POST /bff/sign-up");
+        endpoints.Where(endpoint => endpoint.Metadata.GetMetadata<EnableRateLimitingAttribute>() is null).Select(Route).Should().Contain(
+            ["GET /bff/session", "POST /bff/sign-out", "GET /bff/sign-in", "POST /bff/password", "GET /bff/passkeys"]);
+
+        static string Route(RouteEndpoint endpoint)
+            => endpoint.Metadata.GetMetadata<HttpMethodMetadata>()!.HttpMethods.Single() + " " + endpoint.RoutePattern.RawText;
+    }
+
+    [Fact]
+    public void Without_signInLimit_MapSupabaseBff_limits_no_endpoint()
+    {
+        var builder = WebApplication.CreateSlimBuilder();
+        builder.Services.AddAuthentication().AddSupabaseJwtBearer(Project);
+        builder.Services.AddSupabaseBff(Project);
+        var app = builder.Build();
+        app.MapSupabaseBff();
+
+        ((IEndpointRouteBuilder)app).DataSources.SelectMany(source => source.Endpoints)
+            .Should().NotContain(endpoint => endpoint.Metadata.GetMetadata<EnableRateLimitingAttribute>() != null);
     }
 
     [Fact]

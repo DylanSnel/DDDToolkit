@@ -275,6 +275,11 @@ public sealed partial class ShopSeat
   least as long, and never to itself. A tenant always keeps an administrator. Mark your own permissions that give
   power over other people's access (`ManagesAccess: true`, or `AccessManagingPermissions` in the catalogue), and
   pin the set with a test: a forgotten mark fails open.
+- **Role keys.** Every role has a `Key` (the value object `RoleKey`, such as `site-lead`), unique in the tenant and
+  fixed when the role is made. Refer to a role by its key in configuration that moves between environments, never by
+  its id. A copy of a starter role gets the starter role's key. `roles.CreateAsync(name, ..., key:)` takes a key for
+  an import, and without one derives it from the name with `RoleKey.FromText` and adds `-2`, `-3` when it is taken.
+  A bad key is refused with `Tenancy.Role.Key-Invalid`, a taken one with `Tenancy.Role.Key-Taken`.
 - **Containment is a setting**, `ApplicationCatalogue.ContainAccessManagingPermissions`, on by default: off, a role that
   manages access goes as one that manages none, so a seat with a permission that manages access hands out every permission it
   reaches, in C# and in the exported SQL alike (a seat's grant to itself still ends when its grants permission does).
@@ -415,6 +420,16 @@ and "Who may change a seat's columns".
       [OnResource(ProjectPermissionNames.Close)] ProjectId Id, [ExpectedVersion] long? ExpectedVersion = null) : ICommand, IProjectsRequest;
   ```
 
+- **GraphQL reads Tenancy through DTS Pro's DataLoaders.** Reference `DylansTechStack.Pro.Tenancy.DataLoaders` in the
+  application project and call `services.AddTenancyDataLoaders()` (and `AddTenancyInvitationDataLoaders()`,
+  `AddTenancyDomainDataLoaders()`). The generator writes `SeatByIdDataLoader`, `SeatOverviewByIdDataLoader`,
+  `SeatsByTenantDataLoader`, `RoleByIdDataLoader`, `RolesByTenantDataLoader`, `RoleHolderCountByIdDataLoader`,
+  `UnitByIdDataLoader`, `UnitsByTenantDataLoader`, `AllUnitsByTenantDataLoader`, `OpenInvitationsByTenantDataLoader`,
+  `AllInvitationsByTenantDataLoader` and `TenantDomainsByTenantDataLoader` into that project, and an alias of each interface with its `I` (`ISeatByIdDataLoader`). A handler takes the
+  interface. Each fills every key
+  with the value or the refusal (`Tenancy.Seat.NotFound`; another tenant's key is `Tenancy.Tenant.Mismatch`), so a
+  handler returns `await seats.LoadRequiredAsync(id, cancellationToken)`. Do not write these loaders by hand. See
+  `docs/tenancy/dataloaders.md`.
 - **A command saves through the repositories port, a query reads through a read port** on a context of its own
   from a pool, so the queries of one request can run side by side. A query answers data, never an entity.
 - **Scenario tests run on the real database, from one fixture.** A scenario class takes the fixture

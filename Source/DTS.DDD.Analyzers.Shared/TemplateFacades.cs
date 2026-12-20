@@ -51,6 +51,9 @@ namespace DTS.DDD.Analyzers.Common;
 /// references that declare none). So in a module split by layer only the domain project gets it, and the
 /// application, infrastructure and API projects and the host above it see it there. A project that declares the
 /// classes of a module and sees another module's gets its own module's only: the other module's project wrote its.
+/// A package that the project declaring the classes does not reference, such as a package of DataLoaders that only the
+/// application project references, has its class written into the lowest project of the module that references it
+/// (<see cref="AboveTheClasses"/>).
 /// </para>
 /// <para>
 /// <b>Its name.</b> The package's class's, without the type parameters: the one name the package's documentation
@@ -404,6 +407,11 @@ internal static class TemplateFacades
                 {
                     own.Add(closedOverALine);
                 }
+                else if (type.TypeKind != TypeKind.Interface
+                         && AboveTheClasses(type, takes, asked, names, module, CandidatesFor, SaidElsewhere, compilation, cancellationToken) is { } above)
+                {
+                    own.Add(above);
+                }
 
                 continue;
             }
@@ -439,6 +447,70 @@ internal static class TemplateFacades
         }
 
         return own;
+    }
+
+    /// <summary>
+    /// The class of a package that the project declaring the classes does not reference, written into the lowest
+    /// project of the same module that references the package: a module's application project, which references the
+    /// domain project and a package of DataLoaders that the domain project does not. Each type parameter takes the one
+    /// class of its template from the projects of the module that this project references. Null when this project is
+    /// in no module, when a template has no class or several, when a project that declares the classes references the
+    /// package (the class is written there), and when a project this one references has the class already. Nothing is
+    /// said for a class that cannot be closed: the module's classes are in another project, where it is no error.
+    /// </summary>
+    private static (Closing Closing, FacadeOutcome? Outcome)? AboveTheClasses(
+        INamedTypeSymbol type,
+        TemplateRegistrations.Take[] takes,
+        List<INamedTypeSymbol> asked,
+        Dictionary<INamedTypeSymbol, GivenName> names,
+        string? module,
+        Func<TemplateRegistrations.Take, List<DefinitionFactory.TemplateSource>> candidatesFor,
+        Func<TemplateRegistrations.Take, bool> saidElsewhere,
+        Compilation compilation,
+        CancellationToken cancellationToken)
+    {
+        if (module is null)
+        {
+            return null;
+        }
+
+        if (OnlyWithOf(type) is { } only && takes.FirstOrDefault(take => take.Key == only) is { } optional && candidatesFor(optional).Count == 0)
+        {
+            return null;
+        }
+
+        var package = type.ContainingAssembly.Identity.Name;
+        foreach (var take in takes)
+        {
+            var found = candidatesFor(take);
+            if (found.Count != 1)
+            {
+                return null;
+            }
+
+            // A project that declares the classes and references the package wrote the class itself, or said why not.
+            if (found[0].SymbolIn(compilation)?.ContainingAssembly is { } declaring
+                && declaring.Modules.Any(part => part.ReferencedAssemblySymbols.Any(reference => reference.Identity.Name == package)))
+            {
+                return null;
+            }
+        }
+
+        if (WrittenInReferences(compilation, type, cancellationToken).Any())
+        {
+            return null;
+        }
+
+        var line = names.TryGetValue(type, out var here) ? here : null;
+        line ??= LinesWhereItTakesFrom(type, takes, asked, candidatesFor, compilation).FirstOrDefault();
+        var closing = new Closing(type, line?.Name ?? DefaultNameOf(type), takes, Where: null, module, line);
+        var outcome = Closed(closing, candidatesFor, saidElsewhere, compilation, cancellationToken);
+        if (outcome?.File is null)
+        {
+            return null;
+        }
+
+        return (closing, OwnTypeNamed(closing.Name, compilation, cancellationToken) is { } mine ? HiddenBy(closing, mine) : outcome);
     }
 
     /// <summary>
@@ -494,7 +566,8 @@ internal static class TemplateFacades
     /// What the application keeps of the name stays its own without a word, as in the project that declares the classes:
     /// a type or a namespace of the name in the global namespace, or an alias of it at the top of one of its files. A type
     /// of the name it declares in a namespace keeps the alias out, DDD00065 on that type. Two modules' aliases of one name
-    /// are DDD00075 at the project file, and neither is written: no line of this project is wrong.
+    /// are DDD00075 at the project file, and neither is written: no line of this project is wrong. Two projects of one
+    /// module whose classes are closed over the same classes give one alias.
     /// </para>
     /// </summary>
     private static IEnumerable<FacadeOutcome> AliasesAbove(
@@ -563,7 +636,10 @@ internal static class TemplateFacades
         foreach (var named in found.GroupBy(static each => each.Name).OrderBy(static group => group.Key, StringComparer.Ordinal))
         {
             var name = named.Key;
-            var all = named.ToList();
+
+            // The domain project and the application project of one module can both have classes the generator wrote,
+            // closed over the same classes. Their aliases are the same closed type, so this project writes it once.
+            var all = named.GroupBy(static each => each.Closed, StringComparer.Ordinal).Select(static same => same.First()).ToList();
             if (taken.Contains(name) || TakenInTheGlobalNamespace(name, compilation, none) is not null)
             {
                 continue;
@@ -618,7 +694,7 @@ internal static class TemplateFacades
                     Summary: type.Name + ", closed over the classes " + DeclaredBy(assembly) + ": " + DefinitionFactory.Listed(shown) + ".",
                     Naming: given2 is { } named2
                         ? "Named by " + named2.Written + "."
-                        : "Named as the package's interface is, without its I; [assembly: TemplateFacadeName(\"" + name + "\", \"...\")] in '" + assembly.Name + "' names it otherwise.")
+                        : (name == type.Name ? "Named as the package's interface is, with its I, because the package also has a class " + type.Name.Substring(1) : "Named as the package's interface is, without its I") + "; [assembly: TemplateFacadeName(\"" + name + "\", \"...\")] in '" + assembly.Name + "' names it otherwise.")
                 {
                     IsAlias = true,
                 },
@@ -866,7 +942,7 @@ internal static class TemplateFacades
                 Naming: isAlias
                     ? line is not null
                         ? "Named by " + line.Written + "."
-                        : "Named as the package's interface is, without its I; [assembly: TemplateFacadeName(\"" + name + "\", \"...\")] in this project names it otherwise."
+                        : (name == type.Name ? "Named as the package's interface is, with its I, because the package also has a class " + type.Name.Substring(1) : "Named as the package's interface is, without its I") + "; [assembly: TemplateFacadeName(\"" + name + "\", \"...\")] in this project names it otherwise."
                     : CodeWriter.XmlText(line is not null
                         ? "Named by " + line.Written + "."
                         : "Named as the package's class is; [assembly: TemplateFacadeName(\"" + type.Name + "\", \"...\")] in this project names it otherwise."))
@@ -1204,9 +1280,21 @@ internal static class TemplateFacades
     /// <summary>
     /// What the application's class or alias is called when nobody names it: the package's type's name without its type
     /// parameters, and an interface's without its leading <c>I</c> as well, <c>ITenancyRepositories</c> giving <c>TenancyRepositories</c>.
+    /// An interface keeps its <c>I</c> when its package also asks a class of the name without it, so
+    /// <c>ISeatByIdDataLoader</c> beside the class <c>SeatByIdDataLoader</c> gives the alias <c>ISeatByIdDataLoader</c>.
     /// </summary>
     internal static string DefaultNameOf(INamedTypeSymbol type)
-        => type.TypeKind == TypeKind.Interface && type.Name.Length > 1 && type.Name[0] == 'I' && char.IsUpper(type.Name[1]) ? type.Name.Substring(1) : type.Name;
+    {
+        if (type.TypeKind != TypeKind.Interface || type.Name.Length < 2 || type.Name[0] != 'I' || !char.IsUpper(type.Name[1]))
+        {
+            return type.Name;
+        }
+
+        var withoutI = type.Name.Substring(1);
+        return ByAssembly.GetValue(type.ContainingAssembly, FacadeTypesOf).Any(asked => asked.TypeKind == TypeKind.Class && asked.Name == withoutI)
+            ? type.Name
+            : withoutI;
+    }
 
     /// <summary>The end of the name of the file an alias is written into.</summary>
     private const string AliasSuffix = ".TemplateAlias.g.cs";

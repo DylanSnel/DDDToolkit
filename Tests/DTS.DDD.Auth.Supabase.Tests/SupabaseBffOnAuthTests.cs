@@ -126,4 +126,84 @@ public sealed class SupabaseBffOnAuthTests(SupabaseAuthStack stack)
         again.Headers.Location!.OriginalString.Should().StartWith("/account/password?error=");
         app.SignIn.SignedIn.Should().ContainSingle();
     }
+
+    [Fact]
+    public async Task Tove_asks_for_a_reset_link_and_an_unknown_address_gets_the_same_answer()
+    {
+        var auth = await stack.AuthAsync(Cancellation);
+        using var admin = auth.Admin();
+        var address = $"tove-{Guid.NewGuid():N}@harbor.example";
+        var unknown = $"nobody-{Guid.NewGuid():N}@harbor.example";
+        await admin.CreateUserAsync(new SupabaseNewUser(address, Password: "Tove-" + Guid.NewGuid().ToString("N"), EmailConfirmed: true), Cancellation);
+        await using var app = await BffApplication.StartAsync(auth.Project, auth: null, Cancellation, options => options.ClientIpHeader = "X-Client-IP");
+
+        using var known = await app.Client.PostAsJsonAsync("/bff/recover", new { email = address }, Cancellation);
+        using var other = await app.Client.PostAsJsonAsync("/bff/recover", new { email = unknown }, Cancellation);
+
+        known.StatusCode.Should().Be(HttpStatusCode.Accepted);
+        other.StatusCode.Should().Be(HttpStatusCode.Accepted);
+        (await known.Content.ReadAsStringAsync(Cancellation)).Should().Be(await other.Content.ReadAsStringAsync(Cancellation));
+
+        // The default template of Auth links to its /verify, which redirects to redirect_to: the confirm endpoint.
+        var mail = (await auth.Mail.SentToAsync(address, atLeast: 1, Cancellation)).Should().ContainSingle().Subject;
+        Uri.UnescapeDataString(mail.Text).Should().Contain(app.Client.BaseAddress!.GetLeftPart(UriPartial.Authority) + "/bff/confirm");
+        (await auth.Mail.SentToAsync(unknown, atLeast: 0, Cancellation)).Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task The_session_endpoint_returns_the_email_and_the_sign_in_methods_of_the_access_token()
+    {
+        var auth = await stack.AuthAsync(Cancellation);
+        using var admin = auth.Admin();
+        var address = $"ada-{Guid.NewGuid():N}@harbor.example";
+        var password = "Ada-" + Guid.NewGuid().ToString("N");
+        var ada = await admin.CreateUserAsync(new SupabaseNewUser(address, Password: password, EmailConfirmed: true), Cancellation);
+        await using var host = await BffHost.StartAsync(auth.Project, auth: null, Cancellation);
+
+        using (var signIn = await host.SendAsync(HttpMethod.Post, "/bff/sign-in/password", JsonContent.Create(new { email = address, password })))
+        {
+            signIn.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        }
+
+        using var session = await host.SendAsync(HttpMethod.Get, "/bff/session", csrf: false);
+        var state = await session.Content.ReadFromJsonAsync<System.Text.Json.JsonElement>(Cancellation);
+
+        state.GetProperty("signedIn").GetBoolean().Should().BeTrue();
+        state.GetProperty("userId").GetString().Should().Be(ada.Id.ToString());
+        state.GetProperty("email").GetString().Should().Be(address);
+        state.GetProperty("signInMethods").EnumerateArray().Select(method => method.GetString()).Should().Equal("password");
+    }
+
+    [Fact]
+    public async Task With_ip_forwarding_auth_records_the_ip_of_the_browser_for_the_sign_in_of_leo()
+    {
+        var auth = await stack.AuthAsync(Cancellation);
+        using var admin = auth.Admin();
+        var address = $"leo-{Guid.NewGuid():N}@harbor.example";
+        var password = "Leo-" + Guid.NewGuid().ToString("N");
+        var leo = await admin.CreateUserAsync(new SupabaseNewUser(address, Password: password, EmailConfirmed: true), Cancellation);
+
+        // Auth in a container sees the calls of the BFF come from the Docker network, never from 127.0.0.1.
+        await using (var plain = await BffApplication.StartAsync(auth.Project, auth: null, Cancellation, options => options.PublishableKey = "sb_publishable_harbor"))
+        {
+            using var signIn = await plain.Client.PostAsJsonAsync("/bff/sign-in/password", new { email = address, password }, Cancellation);
+            signIn.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        }
+
+        (await auth.SessionIpAddressesAsync(leo.Id, Cancellation)).Should().ContainSingle().Which.Should().NotBe("127.0.0.1");
+
+        // Auth without a gateway reads no apikey. The stack covers what Auth does with Sb-Forwarded-For, and the
+        // check of the secret key by the gateway of a hosted project stays outside it.
+        await using (var forwarding = await BffApplication.StartAsync(auth.Project, auth: null, Cancellation, options =>
+        {
+            options.PublishableKey = "sb_publishable_harbor";
+            options.IpForwardingSecretKey = "sb_secret_harbor";
+        }))
+        {
+            using var signIn = await forwarding.Client.PostAsJsonAsync("/bff/sign-in/password", new { email = address, password }, Cancellation);
+            signIn.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        }
+
+        (await auth.SessionIpAddressesAsync(leo.Id, Cancellation)).Should().HaveCount(2).And.HaveElementAt(1, "127.0.0.1");
+    }
 }

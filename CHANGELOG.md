@@ -10,6 +10,154 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 
 ## [Unreleased]
 
+## [0.39.0] - 2026-12-19
+
+DTS Pro releases 0.39.0 on this release. DTS Pro 0.39.0 targets `net10.0` and `net11.0` as well.
+
+### Added
+
+- Every runtime package targets `net11.0` beside `net10.0`. The `net11.0` build depends on Entity Framework Core 11,
+  ASP.NET Core 11, Microsoft.Extensions 11 and Npgsql 11. The `net10.0` build keeps the 10.0 versions.
+- `DylansTechStack.DDD.Abstractions` targets `netstandard2.0`, `net10.0` and `net11.0`.
+
+### Changed
+
+- `global.json` names the .NET 11 SDK (11.0.100). The workflows install the .NET 10 runtime beside it, and `dotnet test`
+  runs every test project for `net10.0` and for `net11.0`.
+- `Directory.Build.targets` sets the package versions for `net11.0`. `Directory.Packages.props` keeps the versions for
+  `net10.0`.
+- The examples, the samples, the benchmarks and the package consumers target `net11.0` only.
+
+### Fixed
+
+- The Supabase export compares an exported file without the statements that create `__EFMigrationsHistory`. Npgsql 11
+  wraps them in a `DO $EFHistory$` block, so the first file of each context no longer counts as changed after a move
+  to Entity Framework 11.
+- `ReadOnlyCollectionConvention` adds a get-only collection as a primitive collection on Entity Framework 11.
+  Entity Framework 11 no longer has `SetElementType` on the property builder.
+- The refusal of a unique index reads the column names on Entity Framework 11, where the properties of an index are
+  `IReadOnlyPropertyBase`.
+
+## [0.38.0] - 2026-12-19
+
+DTS Pro releases 0.38.0 on this release.
+
+### Added
+
+- `AddRateLimitCatalogue(type)` adds the limits of one `[RateLimits]` class to `RateLimitCatalogue`. A module calls it
+  in its own registration for the limits of its requests.
+
+### Changed
+
+- `RateLimitCatalogue` holds the classes of every `AddRequestRateLimits` and `AddRateLimitCatalogue` call. A second
+  call of `AddRequestRateLimits` took no classes and registered `RateLimitBehavior` twice before.
+
+## [0.37.0] - 2026-12-19
+
+DTS Pro releases 0.37.0 on this release. DTS Pro 0.37.0 adds an interface for each DataLoader of Tenancy.
+
+### Changed
+
+- The alias of a package's interface keeps its `I` when the package also asks a class of the name without the `I`.
+  `ISeatByIdDataLoader<...>` beside the class `SeatByIdDataLoader<...>` gives the alias `ISeatByIdDataLoader`. Before,
+  both came to the name `SeatByIdDataLoader`.
+- `docs/tenancy/dataloaders.md` and the skill's Tenancy reference describe the interface of each DataLoader of DTS Pro.
+  A handler takes `ISeatByIdDataLoader`.
+
+## [0.36.0] - 2026-12-19
+
+DTS Pro releases 0.36.0 on this release.
+
+### Added
+
+- `MapSupabaseBff(signInLimit:)` puts a rate limiter policy on the BFF endpoints that call Supabase Auth without an
+  access token: `POST /sign-in/password`, `/sign-up`, `/passkey/options`, `/passkey/verify`, `/recover`,
+  `GET /confirm` and `GET /callback`.
+- `MapBff(signInLimit:)` puts the policy on `GET /callback`.
+- `GET /session`, `/sign-out`, `GET /sign-in`, `/password` and the passkey management endpoints get no policy.
+- `docs/bff.md` lists the endpoints under "Rate limits on the sign-in endpoints". `docs/rate-limits.md` and the skill
+  show `app.MapSupabaseBff(signInLimit: HarborRateLimits.SignIn)`.
+
+### Fixed
+
+- A project above a module's domain project and its application project writes the alias of a package's interface,
+  such as `TenancyRepositories`, once. Since 0.35.0 both projects can hold classes of `[assembly: TemplateFacade]`
+  closed over the same classes. The project above then reported DDD00075 for each alias and wrote none.
+
+## [0.35.0] - 2026-12-19
+
+DTS Pro releases 0.35.0 on this release with the package `DylansTechStack.Pro.Tenancy.DataLoaders`.
+
+### Added
+
+- A class of `[assembly: TemplateFacade]` from a package that the project declaring the classes does not reference is
+  written into the lowest project of the same module that references the package. A module's application project
+  that references a package of DataLoaders gets `SeatByIdDataLoader` and the others, closed over the classes of the
+  domain project. A project above it sees that class and gets no second one.
+- `docs/tenancy/dataloaders.md` describes the DataLoaders of DTS Pro over Tenancy's services, and the skill's Tenancy
+  reference names them.
+
+## [0.34.0] - 2026-12-19
+
+DTS Pro releases 0.34.0 on this release with `RoleAggregate.Key` and the value object `RoleKey`. The release also holds the BFF changes below.
+
+### Added
+
+- The Tenancy docs describe role keys (`RoleAggregate.Key`, `RoleKey`) and the refusals `Tenancy.Role.Key-Taken`
+  and `Tenancy.Role.Key-Invalid` of DTS Pro.
+- `[RateLimits]` marks a static class whose constants are rate limits. `[FixedWindow]`, `[SlidingWindow]` and
+  `[TokenBucket]` on a constant give the limiter and its numbers. `TrustedPermits` sets the number for a caller from a
+  trusted network.
+- `[RateLimited(limit)]` on a request takes one permit per request that the mediator sends. A signed-in caller counts
+  per user id, a caller without a sign-in per IP address, and an IPv6 address per /64 block. System work takes no
+  permit.
+- `AddRequestRateLimits(params Type[])` registers `RateLimitCatalogue`, `RequestRateLimiter`, `RateLimitBehavior` and
+  `ConfiguredTrustedNetworks`. Configuration changes a limit under `RateLimits:<name>`, and
+  `RateLimits:TrustedNetworks` lists CIDR blocks.
+- The refusal `Access.RateLimited` (`ToolkitRefusals.RateLimited`) is a `ConflictError` with the argument
+  `RetryAfter` in whole seconds. `DTS.DDD.Localization` has the English and the Dutch text.
+- `IClientAddress` gives the IP address of the caller. `AddSupabaseJwtBearer` registers the implementation that reads
+  `RemoteIpAddress`.
+- `UseCatalogueLimiter(anonymous, signedIn)` on the `RateLimiterOptions` of ASP.NET Core counts each HTTP request per
+  IP address or per `sub` claim, and answers 429 with `Retry-After`. `AddCatalogueLimit(limit)` adds one limit as a
+  named policy for `RequireRateLimiting`, such as on the endpoints of `MapSupabaseBff()`.
+- DDD00129 reports a `[RateLimited]` whose argument is no constant of a class marked `[RateLimits]`.
+- The page "Rate limits" (`docs/rate-limits.md`) and a section of the agent skill.
+- `MapSupabaseBff()` maps `POST {BasePath}/recover`. The endpoint sends `POST /recover` to Supabase Auth with
+  `redirect_to` set to `{BasePath}/confirm` and the IP address of the browser in `ClientIpHeader`.
+- `POST {BasePath}/recover` returns 202 for a known and an unknown address, also when Auth refuses the call or cannot
+  be reached. An empty address returns 400 with `validation_failed`.
+- `SupabaseBffOptions.IpForwardingSecretKey` takes a secret key (`sb_secret_…`) for IP forwarding on hosted
+  Supabase. The option carries `[Secret]`.
+- With `IpForwardingSecretKey` set, every call of the BFF to Auth that has the IP address of a browser sends the
+  secret key in `apikey` and the address in `Sb-Forwarded-For`. Hosted Auth then counts its rate limits per browser.
+- A call without the IP address of a browser, such as a refresh outside a request, sends `PublishableKey` and no
+  `Sb-Forwarded-For`.
+- `AddSupabaseBff` refuses an `IpForwardingSecretKey` that does not start with `sb_secret_`, one without
+  `PublishableKey`, and the combination with `ClientIpHeader` set to `Sb-Forwarded-For`.
+- `GET {BasePath}/session` returns `email` from the `email` claim and `signInMethods` from the `amr` claim of the
+  access token. The endpoint reads an `amr` entry as a string or as an object with a `method`.
+- `BffOptions.ApiPaths` lists the paths where a cookie that names no session gets 401. The default is empty, which
+  means every path outside `BasePath`.
+- `IErrorCatalog` and `[assembly: ErrorCatalog(typeof(...))]` list the errors that an assembly returns without an
+  `[ErrorCode]` record. The core lists `Access.Refused`, `Access.NotOwn`, `Access.NotFound`, `Access.Role-NotAllowed`,
+  `Access.NotSignedIn`, `Access.SystemOnly`, the `Validation.<Rule>` codes, `Validation.Value-Invalid` and
+  `Result.NotSet`. DTS.DDD.HotChocolate lists its concurrency code.
+- `[assembly: UsesError(typeof(NotFound<T>))]` names a closed generic error that an assembly creates. The new
+  `ErrorUseGenerator` writes the attribute for each `new NotFound<T>(...)`, `new StateConflict<T>(...)`,
+  `new NotActive<T>(...)`, `new Archived<T>(...)`, `new NotArchived<T>(...)` and `new Duplicate<T>(...)`.
+
+### Changed
+
+- `UseBff()` answers 401 with `{ "code": "session_not_found" }` to a request to the API whose session cookie names no
+  session, for example a copy of the cookie after the sign-out or a cookie that does not decrypt. The request ran
+  without a caller before. The answer expires the cookie.
+- `GET {BasePath}/session` keeps the answer 200 with `signedIn: false` for such a cookie.
+- `SchemaErrorCodes.For` and `ForAsync` list the errors of each `IErrorCatalog` and each `[UsesError]` next to the
+  `[ErrorCode]` records. A generic error has the code of its type argument, such as `Harbor.Vessel.NotFound`. The
+  JSON of `ToJson` keeps the fields `code`, `kind`, `message` and `field`.
+- The `Email` of `SupabasePasswordSignIn` and `SupabaseSignUp` carries `[MaskEmail]`.
+
 ## [0.33.0] - 2026-12-19
 
 DTS Pro releases 0.33.0 on this release.

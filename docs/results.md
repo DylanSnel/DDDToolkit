@@ -288,7 +288,7 @@ Write the resolver this way, and not as `result.IsSuccess ? result.Value : null`
 
 ## Error codes for a frontend
 
-`SchemaErrorCodes` lists the `[ErrorCode]` records that a GraphQL schema can return. `SchemaErrorCodes.ToJson` writes
+`SchemaErrorCodes` lists the error codes that a GraphQL schema can return. `SchemaErrorCodes.ToJson` writes
 the list as the file `error-codes.json`. A frontend build reads the file and writes a union type of the codes, such as
 `type ErrorCode = "Harbor.Berth.Taken" | "Gallery.Room.Closed"`. A `switch` on `extensions.code` without a branch for a code
 then fails the type check.
@@ -298,12 +298,53 @@ reference. The records of an application project and a domain project are found 
 references. The application writes no list by hand. Assemblies whose name starts with `System`, `Microsoft`,
 `netstandard` or `mscorlib` are not read.
 
+The list has three sources in these assemblies:
+
+| Source | Example |
+|---|---|
+| Each record with `[ErrorCode]`, with the prefix of its assembly in front. | `Harbor.Berth.Taken` |
+| Each error of an `IErrorCatalog` that `[assembly: ErrorCatalog(typeof(...))]` names. | `Access.NotSignedIn`, `Validation.MaximumLength`, `concurrency-conflict` |
+| Each closed generic error that `[assembly: UsesError(typeof(...))]` names. | `Harbor.Berth.NotFound` of `NotFound<Berth>` |
+
+- The core lists its own codes in a catalog:
+  - `Access.Refused`, `Access.NotOwn`, `Access.NotFound`, `Access.Role-NotAllowed`, `Access.NotSignedIn` and
+    `Access.SystemOnly` of `ToolkitRefusals`.
+  - The codes of the validation rules, such as `Validation.NotNull` and `Validation.MaximumLength`. The error filter
+    writes the code of the first failure to `extensions.code`.
+  - `Validation.Value-Invalid` and `Result.NotSet`.
+- The messages of the core's catalog are the English texts of `DTS.DDD.Localization`.
+- DTS.DDD.HotChocolate lists `concurrency-conflict`, the code of `ConcurrencyConflictError`.
+- A package of DTS Pro lists the codes that it returns without a record in the same way.
+- `SchemaErrorCodes` puts no prefix in front of the code of a catalog error. The catalog writes the full code.
+- The generator writes `[assembly: UsesError(typeof(NotFound<Berth>))]` for each `new NotFound<Berth>(...)` in the
+  source, and the same for `StateConflict<T>`, `NotActive<T>`, `Archived<T>`, `NotArchived<T>` and `Duplicate<T>`. It
+  skips a target-typed `new(...)`, a type parameter such as `NotFound<T>`, and a private nested type.
+- The code of a generic error follows [Errors that repeat per type](#errors-that-repeat-per-type). The prefix comes from
+  `[ErrorName]` on `Berth` or from the assembly of `Berth`.
+- An application that returns an error without a record, such as `Errors.Create(kind, code, message)`, lists the error
+  in a catalog of its own:
+
+**Harbor.Application/HarborErrorCatalog.cs**
+
+```csharp
+[assembly: ErrorCatalog(typeof(HarborErrorCatalog))]
+
+internal sealed class HarborErrorCatalog : IErrorCatalog
+{
+    public static IEnumerable<Error> Errors =>
+    [
+        new ConflictError("Harbor.Tide.TooLow", "The tide is too low for {Vessel}."),
+    ];
+}
+```
+
 Each entry has four values:
 
-- `code`: the code of the attribute, as the error filter writes it to `extensions.code`.
-- `kind`: the kind of the base record, spelled as the error filter writes it to `extensions.kind`. The spelling is
+- `code`: the code, as the error filter writes it to `extensions.code`.
+- `kind`: the kind of the error, spelled as the error filter writes it to `extensions.kind`. The spelling is
   `NOT_FOUND` by default, and `not_found` after `AddDDDToolkitEnumValues(EnumValueSpelling.LowerSnakeCase)`.
-- `message`: the English message of the attribute, with its placeholders.
+- `message`: the English message, with its placeholders. A generic error has a placeholder for each text argument,
+  such as `The berth is {State}, so it cannot {Action}.`.
 - `field`: the `Field` of the attribute, or `null`.
 
 ```json
@@ -318,7 +359,7 @@ Each entry has four values:
 ```
 
 The list does not say which field can return which code. An error that code creates with a constructor, such as
-`new NotFoundError("Stock.Item.Unknown", "...")`, has no record and is not in the list.
+`new NotFoundError("Stock.Item.Unknown", "...")`, is in the list only when a catalog lists it.
 
 Write the file in the test that compares the schema snapshot. For a gateway, pass the names of its source schemas to
 `SchemaErrorCodes.ForAsync`:

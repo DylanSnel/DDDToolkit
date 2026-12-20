@@ -70,7 +70,7 @@ public class FailureTranslationsTests
             .Select(field => (string)field.GetRawConstantValue()!);
 
         findings.Select(f => f.Key).Should().BeEquivalentTo(
-            [ValidationError.UnspecifiedCode, "ValueObjectValidator", ToolkitRefusals.Refused, ToolkitRefusals.RoleNotAllowed, ToolkitRefusals.NotSignedIn, ToolkitRefusals.SystemOnly, ToolkitRefusals.NotOwn, ToolkitRefusals.NotFound, .. ruleCodes]);
+            [ValidationError.UnspecifiedCode, "ValueObjectValidator", ToolkitRefusals.Refused, ToolkitRefusals.RoleNotAllowed, ToolkitRefusals.NotSignedIn, ToolkitRefusals.SystemOnly, ToolkitRefusals.NotOwn, ToolkitRefusals.NotFound, ToolkitRefusals.RateLimited, .. ruleCodes]);
         findings.Should().OnlyContain(f => f.Culture.Name == "de" && f.Problem == FailureTranslationProblem.FallsBack);
     }
 

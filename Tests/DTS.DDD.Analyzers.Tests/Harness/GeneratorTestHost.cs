@@ -10,6 +10,7 @@ using CoreEntityIdGenerator = DTS.DDD.Analyzers.EntityIdGenerator;
 using CoreEventNamesGenerator = DTS.DDD.Analyzers.EventNamesGenerator;
 using CoreHandlersGenerator = DTS.DDD.Analyzers.HandlersGenerator;
 using CoreErrorCodeGenerator = DTS.DDD.Analyzers.ErrorCodeGenerator;
+using CoreErrorUseGenerator = DTS.DDD.Analyzers.ErrorUseGenerator;
 using CoreSecretGenerator = DTS.DDD.Analyzers.SecretGenerator;
 using CoreValidatorGenerator = DTS.DDD.Analyzers.ValidatorGenerator;
 using CoreModuleContractsGenerator = DTS.DDD.Analyzers.ModuleContractsGenerator;
@@ -130,6 +131,7 @@ public sealed partial class GeneratorTestHost
         new CoreModuleContractsGenerator(),
         new CoreHandlersGenerator(),
         new CoreErrorCodeGenerator(),
+        new CoreErrorUseGenerator(),
         new CoreSecretGenerator(),
         new CoreValidatorGenerator(),
     ];
@@ -153,7 +155,7 @@ public sealed partial class GeneratorTestHost
     public static IIncrementalGenerator[] SupabaseGenerators() => [new SupabaseMigrationsGenerator(), new SupabaseDesignTimeFactoryGenerator()];
 
     /// <summary>The diagnostic analyzers in DTS.DDD.Analyzers, as opposed to its generators.</summary>
-    public static DiagnosticAnalyzer[] CoreAnalyzers() => [new ModuleBoundaryAnalyzer(), new InvariantAnalyzer(), new AccessRequestsAnalyzer(), new AccessBehaviorCallAnalyzer(), new DirectHandlerCallAnalyzer(), new ApplicationMarkAnalyzer(), new ResultNotObservedAnalyzer(), new HandlerBodyAnalyzer(), new ResultDataLoaderAnalyzer(), new RequestNameAnalyzer()];
+    public static DiagnosticAnalyzer[] CoreAnalyzers() => [new ModuleBoundaryAnalyzer(), new InvariantAnalyzer(), new AccessRequestsAnalyzer(), new AccessBehaviorCallAnalyzer(), new DirectHandlerCallAnalyzer(), new ApplicationMarkAnalyzer(), new ResultNotObservedAnalyzer(), new HandlerBodyAnalyzer(), new ResultDataLoaderAnalyzer(), new RequestNameAnalyzer(), new RateLimitedAnalyzer()];
 
     /// <summary>The diagnostic analyzers in DTS.DDD.EntityFramework.Analyzers, as opposed to its generators.</summary>
     public static DiagnosticAnalyzer[] EntityFrameworkAnalyzers() => [new EfDesignTimeFactoryAnalyzer()];
