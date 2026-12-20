@@ -16,8 +16,9 @@ heading "Security check", with each item checked or with the reason why it does 
 
 ## Visual Studio link in a pull request
 
-- The workflow `VisualStudioLink.yml` adds a line with the marker `<!-- visual-studio-link -->` and a link to the end of the body of
-  every pull request. The link checks out the branch in the clone on the PC of the owner and opens Visual Studio.
+- The workflow `VisualStudioLink.yml` adds a line with the marker `<!-- visual-studio-link -->` and a link to the end
+  of the body of every pull request. The link checks out the branch in the clone on the PC of the owner and opens
+  Visual Studio.
 - Write a pull request body without the link. The workflow adds the link again after an edit that removes it.
 - `tools/OpenInVisualStudio/README.md` explains the page, the scheme `dts-vs` and the install on Windows.
 
