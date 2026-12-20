@@ -535,6 +535,8 @@ application checks access before it calls the storage. Full page: `supabase-stor
 An application with a table of its files uses Storage of DTS Pro (`DylansTechStack.Pro.Storage`): a class declared
 `[StoredFileAggregate<StoredFileId>]`, kinds as `FileKind` in code, `StorageService.StartUploadAsync` and
 `CompleteUploadAsync` for an upload, slots for one file per target, `UsageAsync`, and `StorageSweep` for the clean-up.
+The package `DylansTechStack.Pro.Storage.DataLoaders` gives `StoredFileByIdDataLoader`, `StoredFileBySlotDataLoader`
+(key `FileSlot(kind, targetId)`) and `StoredFileUrlDataLoader`, registered with `services.AddStorageDataLoaders()`.
 Do not write a table of files, a key scheme or an image check by hand. Full page: `storage/overview`.
 
 ## Sign-in for a web app (BFF)

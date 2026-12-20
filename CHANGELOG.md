@@ -8,7 +8,10 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 [commit log](https://github.com/DylansTechStack/DDDToolkit/commits/main) and the
 [git tags](https://github.com/DylansTechStack/DDDToolkit/tags).
 
-## [Unreleased]
+## [0.45.0] - 2026-12-20
+
+DTS Pro releases 0.45.0 on this release. DTS Pro 0.45.0 adds DDD10004, which reports a GraphQL field of the tenant that
+sends a request without a `[ForTenant]` member.
 
 ### Added
 
@@ -18,6 +21,20 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 - `docs/diagnostics.md`, `docs/graphql.md` and the agent skill describe DDD00130.
 - `docs/diagnostics.md` and the agent skill describe DDD10004 of DTS Pro: a GraphQL field of the tenant sends a request
   without a `[ForTenant]` member.
+
+## [0.44.0] - 2026-12-20
+
+DTS Pro releases 0.44.0 on this release. DTS Pro 0.44.0 adds the package `DylansTechStack.Pro.Storage.DataLoaders` and
+marks the storage columns of `[StoredFileAggregate]` `[Bookkeeping]` and `[Internal]`. It also adds
+`FileKind.AsPrivate()` with the column `Private`.
+
+### Added
+
+- `docs/storage/overview.md` lists the package `DylansTechStack.Pro.Storage.DataLoaders` and has the section
+  "DataLoaders for files" with `StoredFileByIdDataLoader`, `StoredFileBySlotDataLoader`, `StoredFileUrlDataLoader` and
+  `AddStorageDataLoaders`.
+- The skill describes the Storage DataLoaders.
+- `docs/storage/overview.md` describes `FileKind.AsPrivate()` and a read rule on the column `Private`.
 
 ## [0.43.0] - 2026-12-20
 
