@@ -663,7 +663,7 @@
           "door": {
             "pass": false,
             "status": 403,
-            "code": "projects.not-permitted",
+            "code": "Membership.NotPermitted",
             "say": "Juno sees Pier 7, she is on its crew, but a surveyor's role gives no `projects.crew.manage`. The refusal names the permission. The version is not compared: she may not act."
           },
           "statement": {
@@ -688,7 +688,7 @@
           "door": {
             "pass": false,
             "status": 404,
-            "code": "projects.not-found",
+            "code": "Membership.Resource.NotFound",
             "say": "Juno reaches Bay bridge in no way: not on its crew, not its owner, no permission where it sits. For her it does not exist, as a project of another tenant does not."
           },
           "statement": {
@@ -1613,10 +1613,10 @@
         "public bool Decides(AccessRequirement requirement) => requirement is MemberAccess<ProjectId>;",
         "",
         "case MemberAccess<ProjectId>.On required:",
-        "    var hold = await access.RequireAsync(required.Resource, required.Permission, cancellationToken);",
+        "    var hold = (await access.RequireAsync(required.Resource, required.Permission, cancellationToken)).Value;",
         "    //   nobody                         -> the caller's own refusal, Tenancy.NotSeated",
-        "    //   does not see the project       -> projects.not-found",
-        "    //   sees it, does not hold the permission -> projects.not-permitted",
+        "    //   does not see the project       -> Membership.Resource.NotFound",
+        "    //   sees it, does not hold the permission -> Membership.NotPermitted",
         "    if (required.ExpectedVersion is { } expected && expected != hold.Version)",
         "        throw new ConcurrencyConflictException(typeof(Project), required.Resource);    // 409, only now",
         "    kept.KeepFor(request, hold);                                 // what the save is held to",
@@ -1690,7 +1690,7 @@
         "WHERE p.\"Id\" = @project",
         "  AND (/* the caller sees it: on the crew, its owner, or projects.view where it sits */)",
         "LIMIT 1",
-        "-- no row: projects.not-found; a row whose AsMember and FromAbove are both false: projects.not-permitted"
+        "-- no row: Membership.Resource.NotFound; a row whose AsMember and FromAbove are both false: Membership.NotPermitted"
       ]
     },
     "statement.member-hold-system": {

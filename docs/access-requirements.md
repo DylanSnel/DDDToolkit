@@ -739,7 +739,7 @@ A request that needs two permissions at two places has a marker on each place:
 - **A permission from each package.** Moving a project to another unit requires two permissions. The edit permission
   on the project is Membership's. The permission that opens a project at the target unit is Tenancy's. The version
   belongs to the project, the only resource. The Tenancy sample's `MoveProjectToUnit` does the same with its module's
-  own marker at the unit, `[AtProjectUnit(permission)]`, which refuses with `projects.not-permitted`.
+  own marker at the unit, `[AtProjectUnit(permission)]`, which refuses with `Tenancy.NotPermitted`.
 - **Two resources.** Attaching an asset to a board requires a permission on each. `[ExpectedVersion<Board>]` names
   the resource whose version the caller read ([Where the permission is held](#where-the-permission-is-held)).
 

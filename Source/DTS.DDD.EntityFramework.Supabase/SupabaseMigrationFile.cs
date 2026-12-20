@@ -73,7 +73,7 @@ public enum SupabaseMigrationStatus
 public sealed record SupabaseMigrationEntry(string MigrationId, SupabaseMigrationStatus Status, string Path);
 
 /// <summary>A resource with members that is gone from, or new to, what the newest access file of its module recorded.</summary>
-/// <param name="Name">Its name, as its codes and its functions are named: <c>boards</c>.</param>
+/// <param name="Name">Its name, as its functions are named: <c>boards</c>.</param>
 /// <param name="Class">The class it was the name of, or is; <see langword="null"/> where an older access file did not record it.</param>
 /// <param name="Gone">Whether it is gone, as against new.</param>
 public sealed record RenamedResource(string Name, string? Class, bool Gone);

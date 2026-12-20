@@ -272,22 +272,22 @@ public sealed partial class Document
 }
 ```
 
-The package's generator writes `Members` on the resource a member class names, from the one collection of the member class, the property marked `[Owner]`, and the codes it writes on the resource, or the one static [`MembershipCodes`](refusals.md#membershipcodes) the resource declares itself. A new member row's id is made by the id itself, with its `Create()`, which the generator writes for an `[EntityId<Guid>]` and an id over anything else declares. A resource the generator cannot tell these of declares the property itself, which the generator then leaves alone:
+The package's generator writes `Members` on the resource a member class names, from the one collection of the member class, the property marked `[Owner]`, and the resource's name ([`IMembershipResource.MembershipName`](#imembershipresource)). A new member row's id is made by the id itself, with its `Create()`, which the generator writes for an `[EntityId<Guid>]` and an id over anything else declares. A resource the generator cannot tell these of declares the property itself, which the generator then leaves alone:
 
 ```csharp
 private MemberList<DocumentShare, DocumentShareId, UserId, NamedRole> Members
-    => new(_shares, OwnerId, DocumentRefusals.Membership);
+    => new(_shares, OwnerId, "documents");
 ```
 
 It is not an aggregate and keeps nothing itself: the members live inside the resource's aggregate, so they share its version, its save and whatever the aggregate refuses for its own reasons. The generator writes the manager's way to it onto the resource as well (`IMembershipResource<TMember, TMemberId, TRoleId>`): each change calls the aggregate's guard, `OnChangingMembers()`, a closed or archived resource say, then the list, then the hook that says what happened, where the aggregate raises its own events under its own names.
 
-Each method refuses what would break a rule with a coded `ErrorException`, under the resource's own codes, before it changes anything, and answers what it did. It raises no events. The rules:
+Each method returns a failed `Result<T>` with a [`MembershipErrors`](refusals.md#membershiperrors) record when a change would break a rule. It changes nothing then. A success holds what the method did. The list raises no events. The rules:
 
 - A member is on the list once, for a period. A membership that has ended is over for good: the member comes back with a new one, without the roles of the old. One that still runs, or is still to start, is the member's one membership: a second is refused, whenever it would start.
 - A member holds each role at most once, each for a period of its own. A role counts only while the membership does, so none is given to a member whose membership has ended.
 - There is one owner, always a member, with no end, and holding no role: the owner holds what it holds by owning the resource, the permissions marked `Owner`. The owner cannot be removed, nor be given a role, until somebody else is named owner; the owner before then becomes what the call says, a member in a role or nobody on the list ([`FormerOwner`](#formerowner)).
 
-Two of the rules are about the whole list, which only the aggregate has, so they are checks here ([`OneMembershipPerMember`](#onemembershippermember), [`OwnerStays`](#ownerstays)) for two invariants of the aggregate to call, under the aggregate's own codes. The third, one hold per role, a member checks by itself.
+Two of the rules are about the whole list, which only the aggregate has, so they are checks here ([`OneMembershipPerMember`](#onemembershippermember), [`OwnerStays`](#ownerstays)) for two invariants of the aggregate to call. The third, one hold per role, a member checks by itself.
 
 Whether a member or a role may go on the list at all cannot be told from the list, and neither can who may change it: the member service asks both before it calls the list, the caller's permission that manages the members and what the application answers about who may be a member and which roles go to one.
 
@@ -300,7 +300,7 @@ Whether a member or a role may go on the list at all cannot be told from the lis
 
 | Member | Summary |
 |---|---|
-| [`MemberList(List<TMember>, TMemberId, MembershipCodes)`](#memberlistlisttmember-tmemberid-membershipcodes) | The member list of one resource, over the collection its aggregate keeps. |
+| [`MemberList(List<TMember>, TMemberId, string)`](#memberlistlisttmember-tmemberid-string) | The member list of one resource, over the collection its aggregate keeps. |
 | [`Open(DateTimeOffset)`](#opendatetimeoffset) | Opens the list of a new resource: puts its owner on it, from `now` on and with no end, holding no role, since the owner holds what it holds by owning the resource. |
 | [`GiveOwnerKind(MemberKind)`](#giveownerkindmemberkind) | Gives the owner's row of a new resource its kind of seat, once. |
 | [`Add(TMemberId, MemberKind, MemberPeriod, DateTimeOffset, TMemberId?)`](#addtmemberid-memberkind-memberperiod-datetimeoffset-tmemberid) | Adds a member for `period`, with no role yet: what else it may do comes with the roles it is given ([`GiveRole`](#giveroletmemberid-troleid-memberperiod-datetimeoffset-tmemberid)). |
@@ -309,13 +309,13 @@ Whether a member or a role may go on the list at all cannot be told from the lis
 | [`TakeRole(TMemberId, TRoleId)`](#takeroletmemberid-troleid) | Takes a role from a member, who stays a member with whatever else it holds. |
 | [`Remove(TMemberId)`](#removetmemberid) | Takes a member off the list, with every role it holds. |
 | [`NameOwner(TMemberId, MemberKind, FormerOwner<TRoleId>, DateTimeOffset)`](#nameownertmemberid-memberkind-formerownertroleid-datetimeoffset) | Names another owner: a member from now on and with no end, added when not a member yet, holding no role. |
-| [`OneMembershipPerMember()`](#onemembershippermember) | The rule that a member is on the list once, checked after the fact: for an invariant of the aggregate to call, under the aggregate's own code for [`MembershipRefusals.AlreadyMember`](refusals.md#membershiprefusals). |
-| [`OwnerStays()`](#ownerstays) | The rule that the owner is a member with no end, holding no role, checked after the fact: for an invariant of the aggregate to call, under the aggregate's own code for [`MembershipRefusals.OwnerProtected`](refusals.md#membershiprefusals). |
+| [`OneMembershipPerMember()`](#onemembershippermember) | The rule that a member is on the list once, checked after the fact: for an invariant of the aggregate to call, under the code [`MembershipRefusals.AlreadyMember`](refusals.md#membershiprefusals). |
+| [`OwnerStays()`](#ownerstays) | The rule that the owner is a member with no end, holding no role, checked after the fact: for an invariant of the aggregate to call, under the code [`MembershipRefusals.OwnerProtected`](refusals.md#membershiprefusals). |
 
-#### `MemberList(List<TMember>, TMemberId, MembershipCodes)`
+#### `MemberList(List<TMember>, TMemberId, string)`
 
 ```csharp
-public MemberList(List<TMember> members, TMemberId owner, MembershipCodes codes)
+public MemberList(List<TMember> members, TMemberId owner, string resource)
 ```
 
 The member list of one resource, over the collection its aggregate keeps.
@@ -324,7 +324,7 @@ The member list of one resource, over the collection its aggregate keeps.
 
 - `members`: The aggregate's own member collection: the field behind its generated read-only property.
 - `owner`: The resource's owner, as the aggregate keeps it now.
-- `codes`: The codes the resource refuses with.
+- `resource`: The resource's name ([`IMembershipResource.MembershipName`](#imembershipresource)), such as `documents`. Every error of the list carries it as the argument `Resource`.
 
 #### `Open(DateTimeOffset)`
 
@@ -365,7 +365,7 @@ Gives the owner's row of a new resource its kind of seat, once. A row that has t
 #### `Add(TMemberId, MemberKind, MemberPeriod, DateTimeOffset, TMemberId?)`
 
 ```csharp
-public TMember Add(
+public Result<TMember> Add(
     TMemberId member,
     MemberKind kind,
     MemberPeriod period,
@@ -383,16 +383,12 @@ Adds a member for `period`, with no role yet: what else it may do comes with the
 - `now`: When the member is added: what a membership it had before is judged by. Not the period's start, which may lie ahead: a membership that runs today is not over because another is to start next month.
 - `by`: Who adds it, or `null` for system work.
 
-**Returns**: The new membership.
-
-**Exceptions**
-
-- `ErrorException`: `invalid-period`, `already-member`, under the resource's codes.
+**Returns**: The new membership, or [`MembershipErrors.InvalidPeriod`](refusals.md#membershiperrorsinvalidperiod) or [`MembershipErrors.AlreadyMember`](refusals.md#membershiperrorsalreadymember).
 
 #### `Add(TMemberId, MemberKind, TRoleId, MemberPeriod, DateTimeOffset, TMemberId?)`
 
 ```csharp
-public TMember Add(
+public Result<TMember> Add(
     TMemberId member,
     MemberKind kind,
     TRoleId role,
@@ -412,16 +408,12 @@ Adds a member for `period` and gives it `role` for the same period, in one chang
 - `now`: When the member is added: what a membership it had before is judged by.
 - `by`: Who adds it, or `null` for system work.
 
-**Returns**: The new membership, holding the role.
-
-**Exceptions**
-
-- `ErrorException`: `invalid-period`, `already-member`, under the resource's codes.
+**Returns**: The new membership, holding the role, or the error of [`Add`](#addtmemberid-memberkind-memberperiod-datetimeoffset-tmemberid).
 
 #### `GiveRole(TMemberId, TRoleId, MemberPeriod, DateTimeOffset, TMemberId?)`
 
 ```csharp
-public MemberRole<TMemberId, TRoleId> GiveRole(
+public Result<MemberRole<TMemberId, TRoleId>> GiveRole(
     TMemberId member,
     TRoleId role,
     MemberPeriod period,
@@ -439,16 +431,12 @@ Gives a member a role for `period`, next to whatever roles it holds already. A m
 - `now`: When the role is given: what the membership, and a hold of the role from before, are judged by. Not the period's start, which may lie ahead: a role held today is not over because it is given again from next month.
 - `by`: Who gives it, or `null` for system work.
 
-**Returns**: The role as the member holds it now.
-
-**Exceptions**
-
-- `ErrorException`: `invalid-period`, `member-not-found`, `role-held`, and `owner-protected` for the owner, who holds no role, under the resource's codes.
+**Returns**: The role as the member holds it now, or [`MembershipErrors.InvalidPeriod`](refusals.md#membershiperrorsinvalidperiod), [`MembershipErrors.MemberNotFound`](refusals.md#membershiperrorsmembernotfound), [`MembershipErrors.RoleHeld`](refusals.md#membershiperrorsroleheld), or [`MembershipErrors.OwnerProtected`](refusals.md#membershiperrorsownerprotected) for the owner, who holds no role.
 
 #### `TakeRole(TMemberId, TRoleId)`
 
 ```csharp
-public MemberRole<TMemberId, TRoleId> TakeRole(TMemberId member, TRoleId role)
+public Result<MemberRole<TMemberId, TRoleId>> TakeRole(TMemberId member, TRoleId role)
 ```
 
 Takes a role from a member, who stays a member with whatever else it holds. Any role can be taken, one that is no longer in use too: what was given once can always be taken back.
@@ -458,16 +446,12 @@ Takes a role from a member, who stays a member with whatever else it holds. Any 
 - `member`: The member.
 - `role`: The role to take.
 
-**Returns**: The role as the member held it.
-
-**Exceptions**
-
-- `ErrorException`: `member-not-found`, `role-not-held`, under the resource's codes.
+**Returns**: The role as the member held it, or [`MembershipErrors.MemberNotFound`](refusals.md#membershiperrorsmembernotfound) or [`MembershipErrors.RoleNotHeld`](refusals.md#membershiperrorsrolenotheld).
 
 #### `Remove(TMemberId)`
 
 ```csharp
-public TMember Remove(TMemberId member)
+public Result<TMember> Remove(TMemberId member)
 ```
 
 Takes a member off the list, with every role it holds. The owner stays until somebody else is named owner.
@@ -476,16 +460,12 @@ Takes a member off the list, with every role it holds. The owner stays until som
 
 - `member`: The member.
 
-**Returns**: The membership as it was, with the roles held in it.
-
-**Exceptions**
-
-- `ErrorException`: `member-not-found`, `owner-protected`, under the resource's codes.
+**Returns**: The membership as it was, with the roles held in it, or [`MembershipErrors.MemberNotFound`](refusals.md#membershiperrorsmembernotfound) or [`MembershipErrors.OwnerProtected`](refusals.md#membershiperrorsownerprotected).
 
 #### `NameOwner(TMemberId, MemberKind, FormerOwner<TRoleId>, DateTimeOffset)`
 
 ```csharp
-public OwnerNamed<TMemberId, TRoleId> NameOwner(
+public Result<OwnerNamed<TMemberId, TRoleId>> NameOwner(
     TMemberId member,
     MemberKind kind,
     FormerOwner<TRoleId> formerOwner,
@@ -503,11 +483,7 @@ The list does not keep who the owner is: the aggregate does, and keeps the answe
 - `formerOwner`: What the owner before becomes: [`FormerOwner.StaysAs<TRoleId>`](#staysastroleid) a role, which the member service has checked may go to a member, or [`FormerOwner.Leaves`](#formerowner).
 - `now`: When the owner is named.
 
-**Returns**: What happened, for the aggregate to keep its owner by and raise its events from.
-
-**Exceptions**
-
-- `ErrorException`: `already-owner`, under the resource's codes.
+**Returns**: What happened, for the aggregate to keep its owner by and raise its events from, or [`MembershipErrors.AlreadyOwner`](refusals.md#membershiperrorsalreadyowner).
 
 #### `OneMembershipPerMember()`
 
@@ -515,12 +491,12 @@ The list does not keep who the owner is: the aggregate does, and keeps the answe
 public InvariantFailure? OneMembershipPerMember()
 ```
 
-The rule that a member is on the list once, checked after the fact: for an invariant of the aggregate to call, under the aggregate's own code for [`MembershipRefusals.AlreadyMember`](refusals.md#membershiprefusals).
+The rule that a member is on the list once, checked after the fact: for an invariant of the aggregate to call, under the code [`MembershipRefusals.AlreadyMember`](refusals.md#membershiprefusals).
 
 ```csharp
 public sealed class OneShareePerDocument : IInvariant<Document>
 {
-    public string Code => DocumentRefusals.Membership[MembershipRefusals.AlreadyMember];
+    public string Code => MembershipRefusals.AlreadyMember;
 
     public InvariantFailure? Check(Document entity) => entity.Members.OneMembershipPerMember();
 }
@@ -534,7 +510,7 @@ public sealed class OneShareePerDocument : IInvariant<Document>
 public InvariantFailure? OwnerStays()
 ```
 
-The rule that the owner is a member with no end, holding no role, checked after the fact: for an invariant of the aggregate to call, under the aggregate's own code for [`MembershipRefusals.OwnerProtected`](refusals.md#membershiprefusals).
+The rule that the owner is a member with no end, holding no role, checked after the fact: for an invariant of the aggregate to call, under the code [`MembershipRefusals.OwnerProtected`](refusals.md#membershiprefusals).
 
 **Returns**: `null` when the rule holds; otherwise what is wrong.
 
@@ -917,7 +893,7 @@ public override void WriteAsPropertyName(
 
 ## The resource
 
-What the resource's own class says, or has written onto it: its name, its codes, its owner and where it hangs. `[At]` is Membership's, from `DTS.Membership.Abstractions`. `[Owner]` is the toolkit's, from `DTS.DDD.Abstractions`, and says what it says for every package that reads it.
+What the resource's own class says, or has written onto it: its name, its owner and where it hangs. `[At]` is Membership's, from `DTS.Membership.Abstractions`. `[Owner]` is the toolkit's, from `DTS.DDD.Abstractions`, and says what it says for every package that reads it.
 
 ### `IMembershipResource`
 
@@ -927,21 +903,20 @@ public interface IMembershipResource
 
 Namespace `DTS.Membership`.
 
-A resource with members, as the package's generator writes it onto the aggregate root a member class names: its name, the codes it refuses under, and the scope of its module's own system work. The rules of the resource read all three through its type, `MembershipRules.For<Board>(...)`, so none of them is written twice.
+A resource with members, as the package's generator writes it onto the aggregate root a member class names: its name and the scope of its module's own system work. The rules of the resource read both through its type, `MembershipRules.For<Board>(...)`, so none of them is written twice.
 
 ```csharp
 [Member<BoardMemberId, SeatId, BoardRoleId, Board>]
 public sealed partial class BoardMember;
 
-// Written onto Board: MembershipName "boards", the codes boards.already-member and the rest, the scope "boards".
+// Written onto Board: MembershipName "boards" and the scope "boards".
 ```
 
-An application declares nothing for it. The name follows from the class, `Board` as `boards` and `CraneBoard` as `crane-boards`, unless the class says another with [`MembersAttribute`](#membersattribute). The codes are a `Codes` property the generator writes, [`MembershipCodes.Under`](refusals.md#understring) the name, unless the class declares a static [`MembershipCodes`](refusals.md#membershipcodes) of its own, which is then what it refuses under.
+An application declares nothing for it. The name follows from the class, `Board` as `boards` and `CraneBoard` as `crane-boards`, unless the class says another with [`MembersAttribute`](#membersattribute).
 
 | Member | Summary |
 |---|---|
-| `static abstract string MembershipName { get; }` | The resource's name, as its codes and its functions in the database are named: `boards`, so the codes are `boards.already-member` and so on, and the functions `boards_i_see` and so on. |
-| `static abstract MembershipCodes MembershipCodes { get; }` | The codes the resource refuses under: the member list's, the questions' and the member service's. |
+| `static abstract string MembershipName { get; }` | The resource's name, such as `boards`. Every error of the resource carries it as the argument `Resource`, and its functions in the database are named after it: `boards_i_see` and so on. |
 | `static abstract string? MembershipScope { get; }` | The scope of the system work of the module that declares the resource, its name as a scope is written: `boards` for the module `Boards`. `null` for a resource of a project that declares no module. Work begun in this scope holds every permission on the resource unless its rules say otherwise. |
 
 ### `MembersAttribute`
@@ -953,7 +928,7 @@ public sealed class MembersAttribute : Attribute
 
 Namespace `DTS.Membership`.
 
-Names a resource with members otherwise than after its class: what its codes and its functions in the database are named after.
+Names a resource with members otherwise than after its class: what its functions in the database are named after and what its refusals carry as the argument `Resource`.
 
 ```csharp
 [Members("Whiteboards")]
@@ -961,11 +936,11 @@ Names a resource with members otherwise than after its class: what its codes and
 public sealed partial class Board;
 ```
 
-Without it a resource is named after its class, the plural of its name in lower case: `Board` is `boards`, `CraneBoard` `crane-boards`, `Category` `categories`, `Box` `boxes`. The name is what the codes a client reads start with, `boards.already-member`, and what the functions in the database are named after, `boards_i_see`, with an underscore where the codes have a dash.
+Without it a resource is named after its class, the plural of its name in lower case: `Board` is `boards`, `CraneBoard` `crane-boards`, `Category` `categories`, `Box` `boxes`. The functions in the database are named after the name, `boards_i_see`, with an underscore where the name has a dash. A refusal carries the name as its argument `Resource`, for example `Membership.Member.Duplicate` with `Resource = boards`.
 
 **Remarks**
 
-Say it where the plural is not the class's (`[Members("People")]` on a class `Person`), and after a class is renamed, to keep the name its codes and its functions already have: a new name changes the codes clients read and gives the database new functions, which the build's export warns of (DDD00090). The name is written as a class would be, `People` or `CraneBoards`, or as it comes out, `crane-boards`; it is converted the same way. Letters and digits only, with `-` or `_` between words; a space, any other symbol, or a digit first is DDD00091.
+Say it where the plural is not the class's (`[Members("People")]` on a class `Person`), and after a class is renamed, to keep the name its functions already have: a new name changes the `Resource` argument clients read and gives the database new functions, which the build's export warns of (DDD00090). The name is written as a class would be, `People` or `CraneBoards`, or as it comes out, `crane-boards`; it is converted the same way. Letters and digits only, with `-` or `_` between words; a space, any other symbol, or a digit first is DDD00091.
 
 | Member | Summary |
 |---|---|
@@ -986,7 +961,7 @@ The primary constructor: the type's summary says what it makes.
 
 **Remarks**
 
-Say it where the plural is not the class's (`[Members("People")]` on a class `Person`), and after a class is renamed, to keep the name its codes and its functions already have: a new name changes the codes clients read and gives the database new functions, which the build's export warns of (DDD00090). The name is written as a class would be, `People` or `CraneBoards`, or as it comes out, `crane-boards`; it is converted the same way. Letters and digits only, with `-` or `_` between words; a space, any other symbol, or a digit first is DDD00091.
+Say it where the plural is not the class's (`[Members("People")]` on a class `Person`), and after a class is renamed, to keep the name its functions already have: a new name changes the `Resource` argument clients read and gives the database new functions, which the build's export warns of (DDD00090). The name is written as a class would be, `People` or `CraneBoards`, or as it comes out, `crane-boards`; it is converted the same way. Letters and digits only, with `-` or `_` between words; a space, any other symbol, or a digit first is DDD00091.
 
 ### `OwnerAttribute`
 
@@ -1112,6 +1087,7 @@ The class is the application's. Whose a role is, a customer's say, is a property
 | [`SetPermissions(IReadOnlyCollection<string>, MembershipRules)`](#setpermissionsireadonlycollectionstring-membershiprules) | Sets the permissions the role gives, for every member that holds it. |
 | [`FollowStarterRole(MembershipRules)`](#followstarterrolemembershiprules) | Follows the starter role the role was made from, as `rules` declare it now. |
 | [`Archive(MembershipRules)`](#archivemembershiprules) | Archives the role: it stays, on every member that holds it, gives nothing from now on, and is not given again. |
+| [`Check(CustomRoleDraft, MembershipRules)`](#checkcustomroledraft-membershiprules) | Checks a draft the way the constructor does, so a service can return the error before it makes the role. |
 | [`GetOwnInvariantViolations()`](#getowninvariantviolations-1) | Runs the rules and `CheckInvariants()` seam of this aggregate, and returns every rule that is broken, without throwing. |
 | [`EnsureOwnInvariants()`](#ensureowninvariants-1) | Runs the rules and `CheckInvariants()` seam of this aggregate, and throws when it finds something broken. |
 | [`GetInvariantViolations()`](#getinvariantviolations-1) | Runs the rules and `CheckInvariants()` seam of this aggregate and of every child entity it holds, and returns every rule that is broken, without throwing. |
@@ -1140,7 +1116,7 @@ public PlotRole(PlotRoleId id, GardenId garden, CustomRoleDraft draft) : base(id
 
 - `ArgumentNullException`: `draft` or `rules` is null.
 - `ArgumentException`: The rules do not say the resource's roles are kept, the draft names a starter role the rules do not declare, or the draft's set is not the starter role's set.
-- `ErrorException`: `role-name-invalid` for a name that is blank or too long, or a description that is too long; `set-unknown` for a set the rules do not declare; `permission-not-for-members` for a permission the rules do not let a member's role give; `permission-not-for-set` for a permission some kind of the role's set may not hold. Under the resource's codes.
+- `ErrorException`: [`MembershipErrors.RoleNameInvalid`](refusals.md#membershiperrorsrolenameinvalid) for a name that is blank or too long, or a description that is too long; [`MembershipErrors.SetUnknown`](refusals.md#membershiperrorssetunknown) for a set the rules do not declare; [`MembershipErrors.PermissionNotForMembers`](refusals.md#membershiperrorspermissionnotformembers) for a permission the rules do not let a member's role give; [`MembershipErrors.PermissionNotForSet`](refusals.md#membershiperrorspermissionnotforset) for a permission some kind of the role's set may not hold. A constructor cannot return a `Result<T>`, so the role service checks the draft first ([`Check`](#checkcustomroledraft-membershiprules)).
 
 #### `CustomRoleAggregate()`
 
@@ -1170,7 +1146,7 @@ Whether the role gives `permission` to a member that holds it: it is in use, it 
 #### `Rename(string, string?, MembershipRules)`
 
 ```csharp
-public bool Rename(string name, string? description, MembershipRules rules)
+public Result<bool> Rename(string name, string? description, MembershipRules rules)
 ```
 
 Renames the role and says again what it is for, and calls the class's `OnRenamed()` when that changed anything.
@@ -1186,12 +1162,15 @@ Renames the role and says again what it is for, and calls the class's `OnRenamed
 **Exceptions**
 
 - `ArgumentNullException`: `rules` is null.
-- `ErrorException`: `role-archived`, `role-name-invalid`, under the resource's codes.
+
+**Remarks**
+
+Fails with [`MembershipErrors.RoleArchived`](refusals.md#membershiperrorsrolearchived) or [`MembershipErrors.RoleNameInvalid`](refusals.md#membershiperrorsrolenameinvalid).
 
 #### `SetPermissions(IReadOnlyCollection<string>, MembershipRules)`
 
 ```csharp
-public RolePermissionsSet SetPermissions(
+public Result<RolePermissionsSet> SetPermissions(
     IReadOnlyCollection<string> permissions,
     MembershipRules rules)
 ```
@@ -1208,12 +1187,15 @@ Sets the permissions the role gives, for every member that holds it. Every permi
 **Exceptions**
 
 - `ArgumentNullException`: `permissions` or `rules` is null.
-- `ErrorException`: `role-archived`; `permission-not-for-members`, naming every permission the rules do not let a member's role give. Under the resource's codes.
+
+**Remarks**
+
+Fails with [`MembershipErrors.RoleArchived`](refusals.md#membershiperrorsrolearchived), or with [`MembershipErrors.PermissionNotForMembers`](refusals.md#membershiperrorspermissionnotformembers) or [`MembershipErrors.PermissionNotForSet`](refusals.md#membershiperrorspermissionnotforset), naming every permission refused.
 
 #### `FollowStarterRole(MembershipRules)`
 
 ```csharp
-public bool FollowStarterRole(MembershipRules rules)
+public Result<bool> FollowStarterRole(MembershipRules rules)
 ```
 
 Follows the starter role the role was made from, as `rules` declare it now. What the starter role gave the role the last time ([`PermissionsFromStarterRole`](#customrole-customroleaggregatetroleid)) is compared with what the starter role holds now. A permission the starter role gained is added to the role, and a permission it lost is taken out. What the customer changed stays. A permission it took out stays out while the starter role still holds it, and a permission it added stays while the starter role never held it. The role remembers the starter role's permissions for the next time.
@@ -1236,12 +1218,15 @@ The class's `OnPermissionsSet(set)` is called when a permission came in or went 
 **Exceptions**
 
 - `ArgumentNullException`: `rules` is null.
-- `ErrorException`: `role-archived`, under the resource's codes: an archived role follows nothing.
+
+**Remarks**
+
+Fails with [`MembershipErrors.RoleArchived`](refusals.md#membershiperrorsrolearchived): an archived role follows nothing.
 
 #### `Archive(MembershipRules)`
 
 ```csharp
-public void Archive(MembershipRules rules)
+public Result Archive(MembershipRules rules)
 ```
 
 Archives the role: it stays, on every member that holds it, gives nothing from now on, and is not given again. The class's `OnArchived()` is called after.
@@ -1253,7 +1238,25 @@ Archives the role: it stays, on every member that holds it, gives nothing from n
 **Exceptions**
 
 - `ArgumentNullException`: `rules` is null.
-- `ErrorException`: `role-archived`: it already is. Under the resource's codes.
+
+**Remarks**
+
+Fails with [`MembershipErrors.RoleArchived`](refusals.md#membershiperrorsrolearchived) when the role is archived already.
+
+#### `Check(CustomRoleDraft, MembershipRules)`
+
+```csharp
+public static Result Check(CustomRoleDraft draft, MembershipRules rules)
+```
+
+Checks a draft the way the constructor does, so a service can return the error before it makes the role.
+
+**Parameters**
+
+- `draft`: The draft of the role.
+- `rules`: The rules of the resource the role is of.
+
+**Returns**: A success, or the error the constructor would throw.
 
 #### `GetOwnInvariantViolations()`
 

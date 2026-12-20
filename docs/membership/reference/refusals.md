@@ -7,7 +7,7 @@ sidebar_label: Refusals
 
 # Membership API: Refusals
 
-Every rule Membership refuses with, in the members of `MembershipRefusals`; the codes one resource refuses them under, `MembershipCodes`; and the resource that holds their texts.
+Every code Membership refuses with, in the members of `MembershipRefusals`, the error record of each code in `MembershipErrors`, and the resource that holds their texts.
 
 ## Refusal codes
 
@@ -19,40 +19,36 @@ Namespace `DTS.Membership`.
 public static class MembershipRefusals
 ```
 
-Every way Membership refuses, named once, with its kind and its English text: the package's own word for each rule.
+Every refusal code of Membership, with its kind and its English text. Every resource with members refuses with these codes, and the argument `Resource` names the resource, such as `documents`. Each code has an error record in [`MembershipErrors`](#membershiperrors). `MembershipFailures.resx` and its Dutch sibling hold a text under each code.
 
-A caller is never refused with one of these as it stands. Members belong to a resource of the application, and an application may have several kinds of resource with members, each with its own codes: a refusal carries the code that resource's [`MembershipCodes`](#membershipcodes) give the rule, `documents.already-member` for the rule named [`AlreadyMember`](#membershiprefusals) here. The names below are what a code map is written over, what the entries of `MembershipFailures.resx` and its Dutch sibling are called, and what the one rule a member checks by itself reports ([`RoleHeld`](#membershiprefusals)), since a member does not know whose it is. A role kept for a resource reports the two rules it checks by itself the same way ([`RoleNameInvalid`](#membershiprefusals), [`RolePermissionsNotNormalized`](#membershiprefusals)).
+An argument a message shows is a value, such as a permission or an id. A refusal of kind `ErrorKind.Invalid` names the input it is about in the argument `Error.FieldArgument`: `role` or `until` for the member list, `name`, `description`, `permissions` or `set` for a role. A form puts the text under that input.
 
-An argument a message shows is a value, such as a permission or an id, never a word: the English and the Dutch texts are whole sentences of their own. A refusal of kind `ErrorKind.Invalid` names the input it is about in the argument `Error.FieldArgument`, in the word the member list calls that input by, `role` or `until`, or the word a role calls it by, `name`, `description` or `permissions`, so a form puts the text under the input; an edge whose input is called otherwise maps the word.
-
-Where a rule below says its argument is `Member`, a resource with a word of its own for a member carries it under that word ([`MembershipCodes.WithMemberArgument`](#withmemberargumentstring)).
-
-The texts say "member" and "role" and never what the resource is: a resource that wants its own words, "staff" for its members say, registers a resource file of its own for its own codes in front of the package's. The Dutch texts have no word for the reader: which of the familiar and the formal one fits is the application's to say.
+The texts say "member" and "role" and never what the resource is. An application that wants other words, such as "staff" for the members of one resource, registers a resx of its own in front of the package's and reads `Resource`. The Dutch texts use no word for the reader, because the choice between the familiar and the formal word is the application's.
 
 | Member | Summary |
 |---|---|
-| `NotFound = "membership.not-found"` | The resource is not one the caller may see: it does not exist, or is out of the caller's reach. One answer for both, so a refusal never tells anyone a resource exists. |
-| `NotPermitted = "membership.not-permitted"` | The caller may see the resource but does not hold the permission the request needs on it. Argument: `Permission`. |
-| `MemberNotActive = "membership.member-not-active"` | The one to be made a member, or owner, is not active, or is not known where members come from. Argument: `Member`. |
-| `RoleNotForMembers = "membership.role-not-for-members"` | The role is not one that goes to a member of this resource: its rules do not know it, or what decides which roles go on a member list rules it out. Arguments: `Role`, and `Field`, which is `role`. |
-| `AlreadyMember = "membership.already-member"` | The member has a membership already, now or from a later start: a member is on the list once, and holds its roles there. A membership that has ended is not in the way. Argument: `Member`. |
-| `MemberNotFound = "membership.member-not-found"` | The one named is not a member, or its membership has ended, which a role would not bring back. Argument: `Member`. |
-| `RoleHeld = "membership.role-held"` | The member holds the role already, now or from a later start. Arguments: `Member`, `Role`. |
-| `RoleNotHeld = "membership.role-not-held"` | The member does not hold the role. Arguments: `Member`, `Role`. |
-| `OwnerProtected = "membership.owner-protected"` | The change would take the owner off the member list, or give the owner a role: the owner stays a member, with no end, and holds what it holds by owning the resource, not through a role. |
-| `AlreadyOwner = "membership.already-owner"` | The member named owner is the owner already. |
-| `InvalidPeriod = "membership.invalid-period"` | A membership, or a role, would end at or before its start. Argument: `Field`, which is `until`. |
-| `RoleNotFound = "membership.role-not-found"` | The role is not one the caller may see among the roles kept for the resource: it does not exist, or is another customer's. Argument: `Role`. |
-| `RoleIsArchived = "membership.role-archived"` | The role is archived: it gives nothing, and it is not renamed, given permissions or archived again. |
-| `RoleNameInvalid = "membership.role-name-invalid"` | A role's name is blank or too long, or its description is too long. Arguments: `Min`, `Max`, and `Field`, which is `name` or `description`. |
-| `PermissionNotForMembers = "membership.permission-not-for-members"` | A role would give a permission the resource's rules do not let a member's role give. Arguments: `Permissions`, the permissions refused, and `Field`, which is `permissions`. |
-| `RolePermissionsNotNormalized = "membership.role-permissions-not-normalized"` | A role's permissions are not distinct, not blank and in ordinal order: what a role checks of itself after the fact. |
-| `KindInNoSet = "membership.kind-in-no-set"` | No role set of the resource holds the member's kind of seat, so it is not added. Arguments: `Member`, `Kind`. |
-| `RoleNotInSet = "membership.role-not-in-set"` | The role is in another role set than the member's kind. Arguments: `Member`, `Role`, and `Field`, which is `role`. |
-| `OwnerOutsideOrganization = "membership.owner-outside-organization"` | The one to be named owner, or to open a resource as its owner, is a seat outside the organization. Argument: `Member`. |
-| `PermissionNotForSet = "membership.permission-not-for-set"` | A role would give permissions some kind of its role set may not hold. Arguments: `Permissions`, the permissions refused, `Set`, and `Field`, which is `permissions`. |
-| `SetUnknown = "membership.set-unknown"` | A role names a role set the resource's rules do not declare. Arguments: `Set`, and `Field`, which is `set`. |
-| `MemberKindMissing = "membership.member-kind-missing"` | A member row has no kind of seat: what a member checks of itself after the fact. Argument: `Member`. |
+| `NotFound = "Membership.Resource.NotFound"` | The resource is not one the caller may see: it does not exist, or is out of the caller's reach. One answer for both, so a refusal never tells anyone a resource exists. |
+| `NotPermitted = "Membership.NotPermitted"` | The caller may see the resource but does not hold the permission the request needs on it. Argument: `Permission`. |
+| `MemberNotActive = "Membership.Member.NotActive"` | The one to be made a member, or owner, is not active, or is not known where members come from. Argument: `Member`. |
+| `RoleNotForMembers = "Membership.Role.NotForMembers"` | The role is not one that goes to a member of this resource: its rules do not know it, or what decides which roles go on a member list rules it out. Arguments: `Role`, and `Field`, which is `role`. |
+| `AlreadyMember = "Membership.Member.Duplicate"` | The member has a membership already, now or from a later start: a member is on the list once, and holds its roles there. A membership that has ended is not in the way. Argument: `Member`. |
+| `MemberNotFound = "Membership.Member.NotFound"` | The one named is not a member, or its membership has ended, which a role would not bring back. Argument: `Member`. |
+| `RoleHeld = "Membership.Role.Held"` | The member holds the role already, now or from a later start. Arguments: `Member`, `Role`. |
+| `RoleNotHeld = "Membership.Role.NotHeld"` | The member does not hold the role. Arguments: `Member`, `Role`. |
+| `OwnerProtected = "Membership.Owner.Protected"` | The change would take the owner off the member list, or give the owner a role: the owner stays a member, with no end, and holds what it holds by owning the resource, not through a role. |
+| `AlreadyOwner = "Membership.Owner.Same"` | The member named owner is the owner already. |
+| `InvalidPeriod = "Membership.Period-Invalid"` | A membership, or a role, would end at or before its start. Argument: `Field`, which is `until`. |
+| `RoleNotFound = "Membership.Role.NotFound"` | The role is not one the caller may see among the roles kept for the resource: it does not exist, or is another customer's. Argument: `Role`. |
+| `RoleIsArchived = "Membership.Role.Archived"` | The role is archived: it gives nothing, and it is not renamed, given permissions or archived again. |
+| `RoleNameInvalid = "Membership.Role.Name-Invalid"` | A role's name is blank or too long, or its description is too long. Arguments: `Min`, `Max`, and `Field`, which is `name` or `description`. |
+| `PermissionNotForMembers = "Membership.Role.Permission-NotForMembers"` | A role would give a permission the resource's rules do not let a member's role give. Arguments: `Permissions`, the permissions refused, and `Field`, which is `permissions`. |
+| `RolePermissionsNotNormalized = "Membership.Role.Permissions-NotNormalized"` | A role's permissions are not distinct, not blank and in ordinal order: what a role checks of itself after the fact. |
+| `KindInNoSet = "Membership.Member.Kind-InNoSet"` | No role set of the resource holds the member's kind of seat, so it is not added. Arguments: `Member`, `Kind`. |
+| `RoleNotInSet = "Membership.Role.NotInSet"` | The role is in another role set than the member's kind. Arguments: `Member`, `Role`, and `Field`, which is `role`. |
+| `OwnerOutsideOrganization = "Membership.Owner.OutsideOrganization"` | The one to be named owner, or to open a resource as its owner, is a seat outside the organization. Argument: `Member`. |
+| `PermissionNotForSet = "Membership.Role.Permission-NotForSet"` | A role would give permissions some kind of its role set may not hold. Arguments: `Permissions`, the permissions refused, `Set`, and `Field`, which is `permissions`. |
+| `SetUnknown = "Membership.Role.Set-Unknown"` | A role names a role set the resource's rules do not declare. Arguments: `Set`, and `Field`, which is `set`. |
+| `MemberKindMissing = "Membership.Member.Kind-Missing"` | A member row has no kind of seat: what a member checks of itself after the fact. Argument: `Member`. |
 | `static IReadOnlyCollection<string> Codes { get; }` | Every name, in the order the table lists them. |
 | [`KindOf(string)`](#kindofstring) | The kind of refusal a rule is. |
 | [`TemplateOf(string)`](#templateofstring) | The English text of a rule, as a template: a placeholder such as `{Permission}` is filled from the argument of that name. |
@@ -89,136 +85,557 @@ The English text of a rule, as a template: a placeholder such as `{Permission}` 
 
 - `ArgumentException`: The name is not one of Membership's.
 
-## A resource's codes
-
-Namespace `DTS.Membership`.
-
-### `MembershipCodes`
+### `MembershipErrors.AlreadyMember`
 
 ```csharp
-public sealed class MembershipCodes
+public sealed record AlreadyMember : ConflictError
 ```
 
-The codes one resource refuses with: for each rule [`MembershipRefusals`](#membershiprefusals) names, the code a caller of that resource branches on.
-
-```csharp
-public static MembershipCodes Membership { get; } = MembershipCodes.Under("documents");
-```
-
-gives `documents.not-found`, `documents.already-member` and so on: the rule's own name under the resource's prefix. A resource that calls a rule otherwise says so:
-
-```csharp
-MembershipCodes.Under("folders").With(MembershipRefusals.AlreadyMember, "already-on-folder");
-```
-
-And a resource that has a word of its own for a member has a client read the member from an argument of that name, `Staff` instead of `Member`:
-
-```csharp
-MembershipCodes.Under("folders").WithMemberArgument("Staff");
-```
-
-A resource has its own codes because an application may have several kinds of resource with members, and a client should read from a code which one refused it. The member list of a resource refuses with them ([`MemberList<TMember, TId, TMemberId, TRoleId>`](resource-and-members.md#memberlisttmember-tid-tmemberid-troleid)), and so do the access questions and the member service of that resource, which read them from its rules. Declare them once, where the aggregate can reach them, and hand the same instance to both: a static property of the aggregate, which the member list the package's generator writes there is made with, and which the rules take as their `codes`.
-
-The kind and the English text of a refusal are the package's whatever its code. For the reader's language the package ships its texts in English and Dutch, and whatever registers the resource offers them under this resource's codes ([`TextKeys`](#membershipcodes)), so an application that localizes its failures adds no line for them. A resource file of the application's own for these codes, in its own words, is asked first.
-
-It never changes: [`With`](#withstring-string) and [`WithMemberArgument`](#withmemberargumentstring) answer another map.
+The member has a membership already, now or from a later start. A membership that has ended does not count. Arguments: `Resource` and `Member`.
 
 | Member | Summary |
 |---|---|
-| `DefaultMemberArgument = "Member"` | The name of the argument a refusal carries the member in, unless the resource has a word of its own for it ([`WithMemberArgument`](#withmemberargumentstring)): `Member`. |
-| `string Prefix { get; }` | What every code of the resource starts with. |
-| `string MemberArgument { get; }` | The name of the argument a refusal of this resource carries the member in: [`DefaultMemberArgument`](#membershipcodes) unless the resource has a word of its own ([`WithMemberArgument`](#withmemberargumentstring)). |
-| `IReadOnlyList<string> All { get; }` | Every code of the resource, one per rule, in the order [`MembershipRefusals.Codes`](#membershiprefusals) lists the rules. |
-| `IReadOnlyDictionary<string, string> TextKeys { get; }` | For each code a failure about this resource's members carries, the entry of `MembershipFailures.resx` that holds its text: the resource's own codes, and the names of the rules a member, or a role, checks by itself, which it reports as they stand. |
-| [`this[string]`](#thisstring) | The code this resource gives the rule `code`. |
-| [`Under(string)`](#understring) | The codes of a resource whose codes start with `prefix`: each rule's own name, under that prefix. |
-| [`With(string, string)`](#withstring-string) | The same codes, but for the rule `code`, which this resource calls `suffix`: for a resource whose codes were there before, or that has a word of its own for its members. |
-| [`WithMemberArgument(string)`](#withmemberargumentstring) | The same codes, for a resource whose refusals carry the member in an argument called `name` instead of [`DefaultMemberArgument`](#membershipcodes): a resource that has a word of its own for a member, or whose clients read that argument already. |
-| [`Refuse(string, params (string Name, object? Value)[])`](#refusestring-params-string-name-object-value) | The refusal for the rule `code`, under this resource's code for it, with the rule's kind, its English message filled from `arguments`, and the arguments themselves for a translation to use. |
+| [`AlreadyMember(string, object?)`](#alreadymemberstring-object) | The primary constructor: the type's summary says what it makes. |
+| `string Resource { get; init; }` | *No documentation.* |
+| `object? Member { get; init; }` | *No documentation.* |
+| `override string Code { get; }` | The code from \[ErrorCode\]: `Membership.Member.Duplicate`. |
+| `override string Message { get; }` | The English message from \[ErrorCode\], filled in with the invariant culture. |
+| `override IReadOnlyDictionary<string, object?> Arguments { get; }` | The properties of the record, by name. |
 
-#### `this[string]`
+#### `AlreadyMember(string, object?)`
 
 ```csharp
-pub[string code]public string this { get; }
+public AlreadyMember(string Resource, object? Member)
 ```
 
-The code this resource gives the rule `code`.
+The primary constructor: the type's summary says what it makes.
 
-**Parameters**
-
-- `code`: One of the constants of [`MembershipRefusals`](#membershiprefusals).
-
-**Exceptions**
-
-- `ArgumentException`: `code` is not one of Membership's.
-
-#### `Under(string)`
+### `MembershipErrors.AlreadyOwner`
 
 ```csharp
-public static MembershipCodes Under(string prefix)
+public sealed record AlreadyOwner : ConflictError
 ```
 
-The codes of a resource whose codes start with `prefix`: each rule's own name, under that prefix.
+The member named owner is the owner already. Argument: `Resource`.
 
-**Parameters**
+| Member | Summary |
+|---|---|
+| [`AlreadyOwner(string)`](#alreadyownerstring) | The primary constructor: the type's summary says what it makes. |
+| `string Resource { get; init; }` | *No documentation.* |
+| `override string Code { get; }` | The code from \[ErrorCode\]: `Membership.Owner.Same`. |
+| `override string Message { get; }` | The English message from \[ErrorCode\], filled in with the invariant culture. |
+| `override IReadOnlyDictionary<string, object?> Arguments { get; }` | The properties of the record, by name. |
 
-- `prefix`: What the resource's codes start with, usually the name of its module: lower case letters, digits and dashes, in parts joined by dots, each part starting with a letter, such as `documents`.
-
-**Exceptions**
-
-- `ArgumentException`: `prefix` is not a prefix a code can have.
-
-#### `With(string, string)`
+#### `AlreadyOwner(string)`
 
 ```csharp
-public MembershipCodes With(string code, string suffix)
+public AlreadyOwner(string Resource)
 ```
 
-The same codes, but for the rule `code`, which this resource calls `suffix`: for a resource whose codes were there before, or that has a word of its own for its members.
+The primary constructor: the type's summary says what it makes.
 
-**Parameters**
-
-- `code`: One of the constants of [`MembershipRefusals`](#membershiprefusals).
-- `suffix`: What comes after the prefix: lower case letters, digits and dashes, starting with a letter.
-
-**Exceptions**
-
-- `ArgumentException`: `code` is not one of Membership's, `suffix` is not one a code can end in, or another rule of the resource has that code already: two rules a client could not tell apart.
-
-#### `WithMemberArgument(string)`
+### `MembershipErrors.InvalidPeriod`
 
 ```csharp
-public MembershipCodes WithMemberArgument(string name)
+public sealed record InvalidPeriod : InvalidError
 ```
 
-The same codes, for a resource whose refusals carry the member in an argument called `name` instead of [`DefaultMemberArgument`](#membershipcodes): a resource that has a word of its own for a member, or whose clients read that argument already. What a client reads from a refusal is its code and its arguments, so a resource's own words go for both.
+A membership, or a role, would end at or before its start. Arguments: `Resource`, and `Field`, which is `until`.
 
-Every refusal of this resource then carries the member under that name, whoever makes it: the member list, the member service, the two checks of the whole list. The one rule a member checks by itself keeps [`DefaultMemberArgument`](#membershipcodes), as it keeps the package's name for the rule: a member does not know whose it is.
+| Member | Summary |
+|---|---|
+| [`InvalidPeriod(string)`](#invalidperiodstring) | The primary constructor: the type's summary says what it makes. |
+| `string Resource { get; init; }` | *No documentation.* |
+| `override string Code { get; }` | The code from \[ErrorCode\]: `Membership.Period-Invalid`. |
+| `override string Message { get; }` | The English message from \[ErrorCode\], filled in with the invariant culture. |
+| `override IReadOnlyDictionary<string, object?> Arguments { get; }` | The properties of the record, by name. |
 
-**Parameters**
-
-- `name`: The argument's name: letters and digits, starting with a letter, such as `Staff`.
-
-**Exceptions**
-
-- `ArgumentException`: `name` cannot name an argument, or is the name of another argument a refusal of Membership carries: two values under one name.
-
-#### `Refuse(string, params (string Name, object? Value)[])`
+#### `InvalidPeriod(string)`
 
 ```csharp
-public Error Refuse(string code, params (string Name, object? Value)[] arguments)
+public InvalidPeriod(string Resource)
 ```
 
-The refusal for the rule `code`, under this resource's code for it, with the rule's kind, its English message filled from `arguments`, and the arguments themselves for a translation to use. A rule that is about one input also carries that input's name, as the argument `Error.FieldArgument`, unless `arguments` name one themselves. The member, given as [`DefaultMemberArgument`](#membershipcodes), is carried as this resource's [`MemberArgument`](#membershipcodes).
+The primary constructor: the type's summary says what it makes.
 
-**Parameters**
+### `MembershipErrors.KindInNoSet`
 
-- `code`: One of the constants of [`MembershipRefusals`](#membershiprefusals).
-- `arguments`: The values the message names, by name.
+```csharp
+public sealed record KindInNoSet : ConflictError
+```
 
-**Exceptions**
+No role set of the resource holds the member's kind of seat. Arguments: `Resource`, `Member` and `Kind`.
 
-- `ArgumentException`: `code` is not one of Membership's: a refusal nobody can look up is a bug.
+| Member | Summary |
+|---|---|
+| [`KindInNoSet(string, object?, string)`](#kindinnosetstring-object-string) | The primary constructor: the type's summary says what it makes. |
+| `string Resource { get; init; }` | *No documentation.* |
+| `object? Member { get; init; }` | *No documentation.* |
+| `string Kind { get; init; }` | *No documentation.* |
+| `override string Code { get; }` | The code from \[ErrorCode\]: `Membership.Member.Kind-InNoSet`. |
+| `override string Message { get; }` | The English message from \[ErrorCode\], filled in with the invariant culture. |
+| `override IReadOnlyDictionary<string, object?> Arguments { get; }` | The properties of the record, by name. |
+
+#### `KindInNoSet(string, object?, string)`
+
+```csharp
+public KindInNoSet(string Resource, object? Member, string Kind)
+```
+
+The primary constructor: the type's summary says what it makes.
+
+### `MembershipErrors.MemberKindMissing`
+
+```csharp
+public sealed record MemberKindMissing : ConflictError
+```
+
+A member row has no kind of seat. A member checks this of itself after the fact. Argument: `Member`.
+
+| Member | Summary |
+|---|---|
+| [`MemberKindMissing(object?)`](#memberkindmissingobject) | The primary constructor: the type's summary says what it makes. |
+| `object? Member { get; init; }` | *No documentation.* |
+| `override string Code { get; }` | The code from \[ErrorCode\]: `Membership.Member.Kind-Missing`. |
+| `override string Message { get; }` | The English message from \[ErrorCode\], filled in with the invariant culture. |
+| `override IReadOnlyDictionary<string, object?> Arguments { get; }` | The properties of the record, by name. |
+
+#### `MemberKindMissing(object?)`
+
+```csharp
+public MemberKindMissing(object? Member)
+```
+
+The primary constructor: the type's summary says what it makes.
+
+### `MembershipErrors.MemberNotActive`
+
+```csharp
+public sealed record MemberNotActive : ConflictError
+```
+
+The one to be made a member, or owner, is not active, or is not known where members come from. Arguments: `Resource` and `Member`.
+
+| Member | Summary |
+|---|---|
+| [`MemberNotActive(string, object?)`](#membernotactivestring-object) | The primary constructor: the type's summary says what it makes. |
+| `string Resource { get; init; }` | *No documentation.* |
+| `object? Member { get; init; }` | *No documentation.* |
+| `override string Code { get; }` | The code from \[ErrorCode\]: `Membership.Member.NotActive`. |
+| `override string Message { get; }` | The English message from \[ErrorCode\], filled in with the invariant culture. |
+| `override IReadOnlyDictionary<string, object?> Arguments { get; }` | The properties of the record, by name. |
+
+#### `MemberNotActive(string, object?)`
+
+```csharp
+public MemberNotActive(string Resource, object? Member)
+```
+
+The primary constructor: the type's summary says what it makes.
+
+### `MembershipErrors.MemberNotFound`
+
+```csharp
+public sealed record MemberNotFound : NotFoundError
+```
+
+The one named is not a member, or its membership has ended. Arguments: `Resource` and `Member`.
+
+| Member | Summary |
+|---|---|
+| [`MemberNotFound(string, object?)`](#membernotfoundstring-object) | The primary constructor: the type's summary says what it makes. |
+| `string Resource { get; init; }` | *No documentation.* |
+| `object? Member { get; init; }` | *No documentation.* |
+| `override string Code { get; }` | The code from \[ErrorCode\]: `Membership.Member.NotFound`. |
+| `override string Message { get; }` | The English message from \[ErrorCode\], filled in with the invariant culture. |
+| `override IReadOnlyDictionary<string, object?> Arguments { get; }` | The properties of the record, by name. |
+
+#### `MemberNotFound(string, object?)`
+
+```csharp
+public MemberNotFound(string Resource, object? Member)
+```
+
+The primary constructor: the type's summary says what it makes.
+
+### `MembershipErrors.NotFound`
+
+```csharp
+public sealed record NotFound : NotFoundError
+```
+
+The resource does not exist, or the caller may not see it. Both cases give this one error, so the error never tells anyone that a resource exists. Argument: `Resource`.
+
+| Member | Summary |
+|---|---|
+| [`NotFound(string)`](#notfoundstring) | The primary constructor: the type's summary says what it makes. |
+| `string Resource { get; init; }` | *No documentation.* |
+| `override string Code { get; }` | The code from \[ErrorCode\]: `Membership.Resource.NotFound`. |
+| `override string Message { get; }` | The English message from \[ErrorCode\], filled in with the invariant culture. |
+| `override IReadOnlyDictionary<string, object?> Arguments { get; }` | The properties of the record, by name. |
+
+#### `NotFound(string)`
+
+```csharp
+public NotFound(string Resource)
+```
+
+The primary constructor: the type's summary says what it makes.
+
+### `MembershipErrors.NotPermitted`
+
+```csharp
+public sealed record NotPermitted : NotPermittedError
+```
+
+The caller may see the resource but does not hold the permission the request needs on it. Arguments: `Resource` and `Permission`. `Permission` is `null` when only system work may do it.
+
+| Member | Summary |
+|---|---|
+| [`NotPermitted(string, string?)`](#notpermittedstring-string) | The primary constructor: the type's summary says what it makes. |
+| `string Resource { get; init; }` | *No documentation.* |
+| `string? Permission { get; init; }` | *No documentation.* |
+| `override string Code { get; }` | The code from \[ErrorCode\]: `Membership.NotPermitted`. |
+| `override string Message { get; }` | The English message from \[ErrorCode\], filled in with the invariant culture. |
+| `override IReadOnlyDictionary<string, object?> Arguments { get; }` | The properties of the record, by name. |
+
+#### `NotPermitted(string, string?)`
+
+```csharp
+public NotPermitted(string Resource, string? Permission)
+```
+
+The primary constructor: the type's summary says what it makes.
+
+### `MembershipErrors.OwnerOutsideOrganization`
+
+```csharp
+public sealed record OwnerOutsideOrganization : ConflictError
+```
+
+The one to be named owner, or to open a resource as its owner, is a seat outside the organization. Arguments: `Resource` and `Member`.
+
+| Member | Summary |
+|---|---|
+| [`OwnerOutsideOrganization(string, object?)`](#owneroutsideorganizationstring-object) | The primary constructor: the type's summary says what it makes. |
+| `string Resource { get; init; }` | *No documentation.* |
+| `object? Member { get; init; }` | *No documentation.* |
+| `override string Code { get; }` | The code from \[ErrorCode\]: `Membership.Owner.OutsideOrganization`. |
+| `override string Message { get; }` | The English message from \[ErrorCode\], filled in with the invariant culture. |
+| `override IReadOnlyDictionary<string, object?> Arguments { get; }` | The properties of the record, by name. |
+
+#### `OwnerOutsideOrganization(string, object?)`
+
+```csharp
+public OwnerOutsideOrganization(string Resource, object? Member)
+```
+
+The primary constructor: the type's summary says what it makes.
+
+### `MembershipErrors.OwnerProtected`
+
+```csharp
+public sealed record OwnerProtected : ConflictError
+```
+
+The change would take the owner off the member list, or give the owner a role. The owner stays a member with no end, and holds its permissions by owning the resource. Argument: `Resource`.
+
+| Member | Summary |
+|---|---|
+| [`OwnerProtected(string)`](#ownerprotectedstring) | The primary constructor: the type's summary says what it makes. |
+| `string Resource { get; init; }` | *No documentation.* |
+| `override string Code { get; }` | The code from \[ErrorCode\]: `Membership.Owner.Protected`. |
+| `override string Message { get; }` | The English message from \[ErrorCode\], filled in with the invariant culture. |
+| `override IReadOnlyDictionary<string, object?> Arguments { get; }` | The properties of the record, by name. |
+
+#### `OwnerProtected(string)`
+
+```csharp
+public OwnerProtected(string Resource)
+```
+
+The primary constructor: the type's summary says what it makes.
+
+### `MembershipErrors.PermissionNotForMembers`
+
+```csharp
+public sealed record PermissionNotForMembers : InvalidError
+```
+
+A role would give a permission that the resource's rules keep out of a member's role. Arguments: `Resource`, `Permissions`, the permissions refused, and `Field`, which is `permissions`.
+
+| Member | Summary |
+|---|---|
+| [`PermissionNotForMembers(string, string)`](#permissionnotformembersstring-string) | The primary constructor: the type's summary says what it makes. |
+| `string Resource { get; init; }` | *No documentation.* |
+| `string Permissions { get; init; }` | *No documentation.* |
+| `override string Code { get; }` | The code from \[ErrorCode\]: `Membership.Role.Permission-NotForMembers`. |
+| `override string Message { get; }` | The English message from \[ErrorCode\], filled in with the invariant culture. |
+| `override IReadOnlyDictionary<string, object?> Arguments { get; }` | The properties of the record, by name. |
+
+#### `PermissionNotForMembers(string, string)`
+
+```csharp
+public PermissionNotForMembers(string Resource, string Permissions)
+```
+
+The primary constructor: the type's summary says what it makes.
+
+### `MembershipErrors.PermissionNotForSet`
+
+```csharp
+public sealed record PermissionNotForSet : InvalidError
+```
+
+A role would give permissions that some kind of its role set may not hold. Arguments: `Resource`, `Permissions`, the permissions refused, `Set`, and `Field`, which is `permissions`.
+
+| Member | Summary |
+|---|---|
+| [`PermissionNotForSet(string, string, string?)`](#permissionnotforsetstring-string-string) | The primary constructor: the type's summary says what it makes. |
+| `string Resource { get; init; }` | *No documentation.* |
+| `string Permissions { get; init; }` | *No documentation.* |
+| `string? Set { get; init; }` | *No documentation.* |
+| `override string Code { get; }` | The code from \[ErrorCode\]: `Membership.Role.Permission-NotForSet`. |
+| `override string Message { get; }` | The English message from \[ErrorCode\], filled in with the invariant culture. |
+| `override IReadOnlyDictionary<string, object?> Arguments { get; }` | The properties of the record, by name. |
+
+#### `PermissionNotForSet(string, string, string?)`
+
+```csharp
+public PermissionNotForSet(string Resource, string Permissions, string? Set)
+```
+
+The primary constructor: the type's summary says what it makes.
+
+### `MembershipErrors.RoleArchived`
+
+```csharp
+public sealed record RoleArchived : ConflictError
+```
+
+The role is archived. An archived role gives nothing, and it is not renamed, given permissions or archived again. Argument: `Resource`.
+
+| Member | Summary |
+|---|---|
+| [`RoleArchived(string)`](#rolearchivedstring) | The primary constructor: the type's summary says what it makes. |
+| `string Resource { get; init; }` | *No documentation.* |
+| `override string Code { get; }` | The code from \[ErrorCode\]: `Membership.Role.Archived`. |
+| `override string Message { get; }` | The English message from \[ErrorCode\], filled in with the invariant culture. |
+| `override IReadOnlyDictionary<string, object?> Arguments { get; }` | The properties of the record, by name. |
+
+#### `RoleArchived(string)`
+
+```csharp
+public RoleArchived(string Resource)
+```
+
+The primary constructor: the type's summary says what it makes.
+
+### `MembershipErrors.RoleHeld`
+
+```csharp
+public sealed record RoleHeld : ConflictError
+```
+
+The member holds the role already, now or from a later start. Arguments: `Resource`, `Member` and `Role`.
+
+| Member | Summary |
+|---|---|
+| [`RoleHeld(string?, object?, object?)`](#roleheldstring-object-object) | The primary constructor: the type's summary says what it makes. |
+| `string? Resource { get; init; }` | *No documentation.* |
+| `object? Member { get; init; }` | *No documentation.* |
+| `object? Role { get; init; }` | *No documentation.* |
+| `override string Code { get; }` | The code from \[ErrorCode\]: `Membership.Role.Held`. |
+| `override string Message { get; }` | The English message from \[ErrorCode\], filled in with the invariant culture. |
+| `override IReadOnlyDictionary<string, object?> Arguments { get; }` | The properties of the record, by name. |
+
+#### `RoleHeld(string?, object?, object?)`
+
+```csharp
+public RoleHeld(string? Resource, object? Member, object? Role)
+```
+
+The primary constructor: the type's summary says what it makes.
+
+### `MembershipErrors.RoleNameInvalid`
+
+```csharp
+public sealed record RoleNameInvalid : InvalidError
+```
+
+A role's name is blank or too long, or its description is too long. Arguments: `Resource`, `Min`, `Max`, and `Field`, which is `name` or `description`.
+
+| Member | Summary |
+|---|---|
+| [`RoleNameInvalid(string?, int, int, string)`](#rolenameinvalidstring-int-int-string) | The primary constructor: the type's summary says what it makes. |
+| `string? Resource { get; init; }` | *No documentation.* |
+| `int Min { get; init; }` | *No documentation.* |
+| `int Max { get; init; }` | *No documentation.* |
+| `string Field { get; }` | The input the text is in: `name` or `description`. |
+| `override string Code { get; }` | The code from \[ErrorCode\]: `Membership.Role.Name-Invalid`. |
+| `override string Message { get; }` | The English message from \[ErrorCode\], filled in with the invariant culture. |
+| `override IReadOnlyDictionary<string, object?> Arguments { get; }` | The properties of the record, by name. |
+
+#### `RoleNameInvalid(string?, int, int, string)`
+
+```csharp
+public RoleNameInvalid(string? Resource, int Min, int Max, string Field)
+```
+
+The primary constructor: the type's summary says what it makes.
+
+### `MembershipErrors.RoleNotForMembers`
+
+```csharp
+public sealed record RoleNotForMembers : InvalidError
+```
+
+The role does not go to a member of this resource. The rules do not know the role, or they leave it off a member list. Arguments: `Resource`, `Role`, and `Field`, which is `role`.
+
+| Member | Summary |
+|---|---|
+| [`RoleNotForMembers(string, object?)`](#rolenotformembersstring-object) | The primary constructor: the type's summary says what it makes. |
+| `string Resource { get; init; }` | *No documentation.* |
+| `object? Role { get; init; }` | *No documentation.* |
+| `override string Code { get; }` | The code from \[ErrorCode\]: `Membership.Role.NotForMembers`. |
+| `override string Message { get; }` | The English message from \[ErrorCode\], filled in with the invariant culture. |
+| `override IReadOnlyDictionary<string, object?> Arguments { get; }` | The properties of the record, by name. |
+
+#### `RoleNotForMembers(string, object?)`
+
+```csharp
+public RoleNotForMembers(string Resource, object? Role)
+```
+
+The primary constructor: the type's summary says what it makes.
+
+### `MembershipErrors.RoleNotFound`
+
+```csharp
+public sealed record RoleNotFound : NotFoundError
+```
+
+The role does not exist among the roles kept for the resource, or it is another customer's. Arguments: `Resource` and `Role`.
+
+| Member | Summary |
+|---|---|
+| [`RoleNotFound(string, object?)`](#rolenotfoundstring-object) | The primary constructor: the type's summary says what it makes. |
+| `string Resource { get; init; }` | *No documentation.* |
+| `object? Role { get; init; }` | *No documentation.* |
+| `override string Code { get; }` | The code from \[ErrorCode\]: `Membership.Role.NotFound`. |
+| `override string Message { get; }` | The English message from \[ErrorCode\], filled in with the invariant culture. |
+| `override IReadOnlyDictionary<string, object?> Arguments { get; }` | The properties of the record, by name. |
+
+#### `RoleNotFound(string, object?)`
+
+```csharp
+public RoleNotFound(string Resource, object? Role)
+```
+
+The primary constructor: the type's summary says what it makes.
+
+### `MembershipErrors.RoleNotHeld`
+
+```csharp
+public sealed record RoleNotHeld : NotFoundError
+```
+
+The member does not hold the role. Arguments: `Resource`, `Member` and `Role`.
+
+| Member | Summary |
+|---|---|
+| [`RoleNotHeld(string, object?, object?)`](#rolenotheldstring-object-object) | The primary constructor: the type's summary says what it makes. |
+| `string Resource { get; init; }` | *No documentation.* |
+| `object? Member { get; init; }` | *No documentation.* |
+| `object? Role { get; init; }` | *No documentation.* |
+| `override string Code { get; }` | The code from \[ErrorCode\]: `Membership.Role.NotHeld`. |
+| `override string Message { get; }` | The English message from \[ErrorCode\], filled in with the invariant culture. |
+| `override IReadOnlyDictionary<string, object?> Arguments { get; }` | The properties of the record, by name. |
+
+#### `RoleNotHeld(string, object?, object?)`
+
+```csharp
+public RoleNotHeld(string Resource, object? Member, object? Role)
+```
+
+The primary constructor: the type's summary says what it makes.
+
+### `MembershipErrors.RoleNotInSet`
+
+```csharp
+public sealed record RoleNotInSet : InvalidError
+```
+
+The role is in another role set than the one of the member's kind. Arguments: `Resource`, `Member`, `Role`, and `Field`, which is `role`.
+
+| Member | Summary |
+|---|---|
+| [`RoleNotInSet(string, object?, object?)`](#rolenotinsetstring-object-object) | The primary constructor: the type's summary says what it makes. |
+| `string Resource { get; init; }` | *No documentation.* |
+| `object? Member { get; init; }` | *No documentation.* |
+| `object? Role { get; init; }` | *No documentation.* |
+| `override string Code { get; }` | The code from \[ErrorCode\]: `Membership.Role.NotInSet`. |
+| `override string Message { get; }` | The English message from \[ErrorCode\], filled in with the invariant culture. |
+| `override IReadOnlyDictionary<string, object?> Arguments { get; }` | The properties of the record, by name. |
+
+#### `RoleNotInSet(string, object?, object?)`
+
+```csharp
+public RoleNotInSet(string Resource, object? Member, object? Role)
+```
+
+The primary constructor: the type's summary says what it makes.
+
+### `MembershipErrors.RolePermissionsNotNormalized`
+
+```csharp
+public sealed record RolePermissionsNotNormalized : ConflictError
+```
+
+A role's permissions are not distinct, not blank and in ordinal order. A role checks this of itself after the fact.
+
+| Member | Summary |
+|---|---|
+| `override string Code { get; }` | The code from \[ErrorCode\]: `Membership.Role.Permissions-NotNormalized`. |
+| `override string Message { get; }` | The English message from \[ErrorCode\], filled in with the invariant culture. |
+| `override IReadOnlyDictionary<string, object?> Arguments { get; }` | The properties of the record, by name. |
+
+### `MembershipErrors.SetUnknown`
+
+```csharp
+public sealed record SetUnknown : InvalidError
+```
+
+A role names a role set that the resource's rules do not declare. Arguments: `Resource`, `Set`, and `Field`, which is `set`.
+
+| Member | Summary |
+|---|---|
+| [`SetUnknown(string, string?)`](#setunknownstring-string) | The primary constructor: the type's summary says what it makes. |
+| `string Resource { get; init; }` | *No documentation.* |
+| `string? Set { get; init; }` | *No documentation.* |
+| `override string Code { get; }` | The code from \[ErrorCode\]: `Membership.Role.Set-Unknown`. |
+| `override string Message { get; }` | The English message from \[ErrorCode\], filled in with the invariant culture. |
+| `override IReadOnlyDictionary<string, object?> Arguments { get; }` | The properties of the record, by name. |
+
+#### `SetUnknown(string, string?)`
+
+```csharp
+public SetUnknown(string Resource, string? Set)
+```
+
+The primary constructor: the type's summary says what it makes.
+
+### `MembershipErrors`
+
+```csharp
+public static class MembershipErrors
+```
+
+One error record per refusal code of Membership. The generator writes `Code`, `Message` and `Arguments` from `[ErrorCode]`. Every resource with members refuses with the same codes. The argument `Resource` carries the name of the resource that refused, such as `documents` ([`IMembershipResource.MembershipName`](resource-and-members.md#imembershipresource)). A member list, the member service and the access questions return a record as a failed `Result<T>`, for example `return new MembershipErrors.MemberNotFound("documents", member);`. `MembershipFailures.resx` translates each code.
+
+**Remarks**
+
+An argument a message shows is a value, such as a permission or an id. The texts say "member" and "role" and never what the resource is. An application with its own words for a resource registers a resx of its own in front of the package's and reads `Resource` to pick a text.
 
 ## Texts
 
@@ -232,8 +649,8 @@ public sealed class MembershipFailures
 
 The marker type `MembershipFailures.resx` and `MembershipFailures.nl.resx` are named after: the English and Dutch text of every rule [`MembershipRefusals`](#membershiprefusals) names, each under that name.
 
-A resource refuses under its own codes ([`MembershipCodes`](#membershipcodes)), so its texts are read under those, once for each resource that has members. An application writes nothing for that: whatever registers a resource offers these texts under that resource's codes, to the localizer of an application that phrases its failures in the reader's language (`AddDDDToolkitLocalization`).
+Every resource refuses with the same codes, so the texts are read under the codes as they stand. Whatever registers a resource offers these texts to the localizer of an application that phrases its failures in the reader's language (`AddDDDToolkitLocalization`).
 
-The texts say "member" and "role", never what the resource or its members are called. A resource with words of its own, or a language the package does not ship, is a resx of the application's with that resource's codes as its permissions: the application's own texts are asked before the package's.
+The texts say "member" and "role", never what the resource or its members are called. A resource with words of its own, or a language the package does not ship, is a resx of the application's with the same codes: the application's own texts are asked before the package's.
 
 The Dutch texts never use a word for the reader, neither the familiar one nor the formal one: which of the two fits is the application's to say.

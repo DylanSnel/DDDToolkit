@@ -206,7 +206,7 @@ project roles that each tenant makes from three starter roles.
   through. So Tenancy's own work, in the `tenancy` scope, holds nothing on a board
   ([System work](checks-and-saves.md#system-work)).
 - **A new member's seat must be active in the caller's tenant.** Otherwise the member service refuses with
-  `boards.member-not-active`. The class reads that one seat by its id, through Tenancy's `SeatToAdmitAsync`. It reads
+  `Membership.Member.NotActive`. The class reads that one seat by its id, through Tenancy's `SeatToAdmitAsync`. It reads
   the seat whatever seats the caller reads, so a [read rule on your seat class](../tenancy/postgres.md#default-read-policies-for-seats-and-invitations)
   and `NarrowOutsideSeats` leave it as it is. A seat of another tenant, one that is not active and an id no seat has
   get the same refusal.
