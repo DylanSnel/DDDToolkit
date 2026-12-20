@@ -3,7 +3,7 @@
 # link goes to a page of the DTS docs site. That page forwards to dts-vs://open, which
 # tools/OpenInVisualStudio/Install-OpenInVisualStudio.ps1 in DylanSnel/DDDToolkit registers on Windows.
 #
-# The run also starts when someone edits the body. A body that has the marker line keeps its text. An edit with the
+# The run also starts when someone edits the body. A body with the marker on a line of its own keeps its text. An edit with the
 # GITHUB_TOKEN starts no new run.
 name: Visual Studio link
 
@@ -32,7 +32,7 @@ jobs:
         run: |
           marker='<!-- visual-studio-link -->'
           body=$(gh api "repos/$REPOSITORY/pulls/$NUMBER" --jq '.body // ""')
-          if grep --quiet --fixed-strings "$marker" <<< "$body"; then
+          if grep --quiet --fixed-strings --line-regexp "$marker" <<< "$body"; then
             echo "The body has the link."
             exit 0
           fi
