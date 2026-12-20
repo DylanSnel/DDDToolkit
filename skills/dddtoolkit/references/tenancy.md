@@ -3,7 +3,7 @@
 A supporting domain is a package that ships aggregates an application extends: the package states the
 rules every application shares, and the application declares the classes, with its own ids, fields and
 rules. Tenancy is the toolkit's first: who a person is in a tenant, and what they may do where in its
-organization. Full pages: `https://dylansnel.github.io/DDDToolkit/docs/tenancy/overview.md`, the topic pages
+organization. Full pages: `https://dylanstechstack.github.io/DDDToolkit/docs/tenancy/overview.md`, the topic pages
 beside it under `docs/tenancy/` (listed on the overview and in `llms.txt`), and
 `writing-a-supporting-domain.md`. The Tenancy packages, `DylansTechStack.Pro.Tenancy` and the others, are part of DTS Pro and are not on nuget.org.
 Their names can change while they are 0.x; read the project's references before writing against them.

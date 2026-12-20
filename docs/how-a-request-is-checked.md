@@ -98,7 +98,7 @@ runs, and the statement sent to Postgres.
 <div data-interactive="RequestWalkthrough">
 
 > [!TIP]
-> On the [docs site](https://dylansnel.github.io/DDDToolkit/docs/how-a-request-is-checked) this is a walk-through
+> On the [docs site](https://dylanstechstack.github.io/DDDToolkit/docs/how-a-request-is-checked) this is a walk-through
 > you can click through. Pick a request, a caller and a situation, and step through the seven layers. The walk-through
 > shows only what is on this page. The tables in
 > [Results for each request and caller](#results-for-each-request-and-caller) give the same answers.

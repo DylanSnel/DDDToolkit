@@ -4,7 +4,7 @@
 const fs = require('fs');
 const path = require('path');
 
-const repository = 'https://github.com/DylanSnel/DDDToolkit';
+const repository = 'https://github.com/DylansTechStack/DDDToolkit';
 const branch = 'main';
 
 function visit(node, callback) {

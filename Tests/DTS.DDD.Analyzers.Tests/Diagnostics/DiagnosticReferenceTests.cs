@@ -11,7 +11,7 @@ namespace DTS.DDD.Analyzers.Tests.Diagnostics;
 /// </summary>
 public class DiagnosticReferenceTests
 {
-    private const string HelpLinkBase = "https://dylansnel.github.io/DDDToolkit/docs/diagnostics#";
+    private const string HelpLinkBase = "https://dylanstechstack.github.io/DDDToolkit/docs/diagnostics#";
 
     [Fact]
     public void Every_diagnostic_links_to_its_heading_on_the_docs_site()

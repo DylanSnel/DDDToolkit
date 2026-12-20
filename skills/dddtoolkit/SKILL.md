@@ -690,8 +690,8 @@ the page in the last column before you use one.
 
 ## Further reading
 
-Every page of the documentation is Markdown at `https://dylansnel.github.io/DDDToolkit/docs/<page>.md`,
-and `https://dylansnel.github.io/DDDToolkit/llms.txt` lists them. Fetch the page when a task goes past
+Every page of the documentation is Markdown at `https://dylanstechstack.github.io/DDDToolkit/docs/<page>.md`,
+and `https://dylanstechstack.github.io/DDDToolkit/llms.txt` lists them. Fetch the page when a task goes past
 this skill:
 
 | Task | Page |

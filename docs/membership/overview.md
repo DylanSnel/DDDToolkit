@@ -208,7 +208,7 @@ checks the caller's own kind against the same list. The owner counts as inside t
 <div data-interactive="BoardAccessExplorer">
 
 > [!TIP]
-> On the [docs site](https://dylansnel.github.io/DDDToolkit/docs/membership#who-holds-a-permission-on-a-board) this
+> On the [docs site](https://dylanstechstack.github.io/DDDToolkit/docs/membership#who-holds-a-permission-on-a-board) this
 > section has an explorer. Pick Ada, Rhea, Leo or system work, a board and a permission. The explorer answers each of
 > the five ways with yes or no and why. It then gives the answer to the tutorial's request: let through,
 > `boards.not-found` or `boards.not-permitted`.

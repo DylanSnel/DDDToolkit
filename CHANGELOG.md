@@ -5,8 +5,17 @@ All notable changes to this project are documented here. The format follows
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 Releases before 3.0.0 have no changelog entry. Their history is in the
-[commit log](https://github.com/DylanSnel/DDDToolkit/commits/main) and the
-[git tags](https://github.com/DylanSnel/DDDToolkit/tags).
+[commit log](https://github.com/DylansTechStack/DDDToolkit/commits/main) and the
+[git tags](https://github.com/DylansTechStack/DDDToolkit/tags).
+
+## [Unreleased]
+
+### Changed
+
+- The repository moved from `DylanSnel/DDDToolkit` to `DylansTechStack/DDDToolkit` on GitHub. GitHub redirects links to
+  the old repository.
+- The documentation site moved to [dylanstechstack.github.io/DDDToolkit](https://dylanstechstack.github.io/DDDToolkit/).
+  The help link of every diagnostic points to the new site.
 
 ## [0.41.0] - 2026-12-20
 

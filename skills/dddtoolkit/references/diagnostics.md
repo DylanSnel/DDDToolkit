@@ -2,8 +2,8 @@
 
 Every id below comes from a DDDToolkit generator or analyzer. The build output shows the id and the
 message; the full entry, with examples, is at
-`https://dylansnel.github.io/DDDToolkit/docs/diagnostics#ddd000xx` (lower case id), and the whole page
-as Markdown at `https://dylansnel.github.io/DDDToolkit/docs/diagnostics.md`.
+`https://dylanstechstack.github.io/DDDToolkit/docs/diagnostics#ddd000xx` (lower case id), and the whole page
+as Markdown at `https://dylanstechstack.github.io/DDDToolkit/docs/diagnostics.md`.
 
 How to work with them:
 

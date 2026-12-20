@@ -152,7 +152,7 @@ flowchart TD
 ```
 
 > [!TIP]
-> On the [docs site](https://dylansnel.github.io/DDDToolkit/docs/tenancy#reach-a-grant-covers-the-units-below-it)
+> On the [docs site](https://dylanstechstack.github.io/DDDToolkit/docs/tenancy#reach-a-grant-covers-the-units-below-it)
 > this diagram is an explorer. Pick Ada, Rhea or Tove from the [tutorial](tutorial.md#what-we-build) and a
 > permission, and the units show where that person holds it. Pick a unit to see one request there and its answer.
 

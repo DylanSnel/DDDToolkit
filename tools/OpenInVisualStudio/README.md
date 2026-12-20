@@ -6,7 +6,7 @@ repository gets the same link with a copy of the workflow. The link checks out t
 The link takes three steps:
 
 1. GitHub removes links with a scheme other than `http` and `https` from a pull request. The pull request therefore
-   links to `https://dylansnel.github.io/DDDToolkit/open-in-visual-studio/?repo=<owner>/<name>&branch=<branch>`.
+   links to `https://dylanstechstack.github.io/DDDToolkit/open-in-visual-studio/?repo=<owner>/<name>&branch=<branch>`.
    The source of that page is `website/static/open-in-visual-studio/index.html`.
 2. The page forwards to `dts-vs://open?repo=<owner>/<name>&branch=<branch>`. The browser asks once whether it may open
    the link.
