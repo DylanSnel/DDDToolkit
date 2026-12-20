@@ -36,7 +36,7 @@
   <PropertyGroup Label="Floors" Condition="'$(DDDDependencyVersions)' == 'Floor'">
     <!-- The release the Wolverine integration was written and tested against; nothing older is known to work. -->
     <WolverineVersion>6.39.1</WolverineVersion>
-    <MassTransitVersion>8.5.10</MassTransitVersion>
+    <MassTransitVersion>9.3.0</MassTransitVersion>
     <MicrosoftExtensionsVersion>10.0.0</MicrosoftExtensionsVersion>
     <EntityFrameworkCoreVersion>10.0.0</EntityFrameworkCoreVersion>
     <AspNetCoreVersion>10.0.0</AspNetCoreVersion>
