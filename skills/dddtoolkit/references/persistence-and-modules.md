@@ -2,7 +2,7 @@
 
 The wiring a DDDToolkit solution needs once aggregates are stored and modules talk to each other. Each
 section links the docs page with the full story; fetch it when a task goes further than this. A page
-named `x.md` below is `https://dylansnel.github.io/DDDToolkit/docs/x.md`.
+named `x.md` below is `https://dylanstechstack.github.io/DDDToolkit/docs/x.md`.
 
 Namespaces: `AddDDDToolkitEntityFramework` and `UseDDDToolkit` are in `DTS.DDD.EntityFramework`;
 `AddDDDToolkitConventions` in `DTS.DDD.EntityFramework.Conventions`; `AddDomainEventOutbox` in
@@ -16,7 +16,7 @@ Namespaces: `AddDDDToolkitEntityFramework` and `UseDDDToolkit` are in `DTS.DDD.E
 ## Entity Framework Core
 
 Package `DTS.DDD.EntityFramework`. It brings its own generator, so referencing it is the only setup
-for the generated parts. Full page: `https://dylansnel.github.io/DDDToolkit/docs/entity-framework.md`.
+for the generated parts. Full page: `https://dylanstechstack.github.io/DDDToolkit/docs/entity-framework.md`.
 
 ```csharp
 using DTS.DDD.EntityFramework;
@@ -147,7 +147,7 @@ public sealed class OrderingContext(DbContextOptions<OrderingContext> options) :
 ## Delivering domain events
 
 A save with pending domain events throws until a delivery mode is configured, rather than dropping
-them. Full page: `https://dylansnel.github.io/DDDToolkit/docs/event-delivery.md`.
+them. Full page: `https://dylanstechstack.github.io/DDDToolkit/docs/event-delivery.md`.
 
 | | In-process | Outbox |
 |---|---|---|
@@ -294,7 +294,7 @@ declared. Full pages: `modules.md`, `module-contracts.md`.
 
 A domain event is the module's own and uses its types. An integration event is a published contract
 other modules deploy against, written in primitives and published ids. Full page:
-`https://dylansnel.github.io/DDDToolkit/docs/integration-events.md`.
+`https://dylanstechstack.github.io/DDDToolkit/docs/integration-events.md`.
 
 The contract, in the publishing module's contracts project:
 

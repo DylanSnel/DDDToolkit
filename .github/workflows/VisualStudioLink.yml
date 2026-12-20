@@ -1,7 +1,7 @@
 # Adds a link to the end of the body of a pull request. The link opens the branch of the pull request in Visual Studio,
 # in a clone that exists on the PC of the owner. GitHub removes links with a scheme other than http and https, so the
 # link goes to a page of the DTS docs site. That page forwards to dts-vs://open, which
-# tools/OpenInVisualStudio/Install-OpenInVisualStudio.ps1 in DylanSnel/DDDToolkit registers on Windows.
+# tools/OpenInVisualStudio/Install-OpenInVisualStudio.ps1 in DylansTechStack/DDDToolkit registers on Windows.
 #
 # The run also starts when someone edits the body. A body with the marker on a line of its own keeps its text.
 # An edit with the GITHUB_TOKEN starts no new run.
@@ -38,7 +38,7 @@ jobs:
           fi
           query=$(jq --raw-output --null-input --arg repo "$REPOSITORY" --arg branch "$BRANCH" \
             '"repo=\($repo | @uri)&branch=\($branch | @uri)"')
-          link="https://dylansnel.github.io/DDDToolkit/open-in-visual-studio/?$query"
+          link="https://dylanstechstack.github.io/DDDToolkit/open-in-visual-studio/?$query"
           body=$(printf '%s\n\n%s\n[Open `%s` in Visual Studio](%s)' "$body" "$marker" "$BRANCH" "$link")
           gh api --method PATCH "repos/$REPOSITORY/pulls/$NUMBER" --raw-field body="$body" > /dev/null
           echo "$link" >> "$GITHUB_STEP_SUMMARY"

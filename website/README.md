@@ -1,6 +1,6 @@
 # DDDToolkit docs site
 
-The Docusaurus site for DDDToolkit, published to https://dylansnel.github.io/DDDToolkit/ by the Docs
+The Docusaurus site for DDDToolkit, published to https://dylanstechstack.github.io/DDDToolkit/ by the Docs
 workflow on every push to `main`. The pages themselves are the repository's `docs/` folder: write there,
 and the site and GitHub show the same text. A link from a doc to a file outside `docs/`, such as
 `../Examples/README.md`, becomes a link to that file on GitHub (`src/remark/githubLinks.js`).

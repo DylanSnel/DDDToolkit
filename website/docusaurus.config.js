@@ -15,9 +15,9 @@ const config = {
   tagline: 'Source-generated building blocks for Domain-Driven Design in .NET',
   favicon: 'img/logo.svg',
 
-  url: 'https://dylansnel.github.io',
+  url: 'https://dylanstechstack.github.io',
   baseUrl: '/DDDToolkit/',
-  organizationName: 'DylanSnel',
+  organizationName: 'DylansTechStack',
   projectName: 'DDDToolkit',
   trailingSlash: false,
 
@@ -60,7 +60,7 @@ const config = {
           path: docsDir,
           routeBasePath: 'docs',
           sidebarPath: './sidebars.js',
-          editUrl: 'https://github.com/DylanSnel/DDDToolkit/edit/main/docs/',
+          editUrl: 'https://github.com/DylansTechStack/DDDToolkit/edit/main/docs/',
           // Before Docusaurus resolves the links between docs, so it never sees the ones that leave docs/,
           // and before its admonitions plugin, which turns what githubAlerts makes into a banner. A page's
           // interactive part goes in first, in place of what GitHub shows there instead.
@@ -105,9 +105,9 @@ const config = {
         },
         items: [
           { type: 'docSidebar', sidebarId: 'docs', position: 'left', label: 'Docs' },
-          { href: 'https://github.com/DylanSnel/DDDToolkit/tree/main/Examples', label: 'Examples', position: 'left' },
+          { href: 'https://github.com/DylansTechStack/DDDToolkit/tree/main/Examples', label: 'Examples', position: 'left' },
           { href: 'https://www.nuget.org/packages?q=DylansTechStack.DDD', label: 'NuGet', position: 'right' },
-          { href: 'https://github.com/DylanSnel/DDDToolkit', label: 'GitHub', position: 'right' },
+          { href: 'https://github.com/DylansTechStack/DDDToolkit', label: 'GitHub', position: 'right' },
         ],
       },
       footer: {
@@ -124,11 +124,11 @@ const config = {
           {
             title: 'More',
             items: [
-              { label: 'Examples', href: 'https://github.com/DylanSnel/DDDToolkit/tree/main/Examples' },
-              { label: 'Changelog', href: 'https://github.com/DylanSnel/DDDToolkit/blob/main/CHANGELOG.md' },
+              { label: 'Examples', href: 'https://github.com/DylansTechStack/DDDToolkit/tree/main/Examples' },
+              { label: 'Changelog', href: 'https://github.com/DylansTechStack/DDDToolkit/blob/main/CHANGELOG.md' },
               // A file the build writes rather than a route, so pathname:// keeps it out of the router.
               { label: 'llms.txt', href: 'pathname:///llms.txt' },
-              { label: 'GitHub', href: 'https://github.com/DylanSnel/DDDToolkit' },
+              { label: 'GitHub', href: 'https://github.com/DylansTechStack/DDDToolkit' },
             ],
           },
         ],

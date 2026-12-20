@@ -27,7 +27,7 @@ internal static class DiagnosticDescriptors
     /// The reference page of docs/diagnostics.md on the docs site, where every id is a heading of its own.
     /// An IDE opens it from the id in the error list, and an AI agent reading the build output follows it.
     /// </summary>
-    private const string HelpLinkBase = "https://dylansnel.github.io/DDDToolkit/docs/diagnostics#";
+    private const string HelpLinkBase = "https://dylanstechstack.github.io/DDDToolkit/docs/diagnostics#";
 
     private static DiagnosticDescriptor Create(
         string id,

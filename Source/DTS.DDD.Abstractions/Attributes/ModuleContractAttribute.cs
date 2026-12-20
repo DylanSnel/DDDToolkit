@@ -25,7 +25,7 @@ namespace DTS.DDD.Abstractions.Attributes;
 /// Publishing a type is not the same as making it safe to hold. An entity or aggregate root of another
 /// module stays off limits as stored state even when it is published, because a navigation to it makes
 /// two modules share one load and one transaction. That reports
-/// <see href="https://github.com/DylanSnel/DDDToolkit/blob/main/docs/diagnostics.md#ddd00023">DDD00023</see>.
+/// <see href="https://github.com/DylansTechStack/DDDToolkit/blob/main/docs/diagnostics.md#ddd00023">DDD00023</see>.
 /// Publish ids, value objects, integration events and read models instead.
 /// </remarks>
 [AttributeUsage(

@@ -4,7 +4,7 @@ Source generators that remove the repetitive parts of domain driven design in .N
 intent with an attribute; the generator writes the base type, the equality members, the identifier
 plumbing, the persistence mapping and the API conversions.
 
-**Documentation:** [dylansnel.github.io/DDDToolkit](https://dylansnel.github.io/DDDToolkit/), the
+**Documentation:** [dylanstechstack.github.io/DDDToolkit](https://dylanstechstack.github.io/DDDToolkit/), the
 [`docs/`](docs) folder as a site.
 
 ```csharp
@@ -138,18 +138,18 @@ enforce, the wiring for Entity Framework and modules, and the fix for every DDD 
 This repository is also a Claude Code plugin marketplace, so in Claude Code:
 
 ```text
-/plugin marketplace add DylanSnel/DDDToolkit
+/plugin marketplace add DylansTechStack/DDDToolkit
 /plugin install dddtoolkit@dddtoolkit
 ```
 
-For another agent, `npx skills add DylanSnel/DDDToolkit` installs it, or copy the folder into the
+For another agent, `npx skills add DylansTechStack/DDDToolkit` installs it, or copy the folder into the
 agent's skills directory.
 
-**The docs as text.** The site serves [`llms.txt`](https://dylansnel.github.io/DDDToolkit/llms.txt), an
+**The docs as text.** The site serves [`llms.txt`](https://dylanstechstack.github.io/DDDToolkit/llms.txt), an
 index of the pages with what each covers, and
-[`llms-full.txt`](https://dylansnel.github.io/DDDToolkit/llms-full.txt), all of them in one file. Every
+[`llms-full.txt`](https://dylanstechstack.github.io/DDDToolkit/llms-full.txt), all of them in one file. Every
 page is also plain Markdown at its own address with `.md` added, such as
-[`docs/invariants.md`](https://dylansnel.github.io/DDDToolkit/docs/invariants.md).
+[`docs/invariants.md`](https://dylanstechstack.github.io/DDDToolkit/docs/invariants.md).
 
 **The diagnostics.** Every DDD diagnostic carries a link to its entry in [Diagnostics](docs/diagnostics.md),
 so an IDE opens it from the error list and an agent that reads the build output can follow it.
