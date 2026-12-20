@@ -17,9 +17,11 @@ namespace DTS.DDD.HotChocolate.Analyzers;
 ///   <item><description>The published ones, <c>[ModuleContract]</c> or public in an assembly that is its module's
 ///   contracts, <c>[assembly: ModuleContracts]</c>, of an assembly of another module, which are the
 ///   only ones this module may name (DDD00022 allows nothing else).</description></item>
+///   <item><description>Every one of a shared kernel, <c>[assembly: SharedKernel]</c>. Each module that references
+///   the shared kernel binds them in its own bindings.</description></item>
 /// </list>
-/// An assembly that declares no module is left alone: a package or a shared kernel without a module is not something
-/// a module's bindings can speak for. A project without a module binds only its own. A type that has a nested
+/// Any other assembly that declares no module is left alone: a package is not something a module's bindings can
+/// speak for. A project without a module binds only its own. A type that has a nested
 /// provider keeps it: its project referenced DTS.DDD.HotChocolate and binds it in its own
 /// <c>Add{Module}GraphQlRuntimeBindings()</c>. A type this project cannot name is left out as well: one that is
 /// not accessible from it, or whose value is declared in an assembly it does not reference.
@@ -119,12 +121,15 @@ internal static class ModuleSingleValues
         {
             cancellationToken.ThrowIfCancellationRequested();
 
-            if (ModuleBoundary.ModuleOf(assembly) is not { } owner)
+            var owner = ModuleBoundary.ModuleOf(assembly);
+            var sharedKernel = owner is null && ModuleBoundary.IsSharedKernel(assembly);
+            if (owner is null && !sharedKernel)
             {
                 continue;
             }
 
-            var sameModule = string.Equals(owner, module, StringComparison.Ordinal);
+            // Every module that references a shared kernel binds its types, as it binds the types of its own module.
+            var sameModule = sharedKernel || string.Equals(owner, module, StringComparison.Ordinal);
             foreach (var found in Scan(assembly, cancellationToken))
             {
                 // The provider is closed over the type and its value, so both have to be names this project can

@@ -90,6 +90,7 @@ internal static class KnownTypes
 
     /// <summary>Assembly attribute that puts every public type of the assembly in its module's published contract.</summary>
     public const string ModuleContractsAttribute = AttributesNamespace + ".ModuleContractsAttribute";
+    public const string SharedKernelAttribute = AttributesNamespace + ".SharedKernelAttribute";
 
     /// <summary>Type attribute that names a published message. A published message is part of the contract too.</summary>
     public const string IntegrationEventAttribute = AttributesNamespace + ".IntegrationEventAttribute";

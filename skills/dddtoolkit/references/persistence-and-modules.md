@@ -71,7 +71,15 @@ public sealed class OrderingContext(DbContextOptions<OrderingContext> options) :
 - A module and its contracts project share the name, and the module's method calls the contracts'
   one: the module's context calls `AddOrderingConverters()` once, and another module that references
   only the contracts calls the contracts' `AddOrderingConverters()`. Never import both generated
-  namespaces in one file. A shared kernel has a method of its own, and the context calls it too.
+  namespaces in one file. A shared kernel that references Entity Framework has a method of its own, and the context
+  calls it too.
+- A shared kernel (a project without a module with ids and value objects that several modules use) sets
+  `[assembly: SharedKernel]` and references only `DTS.DDD` and `DTS.DDD.Analyzers`. Then `Add{Module}Converters()`
+  and `Add{Module}GraphQlRuntimeBindings()` of every module that references it register and bind its public ids and
+  single value objects, and its `[ValueObject]` records get `[ComplexType]` from the core generator. Contracts
+  projects can then use its types (`UserId`, `Locale`) without the analyzers of Entity Framework and HotChocolate.
+  Keep `DTS.DDD.EntityFramework` and `DTS.DDD.HotChocolate` out of a shared kernel: their analyzers reach every
+  project that references it.
 - A project without Entity Framework, such as a module's domain or contracts project, has no converters of
   its own. The generated `Add{Module}Converters()` of a project of the same `[assembly: Module]` that does
   reference it registers them with `SingleValueConverter<T, TValue>`, through `ISingleValue<TSelf, TValue>`,

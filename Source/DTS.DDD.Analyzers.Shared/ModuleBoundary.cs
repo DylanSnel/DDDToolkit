@@ -160,6 +160,28 @@ internal static class ModuleBoundary
     }
 
     /// <summary>
+    /// Whether the assembly is a shared kernel: it declares no module and carries <c>[assembly: SharedKernel]</c>. The
+    /// registrations of every module that references it take its public ids and single value objects.
+    /// </summary>
+    public static bool IsSharedKernel(IAssemblySymbol? assembly)
+    {
+        if (assembly is null || ModuleOf(assembly) is not null)
+        {
+            return false;
+        }
+
+        foreach (var attribute in assembly.GetAttributes())
+        {
+            if (IsToolkitAttribute(attribute, KnownTypes.SharedKernelAttribute))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /// <summary>
     /// Whether the assembly carries <c>[assembly: Module]</c> at all, whatever it names. Where it does, the build's
     /// declaration is not read, and the toolkit's generator writes no attribute of its own.
     /// </summary>
