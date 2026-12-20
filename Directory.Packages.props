@@ -35,15 +35,15 @@
 
   <PropertyGroup Label="Floors" Condition="'$(DDDDependencyVersions)' == 'Floor'">
     <!-- The release the Wolverine integration was written and tested against; nothing older is known to work. -->
-    <WolverineVersion>6.39.1</WolverineVersion>
-    <MassTransitVersion>8.5.10</MassTransitVersion>
+    <WolverineVersion>6.68.4</WolverineVersion>
+    <MassTransitVersion>8.5.12</MassTransitVersion>
     <MicrosoftExtensionsVersion>10.0.0</MicrosoftExtensionsVersion>
     <EntityFrameworkCoreVersion>10.0.0</EntityFrameworkCoreVersion>
     <AspNetCoreVersion>10.0.0</AspNetCoreVersion>
     <!-- What JwtBearer 10.0.0 itself depends on, so the two Supabase auth packages agree at the floor. -->
     <IdentityModelVersion>8.0.1</IdentityModelVersion>
     <!-- The first release of the isolated worker's 2.x line, which has the middleware API used here. -->
-    <AzureFunctionsWorkerVersion>2.0.0</AzureFunctionsWorkerVersion>
+    <AzureFunctionsWorkerVersion>2.52.0</AzureFunctionsWorkerVersion>
     <NpgsqlVersion>10.0.0</NpgsqlVersion>
     <!-- The first release for .NET 10. Earlier ones target netstandard2.0 too and have the same DataClassificationAttribute. -->
     <ComplianceVersion>10.0.0</ComplianceVersion>
@@ -56,12 +56,12 @@
       System.Security.Cryptography.Pkcs without the advisories GHSA-846f-f764-76mx and GHSA-2fmv-rv2c-59x7
       (10.0.13, where 16.6.8 and before bring 10.0.0).
     -->
-    <HotChocolateVersion>16.6.9</HotChocolateVersion>
-    <FluentValidationVersion>12.0.0</FluentValidationVersion>
+    <HotChocolateVersion>16.8.2</HotChocolateVersion>
+    <FluentValidationVersion>12.2.0</FluentValidationVersion>
     <!-- 13.0.1 is the first release without the stack-overflow advisory GHSA-5crp-9r3c-p9vr. -->
-    <NewtonsoftJsonVersion>13.0.1</NewtonsoftJsonVersion>
+    <NewtonsoftJsonVersion>13.0.4</NewtonsoftJsonVersion>
     <!-- The generators are compiled against the oldest Roslyn that understands C# 13 partial properties. -->
-    <RoslynVersion>4.12.0</RoslynVersion>
+    <RoslynVersion>4.14.0</RoslynVersion>
   </PropertyGroup>
 
   <PropertyGroup Label="Latest" Condition="'$(DDDDependencyVersions)' == 'Latest'">
@@ -192,8 +192,8 @@
     <CryptographyPkcsVersion>10.0.14</CryptographyPkcsVersion>
     <BclCryptographyVersion>10.0.16</BclCryptographyVersion>
     <AspireVersion>13.6.5</AspireVersion>
-    <OpenTelemetryVersion>1.19.1</OpenTelemetryVersion>
-    <OpenTelemetryInstrumentationVersion>1.19.0</OpenTelemetryInstrumentationVersion>
+    <OpenTelemetryVersion>1.21.0</OpenTelemetryVersion>
+    <OpenTelemetryInstrumentationVersion>1.21.0</OpenTelemetryInstrumentationVersion>
   </PropertyGroup>
 
   <!-- Aspire.Hosting.AppHost is not listed: Aspire.AppHost.Sdk references it implicitly, at its own version. -->
@@ -202,9 +202,9 @@
     <PackageVersion Include="Aspire.Hosting.SqlServer" Version="$(AspireVersion)" />
     <PackageVersion Include="Aspire.Hosting.RabbitMQ" Version="$(AspireVersion)" />
     <PackageVersion Include="Aspire.Hosting.Testing" Version="$(AspireVersion)" />
-    <PackageVersion Include="Microsoft.Extensions.Http.Resilience" Version="10.10.0" />
-    <PackageVersion Include="Microsoft.Extensions.ServiceDiscovery" Version="10.10.0" />
-    <PackageVersion Include="Microsoft.Extensions.ServiceDiscovery.Yarp" Version="10.10.0" />
+    <PackageVersion Include="Microsoft.Extensions.Http.Resilience" Version="10.11.1" />
+    <PackageVersion Include="Microsoft.Extensions.ServiceDiscovery" Version="10.11.1" />
+    <PackageVersion Include="Microsoft.Extensions.ServiceDiscovery.Yarp" Version="10.11.1" />
     <PackageVersion Include="Yarp.ReverseProxy" Version="2.3.0" />
     <PackageVersion Include="OpenTelemetry.Exporter.OpenTelemetryProtocol" Version="$(OpenTelemetryVersion)" />
     <PackageVersion Include="OpenTelemetry.Extensions.Hosting" Version="$(OpenTelemetryVersion)" />
@@ -218,13 +218,13 @@
   </ItemGroup>
 
   <ItemGroup Label="Tests">
-    <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="18.10.0" />
+    <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="18.13.0" />
     <PackageVersion Include="xunit.v3" Version="3.2.2" />
     <PackageVersion Include="xunit.runner.visualstudio" Version="3.1.5" />
-    <PackageVersion Include="coverlet.collector" Version="10.0.1" />
+    <PackageVersion Include="coverlet.collector" Version="10.1.1" />
     <!-- FluentAssertions 8+ is commercially licensed; 7.x is the last Apache-2.0 line. -->
     <PackageVersion Include="FluentAssertions" Version="7.2.2" />
-    <PackageVersion Include="Basic.Reference.Assemblies.Net100" Version="1.8.11" />
+    <PackageVersion Include="Basic.Reference.Assemblies.Net100" Version="1.8.15" />
     <PackageVersion Include="Basic.Reference.Assemblies.Net110" Version="1.8.15" />
     <!-- Runs a sample's web host in the test process (WebApplicationFactory), as the Tenancy sample's tests do. -->
     <PackageVersion Include="Microsoft.AspNetCore.Mvc.Testing" Version="$(AspNetCoreVersion)" />
@@ -233,8 +233,8 @@
       SQL Server, and the pgmq sink needs a Postgres with that extension. Both suites skip themselves
       when Docker is absent, so a machine without it still goes green.
     -->
-    <PackageVersion Include="Testcontainers.MsSql" Version="4.15.0" />
-    <PackageVersion Include="Testcontainers.PostgreSql" Version="4.15.0" />
+    <PackageVersion Include="Testcontainers.MsSql" Version="4.17.0" />
+    <PackageVersion Include="Testcontainers.PostgreSql" Version="4.17.0" />
     <!--
       Names tables and columns in snake_case. Tests only: the Tenancy suite on Postgres runs a second time
       under it, which is what proves that Tenancy's SQL follows the names of the model it is given. It needs

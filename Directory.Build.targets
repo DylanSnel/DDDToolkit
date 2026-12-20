@@ -16,13 +16,13 @@
     property, so the items in Directory.Packages.props get these values.
   -->
   <PropertyGroup Label="Floors for net11.0" Condition="'$(TargetFramework)' == 'net11.0' and '$(DDDDependencyVersions)' == 'Floor'">
-    <MicrosoftExtensionsVersion>11.0.0</MicrosoftExtensionsVersion>
+    <MicrosoftExtensionsVersion>11.0.1</MicrosoftExtensionsVersion>
     <EntityFrameworkCoreVersion>11.0.0</EntityFrameworkCoreVersion>
     <AspNetCoreVersion>11.0.0</AspNetCoreVersion>
     <!-- What JwtBearer 11.0.0 itself depends on. -->
-    <IdentityModelVersion>8.19.2</IdentityModelVersion>
+    <IdentityModelVersion>8.25.0</IdentityModelVersion>
     <NpgsqlVersion>11.0.0</NpgsqlVersion>
-    <ComplianceVersion>11.0.0</ComplianceVersion>
+    <ComplianceVersion>11.1.0</ComplianceVersion>
   </PropertyGroup>
 
   <PropertyGroup Label="Both sets for net11.0" Condition="'$(TargetFramework)' == 'net11.0'">
@@ -39,7 +39,7 @@
     <!-- 11.1.0 asks for Microsoft.Extensions 11.0.1, the version above. -->
     <ComplianceVersion>11.1.0</ComplianceVersion>
     <!-- Exactly what Microsoft.EntityFrameworkCore.Design 11.0.1 pins. See RoslynVersion in Directory.Packages.props. -->
-    <RoslynVersion>5.9.0</RoslynVersion>
+    <RoslynVersion>5.12.0</RoslynVersion>
     <RoslynAnalyzersVersion>5.9.0</RoslynAnalyzersVersion>
     <CryptographyPkcsVersion>11.0.1</CryptographyPkcsVersion>
     <BclCryptographyVersion>11.0.1</BclCryptographyVersion>
