@@ -112,6 +112,21 @@ A kind's name and target type have 1 to 64 lowercase letters, digits and dashes.
 `image/png` and `image/jpeg`. `FileKind.FileSlot` and `FileKind.Files` accept the content types given, or every
 content type when none are given.
 
+`AsPrivate()` marks a kind that only its target reads, such as the signature of a seat:
+`FileKind.ImageSlot("seat-signature", "seat", "profile", 2 * 1024 * 1024, 1800, 600).AsPrivate()`. `StartUploadAsync`
+copies the setting to the column `Private`. The read rule of the application compares `TargetId` with the caller for
+a private file:
+
+```csharp
+[RowAccess<HarborFile>(RowOperations.Read, To = [RowAccessRoles.User])]
+public static partial class MembersReadTheFilesOfTheirTenant
+{
+    public static bool Allows(HarborFile file, IRowUser user)
+        => file.TenantId == user.CurrentTenant<TenantId>()
+            && (!file.Private || file.TargetId == user.CurrentSeatId<SeatId>().Value);
+}
+```
+
 ## Register Storage
 
 **Program.cs**

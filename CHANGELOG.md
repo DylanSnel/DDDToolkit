@@ -11,7 +11,8 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 ## [0.44.0] - 2026-12-20
 
 DTS Pro releases 0.44.0 on this release. DTS Pro 0.44.0 adds the package `DylansTechStack.Pro.Storage.DataLoaders` and
-marks the storage columns of `[StoredFileAggregate]` `[Bookkeeping]` and `[Internal]`.
+marks the storage columns of `[StoredFileAggregate]` `[Bookkeeping]` and `[Internal]`. It also adds
+`FileKind.AsPrivate()` with the column `Private`.
 
 ### Added
 
@@ -19,6 +20,7 @@ marks the storage columns of `[StoredFileAggregate]` `[Bookkeeping]` and `[Inter
   "DataLoaders for files" with `StoredFileByIdDataLoader`, `StoredFileBySlotDataLoader`, `StoredFileUrlDataLoader` and
   `AddStorageDataLoaders`.
 - The skill describes the Storage DataLoaders.
+- `docs/storage/overview.md` describes `FileKind.AsPrivate()` and a read rule on the column `Private`.
 
 ## [0.43.0] - 2026-12-20
 
