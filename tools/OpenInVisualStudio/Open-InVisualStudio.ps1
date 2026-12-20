@@ -1,0 +1,141 @@
+# Opens a branch of a GitHub repository in Visual Studio, in a clone that already exists on this PC.
+# Windows starts this script for a link of the form dts-vs://open?repo=<owner>/<name>&branch=<branch>.
+# Install-OpenInVisualStudio.ps1 registers the scheme dts-vs for the current Windows user.
+#
+# The script:
+# 1. finds the clone below the folders in roots.txt whose remote origin is https://github.com/<owner>/<name>,
+# 2. stops when the clone has uncommitted changes and another branch is checked out,
+# 3. fetches the branch, checks it out and fast-forwards it, and updates the submodules,
+# 4. opens the solution in the root of the clone, unless a Visual Studio window shows that solution already.
+#
+# The script runs in Windows PowerShell 5.1 and in PowerShell 7.
+
+param(
+    [Parameter(Mandatory = $true)][string] $Link,
+    # Prints the steps and changes nothing. Used by the tests.
+    [switch] $WhatIf
+)
+
+$ErrorActionPreference = 'Stop'
+
+function Stop-WithMessage([string] $Message) {
+    Write-Host ''
+    Write-Host $Message -ForegroundColor Red
+    if (-not $WhatIf) { Read-Host 'Press Enter to close' | Out-Null }
+    exit 1
+}
+
+function Invoke-Git([string] $Clone, [string[]] $Arguments) {
+    Write-Host "git $($Arguments -join ' ')" -ForegroundColor DarkGray
+    if ($WhatIf) { return }
+    & git -C $Clone @Arguments
+    if ($LASTEXITCODE -ne 0) { Stop-WithMessage "git $($Arguments -join ' ') failed with exit code $LASTEXITCODE." }
+}
+
+# Reads the query of the link. System.Web is not loaded in every PowerShell, so the script splits the query itself.
+function Read-Query([string] $Text) {
+    $values = @{}
+    $query = ($Text -split '\?', 2)[1]
+    if (-not $query) { return $values }
+    foreach ($pair in $query -split '&') {
+        $parts = $pair -split '=', 2
+        if ($parts.Count -eq 2) {
+            $values[[Uri]::UnescapeDataString($parts[0])] = [Uri]::UnescapeDataString($parts[1].Replace('+', ' '))
+        }
+    }
+    return $values
+}
+
+if (-not $Link.StartsWith('dts-vs://', [StringComparison]::OrdinalIgnoreCase)) {
+    Stop-WithMessage "The link does not start with dts-vs://: $Link"
+}
+
+$query = Read-Query $Link
+$repository = $query['repo']
+$branch = $query['branch']
+
+# The pattern allows the characters of a GitHub owner and repository name only.
+if ($repository -notmatch '^[A-Za-z0-9-]+/[A-Za-z0-9._-]+$') { Stop-WithMessage "The repository '$repository' is not valid." }
+# A branch name with only these characters and no leading '-' cannot become an option of git.
+if ($branch -notmatch '^[A-Za-z0-9._][A-Za-z0-9._/-]*$' -or $branch.Contains('..')) {
+    Stop-WithMessage "The branch '$branch' is not valid."
+}
+
+Write-Host "Open $repository on branch $branch" -ForegroundColor Cyan
+
+$settingsFolder = $PSScriptRoot
+$rootsFile = Join-Path $settingsFolder 'roots.txt'
+if (-not (Test-Path $rootsFile)) { Stop-WithMessage "$rootsFile is missing. Run Install-OpenInVisualStudio.ps1 again." }
+$roots = Get-Content $rootsFile | Where-Object { $_.Trim() -ne '' }
+
+function ConvertTo-RepositoryKey([string] $Url) {
+    return $Url.Trim().TrimEnd('/') -replace '\.git$', '' -replace '^git@github\.com:', 'https://github.com/'
+}
+
+$wanted = "https://github.com/$repository".ToLowerInvariant()
+$clone = $null
+foreach ($root in $roots) {
+    if (-not (Test-Path $root)) { continue }
+    # A clone sits in a root or one or two folders below it, for example E:\Repos\Owner\Repository.
+    $candidates = @(Get-Item $root) + @(Get-ChildItem $root -Directory -Depth 1 -ErrorAction SilentlyContinue)
+    foreach ($folder in $candidates) {
+        if (-not (Test-Path (Join-Path $folder.FullName '.git'))) { continue }
+        $origin = & git -C $folder.FullName config --get remote.origin.url 2>$null
+        if ($LASTEXITCODE -eq 0 -and (ConvertTo-RepositoryKey $origin).ToLowerInvariant() -eq $wanted) {
+            $clone = $folder.FullName
+            break
+        }
+    }
+    if ($clone) { break }
+}
+if (-not $clone) { Stop-WithMessage "No clone of $repository found below: $($roots -join ', ')." }
+Write-Host "Clone: $clone"
+
+$current = "$(& git -C $clone branch --show-current)".Trim()
+$changes = & git -C $clone status --porcelain --untracked-files=no
+if ($changes -and $current -ne $branch) {
+    Write-Host ($changes -join [Environment]::NewLine)
+    Stop-WithMessage "The clone has uncommitted changes on branch '$current'. Commit or stash them, and open the link again."
+}
+
+Invoke-Git $clone @('fetch', 'origin', "+refs/heads/${branch}:refs/remotes/origin/${branch}")
+
+& git -C $clone show-ref --verify --quiet "refs/heads/$branch"
+$exists = $LASTEXITCODE -eq 0
+if ($current -eq $branch) {
+    if (-not $changes) { Invoke-Git $clone @('merge', '--ff-only', "origin/$branch") }
+} elseif ($exists) {
+    Invoke-Git $clone @('switch', $branch)
+    Invoke-Git $clone @('merge', '--ff-only', "origin/$branch")
+} else {
+    Invoke-Git $clone @('switch', '--create', $branch, '--track', "origin/$branch")
+}
+
+if (Test-Path (Join-Path $clone '.gitmodules')) {
+    Invoke-Git $clone @('submodule', 'update', '--init', '--recursive')
+}
+
+$solution = Get-ChildItem $clone -File | Where-Object { $_.Extension -in '.slnx', '.sln' } | Sort-Object Extension -Descending | Select-Object -First 1
+$target = if ($solution) { $solution.FullName } else { $clone }
+$title = if ($solution) { $solution.BaseName } else { Split-Path $clone -Leaf }
+
+# Visual Studio shows the solution name at the start of its window title. An open Visual Studio reloads the
+# solution after the checkout, so the script does not start a second one.
+$open = Get-Process devenv -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowTitle -like "$title*" }
+if ($open) {
+    Write-Host "Visual Studio has $title open already. It shows branch $branch after the reload."
+    if (-not $WhatIf) { Start-Sleep -Seconds 3 }
+    exit 0
+}
+
+$devenv = $null
+$programFiles = ${env:ProgramFiles(x86)}
+$vswhere = if ($programFiles) { Join-Path $programFiles 'Microsoft Visual Studio\Installer\vswhere.exe' }
+if ($vswhere -and (Test-Path $vswhere)) { $devenv = & $vswhere -latest -prerelease -property productPath }
+if (-not $devenv) { Stop-WithMessage 'vswhere.exe found no Visual Studio.' }
+
+Write-Host "Start $devenv $target"
+if (-not $WhatIf) {
+    Start-Process -FilePath $devenv -ArgumentList "`"$target`""
+    Start-Sleep -Seconds 3
+}

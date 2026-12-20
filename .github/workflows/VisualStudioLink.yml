@@ -1,0 +1,44 @@
+# Adds a link to the end of the body of a pull request. The link opens the branch of the pull request in Visual Studio,
+# in a clone that exists on the PC of the owner. GitHub removes links with a scheme other than http and https, so the
+# link goes to a page of the DTS docs site. That page forwards to dts-vs://open, which
+# tools/OpenInVisualStudio/Install-OpenInVisualStudio.ps1 in DylanSnel/DDDToolkit registers on Windows.
+#
+# The run also starts when someone edits the body. A body with the marker on a line of its own keeps its text.
+# An edit with the GITHUB_TOKEN starts no new run.
+name: Visual Studio link
+
+on:
+  pull_request:
+    types: [opened, reopened, edited]
+
+permissions: {}
+
+jobs:
+  link:
+    # A branch of a fork is not in the clone of the owner. Dependabot runs get a token that cannot edit the body.
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.actor != 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    permissions:
+      pull-requests: write
+    steps:
+      # The branch name reaches the script as an environment variable, so bash does not run text from it.
+      - name: Add the link
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+          NUMBER: ${{ github.event.pull_request.number }}
+          BRANCH: ${{ github.event.pull_request.head.ref }}
+        run: |
+          marker='<!-- visual-studio-link -->'
+          body=$(gh api "repos/$REPOSITORY/pulls/$NUMBER" --jq '.body // ""')
+          if grep --quiet --fixed-strings --line-regexp "$marker" <<< "$body"; then
+            echo "The body has the link."
+            exit 0
+          fi
+          query=$(jq --raw-output --null-input --arg repo "$REPOSITORY" --arg branch "$BRANCH" \
+            '"repo=\($repo | @uri)&branch=\($branch | @uri)"')
+          link="https://dylansnel.github.io/DDDToolkit/open-in-visual-studio/?$query"
+          body=$(printf '%s\n\n%s\n[Open `%s` in Visual Studio](%s)' "$body" "$marker" "$BRANCH" "$link")
+          gh api --method PATCH "repos/$REPOSITORY/pulls/$NUMBER" --raw-field body="$body" > /dev/null
+          echo "$link" >> "$GITHUB_STEP_SUMMARY"
