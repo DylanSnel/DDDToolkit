@@ -133,9 +133,10 @@ problem, and the fix.
 | [DDD10001](#ddd10001) | Error | A [SeatKinds] class is a static partial class |
 | [DDD10002](#ddd10002) | Error | A kind of seat is a string constant with one marker and a value of its own |
 | [DDD10003](#ddd10003) | Error | The kinds of seat have one default kind inside the organization |
+| [DDD10004](#ddd10004) | Error | A field of the tenant sends a request with a [ForTenant] member |
 | [DDD11001](#ddd11001) | Error | The kinds a permission lists are kinds of seat, each once |
 
-The Meaning column is the title the IDE shows for each id. DDD10001 to DDD10003 come from Tenancy's generators, which
+The Meaning column is the title the IDE shows for each id. DDD10001 to DDD10004 come from Tenancy's generators and analyzers, which
 ship in `DylansTechStack.Pro.Tenancy.Abstractions`. DDD11001 comes from Membership's generators.
 
 Most of these diagnostics say that a generator could not do what a declaration asks. The others are rules about
@@ -4601,6 +4602,42 @@ default kind is inside the organization. DDD10003 reports a class that:
 
 With one kind inside the organization, that kind is the default. With several, mark one of them
 `[InOrganization(Default = true)]`.
+
+## DDD10004
+
+**A field of the tenant sends a request with a [ForTenant] member.**
+
+```csharp
+[InTenant]
+public sealed record ListLedgersQuery : IResultQuery<IReadOnlyList<Ledger>>, IBillingRequest;
+
+[ObjectType<Tenant>]
+public static partial class TenantType
+{
+    public static async Task<Result<IReadOnlyList<Ledger>>> GetLedgersAsync([Parent] Tenant tenant, ISender sender, CancellationToken cancellationToken)
+        => await sender.Send(new ListLedgersQuery(), cancellationToken);   // DDD10004
+}
+```
+
+The fix names the parent tenant on the request:
+
+```csharp
+[InTenant]
+public sealed record ListLedgersQuery([ForTenant] TenantId Tenant) : IResultQuery<IReadOnlyList<Ledger>>, IBillingRequest;
+
+public static async Task<Result<IReadOnlyList<Ledger>>> GetLedgersAsync([Parent] Tenant tenant, ISender sender, CancellationToken cancellationToken)
+    => await sender.Send(new ListLedgersQuery(tenant.Id), cancellationToken);
+```
+
+The analyzer of DTS Tenancy reports a request of the mediator that a field of the tenant creates when the request has
+no member marked `[ForTenant]`. A field of the tenant is a method with a `[Parent]` parameter of one of these classes:
+
+- the class marked `[TenantAggregate<TTenantId>]`;
+- a class with `[GraphQLName("Tenant")]`, which another module declares to add fields to the GraphQL type `Tenant`.
+
+A request without `[ForTenant]` reads the tenant in the `Tenant` header. `tenant { ledgers }` on a tenant object of
+Harbor Works, sent with the `Tenant` header of another tenant, would list the ledgers of the other tenant. With
+`[InTenant]` and `[ForTenant]` the access check refuses that request with `Tenancy.Tenant.Mismatch`.
 
 ## DDD11001
 

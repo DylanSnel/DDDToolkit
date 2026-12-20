@@ -1086,3 +1086,10 @@ Warning, at `descriptor.Field(x => x.Member).Ignore()` in the type class of an e
 call and put `[Bookkeeping]` (stored, kept for a package's own work) or `[Internal]` (never stored) on the member.
 `AddDDDToolkitTypes()` then hides it in every type. For a member of a package's template, change the template in the
 package. Do not write `Ignore()` for a member of an entity.
+
+## DDD10004
+
+Error, at the creation of a request in a method with a `[Parent]` tenant parameter (the class marked
+`[TenantAggregate<TTenantId>]`, or a class with `[GraphQLName("Tenant")]`). The request has no `[ForTenant]` member.
+Mark the request `[InTenant]`, add `[ForTenant] TenantId Tenant`, and pass `tenant.Id`.
+

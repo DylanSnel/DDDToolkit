@@ -16,6 +16,8 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
   `IObjectTypeDescriptor<T>` when `T` is an entity or an aggregate root. The fix is `[Bookkeeping]` or `[Internal]` on
   the member. `Ignore(false)` is not reported.
 - `docs/diagnostics.md`, `docs/graphql.md` and the agent skill describe DDD00130.
+- `docs/diagnostics.md` and the agent skill describe DDD10004 of DTS Pro: a GraphQL field of the tenant sends a request
+  without a `[ForTenant]` member.
 
 ## [0.43.0] - 2026-12-20
 
