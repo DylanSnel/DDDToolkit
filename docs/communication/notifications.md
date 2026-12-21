@@ -398,10 +398,12 @@ The invitation mail holds the link with the invitation token. `PublishAsync` sto
 `ProtectedToken`. The text class calls `IInvitationTokenProtector.Unprotect` to read the token back when it composes the
 mail.
 
+`[Secret]` on `ProtectedToken` makes the `ToString()` of the record print `***` for the token.
+
 **Invitations/InvitationMail.cs**
 
 ```csharp
-public sealed record InvitationMail(string ProtectedToken, string TenantName);
+public sealed partial record InvitationMail([Secret] string ProtectedToken, string TenantName);
 
 public sealed class InvitationMailText(IInvitationTokenProtector tokens) : NotificationText<InvitationMail>
 {
