@@ -393,8 +393,8 @@ A person without a mail destination, such as Tove before she accepts her invitat
 `ToAddress`. The notification belongs to one recipient, here the seat that `IssueAsync` created for Tove. The mail goes
 to the address in `ToAddress`, in the language of `ToAddress`.
 
-The invitation mail holds the link with the invitation token. A fact is stored as text in the table `Notifications`, so
-the model holds the encrypted token. The Tenancy event `InvitationIssued` carries this encrypted token in
+The invitation mail holds the link with the invitation token. `PublishAsync` stores the facts as text in the table
+`Notifications`. The facts record `InvitationMail` therefore holds the encrypted token. The Tenancy event `InvitationIssued` carries this encrypted token in
 `ProtectedToken`. The text class calls `IInvitationTokenProtector.Unprotect` to read the token back when it composes the
 mail.
 

@@ -150,7 +150,7 @@ writes `AddStoredFiles` and `AddStorageEntityFramework` into the project that de
 
 | Option | Default | What it does |
 |---|---|---|
-| `PathPrefix` | none | The first segment of every new object path, such as `tenancy`. Each module that shares the bucket writes under its own prefix. |
+| `PathPrefix` | none | The first segment of every new object path, such as `tenancy`. Each module that shares the bucket writes under its prefix. |
 | `ReadUrlLifetime` | 1 hour | How long a signed read URL works. |
 | `PendingLifetime` | 3 hours | How long a pending file waits for its upload before the sweep deletes it. |
 | `RunSweep` | off | Runs the sweep in the background every `SweepInterval` (15 minutes). |
