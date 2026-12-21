@@ -337,8 +337,51 @@ argument names. [TenancyRefusals](reference/refusals.md#tenancyrefusals) in the 
   (base64url without padding). You can use `BearerTokens` for links of your own too.
 - The repositories keep only the token's SHA-256 digest. Nobody can guess 256 random bits, so the token needs no rate
   limit of its own. Nobody can reverse the digest, so the digest needs no salt.
-- The token appears in no event, refusal or log of the package. Keep it out of query strings, because servers log
-  them.
+- No event, refusal or log of the package holds the token as plain text. Keep it out of query strings, because servers
+  log them.
+
+### The token in the issued event
+
+A handler of `tenancy.invitation-issued` sometimes needs the token, for example to mail the link after the commit. The
+repositories keep only the digest, so nothing can read the token after `IssueAsync` returns. Register an
+`IInvitationTokenProtector`, and `InvitationService` writes the encrypted token into `InvitationIssued.ProtectedToken`.
+The outbox row then holds only the ciphertext.
+
+The diagram shows the path of the token from `IssueAsync` to the mail (purple: the encrypted token; green: the plain
+token in the link of the mail; grey: the steps that store no token).
+
+```mermaid
+flowchart LR
+    issue["<b>IssueAsync</b><br/><small>makes the token</small>"] -->|Protect| outbox["<b>Outbox row</b><br/><small>InvitationIssued.ProtectedToken</small>"]
+    outbox --> handler["<b>Your handler</b><br/><small>PublishAsync with ToAddress</small>"]
+    handler --> text["<b>InvitationMailText</b><br/><small>calls Unprotect</small>"]
+    text --> mail["<b>Mail</b><br/><small>link with the token</small>"]
+    classDef strong fill:#5b2ec933,stroke:#5b2ec9,stroke-width:2px
+    classDef good fill:#1f8a5b26,stroke:#1f8a5b
+    classDef muted fill:none,stroke:#9a9ab5,stroke-dasharray:4 3,color:#9a9ab5
+    class outbox,handler strong
+    class mail good
+    class issue,text muted
+```
+
+[A mail to an address](../communication/notifications.md#a-mail-to-an-address) has the code of the handler and of
+`InvitationMailText`.
+
+**Program.cs**
+
+```csharp
+builder.Services.AddInvitationTokenProtection();
+```
+
+- `AddInvitationTokenProtection()` of `DTS.Tenancy.AspNetCore` registers a protector on ASP.NET Core Data Protection
+  with the purpose `DTS.Tenancy.InvitationToken`.
+- The handler passes `issued.ProtectedToken` on unchanged. `InvitationMailText` reads the token back with
+  `IInvitationTokenProtector.Unprotect(model.ProtectedToken)` when it composes the mail.
+- `Protect` and `Unprotect` use the keys of ASP.NET Core Data Protection, called the key ring. Every host that reads
+  the event needs the same key ring. Keep the key ring in a store that every host reads, such as the table in
+  [The key ring in the table](../bff-session-store.md#the-key-ring-in-the-table), Azure Blob Storage or Key Vault.
+- Without a registered protector, `ProtectedToken` is `null`.
+- `ProtectedToken` carries `[Secret]`, so the event's `ToString()` prints `***` for it.
 
 ## Events
 
@@ -346,7 +389,8 @@ argument names. [TenancyRefusals](reference/refusals.md#tenancyrefusals) in the 
 `tenancy.invitation-accepted` record
 [who acted](operators-and-history.md#access-history) and carry ids. They never carry the address.
 `tenancy.invitation-issued` carries the kind, `SeatId`, `RoleIds` and `GrantUntil`. The list is empty for an invitation
-from outside the organization. The access history does not keep the invitation events. Issuing also raises
+from outside the organization. `tenancy.invitation-issued` also carries the encrypted token in `ProtectedToken` (see
+[The token in the issued event](#the-token-in-the-issued-event)). The access history does not keep the invitation events. Issuing also raises
 `tenancy.seat-invited` and the events of the placement and the grants. Accepting raises `tenancy.seat-added`, and
 cancelling and declining raise `tenancy.seat-deactivated`. The access history keeps the seat's events.
 

@@ -10,7 +10,8 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 
 ## [0.50.0] - 2026-12-21
 
-DTS Pro releases 0.50.0 on this release. DTS Pro 0.50.0 adds spans for Npgsql, HotChocolate and Communication.
+DTS Pro releases 0.50.0 on this release. DTS Pro 0.50.0 adds spans for Npgsql, HotChocolate and Communication, an
+encrypted invitation token on `InvitationIssued`, the address of a notification, and `StorageOptions.PathPrefix`.
 
 ### Added
 
@@ -25,11 +26,20 @@ DTS Pro releases 0.50.0 on this release. DTS Pro 0.50.0 adds spans for Npgsql, H
   `DTS.DDD.Storage`, with the operation and the bucket. `StorageTelemetry` holds the names.
 - `docs/telemetry.md` describes the delivery of an outbox message, Npgsql, HotChocolate, Communication and object
   storage.
+- `docs/tenancy/invitations.md` describes the encrypted token of `InvitationIssued` (`ProtectedToken`,
+  `IInvitationTokenProtector`), so a module mails the link from an integration event.
+- `docs/communication/notifications.md` describes a notification to an address (`NotificationToPublish.ToAddress`)
+  and the property `NotificationType.Secret`.
+- `docs/storage/overview.md` describes `StorageOptions.PathPrefix`, the first part of every object path of a module.
 
 ### Changed
 
 - `AddSupabaseStorage` registers the `IObjectStorage` as a `TracedObjectStorage` around the `SupabaseStorage`.
 - The warning of the rate limiter for a refused request names the route template in place of the path.
+- `DTS.DDD.AspNetCore.Bff` and `DTS.DDD.Auth.Supabase` reference `Microsoft.Bcl.Cryptography` 11.0.1 or later on
+  net11.0. Microsoft.IdentityModel depends on version 10.0.2, which has the advisory GHSA-jhxf-6qff-p2jg.
+- `DTS.DDD.HotChocolate.Fusion.InMemory` references `System.Security.Cryptography.Pkcs` 11.0.0 or later on net11.0.
+  Fusion depends on a preview version, which has the advisories GHSA-846f-f764-76mx and GHSA-2fmv-rv2c-59x7.
 
 ## [0.49.0] - 2026-12-21
 

@@ -135,6 +135,11 @@ public static class HarborNotifications
 - A `Decision` always goes out on mail at once. A person cannot switch it off or move it to an overview.
 - A `Transactional` type, such as a changed password, always goes out at once, has no unsubscribe link and ignores
   opt-outs.
+- `Secret = true` on a `NotificationType` marks a type whose mail holds a secret, such as an invitation with its link.
+  The default is `false`. The example in [A mail to an address](#a-mail-to-an-address) calls `AddNotificationType`
+  for the type `invitations.issued` with `Secret = true`.
+- `DeliverySender` marks the mail of a `Secret` type as `OutgoingMail.Secret`. The capture of a development or sandbox
+  host keeps no body of a mail that carries `OutgoingMail.Secret`.
 
 ## Texts per module
 
@@ -381,6 +386,76 @@ await notifications.PublishAsync(
 - A `DedupeKey` supersedes the listed notification of the recipient with the same key.
 - `RetractAsync(subject, typeKeys, reasonKey, keep, by)` supersedes the notifications about a subject when the work is
   done, such as an approval that Leo already gave. Their deliveries that have not gone out are cancelled.
+
+### A mail to an address
+
+A person without a mail destination, such as Tove before she accepts her invitation, gets a mail through
+`ToAddress`. The notification belongs to one recipient, here the seat that `IssueAsync` created for Tove. The mail goes
+to the address in `ToAddress`, in the language of `ToAddress`.
+
+The invitation mail holds the link with the invitation token. `PublishAsync` stores the facts as text in the table
+`Notifications`. The facts record `InvitationMail` therefore holds the encrypted token. The Tenancy event `InvitationIssued` carries this encrypted token in
+`ProtectedToken`. The text class calls `IInvitationTokenProtector.Unprotect` to read the token back when it composes the
+mail.
+
+`[Secret]` on `ProtectedToken` makes the `ToString()` of the record print `***` for the token.
+
+**Invitations/InvitationMail.cs**
+
+```csharp
+public sealed partial record InvitationMail([Secret] string ProtectedToken, string TenantName);
+
+public sealed class InvitationMailText(IInvitationTokenProtector tokens) : NotificationText<InvitationMail>
+{
+    protected override ValueTask<ComposedNotification> ComposeAsync(
+        InvitationMail model, NotificationToText what, CancellationToken cancellationToken)
+    {
+        var token = tokens.Unprotect(model.ProtectedToken);
+        var link = "https://harbor.example/invitations/accept#" + token;
+        return ValueTask.FromResult(new ComposedNotification(
+            "Join " + model.TenantName,
+            "Accept the invitation at " + link));
+    }
+}
+```
+
+**Invitations/InvitationsModule.cs**
+
+```csharp
+services.AddNotificationType<InvitationMail, InvitationMailText>(
+    new NotificationType("invitations.issued", "people", NotificationClass.Information) { Secret = true });
+```
+
+`NotificationAddress` holds the address and the language. Its property `Tenant` names the tenant of the mail. The
+outbound check and the mail frame read `Tenant`, because `INotificationRecipients` has no
+mail destination for the invited seat yet.
+
+The handler of the Tenancy event `InvitationIssued` publishes the mail. In the example, `toveSeat` is the seat in the
+event, `invitation` is the invitation of the event and `tenant` is the tenant of the event.
+
+**Invitations/MailInvitation.cs**
+
+```csharp
+await notifications.PublishAsync(
+    new NotificationToPublish<SeatId>("invitations.issued", [toveSeat])
+    {
+        Subject = new NotificationSubject("invitation", invitation.Id.Value),
+        Facts = NotificationFacts.From(new InvitationMail(issued.ProtectedToken, "Harbor Works")),
+        ToAddress = new NotificationAddress("tove@harbor.example", CultureInfo.GetCultureInfo("nl")) { Tenant = tenant.ToString() },
+        DedupeKey = "invitations.issued:" + invitation.Id.Value,
+    },
+    cancellationToken);
+```
+
+- `issued` is the `InvitationIssued` event. `issued.ProtectedToken` is the encrypted token.
+- `PublishAsync` writes one delivery on mail, due at once. The preferences and the overview mails of the recipient do
+  not apply.
+- `PublishAsync` refuses an address together with more than one recipient with `ValueInvalid("toAddress")`.
+- The delivery worker reads no destination from `INotificationRecipients` for a notification with `ToAddress`. The composer gets
+  a `NotificationRecipient` with the address, the language and `Tenant` of `ToAddress`.
+- The table `Notifications` keeps the address in the column `ToAddress`, the language in `ToLanguage` and the tenant in
+  `ToTenant`.
+- Put no plain token in a fact. Store the encrypted token, as `InvitationMail.ProtectedToken` does.
 
 ## The notification list
 
