@@ -182,6 +182,9 @@ services.AddNotificationType<InvitationAccepted, InvitationAcceptedText>(
   composer replaces `NotificationTexts`.
 - The module publishes through `INotificationPublisher<TRecipientId>`. `AddNotifications` registers `NotificationService`
   as this interface, so the people module needs no reference to the module that declares `Notice`.
+- A handler that reads or changes notifications of the module that declares `Notice` takes `INotificationService`.
+  This interface holds every public method of `NotificationService` and extends `INotificationPublisher<TRecipientId>`.
+  `AddNotifications` registers it to the same instance.
 
 ## Razor mails
 

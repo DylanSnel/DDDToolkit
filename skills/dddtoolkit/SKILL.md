@@ -46,6 +46,10 @@ Three consequences for how you work:
   `CurrentTenant<TTenantId, TSeatId>` of DTS Pro has `Id` and `IdOrNull`, and `Seat` and `SeatOrNull`. Do not write a
   `RequireX()`, `FindX()` or `TryGetX(out ...)` member for such a value. A lookup with an argument, such as
   `FindClaim(path)`, stays a method.
+- A string that the code uses in one place is written inline, for example the path in `app.MapGraphQL("/graphql")`.
+  A `const` holds a string that two or more places use, so the places stay equal. A `const` that carries an
+  attribute, such as a limit of a `[RateLimits]` class, stays a `const`. A list of values that change together, such
+  as the colours of a mail theme, stays a class of constants.
 
 Namespaces:
 

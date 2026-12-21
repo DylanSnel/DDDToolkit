@@ -752,7 +752,7 @@ public sealed record MoveSeat(
     [AtUnit(TenancyPermissions.SeatsManage)] OrganizationUnitId From,
     [AtUnit(TenancyPermissions.SeatsManage)] OrganizationUnitId To) : IResultCommand, ISeatsRequest;
 
-public sealed class MoveSeatHandler(SeatService seats) : IResultCommandHandler<MoveSeat>
+public sealed class MoveSeatHandler(ISeatService seats) : IResultCommandHandler<MoveSeat>
 {
     public async ValueTask<Result> Handle(MoveSeat command, CancellationToken cancellationToken)
     {

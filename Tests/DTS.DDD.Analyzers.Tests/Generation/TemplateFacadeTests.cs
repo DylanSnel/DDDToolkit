@@ -75,9 +75,13 @@ public partial class TemplateFacadeTests
     private static readonly string[] TenancyClasses =
         ["InvitationService", "OrganizationService", "RoleService", "SeatService", "TenancyAccessManager", "TenantService", "TenantToProvision"];
 
-    /// <summary>The aliases Tenancy asks for, of its repositories and its unit of work, by the package's names without the I, in the order of their names.</summary>
+    /// <summary>
+    /// The aliases Tenancy asks for, in the order of their names. The aliases of the repositories and the unit of work drop
+    /// the I of the package's name. The aliases of the service interfaces keep it.
+    /// </summary>
     private static readonly string[] TenancyAliases =
-        ["InvitationRepository", "OrganizationRepository", "RoleRepository", "SeatRepository", "TenancyRepositories", "TenancyUnitOfWork", "TenantRepository"];
+        ["IInvitationService", "IOrganizationService", "IRoleService", "ISeatService", "ITenantService",
+         "InvitationRepository", "OrganizationRepository", "RoleRepository", "SeatRepository", "TenancyRepositories", "TenancyUnitOfWork", "TenantRepository"];
 
     /// <summary>Every class and alias Tenancy asks for, in the order of their names.</summary>
     private static readonly string[] TenancyNames = [.. TenancyClasses.Concat(TenancyAliases).Order(StringComparer.Ordinal)];

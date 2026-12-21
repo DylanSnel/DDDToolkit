@@ -237,7 +237,7 @@ through a handler of yours:
 public sealed record InviteGuestCommand([OnResource(BoardPermissions.ManageGuests)] BoardId Board, string Address)
     : IResultCommand<InvitationService.IssuedInvitation>, IBoardsRequest;
 
-public sealed class InviteGuestHandler(IBoardRepository boards, TenancyAccessManager access, InvitationService invitations)
+public sealed class InviteGuestHandler(IBoardRepository boards, TenancyAccessManager access, IInvitationService invitations)
     : IResultCommandHandler<InviteGuestCommand, InvitationService.IssuedInvitation>
 {
     public async ValueTask<Result<InvitationService.IssuedInvitation>> Handle(InviteGuestCommand command, CancellationToken cancellationToken)

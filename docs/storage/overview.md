@@ -78,7 +78,8 @@ classDiagram
 - **The stored file** is the application's class, declared with the template. Ada's photo is one row with the kind
   `seat-photo`, the target type `seat` and the id of Ada's seat.
 - **A file kind** is declared in code. `seat-photo` takes one PNG or JPEG of at most 5 MB per seat.
-- **`StorageService`** starts and completes uploads, removes files, signs read URLs and counts the usage.
+- **`StorageService`** starts and completes uploads, removes files, signs read URLs and counts the usage. A handler
+  takes its interface `IStorageService`, which `AddStorageEntityFramework` registers to the same instance.
 - **`StorageSweep`** deletes objects and marks orphans. It runs in the background or from a job of the application.
 - **`IFileTargets`** tells the sweep which seats still exist. The application registers one per target type.
 - **`IFileContexts`** gives a context, such as a project, its name and state for the storage screen.

@@ -213,7 +213,7 @@ namespace Harbor.Tenancy.Application.Seats.WhoAmI;
 [InTenant]
 public sealed record WhoAmIQuery : IQuery<MyOverview>, ITenancyRequest;
 
-public sealed class WhoAmIHandler(SeatService seats) : IQueryHandler<WhoAmIQuery, MyOverview>
+public sealed class WhoAmIHandler(ISeatService seats) : IQueryHandler<WhoAmIQuery, MyOverview>
 {
     public async ValueTask<MyOverview> Handle(WhoAmIQuery query, CancellationToken cancellationToken)
     {
@@ -424,7 +424,7 @@ namespace Harbor.Tenancy.Application.Invitations.InviteGuest;
 public sealed record InviteGuestCommand(string Address, [AtUnit(TenancyPermissions.ExternalsInvite)] OrganizationUnitId Unit)
     : ICommand<InvitationService.IssuedInvitation>, ITenancyRequest;
 
-public sealed class InviteGuestHandler(InvitationService invitations) : ICommandHandler<InviteGuestCommand, InvitationService.IssuedInvitation>
+public sealed class InviteGuestHandler(IInvitationService invitations) : ICommandHandler<InviteGuestCommand, InvitationService.IssuedInvitation>
 {
     // A guest's seat, at the unit the request names. The answer holds the token, this once.
     public async ValueTask<InvitationService.IssuedInvitation> Handle(InviteGuestCommand command, CancellationToken cancellationToken)
@@ -446,7 +446,7 @@ public sealed record AcceptInvitationCommand(string Token) : ICommand<Invitation
     public override string ToString() => nameof(AcceptInvitationCommand);
 }
 
-public sealed class AcceptInvitationHandler(InvitationService invitations)
+public sealed class AcceptInvitationHandler(IInvitationService invitations)
     : ICommandHandler<AcceptInvitationCommand, InvitationService.AcceptedInvitation>
 {
     // Harbor's development header carries no verified address, so the token and the sign-in are what accepts.
