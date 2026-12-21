@@ -103,6 +103,11 @@ public sealed partial class ShopSeat
    returns the new aggregate, changing returns the changed one, reads return your own classes
    (`seats.ByIdAsync(ids, ct)`, `roles.ListAsync(ct)`). A record nested in a service is the package's own type:
    `SeatService.SeatOverview`, `OrganizationService.UnitInTree`.
+   A handler takes the interface of a service, never the class: `GrantRoleHandler(ISeatService seats)`. The generator
+   writes an alias of each interface beside the class: `ITenantService`, `IOrganizationService`, `ISeatService`,
+   `IRoleService`, `IInvitationService`, `ITenantDomainService`, and in DTS Pro's other packages `IStorageService` and
+   `INotificationService`. The registrations register each interface to the class of the same scope.
+   `TenancyAccessManager` has no interface yet.
    The stores the services save through are interfaces (`ITenancyRepositories<...>`, `IInvitationRepository<...>` in
    `DTS.Tenancy.Managers`): the generator writes `global using TenancyRepositories = ...;`, and
    `InvitationRepository` where an invitation class is declared, into the declaring project and every project above that

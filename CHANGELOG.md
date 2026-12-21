@@ -24,6 +24,11 @@ DTS Pro releases 0.47.0 on this release. DTS Pro 0.47.0 adds the package `Dylans
 
 ## [Unreleased]
 
+### Changed
+
+- The docs and the agent skill show a handler that takes the interface of a DTS Pro service, such as `ISeatService`,
+  in place of the class. `docs/tenancy/your-module.md` describes the interfaces in "The interface of each service".
+
 ### Removed
 
 - The workflows `SupabaseLive.yml` and `SupabaseAwake.yml`. Supabase paused the free test project, so every run of
