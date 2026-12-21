@@ -17,6 +17,12 @@ public static class DtsTelemetry
     /// <summary>The histogram of the time a request takes in the mediator, in seconds.</summary>
     public const string RequestDuration = "dts.request.duration";
 
+    /// <summary>
+    /// The <see cref="Attributes.ErrorCode"/> of a request that threw <see cref="Exceptions.ConcurrencyConflictException"/>.
+    /// The GraphQL error of <c>DTS.DDD.HotChocolate</c> has the same code.
+    /// </summary>
+    public const string ConcurrencyConflictCode = "concurrency-conflict";
+
     /// <summary>The names of the attributes on the activities and the metrics of DTS.</summary>
     public static class Attributes
     {
@@ -45,7 +51,10 @@ public static class DtsTelemetry
         /// <summary>The handler returned a value.</summary>
         public const string Ok = "ok";
 
-        /// <summary>The request returned a failed result, or a behavior or the handler threw an error of a caller, such as a refusal of the access check.</summary>
+        /// <summary>
+        /// The request returned a failed result, or a behavior or the handler threw an error of a caller: a refusal of
+        /// the access check, an invalid value object, a broken invariant or a concurrency conflict.
+        /// </summary>
         public const string Failed = "failed";
 
         /// <summary>The token of the request was cancelled.</summary>

@@ -138,6 +138,21 @@ public sealed class RequestTelemetryTests : IDisposable
         activity.GetTagItem(DtsTelemetry.Attributes.ErrorCode).Should().BeNull();
     }
 
+    [Theory]
+    [InlineData("conflict", DtsTelemetry.ConcurrencyConflictCode)]
+    [InlineData("invariant", "CheckInvariants")]
+    public async Task A_concurrency_conflict_and_a_broken_invariant_are_answers_with_a_code(string kind, string code)
+    {
+        await using var provider = Provider(services => services.AddCommandHandler<Return, Result, OnReturn>());
+
+        var send = async () => await provider.CreateAsyncScope().ServiceProvider.GetRequiredService<ISender>().Send(new Return(kind), Cancellation);
+
+        await send.Should().ThrowAsync<DDDToolkitException>();
+        var activity = _stopped.Should().ContainSingle().Which;
+        activity.GetTagItem(DtsTelemetry.Attributes.ErrorCode).Should().Be(code);
+        activity.Status.Should().Be(ActivityStatusCode.Unset);
+    }
+
     [Fact]
     public async Task The_duration_carries_the_name_the_kind_the_outcome_and_the_code()
     {
@@ -190,6 +205,8 @@ public sealed class RequestTelemetryTests : IDisposable
 
     private sealed record Lend : ICommand<Result>;
 
+    private sealed record Return(string Kind) : ICommand<Result>;
+
     private sealed record CountShelves : IQuery<int>;
 
     private sealed class OnShelve : ICommandHandler<Shelve, Result<int>>
@@ -204,6 +221,14 @@ public sealed class RequestTelemetryTests : IDisposable
     private sealed class OnLend : ICommandHandler<Lend, Result>
     {
         public ValueTask<Result> Handle(Lend command, CancellationToken cancellationToken) => throw new InvalidOperationException("The test fails on purpose.");
+    }
+
+    private sealed class OnReturn : ICommandHandler<Return, Result>
+    {
+        public ValueTask<Result> Handle(Return command, CancellationToken cancellationToken)
+            => command.Kind == "conflict"
+                ? throw new ConcurrencyConflictException(typeof(Return), 1)
+                : throw new InvariantViolationException(typeof(Return), 1, "A book is on one shelf.");
     }
 
     private sealed class OnCountShelves : IQueryHandler<CountShelves, int>

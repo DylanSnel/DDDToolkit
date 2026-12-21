@@ -1,5 +1,7 @@
 using System.Diagnostics;
 using System.Diagnostics.Metrics;
+using DTS.DDD.Exceptions;
+using DTS.DDD.Invariants;
 using DTS.DDD.Results;
 
 namespace DTS.DDD.Telemetry;
@@ -50,11 +52,11 @@ internal static class RequestTelemetry
 
             return response;
         }
-        catch (Exception exception) when (Errors.FromException(exception) is { } error)
+        catch (Exception exception) when (AnswerCodeOf(exception) is { } code)
         {
             // A request without a Result response lets the refusal through as an exception. It is an answer to the caller.
             outcome = DtsTelemetry.Outcomes.Failed;
-            errorCode = error.Code;
+            errorCode = code;
             throw;
         }
         catch (OperationCanceledException)
@@ -79,6 +81,13 @@ internal static class RequestTelemetry
             Record(typeof(TMessage).Name, kind, outcome, errorCode, Stopwatch.GetElapsedTime(started).TotalSeconds);
         }
     }
+
+    private static string? AnswerCodeOf(Exception exception) => exception switch
+    {
+        ConcurrencyConflictException => DtsTelemetry.ConcurrencyConflictCode,
+        InvariantViolationException broken => broken.InvariantViolations is [var first, ..] ? first.Code : InvariantViolation.SeamCode,
+        _ => Errors.FromException(exception)?.Code,
+    };
 
     private static void Record(string name, string kind, string outcome, string? errorCode, double seconds)
     {

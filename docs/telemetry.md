@@ -48,8 +48,16 @@ so a host with that package writes neither line.
 - The activity is a child of the current activity. In a host that is the activity of the HTTP request.
 - `dts.request.kind` is `command`, `query` or `request`.
 - A request that returns a failed `Result` gets `dts.error.code` with the code of the error, such as
-  `Tenancy.Seat.NotFound`. A refusal that a behavior throws gets the same tag. The status of the activity stays unset,
-  because a failed result is an answer to the caller.
+  `Tenancy.Seat.NotFound`. The status of the activity stays unset, because a failed result is an answer to the caller.
+- An exception that is an answer to the caller gets `dts.error.code` and leaves the status unset too:
+
+  | Exception | `dts.error.code` |
+  |---|---|
+  | `ErrorException`, such as a refusal of the access check | the code of its error |
+  | `InvalidValueObjectException` | `Errors.ValueInvalidCode` |
+  | `InvariantViolationException` | the code of the first broken invariant |
+  | `ConcurrencyConflictException` | `concurrency-conflict` (`DtsTelemetry.ConcurrencyConflictCode`) |
+
 - Any other exception sets the status to Error and writes the full type name of the exception to `error.type`.
 - A cancelled request gets neither tag.
 - A stream request gets no activity.
