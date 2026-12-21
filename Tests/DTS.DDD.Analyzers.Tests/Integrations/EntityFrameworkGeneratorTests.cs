@@ -257,8 +257,8 @@ public partial class EntityFrameworkGeneratorTests
             """);
 
         result.ShouldCompile();
-        result.ShouldContain(Hint.Of("Sample.Money", ".EntityFramework"), "[global::System.ComponentModel.DataAnnotations.Schema.ComplexType]");
-        result.ShouldContain(Hint.Of("Sample.Money", ".EntityFramework"), "partial record ValidMoney");
+        result.ShouldContain(Hint.Of("Sample.Money", ".ComplexType"), "[global::System.ComponentModel.DataAnnotations.Schema.ComplexType]");
+        result.ShouldContain(Hint.Of("Sample.Money", ".ComplexType"), "partial record ValidMoney");
 
         var emitted = result.Emit();
         emitted.Type("Sample.Money").GetCustomAttributes(typeof(System.ComponentModel.DataAnnotations.Schema.ComplexTypeAttribute), false).Should().HaveCount(1);
@@ -735,5 +735,69 @@ public partial class EntityFrameworkGeneratorTests
         result.ShouldCompile();
         result.ShouldContain("ConverterExtensions", "Sales.Host.RequestId");
         result.ShouldNotContain("ConverterExtensions", "Sales.Domain", "a project without a module is no module's");
+    }
+
+    private const string SharedKernelSource =
+        """
+        using System;
+        using DTS.DDD.Abstractions.Attributes;
+
+        [assembly: SharedKernel]
+
+        namespace Shared.Kernel;
+
+        [EntityId<Guid>]
+        public readonly partial record struct UserId;
+
+        [SingleValueObject<string>]
+        public partial record Locale;
+        """;
+
+    private const string LibrarySource =
+        """
+        using System;
+        using DTS.DDD.Abstractions.Attributes;
+
+        namespace Shared.Library;
+
+        [EntityId<Guid>]
+        public readonly partial record struct UserId;
+        """;
+
+    [Fact]
+    public void Ids_and_single_value_objects_of_a_shared_kernel_are_registered_by_the_module()
+    {
+        var result = Infrastructure()
+            .WithReferencedAssembly(SharedKernelSource, "Shared.Kernel")
+            .WithEntityFrameworkRuntime()
+            .RunCoreAnd(GeneratorTestHost.EntityFrameworkGenerators());
+
+        result.ShouldCompile();
+        result.ShouldContain("ConverterExtensions", Registered("global::Shared.Kernel.UserId", "global::System.Guid"));
+        result.ShouldContain("ConverterExtensions", Registered("global::Shared.Kernel.Locale", "string"));
+    }
+
+    [Fact]
+    public void An_assembly_without_a_module_and_without_SharedKernel_is_left_alone()
+    {
+        var result = Infrastructure()
+            .WithReferencedAssembly(LibrarySource, "Shared.Library")
+            .WithEntityFrameworkRuntime()
+            .RunCoreAnd(GeneratorTestHost.EntityFrameworkGenerators());
+
+        result.ShouldCompile();
+        result.AllSources.Should().NotContain("Shared.Library", "a package maps what it declares itself");
+    }
+
+    [Fact]
+    public void A_project_without_a_module_does_not_register_a_shared_kernel()
+    {
+        var result = Infrastructure(module: null)
+            .WithReferencedAssembly(SharedKernelSource, "Shared.Kernel")
+            .WithEntityFrameworkRuntime()
+            .RunCoreAnd(GeneratorTestHost.EntityFrameworkGenerators());
+
+        result.ShouldCompile();
+        result.AllSources.Should().NotContain("Shared.Kernel", "a project without a module registers only its own");
     }
 }

@@ -1211,6 +1211,8 @@ The method binds these types:
 - **The published types of the other modules that the project references**: types marked `[ModuleContract]`, or
   public types in a [contracts project](modules.md#a-contracts-project). A module may name only these types of
   another module ([DDD00022](diagnostics.md#ddd00022)), so its schema can show only these.
+- **Every identifier and single value object of a shared kernel** that the project references: an assembly with
+  `[assembly: SharedKernel]` ([A shared kernel](modules.md#a-shared-kernel)).
 
 The method skips these types:
 
@@ -1218,8 +1220,8 @@ The method skips these types:
   `Add{Module}GraphQlRuntimeBindings()`. A project of the same module that references that project calls that
   method from its own method, and does not bind the type again. For a type in another module's project, the schema
   calls that module's method.
-- **A type of an assembly that declares no module**, such as a package or a shared kernel. No module's bindings can
-  bind such a type. A project that declares no module binds only its own types.
+- **A type of an assembly that declares no module and has no `[assembly: SharedKernel]`**, such as a package. The
+  package binds its own types. A project that declares no module binds only its own types.
 - **A type that the project cannot name**: an `internal` type, or a type over a value declared in an assembly that
   the project does not reference. Generated code that names such a type would not compile.
 
@@ -1243,8 +1245,8 @@ When two modules show the same published identifier, each module binds it. In on
 HotChocolate receives the same scalar, converter and serializer twice. The schema is the same as with one
 registration.
 
-When a schema shows a type that no generated method binds, such as a shared kernel's `CountryCode`, bind it by hand
-with the same two classes:
+When a schema shows a type that no generated method binds, such as a `CountryCode` of a project without a module and
+without `[assembly: SharedKernel]`, bind it by hand with the same two classes:
 
 ```csharp
 builder.Services

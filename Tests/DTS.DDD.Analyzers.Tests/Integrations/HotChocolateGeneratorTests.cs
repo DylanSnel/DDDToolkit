@@ -1011,4 +1011,57 @@ public partial class HotChocolateGeneratorTests
         converter = null;
         return false;
     }
+
+    private const string SharedKernelSource =
+        """
+        using System;
+        using DTS.DDD.Abstractions.Attributes;
+
+        [assembly: SharedKernel]
+
+        namespace Shared.Kernel;
+
+        [EntityId<Guid>]
+        public readonly partial record struct UserId;
+
+        [SingleValueObject<string>]
+        public partial record Locale;
+        """;
+
+    private const string LibrarySource =
+        """
+        using System;
+        using DTS.DDD.Abstractions.Attributes;
+
+        namespace Shared.Library;
+
+        [EntityId<Guid>]
+        public readonly partial record struct UserId;
+        """;
+
+    [Fact]
+    public void Ids_and_single_value_objects_of_a_shared_kernel_are_bound_by_the_module()
+    {
+        var result = Api()
+            .WithReferencedAssembly(SharedKernelSource, "Shared.Kernel")
+            .WithHotChocolate()
+            .RunCoreAnd(GeneratorTestHost.HotChocolateGenerators());
+
+        result.ShouldCompile();
+        result.ShouldContain("BindingExtensions", Bound("global::Shared.Kernel.UserId", "UuidType"));
+        result.ShouldContain("BindingExtensions", Converted("global::Shared.Kernel.UserId", "global::System.Guid"));
+        result.ShouldContain("BindingExtensions", Bound("global::Shared.Kernel.Locale", "StringType"));
+    }
+
+    [Fact]
+    public void An_assembly_without_a_module_and_without_SharedKernel_is_not_bound()
+    {
+        var result = Api()
+            .WithReferencedAssembly(LibrarySource, "Shared.Library")
+            .WithHotChocolate()
+            .RunCoreAnd(GeneratorTestHost.HotChocolateGenerators());
+
+        result.ShouldCompile();
+        result.AllSources.Should().NotContain("Shared.Library", "a package binds what it declares itself");
+    }
 }

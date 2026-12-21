@@ -148,7 +148,7 @@ public class AllGeneratorsTogetherTests
         hintNames.Should().Contain(Hint.Of("Shop.PersonName"));
         hintNames.Should().Contain(Hint.Of("Shop.ProductId", ".Converter"));
         hintNames.Should().Contain(Hint.Of("Shop.Order", ".EntityFramework"));
-        hintNames.Should().Contain(Hint.Of("Shop.PersonName", ".EntityFramework"));
+        hintNames.Should().Contain(Hint.Of("Shop.PersonName", ".ComplexType"));
         hintNames.Should().Contain(Hint.Of("Shop.EmailAddress", ".FluentValidation"));
         hintNames.Should().Contain(Hint.Of("Shop.ProductId", ".HotChocolate"));
         hintNames.Should().Contain("ConverterExtensions.g.cs");

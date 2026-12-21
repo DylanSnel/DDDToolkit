@@ -472,7 +472,7 @@ For them the property only names their generated code:
   test project by the property its test SDK sets: `IsTestProject` or `IsTestingPlatformApplication`.
 - **A project that sets `DDD_DeclareModule` to false.** This is rare. It is a project whose generated code needs a
   name of its own (`Add{Name}Converters` and the others), and that is not a module. Examples are a shared kernel that
-  every module uses without publishing anything, and a package of templates that becomes part of whichever module
+  every module uses without publishing anything ([A shared kernel](#a-shared-kernel)), and a package of templates that becomes part of whichever module
   declares a class with them. Set the property next to `DDD_Module`:
 
 ```xml
@@ -618,6 +618,44 @@ cannot write the attribute. It gets [DDD00068](diagnostics.md#ddd00068) at its p
 problem would show up only as DDD00022 in the other modules.
 
 </details>
+
+### A shared kernel
+
+A shared kernel is a project without a module that holds the ids and value objects that more than one module uses.
+In the webshop, every module counts in `Money`. A contracts project of a module can name a type of the shared
+kernel, for example a `UserId` on a request that another module sends.
+
+Mark the project with `[assembly: SharedKernel]`:
+
+**SharedKernel/AssemblyInfo.cs**
+
+```csharp
+[assembly: DTS.DDD.Abstractions.Attributes.SharedKernel]
+```
+
+The shared kernel then references `DTS.DDD` and `DTS.DDD.Analyzers` only. The generators of each module that
+references it write what its types need:
+
+- `Add{Module}Converters()` registers a `SingleValueConverter<T, TValue>` for each public id and single value object
+  of the shared kernel.
+- `Add{Module}GraphQlRuntimeBindings()` binds each of them to the [default scalar](graphql.md#the-default-scalar-mapping)
+  of its value.
+- The core generator marks each `[ValueObject]` record `[ComplexType]`, in the shared kernel itself, so Entity Framework
+  stores it inline in the table of the entity that holds it.
+
+Two modules that store the same `UserId` both register its converter, each in its own context. A context over both
+modules receives the same converter twice, and the model stays the same.
+
+A shared kernel that references `DTS.DDD.EntityFramework` or `DTS.DDD.HotChocolate` gets the analyzers of those
+packages, and so does every project that references the shared kernel. A contracts project then gets a converter
+method of its own and the bindings of HotChocolate. Leave those packages out of the shared kernel. A type of a shared
+kernel that has its own nested converter or provider keeps it, and the shared kernel's own registration registers it.
+
+An assembly without a module and without `[assembly: SharedKernel]` is left alone, such as a package. Its own
+registration registers its types.
+
+The attribute has no effect in an assembly that declares a module. A project that sets `DDD_Module` for the name of
+its generated code also sets `DDD_DeclareModule` to false, as below.
 
 ### Folders inside the layers
 
