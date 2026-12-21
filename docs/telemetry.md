@@ -80,3 +80,53 @@ The histogram has no tenant, seat or user. Each value of such an attribute would
 
 The mediator reads `ActivitySource.HasListeners()` and `Histogram.Enabled` for each request. When both are false, the
 mediator calls the pipeline as before and allocates nothing for telemetry.
+
+## OpenTelemetry with DTS Pro
+
+The package `DylansTechStack.Pro.OpenTelemetry` (namespace `DTS.OpenTelemetry`) sets up OpenTelemetry for an ASP.NET
+Core host with one call. Without DTS Pro, a host writes the lines of the section "Names to listen to" itself.
+
+**Program.cs**
+
+```csharp
+builder.AddDtsOpenTelemetry(telemetry =>
+{
+    telemetry.ExcludePaths = ["/health", "/alive"];
+});
+```
+
+`AddDtsOpenTelemetry` adds these parts:
+
+| Part | What it adds | Default |
+|---|---|---|
+| Logs | The OpenTelemetry logger with scopes and the formatted message | On |
+| Traces | Every source whose name starts with `DTS.`, the source named after `IHostEnvironment.ApplicationName`, `Sources`, ASP.NET Core and HttpClient | On |
+| Metrics | Every meter whose name starts with `DTS.`, `Meters`, ASP.NET Core, HttpClient and the runtime | On |
+| Request path | The route template in `url.path`, see below | On. `RecordRawPath = true` turns it off. |
+| Resource | `service.name` and `service.version` unless `OTEL_SERVICE_NAME` is set, and `deployment.environment.name` from `IHostEnvironment.EnvironmentName` | On |
+| Export | The OTLP exporter when `OTEL_EXPORTER_OTLP_ENDPOINT` is set | Off without the variable |
+
+The call returns the `IOpenTelemetryBuilder`, so the host can add another exporter or instrumentation after it.
+
+### Route template in url.path
+
+The ASP.NET Core instrumentation writes the path as the client sent it to `url.path`. A token in the path would reach
+the trace. `AddDtsOpenTelemetry` replaces the path with the template of the endpoint that ASP.NET Core matched:
+
+| Request | `url.path` |
+|---|---|
+| `GET /unsubscribe/fake-token-123` | `/unsubscribe/{token}` |
+| `GET /nowhere/fake-token-123`, no endpoint | no `url.path` |
+
+The instrumentation already replaces the values in the query string with `Redacted`.
+
+### The tenant on a trace
+
+`UseTenantSelection` of DTS Pro Tenancy writes `dts.tenant.id` on the activity of the HTTP request when the request has a
+tenant. A metric gets no tenant.
+
+### Where the data goes
+
+`AddDtsOpenTelemetry` exports only over OTLP. The Aspire dashboard reads OTLP. In Azure Container Apps the managed
+OpenTelemetry agent reads OTLP and sends it on to Application Insights. A host on a server of its own sets
+`OTEL_EXPORTER_OTLP_ENDPOINT` to its collector.
