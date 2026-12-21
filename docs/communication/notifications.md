@@ -135,6 +135,8 @@ public static class HarborNotifications
 - A `Decision` always goes out on mail at once. A person cannot switch it off or move it to an overview.
 - A `Transactional` type, such as a changed password, always goes out at once, has no unsubscribe link and ignores
   opt-outs.
+- A `Secret` type, such as an invitation with its link, sends its mail as a secret mail. The capture of a development
+  or sandbox host keeps no body of a secret mail.
 
 ## Texts per module
 
@@ -381,6 +383,36 @@ await notifications.PublishAsync(
 - A `DedupeKey` supersedes the listed notification of the recipient with the same key.
 - `RetractAsync(subject, typeKeys, reasonKey, keep, by)` supersedes the notifications about a subject when the work is
   done, such as an approval that Leo already gave. Their deliveries that have not gone out are cancelled.
+
+### A mail to an address
+
+A person without a mail destination, such as Tove before she accepts her invitation, gets a mail through
+`ToAddress`. The notification belongs to one recipient, here the seat that the invitation made for Tove. The mail goes
+to the address in `ToAddress`, in the language of `ToAddress`.
+
+**Invitations/MailInvitation.cs**
+
+```csharp
+await notifications.PublishAsync(
+    new NotificationToPublish<SeatId>("invitations.issued", [toveSeat])
+    {
+        Subject = new NotificationSubject("invitation", invitation.Id.Value),
+        Facts = NotificationFacts.From(new InvitationIssued(protectedToken, "Harbor Works")),
+        ToAddress = new NotificationAddress("tove@harbor.example", CultureInfo.GetCultureInfo("nl")) { Tenant = tenant.ToString() },
+        DedupeKey = "invitations.issued:" + invitation.Id.Value,
+    },
+    cancellationToken);
+```
+
+- `PublishAsync` writes one delivery on mail, due at once. The preferences and the overview mails of the recipient do
+  not apply.
+- `PublishAsync` refuses an address together with more than one recipient with `ValueInvalid("toAddress")`.
+- The delivery worker reads no destination from `INotificationRecipients` for such a notification. The composer gets
+  a `NotificationRecipient` with the address, the language and `Tenant` of `ToAddress`.
+- The table `Notifications` keeps the address in the column `ToAddress`, the language in `ToLanguage` and the tenant in
+  `ToTenant`.
+- A fact is stored as text in `Notifications`. Put no token in a fact. Store an encrypted token, and let the text
+  decrypt it when it composes the mail.
 
 ## The notification list
 
