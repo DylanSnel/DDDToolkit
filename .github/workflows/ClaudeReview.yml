@@ -70,7 +70,7 @@ jobs:
           # A pasted secret can end in a space or a line break. The trim removes it.
           CLAUDE_CODE_OAUTH_TOKEN="$(printf '%s' "$CLAUDE_CODE_OAUTH_TOKEN" | tr -d '[:space:]')"
           ANTHROPIC_API_KEY="$(printf '%s' "$ANTHROPIC_API_KEY" | tr -d '[:space:]')"
-          # GitHub masks the secret as stored. The mask also covers the trimmed value.
+          # GitHub masks the secret as stored. The loop below also masks the trimmed value.
           for value in "$CLAUDE_CODE_OAUTH_TOKEN" "$ANTHROPIC_API_KEY"; do if [ -n "$value" ]; then echo "::add-mask::$value"; fi; done
           [ -n "$ANTHROPIC_API_KEY" ] && export ANTHROPIC_API_KEY || unset ANTHROPIC_API_KEY
           [ -n "$CLAUDE_CODE_OAUTH_TOKEN" ] && export CLAUDE_CODE_OAUTH_TOKEN || unset CLAUDE_CODE_OAUTH_TOKEN
@@ -109,7 +109,7 @@ jobs:
           jq -r '.result // ""' .review/out.json > .review/review.md || true
           cat .review/review.md
           if [ "${status:-0}" != 0 ]; then
-            # When claude exits with a non-zero code, for example after a failed sign-in, the step prints is_error, subtype and result of out.json and exits with that code.
+            # A failed sign-in makes claude exit with a non-zero code. out.json then holds the reason.
             jq -c '{is_error, subtype, result}' .review/out.json || true
             exit "$status"
           fi
