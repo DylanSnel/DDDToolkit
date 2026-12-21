@@ -103,7 +103,7 @@ at the domain.
 | `VerifiedElsewhere` | A TXT record holds the token, and another tenant verified the domain first. |
 
 ```csharp
-public sealed class CheckDomainHandler(TenantDomainService domains) : IResultCommandHandler<CheckDomain, TenantDomain>
+public sealed class CheckDomainHandler(ITenantDomainService domains) : IResultCommandHandler<CheckDomain, TenantDomain>
 {
     public async ValueTask<Result<TenantDomain>> Handle(CheckDomain command, CancellationToken cancellationToken)
         => await domains.CheckAsync(command.Domain, cancellationToken);
@@ -133,7 +133,7 @@ after Ada types `ada@harborworks.example` and before she signs in.
 [AllowAnonymous]
 public sealed record GetLoginPolicy(string Address) : IQuery<LoginPolicy<TenantId>?>;
 
-public sealed class GetLoginPolicyHandler(TenantDomainService domains) : IQueryHandler<GetLoginPolicy, LoginPolicy<TenantId>?>
+public sealed class GetLoginPolicyHandler(ITenantDomainService domains) : IQueryHandler<GetLoginPolicy, LoginPolicy<TenantId>?>
 {
     public async ValueTask<LoginPolicy<TenantId>?> Handle(GetLoginPolicy query, CancellationToken cancellationToken)
         => await domains.LoginPolicyAsync(query.Address, cancellationToken);

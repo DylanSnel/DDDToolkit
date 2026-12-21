@@ -270,7 +270,7 @@ a unit requires `tenancy.units.manage` at the unit's parent, and only the servic
 ```csharp
 public sealed record MakeGrant(SeatId Seat, RoleId Role, [AtUnit(TenancyPermissions.GrantsManage)] OrganizationUnitId Unit) : IResultCommand<Seat>, ITenantsRequest;
 
-public sealed class MakeGrantHandler(SeatService seats) : IResultCommandHandler<MakeGrant, Seat>
+public sealed class MakeGrantHandler(ISeatService seats) : IResultCommandHandler<MakeGrant, Seat>
 {
     // The access check let through a caller with tenancy.grants.manage at the unit. GrantAsync checks it again,
     // then the rules that need stored data. A refusal comes back in the result.
@@ -334,7 +334,7 @@ involves two separate decisions: who may send the request, and what the work run
 [SignedIn]
 public sealed record RegisterOrganization(string Slug, string Name, string AdministratorName) : IResultCommand<Tenant>, ITenantsRequest;
 
-public sealed class RegisterOrganizationHandler(TenantService tenants, TenancyAccessManager access)
+public sealed class RegisterOrganizationHandler(ITenantService tenants, TenancyAccessManager access)
     : IResultCommandHandler<RegisterOrganization, Tenant>
 {
     public async ValueTask<Result<Tenant>> Handle(RegisterOrganization command, CancellationToken cancellationToken)

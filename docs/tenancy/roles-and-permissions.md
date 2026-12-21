@@ -334,7 +334,7 @@ if (!report.Succeeded)
 public sealed record FollowStarterRolesIn([ForTenant] TenantId Tenant)
     : IResultCommand<RoleService.StarterRolesFollowed>, ITenantsRequest;
 
-public sealed class FollowStarterRolesInHandler(RoleService roles)
+public sealed class FollowStarterRolesInHandler(IRoleService roles)
     : IResultCommandHandler<FollowStarterRolesIn, RoleService.StarterRolesFollowed>
 {
     // followed.Changed, followed.KeptForAnAdministrator, followed.WithoutTheirStarterRole
@@ -756,7 +756,7 @@ public static class ShopCatalogue
 [InTenant]
 public sealed record PassQuiz(QuizId Quiz, QuizAnswers Answers) : IResultCommand<Seat>, ITenantsRequest;
 
-public sealed class PassQuizHandler(SeatService seats, TenancyAccessManager access, IQuizzes quizzes)
+public sealed class PassQuizHandler(ISeatService seats, TenancyAccessManager access, IQuizzes quizzes)
     : IResultCommandHandler<PassQuiz, Seat>
 {
     public async ValueTask<Result<Seat>> Handle(PassQuiz command, CancellationToken cancellationToken)

@@ -395,7 +395,7 @@ the class by that name:
 ```csharp
 public sealed record GrantRole(SeatId Seat, RoleId Role, [AtUnit(TenancyPermissions.GrantsManage)] OrganizationUnitId Unit) : IResultCommand<Seat>, ITenancyRequest;
 
-public sealed class GrantRoleHandler(SeatService seats) : IResultCommandHandler<GrantRole, Seat>
+public sealed class GrantRoleHandler(ISeatService seats) : IResultCommandHandler<GrantRole, Seat>
 {
     // The request carries ids, so the handler passes ids. GrantAsync returns the seat with its new grant, or the refusal.
     public async ValueTask<Result<Seat>> Handle(GrantRole command, CancellationToken cancellationToken)
@@ -421,6 +421,19 @@ public sealed class GrantRoleHandler(SeatService seats) : IResultCommandHandler<
 
 The first service method most applications call provisions a tenant
 ([tutorial step 6](tutorial.md#step-6-provisioning-a-tenant)).
+
+### The interface of each service
+
+Each service has an interface with every public method of the class, such as `ISeatService<TTenant, TTenantId, …>`
+beside `SeatService<TTenant, TTenantId, …>`. The generator writes a `global using` alias of the interface, closed over
+your classes, into the project that declares them and into every project above that sees them: `ITenantService`,
+`IOrganizationService`, `ISeatService`, `IRoleService`, and `IInvitationService` and `ITenantDomainService` where you
+declare an invitation class or a domain class. The alias keeps the `I`, because the class has the name without it.
+
+A handler takes the interface, as `GrantRoleHandler` above takes `ISeatService`. A test can then hand the handler a
+fake service. The registrations register each interface to the class of the same scope, so `ISeatService` and
+`SeatService` give one instance per request. The records nested in a service stay on the class:
+`SeatService.SeatOverview`. `TenancyAccessManager` has no interface yet.
 
 C# finds a nested type through a derived class. So `SeatService.SeatOverview` is the package's `SeatOverview`,
 closed over your classes. Each name is a class because a `global using` alias works only in its own project. A class

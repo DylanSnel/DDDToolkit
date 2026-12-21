@@ -50,7 +50,7 @@ seat**. So an operator is not an administrator of every tenant.
 [Operator]
 public sealed record SuspendTenant([ForTenant] TenantId Tenant, string Reason) : IResultCommand<Tenant>, ITenantsRequest;
 
-public sealed class SuspendTenantHandler(TenantService tenants) : IResultCommandHandler<SuspendTenant, Tenant>
+public sealed class SuspendTenantHandler(ITenantService tenants) : IResultCommandHandler<SuspendTenant, Tenant>
 {
     // Runs as operator work in that tenant, recorded as the operator who sent the command.
     public async ValueTask<Result<Tenant>> Handle(SuspendTenant command, CancellationToken cancellationToken)
