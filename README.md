@@ -72,6 +72,7 @@ public partial class Order { }
 | [Access requirements](docs/access-requirements.md) | What a command or a query requires of its caller, the checks that hold it to that before the handler, and the behavior written for the toolkit's mediator |
 | [How a request is checked](docs/how-a-request-is-checked.md) | One request followed from the attribute on it to the rows it touches: the generated requirement, the module's checks, the statement the access check sends, the caller on the connection and the policies, with a walk-through to click through |
 | [Rate limits](docs/rate-limits.md) | A catalogue of named limits, `[RateLimited]` on a command or a query, one limit for every HTTP request, trusted networks and numbers from configuration |
+| [Traces and metrics](docs/telemetry.md) | The activity and `dts.request.duration` of each request in the mediator, the names in `DtsTelemetry`, and `AddDtsOpenTelemetry` of DTS Pro with the route template in `url.path` |
 | [Integration events](docs/integration-events.md) | Contracts between modules, the outbox and the inbox, versioning |
 | [Transports](docs/transports.md) | Carrying integration events out of the process: pgmq, Wolverine, MassTransit, or a sink of your own |
 | [Tenancy](docs/tenancy/overview.md) | The first supporting domain: what it is for, what it does and does not do, and how its pieces connect |
