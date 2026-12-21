@@ -8,6 +8,29 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 [commit log](https://github.com/DylansTechStack/DDDToolkit/commits/main) and the
 [git tags](https://github.com/DylansTechStack/DDDToolkit/tags).
 
+## [0.50.0] - 2026-12-22
+
+DTS Pro releases 0.50.0 on this release. DTS Pro 0.50.0 adds spans for Npgsql, HotChocolate and Communication.
+
+### Added
+
+- `OutboxMessage.TraceParent` keeps the W3C `traceparent` of the activity that was current at the save. The
+  migration helper `CreateDomainEventOutbox` creates the column. An outbox table of an earlier version needs the
+  column: `AddColumn<string>("TraceParent", "OutboxMessages", schema: "ddd", maxLength: 128, nullable: true)`.
+- `OutboxProcessor` starts a `Consumer` activity on `DTS.DDD` for each row that it delivers, named
+  `{EventName} process`, with the `traceparent` of the row as its parent. A failed delivery sets the status to Error.
+- `DtsTelemetry.Attributes` has the messaging attributes `messaging.system`, `messaging.operation.type`,
+  `messaging.destination.name`, `messaging.message.id` and `dts.outbox.attempt`.
+- `TracedObjectStorage` in `DTS.DDD.Storage` starts an activity per call of an `IObjectStorage` on the source
+  `DTS.DDD.Storage`, with the operation and the bucket. `StorageTelemetry` holds the names.
+- `docs/telemetry.md` describes the delivery of an outbox message, Npgsql, HotChocolate, Communication and object
+  storage.
+
+### Changed
+
+- `AddSupabaseStorage` registers the `IObjectStorage` as a `TracedObjectStorage` around the `SupabaseStorage`.
+- The warning of the rate limiter for a refused request names the route template in place of the path.
+
 ## [0.47.0] - 2026-12-21
 
 DTS Pro releases 0.47.0 on this release. DTS Pro 0.47.0 adds the package `DylansTechStack.Pro.OpenTelemetry`.

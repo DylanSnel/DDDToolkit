@@ -4,6 +4,7 @@ using System.Threading.RateLimiting;
 using DTS.DDD.RateLimiting;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.RateLimiting;
+using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 
@@ -60,12 +61,21 @@ public static class CatalogueLimiter
             var kind = context.User.FindFirstValue("sub") is null ? "IP address" : "user";
             context.RequestServices.GetService<ILoggerFactory>()?
                 .CreateLogger(typeof(CatalogueLimiter).FullName!)
-                .LogWarning("The rate limiter refused {Method} {Path} of a caller counted per {Partition}.", context.Request.Method, context.Request.Path, kind);
+                .LogWarning("The rate limiter refused {Method} {Route} of a caller counted per {Partition}.", context.Request.Method, RouteOf(context), kind);
             return ValueTask.CompletedTask;
         };
 
         return options;
     }
+
+    /// <summary>
+    /// The route template of the endpoint that ASP.NET Core matched, such as <c>/unsubscribe/{token}</c>, or
+    /// <c>(no endpoint)</c>. The log gets the template, because the path can hold a token.
+    /// </summary>
+    private static string RouteOf(HttpContext context)
+        => context.GetEndpoint() is RouteEndpoint { RoutePattern.RawText: { } template }
+            ? template.StartsWith('/') ? template : "/" + template
+            : "(no endpoint)";
 
     /// <summary>
     /// Adds the limit <paramref name="limit"/> of the catalogue as a named policy of the ASP.NET Core rate limiter, for

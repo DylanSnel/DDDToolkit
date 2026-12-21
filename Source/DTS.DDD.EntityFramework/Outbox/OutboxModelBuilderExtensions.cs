@@ -64,6 +64,7 @@ public static class OutboxModelBuilderExtensions
             builder.Property(m => m.Version);
             builder.Property(m => m.AggregateType).HasMaxLength(DomainEventStorage.MaxAggregateTypeLength);
             builder.Property(m => m.AggregateId).HasMaxLength(DomainEventStorage.MaxAggregateIdLength);
+            builder.Property(m => m.TraceParent).HasMaxLength(DomainEventStorage.MaxTraceParentLength);
             builder.Property(m => m.LastError).HasMaxLength(DomainEventStorage.MaxErrorLength);
             builder.Property(m => m.OccurredAt).AsTimestamp(utcDateTime);
             builder.Property(m => m.CreatedAt).AsTimestamp(utcDateTime);

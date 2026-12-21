@@ -83,6 +83,7 @@ public static class DomainEventMigrationBuilderExtensions
                 OccurredAt = table.TimestampColumn(utcDateTime),
                 AggregateType = table.Column<string>(maxLength: DomainEventStorage.MaxAggregateTypeLength, nullable: true),
                 AggregateId = table.Column<string>(maxLength: DomainEventStorage.MaxAggregateIdLength, nullable: true),
+                TraceParent = table.Column<string>(maxLength: DomainEventStorage.MaxTraceParentLength, nullable: true),
                 CreatedAt = table.TimestampColumn(utcDateTime),
                 ProcessedAt = table.TimestampColumn(utcDateTime, nullable: true),
                 Attempts = table.Column<int>(nullable: false),

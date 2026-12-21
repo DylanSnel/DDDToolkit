@@ -1,0 +1,30 @@
+using Microsoft.EntityFrameworkCore.Migrations;
+
+#nullable disable
+
+namespace Examples.Webshop.Catalog.Migrations.SqlServer.Migrations;
+
+/// <inheritdoc />
+public partial class OutboxTraceParent : Migration
+{
+    /// <inheritdoc />
+    protected override void Up(MigrationBuilder migrationBuilder)
+    {
+        migrationBuilder.AddColumn<string>(
+            name: "TraceParent",
+            schema: "catalog",
+            table: "OutboxMessages",
+            type: "nvarchar(128)",
+            maxLength: 128,
+            nullable: true);
+    }
+
+    /// <inheritdoc />
+    protected override void Down(MigrationBuilder migrationBuilder)
+    {
+        migrationBuilder.DropColumn(
+            name: "TraceParent",
+            schema: "catalog",
+            table: "OutboxMessages");
+    }
+}
