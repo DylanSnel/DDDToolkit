@@ -10,13 +10,15 @@ public sealed class TracedObjectStorageTests : IDisposable
 
     private readonly ConcurrentBag<Activity> _stopped = [];
     private readonly ActivityListener _listener;
-    private readonly ActivitySource _test = new("DTS.DDD.Storage.Supabase.Tests.Traced");
+    private const string TestSourceName = "DTS.DDD.Storage.Supabase.Tests.Traced";
+
+    private readonly ActivitySource _test = new(TestSourceName);
 
     public TracedObjectStorageTests()
     {
         _listener = new ActivityListener
         {
-            ShouldListenTo = source => source.Name == StorageTelemetry.SourceName || source.Name == "DTS.DDD.Storage.Supabase.Tests.Traced",
+            ShouldListenTo = source => source.Name == StorageTelemetry.SourceName || source.Name == TestSourceName,
             Sample = (ref ActivityCreationOptions<ActivityContext> _) => ActivitySamplingResult.AllDataAndRecorded,
             ActivityStopped = activity =>
             {
@@ -68,9 +70,9 @@ public sealed class TracedObjectStorageTests : IDisposable
     }
 
     [Fact]
-    public async Task A_refusal_of_the_storage_sets_the_status_to_Error()
+    public async Task A_failed_call_sets_the_status_to_Error()
     {
-        var storage = new TracedObjectStorage(new FakeStorage { Refuse = true });
+        var storage = new TracedObjectStorage(new FakeStorage { Fail = true });
 
         using var test = _test.StartActivity("test");
         await FluentActions.Awaiting(() => storage.DeleteAsync(Photo, TestContext.Current.CancellationToken))
@@ -83,7 +85,7 @@ public sealed class TracedObjectStorageTests : IDisposable
 
     private sealed class FakeStorage : IObjectStorage
     {
-        public bool Refuse { get; init; }
+        public bool Fail { get; init; }
 
         public Task<SignedUpload> CreateUploadUrlAsync(StorageObject storageObject, bool overwrite, CancellationToken cancellationToken)
             => Task.FromResult(new SignedUpload(storageObject, new Uri("https://storage.example/upload?token=fake-token"), DateTimeOffset.UnixEpoch));
@@ -101,6 +103,6 @@ public sealed class TracedObjectStorageTests : IDisposable
             => Task.FromResult(true);
 
         public Task DeleteAsync(StorageObject storageObject, CancellationToken cancellationToken)
-            => Refuse ? throw new InvalidOperationException("refused") : Task.CompletedTask;
+            => Fail ? throw new InvalidOperationException("failed") : Task.CompletedTask;
     }
 }

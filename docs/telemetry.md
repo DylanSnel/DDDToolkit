@@ -84,12 +84,12 @@ request, so the row holds the trace id of the request that raised the event.
 
 The diagram shows one trace of Harbor Works: Rhea sets the photo of Leo's seat. The command asks object storage for an
 upload URL and saves the seat, and the outbox delivers the domain event of the seat later. Purple: the activities that
-this section adds. Grey: activities of ASP.NET Core, the mediator and the database.
+this section adds. Green: the activity of the mediator. Grey: activities of ASP.NET Core and Npgsql.
 
 ```mermaid
 flowchart LR
     http["<b>POST /graphql</b><br/><small>ASP.NET Core</small>"]:::muted
-    request["<b>The command</b><br/><small>DTS.DDD</small>"]:::muted
+    request["<b>The command</b><br/><small>DTS.DDD</small>"]:::good
     storage["<b>storage upload-url</b><br/><small>DTS.DDD.Storage</small>"]:::strong
     save["<b>INSERT outbox row</b><br/><small>Npgsql, with TraceParent</small>"]:::muted
     process["<b>event name + process</b><br/><small>DTS.DDD, Consumer</small>"]:::strong
@@ -97,6 +97,7 @@ flowchart LR
     request --> save
     request -.-> process
     classDef strong fill:#5b2ec933,stroke:#5b2ec9,stroke-width:2px
+    classDef good fill:#1f8a5b26,stroke:#1f8a5b
     classDef muted fill:none,stroke:#9a9ab5,stroke-dasharray:4 3,color:#9a9ab5
 ```
 
