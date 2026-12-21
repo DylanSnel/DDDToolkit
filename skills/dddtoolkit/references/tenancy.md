@@ -340,7 +340,9 @@ public sealed partial class ShopSeat
   cancels such invitations, beside the seats that manage seats there. A seat is linked to a verified identity, never
   found by an e-mail address. The account a person signs in with is asked for through `IIdentityAccounts`,
   after the invitation is issued; to have the provider's mail carry the token, pass the accept page's
-  address with the token after the `#` as the redirect.
+  address with the token after the `#` as the redirect. To mail the link from a handler of
+  `InvitationIssued`, register `AddInvitationTokenProtection()` (`DTS.Tenancy.AspNetCore`): the event then carries
+  `ProtectedToken`, and the handler reads the token with `IInvitationTokenProtector.Unprotect`.
 - **Keep access out of the domain project.** `ScopeToTenant`, `RecordsWhoChanged` and `[RowAccess]` rules go
   in the infrastructure project, permissions and the access check in the application project. Facts about the
   aggregate stay on it: `[OfTenant]`, Membership's `[At]` and the core's `[Owner]`.

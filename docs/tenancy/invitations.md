@@ -337,8 +337,29 @@ argument names. [TenancyRefusals](reference/refusals.md#tenancyrefusals) in the 
   (base64url without padding). You can use `BearerTokens` for links of your own too.
 - The repositories keep only the token's SHA-256 digest. Nobody can guess 256 random bits, so the token needs no rate
   limit of its own. Nobody can reverse the digest, so the digest needs no salt.
-- The token appears in no event, refusal or log of the package. Keep it out of query strings, because servers log
-  them.
+- The token appears readable in no event, refusal or log of the package. Keep it out of query strings, because servers
+  log them.
+
+### The token in the issued event
+
+A handler of `tenancy.invitation-issued` sometimes needs the token, for example to mail the link after the commit. The
+repositories keep only the digest, so nothing can read the token after `IssueAsync` returns. Register an
+`IInvitationTokenProtector`, and `InvitationService` writes the encrypted token into `InvitationIssued.ProtectedToken`.
+The outbox row then holds only the ciphertext.
+
+**Program.cs**
+
+```csharp
+builder.Services.AddInvitationTokenProtection();
+```
+
+- `AddInvitationTokenProtection()` of `DTS.Tenancy.AspNetCore` registers a protector on ASP.NET Core Data Protection
+  with the purpose `DTS.Tenancy.InvitationToken`.
+- The handler reads the token back with `IInvitationTokenProtector.Unprotect(issued.ProtectedToken)`.
+- Every host that reads the event needs the same key ring. Keep the key ring in a store that all replicas share, such as
+  Azure Blob Storage or Key Vault.
+- Without a registered protector, `ProtectedToken` is `null`.
+- `ProtectedToken` carries `[Secret]`, so the event's `ToString()` prints `***` for it.
 
 ## Events
 
@@ -346,7 +367,8 @@ argument names. [TenancyRefusals](reference/refusals.md#tenancyrefusals) in the 
 `tenancy.invitation-accepted` record
 [who acted](operators-and-history.md#access-history) and carry ids. They never carry the address.
 `tenancy.invitation-issued` carries the kind, `SeatId`, `RoleIds` and `GrantUntil`. The list is empty for an invitation
-from outside the organization. The access history does not keep the invitation events. Issuing also raises
+from outside the organization. `tenancy.invitation-issued` also carries the encrypted token in `ProtectedToken` (see
+[The token in the issued event](#the-token-in-the-issued-event)). The access history does not keep the invitation events. Issuing also raises
 `tenancy.seat-invited` and the events of the placement and the grants. Accepting raises `tenancy.seat-added`, and
 cancelling and declining raise `tenancy.seat-deactivated`. The access history keeps the seat's events.
 
