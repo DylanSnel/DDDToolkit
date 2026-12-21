@@ -496,17 +496,13 @@ dotnet test Tests/Examples.AppHost.Tests --filter "Sample=ModularMonolith.Supaba
 The Supabase samples add two scenarios of their own, with signed-in customers: one customer's order is
 not another's to see or cancel, and a customer's order still goes through checkout.
 
-The Supabase monolith also runs against a real Supabase project, in the Supabase Live workflow, twice: in
-process and through Supabase Queues. It puts the exported `supabase/migrations` on with `supabase db push`,
-as a deploy would, and plays the same scenarios against the project, where the monolith checks on
-start-up that every migration was applied. Its customers are real users of the project's Auth, made with
-its admin API for each run and deleted afterwards, so their tokens are the project's own. The project exists for these tests alone: each run first
-drops the module schemas and the shop's queue and forgets their migrations. With the repository variable `SUPABASE_BRANCHING` set to `true`, each run gets a preview
-branch of its own instead and deletes it afterwards; branching needs a Supabase Pro organisation. The
-workflow connects through Supabase's pooler, because the database's own host has no IPv4 address and
-GitHub's runners have no IPv6.
+The Sample Tests workflow runs the Supabase monolith on Postgres 17 with pgmq 1.5.1, the versions of a
+Supabase project. No workflow runs it against a hosted Supabase project, because Supabase pauses an idle
+project of the free plan.
 
-Locally, point the AppHost at a project the same way the workflow does:
+To run the monolith against a hosted project, point the AppHost at the project's pooler. Use the pooler,
+because the database's own host has no IPv4 address. The monolith checks on start-up that every exported
+migration in `supabase/migrations` was applied with `supabase db push`.
 
 ```bash
 dotnet user-secrets set "ConnectionStrings:Supabase" "Host=<pooler host>;Port=5432;Database=postgres;Username=postgres.<ref>;Password=<password>;SSL Mode=Require" --project Examples/ModularMonolith.Supabase/Examples.Webshop.Supabase.AppHost
