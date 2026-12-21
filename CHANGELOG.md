@@ -8,12 +8,29 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 [commit log](https://github.com/DylansTechStack/DDDToolkit/commits/main) and the
 [git tags](https://github.com/DylansTechStack/DDDToolkit/tags).
 
-## [Unreleased]
+## [0.49.0] - 2026-12-21
+
+DTS Pro releases 0.49.0 on this release. DTS Pro 0.49.0 marks `TenantId` of the Tenancy templates `[Bookkeeping]`.
 
 ### Changed
 
 - The Tenancy overview and the agent skill say that `TenantId` of the seat, the role, the invitation and the tenant
   domain is `[Bookkeeping]` in DTS Pro.
+
+## [0.48.0] - 2026-12-21
+
+DTS Pro releases 0.48.0 on this release. DTS Pro 0.48.0 adds an interface per service, such as `ISeatService`.
+
+### Changed
+
+- The docs and the agent skill show a handler that takes the interface of a DTS Pro service, such as `ISeatService`,
+  in place of the class. `docs/tenancy/your-module.md` describes the interfaces in "The interface of each service".
+
+### Removed
+
+- The workflows `SupabaseLive.yml` and `SupabaseAwake.yml`. Supabase paused the free test project, so every run of
+  Supabase Live failed. The job `ModularMonolith.Supabase.Pgmq` of Sample Tests keeps testing the shop on Postgres 17
+  with pgmq 1.5.1.
 
 ## [0.47.0] - 2026-12-21
 
@@ -28,19 +45,6 @@ DTS Pro releases 0.47.0 on this release. DTS Pro 0.47.0 adds the package `Dylans
   `dts.request.name`, `dts.request.kind`, `dts.request.outcome` and `dts.error.code`.
 - `DtsTelemetry` in `DTS.DDD.Telemetry` holds the names of the source, the meter and the attributes.
 - `docs/telemetry.md` and the agent skill describe the activity and the histogram.
-
-## [Unreleased]
-
-### Changed
-
-- The docs and the agent skill show a handler that takes the interface of a DTS Pro service, such as `ISeatService`,
-  in place of the class. `docs/tenancy/your-module.md` describes the interfaces in "The interface of each service".
-
-### Removed
-
-- The workflows `SupabaseLive.yml` and `SupabaseAwake.yml`. Supabase paused the free test project, so every run of
-  Supabase Live failed. The job `ModularMonolith.Supabase.Pgmq` of Sample Tests keeps testing the shop on Postgres 17
-  with pgmq 1.5.1.
 
 ## [0.46.0] - 2026-12-21
 
