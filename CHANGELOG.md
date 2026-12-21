@@ -8,7 +8,7 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 [commit log](https://github.com/DylansTechStack/DDDToolkit/commits/main) and the
 [git tags](https://github.com/DylansTechStack/DDDToolkit/tags).
 
-## [0.50.0] - 2026-12-22
+## [0.50.0] - 2026-12-21
 
 DTS Pro releases 0.50.0 on this release. DTS Pro 0.50.0 adds spans for Npgsql, HotChocolate and Communication.
 
@@ -30,6 +30,15 @@ DTS Pro releases 0.50.0 on this release. DTS Pro 0.50.0 adds spans for Npgsql, H
 
 - `AddSupabaseStorage` registers the `IObjectStorage` as a `TracedObjectStorage` around the `SupabaseStorage`.
 - The warning of the rate limiter for a refused request names the route template in place of the path.
+
+## [0.49.0] - 2026-12-21
+
+DTS Pro releases 0.49.0 on this release. DTS Pro 0.49.0 marks `TenantId` of the Tenancy templates `[Bookkeeping]`.
+
+### Changed
+
+- The Tenancy overview and the agent skill say that `TenantId` of the seat, the role, the invitation and the tenant
+  domain is `[Bookkeeping]` in DTS Pro.
 
 ## [0.48.0] - 2026-12-21
 
