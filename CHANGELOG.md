@@ -29,7 +29,7 @@ encrypted invitation token on `InvitationIssued`, the address of a notification,
 - `docs/tenancy/invitations.md` describes the encrypted token of `InvitationIssued` (`ProtectedToken`,
   `IInvitationTokenProtector`), so a module mails the link from an integration event.
 - `docs/communication/notifications.md` describes a notification to an address (`NotificationToPublish.ToAddress`)
-  and the type kind `Secret`.
+  and the property `NotificationType.Secret`.
 - `docs/storage/overview.md` describes `StorageOptions.PathPrefix`, the first part of every object path of a module.
 
 ### Changed

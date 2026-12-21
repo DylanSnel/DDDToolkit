@@ -136,8 +136,8 @@ public static class HarborNotifications
 - A `Transactional` type, such as a changed password, always goes out at once, has no unsubscribe link and ignores
   opt-outs.
 - `Secret = true` on a `NotificationType` marks a type whose mail holds a secret, such as an invitation with its link.
-  The default is `false`. The section [A mail to an address](#a-mail-to-an-address) registers the type
-  `invitations.issued` with `Secret = true`.
+  The default is `false`. The example in [A mail to an address](#a-mail-to-an-address) calls `AddNotificationType`
+  for the type `invitations.issued` with `Secret = true`.
 - `DeliverySender` marks the mail of a `Secret` type as `OutgoingMail.Secret`. The capture of a development or sandbox
   host keeps no body of a mail that carries `OutgoingMail.Secret`.
 
@@ -390,7 +390,7 @@ await notifications.PublishAsync(
 ### A mail to an address
 
 A person without a mail destination, such as Tove before she accepts her invitation, gets a mail through
-`ToAddress`. The notification belongs to one recipient, here the seat that the invitation made for Tove. The mail goes
+`ToAddress`. The notification belongs to one recipient, here the seat that `IssueAsync` created for Tove. The mail goes
 to the address in `ToAddress`, in the language of `ToAddress`.
 
 The invitation mail holds the link with the invitation token. A fact is stored as text in the table `Notifications`, so

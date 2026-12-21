@@ -347,6 +347,24 @@ repositories keep only the digest, so nothing can read the token after `IssueAsy
 `IInvitationTokenProtector`, and `InvitationService` writes the encrypted token into `InvitationIssued.ProtectedToken`.
 The outbox row then holds only the ciphertext.
 
+The diagram shows the path of the token from `IssueAsync` to the mail (purple: the encrypted token; green: the plain
+token in the link of the mail).
+
+```mermaid
+flowchart LR
+    issue["<b>IssueAsync</b><br/><small>makes the token</small>"] -->|Protect| outbox["<b>Outbox row</b><br/><small>InvitationIssued.ProtectedToken</small>"]
+    outbox --> handler["<b>Your handler</b><br/><small>PublishAsync with ToAddress</small>"]
+    handler --> text["<b>InvitationMailText</b><br/><small>calls Unprotect</small>"]
+    text --> mail["<b>Mail</b><br/><small>link with the token</small>"]
+    classDef strong fill:#5b2ec933,stroke:#5b2ec9,stroke-width:2px
+    classDef good fill:#1f8a5b26,stroke:#1f8a5b
+    class outbox,handler strong
+    class mail good
+```
+
+[A mail to an address](../communication/notifications.md#a-mail-to-an-address) has the code of the handler and of
+`InvitationMailText`.
+
 **Program.cs**
 
 ```csharp
