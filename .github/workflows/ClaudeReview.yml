@@ -71,7 +71,7 @@ jobs:
           CLAUDE_CODE_OAUTH_TOKEN="$(printf '%s' "$CLAUDE_CODE_OAUTH_TOKEN" | tr -d '[:space:]')"
           ANTHROPIC_API_KEY="$(printf '%s' "$ANTHROPIC_API_KEY" | tr -d '[:space:]')"
           # GitHub masks the secret as stored. The mask also covers the trimmed value.
-          for value in "$CLAUDE_CODE_OAUTH_TOKEN" "$ANTHROPIC_API_KEY"; do [ -n "$value" ] && echo "::add-mask::$value"; done
+          for value in "$CLAUDE_CODE_OAUTH_TOKEN" "$ANTHROPIC_API_KEY"; do if [ -n "$value" ]; then echo "::add-mask::$value"; fi; done
           [ -n "$ANTHROPIC_API_KEY" ] && export ANTHROPIC_API_KEY || unset ANTHROPIC_API_KEY
           [ -n "$CLAUDE_CODE_OAUTH_TOKEN" ] && export CLAUDE_CODE_OAUTH_TOKEN || unset CLAUDE_CODE_OAUTH_TOKEN
           npm install --global "@anthropic-ai/claude-code@$CLAUDE_CODE_VERSION"
