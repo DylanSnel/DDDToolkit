@@ -22,6 +22,14 @@ DTS Pro releases 0.47.0 on this release. DTS Pro 0.47.0 adds the package `Dylans
 - `DtsTelemetry` in `DTS.DDD.Telemetry` holds the names of the source, the meter and the attributes.
 - `docs/telemetry.md` and the agent skill describe the activity and the histogram.
 
+## [Unreleased]
+
+### Removed
+
+- The workflows `SupabaseLive.yml` and `SupabaseAwake.yml`. Supabase paused the free test project, so every run of
+  Supabase Live failed. The job `ModularMonolith.Supabase.Pgmq` of Sample Tests keeps testing the shop on Postgres 17
+  with pgmq 1.5.1.
+
 ## [0.46.0] - 2026-12-21
 
 ### Added

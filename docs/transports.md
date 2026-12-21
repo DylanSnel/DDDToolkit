@@ -101,8 +101,8 @@ select default_version, installed_version from pg_available_extensions where nam
 | Named queues: `UseQueue`, `UseQueues`, the consumer, headers | 1.5.1 and later | Yes |
 | [Topics](#publish-and-subscribe-topics): `UseTopics`, `BindTopics` | 1.11 and later | No |
 
-Both columns are tested. The example shop runs over named queues on a real Supabase project in the Supabase Live
-workflow, and over topics on pgmq 1.13 in `Examples/Microservices.Pgmq`. The sink and the consumer read the
+Both columns are tested. The example shop runs over named queues on pgmq 1.5.1 in the job
+`ModularMonolith.Supabase.Pgmq` of Sample Tests, and over topics on pgmq 1.13 in `Examples/Microservices.Pgmq`. The sink and the consumer read the
 installed version when the application starts, and refuse topics on a pgmq without topic support. See
 [Queues, creation and the extension check](#queues-creation-and-the-extension-check).
 
