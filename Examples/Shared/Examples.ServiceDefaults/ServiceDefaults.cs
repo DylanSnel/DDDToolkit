@@ -48,11 +48,14 @@ public static class ServiceDefaults
 
         builder.Services.AddOpenTelemetry()
             .WithMetrics(metrics => metrics
+                // DTS.DDD and the sources and meters of DTS Pro: the activity and the duration of each request.
+                .AddMeter("DTS.*")
                 .AddAspNetCoreInstrumentation()
                 .AddHttpClientInstrumentation()
                 .AddRuntimeInstrumentation())
             .WithTracing(tracing => tracing
                 .AddSource(builder.Environment.ApplicationName)
+                .AddSource("DTS.*")
                 .AddAspNetCoreInstrumentation(aspNetCore =>
                     // The health probes Aspire sends every few seconds are not worth a trace each.
                     aspNetCore.Filter = context =>
