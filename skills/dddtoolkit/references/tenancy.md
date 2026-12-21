@@ -344,7 +344,9 @@ public sealed partial class ShopSeat
   `InvitationIssued`, register `AddInvitationTokenProtection()` (`DTS.Tenancy.AspNetCore`). The event then carries
   `ProtectedToken`. The handler puts `ProtectedToken` into the notification facts. The `NotificationText` reads the
   token with `IInvitationTokenProtector.Unprotect` when it composes the mail. Mark the notification type with
-  `Secret = true`.
+  `Secret = true`. The invited seat has no mail destination yet, so the handler publishes to the invited seat with
+  `ToAddress = new NotificationAddress(address, culture) { Tenant = ... }`. `PublishAsync` refuses `ToAddress` together
+  with more than one recipient.
 - **Keep access out of the domain project.** `ScopeToTenant`, `RecordsWhoChanged` and `[RowAccess]` rules go
   in the infrastructure project, permissions and the access check in the application project. Facts about the
   aggregate stay on it: `[OfTenant]`, Membership's `[At]` and the core's `[Owner]`.

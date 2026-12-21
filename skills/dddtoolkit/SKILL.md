@@ -563,7 +563,9 @@ An application with a table of its files uses Storage of DTS Pro (`DylansTechSta
 `CompleteUploadAsync` for an upload, slots for one file per target, `UsageAsync`, and `StorageSweep` for the clean-up.
 The package `DylansTechStack.Pro.Storage.DataLoaders` gives `StoredFileByIdDataLoader`, `StoredFileBySlotDataLoader`
 (key `FileSlot(kind, targetId)`) and `StoredFileUrlDataLoader`, registered with `services.AddStorageDataLoaders()`.
-Do not write a table of files, a key scheme or an image check by hand. Full page: `storage/overview`.
+`StorageOptions.PathPrefix` sets the first segment of every new object path, such as `tenancy`. Each module that
+shares a bucket sets its own prefix. Do not write a table of files, a key scheme or an image check by hand. Full page:
+`storage/overview`.
 
 ## Sign-in for a web app (BFF)
 
