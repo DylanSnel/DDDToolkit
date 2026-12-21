@@ -805,7 +805,7 @@ generator adds the mapping:
 - `[SingleValueObject<T>]` and identifiers get a generated `ValueConverter`, so an `EmailAddress` is stored as a plain
   `string` column. `Add<Module>Converters` registers all the converters. See [Entity Framework](entity-framework.md).
 - `[ValueObject]` records get `[ComplexType]`, so their properties are stored as columns of the owning table. They get
-  no table of their own.
+  no table of their own. The core generator writes this attribute, so a project without Entity Framework has it too.
 
 A single value object can set the width of its column. `ColumnLength` becomes `HaveMaxLength` in the generated
 configuration:

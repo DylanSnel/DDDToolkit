@@ -8,6 +8,26 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 [commit log](https://github.com/DylansTechStack/DDDToolkit/commits/main) and the
 [git tags](https://github.com/DylansTechStack/DDDToolkit/tags).
 
+## [0.46.0] - 2026-12-21
+
+### Added
+
+- `[assembly: SharedKernel]` in `DTS.DDD.Abstractions` marks a project without a module as a shared kernel.
+- `Add{Module}Converters()` of every module that references a shared kernel registers a `SingleValueConverter<T, TValue>`
+  for each public id and single value object of the shared kernel that has no converter of its own.
+- `Add{Module}GraphQlRuntimeBindings()` of every module that references a shared kernel binds those types to the
+  default scalar of their value.
+- A shared kernel can therefore leave out `DTS.DDD.EntityFramework` and `DTS.DDD.HotChocolate`. A contracts project
+  that references it gets no analyzers of those packages.
+- The webshop's shared kernel uses the attribute and references neither package.
+
+### Changed
+
+- The core generator in `DTS.DDD.Analyzers` writes `[ComplexType]` on every `[ValueObject]` record and its valid twin,
+  in every project that can name `System.ComponentModel.DataAnnotations.Schema.ComplexTypeAttribute`. Before, the
+  generator of `DTS.DDD.EntityFramework.Analyzers` wrote it, only in a project that references Entity Framework.
+- The generated file of the attribute is `{Type}.ComplexType.{hash}.g.cs`, where it was `{Type}.EntityFramework.{hash}.g.cs`.
+
 ## [0.45.0] - 2026-12-20
 
 DTS Pro releases 0.45.0 on this release. DTS Pro 0.45.0 adds DDD10004, which reports a GraphQL field of the tenant that

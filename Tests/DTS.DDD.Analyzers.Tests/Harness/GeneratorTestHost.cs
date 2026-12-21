@@ -21,11 +21,11 @@ using CoreTemplateDefaultsGenerator = DTS.DDD.Analyzers.TemplateDefaultsGenerato
 using CoreTemplateFacadeGenerator = DTS.DDD.Analyzers.TemplateFacadeGenerator;
 using CoreTemplateRegistrationGenerator = DTS.DDD.Analyzers.TemplateRegistrationGenerator;
 using CoreValueObjectGenerator = DTS.DDD.Analyzers.ValueObjectGenerator;
+using CoreValueObjectComplexTypeGenerator = DTS.DDD.Analyzers.ValueObjectComplexTypeGenerator;
 using EfDesignTimeFactoryAnalyzer = DTS.DDD.EntityFramework.Analyzers.DesignTimeFactoryAnalyzer;
 using EfEntityGenerator = DTS.DDD.EntityFramework.Analyzers.EntityGenerator;
 using EfIntegrationEventsGenerator = DTS.DDD.EntityFramework.Analyzers.IntegrationEventsGenerator;
 using EfSingleValueObjectConverterGenerator = DTS.DDD.EntityFramework.Analyzers.SingleValueObjectConverterGenerator;
-using EfValueObjectGenerator = DTS.DDD.EntityFramework.Analyzers.ValueObjectGenerator;
 using FvValueObjectGenerator = DTS.DDD.FluentValidation.Analyzers.ValueObjectGenerator;
 using HcSingleValueObjectConverterGenerator = DTS.DDD.HotChocolate.Analyzers.SingleValueObjectConverterGenerator;
 using SupabaseDesignTimeFactoryGenerator = DTS.DDD.EntityFramework.Supabase.Analyzers.SupabaseDesignTimeFactoryGenerator;
@@ -120,6 +120,7 @@ public sealed partial class GeneratorTestHost
         new CoreEntityIdGenerator(),
         new CoreSingleValueObjectGenerator(),
         new CoreValueObjectGenerator(),
+        new CoreValueObjectComplexTypeGenerator(),
         new CoreEntityGenerator(),
         new CoreEventNamesGenerator(),
         new CoreRowAccessGenerator(),
@@ -141,7 +142,6 @@ public sealed partial class GeneratorTestHost
     [
         new EfSingleValueObjectConverterGenerator(),
         new EfEntityGenerator(),
-        new EfValueObjectGenerator(),
         new EfIntegrationEventsGenerator(),
     ];
 

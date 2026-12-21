@@ -23,10 +23,11 @@ namespace DTS.DDD.EntityFramework.Analyzers;
 ///   own, and with its own nested converter where its project references Entity Framework. The other module's
 ///   registration has another name, which nothing here calls, so the published types are registered here either way:
 ///   a module stores another's published ids with its own one call, whatever that module's projects reference.</description></item>
+///   <item><description>Every one of a shared kernel, <c>[assembly: SharedKernel]</c>, that has no nested converter of
+///   its own. Each module that references the shared kernel registers them in its own registration.</description></item>
 /// </list>
-/// An assembly that declares no module is left alone: a package such as the Tenancy package maps what it declares
-/// itself, and a shared kernel without a module is not something a module's registration can speak for. A project
-/// without a module registers only its own.
+/// Any other assembly that declares no module is left alone: a package such as the Tenancy package maps what it
+/// declares itself. A project without a module registers only its own.
 /// <para>
 /// A module can have more than one project that references Entity Framework, each with a registration of the same
 /// name, and the one that references the other calls it. What the called one registered for the module's projects
@@ -89,7 +90,9 @@ internal static class ModuleSingleValues
         {
             cancellationToken.ThrowIfCancellationRequested();
 
-            if (ModuleBoundary.ModuleOf(assembly) is not { } owner)
+            var owner = ModuleBoundary.ModuleOf(assembly);
+            var sharedKernel = owner is null && ModuleBoundary.IsSharedKernel(assembly);
+            if (owner is null && !sharedKernel)
             {
                 continue;
             }
@@ -99,8 +102,9 @@ internal static class ModuleSingleValues
             {
                 // A type of this module with a converter of its own is its own project's to register, in the
                 // registration of the same name this one calls. A published one of another module is registered
-                // here whatever it has, with its own converter where it has one.
-                var wanted = sameModule ? found.OwnConverter is null : found.Published;
+                // here whatever it has, with its own converter where it has one. A shared kernel's type without a
+                // converter of its own is registered by every module that references the shared kernel.
+                var wanted = sameModule || sharedKernel ? found.OwnConverter is null : found.Published;
                 if (wanted
                     && compilation.IsSymbolAccessibleWithin(found.Symbol, compilation.Assembly)
                     && !taken.ContainsKey(found.Type)

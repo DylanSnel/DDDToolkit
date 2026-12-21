@@ -336,7 +336,8 @@ writes the attribute.
 
 Call one method per module, and one per assembly that is not part of a module. Two assemblies of one module, such as
 a module and its contracts project, share a name. Each assembly's method calls the methods of the module's other
-assemblies that it references. A solution with a shared kernel and two modules calls three methods:
+assemblies that it references. A solution with a shared kernel that references Entity Framework and two modules calls
+three methods:
 
 ```csharp
 protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
@@ -347,6 +348,10 @@ protected override void ConfigureConventions(ModelConfigurationBuilder configura
     configurationBuilder.AddBillingConverters();
 }
 ```
+
+A shared kernel with `[assembly: SharedKernel]` references no Entity Framework and has no method of its own. The
+methods of the modules register its ids and single value objects
+([A shared kernel](modules.md#a-shared-kernel)).
 
 An assembly that declares no identifier and no single value object gets no method, because there would be nothing to
 register. The exception is a module project whose other projects declare identifiers without Entity Framework. Its
@@ -1022,8 +1027,10 @@ The generator writes, for each type:
 |---|---|
 | `[EntityId<T>]` | A nested `ValueConverter`, for example `OrderId.OrderIdConverter`, that stores `Value` |
 | `[SingleValueObject<T>]` | The same, plus a converter for the always-valid twin |
-| `[ValueObject]` | `[ComplexType]` on the record and on its twin |
 | `[Entity<TId>]` | `[Owned]` on the class |
+
+The core generator writes `[ComplexType]` on a `[ValueObject]` record and on its twin, also in a project without Entity
+Framework.
 
 It also writes, once per assembly, the registration method, which registers every converter twice. Shortened:
 
@@ -1078,9 +1085,10 @@ and before `IndexRefusalConvention`, so an index a package adds is checked.
 
 A module that is split into projects by layer ([A module in layers](modules.md#a-module-in-layers)) keeps Entity
 Framework out of its domain and contracts projects. The generator writes Entity Framework's parts only into a project
-that references Entity Framework. So those projects get no nested converters, no `[Owned]`, no `[ComplexType]`, and
-no `[BackingField]` on the field behind a generated collection. The infrastructure project, which holds the context,
-does that mapping instead.
+that references Entity Framework. So those projects get no nested converters, no `[Owned]` and no `[BackingField]` on
+the field behind a generated collection. The infrastructure project, which holds the context, does that mapping
+instead. `[ComplexType]` on a `[ValueObject]` record is an attribute of the framework, so the core generator writes it
+in every project.
 
 The diagram shows which code in the infrastructure project maps each part of the domain. Purple: the infrastructure
 code.
