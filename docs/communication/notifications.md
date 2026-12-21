@@ -409,7 +409,7 @@ public sealed class InvitationMailText(IInvitationTokenProtector tokens) : Notif
         InvitationMail model, NotificationToText what, CancellationToken cancellationToken)
     {
         var token = tokens.Unprotect(model.ProtectedToken);
-        var link = "https://harbor.example/invitations/" + Uri.EscapeDataString(token);
+        var link = "https://harbor.example/invitations/accept#" + token;
         return ValueTask.FromResult(new ComposedNotification(
             "Join " + model.TenantName,
             "Accept the invitation at " + link));
@@ -425,7 +425,8 @@ services.AddNotificationType<InvitationMail, InvitationMailText>(
 ```
 
 `NotificationAddress` holds the address and the language. Its property `Tenant` names the tenant of the mail. The
-outbound check and the mail frame read `Tenant`, because the address belongs to no seat with a tenant yet.
+outbound check and the mail frame read `Tenant`, because `INotificationRecipients` has no
+mail destination for the invited seat yet.
 
 The handler of the Tenancy event `InvitationIssued` publishes the mail. In the example, `toveSeat` is the seat in the
 event, `invitation` is the invitation of the event and `tenant` is the tenant of the event.
