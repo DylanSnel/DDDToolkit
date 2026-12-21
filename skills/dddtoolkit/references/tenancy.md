@@ -342,7 +342,9 @@ public sealed partial class ShopSeat
   after the invitation is issued; to have the provider's mail carry the token, pass the accept page's
   address with the token after the `#` as the redirect. To mail the link from a handler of
   `InvitationIssued`, register `AddInvitationTokenProtection()` (`DTS.Tenancy.AspNetCore`). The event then carries
-  `ProtectedToken`, and the handler reads the token with `IInvitationTokenProtector.Unprotect`.
+  `ProtectedToken`. The handler puts `ProtectedToken` into the notification facts. The `NotificationText` reads the
+  token with `IInvitationTokenProtector.Unprotect` when it composes the mail. Mark the notification type with
+  `Secret = true`.
 - **Keep access out of the domain project.** `ScopeToTenant`, `RecordsWhoChanged` and `[RowAccess]` rules go
   in the infrastructure project, permissions and the access check in the application project. Facts about the
   aggregate stay on it: `[OfTenant]`, Membership's `[At]` and the core's `[Owner]`.

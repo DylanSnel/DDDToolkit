@@ -373,7 +373,8 @@ builder.Services.AddInvitationTokenProtection();
 
 - `AddInvitationTokenProtection()` of `DTS.Tenancy.AspNetCore` registers a protector on ASP.NET Core Data Protection
   with the purpose `DTS.Tenancy.InvitationToken`.
-- The handler reads the token back with `IInvitationTokenProtector.Unprotect(issued.ProtectedToken)`.
+- The handler passes `issued.ProtectedToken` on unchanged. `InvitationMailText` reads the token back with
+  `IInvitationTokenProtector.Unprotect(model.ProtectedToken)` when it composes the mail.
 - Every host that reads the event needs the same key ring. Keep the key ring in a store that all replicas share, such as
   Azure Blob Storage or Key Vault.
 - Without a registered protector, `ProtectedToken` is `null`.
