@@ -188,7 +188,7 @@ var upload = await storage.StartUploadAsync(
 
 - The object path is `{tenant id}/{kind}/{file id}/{name}`, such as `0193…/seat-photo/0194…/ada.png`.
 - With `PathPrefix = "tenancy"` the path is `tenancy/{tenant id}/{kind}/{file id}/{name}`. A row from before the prefix
-  keeps its path, and the service still finds it. The prefix lets an object store give each module a credential for
+  keeps its path. The service still finds the object under that path. The prefix lets an object store give each module a credential for
   its own prefix.
 - The service keeps `A-Z a-z 0-9 . _ -` in the file name and turns every other run of characters into `-`.
 - The upload URL does not overwrite an object.
