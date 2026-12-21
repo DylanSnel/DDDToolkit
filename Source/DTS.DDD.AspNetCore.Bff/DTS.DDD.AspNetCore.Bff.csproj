@@ -13,6 +13,15 @@
     <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" />
   </ItemGroup>
 
+  <!--
+    JwtBearer 11.0.0, the floor on net11.0, brings Microsoft.IdentityModel 8.19.2, which asks for
+    Microsoft.Bcl.Cryptography 10.0.2. GHSA-jhxf-6qff-p2jg names 10.0.2 and 11.0.0, so the package asks for 11.0.1 or later
+    itself.
+  -->
+  <ItemGroup Condition="'$(TargetFramework)' == 'net11.0'">
+    <PackageReference Include="Microsoft.Bcl.Cryptography" />
+  </ItemGroup>
+
   <ItemGroup>
     <ProjectReference Include="..\DTS.DDD.Abstractions\DTS.DDD.Abstractions.csproj" />
   </ItemGroup>
