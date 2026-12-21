@@ -46,6 +46,12 @@ public static class DomainEventStorage
     /// <summary>Longest claim kept in an outbox row's <c>LockedBy</c>.</summary>
     public const int MaxLockedByLength = 128;
 
+    /// <summary>
+    /// Longest W3C <c>traceparent</c> kept in an outbox row's <c>TraceParent</c>. Version <c>00</c> of the header has
+    /// 55 characters. The column has room for a longer header of a later version.
+    /// </summary>
+    public const int MaxTraceParentLength = 128;
+
     /// <summary>Longest kind of actor kept on an event log row.</summary>
     public const int MaxActedByKindLength = 64;
 

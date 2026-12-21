@@ -18,7 +18,9 @@ heading "Security check", with each item checked or with the reason why it does 
 
 - The workflow `ClaudeReview.yml` reviews every pull request with Claude Code against this file and the agent skill. It
   comments its findings on the pull request and fails on a finding.
-- The workflow needs the repository secret `ANTHROPIC_API_KEY`. Without the secret it writes a notice and passes.
+- The workflow signs in with the repository secret `CLAUDE_CODE_OAUTH_TOKEN`, a token of a Claude subscription that
+  `claude setup-token` makes. The secret `ANTHROPIC_API_KEY` with an API key also works. When both are set, Claude Code
+  uses the API key. Without either secret the workflow writes a notice and passes.
 
 ## Visual Studio link in a pull request
 

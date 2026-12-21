@@ -397,6 +397,7 @@ public sealed class OutboxProcessor<TContext> where TContext : DbContext
         CancellationToken cancellationToken)
     {
         var message = entry.Entity;
+        using var activity = OutboxTelemetry.StartDelivery(message);
 
         // Owned only when the caller has none: joining theirs is what lets a caller batch the whole run.
         var transaction = outbox.DeliverInTransaction && _context.Database.CurrentTransaction is null
@@ -426,6 +427,7 @@ public sealed class OutboxProcessor<TContext> where TContext : DbContext
             }
             catch (Exception exception) when (exception is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
             {
+                OutboxTelemetry.Failed(activity, exception);
                 message.LastError = Describe(exception);
                 message.NextAttemptAt = NextAttemptAfterFailure(message.Attempts, outbox);
 
