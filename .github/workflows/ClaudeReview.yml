@@ -67,8 +67,13 @@ jobs:
           TITLE: ${{ github.event.pull_request.title }}
         run: |
           # GitHub sets a missing secret to an empty string. Claude Code then signs in with the other secret.
-          [ -n "$ANTHROPIC_API_KEY" ] || unset ANTHROPIC_API_KEY
-          [ -n "$CLAUDE_CODE_OAUTH_TOKEN" ] || unset CLAUDE_CODE_OAUTH_TOKEN
+          # A pasted secret can end in a space or a line break. The trim removes it.
+          CLAUDE_CODE_OAUTH_TOKEN="$(printf '%s' "$CLAUDE_CODE_OAUTH_TOKEN" | tr -d '[:space:]')"
+          ANTHROPIC_API_KEY="$(printf '%s' "$ANTHROPIC_API_KEY" | tr -d '[:space:]')"
+          # GitHub masks the secret as stored. The mask also covers the trimmed value.
+          for value in "$CLAUDE_CODE_OAUTH_TOKEN" "$ANTHROPIC_API_KEY"; do [ -n "$value" ] && echo "::add-mask::$value"; done
+          [ -n "$ANTHROPIC_API_KEY" ] && export ANTHROPIC_API_KEY || unset ANTHROPIC_API_KEY
+          [ -n "$CLAUDE_CODE_OAUTH_TOKEN" ] && export CLAUDE_CODE_OAUTH_TOKEN || unset CLAUDE_CODE_OAUTH_TOKEN
           npm install --global "@anthropic-ai/claude-code@$CLAUDE_CODE_VERSION"
           cat > .review/prompt.md <<PROMPT
           You review pull request #$NUMBER of $GITHUB_REPOSITORY with the title "$TITLE". Another session wrote the
