@@ -1,4 +1,5 @@
 using DTS.DDD.Results;
+using DTS.DDD.Telemetry;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 
@@ -234,13 +235,9 @@ public static partial class MediatorServiceCollectionExtensions
     {
         var handler = provider.GetRequiredService<THandler>();
         var behaviors = PipelineOf<TRequest, TResponse>(provider);
-        if (ResultResponse<TResponse>.IsResult)
-        {
-            // A refusal thrown in the pipeline becomes a failed result, and every failure is logged.
-            return ResultBoundary.RunAsync<TRequest, TResponse>(provider, () => behaviors.Length == 0 ? handler.Handle(request, cancellationToken) : Around(behaviors, handler.Handle, request, cancellationToken));
-        }
-
-        return behaviors.Length == 0 ? handler.Handle(request, cancellationToken) : Around(behaviors, handler.Handle, request, cancellationToken);
+        return RequestTelemetry.IsListenedTo
+            ? RequestTelemetry.RunAsync<TRequest, TResponse>(RequestTelemetry.Request, () => Dispatch(provider, handler.Handle, behaviors, request, cancellationToken))
+            : Dispatch(provider, handler.Handle, behaviors, request, cancellationToken);
     }
 
     private static ValueTask<TResponse> SendToCommandHandler<TCommand, TResponse, THandler>(IServiceProvider provider, TCommand command, CancellationToken cancellationToken)
@@ -249,13 +246,9 @@ public static partial class MediatorServiceCollectionExtensions
     {
         var handler = provider.GetRequiredService<THandler>();
         var behaviors = PipelineOf<TCommand, TResponse>(provider);
-        if (ResultResponse<TResponse>.IsResult)
-        {
-            // A refusal thrown in the pipeline becomes a failed result, and every failure is logged.
-            return ResultBoundary.RunAsync<TCommand, TResponse>(provider, () => behaviors.Length == 0 ? handler.Handle(command, cancellationToken) : Around(behaviors, handler.Handle, command, cancellationToken));
-        }
-
-        return behaviors.Length == 0 ? handler.Handle(command, cancellationToken) : Around(behaviors, handler.Handle, command, cancellationToken);
+        return RequestTelemetry.IsListenedTo
+            ? RequestTelemetry.RunAsync<TCommand, TResponse>(RequestTelemetry.Command, () => Dispatch(provider, handler.Handle, behaviors, command, cancellationToken))
+            : Dispatch(provider, handler.Handle, behaviors, command, cancellationToken);
     }
 
     private static ValueTask<TResponse> SendToQueryHandler<TQuery, TResponse, THandler>(IServiceProvider provider, TQuery query, CancellationToken cancellationToken)
@@ -264,13 +257,21 @@ public static partial class MediatorServiceCollectionExtensions
     {
         var handler = provider.GetRequiredService<THandler>();
         var behaviors = PipelineOf<TQuery, TResponse>(provider);
+        return RequestTelemetry.IsListenedTo
+            ? RequestTelemetry.RunAsync<TQuery, TResponse>(RequestTelemetry.Query, () => Dispatch(provider, handler.Handle, behaviors, query, cancellationToken))
+            : Dispatch(provider, handler.Handle, behaviors, query, cancellationToken);
+    }
+
+    private static ValueTask<TResponse> Dispatch<TMessage, TResponse>(IServiceProvider provider, MessageHandlerDelegate<TMessage, TResponse> handler, IPipelineBehavior<TMessage, TResponse>[] behaviors, TMessage message, CancellationToken cancellationToken)
+        where TMessage : notnull, IMessage
+    {
         if (ResultResponse<TResponse>.IsResult)
         {
             // A refusal thrown in the pipeline becomes a failed result, and every failure is logged.
-            return ResultBoundary.RunAsync<TQuery, TResponse>(provider, () => behaviors.Length == 0 ? handler.Handle(query, cancellationToken) : Around(behaviors, handler.Handle, query, cancellationToken));
+            return ResultBoundary.RunAsync<TMessage, TResponse>(provider, () => behaviors.Length == 0 ? handler(message, cancellationToken) : Around(behaviors, handler, message, cancellationToken));
         }
 
-        return behaviors.Length == 0 ? handler.Handle(query, cancellationToken) : Around(behaviors, handler.Handle, query, cancellationToken);
+        return behaviors.Length == 0 ? handler(message, cancellationToken) : Around(behaviors, handler, message, cancellationToken);
     }
 
     private static IAsyncEnumerable<TResponse> StreamFromRequestHandler<TRequest, TResponse, THandler>(IServiceProvider provider, TRequest request, CancellationToken cancellationToken)

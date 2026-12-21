@@ -8,6 +8,20 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 [commit log](https://github.com/DylansTechStack/DDDToolkit/commits/main) and the
 [git tags](https://github.com/DylansTechStack/DDDToolkit/tags).
 
+## [0.47.0] - 2026-12-21
+
+DTS Pro releases 0.47.0 on this release. DTS Pro 0.47.0 adds the package `DylansTechStack.Pro.OpenTelemetry`.
+
+### Added
+
+- The mediator starts an activity on the source `DTS.DDD` for each command, query and request. The activity has the
+  type name of the request, `dts.request.kind`, and `dts.error.code` for a failed result or a refusal.
+- An exception other than a refusal sets the status of the activity to Error and writes `error.type`.
+- The histogram `dts.request.duration` on the meter `DTS.DDD` records the seconds of each request with
+  `dts.request.name`, `dts.request.kind`, `dts.request.outcome` and `dts.error.code`.
+- `DtsTelemetry` in `DTS.DDD.Telemetry` holds the names of the source, the meter and the attributes.
+- `docs/telemetry.md` and the agent skill describe the activity and the histogram.
+
 ## [0.46.0] - 2026-12-21
 
 ### Added
