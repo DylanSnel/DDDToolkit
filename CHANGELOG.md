@@ -8,6 +8,13 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 [commit log](https://github.com/DylansTechStack/DDDToolkit/commits/main) and the
 [git tags](https://github.com/DylansTechStack/DDDToolkit/tags).
 
+## [Unreleased]
+
+### Changed
+
+- The Tenancy overview and the agent skill say that `TenantId` of the seat, the role, the invitation and the tenant
+  domain is `[Bookkeeping]` in DTS Pro.
+
 ## [0.47.0] - 2026-12-21
 
 DTS Pro releases 0.47.0 on this release. DTS Pro 0.47.0 adds the package `DylansTechStack.Pro.OpenTelemetry`.
