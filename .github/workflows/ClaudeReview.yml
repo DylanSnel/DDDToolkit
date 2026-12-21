@@ -105,9 +105,14 @@ jobs:
             --max-turns 80 \
             --allowedTools "Read,Grep,Glob" \
             --disallowedTools "Bash,Edit,Write,NotebookEdit,WebFetch,WebSearch,Task" \
-            --output-format json > .review/out.json
-          jq -r '.result // ""' .review/out.json > .review/review.md
+            --output-format json > .review/out.json || status=$?
+          jq -r '.result // ""' .review/out.json > .review/review.md || true
           cat .review/review.md
+          if [ "${status:-0}" != 0 ]; then
+            # A failed sign-in ends here. The result holds the message of Claude Code.
+            jq -c '{is_error, subtype, result}' .review/out.json || true
+            exit "$status"
+          fi
 
       - name: Post the review
         if: steps.secret.outputs.skip != 'true'
