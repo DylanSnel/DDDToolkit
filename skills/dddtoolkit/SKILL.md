@@ -441,6 +441,18 @@ and takes nothing from the check. Do not write an access check in a handler.
   `app.MapSupabaseBff(signInLimit: HarborRateLimits.SignIn)`.
 - Write a string as the argument and DDD00129 reports it. The counters live in the memory of one process.
 
+## Traces and metrics
+
+- The mediator starts an activity on the source `DTS.DDD` for each command, query and request, named after the type
+  (`EditSeatProfileCommand`), with `dts.request.kind`. A failed `Result` or a refusal adds `dts.error.code` and leaves
+  the status unset. Any other exception sets status Error and `error.type`.
+- The histogram `dts.request.duration` (seconds) on the meter `DTS.DDD` has `dts.request.name`, `dts.request.kind`,
+  `dts.request.outcome` (`ok`, `failed`, `canceled`, `fault`) and `dts.error.code`. It has no tenant or user.
+- `DtsTelemetry` in `DTS.DDD.Telemetry` holds the names. Add them with `tracing.AddSource(DtsTelemetry.SourceName)` and
+  `metrics.AddMeter(DtsTelemetry.MeterName)`, or call `builder.AddDtsOpenTelemetry()` of the DTS Pro package
+  `DylansTechStack.Pro.OpenTelemetry`, which adds every `DTS.*` source and meter. Do not write a pipeline behavior that
+  starts an activity per request.
+
 ## Results and errors
 
 A handler returns a `Result<T>` (or `Result` without a value) of `DTS.DDD.Results` and does not throw for an answer
@@ -718,6 +730,7 @@ this skill:
 | `Result<T>`, the five error kinds, `[ErrorCode]`, errors in GraphQL | `results` |
 | `[Secret]`, `[Mask]`, `[MaskEmail]`, redaction in logs | `secrets` |
 | Rate limits per request and per HTTP request (`[RateLimits]`, `[RateLimited]`, `UseCatalogueLimiter`) | `rate-limits` |
+| The activity and the duration of each request (`DtsTelemetry`), OpenTelemetry in a host | `telemetry` |
 | Files through `IObjectStorage` and Supabase Storage | `supabase-storage` |
 | A table of files with kinds, slots, usage and clean-up (DTS Pro Storage) | `storage/overview` |
 | A web app that signs in through the API and holds no token (`AddBff`, `AddSupabaseBff`, `UseBff`, `MapSupabaseBff`) | `bff` |

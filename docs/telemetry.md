@@ -1,0 +1,74 @@
+# Traces and metrics
+
+The mediator of DTS writes one activity for each command, query and request, and records the time each one takes. An
+activity is the .NET type for a span of a trace. The core writes with `ActivitySource` and `Meter` of
+`System.Diagnostics` and has no dependency on the OpenTelemetry SDK. Nothing is recorded until a listener, such as
+OpenTelemetry, subscribes.
+
+The diagram shows one trace of Harbor Works: Rhea edits the profile of Leo's seat. Purple: the activity of the
+mediator. Grey: activities of ASP.NET Core and the database, which DTS does not write.
+
+```mermaid
+flowchart LR
+    http["<b>POST /graphql</b><br/><small>ASP.NET Core</small>"]:::muted
+    request["<b>EditSeatProfileCommand</b><br/><small>DTS.DDD</small>"]:::strong
+    sql["<b>UPDATE Seats</b><br/><small>Npgsql</small>"]:::muted
+    http --> request --> sql
+    classDef strong fill:#5b2ec933,stroke:#5b2ec9,stroke-width:2px
+    classDef muted fill:none,stroke:#9a9ab5,stroke-dasharray:4 3,color:#9a9ab5
+```
+
+## Names to listen to
+
+`DtsTelemetry` in `DTS.DDD.Telemetry` holds the names.
+
+| Constant | Value | What it names |
+|---|---|---|
+| `DtsTelemetry.SourceName` | `DTS.DDD` | The activity source of the mediator |
+| `DtsTelemetry.MeterName` | `DTS.DDD` | The meter with the histogram below |
+| `DtsTelemetry.RequestDuration` | `dts.request.duration` | A histogram of the time of each request, in seconds |
+
+A host with OpenTelemetry adds the source and the meter:
+
+**Program.cs**
+
+```csharp
+builder.Services.AddOpenTelemetry()
+    .WithTracing(tracing => tracing.AddSource(DtsTelemetry.SourceName))
+    .WithMetrics(metrics => metrics.AddMeter(DtsTelemetry.MeterName));
+```
+
+The package `DylansTechStack.Pro.OpenTelemetry` of DTS Pro adds every source and meter whose name starts with `DTS.`,
+so a host with that package writes neither line.
+
+## The activity of a request
+
+- The activity has the type name of the request, such as `EditSeatProfileCommand`. It starts before the first pipeline
+  behavior, so the access check and the handler run inside it.
+- The activity is a child of the current activity. In a host that is the activity of the HTTP request.
+- `dts.request.kind` is `command`, `query` or `request`.
+- A request that returns a failed `Result` gets `dts.error.code` with the code of the error, such as
+  `Tenancy.Seat.NotFound`. A refusal that a behavior throws gets the same tag. The status of the activity stays unset,
+  because a failed result is an answer to the caller.
+- Any other exception sets the status to Error and writes the full type name of the exception to `error.type`.
+- A cancelled request gets neither tag.
+- A stream request gets no activity.
+
+## The duration of a request
+
+`dts.request.duration` records the seconds from the first pipeline behavior to the answer of the handler. The buckets
+are the buckets of `http.server.request.duration` in ASP.NET Core. Each measurement has these attributes:
+
+| Attribute | Example |
+|---|---|
+| `dts.request.name` | `EditSeatProfileCommand` |
+| `dts.request.kind` | `command` |
+| `dts.request.outcome` | `ok`, `failed`, `canceled` or `fault` |
+| `dts.error.code` | `Tenancy.Seat.NotFound`, only with outcome `failed` |
+
+The histogram has no tenant, seat or user. Each value of such an attribute would add a time series.
+
+## Cost without a listener
+
+The mediator reads `ActivitySource.HasListeners()` and `Histogram.Enabled` for each request. When both are false, the
+mediator calls the pipeline as before and allocates nothing for telemetry.
