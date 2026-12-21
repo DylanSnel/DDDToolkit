@@ -31,6 +31,21 @@ DTS Pro releases 0.50.0 on this release. DTS Pro 0.50.0 adds spans for Npgsql, H
 - `AddSupabaseStorage` registers the `IObjectStorage` as a `TracedObjectStorage` around the `SupabaseStorage`.
 - The warning of the rate limiter for a refused request names the route template in place of the path.
 
+## [0.48.0] - 2026-12-21
+
+DTS Pro releases 0.48.0 on this release. DTS Pro 0.48.0 adds an interface per service, such as `ISeatService`.
+
+### Changed
+
+- The docs and the agent skill show a handler that takes the interface of a DTS Pro service, such as `ISeatService`,
+  in place of the class. `docs/tenancy/your-module.md` describes the interfaces in "The interface of each service".
+
+### Removed
+
+- The workflows `SupabaseLive.yml` and `SupabaseAwake.yml`. Supabase paused the free test project, so every run of
+  Supabase Live failed. The job `ModularMonolith.Supabase.Pgmq` of Sample Tests keeps testing the shop on Postgres 17
+  with pgmq 1.5.1.
+
 ## [0.47.0] - 2026-12-21
 
 DTS Pro releases 0.47.0 on this release. DTS Pro 0.47.0 adds the package `DylansTechStack.Pro.OpenTelemetry`.
@@ -44,19 +59,6 @@ DTS Pro releases 0.47.0 on this release. DTS Pro 0.47.0 adds the package `Dylans
   `dts.request.name`, `dts.request.kind`, `dts.request.outcome` and `dts.error.code`.
 - `DtsTelemetry` in `DTS.DDD.Telemetry` holds the names of the source, the meter and the attributes.
 - `docs/telemetry.md` and the agent skill describe the activity and the histogram.
-
-## [Unreleased]
-
-### Changed
-
-- The docs and the agent skill show a handler that takes the interface of a DTS Pro service, such as `ISeatService`,
-  in place of the class. `docs/tenancy/your-module.md` describes the interfaces in "The interface of each service".
-
-### Removed
-
-- The workflows `SupabaseLive.yml` and `SupabaseAwake.yml`. Supabase paused the free test project, so every run of
-  Supabase Live failed. The job `ModularMonolith.Supabase.Pgmq` of Sample Tests keeps testing the shop on Postgres 17
-  with pgmq 1.5.1.
 
 ## [0.46.0] - 2026-12-21
 
