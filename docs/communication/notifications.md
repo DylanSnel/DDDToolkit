@@ -136,7 +136,7 @@ public static class HarborNotifications
 - A `Transactional` type, such as a changed password, always goes out at once, has no unsubscribe link and ignores
   opt-outs.
 - `DeliverySender` marks the mail of a `Secret` type, such as an invitation with its link, as `OutgoingMail.Secret`.
-  The capture of a development or sandbox host keeps no body of such a mail.
+  The capture of a development or sandbox host keeps no body of a mail that carries `OutgoingMail.Secret`.
 
 ## Texts per module
 
@@ -407,7 +407,7 @@ await notifications.PublishAsync(
 - `PublishAsync` writes one delivery on mail, due at once. The preferences and the overview mails of the recipient do
   not apply.
 - `PublishAsync` refuses an address together with more than one recipient with `ValueInvalid("toAddress")`.
-- The delivery worker reads no destination from `INotificationRecipients` for such a notification. The composer gets
+- The delivery worker reads no destination from `INotificationRecipients` for a notification with `ToAddress`. The composer gets
   a `NotificationRecipient` with the address, the language and `Tenant` of `ToAddress`.
 - The table `Notifications` keeps the address in the column `ToAddress`, the language in `ToLanguage` and the tenant in
   `ToTenant`.
