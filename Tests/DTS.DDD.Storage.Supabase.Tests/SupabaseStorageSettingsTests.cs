@@ -58,6 +58,6 @@ public sealed class SupabaseStorageSettingsTests
         services.AddSupabaseStorage(new SupabaseStorageOptions { ProjectUrl = "https://ref.supabase.co" }, Key);
         using var provider = services.BuildServiceProvider();
         provider.GetRequiredService<SupabaseStorage>().Address.Should().Be(new Uri("https://ref.supabase.co/storage/v1/"));
-        provider.GetRequiredService<IObjectStorage>().Should().BeSameAs(provider.GetRequiredService<SupabaseStorage>());
+        provider.GetRequiredService<IObjectStorage>().Should().BeOfType<TracedObjectStorage>("each call of the storage gets an activity");
     }
 }

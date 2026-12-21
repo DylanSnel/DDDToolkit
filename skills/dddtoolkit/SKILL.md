@@ -454,8 +454,18 @@ and takes nothing from the check. Do not write an access check in a handler.
   `dts.request.outcome` (`ok`, `failed`, `canceled`, `fault`) and `dts.error.code`. It has no tenant or user.
 - `DtsTelemetry` in `DTS.DDD.Telemetry` holds the names. Add them with `tracing.AddSource(DtsTelemetry.SourceName)` and
   `metrics.AddMeter(DtsTelemetry.MeterName)`, or call `builder.AddDtsOpenTelemetry()` of the DTS Pro package
-  `DylansTechStack.Pro.OpenTelemetry`, which adds every `DTS.*` source and meter. Do not write a pipeline behavior that
-  starts an activity per request.
+  `DylansTechStack.Pro.OpenTelemetry`, which adds every `DTS.*` source and meter and Npgsql. Do not write a pipeline
+  behavior that starts an activity per request.
+- The save writes the W3C `traceparent` of the current activity to `OutboxMessages.TraceParent`. `OutboxProcessor`
+  delivers each row in a `Consumer` activity named `{EventName} process` with that parent, so event handlers show in
+  the trace of the request. An outbox table of an earlier version needs the column (`string?`, 128).
+- `TracedObjectStorage` wraps an `IObjectStorage` with one activity per call on `DTS.DDD.Storage`. `AddSupabaseStorage`
+  registers it. Communication of DTS Pro writes activities on `DTS.Communication`. Neither writes an address or a path.
+- For GraphQL spans call `AddDtsInstrumentation()` of `DylansTechStack.Pro.OpenTelemetry.HotChocolate` on the GraphQL
+  server. `AddDtsInstrumentation()` leaves the variables and the document out of the spans, because both can hold a
+  token.
+- A log message names the route template (`RouteEndpoint.RoutePattern.RawText`), never `Request.Path`, because a path
+  can hold a token.
 
 ## Results and errors
 

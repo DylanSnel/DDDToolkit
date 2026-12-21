@@ -23,6 +23,13 @@ public static class DtsTelemetry
     /// </summary>
     public const string ConcurrencyConflictCode = "concurrency-conflict";
 
+    /// <summary>
+    /// The value of <see cref="Attributes.MessagingSystem"/> on the activity of the delivery of an outbox message. The
+    /// outbox processor of <c>DTS.DDD.EntityFramework</c> starts that activity with the parent in the <c>TraceParent</c>
+    /// column of the row.
+    /// </summary>
+    public const string OutboxMessagingSystem = "dts.outbox";
+
     /// <summary>The names of the attributes on the activities and the metrics of DTS.</summary>
     public static class Attributes
     {
@@ -40,6 +47,21 @@ public static class DtsTelemetry
 
         /// <summary>The full type name of the exception of a fault. The name follows the semantic conventions of OpenTelemetry.</summary>
         public const string ErrorType = "error.type";
+
+        /// <summary>The messaging system, <see cref="OutboxMessagingSystem"/> for the outbox. The name follows the semantic conventions of OpenTelemetry.</summary>
+        public const string MessagingSystem = "messaging.system";
+
+        /// <summary><c>process</c> on the delivery of an outbox message. The name follows the semantic conventions of OpenTelemetry.</summary>
+        public const string MessagingOperationType = "messaging.operation.type";
+
+        /// <summary>The event name of the outbox message, such as <c>shelf.created</c>. The name follows the semantic conventions of OpenTelemetry.</summary>
+        public const string MessagingDestinationName = "messaging.destination.name";
+
+        /// <summary>The id of the outbox message, which equals the <c>EventId</c> of the event. The name follows the semantic conventions of OpenTelemetry.</summary>
+        public const string MessagingMessageId = "messaging.message.id";
+
+        /// <summary>The number of the attempt to deliver the outbox message, starting at 1.</summary>
+        public const string OutboxAttempt = "dts.outbox.attempt";
 
         /// <summary>The id of the tenant of the request. Tenancy of DTS Pro writes it on the activity of the request, never on a metric.</summary>
         public const string TenantId = "dts.tenant.id";

@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Text.Json;
 using DTS.DDD.Abstractions.Access;
 using DTS.DDD.Access;
@@ -308,6 +309,7 @@ public sealed class PublishDomainEventsInterceptor : SaveChangesInterceptor
 
         var log = outbox.EventLog;
         var now = _options.TimeProvider.GetUtcNow();
+        var traceParent = Activity.Current is { IdFormat: ActivityIdFormat.W3C } current ? current.Id : null;
 
         foreach (var (entry, events) in batch)
         {
@@ -338,6 +340,7 @@ public sealed class PublishDomainEventsInterceptor : SaveChangesInterceptor
                     OccurredAt = domainEvent.OccurredAt,
                     AggregateType = aggregateType,
                     AggregateId = aggregateId,
+                    TraceParent = traceParent,
                     CreatedAt = now,
                 });
 

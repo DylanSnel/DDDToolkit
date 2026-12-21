@@ -76,10 +76,66 @@ are the buckets of `http.server.request.duration` in ASP.NET Core. Each measurem
 
 The histogram has no tenant, seat or user. Each value of such an attribute would add a time series.
 
+## The delivery of an outbox message
+
+The save writes the W3C `traceparent` of the current activity to the column `TraceParent` of each outbox row, such as
+`00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01`. In a host the current activity is the activity of the
+request, so the row holds the trace id of the request that raised the event.
+
+The diagram shows one trace of Harbor Works: Rhea sets the photo of Leo's seat. The command asks object storage for an
+upload URL and saves the seat, and the outbox delivers the domain event of the seat later. Purple: the activities that
+this section adds. Green: the activity of the mediator. Grey: activities of ASP.NET Core and Npgsql.
+
+```mermaid
+flowchart LR
+    http["<b>POST /graphql</b><br/><small>ASP.NET Core</small>"]:::muted
+    request["<b>The command</b><br/><small>DTS.DDD</small>"]:::good
+    storage["<b>storage upload-url</b><br/><small>DTS.DDD.Storage</small>"]:::strong
+    save["<b>INSERT outbox row</b><br/><small>Npgsql, with TraceParent</small>"]:::muted
+    process["<b>event name + process</b><br/><small>DTS.DDD, Consumer</small>"]:::strong
+    http --> request --> storage
+    request --> save
+    request -.-> process
+    classDef strong fill:#5b2ec933,stroke:#5b2ec9,stroke-width:2px
+    classDef good fill:#1f8a5b26,stroke:#1f8a5b
+    classDef muted fill:none,stroke:#9a9ab5,stroke-dasharray:4 3,color:#9a9ab5
+```
+
+The dashed line is the delivery. `OutboxProcessor` runs the delivery later in its background service, with the
+activity of the request as the parent.
+
+`OutboxProcessor` starts one activity on the source `DTS.DDD` for each row that it delivers:
+
+- The activity is named after the event name of the row, such as `shelf.created process`. Its kind is `Consumer`.
+- The parent of the activity is the `traceparent` of the row. The handlers and sinks of the event run inside the
+  activity, so they show in the trace of the request.
+- A row without a `traceparent` gets the activity that runs the processor as its parent. The background service runs
+  without one, so the delivery starts a new trace.
+- A failed delivery sets the status to Error and writes the full type name of the exception to `error.type`.
+
+| Attribute | Example |
+|---|---|
+| `messaging.system` | `dts.outbox` |
+| `messaging.operation.type` | `process` |
+| `messaging.destination.name` | `shelf.created` |
+| `messaging.message.id` | the `EventId` of the event |
+| `dts.outbox.attempt` | `1` for the first attempt |
+
+An outbox table of an earlier version has no column `TraceParent`. A scaffolded migration adds the column after the
+update. A hand-written migration adds it with one line:
+
+```csharp
+migrationBuilder.AddColumn<string>("TraceParent", "OutboxMessages", schema: "ddd", maxLength: 128, nullable: true);
+```
+
+Rows written before the column existed have no `traceparent`.
+
 ## Cost without a listener
 
 The mediator reads `ActivitySource.HasListeners()` and `Histogram.Enabled` for each request. When both are false, the
-mediator calls the pipeline as before and allocates nothing for telemetry.
+mediator calls the pipeline as before and allocates nothing for telemetry. The outbox processor reads
+`ActivitySource.HasListeners()` for each row in the same way. The save writes the `traceparent` whenever an activity
+is current.
 
 ## OpenTelemetry with DTS Pro
 
@@ -100,8 +156,8 @@ builder.AddDtsOpenTelemetry(telemetry =>
 | Part | What it adds | Default |
 |---|---|---|
 | Logs | The OpenTelemetry logger with scopes and the formatted message | On |
-| Traces | Every source whose name starts with `DTS.`, the source named after `IHostEnvironment.ApplicationName`, `Sources`, ASP.NET Core and HttpClient | On |
-| Metrics | Every meter whose name starts with `DTS.`, `Meters`, ASP.NET Core, HttpClient and the runtime | On |
+| Traces | Every source whose name starts with `DTS.`, the source named after `IHostEnvironment.ApplicationName`, `Sources`, Npgsql, ASP.NET Core and HttpClient | On |
+| Metrics | Every meter whose name starts with `DTS.`, `Meters`, Npgsql, ASP.NET Core, HttpClient and the runtime | On |
 | Request path | The route template in `url.path`, see below | On. `RecordRawPath = true` turns it off. |
 | Resource | `service.name` and `service.version` unless `OTEL_SERVICE_NAME` is set, and `deployment.environment.name` from `IHostEnvironment.EnvironmentName` | On |
 | Export | The OTLP exporter when `OTEL_EXPORTER_OTLP_ENDPOINT` is set | Off without the variable |
@@ -124,6 +180,58 @@ The instrumentation already replaces the values in the query string with `Redact
 
 `UseTenantSelection` of DTS Pro Tenancy writes `dts.tenant.id` on the activity of the HTTP request when the request has a
 tenant. A metric gets no tenant.
+
+### Npgsql
+
+`AddDtsOpenTelemetry` adds the activity source and the meter named `Npgsql` (`DtsOpenTelemetryExtensions.NpgsqlName`).
+Npgsql writes one activity per command with the SQL text. The SQL text of DTS passes every value as a parameter, and
+Npgsql writes no value of a parameter. The commands of row level security (RLS), such as
+`SELECT set_config('request.jwt.claims', $2, true)`, therefore hold no claim.
+
+### HotChocolate
+
+The package `DylansTechStack.Pro.OpenTelemetry.HotChocolate` adds the spans of `HotChocolate.Diagnostics` to the GraphQL
+server. A host without GraphQL does not need the package.
+
+**Program.cs**
+
+```csharp
+builder.AddDtsOpenTelemetry();
+builder.Services.AddGraphQLServer()
+    .AddDtsInstrumentation();
+```
+
+`AddDtsInstrumentation` registers the activity source of HotChocolate with OpenTelemetry. `AddDtsInstrumentation` sets
+these values:
+
+| Setting | Value | Reason |
+|---|---|---|
+| `RequestDetails` | id, hash and operation name | A variable can hold a token, such as the token of an invitation. |
+| `IncludeDocument` | off | A document can hold a token as a literal: `invitation(token: "...")`. |
+| `IncludeDataLoaderKeys` | off | A key is the id of a row. |
+
+The optional argument changes the settings after DTS Pro set them. A host that turns the variables or the document on
+puts tokens in its traces.
+
+### Communication and object storage
+
+Communication of DTS Pro starts activities on the source `DTS.Communication` (`CommunicationTelemetry.SourceName`):
+
+| Activity | Attributes |
+|---|---|
+| `notification publish` | `dts.notification.type`, `dts.notification.recipient_count`, and `dts.error.code` for a refused publish |
+| `delivery send`, `digest send` | `dts.delivery.channel`, such as `mail`, and `dts.delivery.result`: `sent`, `skipped`, `failed` or `not-claimed` |
+| `mail send` | `dts.outbound.action`: `send`, `redirect`, `capture` or `drop` |
+
+An activity of Communication holds no address, subject or text.
+
+`TracedObjectStorage` of `DTS.DDD.Storage` starts one activity per call of an `IObjectStorage` on the source
+`DTS.DDD.Storage` (`StorageTelemetry.SourceName`). The activity is named `storage {operation}`, such as
+`storage sign-urls`, and has `dts.storage.operation`, `dts.storage.bucket` and, for `sign-urls`,
+`dts.storage.object_count`. The activity holds no path of an object. `AddSupabaseStorage` registers the storage behind a
+`TracedObjectStorage`. Wrap another provider with `new TracedObjectStorage(storage)`.
+
+The source names start with `DTS.`, so `AddDtsOpenTelemetry` exports these activities without more configuration.
 
 ### Where the data goes
 

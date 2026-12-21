@@ -369,6 +369,7 @@ lengths below.
 | `OccurredAt` | `DateTimeOffset` | Taken from the event |
 | `AggregateType` | `string?`, 512 | CLR type name of the aggregate that raised the event |
 | `AggregateId` | `string?`, 256 | The aggregate's key as text, with the parts joined by `\|` |
+| `TraceParent` | `string?`, 128 | The W3C `traceparent` of the activity that was current at the save. `null` without an activity. See [The delivery of an outbox message](telemetry.md#the-delivery-of-an-outbox-message) |
 | `CreatedAt` | `DateTimeOffset` | When the row was written |
 | `ProcessedAt` | `DateTimeOffset?` | When the handlers succeeded. `null` while the message is pending |
 | `Attempts` | `int` | How many deliveries were attempted |
