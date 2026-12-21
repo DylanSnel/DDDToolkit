@@ -377,8 +377,9 @@ builder.Services.AddInvitationTokenProtection();
   with the purpose `DTS.Tenancy.InvitationToken`.
 - The handler passes `issued.ProtectedToken` on unchanged. `InvitationMailText` reads the token back with
   `IInvitationTokenProtector.Unprotect(model.ProtectedToken)` when it composes the mail.
-- Every host that reads the event needs the same key ring. Keep the key ring in a store that all replicas share, such as
-  Azure Blob Storage or Key Vault.
+- `Protect` and `Unprotect` use the keys of ASP.NET Core Data Protection, called the key ring. Every host that reads
+  the event needs the same key ring. Keep the key ring in a store that every host reads, such as the table in
+  [The key ring in the table](../bff-session-store.md#the-key-ring-in-the-table), Azure Blob Storage or Key Vault.
 - Without a registered protector, `ProtectedToken` is `null`.
 - `ProtectedToken` carries `[Secret]`, so the event's `ToString()` prints `***` for it.
 
