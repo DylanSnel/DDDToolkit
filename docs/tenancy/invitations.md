@@ -348,7 +348,7 @@ repositories keep only the digest, so nothing can read the token after `IssueAsy
 The outbox row then holds only the ciphertext.
 
 The diagram shows the path of the token from `IssueAsync` to the mail (purple: the encrypted token; green: the plain
-token in the link of the mail).
+token in the link of the mail; grey: the steps that store no token).
 
 ```mermaid
 flowchart LR
@@ -358,8 +358,10 @@ flowchart LR
     text --> mail["<b>Mail</b><br/><small>link with the token</small>"]
     classDef strong fill:#5b2ec933,stroke:#5b2ec9,stroke-width:2px
     classDef good fill:#1f8a5b26,stroke:#1f8a5b
+    classDef muted fill:none,stroke:#9a9ab5,stroke-dasharray:4 3,color:#9a9ab5
     class outbox,handler strong
     class mail good
+    class issue,text muted
 ```
 
 [A mail to an address](../communication/notifications.md#a-mail-to-an-address) has the code of the handler and of
