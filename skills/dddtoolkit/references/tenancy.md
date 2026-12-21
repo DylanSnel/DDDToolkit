@@ -341,7 +341,7 @@ public sealed partial class ShopSeat
   found by an e-mail address. The account a person signs in with is asked for through `IIdentityAccounts`,
   after the invitation is issued; to have the provider's mail carry the token, pass the accept page's
   address with the token after the `#` as the redirect. To mail the link from a handler of
-  `InvitationIssued`, register `AddInvitationTokenProtection()` (`DTS.Tenancy.AspNetCore`): the event then carries
+  `InvitationIssued`, register `AddInvitationTokenProtection()` (`DTS.Tenancy.AspNetCore`). The event then carries
   `ProtectedToken`, and the handler reads the token with `IInvitationTokenProtector.Unprotect`.
 - **Keep access out of the domain project.** `ScopeToTenant`, `RecordsWhoChanged` and `[RowAccess]` rules go
   in the infrastructure project, permissions and the access check in the application project. Facts about the

@@ -36,10 +36,10 @@ encrypted invitation token on `InvitationIssued`, the address of a notification,
 
 - `AddSupabaseStorage` registers the `IObjectStorage` as a `TracedObjectStorage` around the `SupabaseStorage`.
 - The warning of the rate limiter for a refused request names the route template in place of the path.
-- `DTS.DDD.AspNetCore.Bff` and `DTS.DDD.Auth.Supabase` ask for `Microsoft.Bcl.Cryptography` 11.0.1 or later on
-  net11.0. The version 10.0.2 that Microsoft.IdentityModel brings has the advisory GHSA-jhxf-6qff-p2jg.
-- `DTS.DDD.HotChocolate.Fusion.InMemory` asks for `System.Security.Cryptography.Pkcs` 11.0.0 or later on net11.0. The
-  preview version that Fusion brings has the advisories GHSA-846f-f764-76mx and GHSA-2fmv-rv2c-59x7.
+- `DTS.DDD.AspNetCore.Bff` and `DTS.DDD.Auth.Supabase` reference `Microsoft.Bcl.Cryptography` 11.0.1 or later on
+  net11.0. Microsoft.IdentityModel depends on version 10.0.2, which has the advisory GHSA-jhxf-6qff-p2jg.
+- `DTS.DDD.HotChocolate.Fusion.InMemory` references `System.Security.Cryptography.Pkcs` 11.0.0 or later on net11.0.
+  Fusion depends on a preview version, which has the advisories GHSA-846f-f764-76mx and GHSA-2fmv-rv2c-59x7.
 
 ## [0.49.0] - 2026-12-21
 

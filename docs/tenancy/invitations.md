@@ -337,7 +337,7 @@ argument names. [TenancyRefusals](reference/refusals.md#tenancyrefusals) in the 
   (base64url without padding). You can use `BearerTokens` for links of your own too.
 - The repositories keep only the token's SHA-256 digest. Nobody can guess 256 random bits, so the token needs no rate
   limit of its own. Nobody can reverse the digest, so the digest needs no salt.
-- The token appears readable in no event, refusal or log of the package. Keep it out of query strings, because servers
+- No event, refusal or log of the package holds the token as plain text. Keep it out of query strings, because servers
   log them.
 
 ### The token in the issued event

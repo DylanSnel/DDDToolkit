@@ -135,8 +135,8 @@ public static class HarborNotifications
 - A `Decision` always goes out on mail at once. A person cannot switch it off or move it to an overview.
 - A `Transactional` type, such as a changed password, always goes out at once, has no unsubscribe link and ignores
   opt-outs.
-- A `Secret` type, such as an invitation with its link, sends its mail as a secret mail. The capture of a development
-  or sandbox host keeps no body of a secret mail.
+- `DeliverySender` marks the mail of a `Secret` type, such as an invitation with its link, as `OutgoingMail.Secret`.
+  The capture of a development or sandbox host keeps no body of such a mail.
 
 ## Texts per module
 
@@ -411,8 +411,9 @@ await notifications.PublishAsync(
   a `NotificationRecipient` with the address, the language and `Tenant` of `ToAddress`.
 - The table `Notifications` keeps the address in the column `ToAddress`, the language in `ToLanguage` and the tenant in
   `ToTenant`.
-- A fact is stored as text in `Notifications`. Put no token in a fact. Store an encrypted token, and let the text
-  decrypt it when it composes the mail.
+- A fact is stored as text in `Notifications`. Put no token in a fact. Store an encrypted token. The
+  `NotificationText` of the type calls `IInvitationTokenProtector.Unprotect` on the encrypted token when it composes the
+  mail.
 
 ## The notification list
 
