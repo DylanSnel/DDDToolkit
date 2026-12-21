@@ -48,7 +48,7 @@ public static class DomainEventStorage
 
     /// <summary>
     /// Longest W3C <c>traceparent</c> kept in an outbox row's <c>TraceParent</c>. Version <c>00</c> of the header has
-    /// 55 characters. The extra room keeps a later version of the header.
+    /// 55 characters. The column has room for a longer header of a later version.
     /// </summary>
     public const int MaxTraceParentLength = 128;
 

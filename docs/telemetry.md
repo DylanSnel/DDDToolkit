@@ -80,7 +80,28 @@ The histogram has no tenant, seat or user. Each value of such an attribute would
 
 The save writes the W3C `traceparent` of the current activity to the column `TraceParent` of each outbox row, such as
 `00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01`. In a host the current activity is the activity of the
-request, so the row remembers the trace of the request that raised the event.
+request, so the row holds the trace id of the request that raised the event.
+
+The diagram shows one trace of Harbor Works: Rhea sets the photo of Leo's seat. The command asks object storage for an
+upload URL and saves the seat, and the outbox delivers the domain event of the seat later. Purple: the activities that
+this section adds. Grey: activities of ASP.NET Core, the mediator and the database.
+
+```mermaid
+flowchart LR
+    http["<b>POST /graphql</b><br/><small>ASP.NET Core</small>"]:::muted
+    request["<b>The command</b><br/><small>DTS.DDD</small>"]:::muted
+    storage["<b>storage upload-url</b><br/><small>DTS.DDD.Storage</small>"]:::strong
+    save["<b>INSERT outbox row</b><br/><small>Npgsql, with TraceParent</small>"]:::muted
+    process["<b>event name + process</b><br/><small>DTS.DDD, Consumer</small>"]:::strong
+    http --> request --> storage
+    request --> save
+    request -.-> process
+    classDef strong fill:#5b2ec933,stroke:#5b2ec9,stroke-width:2px
+    classDef muted fill:none,stroke:#9a9ab5,stroke-dasharray:4 3,color:#9a9ab5
+```
+
+The dashed line is the delivery. `OutboxProcessor` runs the delivery later in its background service, with the
+activity of the request as the parent.
 
 `OutboxProcessor` starts one activity on the source `DTS.DDD` for each row that it delivers:
 
@@ -179,8 +200,8 @@ builder.Services.AddGraphQLServer()
     .AddDtsInstrumentation();
 ```
 
-`AddDtsInstrumentation` registers the activity source of HotChocolate with OpenTelemetry. It starts from these
-settings:
+`AddDtsInstrumentation` registers the activity source of HotChocolate with OpenTelemetry. `AddDtsInstrumentation` sets
+these values:
 
 | Setting | Value | Reason |
 |---|---|---|

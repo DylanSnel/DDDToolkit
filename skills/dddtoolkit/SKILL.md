@@ -462,7 +462,8 @@ and takes nothing from the check. Do not write an access check in a handler.
 - `TracedObjectStorage` wraps an `IObjectStorage` with one activity per call on `DTS.DDD.Storage`. `AddSupabaseStorage`
   registers it. Communication of DTS Pro writes activities on `DTS.Communication`. Neither writes an address or a path.
 - For GraphQL spans call `AddDtsInstrumentation()` of `DylansTechStack.Pro.OpenTelemetry.HotChocolate` on the GraphQL
-  server. It leaves the variables and the document out, because both can hold a token.
+  server. `AddDtsInstrumentation()` leaves the variables and the document out of the spans, because both can hold a
+  token.
 - A log message names the route template (`RouteEndpoint.RoutePattern.RawText`), never `Request.Path`, because a path
   can hold a token.
 
