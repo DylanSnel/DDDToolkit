@@ -1,7 +1,8 @@
 # Reviews every pull request against CLAUDE.md and the DTS skill with Claude Code. The reviewer reads only the rules,
 # the skill, the diff and the files of the repository. It did not write the code. A finding fails the job.
 # Each action is pinned to a commit SHA. The npm package of Claude Code is pinned to a version that is at least 7 days
-# old. The job needs the repository secret ANTHROPIC_API_KEY. Without the secret the job writes a notice and passes.
+# old. The job signs in with the repository secret CLAUDE_CODE_OAUTH_TOKEN (a Claude subscription, made with
+# `claude setup-token`) or ANTHROPIC_API_KEY (an API key). Without either secret the job writes a notice and passes.
 name: Claude review
 
 on:
@@ -39,9 +40,10 @@ jobs:
         id: secret
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
         run: |
-          if [ -z "$ANTHROPIC_API_KEY" ]; then
-            echo "::notice::The secret ANTHROPIC_API_KEY is not set, so Claude does not review this pull request."
+          if [ -z "$CLAUDE_CODE_OAUTH_TOKEN" ] && [ -z "$ANTHROPIC_API_KEY" ]; then
+            echo "::notice::The secrets CLAUDE_CODE_OAUTH_TOKEN and ANTHROPIC_API_KEY are not set, so Claude does not review this pull request."
             echo "skip=true" >> "$GITHUB_OUTPUT"
           fi
 
@@ -59,10 +61,19 @@ jobs:
         if: steps.secret.outputs.skip != 'true'
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           MODEL: ${{ vars.CLAUDE_REVIEW_MODEL || 'claude-opus-5-5' }}
           NUMBER: ${{ github.event.pull_request.number }}
           TITLE: ${{ github.event.pull_request.title }}
         run: |
+          # GitHub sets a missing secret to an empty string. Claude Code then signs in with the other secret.
+          # A pasted secret can end in a space or a line break. The trim removes it.
+          CLAUDE_CODE_OAUTH_TOKEN="$(printf '%s' "$CLAUDE_CODE_OAUTH_TOKEN" | tr -d '[:space:]')"
+          ANTHROPIC_API_KEY="$(printf '%s' "$ANTHROPIC_API_KEY" | tr -d '[:space:]')"
+          # GitHub masks the secret as stored. The loop below also masks the trimmed value.
+          for value in "$CLAUDE_CODE_OAUTH_TOKEN" "$ANTHROPIC_API_KEY"; do if [ -n "$value" ]; then echo "::add-mask::$value"; fi; done
+          [ -n "$ANTHROPIC_API_KEY" ] && export ANTHROPIC_API_KEY || unset ANTHROPIC_API_KEY
+          [ -n "$CLAUDE_CODE_OAUTH_TOKEN" ] && export CLAUDE_CODE_OAUTH_TOKEN || unset CLAUDE_CODE_OAUTH_TOKEN
           npm install --global "@anthropic-ai/claude-code@$CLAUDE_CODE_VERSION"
           cat > .review/prompt.md <<PROMPT
           You review pull request #$NUMBER of $GITHUB_REPOSITORY with the title "$TITLE". Another session wrote the
@@ -94,9 +105,14 @@ jobs:
             --max-turns 80 \
             --allowedTools "Read,Grep,Glob" \
             --disallowedTools "Bash,Edit,Write,NotebookEdit,WebFetch,WebSearch,Task" \
-            --output-format json > .review/out.json
-          jq -r '.result // ""' .review/out.json > .review/review.md
+            --output-format json > .review/out.json || status=$?
+          jq -r '.result // ""' .review/out.json > .review/review.md || true
           cat .review/review.md
+          if [ "${status:-0}" != 0 ]; then
+            # A failed sign-in makes claude exit with a non-zero code. out.json then holds the reason.
+            jq -c '{is_error, subtype, result}' .review/out.json || true
+            exit "$status"
+          fi
 
       - name: Post the review
         if: steps.secret.outputs.skip != 'true'
