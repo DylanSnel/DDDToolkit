@@ -54,7 +54,7 @@ public static class DtsTelemetry
         /// <summary><c>process</c> on the delivery of an outbox message. The name follows the semantic conventions of OpenTelemetry.</summary>
         public const string MessagingOperationType = "messaging.operation.type";
 
-        /// <summary>The event name of the outbox message, such as <c>InvitationIssuedV1</c>. The name follows the semantic conventions of OpenTelemetry.</summary>
+        /// <summary>The event name of the outbox message, such as <c>shelf.created</c>. The name follows the semantic conventions of OpenTelemetry.</summary>
         public const string MessagingDestinationName = "messaging.destination.name";
 
         /// <summary>The id of the outbox message, which equals the <c>EventId</c> of the event. The name follows the semantic conventions of OpenTelemetry.</summary>
