@@ -494,6 +494,9 @@ return item.Reserve(command.Quantity);                // so does a value
   (`dotnet_diagnostic.DDD00124.severity = warning`). DDD00123 reports `[ExtendObjectType("Query")]` where root fields
   are static methods with `[Query]`. DDD00124 reports a command whose name does not end in `Command` and a query whose
   name does not end in `Query`.
+- Hide a member of an entity from GraphQL with `[Bookkeeping]` (stored) or `[Internal]` (never stored) on the member.
+  `descriptor.Field(x => x.Member).Ignore()` in the type class of an entity is DDD00130. A member of a package's
+  template gets the attribute in the package.
 - A `[NodeResolver]` returns the `Result<T>` of its query. `node(id:)` answers `null` with the coded error after a
   failure. Do not write `IsSuccess ? Value : null`, which drops the error.
 - `result.FirstOr(error)` turns a `Result<IReadOnlyList<T>>` or `Result<IEnumerable<T>>` into a `Result<T>`: the first
@@ -532,6 +535,8 @@ application checks access before it calls the storage. Full page: `supabase-stor
 An application with a table of its files uses Storage of DTS Pro (`DylansTechStack.Pro.Storage`): a class declared
 `[StoredFileAggregate<StoredFileId>]`, kinds as `FileKind` in code, `StorageService.StartUploadAsync` and
 `CompleteUploadAsync` for an upload, slots for one file per target, `UsageAsync`, and `StorageSweep` for the clean-up.
+The package `DylansTechStack.Pro.Storage.DataLoaders` gives `StoredFileByIdDataLoader`, `StoredFileBySlotDataLoader`
+(key `FileSlot(kind, targetId)`) and `StoredFileUrlDataLoader`, registered with `services.AddStorageDataLoaders()`.
 Do not write a table of files, a key scheme or an image check by hand. Full page: `storage/overview`.
 
 ## Sign-in for a web app (BFF)

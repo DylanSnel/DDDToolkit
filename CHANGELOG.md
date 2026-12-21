@@ -8,7 +8,7 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 [commit log](https://github.com/DylansTechStack/DDDToolkit/commits/main) and the
 [git tags](https://github.com/DylansTechStack/DDDToolkit/tags).
 
-## [0.46.0] - 2026-12-20
+## [0.46.0] - 2026-12-21
 
 ### Added
 
@@ -27,6 +27,34 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
   in every project that can name `System.ComponentModel.DataAnnotations.Schema.ComplexTypeAttribute`. Before, the
   generator of `DTS.DDD.EntityFramework.Analyzers` wrote it, only in a project that references Entity Framework.
 - The generated file of the attribute is `{Type}.ComplexType.{hash}.g.cs`, where it was `{Type}.EntityFramework.{hash}.g.cs`.
+
+## [0.45.0] - 2026-12-20
+
+DTS Pro releases 0.45.0 on this release. DTS Pro 0.45.0 adds DDD10004, which reports a GraphQL field of the tenant that
+sends a request without a `[ForTenant]` member.
+
+### Added
+
+- DDD00130 (warning, analyzer of `DTS.DDD.HotChocolate`) reports `descriptor.Field(x => x.Member).Ignore()` on an
+  `IObjectTypeDescriptor<T>` when `T` is an entity or an aggregate root. The fix is `[Bookkeeping]` or `[Internal]` on
+  the member. `Ignore(false)` is not reported.
+- `docs/diagnostics.md`, `docs/graphql.md` and the agent skill describe DDD00130.
+- `docs/diagnostics.md` and the agent skill describe DDD10004 of DTS Pro: a GraphQL field of the tenant sends a request
+  without a `[ForTenant]` member.
+
+## [0.44.0] - 2026-12-20
+
+DTS Pro releases 0.44.0 on this release. DTS Pro 0.44.0 adds the package `DylansTechStack.Pro.Storage.DataLoaders` and
+marks the storage columns of `[StoredFileAggregate]` `[Bookkeeping]` and `[Internal]`. It also adds
+`FileKind.AsPrivate()` with the column `Private`.
+
+### Added
+
+- `docs/storage/overview.md` lists the package `DylansTechStack.Pro.Storage.DataLoaders` and has the section
+  "DataLoaders for files" with `StoredFileByIdDataLoader`, `StoredFileBySlotDataLoader`, `StoredFileUrlDataLoader` and
+  `AddStorageDataLoaders`.
+- The skill describes the Storage DataLoaders.
+- `docs/storage/overview.md` describes `FileKind.AsPrivate()` and a read rule on the column `Private`.
 
 ## [0.43.0] - 2026-12-20
 

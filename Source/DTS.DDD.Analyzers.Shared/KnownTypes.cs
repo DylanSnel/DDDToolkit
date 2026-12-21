@@ -169,6 +169,15 @@ internal static class KnownTypes
     /// <summary>HotChocolate's attribute that extends a type, a root type among them.</summary>
     public const string ExtendObjectTypeAttribute = "HotChocolate.Types.ExtendObjectTypeAttribute";
 
+    /// <summary>The interface every entity and aggregate root of the toolkit implements.</summary>
+    public const string EntityInterface = "DTS.DDD.Abstractions.Interfaces.IEntity";
+
+    /// <summary>HotChocolate's descriptor of an object type over a runtime type, which a Configure method receives.</summary>
+    public const string ObjectTypeDescriptorOfT = "HotChocolate.Types.IObjectTypeDescriptor`1";
+
+    /// <summary>HotChocolate's descriptor of one field of an object type.</summary>
+    public const string ObjectFieldDescriptor = "HotChocolate.Types.IObjectFieldDescriptor";
+
     /// <summary>What a request implements to say what it requires of its caller; a module's request interface derives from it.</summary>
     public const string RequireAccessInterface = "DTS.DDD.Access.IRequireAccess";
 

@@ -520,6 +520,8 @@ with the others. HotChocolate records such a field as it records the fields it f
 resolver, or bind the type explicitly.
 
 An application marks its own members the same way. The Tenancy sample marks its invitation's `InvitedAccount`.
+To hide a member of an entity, mark the member. `descriptor.Field(x => x.Member).Ignore()` in the type class of an
+entity or aggregate root is [DDD00130](diagnostics.md#ddd00130).
 
 ## Display names of the packages' classes
 
