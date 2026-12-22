@@ -1649,7 +1649,7 @@ public interface IOwnerRole<in TResource, TRoleId>
     where TRoleId : struct, IEntityId, IEquatable<TRoleId>
 ```
 
-Returns the role that makes a member an owner of a resource marked [`OwnersByRoleAttribute`](resource-and-members.md#ownersbyroleattribute). The application registers one per scope for each such resource. The container cannot make the member service without it. The example returns the copy of a starter role, which `IRoleService` of Tenancy reads.
+Returns the role that makes a member an owner of a resource marked [`OwnersByRoleAttribute`](resource-and-members.md#ownersbyroleattribute). The application registers one per scope for each such resource. The container cannot make the member service without it. The example returns the copy of a starter role, which the application's `IRoleService` reads.
 
 ```csharp
 public sealed class ProjectLead(IRoleService roles) : IOwnerRole<Project, RoleId>
