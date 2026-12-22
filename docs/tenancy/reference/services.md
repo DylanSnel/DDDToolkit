@@ -4188,10 +4188,10 @@ The tenant's roles with the audience `audience`, the active ones first, each by 
 
 **Example**
 
-The roles to choose from for a member of a project:
+The roles to choose from for a member of a workshop:
 
 ```csharp
-var projectRoles = await roles.ListAsync(RoleAudience.Resource, cancellationToken);
+var workshopRoles = await roles.ListAsync(RoleAudience.Resource, cancellationToken);
 ```
 
 #### `ByIdAsync(IReadOnlyCollection<TRoleId>, CancellationToken)`
@@ -4751,10 +4751,10 @@ The tenant's roles with the audience `audience`, the active ones first, each by 
 
 **Example**
 
-The roles to choose from for a member of a project:
+The roles to choose from for a member of a workshop:
 
 ```csharp
-var projectRoles = await roles.ListAsync(RoleAudience.Resource, cancellationToken);
+var workshopRoles = await roles.ListAsync(RoleAudience.Resource, cancellationToken);
 ```
 
 #### `ByIdAsync(IReadOnlyCollection<TRoleId>, CancellationToken)`

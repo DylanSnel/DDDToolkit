@@ -897,7 +897,7 @@ A tenant's role, as a row to read: its audience, its starter role, its status an
 |---|---|
 | `TRoleId Id { get; set; }` | The role's id. |
 | `TTenantId TenantId { get; set; }` | The role's tenant. |
-| `RoleAudience Audience { get; set; }` | What the role is meant for: a unit, or one resource such as a project. |
+| `RoleAudience Audience { get; set; }` | What the role is meant for: a unit, or one resource such as a workshop. |
 | `string? FromStarterRole { get; set; }` | The key of the starter role it was copied from, or `null`. |
 | `RoleStatus Status { get; set; }` | Whether the role is in use. |
 | `IReadOnlyList<string> Permissions { get; set; }` | The permissions it grants. |

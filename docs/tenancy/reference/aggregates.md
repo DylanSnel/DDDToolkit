@@ -2697,7 +2697,7 @@ Every method that changes the role takes who makes the change, `by`, and puts it
 | `TTenantId TenantId { get; }` | The tenant the role belongs to. |
 | `string Name { get; }` | The role's name, unique in its tenant. |
 | `RoleKey Key { get; }` | The role's key, such as `site-lead`: unique in its tenant, the same in every environment, and fixed when the role is made. Configuration that moves between environments refers to a role by its key, because the id exists in one database only. A rename leaves the key as it is. |
-| `RoleAudience Audience { get; }` | What the role is meant for: a unit, or one resource such as a project. It is fixed when the role is made. |
+| `RoleAudience Audience { get; }` | What the role is meant for: a unit, or one resource such as a workshop. It is fixed when the role is made. |
 | `string Description { get; }` | What the role is for. |
 | `string? FromStarterRole { get; }` | The key of the starter role the role was copied from, or `null` for a role made by hand. Set when it is made. |
 | `RoleStatus Status { get; }` | Whether the role is in use. An archived role grants nothing. |
@@ -3137,7 +3137,7 @@ The audience adds no check to a grant. `SeatService.GrantAsync` gives a role of 
 | Member | Summary |
 |---|---|
 | `Organization = 0` | A role that is given at a unit, such as an office manager. It may hold every permission of the catalogue. |
-| `Resource = 1` | A role that is given on one resource, such as the lead of a project. It holds no permission of Tenancy and no permission that is asked for the whole tenant ([`Permission.TenantWide`](catalogue.md#permission)), because neither acts on a resource. |
+| `Resource = 1` | A role that is given on one resource, such as the lead of a workshop. It holds no permission of Tenancy and no permission that is asked for the whole tenant ([`Permission.TenantWide`](catalogue.md#permission)), because neither acts on a resource. |
 
 ### `RoleStatus`
 

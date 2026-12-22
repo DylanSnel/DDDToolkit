@@ -172,7 +172,7 @@ Fails with [`MembershipErrors.MemberNotActive`](refusals.md#membershiperrorsmemb
 **Example**
 
 ```csharp
-var project = await members.OpenAsync(new Project(ProjectId.Create(), command.Name), [command.Owner ?? me], cancellationToken);
+var workshop = await members.OpenAsync(new Workshop(WorkshopId.Create(), tenant, command.Name, command.Unit), command.Leads, cancellationToken);
 ```
 
 #### `AddAsync(TResourceId, TMemberId, TRoleId?, DateTimeOffset?, CancellationToken, long?)`
@@ -594,7 +594,7 @@ Fails with [`MembershipErrors.NotFound`](refusals.md#membershiperrorsnotfound), 
 **Example**
 
 ```csharp
-var project = await members.ChangeOwnersAsync(command.Project, add: [leo], remove: [rhea], cancellationToken);
+var workshop = await members.ChangeOwnersAsync(command.Workshop, add: [vic], remove: [leo], cancellationToken);
 ```
 
 #### `ChangeOwnersAsync(TResource, IReadOnlyCollection<TMemberId>, IReadOnlyCollection<TMemberId>, CancellationToken, long?)`
@@ -634,7 +634,7 @@ Fails with [`MembershipErrors.NotFound`](refusals.md#membershiperrorsnotfound), 
 **Example**
 
 ```csharp
-var project = await members.ChangeOwnersAsync(command.Project, add: [leo], remove: [rhea], cancellationToken);
+var workshop = await members.ChangeOwnersAsync(command.Workshop, add: [vic], remove: [leo], cancellationToken);
 ```
 
 #### `ListAsync(TResourceId, CancellationToken)`
