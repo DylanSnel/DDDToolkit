@@ -280,8 +280,8 @@ flowchart LR
 | `Open.One` | You have 1 open invitation. | U heeft 1 open uitnodiging. |
 | `Open.Other` | You have {count} open invitations. | U heeft {count} open uitnodigingen. |
 
-The component injects `IStringLocalizer<InvitationAcceptedMail>` of .NET as `T`. `AddRazorMails` registers it.
-`T["Intro"]` reads the sentence with the key `Intro` in the language of the recipient.
+The component injects `IStringLocalizer<InvitationAcceptedMail>` of .NET as `T`. `AddRazorMails` registers this
+interface. `T["Intro"]` reads the sentence with the key `Intro` in the language of the recipient.
 
 A sentence has placeholders between braces, such as `{invitee}`. Three methods of `DTS.Communication.Razor` read and
 fill a sentence:
@@ -302,7 +302,7 @@ public sealed record InvitationAccepted(
 
 **People/Notifications/InvitationAcceptedMail.razor**
 
-```razor
+```razor {1-2,4-6,11}
 @using Microsoft.Extensions.Localization
 @inject IStringLocalizer<InvitationAcceptedMail> T
 
@@ -319,7 +319,7 @@ public sealed record InvitationAccepted(
 
 **People/Notifications/InvitationAcceptedText.cs**
 
-```csharp
+```csharp {1,5}
 public sealed class InvitationAcceptedText(MailRenderer renderer, IStringLocalizer<InvitationAcceptedMail> texts)
     : RazorNotificationText<InvitationAccepted, InvitationAcceptedMail>(renderer)
 {
@@ -350,7 +350,14 @@ The first language is the language of the neutral files. The check reads every r
 ### Outlook and the plain text part
 
 Classic Outlook for Windows renders a mail with Word and reads conditional comments such as `<!--[if mso]>`. Razor
-leaves an HTML comment out of the output, so these components write the comments:
+leaves an HTML comment out of the output, so `DTS.Communication.Razor` has components that write the comments:
+
+- `<Outlook>` shows its content only in classic Outlook for Windows. The plain text part leaves the content out.
+- `<NotOutlook>` shows its content in every other mail client.
+- `<HtmlOnly>` marks content that the plain text part leaves out, such as a hidden preheader or a header with a logo.
+
+Word draws no rounded corners. This button is a table cell with a colour in classic Outlook, and a rounded link in every
+other mail client:
 
 ```razor
 <Outlook>
@@ -360,10 +367,6 @@ leaves an HTML comment out of the output, so these components write the comments
     <a style="background-color:#5b2ec9;border-radius:8px;" href="@Url">@Label</a>
 </NotOutlook>
 ```
-
-- `<Outlook>` shows its content only in classic Outlook for Windows. The plain text part leaves the content out.
-- `<NotOutlook>` shows its content in every other mail client.
-- `<HtmlOnly>` marks content that the plain text part leaves out, such as a hidden preheader or a header with a logo.
 
 ## Mail templates
 
