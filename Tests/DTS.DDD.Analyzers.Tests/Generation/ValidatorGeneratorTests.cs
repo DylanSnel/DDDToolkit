@@ -436,7 +436,7 @@ public class ValidatorGeneratorTests
     }
 
     [Fact]
-    public void A_hand_written_Validate_with_failures_checks_the_nested_value_objects_itself()
+    public void A_hand_written_Validate_with_failures_gets_no_check_of_the_nested_value_objects()
     {
         var result = Run(
             PostalCode + """
