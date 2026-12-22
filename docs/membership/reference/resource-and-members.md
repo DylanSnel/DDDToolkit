@@ -286,7 +286,7 @@ Each method returns a failed `Result<T>` with a [`MembershipErrors`](refusals.md
 - A member is on the list once, for a period. A membership that has ended is over for good: the member comes back with a new one, without the roles of the old. One that still runs, or is still to start, is the member's one membership: a second is refused, whenever it would start.
 - A member holds each role at most once, each for a period of its own. A role counts only while the membership does, so none is given to a member whose membership has ended.
 - There is one owner, always a member, with no end, and holding no role: the owner holds what it holds by owning the resource, the permissions marked `Owner`. The owner cannot be removed, nor be given a role, until somebody else is named owner; the owner before then becomes what the call says, a member in a role or nobody on the list ([`FormerOwner`](#formerowner)).
-- A resource marked [`OwnersByRoleAttribute`](#ownersbyroleattribute) has no such owner. Its owners are the members that hold the owner role, and at least one of them stays ([`ChangeOwners`](#changeownersireadonlylisttmemberid-member-memberkind-kind-ireadonlycollectiontmemberid-troleid-datetimeoffset-tmemberid), [`RequireOwnerBesides`](#requireownerbesidestmemberid-troleid-datetimeoffset)).
+- A resource marked [`OwnersByRoleAttribute`](#ownersbyroleattribute) has no property with its owner. The owners of the resource are the members that hold the owner role, and at least one of them stays ([`ChangeOwners`](#changeownersireadonlylisttmemberid-member-memberkind-kind-ireadonlycollectiontmemberid-troleid-datetimeoffset-tmemberid), [`RequireOwnerBesides`](#requireownerbesidestmemberid-troleid-datetimeoffset)).
 
 Two of the rules are about the whole list, which only the aggregate has, so they are checks here ([`OneMembershipPerMember`](#onemembershippermember), [`OwnerStays`](#ownerstays)) for two invariants of the aggregate to call. The third, one hold per role, a member checks by itself.
 
@@ -513,7 +513,7 @@ public Result<OwnersChanged<TMemberId, TRoleId>> ChangeOwners(
     TMemberId? by = null)
 ```
 
-Adds and removes owners of a resource marked [`OwnersByRoleAttribute`](#ownersbyroleattribute), in one change. A member in `added` gets `ownerRole` from now on and with no end. It joins the list when it is no member yet, and its membership loses its end, because an owner's membership does not run out. A member in `removed` loses the owner role and stays a member with its other roles. An owner that is added again and a removed member that is no owner change nothing.
+Adds and removes owners of a resource marked [`OwnersByRoleAttribute`](#ownersbyroleattribute), in one change. A member in `added` gets `ownerRole` from now on and with no end. An added member joins the list when it is no member yet, and its membership loses its end, because an owner's membership does not run out. A member in `removed` loses the owner role and stays a member with its other roles. An owner that is added again and a removed member that is no owner change nothing.
 
 **Parameters**
 
@@ -723,7 +723,7 @@ What a change of the owners did to a resource marked [`OwnersByRoleAttribute`](#
 | `TRoleId OwnerRole { get; init; }` | The role that makes a member an owner. |
 | `IReadOnlyList<TMemberId> Added { get; init; }` | The members that became an owner. A member that was an owner already is left out. |
 | `IReadOnlyList<TMemberId> Joined { get; init; }` | Those of `Added` that were no member before the change. |
-| `IReadOnlyList<TMemberId> Removed { get; init; }` | The members that stopped being an owner. They stay a member, with their other roles. |
+| `IReadOnlyList<TMemberId> Removed { get; init; }` | The members that stopped being an owner. A removed owner stays a member with its other roles. |
 
 #### `OwnersChanged(TRoleId, IReadOnlyList<TMemberId>, IReadOnlyList<TMemberId>, IReadOnlyList<TMemberId>)`
 
@@ -742,7 +742,7 @@ The primary constructor: the type's summary says what it makes.
 - `OwnerRole`: The role that makes a member an owner.
 - `Added`: The members that became an owner. A member that was an owner already is left out.
 - `Joined`: Those of `Added` that were no member before the change.
-- `Removed`: The members that stopped being an owner. They stay a member, with their other roles.
+- `Removed`: The members that stopped being an owner. A removed owner stays a member with its other roles.
 
 ## Periods and roles held
 
@@ -1097,7 +1097,7 @@ public sealed class OwnersByRoleAttribute : Attribute
 
 Namespace `DTS.Membership`.
 
-Marks a resource whose owners are the members that hold one role, the owner role. Such a resource has no property marked `[Owner]`, and it can have several owners.
+Marks a resource whose owners are the members that hold one role, the owner role. A resource marked `[OwnersByRole]` has no property marked `[Owner]`, and it can have several owners.
 
 ```csharp
 [OwnersByRole]

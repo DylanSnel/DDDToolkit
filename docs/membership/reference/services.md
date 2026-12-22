@@ -39,7 +39,7 @@ Each change takes the resource, or its id. Both do the same: the service loads t
 
 **What the service checks before a change, in order.** The service checks the permission of the caller first. Rules with [`MemberSource.Resolved`](rules.md#resolveddatabasefunction) refuse a caller whom `ICurrentMember.Require` of the application refuses. The application chooses the refusal code. A resource the caller may not see gives `Membership.Resource.NotFound`. A missing permission gives `Membership.NotPermitted`, which names the permission. A change of the members needs the permission the rules mark `ManagesMembers`. Naming an owner needs the permission marked `NamesOwner`. Only system work makes the change on a resource whose rules mark no permission with `ManagesMembers` or `NamesOwner`. When the access check already checked the current request for that permission on that resource, the service uses the result of that check and runs no second check. Then the service checks that the role is in use and may go to a member. Where the application registered an [`IMemberDirectory<TResourceId, TMemberId>`](#imemberdirectorytresourceid-tmemberid), the service also checks that the member is active. Then the guard `OnChangingMembers()` of the resource and the rules of the member list run. The save is last.
 
-**The caller's own place.** A caller that takes a role from itself, takes itself off, leaves, or hands on the resource it owns can lose the permission that the save needs, where a database checks every row. Such a save runs as system work in the resource's scope, for the caller ([`IOwnPlaceWork<TResourceId, TMemberId>`](#iownplaceworktresourceid-tmemberid)), when the request in hand is the one whose check read the resource and the unit of work holds nothing but the resource. Otherwise every save runs as the caller.
+**The caller's own place.** A caller that takes a role from itself, takes itself off, leaves, or hands on the resource it owns can lose the permission that the save needs, where a database checks every row. The save of a change to the caller's own place runs as system work in the resource's scope, for the caller ([`IOwnPlaceWork<TResourceId, TMemberId>`](#iownplaceworktresourceid-tmemberid)), when the request in hand is the one whose check read the resource and the unit of work holds nothing but the resource. Otherwise every save runs as the caller.
 
 **What stays yours.** The resource, its fields and its constructor, which opens its member list. The hooks the generator declares on it: the guard, `OnChangingMembers()`, and the events, `OnMemberAdded`, `OnMemberRemoved`, `OnRoleGiven`, `OnRoleTaken` and `OnOwnerNamed`. A rule of your own, such as that nobody gives a role for longer than they hold the permission, asked with the access manager before the call.
 
@@ -867,7 +867,7 @@ Task<IReadOnlyCollection<TMemberId>> HoldersFromAboveAsync(
     CancellationToken cancellationToken)
 ```
 
-The people who hold `permission` at a place of `resource`, or above that place, each once and in no order. None for a resource whose rules are not reached from above.
+The people who hold `permission` at a place of `resource`, or above that place, each once and in no order. The list is empty for a resource whose rules are not reached from above.
 
 **Parameters**
 
@@ -1649,7 +1649,7 @@ public interface IOwnerRole<in TResource, TRoleId>
     where TRoleId : struct, IEntityId, IEquatable<TRoleId>
 ```
 
-Returns the role that makes a member an owner of a resource marked [`OwnersByRoleAttribute`](resource-and-members.md#ownersbyroleattribute). The application registers one per scope for each such resource. The container cannot make the member service without an `IOwnerRole`. The example returns the copy of a starter role, which the application's `IRoleService` reads.
+Returns the role that makes a member an owner of a resource marked [`OwnersByRoleAttribute`](resource-and-members.md#ownersbyroleattribute). The application registers one `IOwnerRole` per scope for each resource marked `[OwnersByRole]`. The container cannot make the member service without an `IOwnerRole`. The example returns the copy of a starter role, which the application's `IRoleService` reads.
 
 ```csharp
 public sealed class WorkshopLead(IRoleService roles) : IOwnerRole<Workshop, RoleId>
@@ -1667,7 +1667,7 @@ public sealed class WorkshopLead(IRoleService roles) : IOwnerRole<Workshop, Role
 
 | Member | Summary |
 |---|---|
-| [`FindAsync(TResource, CancellationToken)`](#findasynctresource-cancellationtoken) | The owner role of `resource`, or `null` where there is none, for example in an organization that has no such role. |
+| [`FindAsync(TResource, CancellationToken)`](#findasynctresource-cancellationtoken) | The owner role of `resource`, or `null` where the resource has no owner role, for example in an organization that has no role made from the starter role. |
 
 #### `FindAsync(TResource, CancellationToken)`
 
@@ -1675,7 +1675,7 @@ public sealed class WorkshopLead(IRoleService roles) : IOwnerRole<Workshop, Role
 ValueTask<TRoleId?> FindAsync(TResource resource, CancellationToken cancellationToken)
 ```
 
-The owner role of `resource`, or `null` where there is none, for example in an organization that has no such role. A resource without an owner role has no owners. Its first members then join without a role, and the member service protects no last owner.
+The owner role of `resource`, or `null` where the resource has no owner role, for example in an organization that has no role made from the starter role. A resource without an owner role has no owners. The first members of a resource without an owner role join without a role, and the member service protects no last owner.
 
 **Parameters**
 

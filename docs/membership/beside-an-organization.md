@@ -202,7 +202,8 @@ public sealed class PeopleOfTheBerth : IHoldersAtPlace<BoardId, BerthId, UserId>
 services.AddScoped<IHoldersAtPlace<BoardId, BerthId, UserId>, PeopleOfTheBerth>();
 ```
 
-With Tenancy, the generated class implements the port for the unit.
+With Tenancy, the class that Membership's generator writes for the member class implements
+`IHoldersAtPlace<TResourceId, UnitId, SeatId>` for the unit ([With Tenancy](#with-tenancy)).
 
 ## With Tenancy
 

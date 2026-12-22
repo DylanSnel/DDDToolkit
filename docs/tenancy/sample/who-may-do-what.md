@@ -262,13 +262,13 @@ for the tenant's shape.
 | Starter role | Permissions | Manages access | Seeded for |
 |---|---|---|---|
 | Tenant admin | None listed, which means all. It is the administrators' starter role of a flat tenant. | yes | flat |
-| Access admin | Tenancy's seven, `projects.owner.change`, `projects.crew.manage`, `projects.guests.manage`, `projects.view`, `projects.workshops.staff` and `projects.workshops.view`. It is the administrators' starter role of a hierarchical tenant. | yes | hierarchical |
+| Access admin | Tenancy's seven, `projects.owner.change`, `projects.crew.manage`, `projects.guests.manage`, `projects.view`, `projects.workshops.staff` and `projects.workshops.view`. A hierarchical tenant's administrators start with this role. | yes | hierarchical |
 | Area manager | `projects.view`, `projects.open`, `projects.edit`, `projects.close`, `projects.crew.manage`, `projects.guests.manage`, `projects.owner.change`, `inspections.record`, `projects.workshops.view`, `projects.workshops.open`, `projects.workshops.staff`, `tenancy.units.manage`, `tenancy.seats.manage` and `tenancy.grants.manage` | yes | hierarchical |
 | Crew lead | `projects.view`, `projects.edit`, `projects.close`, `projects.crew.manage`, `projects.guests.manage` and `inspections.record`. Granted at a unit, it leads every crew there. | yes | every shape |
 | Surveyor | `projects.view` and `inspections.record` | no | every shape |
 | Observer | `projects.view` | no | every shape |
 | People office | `tenancy.grants.manage` | yes | every shape |
-| Workshop lead | `projects.workshops.view` and `projects.workshops.staff`. Its audience is `Resource`, for the [staff of a workshop](#workshops-and-their-leads). | yes | every shape |
+| Workshop lead | `projects.workshops.view` and `projects.workshops.staff`. The role has the audience `Resource`, for the [staff of a workshop](#workshops-and-their-leads). | yes | every shape |
 
 - A flat tenant that turns hierarchical gets Access admin and Area manager.
 - In a **hierarchical** tenant, Access admin runs access and does none of the work. A seat with only Access admin
