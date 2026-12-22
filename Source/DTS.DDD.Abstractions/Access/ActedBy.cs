@@ -4,9 +4,8 @@ namespace DTS.DDD.Abstractions.Access;
 /// Who is acting, for a record that keeps it: a kind, an id whose meaning the kind gives, and the scope of the work. An event log
 /// writes one on every row, so a row says who did what it records and not only that it happened.
 /// <para>
-/// It is three plain strings on purpose. The toolkit's own kinds are <see cref="ActedByKinds"/>; a package that
-/// knows more about its callers adds kinds of its own, and a record written today is still readable when the
-/// kinds have grown.
+/// <see cref="ActedBy"/> holds three strings. <see cref="ActedByKinds"/> lists the kinds of the toolkit. A package can
+/// add more kinds, and a record written earlier stays readable.
 /// </para>
 /// </summary>
 /// <param name="Kind">What kind of actor it is: one of <see cref="ActedByKinds"/>, or a kind a package adds.</param>
@@ -54,7 +53,7 @@ public static class ActedByKinds
     /// <summary>A signed-in user; the id is the user's.</summary>
     public const string User = "user";
 
-    /// <summary>The application itself; there is no id, and the scope is the one its work runs in, or nothing outside any.</summary>
+    /// <summary>System work. It has no id. The scope is the scope the work runs in, or <see langword="null"/> for system work without a scope.</summary>
     public const string System = "system";
 
     /// <summary>A caller who did not sign in; there is no id.</summary>

@@ -533,8 +533,8 @@ public static partial class OperatorsSeeEveryProject
 - `operator`, for an operator's command, such as `RenameTenantProject`. The operator's identity is left out, because
   a tenant may not read it.
 
-GraphQL returns when it was as well, `changed { at by { kind scope seat { displayName } } }`. Both modules add the types
-with `AddTenancyRecordedTypes`. A change to the crew alone leaves `changed` as it was, because a crew member is a row of
+The GraphQL field `changed` also returns the time of the last change:
+`changed { at by { kind scope seat { displayName } } }`. Both modules add the types with `AddTenancyRecordedTypes`. A change to the crew alone leaves `changed` as it was, because a crew member is a row of
 another table.
 
 ### The access history list

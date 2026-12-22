@@ -251,7 +251,7 @@ using (access.BeginTokenIn(link.Tenant, link.Seat, scope: "inspections"))
 public IDisposable BeginIntegrationIn(TTenantId tenant, Guid connection, string scope)
 ```
 
-Begins system work inside one tenant for a connection to another system, such as an import from it or a call it makes. It is recorded as the integration and the connection. It holds what system work in the tenant holds. Check a caller from outside before you begin it: the connection's credentials, and that the connection is one of `tenant`. It ends when the result is disposed.
+Begins system work inside one tenant for a connection to another system, such as an import from it or a call it makes. It is recorded as the integration and the connection. It holds what system work in the tenant holds. Before you begin it, check the credentials of a caller from outside, and check that the connection is one of `tenant`. It ends when the result is disposed.
 
 **Parameters**
 
@@ -792,7 +792,7 @@ An operator's work is begun by none of them. A command marked [`OperatorAttribut
 | [`BeginSystemIn(TTenantId, TSeatId?, string)`](#beginsysteminttenantid-tseatid-string-1) | Begins system work inside one tenant, such as an import or seeding: it holds every permission there, and nothing in any other tenant. |
 | [`BeginSystemIn(TTenantId, TSeatId, string)`](#beginsysteminttenantid-tseatid-string-2) | Begins system work inside one tenant for a seat: [`BeginSystemIn<TTenantId, TSeatId>`](#beginsysteminttenantid-tseatid-string-1) with the seat given, so C# infers both ids from the arguments and the call names neither, `TenancyWork.BeginSystemIn(tenant, seat, "projects")`, in a module that sees only the ids as much as in one that sees the classes. |
 | [`BeginTokenIn(TTenantId, TSeatId, string)`](#begintokeninttenantid-tseatid-string-1) | Begins system work inside one tenant that answers a link carrying a token a seat made, such as a feed only its owner knows the address of: the users of [`BeginSystemIn<TTenantId, TSeatId>`](#beginsysteminttenantid-tseatid-string-1) in the module's own scope, recorded as the token and the seat it stands for. |
-| [`BeginIntegrationIn(TTenantId, Guid, string)`](#beginintegrationinttenantid-guid-string-1) | Begins system work inside one tenant for a connection to another system, such as an import from it or a call it makes: the users of [`BeginSystemIn<TTenantId, TSeatId>`](#beginsysteminttenantid-tseatid-string-1), recorded as the integration and the connection. |
+| [`BeginIntegrationIn(TTenantId, Guid, string)`](#beginintegrationinttenantid-guid-string-1) | Begins system work inside one tenant for a connection to another system, such as an import from it or a call it makes. |
 
 #### `BeginSystem(string)`
 
@@ -810,7 +810,7 @@ Begins system work outside any tenant, for provisioning a tenant. It reads nothi
 
 **Exceptions**
 
-- `ArgumentException`: `scope` is not a scope; nothing is begun then.
+- `ArgumentException`: `scope` is not a scope. No work is begun then.
 
 #### `BeginSystemIn(TTenantId, TSeatId?, string)`
 
@@ -835,7 +835,7 @@ Work that calls Tenancy's services keeps the default scope. A module's own syste
 
 **Exceptions**
 
-- `ArgumentException`: `scope` is not a scope; nothing is begun then.
+- `ArgumentException`: `scope` is not a scope. No work is begun then.
 
 #### `BeginSystemIn(TTenantId, TSeatId, string)`
 
@@ -860,7 +860,7 @@ It yields to that one wherever both apply, which is wherever the type arguments 
 
 **Exceptions**
 
-- `ArgumentException`: `scope` is not a scope; nothing is begun then.
+- `ArgumentException`: `scope` is not a scope. No work is begun then.
 
 #### `BeginTokenIn(TTenantId, TSeatId, string)`
 
@@ -885,7 +885,7 @@ It is system work, not the seat: it holds what system work in the tenant holds, 
 
 **Exceptions**
 
-- `ArgumentException`: `scope` is not a scope; nothing is begun then.
+- `ArgumentException`: `scope` is not a scope. No work is begun then.
 
 #### `BeginIntegrationIn(TTenantId, Guid, string)`
 
@@ -898,9 +898,9 @@ public static IDisposable BeginIntegrationIn<TTenantId, TSeatId>(
     where TSeatId : struct, IEntityId, IEquatable<TSeatId>
 ```
 
-Begins system work inside one tenant for a connection to another system, such as an import from it or a call it makes: the users of [`BeginSystemIn<TTenantId, TSeatId>`](#beginsysteminttenantid-tseatid-string-1), recorded as the integration and the connection.
+Begins system work inside one tenant for a connection to another system, such as an import from it or a call it makes. The work has the users of [`BeginSystemIn<TTenantId, TSeatId>`](#beginsysteminttenantid-tseatid-string-1). It is recorded as the integration and the connection.
 
-It holds what system work in the tenant holds. A caller from outside is checked before the work begins: the connection's credentials, and that the connection is one of `tenant`.
+It holds what system work in the tenant holds. Before the work begins, check the credentials of a caller from outside, and check that the connection is one of `tenant`.
 
 **Parameters**
 
@@ -910,7 +910,7 @@ It holds what system work in the tenant holds. A caller from outside is checked 
 
 **Exceptions**
 
-- `ArgumentException`: `connection` is empty, or `scope` is not a scope; nothing is begun then.
+- `ArgumentException`: `connection` is empty, or `scope` is not a scope. No work is begun then.
 
 ### `TenancyOperatorTokenRoles`
 
@@ -963,7 +963,7 @@ public readonly record struct TenancyActor<TSeatId> : ITenancyActor
     where TSeatId : struct, IEntityId, IEquatable<TSeatId>
 ```
 
-Who made a change Tenancy records. Ids only: a seat, an operator's verified identity, an integration's connection, or the scope of the application's own work. Never a name, and never an address.
+Who made a change Tenancy records. Ids only: a seat, an operator's verified identity, an integration's connection, or the scope of system work. It holds no name and no address.
 
 Make one with [`OfSeat`](#ofseattseatid), [`OfOperator`](#ofoperatorguid-string), [`OfSystem`](#ofsystemstring-tseatid), [`OfToken`](#oftokentseatid-string) or [`OfIntegration`](#ofintegrationguid-string), which give each kind what it is named by. The Tenancy user carries the actor of the work it stands for ([`TenancyUser.Actor`](#tenancyuserttenantid-tseatid)), so nothing works one out for itself: a request's seat, and what [`TenancyWork`](#tenancywork) began on purpose.
 
@@ -1092,7 +1092,7 @@ A connection to another system, in the scope of the work that reads from it or w
 public RecordedActor<TSeatId> ToRecorded()
 ```
 
-The actor as a row keeps it, in the columns of [`RecordsWhoChangedAttribute<TSeatId>`](entity-framework.md#recordswhochangedattributetseatid). The seat is there only where a seat acted: the seat that system work is done for, or that a token stands for, did not act.
+The actor as a row keeps it, in the columns of [`RecordsWhoChangedAttribute<TSeatId>`](entity-framework.md#recordswhochangedattributetseatid). The row keeps a seat only when the seat acted. The row keeps no seat for system work done for a seat, or for a token that stands for a seat.
 
 #### `ToActedBy()`
 
@@ -1100,7 +1100,7 @@ The actor as a row keeps it, in the columns of [`RecordsWhoChangedAttribute<TSea
 public ActedBy ToActedBy()
 ```
 
-The toolkit's own `ActedBy`: `seat` with the seat's id, `operator` with the identity, `token` with the seat's id, `integration` with the connection's id, and `system` with no id. Every kind but `seat` has the scope of its work. An id is written as its value, with the invariant culture and a `Guid` as `D`, which is how a database writes the same value as text: a policy can compare the two.
+The toolkit's own `ActedBy`: `seat` with the seat's id, `operator` with the identity, `token` with the seat's id, `integration` with the connection's id, and `system` with no id. Every kind but `seat` has the scope of its work. An id is written as its value, with the invariant culture and a `Guid` as `D`. A database writes the same value as text in this form, so a policy can compare the two values.
 
 ### `ITenancyActor`
 
@@ -1115,7 +1115,7 @@ A [`TenancyActor<TSeatId>`](#tenancyactortseatid) without its id type, for code 
 | `TenancyActorKind Kind { get; }` | What kind of actor it is. |
 | `object? SeatId { get; }` | The seat, boxed: a seat's own, the seat a token stands for, or the seat system work is done for; `null` when there is none. |
 | `Guid? Operator { get; }` | An operator's verified identity; `null` for every other kind. |
-| `Guid? Connection { get; }` | The id of an integration's connection; `null` for every other kind. |
+| `Guid? Connection { get; }` | The id of the connection of an integration. `null` for every other kind. |
 | `string? Scope { get; }` | The scope of the application's own work; `null` for a seat. |
 | [`ToActedBy()`](#toactedby-1) | The actor as the toolkit's own records keep it: a kind, an id and a scope. |
 
@@ -1133,13 +1133,13 @@ The actor as the toolkit's own records keep it: a kind, an id and a scope.
 public enum TenancyActorKind
 ```
 
-What kind of actor made a change Tenancy records. As JSON it is the word of [`TenancyActorKinds`](#tenancyactorkinds), `seat`, `operator`, `system`, `token` or `integration`: the word an event log and the columns of [`RecordsWhoChangedAttribute<TSeatId>`](entity-framework.md#recordswhochangedattributetseatid) keep as well ([`TenancyActorKindJsonConverter`](#tenancyactorkindjsonconverter)).
+What kind of actor made a change Tenancy records. As JSON it is the word of [`TenancyActorKinds`](#tenancyactorkinds), `seat`, `operator`, `system`, `token` or `integration`. The event log and the columns of [`RecordsWhoChangedAttribute<TSeatId>`](entity-framework.md#recordswhochangedattributetseatid) keep the same word ([`TenancyActorKindJsonConverter`](#tenancyactorkindjsonconverter)).
 
 | Member | Summary |
 |---|---|
 | `Seat = 0` | A person, through their seat. |
 | `Operator = 1` | An operator of the application, named by their verified identity: never a seat of any tenant. |
-| `System = 2` | The application's own work, named by the scope it runs in. |
+| `System = 2` | System work, named by the scope it runs in. |
 | `Token = 3` | A link that carries a token a seat made: the seat it stands for. |
 | `Integration = 4` | A connection to another system, named by the connection's id. |
 
@@ -1153,11 +1153,11 @@ The kinds Tenancy writes into a record that keeps who acted, next to the toolkit
 
 | Member | Summary |
 |---|---|
-| `Seat = "seat"` | A person, through their seat; the id is the seat's. |
-| `Operator = "operator"` | An operator of the application; the id is the operator's verified identity. |
-| `System = "system"` | The application's own work; it has a scope and no id. The toolkit's own kind. |
-| `Token = "token"` | A link that carries a token; the id is the seat the token stands for. |
-| `Integration = "integration"` | A connection to another system; the id is the connection's. |
+| `Seat = "seat"` | A person, through their seat. The id is the id of the seat. |
+| `Operator = "operator"` | An operator of the application. The id is the verified identity of the operator. |
+| `System = "system"` | System work. It has a scope and no id. The toolkit has this kind too. |
+| `Token = "token"` | A link that carries a token. The id is the seat that the token stands for. |
+| `Integration = "integration"` | A connection to another system. The id is the id of the connection. |
 | [`From(TenancyActorKind)`](#fromtenancyactorkind) | The kind as a record keeps it. |
 | [`Parse(string)`](#parsestring) | The kind that a record keeps as `word`. |
 
@@ -1230,7 +1230,7 @@ public sealed record RecordedActor<TSeatId>
     where TSeatId : struct, IEntityId, IEquatable<TSeatId>
 ```
 
-Who wrote a row, as the row's columns keep it: ids and a scope, and never a name or an address.
+Who wrote a row, as the columns of the row keep it. They hold ids and a scope, and never a name or an address.
 
 | Kind | What it is named by |
 |---|---|
@@ -1247,9 +1247,9 @@ Who wrote a row, as the row's columns keep it: ids and a scope, and never a name
 |---|---|
 | [`RecordedActor(TenancyActorKind, TSeatId?, Guid?, string?)`](#recordedactortenancyactorkind-tseatid-guid-string) | The primary constructor: the type's summary says what it makes. |
 | `TenancyActorKind Kind { get; init; }` | What kind of actor it is. |
-| `TSeatId? Seat { get; init; }` | The seat, when a seat wrote the row; `null` for every other kind. |
+| `TSeatId? Seat { get; init; }` | The seat, when a seat wrote the row. `null` for every other kind. |
 | `Guid? Identity { get; init; }` | An operator's verified identity, or the id of an integration's connection. |
-| `string? Scope { get; init; }` | The scope of the work that wrote the row; `null` for a seat. |
+| `string? Scope { get; init; }` | The scope of the work that wrote the row. `null` for a seat. |
 
 #### `RecordedActor(TenancyActorKind, TSeatId?, Guid?, string?)`
 
@@ -1262,9 +1262,9 @@ The primary constructor: the type's summary says what it makes.
 **Parameters**
 
 - `Kind`: What kind of actor it is.
-- `Seat`: The seat, when a seat wrote the row; `null` for every other kind.
+- `Seat`: The seat, when a seat wrote the row. `null` for every other kind.
 - `Identity`: An operator's verified identity, or the id of an integration's connection.
-- `Scope`: The scope of the work that wrote the row; `null` for a seat.
+- `Scope`: The scope of the work that wrote the row. `null` for a seat.
 
 ### `TenancyActorKindJsonConverter`
 

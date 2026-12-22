@@ -199,8 +199,8 @@ A client then asks a project who changed it:
   seats in one batch.
 - `seat` is `null` for every kind but a seat. A seat that the caller may not see keeps its `id`, and its other fields
   are `null`.
-- `Actor` has no field for `Identity`. It holds the verified identity of an operator, which a tenant may not read, or
-  the id of a connection.
+- `Actor` has no field for `Identity`. `Identity` holds the verified identity of an operator, which a tenant may not
+  read, or the id of a connection.
 - A schema that has a class for a seat already passes it on, so the schema has one type `Seat`:
   `.AddTenancyRecordedTypes((SeatId seat) => new ReferencedSeat(seat))`.
 

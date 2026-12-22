@@ -187,7 +187,7 @@ public sealed class EventLogTests : IDisposable
         // The default accessor reads the toolkit's own caller, each time it is asked.
         (await SettledAsAsync(host, CurrentUserSnapshot.FromClaims($$"""{"sub":"{{alice}}","role":"authenticated"}"""), 1)).Should().Be(new ActedBy(ActedByKinds.User, alice.ToString()));
         (await SettledAsAsync(host, CurrentUserSnapshot.FromClaims("""{"sub":"auth0|ada","role":"authenticated"}"""), 2)).Should().Be(new ActedBy(ActedByKinds.User, "auth0|ada"), "a user whose id is no uuid is kept by the token's sub");
-        (await SettledAsAsync(host, CurrentUserSnapshot.SystemIn("apiary"), 3)).Should().Be(new ActedBy(ActedByKinds.System, null, "apiary"), "scoped system work is the system, and the scope has its own column");
+        (await SettledAsAsync(host, CurrentUserSnapshot.SystemIn("apiary"), 3)).Should().Be(new ActedBy(ActedByKinds.System, null, "apiary"), "scoped system work is the system, and the scope is in ActedByScope");
         (await SettledAsAsync(host, CurrentUserSnapshot.System, 4)).Should().Be(new ActedBy(ActedByKinds.System, null));
         (await SettledAsAsync(host, CurrentUserSnapshot.Anonymous, 5)).Should().Be(new ActedBy(ActedByKinds.Anonymous, null));
         (await SettledAsAsync(host, caller: null, 6)).Should().Be(new ActedBy(ActedByKinds.System, null), "outside any caller the application itself acts, as in every host that requires none");

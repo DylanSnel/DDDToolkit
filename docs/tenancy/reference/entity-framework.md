@@ -530,7 +530,7 @@ What a model built with `AddTenancy`, `AddTenancyReadModel`, `AddTenancyReadFunc
 | [`ReadsThroughFunctions(IReadOnlyModel)`](#readsthroughfunctionsireadonlymodel) | Whether `model` reads Tenancy through its functions: its read model was mapped with `AddTenancyReadFunctions`, so each row the access questions read comes from the function of [`TenancyFunctionNames`](#tenancyfunctionnames) that answers it, and the model maps no table or view of Tenancy's. |
 | [`ReadsBeyondAccessFacts(IReadOnlyModel, string?, TenancyTableNames?)`](#readsbeyondaccessfactsireadonlymodel-string-tenancytablenames) | What a module's model reads of Tenancy's beyond the access facts, as one sentence per finding; empty when it reads nothing more. |
 | [`TableOf(IEntityType)`](#tableofientitytype) | Which of Tenancy's tables `entityType` is: one of the package's classes, or the application's class declared with its template, mapped to a table. |
-| [`RecordsWhoChanged(IReadOnlyEntityType)`](#recordswhochangedireadonlyentitytype) | Whether `entityType` keeps who wrote its row first and who changed it last, in the columns of [`TenancyAttribution`](#tenancyattribution): its class is marked [`RecordsWhoChangedAttribute<TSeatId>`](#recordswhochangedattributetseatid), or the class of a type it derives from is. |
+| [`RecordsWhoChanged(IReadOnlyEntityType)`](#recordswhochangedireadonlyentitytype) | Whether `entityType` keeps who wrote its row first and who changed it last, in the columns of [`TenancyAttribution`](#tenancyattribution). |
 | [`EventLogOf(IModel)`](#eventlogofimodel) | Tenancy's access history in `model`, the log `AddTenancyEventLogTable` maps, with whether its table lets a row go once it is old enough; `null` for a model without one. |
 | [`TenantPropertyOf(IEntityType)`](#tenantpropertyofientitytype) | The property that holds the tenant of `entityType`, as `ScopeToTenant`, `[OfTenant]` or `AddTenancy` marked it: the property the tenant filter reads and the save check checks. |
 
@@ -593,7 +593,7 @@ Which of Tenancy's tables `entityType` is: one of the package's classes, or the 
 public static bool RecordsWhoChanged(IReadOnlyEntityType entityType)
 ```
 
-Whether `entityType` keeps who wrote its row first and who changed it last, in the columns of [`TenancyAttribution`](#tenancyattribution): its class is marked [`RecordsWhoChangedAttribute<TSeatId>`](#recordswhochangedattributetseatid), or the class of a type it derives from is.
+Whether `entityType` keeps who wrote its row first and who changed it last, in the columns of [`TenancyAttribution`](#tenancyattribution). That holds when its class is marked [`RecordsWhoChangedAttribute<TSeatId>`](#recordswhochangedattributetseatid), or the class of a type it derives from is.
 
 **Exceptions**
 
@@ -1409,7 +1409,7 @@ Maps `Created` and `Changed` of every class marked [`RecordsWhoChangedAttribute<
 
 - Each is a required complex property, so its values are columns of the row itself, and a query filters on `project.Changed.By.Seat` without a join.
 - The kind is stored as its word ([`TenancyActorKinds`](access.md#tenancyactorkinds)).
-- The columns of `Created` are fixed once the row is there: Entity Framework refuses a save that changes one, and the privileges an export writes leave them out of `UPDATE`.
+- The columns of `Created` do not change after the first save. Entity Framework refuses a save that changes one of them. The privileges that an export writes leave them out of `UPDATE`.
 - A column that the context names, or renames with a naming convention, keeps that name.
 
 | Member | Summary |
@@ -1476,7 +1476,7 @@ Who is acting now.
 public static class TenancyAttribution
 ```
 
-The columns that say who wrote a row first and who changed it last, on the table of a class marked [`RecordsWhoChangedAttribute<TSeatId>`](#recordswhochangedattributetseatid): ten columns, which every save fills.
+The columns that say who wrote a row first and who changed it last, on the table of a class marked [`RecordsWhoChangedAttribute<TSeatId>`](#recordswhochangedattributetseatid). There are ten columns, and every save fills them.
 
 A query reads them through the class, as `project.Changed.By.Seat`. The names here are for SQL that an application writes itself. A naming convention of the context, such as snake case, renames the columns as it renames every other.
 
@@ -1486,16 +1486,16 @@ A query reads them through the class, as `project.Changed.By.Seat`. The names he
 | `CreatedBySeat = "CreatedBySeat"` | The seat that wrote the row first, when a seat did. |
 | `CreatedByKind = "CreatedByKind"` | What kind of actor wrote the row first: one of [`TenancyActorKinds`](access.md#tenancyactorkinds). |
 | `CreatedByIdentity = "CreatedByIdentity"` | The verified identity of the operator, or the id of the connection, that the row was first written for. |
-| `CreatedByScope = "CreatedByScope"` | The scope of the work that wrote the row first; null for a seat. |
+| `CreatedByScope = "CreatedByScope"` | The scope of the work that wrote the row first. Null for a seat. |
 | `ChangedAt = "ChangedAt"` | When the row was changed last. |
 | `ChangedBySeat = "ChangedBySeat"` | The seat that changed the row last, when a seat did. |
 | `ChangedByKind = "ChangedByKind"` | What kind of actor changed the row last: one of [`TenancyActorKinds`](access.md#tenancyactorkinds). |
 | `ChangedByIdentity = "ChangedByIdentity"` | The verified identity of the operator, or the id of the connection, that the row was last changed for. |
-| `ChangedByScope = "ChangedByScope"` | The scope of the work that changed the row last; null for a seat. |
+| `ChangedByScope = "ChangedByScope"` | The scope of the work that changed the row last. Null for a seat. |
 | `KindLength = 32` | The longest kind a column holds. |
 | `ScopeLength = 256` | The longest scope a column holds. |
 | `static IReadOnlyList<string> Columns { get; }` | The ten columns, in one order for everything that reads them by position: who wrote the row first as seat, kind, identity, scope and time, then who changed it last as the same five. |
-| [`PropertiesOf(IReadOnlyEntityType)`](#propertiesofireadonlyentitytype) | The properties behind [`Columns`](#tenancyattribution), in the same order, of an entity type whose rows keep who changed them ([`TenancyModel.RecordsWhoChanged`](#recordswhochangedireadonlyentitytype)): each says what its column is called in the application's database. |
+| [`PropertiesOf(IReadOnlyEntityType)`](#propertiesofireadonlyentitytype) | The properties behind [`Columns`](#tenancyattribution), in the same order, of an entity type whose rows keep who changed them ([`TenancyModel.RecordsWhoChanged`](#recordswhochangedireadonlyentitytype)). |
 
 #### `PropertiesOf(IReadOnlyEntityType)`
 
@@ -1503,7 +1503,7 @@ A query reads them through the class, as `project.Changed.By.Seat`. The names he
 public static IReadOnlyList<IReadOnlyProperty> PropertiesOf(IReadOnlyEntityType entityType)
 ```
 
-The properties behind [`Columns`](#tenancyattribution), in the same order, of an entity type whose rows keep who changed them ([`TenancyModel.RecordsWhoChanged`](#recordswhochangedireadonlyentitytype)): each says what its column is called in the application's database.
+The properties behind [`Columns`](#tenancyattribution), in the same order, of an entity type whose rows keep who changed them ([`TenancyModel.RecordsWhoChanged`](#recordswhochangedireadonlyentitytype)). Each property says what its column is called in the application's database.
 
 **Exceptions**
 
