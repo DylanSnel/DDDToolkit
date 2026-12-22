@@ -27,6 +27,15 @@ DTS Pro releases 0.56.0 on this release. DTS Pro 0.56.0 adds `ISeatEvent` and `I
 - In the shop sample, Catalog publishes `ProductListed` and `ProductPriceChanged` as one contract, `ProductPricedV1`.
   `ProductPricedV1` replaces `ProductListedV1` and `ProductPriceChangedV1`, and Ordering handles it in `RecordPrice`.
 
+## [0.55.1] - 2026-12-22
+
+### Fixed
+
+- The mask generator writes `protected override` for `PrintMembers` of a `[ValueObject]` or `[SingleValueObject<T>]`
+  record. The value object generators add the base record in another part. Before this fix, the mask
+  generator wrote `protected virtual`. A value object with a member of a type with `[MaskEmail]`, `[Mask]` or `[Secret]` gave
+  CS8871.
+
 ## [0.55.0] - 2026-12-22
 
 DTS Pro releases 0.55.0 on this release. DTS Pro 0.55.0 adds texts per language to the Razor mails of
