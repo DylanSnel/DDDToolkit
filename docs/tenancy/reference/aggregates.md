@@ -1691,7 +1691,7 @@ Every method that changes the seat takes who makes the change, `by`, and puts it
 | `TTenantId TenantId { get; }` | The tenant the seat is in. |
 | `Guid? Identity { get; }` | The verified identity the seat belongs to: the subject of its token. `null` while the seat is [`SeatStatus.Invited`](#seatstatus); set when the invitation is accepted, and never changed after that. |
 | `SeatStatus Status { get; }` | Whether the seat's grants count. |
-| `DateTimeOffset? DeactivatedAt { get; }` | The time of the deactivation, or `null` for a seat with another status. A person with a deactivated seat gets the seat back only by an invitation that was issued after this time. |
+| `DateTimeOffset? DeactivatedAt { get; }` | The time of the deactivation. The value is `null` for a seat with another status, and for a seat that was deactivated before the application had this column. An invitation gives a person the deactivated seat back only when the invitation was issued after this time. |
 | `string Kind { get; }` | The kind of seat, one of the catalogue's [`TenancyCatalogue.SeatKinds`](catalogue.md#tenancycatalogue), as its name. Set when the seat is made and never changed: a person who changes kind gets a new account, and so a new seat. |
 | `bool InOrganization { get; }` | Whether the seat's kind is inside the organization, as the catalogue said when the seat was made. Set with [`Kind`](#seat-seataggregatetseatid-ttenantid-tunitid-troleid) and never changed. A seat outside the organization has no placement, and so no organization role. |
 | `IReadOnlyList<Placement<TSeatId, TUnitId, TRoleId>> Placements { get; }` | The units the seat is placed in, with the roles it holds at each. A read-only view. |

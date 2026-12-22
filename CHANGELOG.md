@@ -10,8 +10,14 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 
 ## [Unreleased]
 
-In the next release of DTS Pro, `AcceptAsync` gives a person with a deactivated seat that seat back. The packages of the
-core have no code changes.
+DTS Pro releases the same version on this release. The packages of the core have no code changes. DTS Pro has these
+changes:
+
+- `AcceptAsync` gives a person with a deactivated seat that seat back.
+- Breaking: `SeatAggregate.Deactivate(at, by)` takes the time of the deactivation, and the table `Seats` has the new
+  column `DeactivatedAt`.
+- Breaking: `ISeatRepository` has the new method `FindByIdentityAsync`.
+- Breaking: `ITenancyUnitOfWork` has the new method `FlushAsync`.
 
 ### Changed
 
