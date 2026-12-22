@@ -432,7 +432,7 @@
       ],
       "code": [
         "[AllowAnonymous]   // the link has no sign-in; the handler checks the token",
-        "public sealed record InspectionFeed(string Token) : IQuery<string>, IInspectionsRequest;",
+        "public sealed partial record InspectionFeed([Secret] string Token) : IQuery<string>, IInspectionsRequest;",
         "",
         "public sealed class InspectionFeedHandler(",
         "    IFeedTokens tokens, IInspectionStore inspections, TenancyAccessManager access)",
@@ -495,7 +495,7 @@
       ],
       "code": [
         "[AllowAnonymous]   // The other system does not sign in. The handler checks the credentials of the connection.",
-        "public sealed record ReceivePlannedInspectionsCommand([property: Secret] string ApiKey, IReadOnlyList<PlannedInspection> Planned)",
+        "public sealed partial record ReceivePlannedInspectionsCommand([Secret] string ApiKey, IReadOnlyList<PlannedInspection> Planned)",
         "    : ICommand<int>, IInspectionsRequest;",
         "",
         "public sealed class ReceivePlannedInspectionsHandler(",
