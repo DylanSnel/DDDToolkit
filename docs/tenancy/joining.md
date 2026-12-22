@@ -11,14 +11,14 @@ Joining needs [tenant domains](domains.md). The words are defined in the [overvi
 
 ## The join policy of a domain
 
-Harbor Works verified `harborworks.example`. Leo signs in as `leo@harborworks.example` and has no seat. The join policy
-of the domain sets what happens when Leo joins:
+Harbor Works verified `harborworks.example`. Wren signs in as `wren@harborworks.example` and has no seat. The join policy
+of the domain sets what happens when Wren joins:
 
-| `JoinPolicy` | What happens when Leo joins |
+| `JoinPolicy` | What happens when Wren joins |
 |---|---|
 | `Closed` | `JoinAsync` refuses with `Tenancy.Join.Closed`. A new domain has the policy `Closed`. |
 | `OnApproval` | `JoinAsync` makes a pending join request. A seat that invites people at the join unit approves or declines the request. |
-| `Open` | `JoinAsync` gives Leo a seat at once. |
+| `Open` | `JoinAsync` gives Wren a seat at once. |
 
 Ada sets the policy with `TenantDomainService.ChangeJoinPolicyAsync`. A policy other than `Closed` needs a verified domain,
 a unit and a role. A handler of the application passes the domain, the policy, the unit and the role:
@@ -50,11 +50,11 @@ waits; green: the person has a seat; red: declined; grey: withdrawn).
 
 ```mermaid
 flowchart LR
-    join["<b>JoinAsync</b><br/><small>Leo, no seat yet</small>"] -->|OnApproval| pending["<b>Pending</b><br/><small>no DecidedAt</small>"]
+    join["<b>JoinAsync</b><br/><small>Wren, no seat yet</small>"] -->|OnApproval| pending["<b>Pending</b><br/><small>no DecidedAt</small>"]
     join -->|Open| approved["<b>Approved</b><br/><small>seat at North, observer</small>"]
     pending -->|ApproveAsync| approved
     pending -->|DeclineAsync| declined["<b>Declined</b><br/><small>with a reason</small>"]
-    pending -->|WithdrawAsync| withdrawn["<b>Withdrawn</b><br/><small>by Leo</small>"]
+    pending -->|WithdrawAsync| withdrawn["<b>Withdrawn</b><br/><small>by Wren</small>"]
     classDef strong fill:#5b2ec933,stroke:#5b2ec9,stroke-width:2px
     classDef good fill:#1f8a5b26,stroke:#1f8a5b
     classDef muted fill:none,stroke:#9a9ab5,stroke-dasharray:4 3,color:#9a9ab5
@@ -65,14 +65,14 @@ flowchart LR
     class withdrawn muted
 ```
 
-- A request keeps the unit and the role of the policy at the moment that Leo asked. A later change of the policy does
+- A request keeps the unit and the role of the policy at the moment that Wren asked. A later change of the policy does
   not change a pending request.
-- A request keeps the name of the tenant, because Leo cannot read the tenant without a seat.
+- A request keeps the name of the tenant, because Wren cannot read the tenant without a seat.
 - `ApproveAsync`, `DeclineAsync` and `WithdrawAsync` set `Address` of the request to `null`.
 - A person has one pending request per tenant at most. `JoinService` refuses a second pending
   request. When `AddTenancyJoinRequests` gets `database:`, a filtered unique index also enforces this rule in the
   database.
-- After a declined or withdrawn request, Leo can ask again.
+- After a declined or withdrawn request, Wren can ask again.
 
 ## Turning joining on
 
@@ -122,9 +122,9 @@ outbox.AddTenancyJoinRequestEvents();
 
 ## Joining
 
-Leo has no seat, so the requests for joining need a signed-in caller and no tenant. `ListJoinableAsync` returns the
+Wren has no seat, so the requests for joining need a signed-in caller and no tenant. `ListJoinableAsync` returns the
 tenant that verified the domain of an address. The list is empty when the join policy of the domain is `Closed`, or when
-Leo has a seat in the tenant. This handler calls `JoinAsync`:
+Wren has a seat in the tenant. This handler calls `JoinAsync`:
 
 **Harbor.Tenants.Application/JoinRequests/JoinTenant/JoinTenant.cs**
 
@@ -151,7 +151,7 @@ public sealed class JoinTenantCommandHandler(IJoinService joining, ICurrentUser 
   change `user_metadata`. Require a confirmed address in the settings of Supabase Auth instead.
 - `configure` sets your fields on the request. `configureSeat` sets your fields on the new seat, under the policy `Open`.
   Nothing is saved when a callback throws.
-- `ListMineAsync` returns the requests of the caller in every tenant, newest first. Leo reads there whether a request was
+- `ListMineAsync` returns the requests of the caller in every tenant, newest first. Wren reads there whether a request was
   approved, and the reason of a declined one.
 - `WithdrawAsync` takes back a pending request of the caller.
 
@@ -174,7 +174,7 @@ var declined = await joining.DeclineAsync(request, reason: "Ask Ada for a seat",
 
 - `ApproveAsync` makes the seat, places it at the unit and grants the role, in one save.
 - `ApproveAsync` needs `tenancy.seats.invite` and `tenancy.grants.manage` at the unit, and the caller must be able to give the role there.
-- `ApproveAsync` refuses with `Tenancy.Join.Closed` when the tenant closed the policy or removed the domain after Leo
+- `ApproveAsync` refuses with `Tenancy.Join.Closed` when the tenant closed the policy or removed the domain after Wren
   asked. `DeclineAsync` still declines such a request.
 - `DeclineAsync` needs `tenancy.seats.invite` at the unit. The reason has 500 characters at most.
 - `ApproveAsync` and `DeclineAsync` return `Tenancy.JoinRequest.NotFound` for a request that the caller may not decide.

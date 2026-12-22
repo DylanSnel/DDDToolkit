@@ -382,7 +382,7 @@ public static TJoinRequest NewJoinRequest<TJoinRequest, TJoinRequestId, TTenantI
     where TTenantDomainId : struct, IEntityId, IEquatable<TTenantDomainId>
 ```
 
-Makes a new pending join request, with no event raised. `JoinService.JoinAsync` either lets it wait, which raises [`JoinRequested<TTenantId, TJoinRequestId, TTenantDomainId, TUnitId, TSeatId>`](#joinrequestedttenantid-tjoinrequestid-ttenantdomainid-tunitid-tseatid), or approves it in the same save.
+Makes a new pending join request, with no event raised. `JoinService.JoinAsync` keeps the request pending, which raises [`JoinRequested<TTenantId, TJoinRequestId, TTenantDomainId, TUnitId, TSeatId>`](#joinrequestedttenantid-tjoinrequestid-ttenantdomainid-tunitid-tseatid), or approves the request in the same save.
 
 **Parameters**
 
@@ -3923,7 +3923,7 @@ Several tenants may claim one domain while it is unverified, for example a tenan
 
 [`IsSsoEnforced`](#tenantdomain-tenantdomainaggregatettenantdomainid-ttenantid-tunitid) asks for a sign-in through an identity provider, such as Microsoft, for every address on the domain. It can be switched on for a verified domain only. Tenancy stores the setting and reads it in `TenantDomainService.LoginPolicyAsync`. Refusing a password sign-in is the job of the identity provider's hook.
 
-[`JoinPolicy`](#tenantdomain-tenantdomainaggregatettenantdomainid-ttenantid-tunitid) sets whether a person with a verified address on the domain may join the tenant, with [`JoinUnitId`](#tenantdomain-tenantdomainaggregatettenantdomainid-ttenantid-tunitid) and [`JoinRole`](#tenantdomain-tenantdomainaggregatettenantdomainid-ttenantid-tunitid) as the unit and the role that person gets. It is [`JoinPolicy.Closed`](#joinpolicy) until the tenant changes it, and only a verified domain has another policy. An application without a join request class ([`JoinRequestAggregateAttribute<TJoinRequestId>`](#joinrequestaggregateattributetjoinrequestid)) leaves it closed.
+[`JoinPolicy`](#tenantdomain-tenantdomainaggregatettenantdomainid-ttenantid-tunitid) sets whether a person with a verified address on the domain may join the tenant, with [`JoinUnitId`](#tenantdomain-tenantdomainaggregatettenantdomainid-ttenantid-tunitid) and [`JoinRole`](#tenantdomain-tenantdomainaggregatettenantdomainid-ttenantid-tunitid) as the unit and the role that person gets. A new domain has the policy [`JoinPolicy.Closed`](#joinpolicy). Only a verified domain can have another policy. In an application without a join request class ([`JoinRequestAggregateAttribute<TJoinRequestId>`](#joinrequestaggregateattributetjoinrequestid)) every domain keeps the policy `Closed`.
 
 The tenant, the domain and the token do not change after the domain was added. To claim another domain, the tenant removes this one and adds the other.
 
@@ -4575,13 +4575,13 @@ public abstract class JoinRequestAggregate<TJoinRequestId, TTenantId, TUnitId, T
     where TTenantDomainId : struct, IEntityId, IEquatable<TTenantDomainId>
 ```
 
-A person's request to join a tenant through a verified domain, such as Leo with `leo@harborworks.example` who asks to join Harbor Works. The application declares its own class with [`JoinRequestAggregateAttribute<TJoinRequestId>`](#joinrequestaggregateattributetjoinrequestid).
+A person's request to join a tenant through a verified domain, such as Wren with `wren@harborworks.example` who asks to join Harbor Works. The application declares its own class with [`JoinRequestAggregateAttribute<TJoinRequestId>`](#joinrequestaggregateattributetjoinrequestid).
 
-`JoinService.JoinAsync` makes it. Under [`JoinPolicy.OnApproval`](#joinpolicy) it is pending until a seat that invites people at [`UnitId`](#joinrequest-joinrequestaggregatetjoinrequestid-ttenantid-tunitid-tseatid-ttenantdomainid) approves or declines it, or the person withdraws it. Under [`JoinPolicy.Open`](#joinpolicy) it is approved in the save that makes it. A person has at most one pending request per tenant.
+`JoinService.JoinAsync` makes the request. Under [`JoinPolicy.OnApproval`](#joinpolicy) the request is pending until a seat that invites people at [`UnitId`](#joinrequest-joinrequestaggregatetjoinrequestid-ttenantid-tunitid-tseatid-ttenantdomainid) approves or declines the request, or the person withdraws the request. Under [`JoinPolicy.Open`](#joinpolicy) the save that adds the request also approves the request. A person has at most one pending request per tenant.
 
 [`UnitId`](#joinrequest-joinrequestaggregatetjoinrequestid-ttenantid-tunitid-tseatid-ttenantdomainid) and [`Role`](#joinrequest-joinrequestaggregatetjoinrequestid-ttenantid-tunitid-tseatid-ttenantdomainid) are the unit and the role that the policy of the domain named when the person asked. A later change of the policy to another unit or role changes no pending request. When the policy is closed by then, `JoinService.ApproveAsync` refuses with `Tenancy.Join.Closed`.
 
-The request keeps the address while it is pending, because the seat that approves or declines the request reads the address. `Approve`, `Decline` and `Withdraw` set [`Address`](#joinrequest-joinrequestaggregatetjoinrequestid-ttenantid-tunitid-tseatid-ttenantdomainid) to `null`. The name and the language of the person are the application's fields, set in the callback of `JoinService.JoinAsync`.
+A pending request keeps the address, because the seat that approves or declines the request reads the address. `Approve`, `Decline` and `Withdraw` set [`Address`](#joinrequest-joinrequestaggregatetjoinrequestid-ttenantid-tunitid-tseatid-ttenantdomainid) to `null`. The name and the language of the person are the application's fields, set in the callback of `JoinService.JoinAsync`.
 
 **Type parameters**
 

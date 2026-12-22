@@ -6851,8 +6851,8 @@ var joined = await joining.JoinAsync(
     command.Tenant,
     user.Email,
     cancellationToken,
-    configure: request => request.SetName(name),
-    configureSeat: (seat, request) => seat.Rename(request.Name));
+    configure: request => request.SetDisplayName(command.DisplayName),
+    configureSeat: (seat, request) => seat.Rename(request.DisplayName));
 ```
 
 #### `WithdrawAsync(TJoinRequestId, CancellationToken)`
@@ -6920,7 +6920,7 @@ The refusals of the result: `Tenancy.JoinRequest.NotFound` for a caller without 
 **Example**
 
 ```csharp
-var approved = await joining.ApproveAsync(command.JoinRequest, cancellationToken, (seat, request) => seat.Rename(request.Name));
+var approved = await joining.ApproveAsync(command.JoinRequest, cancellationToken, (seat, request) => seat.Rename(request.DisplayName));
 ```
 
 #### `DeclineAsync(TJoinRequestId, string?, CancellationToken, Action<TJoinRequest>?)`
@@ -7057,8 +7057,8 @@ var joined = await joining.JoinAsync(
     command.Tenant,
     user.Email,
     cancellationToken,
-    configure: request => request.SetName(name),
-    configureSeat: (seat, request) => seat.Rename(request.Name));
+    configure: request => request.SetDisplayName(command.DisplayName),
+    configureSeat: (seat, request) => seat.Rename(request.DisplayName));
 ```
 
 #### `WithdrawAsync(TJoinRequestId, CancellationToken)`
@@ -7126,7 +7126,7 @@ The refusals of the result: `Tenancy.JoinRequest.NotFound` for a caller without 
 **Example**
 
 ```csharp
-var approved = await joining.ApproveAsync(command.JoinRequest, cancellationToken, (seat, request) => seat.Rename(request.Name));
+var approved = await joining.ApproveAsync(command.JoinRequest, cancellationToken, (seat, request) => seat.Rename(request.DisplayName));
 ```
 
 #### `DeclineAsync(TJoinRequestId, string?, CancellationToken, Action<TJoinRequest>?)`
@@ -7199,7 +7199,7 @@ The primary constructor: the type's summary says what it makes.
 
 ## Repositories
 
-Where the services load and save: a repository per aggregate, `ITenancyRepositories` with all four and the reads, and `ITenancyUnitOfWork`, whose `SaveAsync` writes what the command changed. A storage package implements these interfaces and registers them: `DTS.Tenancy.EntityFramework` does, in `AddTenancy`, `AddTenancyInvitations`, `AddTenancyDomains` and `AddTenancyJoinRequests`. Your code takes the services. A command of yours that changes a field of your own on one of the aggregates takes a repository by the name the generator gives it, such as `SeatRepository`, `TenancyRepositories` or, where you declare an invitation class, `InvitationRepository`, and where you declare a tenant domain class, `TenantDomainRepository`. A join request class gives `JoinRequestRepository`. Each name is an alias closed over your classes.
+Where the services load and save: a repository per aggregate, `ITenancyRepositories` with all four and the reads, and `ITenancyUnitOfWork`, whose `SaveAsync` writes what the command changed. A storage package implements these interfaces and registers them: `DTS.Tenancy.EntityFramework` does, in `AddTenancy`, `AddTenancyInvitations`, `AddTenancyDomains` and `AddTenancyJoinRequests`. Your code takes the services. A command of yours that changes a field of your own on one of the aggregates takes a repository by the name the generator gives it, such as `SeatRepository`, `TenancyRepositories` or, where you declare an invitation class, `InvitationRepository`, and where you declare a tenant domain class, `TenantDomainRepository`. Where you declare a join request class, the generator writes `JoinRequestRepository`. Each name is an alias closed over your classes.
 
 Namespace `DTS.Tenancy.Services`.
 
