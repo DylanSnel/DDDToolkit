@@ -769,10 +769,10 @@ can put the slug on an event:
 
 ```csharp
 [IntegrationEvent]
-public sealed record HouseOpenedV1(TenantId Tenant, TenantSlug Slug);
+public sealed record TenantOpenedV1(TenantId Tenant, TenantSlug Slug);
 ```
 
-- The JSON of the event holds the slug as a string.
+- The JSON of the event holds the slug as a string. The event of Harbor Works holds `"harbor"`.
 - The package carries `[assembly: SharedKernel]` ([A shared kernel](../modules.md#a-shared-kernel)). The generated
   `Add{Module}Converters()` and `Add{Module}GraphQlRuntimeBindings()` of each module that references the package
   register `TenantSlug`. A module that keeps a copy of the slug in its own table needs no converter by hand.
