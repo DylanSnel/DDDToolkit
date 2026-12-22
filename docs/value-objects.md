@@ -533,6 +533,20 @@ Result<ValidEmailAddress> address = EmailAddress.Create(command.Email).ToValidRe
 A failed result holds an `InvalidError` with the code `Validation.Value-Invalid`, the name of the value object as the
 argument `ValueObject`, and the failures.
 
+The diagram shows the two outcomes of `ToValidResult()` (green: the twin; red: the error that the handler returns).
+
+```mermaid
+flowchart LR
+    input["<b>EmailAddress</b><br/><small>from the request</small>"]:::strong --> call["ToValidResult()"]
+    call --> twin["<b>ValidEmailAddress</b><br/><small>success</small>"]:::good
+    call --> error["<b>InvalidError</b><br/><small>Validation.Value-Invalid</small>"]:::bad
+    classDef strong fill:#5b2ec933,stroke:#5b2ec9,stroke-width:2px
+    classDef good fill:#1f8a5b26,stroke:#1f8a5b
+    classDef bad fill:#c93c3c24,stroke:#c93c3c
+```
+
+The sample `Examples/DTS.DDD.ExampleApi/Handlers/ChangeUserEmail.cs` returns the error from a request handler.
+
 A command that is refused answers with an `Error` in a failed `Result<T>`. The error carries:
 
 - a stable `Code`;

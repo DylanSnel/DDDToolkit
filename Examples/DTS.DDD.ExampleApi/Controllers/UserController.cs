@@ -6,6 +6,9 @@ using DTS.DDD.ExampleApi.Domain.UserAggregate;
 using DTS.DDD.ExampleApi.Domain.UserAggregate.Entities;
 using DTS.DDD.ExampleApi.Domain.UserAggregate.ValueObjects;
 using DTS.DDD.ExampleLibrary.Common.ValueObjects;
+using DTS.DDD.ExampleApi.Handlers;
+using DTS.DDD.Mediator;
+using DTS.DDD.Results;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
@@ -62,6 +65,31 @@ public class UserController(ExampleContext context) : ControllerBase
             version = user.Version,
             orders = user.Orders.Select(o => new { id = o.Id.ToString(), products = o.Products.Select(p => p.ToString()), o.PlacedAt }),
         });
+    }
+
+    /// <summary>
+    /// Changes the address of a user through <see cref="ChangeUserEmailCommand"/>. The handler returns a
+    /// <c>Result&lt;User&gt;</c>. An invalid address gives 400 with the failures, an unknown user 404.
+    /// </summary>
+    [HttpPut("{id}/email", Name = "ChangeEmail")]
+    public async Task<IActionResult> ChangeEmail(string id, [FromBody] string email, [FromServices] ISender sender, CancellationToken cancellationToken)
+    {
+        if (!UserId.TryParse(id, out var userId))
+        {
+            return BadRequest($"'{id}' is not a valid user id.");
+        }
+
+        var result = await sender.Send(new ChangeUserEmailCommand(userId, email), cancellationToken);
+        if (result.IsSuccess)
+        {
+            return Ok(new { id = result.Value.Id.ToString(), email = result.Value.Email?.Value });
+        }
+
+        return result.Error.Kind() switch
+        {
+            ErrorKind.NotFound => NotFound(),
+            _ => BadRequest(new { result.Error.Code, result.Error.Message, failures = result.Error is InvalidError invalid ? invalid.Failures : [] }),
+        };
     }
 
     /// <summary>
