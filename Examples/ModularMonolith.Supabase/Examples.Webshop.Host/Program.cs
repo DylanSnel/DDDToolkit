@@ -151,8 +151,9 @@ await app.RunAsync();
 
 // The modules talk through Supabase Queues instead of in process. Every module's outbox sends to one
 // queue in the same database, and this host reads it back into the modules, through the same inboxes as
-// the in-process sink. A handler runs the same way for both, and the modules do not change. This setup is
-// the step before a module moves to its own process. Its messages already go through a queue in the
+// the in-process sink. A handler runs the same way for a message from the queue and a message from
+// the in-process sink. The modules do not change. This setup is the step before a module moves to its own
+// process. Its messages already go through a queue in the
 // database, so the move does not change how the module receives them.
 //
 // One queue for the whole shop, because Supabase ships pgmq 1.5, and the topic routing that would give

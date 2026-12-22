@@ -53,7 +53,8 @@ builder.Services.AddOrderingModule(host);
 
 // Receiving. This service's own queue, which binds itself at start-up to every contract its modules handle
 // and another service publishes, as a RabbitMQ queue binds to a topic exchange. The consumer
-// hands each message to the same inboxes as the in-process sink. A handler runs the same way for both.
+// hands each message to the same inboxes as the in-process sink. A handler runs the same way for a
+// message from the queue and a message from the in-process sink.
 builder.Services.AddPgmqConsumer(queues, "storefront", consumer => consumer.BindTopics = true);
 
 // GraphQL: this service's source schema, which the gateway composes with the other two into the shop's
