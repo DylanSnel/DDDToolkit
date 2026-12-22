@@ -4593,7 +4593,7 @@ The request keeps the address while it is pending, because whoever decides needs
 
 | Member | Summary |
 |---|---|
-| `MaxAddressLength = 254` | The longest address: the longest an e-mail address may be. |
+| `MaxAddressLength = 254` | The number of characters that an address has at most. |
 | `MaxTenantNameLength = 200` | The longest name of a tenant, as an organization has it. |
 | `MaxReasonLength = 500` | The longest reason for declining a request. |
 | [`JoinRequestAggregate()`](#joinrequestaggregate) | Parameterless constructor for persistence frameworks and serializers. |
@@ -4602,7 +4602,7 @@ The request keeps the address while it is pending, because whoever decides needs
 | `TTenantDomainId TenantDomainId { get; }` | The verified domain of the address. The tenant may have removed the domain since. |
 | `TUnitId UnitId { get; }` | The unit where the seat is placed, as its primary placement. |
 | `RoleKey Role { get; }` | The key of the role the seat gets at [`UnitId`](#joinrequest-joinrequestaggregatetjoinrequestid-ttenantid-tunitid-tseatid-ttenantdomainid). |
-| `Guid IdentityId { get; }` | The verified identity that asks: the subject of the person's token. |
+| `Guid IdentityId { get; }` | The verified identity of the person who asks, from the subject of the token. |
 | `string? Address { get; }` | The verified address of the person while the request is pending; `null` once it is decided or withdrawn. Not marked `[PersonalData]`, because whoever decides the request needs it. |
 | `JoinRequestState State { get; }` | Whether it is pending, approved, declined or withdrawn. |
 | `DateTimeOffset RequestedAt { get; }` | When the person asked. |
@@ -4686,7 +4686,7 @@ Where a join request stands.
 | Member | Summary |
 |---|---|
 | `Pending = 0` | Nobody decided it yet. |
-| `Approved = 1` | The person has a seat: somebody approved the request, or the policy of the domain was open. |
+| `Approved = 1` | The person has a seat. Somebody approved the request, or the policy of the domain was open. |
 | `Declined = 2` | Somebody declined it. The person may ask again. |
 | `Withdrawn = 3` | The person took it back. The person may ask again. |
 
@@ -4866,7 +4866,7 @@ public sealed record JoinRequested<TTenantId, TJoinRequestId, TTenantDomainId, T
     where TSeatId : struct, IEntityId, IEquatable<TSeatId>
 ```
 
-A person asked to join a tenant through a verified domain, and somebody has to approve the request. A join under [`JoinPolicy.Open`](#joinpolicy) raises only [`JoinRequestApproved<TTenantId, TJoinRequestId, TSeatId>`](#joinrequestapprovedttenantid-tjoinrequestid-tseatid). The event names no person: the request keeps the address while it is pending.
+A person asked to join a tenant through a verified domain, and somebody has to approve the request. A join under [`JoinPolicy.Open`](#joinpolicy) raises only [`JoinRequestApproved<TTenantId, TJoinRequestId, TSeatId>`](#joinrequestapprovedttenantid-tjoinrequestid-tseatid). The event names no person. The request keeps the address while it is pending.
 
 | Member | Summary |
 |---|---|
@@ -4875,7 +4875,7 @@ A person asked to join a tenant through a verified domain, and somebody has to a
 | `TJoinRequestId JoinRequestId { get; init; }` | The join request. |
 | `TTenantDomainId TenantDomainId { get; init; }` | The verified domain of the address. |
 | `TUnitId UnitId { get; init; }` | The unit where a seat that holds `tenancy.seats.invite` approves or declines the request. |
-| `TenancyActor<TSeatId>? By { get; init; }` | Who made the change: system work, because the person who asks has no seat yet ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)). `null` only where the aggregate was changed outside the package's services, with no actor handed to it. |
+| `TenancyActor<TSeatId>? By { get; init; }` | The actor is system work, because the person who asks has no seat yet ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)). `null` only where the aggregate was changed outside the package's services, with no actor handed to it. |
 
 #### `JoinRequested(TTenantId, TJoinRequestId, TTenantDomainId, TUnitId, TenancyActor<TSeatId>?)`
 
@@ -4896,7 +4896,7 @@ The primary constructor: the type's summary says what it makes.
 - `JoinRequestId`: The join request.
 - `TenantDomainId`: The verified domain of the address.
 - `UnitId`: The unit where a seat that holds `tenancy.seats.invite` approves or declines the request.
-- `By`: Who made the change: system work, because the person who asks has no seat yet ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)). `null` only where the aggregate was changed outside the package's services, with no actor handed to it.
+- `By`: The actor is system work, because the person who asks has no seat yet ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)). `null` only where the aggregate was changed outside the package's services, with no actor handed to it.
 
 ## Shared value objects
 

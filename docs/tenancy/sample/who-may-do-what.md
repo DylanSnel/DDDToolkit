@@ -649,7 +649,7 @@ sample's join request has one field of its own, `DisplayName`, with the rule of 
 
 - The routes under `/me` need a token and no tenant, because the person has no seat yet. The address comes from the claim
   `email` of the token.
-- The GraphQL schema has the fields `joinableTenants`, `joinRequestsOfMine` and `pendingJoinRequests`, and the mutations
+- The GraphQL schema has the fields `joinableTenants`, `myJoinRequests` and `pendingJoinRequests`, and the mutations
   `tenantJoin`, `joinRequestWithdraw`, `joinRequestApprove` and `joinRequestDecline`. The host lists the fields for a person
   without a seat in `SampleGraphQL.JoiningFields`.
 - A role in the schema and in `GET /tenancy/roles` has a `key`. The join policy of a domain names the role by that key.
