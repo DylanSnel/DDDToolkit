@@ -6758,7 +6758,7 @@ The tenants that the signed-in person may join through the domain of `verifiedAd
 **Example**
 
 ```csharp
-var joinable = await joining.ListJoinableAsync(user.VerifiedEmail, cancellationToken);
+var joinable = await joining.ListJoinableAsync(user.FindClaim("email"), cancellationToken);
 ```
 
 #### `ListMineAsync(CancellationToken)`
@@ -6787,7 +6787,7 @@ public Task<Result<TJoinRequest>> JoinAsync(
     TJoinRequestId? id = null)
 ```
 
-Asks to join a tenant, for the signed-in person. The policy of the verified domain decides what happens:
+Asks to join a tenant, for the signed-in person. `JoinAsync` acts on the [`JoinPolicy`](aggregates.md#joinpolicy) of the verified domain:
 
 - [`JoinPolicy.OnApproval`](aggregates.md#joinpolicy) makes a pending request, and raises [`JoinRequested<TTenantId, TJoinRequestId, TTenantDomainId, TUnitId, TSeatId>`](aggregates.md#joinrequestedttenantid-tjoinrequestid-ttenantdomainid-tunitid-tseatid).
 - [`JoinPolicy.Open`](aggregates.md#joinpolicy) makes an approved request with a new seat, placed at the unit and with the role of the policy, in one save.
@@ -6807,14 +6807,14 @@ It runs as system work in the tenant, because the person has no seat there yet.
 
 **Remarks**
 
-The refusals of the result: `Tenancy.Seat.Identity-Required` for a caller that is no signed-in person, `Tenancy.Join.Address-Unverified` without an address, `Tenancy.Join.Closed` when the tenant takes no members through the domain, `Tenancy.Seat.Identity-HasSeat`, `Tenancy.JoinRequest.Already-Pending`.
+The refusals of the result: `Tenancy.Seat.Identity-Required` for a caller that is no signed-in person, `Tenancy.Join.Address-Unverified` without an address, `Tenancy.Join.Closed` when the tenant takes no members through the domain, `Tenancy.Seat.Identity-HasSeat`, `Tenancy.JoinRequest.AlreadyPending`.
 
 **Example**
 
 ```csharp
 var joined = await joining.JoinAsync(
     command.Tenant,
-    user.VerifiedEmail,
+    user.FindClaim("email"),
     cancellationToken,
     configure: request => request.SetName(name),
     configureSeat: (seat, request) => seat.Rename(request.Name));
@@ -6905,7 +6905,7 @@ Declines a pending request. The caller needs [`TenancyPermissions.SeatsInvite`](
 - `request`: The request.
 - `reason`: Why, for the person who asked; or `null`.
 - `cancellationToken`: Cancels the work.
-- `configure`: Runs before the request forgets the address, for an event of the application's that tells the person.
+- `configure`: Runs while the request still has its address, for an event of the application's that tells the person.
 
 **Returns**: The request, declined.
 
@@ -6964,7 +6964,7 @@ The tenants that the signed-in person may join through the domain of `verifiedAd
 **Example**
 
 ```csharp
-var joinable = await joining.ListJoinableAsync(user.VerifiedEmail, cancellationToken);
+var joinable = await joining.ListJoinableAsync(user.FindClaim("email"), cancellationToken);
 ```
 
 #### `ListMineAsync(CancellationToken)`
@@ -6993,7 +6993,7 @@ Task<Result<TJoinRequest>> JoinAsync(
     TJoinRequestId? id = null)
 ```
 
-Asks to join a tenant, for the signed-in person. The policy of the verified domain decides what happens:
+Asks to join a tenant, for the signed-in person. `JoinAsync` acts on the [`JoinPolicy`](aggregates.md#joinpolicy) of the verified domain:
 
 - [`JoinPolicy.OnApproval`](aggregates.md#joinpolicy) makes a pending request, and raises [`JoinRequested<TTenantId, TJoinRequestId, TTenantDomainId, TUnitId, TSeatId>`](aggregates.md#joinrequestedttenantid-tjoinrequestid-ttenantdomainid-tunitid-tseatid).
 - [`JoinPolicy.Open`](aggregates.md#joinpolicy) makes an approved request with a new seat, placed at the unit and with the role of the policy, in one save.
@@ -7013,14 +7013,14 @@ It runs as system work in the tenant, because the person has no seat there yet.
 
 **Remarks**
 
-The refusals of the result: `Tenancy.Seat.Identity-Required` for a caller that is no signed-in person, `Tenancy.Join.Address-Unverified` without an address, `Tenancy.Join.Closed` when the tenant takes no members through the domain, `Tenancy.Seat.Identity-HasSeat`, `Tenancy.JoinRequest.Already-Pending`.
+The refusals of the result: `Tenancy.Seat.Identity-Required` for a caller that is no signed-in person, `Tenancy.Join.Address-Unverified` without an address, `Tenancy.Join.Closed` when the tenant takes no members through the domain, `Tenancy.Seat.Identity-HasSeat`, `Tenancy.JoinRequest.AlreadyPending`.
 
 **Example**
 
 ```csharp
 var joined = await joining.JoinAsync(
     command.Tenant,
-    user.VerifiedEmail,
+    user.FindClaim("email"),
     cancellationToken,
     configure: request => request.SetName(name),
     configureSeat: (seat, request) => seat.Rename(request.Name));
@@ -7111,7 +7111,7 @@ Declines a pending request. The caller needs [`TenancyPermissions.SeatsInvite`](
 - `request`: The request.
 - `reason`: Why, for the person who asked; or `null`.
 - `cancellationToken`: Cancels the work.
-- `configure`: Runs before the request forgets the address, for an event of the application's that tells the person.
+- `configure`: Runs while the request still has its address, for an event of the application's that tells the person.
 
 **Returns**: The request, declined.
 

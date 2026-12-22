@@ -360,8 +360,8 @@ public sealed partial class ShopSeat
 - **Joining through a verified domain** is optional and needs the tenant domains. Declare
   `[JoinRequestAggregate<JoinRequestId>] partial class JoinRequest`, and call `modelBuilder.AddTenancyJoinRequests(database:
   Database)`, `services.AddTenancyJoinRequests<TContext>()` and `outbox.AddTenancyJoinRequestEvents()`, each after its call for
-  the domains. `domains.ChangeJoinPolicyAsync(domain, JoinPolicy.OnApproval, unit, RoleKey.Create("observer"), ct)` says who
-  may join and what they get. A person without a seat sends `[SignedIn]` requests to `IJoinService`: `ListJoinableAsync(address,
+  the domains. `domains.ChangeJoinPolicyAsync(domain, JoinPolicy.OnApproval, unit, RoleKey.Create("observer"), ct)` sets who
+  may join, and the unit and the role that a person who joins gets. A person without a seat sends `[SignedIn]` requests to `IJoinService`: `ListJoinableAsync(address,
   ct)`, `JoinAsync(tenant, address, ct, configure, configureSeat)`, `ListMineAsync(ct)` and `WithdrawAsync(request, ct)`. A
   seat with `tenancy.seats.invite` at the unit uses `ListPendingAsync(ct)`, `ApproveAsync(request, ct, configureSeat)` and
   `DeclineAsync(request, reason, ct, configure)`. Pass only an address that the identity provider verified, from the token and

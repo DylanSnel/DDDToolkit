@@ -47,7 +47,7 @@ services.AddDDDToolkitLocalization(options => options.AddResource<TenancyFailure
 | `OperatorsOnly = "Tenancy.OperatorsOnly"` | Only an operator of the application lists the tenants (`TenantService.ListAsync`), or sends a request that requires one (`[Operator]`, `TenancyAccess.Operator()`). |
 | `TenantMismatch = "Tenancy.Tenant.Mismatch"` | A request names one tenant with its `[ForTenant]` member and another beside it, as tenant selection reads it. An operator's request and a request marked `[InTenant]` are both refused with it. It carries no field, since the tenant beside the request is no input of the request. |
 | `AddressMismatch = "Tenancy.Invitation.Address-Mismatch"` | The invitation is for another address than the one the application says the accepting identity has. It names neither address. |
-| `JoinClosed = "Tenancy.Join.Closed"` | The tenant takes no members through the domain of the caller's address: no active tenant has the id, the tenant verified another domain, or the policy of the domain is closed. It is the one answer for all of them, so it says nothing about which tenants exist. |
+| `JoinClosed = "Tenancy.Join.Closed"` | The tenant takes no members through the domain of the caller's address: no active tenant has the id, the tenant verified another domain, or the policy of the domain is closed. The code is the same in each case, so the caller cannot tell from the refusal whether the tenant exists. |
 | `JoinAddressUnverified = "Tenancy.Join.Address-Unverified"` | The caller asks to join a tenant without a verified address. |
 | `UnitNotFound = "Tenancy.Unit.NotFound"` | The unit is not one of the tenant's. |
 | `SeatNotFound = "Tenancy.Seat.NotFound"` | The seat is not one of the tenant's, or belongs to another tenant. |
@@ -63,7 +63,7 @@ services.AddDDDToolkitLocalization(options => options.AddResource<TenancyFailure
 | `DomainNotVerified = "Tenancy.Domain.NotVerified"` | The sign-in through an identity provider is switched on for a domain that no check verified. Argument: `Domain`. |
 | `DomainCheckTooSoon = "Tenancy.Domain.Check-TooSoon"` | A domain is checked again before the interval since its last check has passed. Argument: `RetryAfterSeconds`, the whole seconds until a check may run. |
 | `DomainVerifiedElsewhere = "Tenancy.Domain.VerifiedElsewhere"` | Two tenants verify the same domain at the same moment, and the unique index on verified domains refuses the second save. A new check of the second tenant's domain gives `VerifiedElsewhere`. |
-| `JoinRequestAlreadyPending = "Tenancy.JoinRequest.Already-Pending"` | The caller has a pending request to join the tenant already. |
+| `JoinRequestAlreadyPending = "Tenancy.JoinRequest.AlreadyPending"` | The caller has a pending request to join the tenant already. |
 | `JoinRequestState = "Tenancy.JoinRequest.State"` | A join request is approved, declined or withdrawn, and it is not pending. Arguments: `State` and `Action`. |
 | `IdentityHasSeat = "Tenancy.Seat.Identity-HasSeat"` | The person already has a seat in the tenant. |
 | `RoleNameTaken = "Tenancy.Role.Name-Taken"` | Another role of the tenant has the name, ignoring case. Argument: `Name`. |
@@ -613,7 +613,7 @@ The caller has a pending request to join the tenant already.
 
 | Member | Summary |
 |---|---|
-| `override string Code { get; }` | The code from \[ErrorCode\]: `Tenancy.JoinRequest.Already-Pending`. |
+| `override string Code { get; }` | The code from \[ErrorCode\]: `Tenancy.JoinRequest.AlreadyPending`. |
 | `override string Message { get; }` | The English message from \[ErrorCode\], filled in with the invariant culture. |
 | `override IReadOnlyDictionary<string, object?> Arguments { get; }` | The properties of the record, by name. |
 

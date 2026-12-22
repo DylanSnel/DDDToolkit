@@ -12,7 +12,7 @@ on. It needs [tenant domains](domains.md). The words are defined in the [overvie
 ## The join policy of a domain
 
 Harbor Works verified `harborworks.example`. Wren signs in as `wren@harborworks.example` and has no seat. The join policy
-of the domain decides what Wren can do:
+of the domain sets what happens when Wren joins:
 
 | `JoinPolicy` | What happens when Wren joins |
 |---|---|
@@ -40,7 +40,7 @@ var changed = await domains.ChangeJoinPolicyAsync(
 - `ChangeJoinPolicyAsync` refuses an unverified domain with `Tenancy.Domain.NotVerified`, and a policy without a unit or a
   role with `Tenancy.Domain.JoinTarget-Required`.
 
-## From request to seat
+## States of a join request
 
 The diagram shows the states of a join request (purple: the request that waits; green: the person has a seat; red:
 declined; grey: withdrawn).
@@ -65,7 +65,7 @@ flowchart LR
 - A request keeps the unit and the role of the policy at the moment that Wren asked. A later change of the policy does
   not change a pending request.
 - A request keeps the name of the tenant, because Wren cannot read the tenant without a seat.
-- The request forgets the address when somebody decides it or Wren withdraws it.
+- `ApproveAsync`, `DeclineAsync` and `WithdrawAsync` set `Address` of the request to `null`.
 - A person has one pending request per tenant at most. A filtered unique index enforces this rule in the database.
 - After a declined or withdrawn request, Wren can ask again.
 
@@ -138,7 +138,7 @@ public sealed class JoinTenantCommandHandler(IJoinService joining, ICurrentUser 
 ## Approving and declining
 
 `ListPendingAsync` returns the pending requests at the units where the caller holds `tenancy.seats.invite`, oldest first.
-Rhea, who invites people at North, reads the requests for North and North Coast. She does not read a request for South Bay.
+Rhea, who invites people at North, reads the requests for North and North Coast. Rhea does not read a request for South Bay.
 
 ```csharp
 var approved = await joining.ApproveAsync(request, cancellationToken, (seat, asked) => seat.Rename(asked.DisplayName));
@@ -166,7 +166,7 @@ In a GraphQL field, read the pending requests through `PendingJoinRequestsByTena
 | `tenancy.join-request-declined` | Somebody declined the request. | Tell the person. |
 | `tenancy.join-request-withdrawn` | The person took the request back. | Remove a notification. |
 
-- The events carry no address. The approval and the refusal clear the address on the request. An application that mails the
+- The events carry no address. `ApproveAsync` and `DeclineAsync` clear the address on the request. An application that mails the
   person raises an event of its own in `configureSeat` or in the `configure` callback of `DeclineAsync`, where the request
   still has the address.
 - The new seat raises the same events as a seat from `AddSeatAsync`, so the
@@ -180,7 +180,7 @@ In a GraphQL field, read the pending requests through `PendingJoinRequestsByTena
 | `Tenancy.Join.Address-Unverified` | `JoinAsync` got no address. |
 | `Tenancy.Join.Closed` | No verified domain of the tenant with a policy other than `Closed` fits the address, or the unit or the role of the policy is archived. |
 | `Tenancy.Seat.Identity-HasSeat` | The person has a seat in the tenant, suspended or deactivated seats included. |
-| `Tenancy.JoinRequest.Already-Pending` | The person has a pending request in the tenant. |
+| `Tenancy.JoinRequest.AlreadyPending` | The person has a pending request in the tenant. |
 | `Tenancy.JoinRequest.NotFound` | The request does not exist, or the caller may not read it. |
 | `Tenancy.JoinRequest.State` | The request is not pending any more. |
 
@@ -193,5 +193,5 @@ On Postgres, [row level security](postgres.md) (RLS) applies the same rules in t
   `tenancy.seats.invite`.
 - Only system work of Tenancy writes the table. `JoinService` starts that work after its own checks.
 - The function `joinable_tenants(domain, identity)` returns the tenant, its name, its slug and whether its policy is open.
-  It runs with the rights of its owner, and only system work may execute it.
+  The function runs as `SECURITY DEFINER`, with the privileges of its owner. Only system work may execute it.
 - The start-up checks cover the table and the function.

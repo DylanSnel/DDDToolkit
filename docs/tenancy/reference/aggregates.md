@@ -3946,7 +3946,7 @@ The tenant, the domain and the token do not change after the domain was added. T
 | `bool IsSsoEnforced { get; }` | Whether every address on the domain signs in through an identity provider. Only a verified domain has it. |
 | `JoinPolicy JoinPolicy { get; }` | Whether a person with a verified address on the domain may join the tenant, and whether somebody approves that first. |
 | `TUnitId? JoinUnitId { get; }` | The unit where a joiner is placed, or `null` while the policy is closed. |
-| `RoleKey? JoinRole { get; }` | The key of the role a joiner gets at [`JoinUnitId`](#tenantdomain-tenantdomainaggregatettenantdomainid-ttenantid-tunitid), or `null` while the policy is closed. It is a key and no id, because the policy is configuration, and a key is the same in every environment. |
+| `RoleKey? JoinRole { get; }` | The key of the role a joiner gets at [`JoinUnitId`](#tenantdomain-tenantdomainaggregatettenantdomainid-ttenantid-tunitid), or `null` while the policy is closed. The domain stores the [`RoleKey`](#rolekey), because a key is the same in every environment. |
 | `bool IsVerified { get; }` | Whether a check found the token. |
 | [`CheckWaitAt(DateTimeOffset, TimeSpan)`](#checkwaitatdatetimeoffset-timespan) | How long a new check of the domain waits at `moment`, when checks are at least `interval` apart. |
 | [`RecordCheck(DomainCheckResult, DateTimeOffset, TenancyActor<TSeatId>?)`](#recordcheckdomaincheckresult-datetimeoffset-tenancyactortseatid) | Stores what a check found. |
@@ -4035,7 +4035,7 @@ public Result ChangeJoinPolicy<TSeatId>(
     where TSeatId : struct, IEntityId, IEquatable<TSeatId>
 ```
 
-Changes who may join the tenant through the domain. [`JoinPolicy.Closed`](#joinpolicy) clears the unit and the role, whatever is given for them. Asking for what the domain has already changes nothing and raises no event. Whether the unit and the role exist, and whether the caller may give that role there, is the service's to check.
+Changes who may join the tenant through the domain. [`JoinPolicy.Closed`](#joinpolicy) clears the unit and the role, whatever is given for them. Asking for what the domain has already changes nothing and raises no event. `TenantDomainService.ChangeJoinPolicyAsync` checks that the unit and the role exist and that the caller may give the role there.
 
 **Parameters**
 
@@ -4581,7 +4581,7 @@ A person's request to join a tenant through a verified domain, such as Leo with 
 
 [`UnitId`](#joinrequest-joinrequestaggregatetjoinrequestid-ttenantid-tunitid-tseatid-ttenantdomainid) and [`Role`](#joinrequest-joinrequestaggregatetjoinrequestid-ttenantid-tunitid-tseatid-ttenantdomainid) are the unit and the role that the policy of the domain named when the person asked. A later change of the policy to another unit or role changes no pending request. A policy that is closed by then refuses the approval.
 
-The request keeps the address while it is pending, because whoever decides needs to know who asks. It forgets the address once it is decided or withdrawn. The name and the language of the person are the application's fields, set in the callback of `JoinService.JoinAsync`.
+The request keeps the address while it is pending, because whoever decides needs to know who asks. `Approve`, `Decline` and `Withdraw` set [`Address`](#joinrequest-joinrequestaggregatetjoinrequestid-ttenantid-tunitid-tseatid-ttenantdomainid) to `null`. The name and the language of the person are the application's fields, set in the callback of `JoinService.JoinAsync`.
 
 **Type parameters**
 
@@ -4696,7 +4696,7 @@ Where a join request stands.
 public sealed class AddressWhilePending : IInvariant<JoinRequestAggregate<TJoinRequestId, TTenantId, TUnitId, TSeatId, TTenantDomainId>>
 ```
 
-A pending request has the address of the person. A request that is over has forgotten it.
+A pending request has the address of the person. `Approve`, `Decline` and `Withdraw` set the address to `null`.
 
 | Member | Summary |
 |---|---|
