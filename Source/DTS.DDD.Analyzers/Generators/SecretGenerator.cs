@@ -164,7 +164,7 @@ public sealed class SecretGenerator : IIncrementalGenerator
 
         if (Has(attributes, KnownTypes.MaskEmailAttribute))
         {
-            return new PrintedMember(name, PrintForm.MaskEmail, 0);
+            return new PrintedMember(name, PrintForm.MaskEmail, 0, ValueOf(symbol));
         }
 
         var mask = attributes.FirstOrDefault(static attribute => attribute.AttributeClass?.ToDisplayString() == KnownTypes.MaskAttribute);
@@ -174,7 +174,27 @@ public sealed class SecretGenerator : IIncrementalGenerator
         }
 
         var keep = mask.ConstructorArguments.Length == 1 && mask.ConstructorArguments[0].Value is int value ? System.Math.Max(0, value) : 3;
-        return new PrintedMember(name, PrintForm.MaskStart, keep);
+        return new PrintedMember(name, PrintForm.MaskStart, keep, ValueOf(symbol));
+    }
+
+    // "?.Value" when the member is a single value object, which is always a record class. Null for any other type, whose
+    // ToString() gives the text. A record prints its type name in ToString(), so a mask of the ToString() of a value
+    // object would keep "EmailAddress { Value = " and hide the value.
+    private static string? ValueOf(ISymbol symbol)
+    {
+        var type = symbol switch
+        {
+            IParameterSymbol parameter => parameter.Type,
+            IPropertySymbol property => property.Type,
+            IFieldSymbol field => field.Type,
+            _ => null,
+        };
+
+        var single = type is not null && type.GetAttributes().Any(static attribute =>
+            attribute.AttributeClass?.OriginalDefinition is { } definition
+            && definition.ContainingNamespace.ToDisplayString() + "." + definition.MetadataName == KnownTypes.SingleValueObjectAttribute);
+
+        return single ? "?.Value" : null;
     }
 
     private static bool Has(ImmutableArray<AttributeData> attributes, string name)
@@ -223,8 +243,8 @@ public sealed class SecretGenerator : IIncrementalGenerator
                         writer.Line(member.Form switch
                         {
                             PrintForm.Secret => "builder.Append(\"***\");",
-                            PrintForm.MaskStart => "builder.Append(" + Masking + ".Start(((object?)this.@" + member.Name + ")?.ToString(), " + member.Keep + "));",
-                            PrintForm.MaskEmail => "builder.Append(" + Masking + ".Email(((object?)this.@" + member.Name + ")?.ToString()));",
+                            PrintForm.MaskStart => "builder.Append(" + Masking + ".Start(" + Text(member) + ", " + member.Keep + "));",
+                            PrintForm.MaskEmail => "builder.Append(" + Masking + ".Email(" + Text(member) + "));",
                             _ => "builder.Append((object?)this.@" + member.Name + ");",
                         });
                     }
@@ -236,6 +256,10 @@ public sealed class SecretGenerator : IIncrementalGenerator
 
         return writer.ToString();
     }
+
+    // The text a mask hides: the ToString() of the member, or of the Value of a single value object.
+    private static string Text(PrintedMember member)
+        => "((object?)this.@" + member.Name + (member.Value ?? string.Empty) + ")?.ToString()";
 }
 
 /// <summary>What <see cref="SecretGenerator"/> writes for one record.</summary>
@@ -248,7 +272,8 @@ internal sealed record SecretRecordDefinition(
     EquatableArray<DiagnosticInfo> Diagnostics);
 
 /// <summary>A member that <c>PrintMembers</c> prints, and the form of its value.</summary>
-internal sealed record PrintedMember(string Name, PrintForm Form, int Keep);
+/// <param name="Value"><c>?.Value</c> for a single value object, which the mask reads instead of its <c>ToString()</c>. Null for any other type.</param>
+internal sealed record PrintedMember(string Name, PrintForm Form, int Keep, string? Value = null);
 
 /// <summary>The form in which <c>PrintMembers</c> prints the value of a member.</summary>
 internal enum PrintForm

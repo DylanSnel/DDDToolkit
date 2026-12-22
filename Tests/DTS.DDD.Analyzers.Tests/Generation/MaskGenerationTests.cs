@@ -55,6 +55,35 @@ public class MaskGenerationTests
     }
 
     [Fact]
+    public void A_single_value_object_is_masked_by_its_value()
+    {
+        var result = Run(
+            """
+            [SingleValueObject<string>]
+            public partial record EmailAddress;
+
+            [SingleValueObject<string>]
+            public partial record PersonName;
+
+            public sealed partial record Invite([MaskEmail] EmailAddress Email, [Mask(2)] PersonName Name, [MaskEmail] EmailAddress? Backup, [Mask] PersonName? Nickname);
+
+            public static class Print
+            {
+                public static string Full() => new Invite("rhea@harborworks.test", "Rhea Harbor", "ada@harborworks.test", "Rheaster").ToString();
+
+                public static string Empty() => new Invite("rhea@harborworks.test", "Rhea Harbor", null, null).ToString();
+            }
+            """);
+
+        result.ShouldCompile();
+        var assembly = result.Emit();
+
+        assembly.CallStatic("Shop.Print", "Full").Should().Be(
+            "Invite { Email = r***@harborworks.test, Name = Rh***, Backup = a***@harborworks.test, Nickname = Rhe*** }");
+        assembly.CallStatic("Shop.Print", "Empty").Should().Be("Invite { Email = r***@harborworks.test, Name = Rh***, Backup = , Nickname =  }");
+    }
+
+    [Fact]
     public void Secret_and_the_masks_mix_and_Secret_wins_on_one_member()
     {
         var result = Run(

@@ -548,6 +548,8 @@ public sealed partial record InviteSeatCommand([MaskEmail] string Email, [Mask(4
 
 - `[Secret]` prints `***`. Use it for a token, a key, or a link that carries one.
 - `[Mask(n)]` prints the first `n` characters, 3 by default. `[MaskEmail]` prints the first character and the domain.
+- On a single value object, such as `[MaskEmail] EmailAddress Email`, the mask reads `Value`. The value object needs no
+  `ToString()` override.
 - The attributes also work in a source-generated `[LoggerMessage]` with `[LogProperties]`.
   `builder.Services.AddRedaction(redaction => redaction.SetDDDToolkitRedactors())` makes the log properties print the
   same text as `ToString()`.

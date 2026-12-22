@@ -59,6 +59,8 @@ The static class `Masking` holds the two forms, `Masking.Start(value, keep)` and
 - `Email` shows the first character, `***` and everything from the last `@`. A value without an `@` after its first
   character gets `Start(value, 1)`.
 - A value that is no string is masked by its `ToString()`. `[Mask(2)]` on an `int` with the value `4321` prints `43***`.
+- A [single value object](value-objects.md) is masked by its `Value`. `[MaskEmail]` on an `EmailAddress` with the
+  value `ada@harborworks.test` prints `a***@harborworks.test`. The value object needs no `ToString()` of its own.
 - `null` prints nothing, as the compiler prints it.
 
 A member with `[Secret]` and a mask prints `***`. A member with `[MaskEmail]` and `[Mask]` prints the e-mail form.

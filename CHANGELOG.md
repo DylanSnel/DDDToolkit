@@ -8,6 +8,22 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 [commit log](https://github.com/DylansTechStack/DDDToolkit/commits/main) and the
 [git tags](https://github.com/DylansTechStack/DDDToolkit/tags).
 
+## [0.54.0] - 2026-12-22
+
+DTS Pro releases 0.54.0 on this release. DTS Pro 0.54.0 adds `IStorageService.CompleteUploadAsync` with the expected
+kind and target of the file.
+
+### Added
+
+- `[assembly: ModuleBridge("Name")]` declares a bridge: a project of one module that runs in the host of the named
+  module. DDD00022 reports no type of the named module in the bridge. DDD00023 still applies. A bridge no longer
+  needs `DDD_DeclareModule` set to false.
+
+### Changed
+
+- `[Mask]` and `[MaskEmail]` on a single value object mask its `Value`. Before, they masked the `ToString()` of the
+  record, which starts with the type name. A value object no longer needs a `ToString()` override for a mask.
+
 ## [0.52.0] - 2026-12-22
 
 DTS Pro releases 0.52.0 on this release. DTS Pro 0.52.0 changes only `core/`.

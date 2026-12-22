@@ -657,6 +657,33 @@ registration registers its types.
 The attribute has no effect in an assembly that declares a module. A project that sets `DDD_Module` for the name of
 its generated code also sets `DDD_DeclareModule` to false, as below.
 
+### A bridge between two modules
+
+A bridge is a project of one module that runs in the host of a second module. In the webshop, Ordering sends a mail
+for each placed order through the Notifications module. The handlers that turn the events of Ordering into mails live
+in a project `Ordering.Notifications`. That project names types of Notifications that Notifications does not publish,
+such as its context and its mail service. The host loads the bridge only when it loads both modules. No project of
+either module references the bridge. Only the host and the tests reference it.
+
+The bridge declares its own module and names the second module with `[assembly: ModuleBridge]`:
+
+**Ordering.Notifications/AssemblyInfo.cs**
+
+```csharp
+[assembly: DTS.DDD.Abstractions.Attributes.ModuleBridge("Notifications")]
+```
+
+The project file sets `<DDD_Module>Ordering</DDD_Module>`, or the `Directory.Build.props` of the folder sets it. Then:
+
+- DDD00022 reports no type of Notifications in the bridge. The bridge still gets DDD00022 for an unpublished type of
+  any other module.
+- DDD00023 still reports an entity of the bridge that stores an entity of Notifications.
+- The error codes, the event names and the generated code of the bridge carry the name `Ordering`.
+- Another module sees the types of the bridge as types of Ordering.
+
+Write one attribute per module that the bridge spans. The name is the name of the module as its `[assembly: Module]`
+or `DDD_Module` gives it, and the comparison is case sensitive.
+
 ### Folders inside the layers
 
 Inside a layer project, name folders by subject first and by kind second. A folder is named for what its classes are
