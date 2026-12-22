@@ -51,3 +51,45 @@ public interface IOutboundIntegrationEvent<in TDomainEvent, TContract>
     /// <param name="cancellationToken">Cancels the delivery.</param>
     ValueTask<TContract?> CreateAsync(TDomainEvent domainEvent, CancellationToken cancellationToken);
 }
+
+/// <summary>
+/// Publishes one of several domain events that become the same contract. The events share the interface
+/// <typeparamref name="TShared"/>, and the class writes one <c>CreateAsync</c> for that interface. List the interface
+/// once per domain event:
+/// <code>
+/// public interface IProductPriceEvent : IDomainEvent
+/// {
+///     string Sku { get; }
+///     Money Price { get; }
+/// }
+///
+/// public sealed class PublishProductPrice
+///     : IOutboundIntegrationEvent&lt;ProductListed, IProductPriceEvent, ProductPricedV1&gt;,
+///       IOutboundIntegrationEvent&lt;ProductPriceChanged, IProductPriceEvent, ProductPricedV1&gt;
+/// {
+///     public ValueTask&lt;ProductPricedV1?&gt; CreateAsync(IProductPriceEvent priced, CancellationToken cancellationToken)
+///         =&gt; new(new ProductPricedV1(priced.Sku, priced.Price.Amount, priced.Price.Currency));
+/// }
+/// </code>
+/// <para>
+/// Only the listed domain events are published. Another domain event that implements <typeparamref name="TShared"/>
+/// needs its own line. The generated <c>outbox.Add{Module}IntegrationEvents()</c> registers the class once for each
+/// listed event, as it does for <see cref="IOutboundIntegrationEvent{TDomainEvent, TContract}"/>.
+/// </para>
+/// </summary>
+/// <typeparam name="TDomainEvent">The domain event this module raises.</typeparam>
+/// <typeparam name="TShared">The interface that the listed domain events implement, with the members the contract needs.</typeparam>
+/// <typeparam name="TContract">The published contract it goes out as.</typeparam>
+public interface IOutboundIntegrationEvent<in TDomainEvent, in TShared, TContract> : IOutboundIntegrationEvent<TDomainEvent, TContract>
+    where TDomainEvent : TShared
+    where TShared : IDomainEvent
+    where TContract : class
+{
+    /// <summary>Creates the contract to publish for <paramref name="domainEvent"/>, or <see langword="null"/> to publish nothing for it.</summary>
+    /// <param name="domainEvent">The event, read back from the outbox row.</param>
+    /// <param name="cancellationToken">Cancels the delivery.</param>
+    ValueTask<TContract?> CreateAsync(TShared domainEvent, CancellationToken cancellationToken);
+
+    ValueTask<TContract?> IOutboundIntegrationEvent<TDomainEvent, TContract>.CreateAsync(TDomainEvent domainEvent, CancellationToken cancellationToken)
+        => CreateAsync((TShared)domainEvent, cancellationToken);
+}

@@ -210,6 +210,61 @@ the error on the row and retries the message.
 Name the class after what it does, like a handler: `PublishOrderPlaced` next to `BookShipment` and `RecordPayment`.
 Avoid "Publisher" in the name, because the class sends nothing. The sink sends the message.
 
+### Several domain events with one contract
+
+Two or more domain events can become the same contract. In the shop, Catalog raises `ProductListed` and
+`ProductPriceChanged`. Ordering needs the price from both, so Catalog publishes both as `ProductPricedV1`. The events
+stay two records, and they share an interface with the members that the contract needs:
+
+**[`Catalog/Domain/Aggregates/Products/Events/ProductEvents.cs`](../Examples/Modules/Catalog/Examples.Webshop.Catalog/Domain/Aggregates/Products/Events/ProductEvents.cs)**
+
+```csharp
+public interface IProductPriceEvent : IDomainEvent
+{
+    string Sku { get; }
+    Money Price { get; }
+}
+
+public sealed record ProductListed(ProductId ProductId, string Sku, string Name, Money Price) : DomainEvent, IProductPriceEvent;
+
+public sealed record ProductPriceChanged(ProductId ProductId, string Sku, Money Price) : DomainEvent, IProductPriceEvent;
+```
+
+The class lists `IOutboundIntegrationEvent<TDomainEvent, TShared, TContract>` once per domain event, and writes one
+`CreateAsync` for the interface:
+
+**[`Catalog/Application/Products/IntegrationEvents/Outbound/PublishProductPrice.cs`](../Examples/Modules/Catalog/Examples.Webshop.Catalog/Application/Products/IntegrationEvents/Outbound/PublishProductPrice.cs)**
+
+```csharp
+public sealed class PublishProductPrice
+    : IOutboundIntegrationEvent<ProductListed, IProductPriceEvent, ProductPricedV1>,
+      IOutboundIntegrationEvent<ProductPriceChanged, IProductPriceEvent, ProductPricedV1>
+{
+    public ValueTask<ProductPricedV1?> CreateAsync(IProductPriceEvent priced, CancellationToken cancellationToken)
+        => new(new ProductPricedV1(priced.Sku, priced.Price.Amount, priced.Price.Currency));
+}
+```
+
+The diagram shows which events reach the contract. Purple marks the class, green the published contract, and grey an
+event that implements the interface but has no line on the class:
+
+```mermaid
+flowchart LR
+    listed["ProductListed"] --> publish["<b>PublishProductPrice</b><br/><small>CreateAsync(IProductPriceEvent)</small>"]
+    changed["ProductPriceChanged"] --> publish
+    other["another IProductPriceEvent"] -.-x publish
+    publish --> contract["ProductPricedV1"]
+    classDef strong fill:#5b2ec933,stroke:#5b2ec9,stroke-width:2px
+    classDef good fill:#1f8a5b26,stroke:#1f8a5b
+    classDef muted fill:none,stroke:#9a9ab5,stroke-dasharray:4 3,color:#9a9ab5
+    class publish strong
+    class contract good
+    class other muted
+```
+
+The generated registration has one `PublishWith` line per listed event. The compiler refuses a listed event that does
+not implement the interface.
+
 ### When the mapping runs
 
 The outbox row always stores the domain event. The mapping runs at delivery, after the save. This has three
@@ -693,7 +748,7 @@ Application/
         CatalogPrices/
             CatalogPrice.cs
             IntegrationEvents/
-                Inbound/               RecordListedPrice, RecordChangedPrice
+                Inbound/               RecordPrice
 ```
 
 Every outbound class has an owner, because an aggregate raises every domain event. An inbound class belongs to the

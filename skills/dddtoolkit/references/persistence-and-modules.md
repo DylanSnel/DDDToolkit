@@ -7,7 +7,7 @@ named `x.md` below is `https://dylanstechstack.github.io/DDDToolkit/docs/x.md`.
 Namespaces: `AddDDDToolkitEntityFramework` and `UseDDDToolkit` are in `DTS.DDD.EntityFramework`;
 `AddDDDToolkitConventions` in `DTS.DDD.EntityFramework.Conventions`; `AddDomainEventOutbox` in
 `DTS.DDD.EntityFramework.Outbox` and `AddDomainEventInbox` in `DTS.DDD.EntityFramework.Inbox`;
-`IOutboundIntegrationEvent<,>`, `IIntegrationEventHandler<>` and `[IntegrationEventConsumer]` in
+`IOutboundIntegrationEvent<,>`, `IOutboundIntegrationEvent<,,>`, `IIntegrationEventHandler<>` and `[IntegrationEventConsumer]` in
 `DTS.DDD.EntityFramework.Integration`; `IntegrationEventMessage` in `DTS.DDD.BaseTypes`;
 `IDomainEvent` in `DTS.DDD.Interfaces`; `DispatchWithMediator()` on the options; `INotificationHandler<>`,
 `IPublisher`, `INotificationBehavior<>`, `AddNotificationBehavior`, `ICommand<>`, `IQuery<>`, `ICommandHandler<,>`,
@@ -320,6 +320,21 @@ public sealed class PublishOrderConfirmed : IOutboundIntegrationEvent<OrderConfi
         => new(new OrderConfirmedV1(confirmed.OrderId, confirmed.ShipTo.City, confirmed.ShipTo.PostalCode));
 }
 ```
+
+Several domain events that become one contract share an interface with the members the contract needs. The class
+lists the three-argument form once per event and writes one method:
+
+```csharp
+public sealed class PublishProductPrice
+    : IOutboundIntegrationEvent<ProductListed, IProductPriceEvent, ProductPricedV1>,
+      IOutboundIntegrationEvent<ProductPriceChanged, IProductPriceEvent, ProductPricedV1>
+{
+    public ValueTask<ProductPricedV1?> CreateAsync(IProductPriceEvent priced, CancellationToken cancellationToken)
+        => new(new ProductPricedV1(priced.Sku, priced.Price.Amount, priced.Price.Currency));
+}
+```
+
+Only the listed events are published. A domain event has one contract, and a second mapping throws at start-up.
 
 Returning `null` skips that occurrence. The generated `Add{Module}IntegrationEvents()` on the outbox
 registers the class; a domain event with no outbound class is published as it stands.

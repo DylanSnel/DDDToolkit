@@ -1,0 +1,19 @@
+using DTS.DDD.EntityFramework.Integration;
+using Examples.Webshop.Catalog.Contracts;
+
+namespace Examples.Webshop.Catalog.Application.Products;
+
+/// <summary>Publishes the price of a product that was listed or repriced as <see cref="ProductPricedV1"/>.</summary>
+/// <remarks>
+/// Both domain events implement <see cref="IProductPriceEvent"/>, so one method creates the contract for both. The
+/// events carry a <c>Money</c> and can change shape whenever Catalog wants. <see cref="ProductPricedV1"/> has plain
+/// fields that stay the same until Catalog publishes a V2. The outbox runs this class at delivery, so the stored row
+/// stays the domain event.
+/// </remarks>
+public sealed class PublishProductPrice
+    : IOutboundIntegrationEvent<ProductListed, IProductPriceEvent, ProductPricedV1>,
+      IOutboundIntegrationEvent<ProductPriceChanged, IProductPriceEvent, ProductPricedV1>
+{
+    public ValueTask<ProductPricedV1?> CreateAsync(IProductPriceEvent priced, CancellationToken cancellationToken)
+        => new(new ProductPricedV1(priced.Sku, priced.Price.Amount, priced.Price.Currency));
+}

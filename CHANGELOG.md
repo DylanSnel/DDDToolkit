@@ -8,6 +8,22 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 [commit log](https://github.com/DylansTechStack/DDDToolkit/commits/main) and the
 [git tags](https://github.com/DylansTechStack/DDDToolkit/tags).
 
+## [Unreleased]
+
+### Added
+
+- `IOutboundIntegrationEvent<TDomainEvent, TShared, TContract>` publishes several domain events as one contract with one
+  `CreateAsync`. `TShared` is an interface that the domain events implement. The class lists the interface once per
+  domain event, and the generated `Add{Module}IntegrationEvents()` registers each listed event.
+- The page Integration events and the skill page `references/persistence-and-modules.md` describe this form.
+- `docs/tenancy/your-module.md` and the skill page `references/tenancy.md` describe `ISeatEvent` and `ITenantEvent` of
+  DTS Pro, which the seat events and the tenant events implement.
+
+### Changed
+
+- In the shop sample, Catalog publishes `ProductListed` and `ProductPriceChanged` as one contract, `ProductPricedV1`.
+  `ProductPricedV1` replaces `ProductListedV1` and `ProductPriceChangedV1`, and Ordering handles it in `RecordPrice`.
+
 ## [0.52.0] - 2026-12-22
 
 DTS Pro releases 0.52.0 on this release. DTS Pro 0.52.0 changes only `core/`.

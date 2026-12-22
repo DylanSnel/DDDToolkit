@@ -49,6 +49,10 @@ public sealed partial class ShopSeat
   ([diagnostics.md](diagnostics.md)).
 - The package's rules run first and always. There is nothing to override: no virtual members, no hooks.
   Add fields, entities, invariants, and handlers of the package's domain events.
+- Every seat event implements `ISeatEvent<TenantId, SeatId>`, and the tenant events and `OrganizationRenamed`
+  implement `ITenantEvent<TenantId>`. Use them as the shared type of an
+  `IOutboundIntegrationEvent<TDomainEvent, TShared, TContract>` to publish several events as one contract
+  ([persistence-and-modules.md](persistence-and-modules.md)).
 - The package's registrations are generated closed over your classes, internal to the project that
   declares them, or to the project of the same module that holds the context:
   `modelBuilder.AddTenancy(database: Database)` and `services.AddTenancy<TContext>(...)`. Do not write the

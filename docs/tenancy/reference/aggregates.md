@@ -108,7 +108,7 @@ seat.Rename("Ada"); // the application's own field: a seat has no name in Tenanc
 | [`NewSeat(TSeatId, TTenantId, Guid, SeatKind?, TenancyActor<TSeatId>?)`](#newseattseatid-ttenantid-guid-seatkind-tenancyactortseatid) | A new active seat, placed nowhere yet, with [`SeatAdded<TTenantId, TSeatId>`](#seataddedttenantid-tseatid) raised. |
 | [`NewInvitedSeat(TSeatId, TTenantId, SeatKind, TenancyActor<TSeatId>?)`](#newinvitedseattseatid-ttenantid-seatkind-tenancyactortseatid) | A new invited seat, with no identity and placed nowhere yet, with [`SeatInvited<TTenantId, TSeatId>`](#seatinvitedttenantid-tseatid) raised. |
 | [`NewRole(TRoleId, TTenantId, RoleDraft, TenancyCatalogue, TenancyActor<TSeatId>?)`](#newroletroleid-ttenantid-roledraft-tenancycatalogue-tenancyactortseatid) | A new active role, its permissions expanded from the catalogue, with [`RoleCreated<TTenantId, TRoleId, TSeatId>`](#rolecreatedttenantid-troleid-tseatid) raised. |
-| [`NewInvitation(TInvitationId, TTenantId, string, TUnitId, TSeatId, IReadOnlyCollection<TRoleId>, DateTimeOffset?, DateTimeOffset, DateTimeOffset, SeatKind?, TSeatId?, bool, TenancyActor<TSeatId>?)`](#newinvitationtinvitationid-ttenantid-string-tunitid-tseatid-ireadonlycollectiontroleid-datetimeoffset-datetimeoffset-datetimeoffset-seatkind-tseatid-bool-tenancyactortseatid) | A new open invitation, with [`InvitationIssued<TTenantId, TInvitationId, TUnitId, TRoleId, TSeatId>`](#invitationissuedttenantid-tinvitationid-tunitid-troleid-tseatid) raised. |
+| [`NewInvitation(TInvitationId, TTenantId, string, TUnitId, TSeatId, IReadOnlyCollection<TRoleId>, DateTimeOffset?, DateTimeOffset, DateTimeOffset, SeatKind?, TSeatId?, bool, TenancyActor<TSeatId>?, string?)`](#newinvitationtinvitationid-ttenantid-string-tunitid-tseatid-ireadonlycollectiontroleid-datetimeoffset-datetimeoffset-datetimeoffset-seatkind-tseatid-bool-tenancyactortseatid-string) | A new open invitation, with [`InvitationIssued<TTenantId, TInvitationId, TUnitId, TRoleId, TSeatId>`](#invitationissuedttenantid-tinvitationid-tunitid-troleid-tseatid) raised. |
 | [`NewTenantDomain(TTenantDomainId, TTenantId, ValidDomainName, string, TenancyActor<TSeatId>?)`](#newtenantdomainttenantdomainid-ttenantid-validdomainname-string-tenancyactortseatid) | Makes a new domain of a tenant, unverified, with its token. |
 
 #### `NewTenant(TTenantId, ValidTenantSlug, TenantShape, TenancyActor<TSeatId>?)`
@@ -283,7 +283,7 @@ A new active role, its permissions expanded from the catalogue, with [`RoleCreat
 
 - `ErrorException`: `Tenancy.Name-Invalid` or `Tenancy.Role.Permission-Unknown`.
 
-#### `NewInvitation(TInvitationId, TTenantId, string, TUnitId, TSeatId, IReadOnlyCollection<TRoleId>, DateTimeOffset?, DateTimeOffset, DateTimeOffset, SeatKind?, TSeatId?, bool, TenancyActor<TSeatId>?)`
+#### `NewInvitation(TInvitationId, TTenantId, string, TUnitId, TSeatId, IReadOnlyCollection<TRoleId>, DateTimeOffset?, DateTimeOffset, DateTimeOffset, SeatKind?, TSeatId?, bool, TenancyActor<TSeatId>?, string?)`
 
 ```csharp
 public static TInvitation NewInvitation<TInvitation, TInvitationId, TTenantId, TUnitId, TRoleId, TSeatId>(
@@ -299,7 +299,8 @@ public static TInvitation NewInvitation<TInvitation, TInvitationId, TTenantId, T
     SeatKind? kind = null,
     TSeatId? issuedBy = null,
     bool issuedAsSystem = false,
-    TenancyActor<TSeatId>? by = null)
+    TenancyActor<TSeatId>? by = null,
+    string? protectedToken = null)
     where TInvitation : InvitationAggregate<TInvitationId, TTenantId, TUnitId, TRoleId, TSeatId>
     where TInvitationId : struct, IEntityId, IEquatable<TInvitationId>
     where TTenantId : struct, IEntityId, IEquatable<TTenantId>
@@ -325,6 +326,7 @@ A new open invitation, with [`InvitationIssued<TTenantId, TInvitationId, TUnitId
 - `issuedBy`: The seat that issues it, or the seat system work issues it for; `null` for none.
 - `issuedAsSystem`: Whether system work issues it, which is then not held to a seat's rights when it is accepted.
 - `by`: Who makes it, for its creation event; `null` when nobody is named.
+- `protectedToken`: The encrypted token for the creation event, or `null` for none.
 
 **Type parameters**
 
@@ -765,10 +767,31 @@ Not an `InvariantViolation` so that holding is free: this runs for every changed
 
 - `entity`: The object to check. Never `null`.
 
+### `ITenantEvent<TTenantId>`
+
+```csharp
+public interface ITenantEvent<TTenantId> : IDomainEvent, INotification, IMessage
+    where TTenantId : struct, IEntityId, IEquatable<TTenantId>
+```
+
+A domain event about a tenant itself. Every event of the tenant aggregate implements it, and so does [`OrganizationRenamed<TTenantId, TSeatId>`](#organizationrenamedttenantid-tseatid), because the name of a tenant is the name of its organization. The application's own tenant events can implement it as well.
+
+**Type parameters**
+
+- `TTenantId`: The id of the application's tenant.
+
+**Remarks**
+
+Use it as the shared type of an `IOutboundIntegrationEvent<TDomainEvent, TShared, TContract>` of DTS.DDD.EntityFramework, as [`ISeatEvent<TTenantId, TSeatId>`](#iseateventttenantid-tseatid) shows for seats.
+
+| Member | Summary |
+|---|---|
+| `TTenantId TenantId { get; }` | The tenant. |
+
 ### `TenantActivated<TTenantId, TSeatId>`
 
 ```csharp
-public sealed record TenantActivated<TTenantId, TSeatId> : DomainEvent
+public sealed record TenantActivated<TTenantId, TSeatId> : DomainEvent, ITenantEvent<TTenantId>, IDomainEvent, INotification, IMessage
     where TTenantId : struct, IEntityId, IEquatable<TTenantId>
     where TSeatId : struct, IEntityId, IEquatable<TSeatId>
 ```
@@ -797,7 +820,7 @@ The primary constructor: the type's summary says what it makes.
 ### `TenantClosed<TTenantId, TSeatId>`
 
 ```csharp
-public sealed record TenantClosed<TTenantId, TSeatId> : DomainEvent
+public sealed record TenantClosed<TTenantId, TSeatId> : DomainEvent, ITenantEvent<TTenantId>, IDomainEvent, INotification, IMessage
     where TTenantId : struct, IEntityId, IEquatable<TTenantId>
     where TSeatId : struct, IEntityId, IEquatable<TSeatId>
 ```
@@ -828,7 +851,7 @@ The primary constructor: the type's summary says what it makes.
 ### `TenantProvisioned<TTenantId, TSeatId>`
 
 ```csharp
-public sealed record TenantProvisioned<TTenantId, TSeatId> : DomainEvent
+public sealed record TenantProvisioned<TTenantId, TSeatId> : DomainEvent, ITenantEvent<TTenantId>, IDomainEvent, INotification, IMessage
     where TTenantId : struct, IEntityId, IEquatable<TTenantId>
     where TSeatId : struct, IEntityId, IEquatable<TSeatId>
 ```
@@ -865,7 +888,7 @@ The primary constructor: the type's summary says what it makes.
 ### `TenantReactivated<TTenantId, TSeatId>`
 
 ```csharp
-public sealed record TenantReactivated<TTenantId, TSeatId> : DomainEvent
+public sealed record TenantReactivated<TTenantId, TSeatId> : DomainEvent, ITenantEvent<TTenantId>, IDomainEvent, INotification, IMessage
     where TTenantId : struct, IEntityId, IEquatable<TTenantId>
     where TSeatId : struct, IEntityId, IEquatable<TSeatId>
 ```
@@ -894,7 +917,7 @@ The primary constructor: the type's summary says what it makes.
 ### `TenantShapeChanged<TTenantId, TSeatId>`
 
 ```csharp
-public sealed record TenantShapeChanged<TTenantId, TSeatId> : DomainEvent
+public sealed record TenantShapeChanged<TTenantId, TSeatId> : DomainEvent, ITenantEvent<TTenantId>, IDomainEvent, INotification, IMessage
     where TTenantId : struct, IEntityId, IEquatable<TTenantId>
     where TSeatId : struct, IEntityId, IEquatable<TSeatId>
 ```
@@ -931,7 +954,7 @@ The primary constructor: the type's summary says what it makes.
 ### `TenantSuspended<TTenantId, TSeatId>`
 
 ```csharp
-public sealed record TenantSuspended<TTenantId, TSeatId> : DomainEvent
+public sealed record TenantSuspended<TTenantId, TSeatId> : DomainEvent, ITenantEvent<TTenantId>, IDomainEvent, INotification, IMessage
     where TTenantId : struct, IEntityId, IEquatable<TTenantId>
     where TSeatId : struct, IEntityId, IEquatable<TSeatId>
 ```
@@ -1551,7 +1574,7 @@ Not an `InvariantViolation` so that holding is free: this runs for every changed
 ### `OrganizationRenamed<TTenantId, TSeatId>`
 
 ```csharp
-public sealed record OrganizationRenamed<TTenantId, TSeatId> : DomainEvent
+public sealed record OrganizationRenamed<TTenantId, TSeatId> : DomainEvent, ITenantEvent<TTenantId>, IDomainEvent, INotification, IMessage
     where TTenantId : struct, IEntityId, IEquatable<TTenantId>
     where TSeatId : struct, IEntityId, IEquatable<TSeatId>
 ```
@@ -2305,10 +2328,46 @@ Not an `InvariantViolation` so that holding is free: this runs for every changed
 
 - `entity`: The object to check. Never `null`.
 
+### `ISeatEvent<TTenantId, TSeatId>`
+
+```csharp
+public interface ISeatEvent<TTenantId, TSeatId> : IDomainEvent, INotification, IMessage
+    where TTenantId : struct, IEntityId, IEquatable<TTenantId>
+    where TSeatId : struct, IEntityId, IEquatable<TSeatId>
+```
+
+A domain event about one seat. Every event of the seat aggregate implements it, from [`SeatAdded<TTenantId, TSeatId>`](#seataddedttenantid-tseatid) to [`OrganizationRoleRevoked<TTenantId, TSeatId, TUnitId, TRoleId>`](#organizationrolerevokedttenantid-tseatid-tunitid-troleid). The application's own seat events can implement it as well.
+
+**Type parameters**
+
+- `TTenantId`: The id of the application's tenant.
+- `TSeatId`: The id of the application's seat.
+
+**Remarks**
+
+Use it as the shared type of an `IOutboundIntegrationEvent<TDomainEvent, TShared, TContract>` of DTS.DDD.EntityFramework, so one method publishes several seat events as one contract:
+
+```csharp
+internal sealed class PublishSeatChanged
+    : IOutboundIntegrationEvent<SeatSuspended<TenantId, SeatId>, ISeatEvent<TenantId, SeatId>, SeatChangedV1>,
+      IOutboundIntegrationEvent<SeatReactivated<TenantId, SeatId>, ISeatEvent<TenantId, SeatId>, SeatChangedV1>
+{
+    public ValueTask<SeatChangedV1?> CreateAsync(ISeatEvent<TenantId, SeatId> changed, CancellationToken cancellationToken)
+        => new(new SeatChangedV1(changed.TenantId, changed.SeatId));
+}
+```
+
+Only the listed events are published.
+
+| Member | Summary |
+|---|---|
+| `TTenantId TenantId { get; }` | The tenant of the seat. |
+| `TSeatId SeatId { get; }` | The seat. |
+
 ### `OrganizationRoleGrantEndChanged<TTenantId, TSeatId, TUnitId, TRoleId>`
 
 ```csharp
-public sealed record OrganizationRoleGrantEndChanged<TTenantId, TSeatId, TUnitId, TRoleId> : DomainEvent
+public sealed record OrganizationRoleGrantEndChanged<TTenantId, TSeatId, TUnitId, TRoleId> : DomainEvent, ISeatEvent<TTenantId, TSeatId>, IDomainEvent, INotification, IMessage
     where TTenantId : struct, IEntityId, IEquatable<TTenantId>
     where TSeatId : struct, IEntityId, IEquatable<TSeatId>
     where TUnitId : struct, IEntityId, IEquatable<TUnitId>
@@ -2356,7 +2415,7 @@ The primary constructor: the type's summary says what it makes.
 ### `OrganizationRoleGranted<TTenantId, TSeatId, TUnitId, TRoleId>`
 
 ```csharp
-public sealed record OrganizationRoleGranted<TTenantId, TSeatId, TUnitId, TRoleId> : DomainEvent
+public sealed record OrganizationRoleGranted<TTenantId, TSeatId, TUnitId, TRoleId> : DomainEvent, ISeatEvent<TTenantId, TSeatId>, IDomainEvent, INotification, IMessage
     where TTenantId : struct, IEntityId, IEquatable<TTenantId>
     where TSeatId : struct, IEntityId, IEquatable<TSeatId>
     where TUnitId : struct, IEntityId, IEquatable<TUnitId>
@@ -2407,7 +2466,7 @@ The primary constructor: the type's summary says what it makes.
 ### `OrganizationRoleRevoked<TTenantId, TSeatId, TUnitId, TRoleId>`
 
 ```csharp
-public sealed record OrganizationRoleRevoked<TTenantId, TSeatId, TUnitId, TRoleId> : DomainEvent
+public sealed record OrganizationRoleRevoked<TTenantId, TSeatId, TUnitId, TRoleId> : DomainEvent, ISeatEvent<TTenantId, TSeatId>, IDomainEvent, INotification, IMessage
     where TTenantId : struct, IEntityId, IEquatable<TTenantId>
     where TSeatId : struct, IEntityId, IEquatable<TSeatId>
     where TUnitId : struct, IEntityId, IEquatable<TUnitId>
@@ -2449,7 +2508,7 @@ The primary constructor: the type's summary says what it makes.
 ### `PrimaryPlacementChanged<TTenantId, TSeatId, TUnitId>`
 
 ```csharp
-public sealed record PrimaryPlacementChanged<TTenantId, TSeatId, TUnitId> : DomainEvent
+public sealed record PrimaryPlacementChanged<TTenantId, TSeatId, TUnitId> : DomainEvent, ISeatEvent<TTenantId, TSeatId>, IDomainEvent, INotification, IMessage
     where TTenantId : struct, IEntityId, IEquatable<TTenantId>
     where TSeatId : struct, IEntityId, IEquatable<TSeatId>
     where TUnitId : struct, IEntityId, IEquatable<TUnitId>
@@ -2487,7 +2546,7 @@ The primary constructor: the type's summary says what it makes.
 ### `SeatAdded<TTenantId, TSeatId>`
 
 ```csharp
-public sealed record SeatAdded<TTenantId, TSeatId> : DomainEvent
+public sealed record SeatAdded<TTenantId, TSeatId> : DomainEvent, ISeatEvent<TTenantId, TSeatId>, IDomainEvent, INotification, IMessage
     where TTenantId : struct, IEntityId, IEquatable<TTenantId>
     where TSeatId : struct, IEntityId, IEquatable<TSeatId>
 ```
@@ -2527,7 +2586,7 @@ The primary constructor: the type's summary says what it makes.
 ### `SeatDeactivated<TTenantId, TSeatId>`
 
 ```csharp
-public sealed record SeatDeactivated<TTenantId, TSeatId> : DomainEvent
+public sealed record SeatDeactivated<TTenantId, TSeatId> : DomainEvent, ISeatEvent<TTenantId, TSeatId>, IDomainEvent, INotification, IMessage
     where TTenantId : struct, IEntityId, IEquatable<TTenantId>
     where TSeatId : struct, IEntityId, IEquatable<TSeatId>
 ```
@@ -2558,7 +2617,7 @@ The primary constructor: the type's summary says what it makes.
 ### `SeatInvited<TTenantId, TSeatId>`
 
 ```csharp
-public sealed record SeatInvited<TTenantId, TSeatId> : DomainEvent
+public sealed record SeatInvited<TTenantId, TSeatId> : DomainEvent, ISeatEvent<TTenantId, TSeatId>, IDomainEvent, INotification, IMessage
     where TTenantId : struct, IEntityId, IEquatable<TTenantId>
     where TSeatId : struct, IEntityId, IEquatable<TSeatId>
 ```
@@ -2591,7 +2650,7 @@ The primary constructor: the type's summary says what it makes.
 ### `SeatPlaced<TTenantId, TSeatId, TUnitId>`
 
 ```csharp
-public sealed record SeatPlaced<TTenantId, TSeatId, TUnitId> : DomainEvent
+public sealed record SeatPlaced<TTenantId, TSeatId, TUnitId> : DomainEvent, ISeatEvent<TTenantId, TSeatId>, IDomainEvent, INotification, IMessage
     where TTenantId : struct, IEntityId, IEquatable<TTenantId>
     where TSeatId : struct, IEntityId, IEquatable<TSeatId>
     where TUnitId : struct, IEntityId, IEquatable<TUnitId>
@@ -2632,7 +2691,7 @@ The primary constructor: the type's summary says what it makes.
 ### `SeatReactivated<TTenantId, TSeatId>`
 
 ```csharp
-public sealed record SeatReactivated<TTenantId, TSeatId> : DomainEvent
+public sealed record SeatReactivated<TTenantId, TSeatId> : DomainEvent, ISeatEvent<TTenantId, TSeatId>, IDomainEvent, INotification, IMessage
     where TTenantId : struct, IEntityId, IEquatable<TTenantId>
     where TSeatId : struct, IEntityId, IEquatable<TSeatId>
 ```
@@ -2663,7 +2722,7 @@ The primary constructor: the type's summary says what it makes.
 ### `SeatSuspended<TTenantId, TSeatId>`
 
 ```csharp
-public sealed record SeatSuspended<TTenantId, TSeatId> : DomainEvent
+public sealed record SeatSuspended<TTenantId, TSeatId> : DomainEvent, ISeatEvent<TTenantId, TSeatId>, IDomainEvent, INotification, IMessage
     where TTenantId : struct, IEntityId, IEquatable<TTenantId>
     where TSeatId : struct, IEntityId, IEquatable<TSeatId>
 ```
@@ -2694,7 +2753,7 @@ The primary constructor: the type's summary says what it makes.
 ### `SeatWithdrawn<TTenantId, TSeatId, TUnitId>`
 
 ```csharp
-public sealed record SeatWithdrawn<TTenantId, TSeatId, TUnitId> : DomainEvent
+public sealed record SeatWithdrawn<TTenantId, TSeatId, TUnitId> : DomainEvent, ISeatEvent<TTenantId, TSeatId>, IDomainEvent, INotification, IMessage
     where TTenantId : struct, IEntityId, IEquatable<TTenantId>
     where TSeatId : struct, IEntityId, IEquatable<TSeatId>
     where TUnitId : struct, IEntityId, IEquatable<TUnitId>
@@ -3823,7 +3882,7 @@ An invitation was issued, with the invited seat it made: placed in a unit with r
 
 | Member | Summary |
 |---|---|
-| [`InvitationIssued(TTenantId, TInvitationId, string, TUnitId, TSeatId?, IReadOnlyList<TRoleId>, DateTimeOffset?, DateTimeOffset, TSeatId?, TenancyActor<TSeatId>?)`](#invitationissuedttenantid-tinvitationid-string-tunitid-tseatid-ireadonlylisttroleid-datetimeoffset-datetimeoffset-tseatid-tenancyactortseatid) | The primary constructor: the type's summary says what it makes. |
+| [`InvitationIssued(TTenantId, TInvitationId, string, TUnitId, TSeatId?, IReadOnlyList<TRoleId>, DateTimeOffset?, DateTimeOffset, TSeatId?, string?, TenancyActor<TSeatId>?)`](#invitationissuedttenantid-tinvitationid-string-tunitid-tseatid-ireadonlylisttroleid-datetimeoffset-datetimeoffset-tseatid-string-tenancyactortseatid) | The primary constructor: the type's summary says what it makes. |
 | `TTenantId TenantId { get; init; }` | The tenant the invitation is into. |
 | `TInvitationId InvitationId { get; init; }` | The invitation. |
 | `string Kind { get; init; }` | The kind of the seat it would make. |
@@ -3833,9 +3892,10 @@ An invitation was issued, with the invited seat it made: placed in a unit with r
 | `DateTimeOffset? GrantUntil { get; init; }` | When those grants end, or `null` for no end. |
 | `DateTimeOffset ExpiresAt { get; init; }` | The first moment it can no longer be accepted. |
 | `TSeatId? IssuedBy { get; init; }` | The seat the invitation keeps as its issuer, or `null` when system work issued it with no seat acting. |
+| `string? ProtectedToken { get; init; }` | The token, encrypted by the registered [`IInvitationTokenProtector`](services.md#iinvitationtokenprotector), or `null` when no protector is registered. A handler decrypts it with [`IInvitationTokenProtector.Unprotect`](services.md#unprotectstring), for example to mail the link. `ToString()` prints `***` for it. |
 | `TenancyActor<TSeatId>? By { get; init; }` | Who made the change. |
 
-#### `InvitationIssued(TTenantId, TInvitationId, string, TUnitId, TSeatId?, IReadOnlyList<TRoleId>, DateTimeOffset?, DateTimeOffset, TSeatId?, TenancyActor<TSeatId>?)`
+#### `InvitationIssued(TTenantId, TInvitationId, string, TUnitId, TSeatId?, IReadOnlyList<TRoleId>, DateTimeOffset?, DateTimeOffset, TSeatId?, string?, TenancyActor<TSeatId>?)`
 
 ```csharp
 public InvitationIssued(
@@ -3848,6 +3908,7 @@ public InvitationIssued(
     DateTimeOffset? GrantUntil,
     DateTimeOffset ExpiresAt,
     TSeatId? IssuedBy,
+    string? ProtectedToken,
     TenancyActor<TSeatId>? By)
 ```
 
@@ -3864,6 +3925,7 @@ The primary constructor: the type's summary says what it makes.
 - `GrantUntil`: When those grants end, or `null` for no end.
 - `ExpiresAt`: The first moment it can no longer be accepted.
 - `IssuedBy`: The seat the invitation keeps as its issuer, or `null` when system work issued it with no seat acting.
+- `ProtectedToken`: The token, encrypted by the registered [`IInvitationTokenProtector`](services.md#iinvitationtokenprotector), or `null` when no protector is registered. A handler decrypts it with [`IInvitationTokenProtector.Unprotect`](services.md#unprotectstring), for example to mail the link. `ToString()` prints `***` for it.
 - `By`: Who made the change.
 
 ## Tenant domain
