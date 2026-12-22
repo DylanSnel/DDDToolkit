@@ -243,7 +243,7 @@ declared. Full pages: `modules.md`, `module-contracts.md`.
 - A bridge is a project of one module that runs in the host of a second module, such as the endpoint of Ordering in
   `Examples.Webshop.Ordering.Shipping` that reads `ShippingContext`. The bridge declares its module and writes
   `[assembly: ModuleBridge("Shipping")]`, one attribute per module that the bridge spans. DDD00022 then reports no type of that module in
-  the bridge. DDD00023 still applies. No module project references the bridge. The host and the tests reference it.
+  the bridge. DDD00023 still applies. No module project references the bridge. The host references the bridge.
 - Publish identifiers, integration events, and where really needed a read model or an interface. Never
   publish entities; another module holding one is DDD00023 whether published or not.
 - Keep published types free of unpublished ones: a published record of primitives and published ids.

@@ -13,13 +13,13 @@ namespace DTS.DDD.Abstractions.Attributes;
 /// keeps the endpoint <c>/orders/{order}/shipments</c> of Ordering in the project <c>Examples.Webshop.Ordering.Shipping</c>.
 /// That project reads the table of Shipping through <c>ShippingContext</c>, and the host maps the endpoint only when it
 /// runs both modules. No
-/// project of either module references the bridge. Only the host and the tests reference it.
+/// project of either module references the bridge. Only the host references the bridge.
 /// </para>
 /// </summary>
 /// <remarks>
 /// The bridge stays a project of its module. The error codes, the event names and the generated code of the bridge
 /// carry the name of that module. In another module, the module analyzers treat the types of the bridge as types of
-/// that module. DDD00023 still reports an entity of the bridge that stores an entity of the named module.
+/// the module of the bridge, such as Ordering. DDD00023 still reports an entity of the bridge that stores an entity of the named module.
 /// <para>
 /// DDD00022 still reports an unpublished type of the named module in every other assembly. In the bridge, DDD00022
 /// still reports an unpublished type of every module that the bridge does not name.
