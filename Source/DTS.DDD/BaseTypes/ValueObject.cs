@@ -49,11 +49,12 @@ public abstract record ValueObject : IValueObject
     }
 
     /// <summary>
-    /// The rules, as a yes or no. The default accepts everything. The generator overrides this method when the value
-    /// object declares a nested <c>Validator</c> with rules. The generator also overrides this method when the value
-    /// object has a property of another value object and no hand-written <see cref="Validate()"/> or
-    /// <see cref="Validate(ValidationErrorBuilder)"/>. In a project that references <c>DTS.DDD.FluentValidation</c>, the
-    /// generator of <c>DTS.DDD</c> writes no override.
+    /// Returns <see langword="true"/> when the value passes the rules of the value object. The default returns
+    /// <see langword="true"/> for every value. The generator overrides this method when the value object declares a
+    /// nested <c>Validator</c> with rules. The generator also overrides this method when the value object has a
+    /// property of another value object and no hand-written <see cref="Validate()"/> or
+    /// <see cref="Validate(ValidationErrorBuilder)"/>. In a project that references <c>DTS.DDD.FluentValidation</c>,
+    /// the generator of <c>DTS.DDD</c> writes no override.
     /// </summary>
     [Internal]
     protected virtual bool Validate() => true;
