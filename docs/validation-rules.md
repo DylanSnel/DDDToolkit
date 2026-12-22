@@ -203,16 +203,16 @@ RuleForEach(x => x.Names).NotEmpty();
 ```
 
 A property that holds another value object adds the failures of that value object. The property name is the path,
-such as `PostalCode.Value`. This needs no rule and no `Validator`:
+such as `PostalCode.Value`. The check of a nested value object needs no rule and no `Validator`:
 
 ```csharp
 [ValueObject]
 public partial record Address(string Street, PostalCode PostalCode);
 ```
 
-An `Address` with an invalid `PostalCode` is invalid, and `ToValid()` refuses it. The generator writes no such check for
-a value object with a hand-written `Validate(ValidationErrorBuilder)`. Add the failures there with
-`errors.AddRange(PostalCode.ValidationErrors.Prefixed("PostalCode"))`.
+An `Address` with an invalid `PostalCode` is invalid, and `ToValid()` refuses that address. The generator writes no check
+of the nested value objects for a value object with a hand-written `Validate(ValidationErrorBuilder)`. Add the failures
+in that method with `errors.AddRange(PostalCode.ValidationErrors.Prefixed("PostalCode"))`.
 
 ## What FluentValidation has and the rules do not
 
