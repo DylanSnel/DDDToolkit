@@ -55,7 +55,7 @@ public partial class TicketOrder
 }
 
 /// <summary>A DTO holding one of everything: struct ids, a nullable struct id, a class id and value objects.</summary>
-public sealed record TicketDto(
+public sealed partial record TicketDto(
     CatId Cat,
     CatId? MaybeCat,
     TicketId Ticket,

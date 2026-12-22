@@ -18,6 +18,8 @@
     <ProjectReference Include="..\..\Modules\Inventory\Examples.Webshop.Inventory\Examples.Webshop.Inventory.csproj" />
     <ProjectReference Include="..\..\Modules\Payments\Examples.Webshop.Payments\Examples.Webshop.Payments.csproj" />
     <ProjectReference Include="..\..\Modules\Shipping\Examples.Webshop.Shipping\Examples.Webshop.Shipping.csproj" />
+    <!-- This host runs Ordering and Shipping, so this host references the bridge of Ordering into Shipping. -->
+    <ProjectReference Include="..\..\Modules\Ordering\Examples.Webshop.Ordering.Shipping\Examples.Webshop.Ordering.Shipping.csproj" />
     <!--
       The SQL Server migrations. Nothing in Program.cs names a type from it: ModuleDatabase.UseSqlServer
       points each context at the assembly by name, and this reference is what puts it next to the binary.

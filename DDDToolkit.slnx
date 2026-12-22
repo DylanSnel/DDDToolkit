@@ -58,6 +58,7 @@
   <Folder Name="/Examples/Modules/Ordering/">
     <Project Path="Examples/Modules/Ordering/Examples.Webshop.Ordering.Contracts/Examples.Webshop.Ordering.Contracts.csproj" />
     <Project Path="Examples/Modules/Ordering/Examples.Webshop.Ordering.Migrations.SqlServer/Examples.Webshop.Ordering.Migrations.SqlServer.csproj" />
+    <Project Path="Examples/Modules/Ordering/Examples.Webshop.Ordering.Shipping/Examples.Webshop.Ordering.Shipping.csproj" />
     <Project Path="Examples/Modules/Ordering/Examples.Webshop.Ordering/Examples.Webshop.Ordering.csproj" />
   </Folder>
   <Folder Name="/Examples/Modules/Payments/">
