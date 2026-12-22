@@ -446,7 +446,7 @@ refusal.
 - **The members live inside your aggregate**, under its single version, so `If-Match` covers them. The package
   raises no events. Raise your own events from the [hooks](#the-member-service).
 - **Every resource refuses with the same codes.** The codes start with `Membership`, such as
-  `Membership.Member.Duplicate`. Each error carries the resource's name in the argument `Resource`, so a client reads
+  `Membership.Member.Duplicate`. Each refusal carries the resource's name in the argument `Resource`, so a client reads
   which resource refused. Each code has an error record in `MembershipErrors`. A handler that refuses on its own
   returns the record: `new MembershipErrors.NotFound(MembershipRules.NameOf<Document>())`
   ([Refusals](reference/refusals.md)).
