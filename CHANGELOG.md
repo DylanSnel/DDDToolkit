@@ -11,7 +11,7 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 ## [0.59.0] - 2026-12-22
 
 DTS Pro releases 0.59.0 on this release. In DTS Pro 0.59.0, `SeatService.ReactivateAsync` also makes a deactivated seat
-active again, without its placements and grants. The packages of the core have no changes of their own.
+active again, without its placements and grants. The packages of the core have no code changes.
 
 ### Changed
 

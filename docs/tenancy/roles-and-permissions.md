@@ -564,12 +564,12 @@ flowchart LR
     class suspended,deactivated bad
 ```
 
-- Reactivating Leo's suspended seat gives him back every role that has not ended.
-- Reactivating Leo's deactivated seat gives him the same seat with the same identity and no roles. The save raises
+- Reactivating Leo's suspended seat gives Leo back every role that has not ended.
+- Reactivating Leo's deactivated seat gives Leo the same seat with the same identity and no roles. The save raises
   `OrganizationRoleRevoked` for each old grant, `SeatWithdrawn` for each old placement, and then `SeatReactivated`.
-- Leo's seat then has no unit. Call `PlaceAsync` and `GrantAsync` to give him access again.
-- The seat of a cancelled or declined invitation has no identity. `ReactivateAsync` refuses it with
-  `Tenancy.Seat.Identity-Required`. Invite the person again.
+- Leo's seat then has no unit. Call `PlaceAsync` and `GrantAsync` to give Leo access again.
+- The seat of a cancelled or declined invitation has no identity. `ReactivateAsync` refuses such a seat
+  with `Tenancy.Seat.Identity-Required`. Invite the person again.
 
 ### Other commands that change access
 
