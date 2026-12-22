@@ -695,9 +695,10 @@ public async Task<List<string>> VisibleProjectsAsync(CancellationToken cancellat
   other columns, so the function with the kinds has a new name. An access file drops `tenant_seats()` once no policy
   calls it. A rule that names the function by hand names the new one, through
   `TenancyFunctionNames.TenantSeats`.
-- **`tenant_roles_with_audience()` replaces `tenant_roles_with_starter_roles()`** for the same reason. A module that maps
-  `AddTenancyReadFunctions` gets a changed model snapshot, so add an EF Core migration to that module. The `Up` of that
-  migration is empty.
+- **`tenant_roles_with_audience()` replaces `tenant_roles_with_starter_roles()`.** Postgres cannot
+  replace a function with one that returns other columns, so the function with the column `"Audience"` has a new name.
+  A module that calls `AddTenancyReadFunctions` gets a changed model snapshot, so add an EF Core migration to that
+  module. The `Up` of that migration is empty.
 - **They run as their caller.** The functions have no `SECURITY DEFINER` and no condition of their own, so the
   [policies](#what-the-policies-check) decide which rows come back. Signed-in users and the scoped system role may
   run them, and `anon` may not. Postgres inlines them into the calling query and plans them over Tenancy's tables
