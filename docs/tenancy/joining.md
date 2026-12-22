@@ -122,7 +122,7 @@ outbox.AddTenancyJoinRequestEvents();
 
 ## Asking to join a tenant
 
-Wren has no seat, so the requests for joining need a signed-in caller and no tenant. `ListJoinableAsync` returns the
+Wren has no seat, so the commands and queries for joining declare `[SignedIn]` and need no tenant. `ListJoinableAsync` returns the
 tenant that verified the domain of an address. The list is empty when the join policy of the domain is `Closed`, or when
 Wren has a seat in the tenant. This handler calls `JoinAsync`:
 

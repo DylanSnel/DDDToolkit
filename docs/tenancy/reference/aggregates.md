@@ -4011,7 +4011,7 @@ public Result ChangeSso<TSeatId>(bool enforced, TenancyActor<TSeatId>? by = null
     where TSeatId : struct, IEntityId, IEquatable<TSeatId>
 ```
 
-Switches the sign-in through an identity provider on or off for the domain. Asking for the setting it has already changes nothing and raises no event.
+Switches the sign-in through an identity provider on or off for the domain. When the domain already has the setting, the method changes nothing and raises no event.
 
 **Parameters**
 
@@ -4035,7 +4035,7 @@ public Result ChangeJoinPolicy<TSeatId>(
     where TSeatId : struct, IEntityId, IEquatable<TSeatId>
 ```
 
-Changes who may join the tenant through the domain. [`JoinPolicy.Closed`](#joinpolicy) clears the unit and the role, whatever is given for them. Asking for what the domain has already changes nothing and raises no event. `TenantDomainService.ChangeJoinPolicyAsync` checks that the unit and the role exist and that the caller may give the role there.
+Changes who may join the tenant through the domain. [`JoinPolicy.Closed`](#joinpolicy) clears the unit and the role and ignores the values that the caller passes. When the policy, the unit and the role equal the values of the domain, `ChangeJoinPolicy` changes nothing and raises no event. `TenantDomainService.ChangeJoinPolicyAsync` checks that the unit and the role exist and that the caller may give the role there.
 
 **Parameters**
 

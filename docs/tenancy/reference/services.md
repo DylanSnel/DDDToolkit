@@ -6110,7 +6110,7 @@ public class TenantDomainService<TTenant, TTenantId, TOrganization, TUnit, TUnit
     where TTenantDomainId : struct, ICreatableEntityId<TTenantDomainId>, IEquatable<TTenantDomainId>
 ```
 
-Adds a domain of a tenant with a verification token, checks the TXT record of the token in DNS, switches the sign-in through an identity provider (SSO) on or off, changes who may join through a domain, removes a domain, and returns the sign-in policy of an address. Your code takes the service as `TenantDomainService`, a class the generator writes, closed over your classes and ids, in a project that declares a domain class with [`TenantDomainAggregateAttribute<TTenantDomainId>`](aggregates.md#tenantdomainaggregateattributettenantdomainid). The container makes it per scope.
+Adds a domain of a tenant with a verification token, checks the TXT record of the token in DNS, switches the sign-in through an identity provider (SSO) on or off, changes who may join through a domain, removes a domain, and returns the sign-in policy of an address. Your code takes the service as `TenantDomainService`, a class the generator writes, closed over your classes and ids, in a project that declares a domain class with [`TenantDomainAggregateAttribute<TTenantDomainId>`](aggregates.md#tenantdomainaggregateattributettenantdomainid). The container makes one `TenantDomainService` per scope.
 
 Every method except [`LoginPolicyAsync`](#loginpolicyasyncstring-cancellationtoken) needs [`TenancyPermissions.SettingsManage`](catalogue.md#tenancypermissions) for the whole tenant. System work in the tenant holds it. An operator reads the domains through RLS on Postgres and changes nothing through this service, unless the application runs the service in system work.
 
