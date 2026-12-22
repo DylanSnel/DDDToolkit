@@ -55,6 +55,7 @@ public sealed class ValidatorGenerator : IIncrementalGenerator
     private const string Failures = Validation + ".RuleFailures";
     private const string Instance = "instance";
     private const string Errors = "errors";
+    private const string ValidatorClass = "Validator";
 
     private static readonly HashSet<string> ValueObjectAttributes = new(StringComparer.Ordinal)
     {
@@ -109,7 +110,7 @@ public sealed class ValidatorGenerator : IIncrementalGenerator
 
     /// <summary>True for a class <c>Validator</c> with a constructor without parameters, which holds the rules.</summary>
     private static bool HasRules(ClassDeclarationSyntax declaration)
-        => declaration.Identifier.ValueText == "Validator"
+        => declaration.Identifier.ValueText == ValidatorClass
            && declaration.Members.OfType<ConstructorDeclarationSyntax>().Any(static constructor => constructor.ParameterList.Parameters.Count == 0);
 
     /// <summary>
@@ -120,7 +121,7 @@ public sealed class ValidatorGenerator : IIncrementalGenerator
     {
         if (context.TargetSymbol is not INamedTypeSymbol { IsRecord: true, IsValueType: false } container
             || container.BaseType is { SpecialType: not SpecialType.System_Object } parent && parent.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat) != KnownTypes.BaseTypesNamespace + ".ValueObject"
-            || container.GetTypeMembers("Validator").Any(validator => validator.DeclaringSyntaxReferences
+            || container.GetTypeMembers(ValidatorClass).Any(validator => validator.DeclaringSyntaxReferences
                 .Any(reference => reference.GetSyntax(cancellationToken) is ClassDeclarationSyntax declaration && HasRules(declaration))))
         {
             return null;
