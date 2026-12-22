@@ -276,6 +276,7 @@ flowchart LR
 |---|---|---|
 | `Subject` | {invitee} accepted your invitation | {invitee} heeft uw uitnodiging geaccepteerd |
 | `Intro` | {invitee} now works with you in {unit}. | In {unit} werkt {invitee} nu met u samen. |
+| `Profile` | See the profile | Bekijk het profiel |
 | `Open.One` | You have 1 open invitation. | U heeft 1 open uitnodiging. |
 | `Open.Other` | You have {count} open invitations. | U heeft {count} open uitnodigingen. |
 
@@ -290,10 +291,13 @@ fill a sentence:
 - `ToText` fills the placeholders and returns a `string`, for a subject or a preheader.
 - `Plural` picks the key by a number. `Plural("Open", 1)` reads `Open.One`, and `Plural("Open", 3)` reads `Open.Other`.
 
+The record gets two more facts, the unit and the number of open invitations.
+
 **People/Notifications/InvitationAccepted.cs**
 
-```csharp
-public sealed record InvitationAccepted(string InviteeName, string Unit, int OpenInvitations);
+```csharp {2}
+public sealed record InvitationAccepted(
+    string InviteeName, Uri Profile, string Unit, int OpenInvitations, string? Message = null);
 ```
 
 **People/Notifications/InvitationAcceptedMail.razor**
@@ -303,6 +307,7 @@ public sealed record InvitationAccepted(string InviteeName, string Unit, int Ope
 @inject IStringLocalizer<InvitationAcceptedMail> T
 
 <p>@T["Intro"].With(("invitee", Bold(Model.InviteeName)), ("unit", Model.Unit))</p>
+<p><a href="@Model.Profile">@T["Profile"]</a></p>
 <p>@T.Plural("Open", Model.OpenInvitations).With(("count", Model.OpenInvitations))</p>
 
 @code {
@@ -486,7 +491,7 @@ await notifications.PublishAsync(
     {
         Actor = rhea,
         Subject = new NotificationSubject("invitation", invitation.Id.Value),
-        Facts = NotificationFacts.From(new InvitationAccepted("Rhea", rheaProfile)),
+        Facts = NotificationFacts.From(new InvitationAccepted("Rhea", rheaProfile, "North", 2)),
     },
     cancellationToken);
 ```
