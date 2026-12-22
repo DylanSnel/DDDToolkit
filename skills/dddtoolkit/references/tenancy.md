@@ -14,7 +14,7 @@ Packages:
 - `DTS.Tenancy.Abstractions` is for a project that sees only Tenancy's ids. `DTS.Tenancy` references it.
   - `[OfTenant]` marks the tenant of a row, in the domain project of a module.
   - `[SeatKinds]`, `[InOrganization]` and `[OutsideOrganization]` declare the kinds of seat, in a contracts project.
-  - The value object `TenantSlug` puts the slug of a tenant on an integration event.
+  - An integration event carries the slug of a tenant as the value object `TenantSlug`.
   - Tenancy's generators ship in this package.
 - `DTS.Tenancy.EntityFramework` holds `AddTenancy()`, the read model, the queries as `db.Tenancy()` and the convention
   that maps `[OfTenant]`.

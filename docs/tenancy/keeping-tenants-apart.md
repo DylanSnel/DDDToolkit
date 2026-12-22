@@ -30,7 +30,8 @@ The marker is a fact about the class, like `[Owner]`, so it goes on the domain c
 the context's `ConfigureConventions` finds the marker and adds both checks. The context needs no line for the class.
 
 - **The marker's package.** `[OfTenant]` is in `DTS.Tenancy.Abstractions`, in the namespace
-  `DTS.Tenancy`. The package holds Tenancy's markers for domain classes and the value object `TenantSlug`, and has no Entity Framework.
+  `DTS.Tenancy`. The package holds Tenancy's markers for domain classes and the value object
+  `TenantSlug`. The package has no Entity Framework.
   Tenancy's own package references it. A module's domain project that sees only Tenancy's ids references the marker's
   package by itself.
 - **The marker names its convention.** The marker carries `[ModelConvention]`, which names `OfTenantConvention` in
