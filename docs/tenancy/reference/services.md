@@ -6320,7 +6320,7 @@ The refusals of the result: `Tenancy.NotPermitted`, `Tenancy.Domain.NotFound`, `
 **Example**
 
 ```csharp
-var changed = await domains.ChangeJoinPolicyAsync(command.Domain, JoinPolicy.OnApproval, north, RoleKey.Create("inspector"), cancellationToken);
+var changed = await domains.ChangeJoinPolicyAsync(command.Domain, JoinPolicy.OnApproval, north, RoleKey.Create("observer"), cancellationToken);
 ```
 
 #### `RemoveAsync(TTenantDomainId, CancellationToken)`
@@ -6632,7 +6632,7 @@ The refusals of the result: `Tenancy.NotPermitted`, `Tenancy.Domain.NotFound`, `
 **Example**
 
 ```csharp
-var changed = await domains.ChangeJoinPolicyAsync(command.Domain, JoinPolicy.OnApproval, north, RoleKey.Create("inspector"), cancellationToken);
+var changed = await domains.ChangeJoinPolicyAsync(command.Domain, JoinPolicy.OnApproval, north, RoleKey.Create("observer"), cancellationToken);
 ```
 
 #### `RemoveAsync(TTenantDomainId, CancellationToken)`
@@ -6735,7 +6735,7 @@ Lists the tenants that a person may join through a verified domain, makes a join
 
 The policy per domain is set with `TenantDomainService.ChangeJoinPolicyAsync`. The person who asks has no seat. The service reads the identity of the caller from `ICurrentUser`, and the application passes the verified address.
 
-A seat that approves or declines is checked first, with its own permissions at the unit of the request. The writes then run as system work in the tenant for that seat, because adding a seat takes a permission for the whole tenant that somebody who invites people at one unit does not have.
+`ApproveAsync` and `DeclineAsync` first check the permissions of the seat at the unit of the request. The writes then run as system work in the tenant for that seat. Adding a seat takes a permission for the whole tenant, and a seat that invites people at one unit does not have that permission.
 
 | Member | Summary |
 |---|---|
@@ -6785,7 +6785,7 @@ The tenants that the signed-in person may join through the domain of `verifiedAd
 
 **Parameters**
 
-- `verifiedAddress`: The address of the signed-in identity, which the identity provider verified. `null` when there is none, which gives an empty list. Tenancy cannot check the verification, so pass no address that a person typed.
+- `verifiedAddress`: The address of the signed-in identity, which the identity provider verified. `null` when the identity has no verified address, which gives an empty list. Tenancy cannot check the verification, so pass no address that a person typed.
 - `cancellationToken`: Cancels the read.
 
 **Returns**: The tenants, or an empty list for a caller that is no signed-in person.
@@ -6834,9 +6834,9 @@ Asks to join a tenant, for the signed-in person. `JoinAsync` acts on the [`JoinP
 - `tenant`: The tenant, from [`IJoinService.ListJoinableAsync`](#listjoinableasyncstring-cancellationtoken-1).
 - `verifiedAddress`: The address of the signed-in identity, which the identity provider verified.
 - `cancellationToken`: Cancels the work.
-- `configure`: Sets the fields the application added to its join request class, such as the name of the person. The callback runs while the request is pending and still has the address. When it throws, nothing is saved.
+- `configure`: Sets the fields the application added to its join request class, such as the name of the person. The callback runs while the request is pending and still has the address. When the callback throws, nothing is saved.
 - `configureSeat`: Sets the application's fields on the new seat, under the policy `Open` only. The callback runs after `configure`.
-- `id`: The id of the request. Without it, Tenancy makes a new id.
+- `id`: The id of the request. Without an id, Tenancy makes a new id.
 
 **Returns**: The request, pending or approved.
 
@@ -6874,7 +6874,7 @@ Takes a pending request back, for the person who made it.
 
 **Remarks**
 
-The refusals of the result: `Tenancy.Seat.Identity-Required` for a caller that is no signed-in person, `Tenancy.JoinRequest.NotFound` for a request of somebody else as well, `Tenancy.JoinRequest.State` when it is not pending.
+The refusals of the result: `Tenancy.Seat.Identity-Required` for a caller that is no signed-in person, `Tenancy.JoinRequest.NotFound` for a request of another person as well, `Tenancy.JoinRequest.State` for a request that is not pending.
 
 #### `ListPendingAsync(CancellationToken)`
 
@@ -6882,7 +6882,7 @@ The refusals of the result: `Tenancy.Seat.Identity-Required` for a caller that i
 public Task<Result<IReadOnlyList<TJoinRequest>>> ListPendingAsync(CancellationToken cancellationToken)
 ```
 
-The pending requests of the current tenant, oldest first. A seat gets the requests at the units where it holds [`TenancyPermissions.SeatsInvite`](catalogue.md#tenancypermissions).
+The pending requests of the current tenant, oldest first. A seat gets the requests at the units where the seat holds [`TenancyPermissions.SeatsInvite`](catalogue.md#tenancypermissions).
 
 **Parameters**
 
@@ -6909,13 +6909,13 @@ Approves a pending request. One save makes the seat of the person, places the se
 
 - `request`: The request.
 - `cancellationToken`: Cancels the work.
-- `configureSeat`: Sets the application's fields on the new seat from the request, which still has the address. When it throws, nothing is saved.
+- `configureSeat`: Sets the application's fields on the new seat from the request, which still has the address. When the callback throws, nothing is saved.
 
 **Returns**: The request, with its seat.
 
 **Remarks**
 
-The refusals of the result: `Tenancy.JoinRequest.NotFound` for a caller without `tenancy.seats.invite` at the unit as well, `Tenancy.NotPermitted`, `Tenancy.Grant.ExceedsOwn`, `Tenancy.JoinRequest.State`, `Tenancy.Join.Closed` when the tenant closed the policy or removed the domain since, `Tenancy.Seat.Identity-HasSeat`, `Tenancy.Role.NotFound`, `Tenancy.Role.NotActive`, `Tenancy.Unit.NotActive`.
+The refusals of the result: `Tenancy.JoinRequest.NotFound` for a caller without `tenancy.seats.invite` at the unit as well, `Tenancy.NotPermitted`, `Tenancy.Grant.ExceedsOwn`, `Tenancy.JoinRequest.State`, `Tenancy.Join.Closed` when the tenant closed the policy or removed the domain after the person asked, `Tenancy.Seat.Identity-HasSeat`, `Tenancy.Role.NotFound`, `Tenancy.Role.NotActive`, `Tenancy.Unit.NotActive`.
 
 **Example**
 
@@ -6940,7 +6940,7 @@ Declines a pending request. The caller needs [`TenancyPermissions.SeatsInvite`](
 - `request`: The request.
 - `reason`: The reason, which the person who asked reads, or `null`.
 - `cancellationToken`: Cancels the work.
-- `configure`: Runs while the request still has its address, so the application can raise an event of its own with the address.
+- `configure`: The callback runs while the request still has the address. The application can raise an event with the address there.
 
 **Returns**: The request, declined.
 
@@ -6991,7 +6991,7 @@ The tenants that the signed-in person may join through the domain of `verifiedAd
 
 **Parameters**
 
-- `verifiedAddress`: The address of the signed-in identity, which the identity provider verified. `null` when there is none, which gives an empty list. Tenancy cannot check the verification, so pass no address that a person typed.
+- `verifiedAddress`: The address of the signed-in identity, which the identity provider verified. `null` when the identity has no verified address, which gives an empty list. Tenancy cannot check the verification, so pass no address that a person typed.
 - `cancellationToken`: Cancels the read.
 
 **Returns**: The tenants, or an empty list for a caller that is no signed-in person.
@@ -7040,9 +7040,9 @@ Asks to join a tenant, for the signed-in person. `JoinAsync` acts on the [`JoinP
 - `tenant`: The tenant, from [`ListJoinableAsync`](#listjoinableasyncstring-cancellationtoken-1).
 - `verifiedAddress`: The address of the signed-in identity, which the identity provider verified.
 - `cancellationToken`: Cancels the work.
-- `configure`: Sets the fields the application added to its join request class, such as the name of the person. The callback runs while the request is pending and still has the address. When it throws, nothing is saved.
+- `configure`: Sets the fields the application added to its join request class, such as the name of the person. The callback runs while the request is pending and still has the address. When the callback throws, nothing is saved.
 - `configureSeat`: Sets the application's fields on the new seat, under the policy `Open` only. The callback runs after `configure`.
-- `id`: The id of the request. Without it, Tenancy makes a new id.
+- `id`: The id of the request. Without an id, Tenancy makes a new id.
 
 **Returns**: The request, pending or approved.
 
@@ -7080,7 +7080,7 @@ Takes a pending request back, for the person who made it.
 
 **Remarks**
 
-The refusals of the result: `Tenancy.Seat.Identity-Required` for a caller that is no signed-in person, `Tenancy.JoinRequest.NotFound` for a request of somebody else as well, `Tenancy.JoinRequest.State` when it is not pending.
+The refusals of the result: `Tenancy.Seat.Identity-Required` for a caller that is no signed-in person, `Tenancy.JoinRequest.NotFound` for a request of another person as well, `Tenancy.JoinRequest.State` for a request that is not pending.
 
 #### `ListPendingAsync(CancellationToken)`
 
@@ -7088,7 +7088,7 @@ The refusals of the result: `Tenancy.Seat.Identity-Required` for a caller that i
 Task<Result<IReadOnlyList<TJoinRequest>>> ListPendingAsync(CancellationToken cancellationToken)
 ```
 
-The pending requests of the current tenant, oldest first. A seat gets the requests at the units where it holds [`TenancyPermissions.SeatsInvite`](catalogue.md#tenancypermissions).
+The pending requests of the current tenant, oldest first. A seat gets the requests at the units where the seat holds [`TenancyPermissions.SeatsInvite`](catalogue.md#tenancypermissions).
 
 **Parameters**
 
@@ -7115,13 +7115,13 @@ Approves a pending request. One save makes the seat of the person, places the se
 
 - `request`: The request.
 - `cancellationToken`: Cancels the work.
-- `configureSeat`: Sets the application's fields on the new seat from the request, which still has the address. When it throws, nothing is saved.
+- `configureSeat`: Sets the application's fields on the new seat from the request, which still has the address. When the callback throws, nothing is saved.
 
 **Returns**: The request, with its seat.
 
 **Remarks**
 
-The refusals of the result: `Tenancy.JoinRequest.NotFound` for a caller without `tenancy.seats.invite` at the unit as well, `Tenancy.NotPermitted`, `Tenancy.Grant.ExceedsOwn`, `Tenancy.JoinRequest.State`, `Tenancy.Join.Closed` when the tenant closed the policy or removed the domain since, `Tenancy.Seat.Identity-HasSeat`, `Tenancy.Role.NotFound`, `Tenancy.Role.NotActive`, `Tenancy.Unit.NotActive`.
+The refusals of the result: `Tenancy.JoinRequest.NotFound` for a caller without `tenancy.seats.invite` at the unit as well, `Tenancy.NotPermitted`, `Tenancy.Grant.ExceedsOwn`, `Tenancy.JoinRequest.State`, `Tenancy.Join.Closed` when the tenant closed the policy or removed the domain after the person asked, `Tenancy.Seat.Identity-HasSeat`, `Tenancy.Role.NotFound`, `Tenancy.Role.NotActive`, `Tenancy.Unit.NotActive`.
 
 **Example**
 
@@ -7146,7 +7146,7 @@ Declines a pending request. The caller needs [`TenancyPermissions.SeatsInvite`](
 - `request`: The request.
 - `reason`: The reason, which the person who asked reads, or `null`.
 - `cancellationToken`: Cancels the work.
-- `configure`: Runs while the request still has its address, so the application can raise an event of its own with the address.
+- `configure`: The callback runs while the request still has the address. The application can raise an event with the address there.
 
 **Returns**: The request, declined.
 
@@ -7161,7 +7161,7 @@ public sealed record JoinableTenant<TTenantId>
     where TTenantId : struct, IEntityId, IEquatable<TTenantId>
 ```
 
-A tenant that a person may join through the verified domain of their address, as `JoinService.ListJoinableAsync` returns it. The person has no seat in the tenant, and these fields are all that they read of it.
+A tenant that a person may join through the verified domain of their address, from `JoinService.ListJoinableAsync`. The person has no seat in the tenant and reads only these fields of the tenant.
 
 **Type parameters**
 
@@ -7172,9 +7172,9 @@ A tenant that a person may join through the verified domain of their address, as
 | [`JoinableTenant(TTenantId, string, string, string, JoinPolicy)`](#joinabletenantttenantid-string-string-string-joinpolicy) | The primary constructor: the type's summary says what it makes. |
 | `TTenantId TenantId { get; init; }` | The tenant, which `JoinService.JoinAsync` takes. |
 | `string Name { get; init; }` | What the tenant is called. |
-| `string Slug { get; init; }` | Its slug. |
+| `string Slug { get; init; }` | The slug of the tenant. |
 | `string Domain { get; init; }` | The verified domain, such as `harborworks.example`. |
-| `JoinPolicy Policy { get; init; }` | [`JoinPolicy.Open`](aggregates.md#joinpolicy) when joining gives a seat at once, [`JoinPolicy.OnApproval`](aggregates.md#joinpolicy) when somebody approves the request first. |
+| `JoinPolicy Policy { get; init; }` | [`JoinPolicy.Open`](aggregates.md#joinpolicy) when joining gives a seat at once, [`JoinPolicy.OnApproval`](aggregates.md#joinpolicy) when a seat approves the request first. |
 
 #### `JoinableTenant(TTenantId, string, string, string, JoinPolicy)`
 
@@ -7193,9 +7193,9 @@ The primary constructor: the type's summary says what it makes.
 
 - `TenantId`: The tenant, which `JoinService.JoinAsync` takes.
 - `Name`: What the tenant is called.
-- `Slug`: Its slug.
+- `Slug`: The slug of the tenant.
 - `Domain`: The verified domain, such as `harborworks.example`.
-- `Policy`: [`JoinPolicy.Open`](aggregates.md#joinpolicy) when joining gives a seat at once, [`JoinPolicy.OnApproval`](aggregates.md#joinpolicy) when somebody approves the request first.
+- `Policy`: [`JoinPolicy.Open`](aggregates.md#joinpolicy) when joining gives a seat at once, [`JoinPolicy.OnApproval`](aggregates.md#joinpolicy) when a seat approves the request first.
 
 ## Repositories
 

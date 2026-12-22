@@ -4268,7 +4268,7 @@ What a tenant does with a person who has a verified address on one of its verifi
 | Member | Summary |
 |---|---|
 | `Closed = 0` | Nobody joins through the domain. This is the policy of a new domain. |
-| `OnApproval = 1` | Joining makes a pending request. A seat that invites people at the join unit approves or declines it. |
+| `OnApproval = 1` | Joining makes a pending request. A seat that invites people at the join unit approves or declines the request. |
 | `Open = 2` | Joining gives a seat at once, placed at the join unit with the join role. |
 
 ### `TenantDomainAggregate.DomainIsValid`
@@ -4410,8 +4410,8 @@ The tenant changed who may join it through a domain.
 | `string Domain { get; init; }` | The domain, such as `harbor.example`. |
 | `JoinPolicy Policy { get; init; }` | The policy the domain has now. |
 | `TUnitId? JoinUnitId { get; init; }` | The unit where a person who joins is placed, or `null` for a closed policy. |
-| `string? JoinRole { get; init; }` | The key of the role a person who joins gets there, or `null` for a closed policy. |
-| `TenancyActor<TSeatId>? By { get; init; }` | Who made the change: the actor of the caller whose command raised it, a seat as itself, or the system, an operator or a token the work was begun for ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)). `null` only where the aggregate was changed outside the package's services, with no actor handed to it. |
+| `string? JoinRole { get; init; }` | The key of the role that a person who joins gets at the unit, or `null` for a closed policy. |
+| `TenancyActor<TSeatId>? By { get; init; }` | The actor who made the change ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)): a seat, system work, an operator or a token. `null` only when code outside the package's services changed the aggregate without an actor. |
 
 #### `TenantDomainJoinPolicyChanged(TTenantId, TTenantDomainId, string, JoinPolicy, TUnitId?, string?, TenancyActor<TSeatId>?)`
 
@@ -4435,8 +4435,8 @@ The primary constructor: the type's summary says what it makes.
 - `Domain`: The domain, such as `harbor.example`.
 - `Policy`: The policy the domain has now.
 - `JoinUnitId`: The unit where a person who joins is placed, or `null` for a closed policy.
-- `JoinRole`: The key of the role a person who joins gets there, or `null` for a closed policy.
-- `By`: Who made the change: the actor of the caller whose command raised it, a seat as itself, or the system, an operator or a token the work was begun for ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)). `null` only where the aggregate was changed outside the package's services, with no actor handed to it.
+- `JoinRole`: The key of the role that a person who joins gets at the unit, or `null` for a closed policy.
+- `By`: The actor who made the change ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)): a seat, system work, an operator or a token. `null` only when code outside the package's services changed the aggregate without an actor.
 
 ### `TenantDomainRemoved<TTenantId, TTenantDomainId, TSeatId>`
 
@@ -4662,7 +4662,7 @@ Runs the rules and `CheckInvariants()` seam of this aggregate and of every child
 public sealed class JoinRequestAggregateAttribute<TJoinRequestId> : Attribute
 ```
 
-Declares the application's join request class, for an application whose tenants let people join through a verified domain. The generator derives it from [`JoinRequestAggregate<TJoinRequestId, TTenantId, TUnitId, TSeatId, TTenantDomainId>`](#joinrequest-joinrequestaggregatetjoinrequestid-ttenantid-tunitid-tseatid-ttenantdomainid), closed over the id given here and the tenant, unit, seat and domain ids of the classes declared with the other templates:
+Declares the application's join request class, for an application whose tenants let people join through a verified domain. The generator derives the class from [`JoinRequestAggregate<TJoinRequestId, TTenantId, TUnitId, TSeatId, TTenantDomainId>`](#joinrequest-joinrequestaggregatetjoinrequestid-ttenantid-tunitid-tseatid-ttenantdomainid), closed over the id given here and the tenant, unit, seat and domain ids of the classes declared with the other templates:
 
 ```csharp
 [JoinRequestAggregate<JoinRequestId>]
@@ -4685,10 +4685,10 @@ The state of a join request.
 
 | Member | Summary |
 |---|---|
-| `Pending = 0` | Nobody decided it yet. |
+| `Pending = 0` | Nobody approved or declined the request yet. |
 | `Approved = 1` | The person has a seat. Somebody approved the request, or the policy of the domain was open. |
-| `Declined = 2` | Somebody declined it. The person may ask again. |
-| `Withdrawn = 3` | The person took it back. The person may ask again. |
+| `Declined = 2` | A seat or system work declined the request. The person may ask again. |
+| `Withdrawn = 3` | The person withdrew the request. The person may ask again. |
 
 ### `JoinRequestAggregate.AddressWhilePending`
 
@@ -4761,8 +4761,8 @@ A person who asked to join a tenant got a seat.
 | `TTenantId TenantId { get; init; }` | The tenant. |
 | `TJoinRequestId JoinRequestId { get; init; }` | The join request. |
 | `TSeatId SeatId { get; init; }` | The new seat, placed and granted its role in the same save. |
-| `bool ByPolicy { get; init; }` | Whether the open policy of the domain approved it at once. `false` when a seat or system work did. |
-| `TenancyActor<TSeatId>? By { get; init; }` | Who made the change: the actor of the caller whose command raised it, a seat as itself, or the system, an operator or a token the work was begun for ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)). `null` only where the aggregate was changed outside the package's services, with no actor handed to it. |
+| `bool ByPolicy { get; init; }` | `true` when `JoinAsync` approved the request at once, because the policy of the domain is `Open`. `false` when a seat or system work approved the request. |
+| `TenancyActor<TSeatId>? By { get; init; }` | The actor who made the change ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)): a seat, system work, an operator or a token. `null` only when code outside the package's services changed the aggregate without an actor. |
 
 #### `JoinRequestApproved(TTenantId, TJoinRequestId, TSeatId, bool, TenancyActor<TSeatId>?)`
 
@@ -4782,8 +4782,8 @@ The primary constructor: the type's summary says what it makes.
 - `TenantId`: The tenant.
 - `JoinRequestId`: The join request.
 - `SeatId`: The new seat, placed and granted its role in the same save.
-- `ByPolicy`: Whether the open policy of the domain approved it at once. `false` when a seat or system work did.
-- `By`: Who made the change: the actor of the caller whose command raised it, a seat as itself, or the system, an operator or a token the work was begun for ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)). `null` only where the aggregate was changed outside the package's services, with no actor handed to it.
+- `ByPolicy`: `true` when `JoinAsync` approved the request at once, because the policy of the domain is `Open`. `false` when a seat or system work approved the request.
+- `By`: The actor who made the change ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)): a seat, system work, an operator or a token. `null` only when code outside the package's services changed the aggregate without an actor.
 
 ### `JoinRequestDeclined<TTenantId, TJoinRequestId, TSeatId>`
 
@@ -4801,7 +4801,7 @@ A pending join request was declined. The reason is on the request.
 | [`JoinRequestDeclined(TTenantId, TJoinRequestId, TenancyActor<TSeatId>?)`](#joinrequestdeclinedttenantid-tjoinrequestid-tenancyactortseatid) | The primary constructor: the type's summary says what it makes. |
 | `TTenantId TenantId { get; init; }` | The tenant. |
 | `TJoinRequestId JoinRequestId { get; init; }` | The join request. |
-| `TenancyActor<TSeatId>? By { get; init; }` | Who made the change: the actor of the caller whose command raised it, a seat as itself, or the system, an operator or a token the work was begun for ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)). `null` only where the aggregate was changed outside the package's services, with no actor handed to it. |
+| `TenancyActor<TSeatId>? By { get; init; }` | The actor who made the change ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)): a seat, system work, an operator or a token. `null` only when code outside the package's services changed the aggregate without an actor. |
 
 #### `JoinRequestDeclined(TTenantId, TJoinRequestId, TenancyActor<TSeatId>?)`
 
@@ -4818,7 +4818,7 @@ The primary constructor: the type's summary says what it makes.
 
 - `TenantId`: The tenant.
 - `JoinRequestId`: The join request.
-- `By`: Who made the change: the actor of the caller whose command raised it, a seat as itself, or the system, an operator or a token the work was begun for ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)). `null` only where the aggregate was changed outside the package's services, with no actor handed to it.
+- `By`: The actor who made the change ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)): a seat, system work, an operator or a token. `null` only when code outside the package's services changed the aggregate without an actor.
 
 ### `JoinRequestWithdrawn<TTenantId, TJoinRequestId, TSeatId>`
 
@@ -4836,7 +4836,7 @@ The person who asked to join a tenant took the request back.
 | [`JoinRequestWithdrawn(TTenantId, TJoinRequestId, TenancyActor<TSeatId>?)`](#joinrequestwithdrawnttenantid-tjoinrequestid-tenancyactortseatid) | The primary constructor: the type's summary says what it makes. |
 | `TTenantId TenantId { get; init; }` | The tenant. |
 | `TJoinRequestId JoinRequestId { get; init; }` | The join request. |
-| `TenancyActor<TSeatId>? By { get; init; }` | Who made the change: the actor of the caller whose command raised it, a seat as itself, or the system, an operator or a token the work was begun for ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)). `null` only where the aggregate was changed outside the package's services, with no actor handed to it. |
+| `TenancyActor<TSeatId>? By { get; init; }` | The actor who made the change ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)): a seat, system work, an operator or a token. `null` only when code outside the package's services changed the aggregate without an actor. |
 
 #### `JoinRequestWithdrawn(TTenantId, TJoinRequestId, TenancyActor<TSeatId>?)`
 
@@ -4853,7 +4853,7 @@ The primary constructor: the type's summary says what it makes.
 
 - `TenantId`: The tenant.
 - `JoinRequestId`: The join request.
-- `By`: Who made the change: the actor of the caller whose command raised it, a seat as itself, or the system, an operator or a token the work was begun for ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)). `null` only where the aggregate was changed outside the package's services, with no actor handed to it.
+- `By`: The actor who made the change ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)): a seat, system work, an operator or a token. `null` only when code outside the package's services changed the aggregate without an actor.
 
 ### `JoinRequested<TTenantId, TJoinRequestId, TTenantDomainId, TUnitId, TSeatId>`
 
@@ -4866,7 +4866,7 @@ public sealed record JoinRequested<TTenantId, TJoinRequestId, TTenantDomainId, T
     where TSeatId : struct, IEntityId, IEquatable<TSeatId>
 ```
 
-A person asked to join a tenant through a verified domain, and somebody has to approve the request. A join under [`JoinPolicy.Open`](#joinpolicy) raises only [`JoinRequestApproved<TTenantId, TJoinRequestId, TSeatId>`](#joinrequestapprovedttenantid-tjoinrequestid-tseatid). The event names no person. The request keeps the address while it is pending.
+A person asked to join a tenant through a verified domain, and somebody has to approve the request. A join under [`JoinPolicy.Open`](#joinpolicy) raises only [`JoinRequestApproved<TTenantId, TJoinRequestId, TSeatId>`](#joinrequestapprovedttenantid-tjoinrequestid-tseatid). The event names no person. A pending request keeps the address.
 
 | Member | Summary |
 |---|---|
@@ -4875,7 +4875,7 @@ A person asked to join a tenant through a verified domain, and somebody has to a
 | `TJoinRequestId JoinRequestId { get; init; }` | The join request. |
 | `TTenantDomainId TenantDomainId { get; init; }` | The verified domain of the address. |
 | `TUnitId UnitId { get; init; }` | The unit where a seat that holds `tenancy.seats.invite` approves or declines the request. |
-| `TenancyActor<TSeatId>? By { get; init; }` | The actor is system work, because the person who asks has no seat yet ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)). `null` only where the aggregate was changed outside the package's services, with no actor handed to it. |
+| `TenancyActor<TSeatId>? By { get; init; }` | The actor is system work, because the person who asks has no seat yet ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)). `null` only when code outside the package's services changed the aggregate without an actor. |
 
 #### `JoinRequested(TTenantId, TJoinRequestId, TTenantDomainId, TUnitId, TenancyActor<TSeatId>?)`
 
@@ -4896,7 +4896,7 @@ The primary constructor: the type's summary says what it makes.
 - `JoinRequestId`: The join request.
 - `TenantDomainId`: The verified domain of the address.
 - `UnitId`: The unit where a seat that holds `tenancy.seats.invite` approves or declines the request.
-- `By`: The actor is system work, because the person who asks has no seat yet ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)). `null` only where the aggregate was changed outside the package's services, with no actor handed to it.
+- `By`: The actor is system work, because the person who asks has no seat yet ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)). `null` only when code outside the package's services changed the aggregate without an actor.
 
 ## Shared value objects
 
