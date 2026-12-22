@@ -215,10 +215,11 @@ flowchart LR
     class seats bad
 ```
 
-A starter role declares its audience, and every copy gets it:
+A starter role declares its audience, and every copy gets that audience. `WorkshopMembership.LeadRole` is the constant with
+the key `workshop-lead`:
 
 ```csharp
-new StarterRole("workshop-lead", "Workshop lead", "Leads a workshop",
+new StarterRole(WorkshopMembership.LeadRole, "Workshop lead", "Leads a workshop",
     [ProjectPermissionNames.WorkshopsView, ProjectPermissionNames.WorkshopsStaff],
     Audience: RoleAudience.Resource)
 ```

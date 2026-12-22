@@ -789,7 +789,7 @@ In both cases Postgres refuses the statement with 42501, `permission denied`, be
 <details>
 <summary>Show the code: the policies and functions the export writes for the units, the seats, the crew and the audit log</summary>
 
-**20261222232715_access.tenants.ddd.sql, the units' other policies and the function they ask, shortened**
+**20261222232715_access.tenants.ddd.sql, the units' other policies and the function that they call, shortened**
 
 ```sql
 CREATE OR REPLACE FUNCTION "tenancy".units_where_i_hold_permission(permission text) RETURNS SETOF uuid
@@ -852,7 +852,7 @@ CREATE TRIGGER seats_displayname_column_rule BEFORE UPDATE OF "DisplayName" ON "
     EXECUTE FUNCTION "tenancy".seats_displayname_column_rule();
 ```
 
-**20261222232716_access.projects.ddd.sql, the crew and the function it asks, shortened**
+**20261222232716_access.projects.ddd.sql, the crew and the function that it calls, shortened**
 
 ```sql
 CREATE OR REPLACE FUNCTION "projects".projects_where_i_hold(text) RETURNS SETOF uuid

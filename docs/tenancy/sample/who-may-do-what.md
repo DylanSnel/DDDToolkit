@@ -156,7 +156,7 @@ not reach. It refuses nobody for seeing nothing.
 | `ChangeProjectOwner` | `projects.owner.change` on the project. | The new owner's seat is active. The old owner stays on the crew in the project role that `FormerOwnerRole` names, or leaves the crew. |
 | `ListWorkshopsQuery` | Seen with `projects.workshops.view`. | |
 | `GetWorkshopQuery` | `projects.workshops.view` on the workshop. | |
-| `ListWorkshopStaffQuery` | In a tenant, the module default. | The member service returns `Membership.Resource.NotFound` for a workshop out of sight. |
+| `ListWorkshopStaffQuery` | In a tenant, the module default. | The DataLoader of the members returns `Membership.Resource.NotFound` for a workshop that the caller does not see. |
 | `OpenWorkshopCommand` | `projects.workshops.open` at the unit. | The unit is active. The member service admits the seat of each lead. |
 | `ChangeWorkshopLeadsCommand` | `projects.workshops.staff` on the workshop. | The last lead stays (`Membership.Owner.Last`). |
 | `MakeProjectRoleCommand`, `RenameProjectRoleCommand`, `SetProjectRoleDescriptionCommand`, `SetProjectRolePermissionsCommand`, `ArchiveProjectRoleCommand` | `tenancy.roles.manage` for the whole tenant. | The role service checks the same permission, which the rules of the projects name in `managedWith`. |

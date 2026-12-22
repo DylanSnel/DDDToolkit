@@ -4865,7 +4865,7 @@ What following the starter roles did in one tenant ([`RoleService.FollowStarterR
 | [`StarterRolesFollowed(IReadOnlyList<TRoleId>, IReadOnlyList<TRoleId>, IReadOnlyList<TRoleId>)`](#starterrolesfollowedireadonlylisttroleid-ireadonlylisttroleid-ireadonlylisttroleid) | The primary constructor: the type's summary says what it makes. |
 | `IReadOnlyList<TRoleId> Changed { get; init; }` | The roles whose permissions changed, each with a [`RoleFollowedItsStarterRole<TTenantId, TRoleId, TSeatId>`](aggregates.md#rolefolloweditsstarterrolettenantid-troleid-tseatid) raised. |
 | `IReadOnlyList<TRoleId> KeptForAnAdministrator { get; init; }` | The roles left as they were, permissions and record, because following their starter role would take the administrator permission from the tenant's last administrators. Each follows at a later run, once the tenant has an administrator through another role. |
-| `IReadOnlyList<TRoleId> WithoutTheirStarterRole { get; init; }` | The roles made from a starter role the catalogue no longer has, or now declares with another audience. They keep their permissions, and follow the starter role again if the application declares it again under the same permission. |
+| `IReadOnlyList<TRoleId> WithoutTheirStarterRole { get; init; }` | The roles made from a starter role the catalogue no longer has, or now declares with another audience. These roles keep their permissions. A role follows its starter role again when the catalogue declares a starter role with the same key and the same audience again. |
 
 #### `StarterRolesFollowed(IReadOnlyList<TRoleId>, IReadOnlyList<TRoleId>, IReadOnlyList<TRoleId>)`
 
@@ -4882,7 +4882,7 @@ The primary constructor: the type's summary says what it makes.
 
 - `Changed`: The roles whose permissions changed, each with a [`RoleFollowedItsStarterRole<TTenantId, TRoleId, TSeatId>`](aggregates.md#rolefolloweditsstarterrolettenantid-troleid-tseatid) raised.
 - `KeptForAnAdministrator`: The roles left as they were, permissions and record, because following their starter role would take the administrator permission from the tenant's last administrators. Each follows at a later run, once the tenant has an administrator through another role.
-- `WithoutTheirStarterRole`: The roles made from a starter role the catalogue no longer has, or now declares with another audience. They keep their permissions, and follow the starter role again if the application declares it again under the same permission.
+- `WithoutTheirStarterRole`: The roles made from a starter role the catalogue no longer has, or now declares with another audience. These roles keep their permissions. A role follows its starter role again when the catalogue declares a starter role with the same key and the same audience again.
 
 ## Invitations
 

@@ -489,14 +489,14 @@ public sealed partial class Workshop
 ```
 
 The application registers an `IOwnerRole<Workshop, RoleId>`, which returns the owner role. In this example the owner
-role is the copy that the tenant has of a starter role:
+role is the copy that the tenant has of the starter role with the key `WorkshopMembership.LeadRole`:
 
 ```csharp
 public sealed class WorkshopLead(IRoleService roles) : IOwnerRole<Workshop, RoleId>
 {
     public async ValueTask<RoleId?> FindAsync(Workshop resource, CancellationToken cancellationToken)
         => (await roles.ListAsync(RoleAudience.Resource, cancellationToken)).Value
-            .FirstOrDefault(role => role.FromStarterRole == "workshop-lead")?.Id;
+            .FirstOrDefault(role => role.FromStarterRole == WorkshopMembership.LeadRole)?.Id;
 }
 
 services.AddScoped<IOwnerRole<Workshop, RoleId>, WorkshopLead>();

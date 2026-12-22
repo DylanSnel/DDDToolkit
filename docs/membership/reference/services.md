@@ -1656,7 +1656,7 @@ public sealed class WorkshopLead(IRoleService roles) : IOwnerRole<Workshop, Role
 {
     public async ValueTask<RoleId?> FindAsync(Workshop resource, CancellationToken cancellationToken)
         => (await roles.ListAsync(RoleAudience.Resource, cancellationToken)).Value
-            .FirstOrDefault(role => role.FromStarterRole == "workshop-lead")?.Id;
+            .FirstOrDefault(role => role.FromStarterRole == WorkshopMembership.LeadRole)?.Id;
 }
 ```
 
