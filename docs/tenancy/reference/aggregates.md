@@ -108,7 +108,7 @@ seat.Rename("Ada"); // the application's own field: a seat has no name in Tenanc
 | [`NewSeat(TSeatId, TTenantId, Guid, SeatKind?, TenancyActor<TSeatId>?)`](#newseattseatid-ttenantid-guid-seatkind-tenancyactortseatid) | A new active seat, placed nowhere yet, with [`SeatAdded<TTenantId, TSeatId>`](#seataddedttenantid-tseatid) raised. |
 | [`NewInvitedSeat(TSeatId, TTenantId, SeatKind, TenancyActor<TSeatId>?)`](#newinvitedseattseatid-ttenantid-seatkind-tenancyactortseatid) | A new invited seat, with no identity and placed nowhere yet, with [`SeatInvited<TTenantId, TSeatId>`](#seatinvitedttenantid-tseatid) raised. |
 | [`NewRole(TRoleId, TTenantId, RoleDraft, TenancyCatalogue, TenancyActor<TSeatId>?)`](#newroletroleid-ttenantid-roledraft-tenancycatalogue-tenancyactortseatid) | A new active role, its permissions expanded from the catalogue, with [`RoleCreated<TTenantId, TRoleId, TSeatId>`](#rolecreatedttenantid-troleid-tseatid) raised. |
-| [`NewInvitation(TInvitationId, TTenantId, string, TUnitId, TSeatId, IReadOnlyCollection<TRoleId>, DateTimeOffset?, DateTimeOffset, DateTimeOffset, SeatKind?, TSeatId?, bool, TenancyActor<TSeatId>?)`](#newinvitationtinvitationid-ttenantid-string-tunitid-tseatid-ireadonlycollectiontroleid-datetimeoffset-datetimeoffset-datetimeoffset-seatkind-tseatid-bool-tenancyactortseatid) | A new open invitation, with [`InvitationIssued<TTenantId, TInvitationId, TUnitId, TRoleId, TSeatId>`](#invitationissuedttenantid-tinvitationid-tunitid-troleid-tseatid) raised. |
+| [`NewInvitation(TInvitationId, TTenantId, string, TUnitId, TSeatId, IReadOnlyCollection<TRoleId>, DateTimeOffset?, DateTimeOffset, DateTimeOffset, SeatKind?, TSeatId?, bool, TenancyActor<TSeatId>?, string?)`](#newinvitationtinvitationid-ttenantid-string-tunitid-tseatid-ireadonlycollectiontroleid-datetimeoffset-datetimeoffset-datetimeoffset-seatkind-tseatid-bool-tenancyactortseatid-string) | A new open invitation, with [`InvitationIssued<TTenantId, TInvitationId, TUnitId, TRoleId, TSeatId>`](#invitationissuedttenantid-tinvitationid-tunitid-troleid-tseatid) raised. |
 | [`NewTenantDomain(TTenantDomainId, TTenantId, ValidDomainName, string, TenancyActor<TSeatId>?)`](#newtenantdomainttenantdomainid-ttenantid-validdomainname-string-tenancyactortseatid) | Makes a new domain of a tenant, unverified, with its token. |
 
 #### `NewTenant(TTenantId, ValidTenantSlug, TenantShape, TenancyActor<TSeatId>?)`
@@ -283,7 +283,7 @@ A new active role, its permissions expanded from the catalogue, with [`RoleCreat
 
 - `ErrorException`: `Tenancy.Name-Invalid` or `Tenancy.Role.Permission-Unknown`.
 
-#### `NewInvitation(TInvitationId, TTenantId, string, TUnitId, TSeatId, IReadOnlyCollection<TRoleId>, DateTimeOffset?, DateTimeOffset, DateTimeOffset, SeatKind?, TSeatId?, bool, TenancyActor<TSeatId>?)`
+#### `NewInvitation(TInvitationId, TTenantId, string, TUnitId, TSeatId, IReadOnlyCollection<TRoleId>, DateTimeOffset?, DateTimeOffset, DateTimeOffset, SeatKind?, TSeatId?, bool, TenancyActor<TSeatId>?, string?)`
 
 ```csharp
 public static TInvitation NewInvitation<TInvitation, TInvitationId, TTenantId, TUnitId, TRoleId, TSeatId>(
@@ -299,7 +299,8 @@ public static TInvitation NewInvitation<TInvitation, TInvitationId, TTenantId, T
     SeatKind? kind = null,
     TSeatId? issuedBy = null,
     bool issuedAsSystem = false,
-    TenancyActor<TSeatId>? by = null)
+    TenancyActor<TSeatId>? by = null,
+    string? protectedToken = null)
     where TInvitation : InvitationAggregate<TInvitationId, TTenantId, TUnitId, TRoleId, TSeatId>
     where TInvitationId : struct, IEntityId, IEquatable<TInvitationId>
     where TTenantId : struct, IEntityId, IEquatable<TTenantId>
@@ -325,6 +326,7 @@ A new open invitation, with [`InvitationIssued<TTenantId, TInvitationId, TUnitId
 - `issuedBy`: The seat that issues it, or the seat system work issues it for; `null` for none.
 - `issuedAsSystem`: Whether system work issues it, which is then not held to a seat's rights when it is accepted.
 - `by`: Who makes it, for its creation event; `null` when nobody is named.
+- `protectedToken`: The encrypted token for the creation event, or `null` for none.
 
 **Type parameters**
 
@@ -2768,7 +2770,8 @@ Every method that changes the role takes who makes the change, `by`, and puts it
 | `IReadOnlyList<string> Permissions { get; }` | The permissions the role grants: expanded, distinct and in ordinal order. |
 | `IReadOnlyList<string>? PermissionsFromStarterRole { get; }` | The permissions its starter role gave the role, as the starter role held them when the role was made from it or last followed it: what the next [`FollowStarterRole<TSeatId>`](#followstarterroletenancycatalogue-tenancyactortseatid) compares the starter role with, to tell a permission the starter role gained or lost from one the tenant added or took out itself. Expanded, distinct and in ordinal order: the starter role's permissions, whatever permissions the role was made with. `null` for a role made by hand, and for one made before roles remembered it or from a starter role the catalogue did not have then, which follows its starter role as if the starter role had given it nothing yet. |
 | `RoleFacts Facts { get; }` | This role's status and permissions as a snapshot, for a seat's rules. |
-| [`Rename(string, string, TenancyActor<TSeatId>?)`](#renamestring-string-tenancyactortseatid) | Renames the role and describes it again. |
+| [`Rename(string, TenancyActor<TSeatId>?)`](#renamestring-tenancyactortseatid-1) | Renames the role and raises [`RoleRenamed<TTenantId, TRoleId, TSeatId>`](#rolerenamedttenantid-troleid-tseatid). |
+| [`SetDescription(string, TenancyActor<TSeatId>?)`](#setdescriptionstring-tenancyactortseatid) | Sets the description of the role and raises [`RoleDescriptionChanged<TTenantId, TRoleId, TSeatId>`](#roledescriptionchangedttenantid-troleid-tseatid). |
 | [`SetPermissions(IReadOnlyCollection<string>, TenancyCatalogue, TenancyActor<TSeatId>?)`](#setpermissionsireadonlycollectionstring-tenancycatalogue-tenancyactortseatid) | Sets the permissions the role grants. |
 | [`FollowStarterRole(TenancyCatalogue, TenancyActor<TSeatId>?)`](#followstarterroletenancycatalogue-tenancyactortseatid) | Follows the starter role the role was made from, as `catalogue` builds it now. |
 | [`Archive(TenancyActor<TSeatId>?)`](#archivetenancyactortseatid) | Archives the role. |
@@ -2787,19 +2790,18 @@ protected RoleAggregate()
 
 Parameterless constructor for persistence frameworks and serializers.
 
-#### `Rename(string, string, TenancyActor<TSeatId>?)`
+#### `Rename(string, TenancyActor<TSeatId>?)`
 
 ```csharp
-public Result Rename<TSeatId>(string name, string description, TenancyActor<TSeatId>? by = null)
+public Result Rename<TSeatId>(string name, TenancyActor<TSeatId>? by = null)
     where TSeatId : struct, IEntityId, IEquatable<TSeatId>
 ```
 
-Renames the role and describes it again. The same name and description change nothing and raise nothing.
+Renames the role and raises [`RoleRenamed<TTenantId, TRoleId, TSeatId>`](#rolerenamedttenantid-troleid-tseatid). The same name changes nothing and raises nothing.
 
 **Parameters**
 
 - `name`: Its new name.
-- `description`: What it is for.
 - `by`: Who makes the change, for the event; `null` when nobody is named.
 
 **Type parameters**
@@ -2807,6 +2809,26 @@ Renames the role and describes it again. The same name and description change no
 - `TSeatId`: The application's seat id, which the actor is closed over: a role does not know it by itself.
 
 **Returns**: A success, `Tenancy.Role.Archived`, or `Tenancy.Name-Invalid`.
+
+#### `SetDescription(string, TenancyActor<TSeatId>?)`
+
+```csharp
+public Result SetDescription<TSeatId>(string description, TenancyActor<TSeatId>? by = null)
+    where TSeatId : struct, IEntityId, IEquatable<TSeatId>
+```
+
+Sets the description of the role and raises [`RoleDescriptionChanged<TTenantId, TRoleId, TSeatId>`](#roledescriptionchangedttenantid-troleid-tseatid). The same description changes nothing and raises nothing.
+
+**Parameters**
+
+- `description`: What the role is for. An empty string clears the description.
+- `by`: Who makes the change, for the event; `null` when nobody is named.
+
+**Type parameters**
+
+- `TSeatId`: The application's seat id, which the actor is closed over.
+
+**Returns**: A success, `Tenancy.Role.Archived`, or `Tenancy.Name-Invalid` for a description that is too long.
 
 #### `SetPermissions(IReadOnlyCollection<string>, TenancyCatalogue, TenancyActor<TSeatId>?)`
 
@@ -3302,6 +3324,38 @@ The primary constructor: the type's summary says what it makes.
 - `FromStarterRole`: The permission of the catalogue's starter role it was copied from, or `null` for a role made by hand.
 - `By`: Who made the change: the actor of the caller whose command raised it, a seat as itself, or the system, an operator or a token the work was begun for ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)). `null` only where the aggregate was changed outside the package's services, with no actor handed to it.
 
+### `RoleDescriptionChanged<TTenantId, TRoleId, TSeatId>`
+
+```csharp
+public sealed record RoleDescriptionChanged<TTenantId, TRoleId, TSeatId> : DomainEvent
+    where TTenantId : struct, IEntityId, IEquatable<TTenantId>
+    where TRoleId : struct, IEntityId, IEquatable<TRoleId>
+    where TSeatId : struct, IEntityId, IEquatable<TSeatId>
+```
+
+A role's description changed.
+
+| Member | Summary |
+|---|---|
+| [`RoleDescriptionChanged(TTenantId, TRoleId, TenancyActor<TSeatId>?)`](#roledescriptionchangedttenantid-troleid-tenancyactortseatid) | The primary constructor: the type's summary says what it makes. |
+| `TTenantId TenantId { get; init; }` | The tenant the role belongs to. |
+| `TRoleId RoleId { get; init; }` | The role with the new description. |
+| `TenancyActor<TSeatId>? By { get; init; }` | Who made the change: the actor of the caller whose command raised it, a seat as itself, or the system, an operator or a token the work was begun for ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)). `null` only where the aggregate was changed outside the package's services, with no actor handed to it. |
+
+#### `RoleDescriptionChanged(TTenantId, TRoleId, TenancyActor<TSeatId>?)`
+
+```csharp
+public RoleDescriptionChanged(TTenantId TenantId, TRoleId RoleId, TenancyActor<TSeatId>? By)
+```
+
+The primary constructor: the type's summary says what it makes.
+
+**Parameters**
+
+- `TenantId`: The tenant the role belongs to.
+- `RoleId`: The role with the new description.
+- `By`: Who made the change: the actor of the caller whose command raised it, a seat as itself, or the system, an operator or a token the work was begun for ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)). `null` only where the aggregate was changed outside the package's services, with no actor handed to it.
+
 ### `RoleFollowedItsStarterRole<TTenantId, TRoleId, TSeatId>`
 
 ```csharp
@@ -3431,13 +3485,13 @@ public sealed record RoleRenamed<TTenantId, TRoleId, TSeatId> : DomainEvent
     where TSeatId : struct, IEntityId, IEquatable<TSeatId>
 ```
 
-A role's name or description changed.
+A role's name changed.
 
 | Member | Summary |
 |---|---|
 | [`RoleRenamed(TTenantId, TRoleId, TenancyActor<TSeatId>?)`](#rolerenamedttenantid-troleid-tenancyactortseatid) | The primary constructor: the type's summary says what it makes. |
 | `TTenantId TenantId { get; init; }` | The tenant the role belongs to. |
-| `TRoleId RoleId { get; init; }` | The role renamed or described anew. |
+| `TRoleId RoleId { get; init; }` | The renamed role. |
 | `TenancyActor<TSeatId>? By { get; init; }` | Who made the change: the actor of the caller whose command raised it, a seat as itself, or the system, an operator or a token the work was begun for ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)). `null` only where the aggregate was changed outside the package's services, with no actor handed to it. |
 
 #### `RoleRenamed(TTenantId, TRoleId, TenancyActor<TSeatId>?)`
@@ -3451,7 +3505,7 @@ The primary constructor: the type's summary says what it makes.
 **Parameters**
 
 - `TenantId`: The tenant the role belongs to.
-- `RoleId`: The role renamed or described anew.
+- `RoleId`: The renamed role.
 - `By`: Who made the change: the actor of the caller whose command raised it, a seat as itself, or the system, an operator or a token the work was begun for ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)). `null` only where the aggregate was changed outside the package's services, with no actor handed to it.
 
 ## Invitation
@@ -3823,7 +3877,7 @@ An invitation was issued, with the invited seat it made: placed in a unit with r
 
 | Member | Summary |
 |---|---|
-| [`InvitationIssued(TTenantId, TInvitationId, string, TUnitId, TSeatId?, IReadOnlyList<TRoleId>, DateTimeOffset?, DateTimeOffset, TSeatId?, TenancyActor<TSeatId>?)`](#invitationissuedttenantid-tinvitationid-string-tunitid-tseatid-ireadonlylisttroleid-datetimeoffset-datetimeoffset-tseatid-tenancyactortseatid) | The primary constructor: the type's summary says what it makes. |
+| [`InvitationIssued(TTenantId, TInvitationId, string, TUnitId, TSeatId?, IReadOnlyList<TRoleId>, DateTimeOffset?, DateTimeOffset, TSeatId?, string?, TenancyActor<TSeatId>?)`](#invitationissuedttenantid-tinvitationid-string-tunitid-tseatid-ireadonlylisttroleid-datetimeoffset-datetimeoffset-tseatid-string-tenancyactortseatid) | The primary constructor: the type's summary says what it makes. |
 | `TTenantId TenantId { get; init; }` | The tenant the invitation is into. |
 | `TInvitationId InvitationId { get; init; }` | The invitation. |
 | `string Kind { get; init; }` | The kind of the seat it would make. |
@@ -3833,9 +3887,10 @@ An invitation was issued, with the invited seat it made: placed in a unit with r
 | `DateTimeOffset? GrantUntil { get; init; }` | When those grants end, or `null` for no end. |
 | `DateTimeOffset ExpiresAt { get; init; }` | The first moment it can no longer be accepted. |
 | `TSeatId? IssuedBy { get; init; }` | The seat the invitation keeps as its issuer, or `null` when system work issued it with no seat acting. |
+| `string? ProtectedToken { get; init; }` | The token, encrypted by the registered [`IInvitationTokenProtector`](services.md#iinvitationtokenprotector), or `null` when no protector is registered. A handler decrypts it with [`IInvitationTokenProtector.Unprotect`](services.md#unprotectstring), for example to mail the link. `ToString()` prints `***` for it. |
 | `TenancyActor<TSeatId>? By { get; init; }` | Who made the change. |
 
-#### `InvitationIssued(TTenantId, TInvitationId, string, TUnitId, TSeatId?, IReadOnlyList<TRoleId>, DateTimeOffset?, DateTimeOffset, TSeatId?, TenancyActor<TSeatId>?)`
+#### `InvitationIssued(TTenantId, TInvitationId, string, TUnitId, TSeatId?, IReadOnlyList<TRoleId>, DateTimeOffset?, DateTimeOffset, TSeatId?, string?, TenancyActor<TSeatId>?)`
 
 ```csharp
 public InvitationIssued(
@@ -3848,6 +3903,7 @@ public InvitationIssued(
     DateTimeOffset? GrantUntil,
     DateTimeOffset ExpiresAt,
     TSeatId? IssuedBy,
+    string? ProtectedToken,
     TenancyActor<TSeatId>? By)
 ```
 
@@ -3864,6 +3920,7 @@ The primary constructor: the type's summary says what it makes.
 - `GrantUntil`: When those grants end, or `null` for no end.
 - `ExpiresAt`: The first moment it can no longer be accepted.
 - `IssuedBy`: The seat the invitation keeps as its issuer, or `null` when system work issued it with no seat acting.
+- `ProtectedToken`: The token, encrypted by the registered [`IInvitationTokenProtector`](services.md#iinvitationtokenprotector), or `null` when no protector is registered. A handler decrypts it with [`IInvitationTokenProtector.Unprotect`](services.md#unprotectstring), for example to mail the link. `ToString()` prints `***` for it.
 - `By`: Who made the change.
 
 ## Tenant domain
