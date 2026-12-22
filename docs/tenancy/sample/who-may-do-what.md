@@ -358,9 +358,9 @@ sample is that package's worked example.
 - A role the tenant renamed follows too. A role the tenant archived follows nothing and is not made again. What the tenant
   changed itself stays. The tenant can make more project roles itself.
 - A seat with `tenancy.roles.manage` for the whole tenant makes, renames and archives project roles, and sets their
-  descriptions and permissions. It does so through the `/project-roles` routes, the `projectRoleCreate`,
-  `projectRoleRename`, `projectRoleDescriptionSet`, `projectRolePermissionsSet` and `projectRoleArchive` mutations, or the Crew roles page. Anyone in the tenant can read
-  the names.
+  descriptions and permissions. The seat makes these changes through the `/project-roles` routes, the
+  `projectRoleCreate`, `projectRoleRename`, `projectRoleDescriptionSet`, `projectRolePermissionsSet` and
+  `projectRoleArchive` mutations, or the Crew roles page. Anyone in the tenant can read the names.
 - A project role with a permission of the organization or of Tenancy returns 400
   `Membership.Role.Permission-NotForMembers`.
 - Giving a crew member an organization role, an archived project role or another tenant's role returns 400

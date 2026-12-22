@@ -29,9 +29,10 @@ namespace DTS.DDD.Analyzers;
 /// lambda body and replaces the lambda parameters with the value object and the value.
 /// </para>
 /// <para>
-/// A <c>[ValueObject]</c> without rules that has a property of another value object gets the same overrides. They add the
-/// failures of the nested value object. A value object with a hand-written
-/// <c>Validate(ValidationErrorBuilder)</c> gets nothing.
+/// A <c>[ValueObject]</c> without rules that has a property of another value object gets the same overrides. The
+/// overrides add the failures of the nested value object. A value object with a hand-written <c>Validate()</c> gets
+/// only the override of <c>Validate(ValidationErrorBuilder)</c>. A value object with a hand-written
+/// <c>Validate(ValidationErrorBuilder)</c> gets no override.
 /// </para>
 /// <para>
 /// A project that references <c>DTS.DDD.FluentValidation</c> keeps that package's generator, and this generator
