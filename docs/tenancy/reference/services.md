@@ -5259,7 +5259,7 @@ public Task<Result<AcceptedInvitation>> AcceptAsync(
 
 Accepts the invitation `token` is for, as the signed-in identity that is calling: in one save it gives the invitation's invited seat that identity, which makes the seat active with the placement and grants the invitation gave it, and marks the invitation as accepted.
 
-A person whose seat in the tenant is deactivated gets that seat back when the invitation was issued after the deactivation. The seat keeps its id and identity, loses its old placements and grants, and gets the placement and grants of the invitation. The seat that the invitation made is deactivated, and [`InvitationAggregate.SeatId`](aggregates.md#invitation-invitationaggregatetinvitationid-ttenantid-tunitid-troleid-tseatid) names the person's seat.
+A person whose seat in the tenant is deactivated gets that seat back when the invitation was issued after the deactivation. The seat keeps its id and identity, loses its old placements and grants, and gets the placement and grants of the invitation. The seat that the invitation made is deactivated, and [`InvitationAggregate.SeatId`](aggregates.md#seatid) names the person's seat.
 
 The caller is the toolkit's current user, read here and never handed in: a signed-in user with a verified identity, whose token role may hold a seat, and who did not sign in anonymously. It names no tenant and needs no seat: the token says which invitation, and so which tenant. Nothing is found by an address.
 
@@ -5272,7 +5272,7 @@ Accepting again as the same identity answers the same seat. Two acceptances at t
 - `token`: The token, as `IssueAsync` returned it.
 - `verifiedAddress`: The address the application knows the calling identity to have, verified by its identity provider, or `null` when the application does not hold an invitation to its address. Given, it only narrows: an invitation for another address is refused. It never finds an invitation or a person.
 - `cancellationToken`: Cancels the work.
-- `configure`: Sets the fields the application added to its seat class, such as the name it is shown by, on the invited seat once the invitation is found to hold, and before the seat is admitted and the invitation is marked as accepted: so they are saved in the same transaction, and the class's own rules judge them there. When it throws, nothing is accepted, and the invitation stays open. It is not run for an invitation the same identity accepted before, which answers the seat it admitted then. For a person who gets a deactivated seat back, `configure` runs on the deactivated seat, before the seat is reactivated.
+- `configure`: Sets the fields that the application added to its seat class, such as the display name. `configure` runs on the invited seat after the checks of the invitation, and before the seat becomes active. For a person who gets a deactivated seat back, `configure` runs on the deactivated seat. The fields are saved in the same transaction, and the invariants of the seat class check the fields in that save. When `configure` throws, nothing is accepted and the invitation stays open. When the same identity accepted the invitation before, `configure` does not run, and `AcceptAsync` returns the seat of that acceptance.
 
 **Returns**: The tenant, whose slug the next request selects it by, and the seat the caller now has in it.
 
@@ -5800,7 +5800,7 @@ Task<Result<AcceptedInvitation>> AcceptAsync(
 
 Accepts the invitation `token` is for, as the signed-in identity that is calling: in one save it gives the invitation's invited seat that identity, which makes the seat active with the placement and grants the invitation gave it, and marks the invitation as accepted.
 
-A person whose seat in the tenant is deactivated gets that seat back when the invitation was issued after the deactivation. The seat keeps its id and identity, loses its old placements and grants, and gets the placement and grants of the invitation. The seat that the invitation made is deactivated, and [`InvitationAggregate.SeatId`](aggregates.md#invitation-invitationaggregatetinvitationid-ttenantid-tunitid-troleid-tseatid) names the person's seat.
+A person whose seat in the tenant is deactivated gets that seat back when the invitation was issued after the deactivation. The seat keeps its id and identity, loses its old placements and grants, and gets the placement and grants of the invitation. The seat that the invitation made is deactivated, and [`InvitationAggregate.SeatId`](aggregates.md#seatid) names the person's seat.
 
 The caller is the toolkit's current user, read here and never handed in: a signed-in user with a verified identity, whose token role may hold a seat, and who did not sign in anonymously. It names no tenant and needs no seat: the token says which invitation, and so which tenant. Nothing is found by an address.
 
@@ -5813,7 +5813,7 @@ Accepting again as the same identity answers the same seat. Two acceptances at t
 - `token`: The token, as `IssueAsync` returned it.
 - `verifiedAddress`: The address the application knows the calling identity to have, verified by its identity provider, or `null` when the application does not hold an invitation to its address. Given, it only narrows: an invitation for another address is refused. It never finds an invitation or a person.
 - `cancellationToken`: Cancels the work.
-- `configure`: Sets the fields the application added to its seat class, such as the name it is shown by, on the invited seat once the invitation is found to hold, and before the seat is admitted and the invitation is marked as accepted: so they are saved in the same transaction, and the class's own rules judge them there. When it throws, nothing is accepted, and the invitation stays open. It is not run for an invitation the same identity accepted before, which answers the seat it admitted then. For a person who gets a deactivated seat back, `configure` runs on the deactivated seat, before the seat is reactivated.
+- `configure`: Sets the fields that the application added to its seat class, such as the display name. `configure` runs on the invited seat after the checks of the invitation, and before the seat becomes active. For a person who gets a deactivated seat back, `configure` runs on the deactivated seat. The fields are saved in the same transaction, and the invariants of the seat class check the fields in that save. When `configure` throws, nothing is accepted and the invitation stays open. When the same identity accepted the invitation before, `configure` does not run, and `AcceptAsync` returns the seat of that acceptance.
 
 **Returns**: The tenant, whose slug the next request selects it by, and the seat the caller now has in it.
 

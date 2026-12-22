@@ -293,7 +293,7 @@ public sealed class InviteGuestHandler(IBoardRepository boards, TenancyAccessMan
 ### A person with a deactivated seat
 
 Leo left Harbor Works, and an administrator deactivated Leo's seat. Later Rhea invites Leo again, for North with the
-role Crew lead. Leo accepts the invitation with the same account. `AcceptAsync` then gives Leo the old seat back.
+role Crew lead. Leo accepts the invitation with the same identity. `AcceptAsync` then gives Leo the old seat back.
 
 The diagram shows what `AcceptAsync` does with both seats (purple: Leo's old seat; green: active; grey: the seat of the
 invitation, which ends as a deactivated seat without an identity).
@@ -434,7 +434,7 @@ from outside the organization. `tenancy.invitation-issued` also carries the encr
 [The token in the issued event](#the-token-in-the-issued-event)). The access history does not keep the invitation events. Issuing also raises
 `tenancy.seat-invited` and the events of the placement and the grants. Accepting raises `tenancy.seat-added`, and
 cancelling and declining raise `tenancy.seat-deactivated`. When a person gets a deactivated seat back, accepting raises
-`tenancy.seat-reactivated` and the events of the placements and grants of that seat. It also raises
+`tenancy.seat-reactivated` and the events of the placements and grants of that seat. Accepting also raises
 `tenancy.seat-deactivated` for the seat that the invitation made. The access history keeps the seat's events.
 
 ## Row level security on Postgres
