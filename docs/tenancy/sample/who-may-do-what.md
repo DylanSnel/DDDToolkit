@@ -630,7 +630,7 @@ The Tenants module turns [tenant domains](../domains.md) on, in its own feature 
   token.
 - The address travels in the request body. A server's log keeps the path and the query string.
 - The GraphQL schema has the field `tenantDomains` and the mutations `domainAdd`, `domainCheck`, `domainSsoChange`,
-  `domainJoinPolicyChange` and `domainRemove`. The login policy has no GraphQL field, because `/graphql` requires a token.
+  `domainJoinPolicyChange` and `domainRemove`. The sign-in policy has no GraphQL field, because `/graphql` requires a token.
 
 ## Join requests
 
