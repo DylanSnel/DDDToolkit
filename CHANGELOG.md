@@ -23,6 +23,14 @@ kind and target of the file.
 
 - `[Mask]` and `[MaskEmail]` on a single value object mask its `Value`. Before, they masked the `ToString()` of the
   record, which starts with the type name. A value object no longer needs a `ToString()` override for a mask.
+## [0.53.0] - 2026-12-22
+
+DTS Pro releases 0.53.0 on this release. DTS Pro 0.53.0 moves `TenantSlug` to `DTS.Tenancy.Abstractions`.
+
+### Changed
+
+- The Tenancy docs and the skill page `references/tenancy.md` describe `TenantSlug` in the package
+  `DylansTechStack.Pro.Tenancy.Abstractions`, with an integration event that carries the slug.
 
 ## [0.52.0] - 2026-12-22
 
