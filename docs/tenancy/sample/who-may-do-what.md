@@ -635,7 +635,8 @@ The Tenants module turns [tenant domains](../domains.md) on, in its own feature 
 ## Join requests
 
 The Tenants module turns [joining through a verified domain](../joining.md) on, in the feature folder `JoinRequests`. The
-sample's join request has one field of its own, `DisplayName`, with the rule of the seat's name.
+join request class of the sample adds the field `DisplayName`. A name has 1 to 200 characters. A blank or longer name is
+refused with `tenants.seat.display-name`, as for a seat.
 
 | Route | Sends | Returns |
 |---|---|---|

@@ -84,7 +84,7 @@ public partial class Order { }
 | [Tenancy: names and languages](docs/tenancy/names-and-languages.md) | Turning the ids a module answers into names, how a seat is shown, and refusals and role names in the reader's language |
 | [Tenancy: invitations](docs/tenancy/invitations.md) | Inviting a person without an account yet into a tenant, with a unit and a role waiting |
 | [Tenancy: tenant domains](docs/tenancy/domains.md) | A mail domain that a tenant verifies with a DNS TXT record, SSO for that domain, and the login policy for an address |
-| [Tenancy: joining through a verified domain](docs/tenancy/joining.md) | A person with an address on a verified domain asks for a seat without an invitation, and the tenant approves the request or lets the person in at once |
+| [Tenancy: joining through a verified domain](docs/tenancy/joining.md) | A person with an address on a verified domain asks for a seat without an invitation, and a seat of the tenant approves the request, or the policy `Open` gives the person a seat at once |
 | [Tenancy: operators and history](docs/tenancy/operators-and-history.md) | The application's operators across tenants, who wrote and changed each row, and the access history |
 | [Tenancy on Postgres](docs/tenancy/postgres.md) | Tenancy's rules as row level security policies and functions in Postgres, how to set them up, and what they stop |
 | [Tenancy: DataLoaders](docs/tenancy/dataloaders.md) | The GreenDonut DataLoaders of DTS Pro over Tenancy's services, what each key gets, and where the generator writes the classes |

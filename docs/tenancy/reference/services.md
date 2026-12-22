@@ -6301,7 +6301,7 @@ public Task<Result<TTenantDomain>> ChangeJoinPolicyAsync(
     CancellationToken cancellationToken)
 ```
 
-Changes who may join the tenant through a verified domain, and which unit and role a person who joins gets. A policy other than [`JoinPolicy.Closed`](aggregates.md#joinpolicy) also needs [`TenancyPermissions.GrantsManage`](catalogue.md#tenancypermissions) at `unit`, and the caller may give the role there as `SeatService.GrantAsync` asks, because the policy gives the role to people the caller never sees. Pending requests keep the unit and the role they were made with. They stay pending under [`JoinPolicy.Closed`](aggregates.md#joinpolicy), and `JoinService.ApproveAsync` then refuses them with `Tenancy.Join.Closed`.
+Changes who may join the tenant through a verified domain, and which unit and role a person who joins gets. A policy other than [`JoinPolicy.Closed`](aggregates.md#joinpolicy) also needs [`TenancyPermissions.GrantsManage`](catalogue.md#tenancypermissions) at `unit`, and the caller must be able to give the role there by the rules of `SeatService.GrantAsync`, because the policy gives the role without a further check of the caller. A pending request keeps the unit and the role of the policy at the moment that the person asked. Under [`JoinPolicy.Closed`](aggregates.md#joinpolicy) a pending request stays pending, and `JoinService.ApproveAsync` refuses the request with `Tenancy.Join.Closed`.
 
 **Parameters**
 
@@ -6613,7 +6613,7 @@ Task<Result<TTenantDomain>> ChangeJoinPolicyAsync(
     CancellationToken cancellationToken)
 ```
 
-Changes who may join the tenant through a verified domain, and which unit and role a person who joins gets. A policy other than [`JoinPolicy.Closed`](aggregates.md#joinpolicy) also needs [`TenancyPermissions.GrantsManage`](catalogue.md#tenancypermissions) at `unit`, and the caller may give the role there as `SeatService.GrantAsync` asks, because the policy gives the role to people the caller never sees. Pending requests keep the unit and the role they were made with. They stay pending under [`JoinPolicy.Closed`](aggregates.md#joinpolicy), and `JoinService.ApproveAsync` then refuses them with `Tenancy.Join.Closed`.
+Changes who may join the tenant through a verified domain, and which unit and role a person who joins gets. A policy other than [`JoinPolicy.Closed`](aggregates.md#joinpolicy) also needs [`TenancyPermissions.GrantsManage`](catalogue.md#tenancypermissions) at `unit`, and the caller must be able to give the role there by the rules of `SeatService.GrantAsync`, because the policy gives the role without a further check of the caller. A pending request keeps the unit and the role of the policy at the moment that the person asked. Under [`JoinPolicy.Closed`](aggregates.md#joinpolicy) a pending request stays pending, and `JoinService.ApproveAsync` refuses the request with `Tenancy.Join.Closed`.
 
 **Parameters**
 
