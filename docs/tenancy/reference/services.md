@@ -5282,7 +5282,21 @@ Accepting again as the same identity answers the same seat. Two acceptances at t
 
 **Remarks**
 
-The refusals of the result: `Tenancy.Seat.Identity-Required` for a caller that is no signed-in identity that may hold a seat; `Tenancy.Invitation.NotFound`, for a text that is no token too; `Tenancy.Invitation.Cancelled`; `Tenancy.Invitation.Declined`; `Tenancy.Invitation.Used` when somebody else accepted it; `Tenancy.Invitation.Lapsed` when its time ran out; `Tenancy.Invitation.Address-Mismatch`; `Tenancy.Tenant.Inactive`; `Tenancy.Seat.Identity-HasSeat` for an active or suspended seat, and for a deactivated seat when the invitation was issued before the deactivation; `Tenancy.Invitation.SeatKind-Mismatch` when the deactivated seat has another kind than the invitation; `Tenancy.Unit.NotFound` and `Tenancy.Unit.NotActive`; `Tenancy.Seat.Kind-Unknown` for a kind the catalogue no longer declares, and `Tenancy.Invitation.Kind-Mismatch` for one that is now on the other side of the organization.
+The result can hold these refusals:
+
+- `Tenancy.Seat.Identity-Required`: the caller is not signed in with an identity that may hold a seat.
+- `Tenancy.Invitation.NotFound`: no invitation has this token, or the text is not a token.
+- `Tenancy.Invitation.Cancelled`: the invitation was cancelled.
+- `Tenancy.Invitation.Declined`: the invitation was declined.
+- `Tenancy.Invitation.Used`: another person accepted the invitation.
+- `Tenancy.Invitation.Lapsed`: the end of the invitation has passed.
+- `Tenancy.Invitation.Address-Mismatch`: the invitation is for another address.
+- `Tenancy.Tenant.Inactive`: the tenant is not active.
+- `Tenancy.Seat.Identity-HasSeat`: the person has an active or a suspended seat. The code also refuses a person with a deactivated seat when the invitation was issued before the deactivation.
+- `Tenancy.Invitation.SeatKind-Mismatch`: the deactivated seat has another kind than the invitation.
+- `Tenancy.Unit.NotFound` or `Tenancy.Unit.NotActive`: the unit of the invitation is gone or not active.
+- `Tenancy.Seat.Kind-Unknown`: the catalogue no longer declares the kind.
+- `Tenancy.Invitation.Kind-Mismatch`: the kind is now on the other side of the organization.
 
 **Example**
 
@@ -5823,7 +5837,21 @@ Accepting again as the same identity answers the same seat. Two acceptances at t
 
 **Remarks**
 
-The refusals of the result: `Tenancy.Seat.Identity-Required` for a caller that is no signed-in identity that may hold a seat; `Tenancy.Invitation.NotFound`, for a text that is no token too; `Tenancy.Invitation.Cancelled`; `Tenancy.Invitation.Declined`; `Tenancy.Invitation.Used` when somebody else accepted it; `Tenancy.Invitation.Lapsed` when its time ran out; `Tenancy.Invitation.Address-Mismatch`; `Tenancy.Tenant.Inactive`; `Tenancy.Seat.Identity-HasSeat` for an active or suspended seat, and for a deactivated seat when the invitation was issued before the deactivation; `Tenancy.Invitation.SeatKind-Mismatch` when the deactivated seat has another kind than the invitation; `Tenancy.Unit.NotFound` and `Tenancy.Unit.NotActive`; `Tenancy.Seat.Kind-Unknown` for a kind the catalogue no longer declares, and `Tenancy.Invitation.Kind-Mismatch` for one that is now on the other side of the organization.
+The result can hold these refusals:
+
+- `Tenancy.Seat.Identity-Required`: the caller is not signed in with an identity that may hold a seat.
+- `Tenancy.Invitation.NotFound`: no invitation has this token, or the text is not a token.
+- `Tenancy.Invitation.Cancelled`: the invitation was cancelled.
+- `Tenancy.Invitation.Declined`: the invitation was declined.
+- `Tenancy.Invitation.Used`: another person accepted the invitation.
+- `Tenancy.Invitation.Lapsed`: the end of the invitation has passed.
+- `Tenancy.Invitation.Address-Mismatch`: the invitation is for another address.
+- `Tenancy.Tenant.Inactive`: the tenant is not active.
+- `Tenancy.Seat.Identity-HasSeat`: the person has an active or a suspended seat. The code also refuses a person with a deactivated seat when the invitation was issued before the deactivation.
+- `Tenancy.Invitation.SeatKind-Mismatch`: the deactivated seat has another kind than the invitation.
+- `Tenancy.Unit.NotFound` or `Tenancy.Unit.NotActive`: the unit of the invitation is gone or not active.
+- `Tenancy.Seat.Kind-Unknown`: the catalogue no longer declares the kind.
+- `Tenancy.Invitation.Kind-Mismatch`: the kind is now on the other side of the organization.
 
 **Example**
 
@@ -6891,7 +6919,7 @@ The repository of seats, with their placements and grants.
 | [`FindAsync(TSeatId, CancellationToken)`](#findasynctseatid-cancellationtoken) | The seat, or `null` when it is not in the current caller's tenant. |
 | [`ListAsync(TTenantId, IReadOnlyCollection<TSeatId>?, bool, CancellationToken)`](#listasyncttenantid-ireadonlycollectiontseatid-bool-cancellationtoken) | The tenant's seats, for the services' reads to answer: all of them, or those among `only`; an id that is no seat of the tenant is simply not among the answer. |
 | [`IdentityHasSeatAsync(TTenantId, Guid, CancellationToken)`](#identityhasseatasyncttenantid-guid-cancellationtoken) | Whether the identity already has a seat in the tenant. |
-| [`FindByIdentityAsync(TTenantId, Guid, CancellationToken)`](#findbyidentityasyncttenantid-guid-cancellationtoken) | The seat of the identity in the tenant, whatever its status, with its placements and grants, tracked for a change; or `null`. |
+| [`FindByIdentityAsync(TTenantId, Guid, CancellationToken)`](#findbyidentityasyncttenantid-guid-cancellationtoken) | Returns the seat of the identity in the tenant, or `null` when the identity has no seat there. |
 | [`AdministratorsAsync(TTenantId, DateTimeOffset, CancellationToken)`](#administratorsasyncttenantid-datetimeoffset-cancellationtoken) | The tenant's administrators as last saved, as (seat, role) pairs: a right at the root for `tenancy.roles.manage`, with no end, applying at `now`. |
 | [`HoldersAsync(TTenantId, IReadOnlyCollection<string>, TUnitId?, DateTimeOffset, CancellationToken)`](#holdersasyncttenantid-ireadonlycollectionstring-tunitid-datetimeoffset-cancellationtoken) | The active seats that hold each of `permissions` at `unit` at `now`, as (permission, seat) pairs: a right at the unit or above it, or at the root when `unit` is `null`. |
 | [`Add(TSeat)`](#addtseat) | Adds a new seat to the unit of work. |
@@ -6943,7 +6971,7 @@ Task<TSeat?> FindByIdentityAsync(
     CancellationToken cancellationToken)
 ```
 
-The seat of the identity in the tenant, whatever its status, with its placements and grants, tracked for a change; or `null`.
+Returns the seat of the identity in the tenant, or `null` when the identity has no seat there. The seat can have any status. The seat has its placements and grants, and the unit of work tracks the seat for a change.
 
 #### `AdministratorsAsync(TTenantId, DateTimeOffset, CancellationToken)`
 
