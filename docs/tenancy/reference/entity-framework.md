@@ -297,7 +297,7 @@ public static ModelBuilder AddTenancyJoinRequests<TJoinRequest, TJoinRequestId, 
     where TTenantDomainId : struct, IEntityId, IEquatable<TTenantDomainId>
 ```
 
-Maps the requests to join a tenant through a verified domain, for an application that declares a join request class with `[JoinRequestAggregate<TJoinRequestId>]`. Call it after [`AddTenancy<TTenant, TTenantId, TOrganization, TUnit, TUnitId, TSeat, TSeatId, TRole, TRoleId>`](#addtenancymodelbuilder-tenancytablenames-databasefacade) and `AddTenancyDomains`, in the same model, with the same table names, and add the migration that makes the table.
+Maps the requests to join a tenant through a verified domain, for an application that declares a join request class with `[JoinRequestAggregate<TJoinRequestId>]`. Call this method after [`AddTenancy<TTenant, TTenantId, TOrganization, TUnit, TUnitId, TSeat, TSeatId, TRole, TRoleId>`](#addtenancymodelbuilder-tenancytablenames-databasefacade) and `AddTenancyDomains`, in the same model, with the same table names, and add the migration that makes the table.
 
 ```csharp
 modelBuilder.AddTenancyJoinRequests(database: Database);
@@ -491,7 +491,7 @@ The tables are named here, and the two indexes `AddTenancy` names itself ([`Root
 | `string? SsoNeedsVerificationCheck { get; init; }` | The check constraint that allows SSO only on a verified domain. Named after the domains' table when not given: `CK_TenantDomains_SsoNeedsVerification`. |
 | `string? LastCheckCheck { get; init; }` | The check constraint that keeps the time and the result of a domain's last check both set or both empty. Named after the domains' table when not given: `CK_TenantDomains_LastCheck`. |
 | `string? JoinTargetCheck { get; init; }` | The check constraint that keeps the unit and the role of a domain's join policy both empty, or both set on a verified domain. When not given, the name follows the domains' table, for example `CK_TenantDomains_JoinTarget`. |
-| `string? PendingJoinRequestIndex { get; init; }` | The unique index that allows a person one pending request per tenant, which `AddTenancyJoinRequests` makes when it is given the context's database. When not given, the name follows the requests' table, for example `IX_JoinRequests_TenantId_IdentityId_WherePending`. |
+| `string? PendingJoinRequestIndex { get; init; }` | The name of the unique index that allows a person one pending request per tenant. `AddTenancyJoinRequests` makes the index when the caller passes the context's database. Without a name, the index is named after the table of the requests, for example `IX_JoinRequests_TenantId_IdentityId_WherePending`. |
 | [`SnakeCase`](#snakecase) | The names of the tables, the four indexes and the three check constraints in snake\_case, for a context whose columns get snake\_case names from a naming convention, such as `UseSnakeCaseNamingConvention()`. |
 
 #### `TenancyTableNames(string, string, string, string, string, string, string, string, string, string, string, string, string, string, string)`
@@ -1409,7 +1409,7 @@ The next three answer a seat what it may learn of other seats' rights, the one a
 | `InvitationOfDigest = "invitation_of_digest"` | The invitation a token's digest is for, in whatever tenant, as a row of `"TenantId"`, `"InvitationId"` and `"IssuedBy"`: its parameter is the digest. Written only where the context maps invitations. Answered to Tenancy's own system work, begun in no tenant, and to nobody else: it is the one way a digest is read at all, and it answers ids for a digest somebody already has, never a digest. |
 | `LoginPolicy = "login_policy"` | The tenant that verified a domain, with its slug and whether it enforces SSO for the domain, or no row. It returns a row only for an active tenant. An access token hook of the application may call it too. |
 | `DomainVerifiedElsewhere = "domain_verified_elsewhere"` | Whether a tenant other than the given one verified a domain. |
-| `JoinableTenants = "joinable_tenants"` | The active tenants that verified a domain and let people join through it, as rows of `"TenantId"`, `"Name"`, `"Slug"`, `"Domain"` and `"IsOpen"`, which is true when nobody has to approve. Its parameters are the domain and the verified identity of a person. A tenant where the person has a seat gets no row. Only system work of Tenancy that was begun in no tenant may execute the function. |
+| `JoinableTenants = "joinable_tenants"` | The active tenants that verified a domain and let people join through it, as rows of `"TenantId"`, `"Name"`, `"Slug"`, `"Domain"` and `"IsOpen"`, which is true when nobody has to approve. The parameters of the function are the domain and the verified identity of a person. A tenant where the person has a seat gets no row. Only system work of Tenancy that was begun in no tenant may execute the function. |
 
 ## Attribution
 

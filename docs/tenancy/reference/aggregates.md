@@ -386,7 +386,7 @@ Makes a new pending join request, with no event raised. `JoinService.JoinAsync` 
 
 **Parameters**
 
-- `id`: Its id.
+- `id`: The id of the new join request.
 - `tenantId`: The tenant the person asks to join.
 - `tenantName`: The name of the tenant when the person asks. The person has no seat in the tenant and reads no other field of the tenant.
 - `domainId`: The verified domain of the address.
@@ -4106,7 +4106,7 @@ Runs the rules and `CheckInvariants()` of this aggregate and of every child enti
 public sealed class TenantDomainAggregateAttribute<TTenantDomainId> : Attribute
 ```
 
-Declares the application's tenant domain class, for an application whose tenants prove that they own a mail domain. The generator derives it from [`TenantDomainAggregate<TTenantDomainId, TTenantId, TUnitId>`](#tenantdomain-tenantdomainaggregatettenantdomainid-ttenantid-tunitid), closed over the id given here, the tenant id of the class declared with [`TenantAggregateAttribute<TTenantId>`](#tenantaggregateattributettenantid) and the unit id of the class declared with [`OrganizationUnitAttribute<TUnitId>`](#organizationunitattributetunitid):
+Declares the application's tenant domain class, for an application whose tenants prove that they own a mail domain. The generator derives the class from [`TenantDomainAggregate<TTenantDomainId, TTenantId, TUnitId>`](#tenantdomain-tenantdomainaggregatettenantdomainid-ttenantid-tunitid), closed over the id given here, the tenant id of the class declared with [`TenantAggregateAttribute<TTenantId>`](#tenantaggregateattributettenantid) and the unit id of the class declared with [`OrganizationUnitAttribute<TUnitId>`](#organizationunitattributetunitid):
 
 ```csharp
 [TenantDomainAggregate<TenantDomainId>]

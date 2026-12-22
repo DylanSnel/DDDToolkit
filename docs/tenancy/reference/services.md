@@ -6808,7 +6808,7 @@ The primary constructor: the type's summary says what it makes.
 - `requests`: Where join requests are loaded and kept, in that unit of work.
 - `catalogue`: The permissions asked for, and the kind of a new seat.
 - `options`: Which signed-in users may hold a seat.
-- `user`: The caller, whose signed-in identity joins. The service reads it from `ICurrentUser`.
+- `user`: The caller, whose signed-in identity joins.
 - `clock`: The clock that gives the current time.
 
 #### `ListJoinableAsync(string?, CancellationToken)`
@@ -7975,7 +7975,7 @@ Loads and keeps join requests in the unit of work of [`ITenancyRepositories<TTen
 **Type parameters**
 
 - `TJoinRequest`: The application's join request class.
-- `TJoinRequestId`: Its id.
+- `TJoinRequestId`: The id of a join request.
 - `TTenantId`: The id of the tenant.
 - `TUnitId`: The id of a unit.
 - `TSeatId`: The id of a seat.
@@ -7988,7 +7988,7 @@ Loads and keeps join requests in the unit of work of [`ITenancyRepositories<TTen
 | [`ListPendingAsync(TTenantId, IQueryable<TUnitId>?, CancellationToken)`](#listpendingasyncttenantid-iqueryabletunitid-cancellationtoken) | The pending requests of `tenant` at the units in `units`, untracked. |
 | [`HasPendingAsync(TTenantId, Guid, CancellationToken)`](#haspendingasyncttenantid-guid-cancellationtoken) | Whether `identity` has a pending request in `tenant`. |
 | [`ListOfIdentityAsync(Guid, CancellationToken)`](#listofidentityasyncguid-cancellationtoken) | The requests of `identity` in every tenant, untracked. |
-| [`ListJoinableAsync(DomainName, Guid, CancellationToken)`](#listjoinableasyncdomainname-guid-cancellationtoken) | The active tenants that verified `domain` and whose policy for it is not closed, without a tenant where `identity` has a seat. |
+| [`ListJoinableAsync(DomainName, Guid, CancellationToken)`](#listjoinableasyncdomainname-guid-cancellationtoken) | The active tenants that verified `domain` and whose policy for the domain is not closed, without a tenant where `identity` has a seat. |
 | [`Add(TJoinRequest)`](#addtjoinrequest) | Adds a new request to the unit of work. |
 
 #### `FindAsync(TJoinRequestId, CancellationToken)`
@@ -8045,7 +8045,7 @@ Task<IReadOnlyList<JoinableTenant<TTenantId>>> ListJoinableAsync(
     CancellationToken cancellationToken)
 ```
 
-The active tenants that verified `domain` and whose policy for it is not closed, without a tenant where `identity` has a seat. `ListJoinableAsync` reads across tenants as system work and returns only the fields of [`JoinableTenant<TTenantId>`](#joinabletenantttenantid).
+The active tenants that verified `domain` and whose policy for the domain is not closed, without a tenant where `identity` has a seat. `ListJoinableAsync` reads across tenants as system work and returns only the fields of [`JoinableTenant<TTenantId>`](#joinabletenantttenantid).
 
 #### `Add(TJoinRequest)`
 

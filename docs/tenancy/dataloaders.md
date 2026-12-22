@@ -68,7 +68,7 @@ classes does not reference it. The generator writes each DataLoader into the app
 classes of the domain project, and named as the package's class is without its type parameters. The projects above
 the application project see the classes there.
 
-The generator also writes the registrations into that project. Call them after `AddTenancy`, `AddTenancyInvitations`,
+The generator also writes the registrations into that project. Call the registrations after `AddTenancy`, `AddTenancyInvitations`,
 `AddTenancyDomains` and `AddTenancyJoinRequests`, which register the services that the DataLoaders read through:
 
 **Application/TenancyApplication.cs**
