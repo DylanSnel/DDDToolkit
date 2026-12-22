@@ -2031,11 +2031,11 @@ Whether the grant applies at `moment`: it has started, and has not ended.
 public enum SeatStatus
 ```
 
-Whether a seat's grants count. Only an active seat holds rights. A suspended seat can be reactivated with its grants, and a deactivated seat without them. An invited seat waits for the person who accepts its invitation.
+Whether a seat's grants count. Only the grants of an active seat give permissions. A suspended seat can be reactivated with its grants, and a deactivated seat without them. An invited seat waits for the person who accepts its invitation.
 
 | Member | Summary |
 |---|---|
-| `Active = 0` | In use: its grants give it rights. |
+| `Active = 0` | In use: its grants give it permissions. |
 | `Suspended = 1` | Stopped for now. Its placements and grants stay, and give it nothing until it is reactivated. |
 | `Deactivated = 2` | Stopped, for example because the person left. Reactivating it removes its placements and grants and makes it active. The seat of an invitation that nobody accepted has no identity and cannot be reactivated. |
 | `Invited = 3` | Made by an invitation and not accepted yet. It has no identity, and its placements and grants give nobody anything. Accepting the invitation makes it active. Cancelling the invitation deactivates it. When the invitation runs out, the seat stays invited until somebody cancels the invitation. |

@@ -544,21 +544,24 @@ public async Task The_permissions_that_manage_access_are_exactly_these()
 
 ### Suspending, deactivating and reactivating a seat
 
-Use `SuspendAsync` for a pause and `DeactivateAsync` when a person leaves. Neither status gives the seat any rights.
-`ReactivateAsync` gives a suspended seat its roles back. A deactivated seat starts without roles. The diagram shows the statuses of a seat with an identity (green:
-the seat has rights; grey: the seat has no rights).
+Use `SuspendAsync` for a pause and `DeactivateAsync` when a person leaves. The grants of a suspended or
+deactivated seat give no permissions. `ReactivateAsync` gives a suspended seat its roles back. A deactivated seat starts
+without roles.
+
+The diagram shows the statuses of a seat with an identity (purple: the active seat, whose grants give permissions; red:
+the access check refuses the seat).
 
 ```mermaid
 flowchart LR
-    active["<b>Active</b><br/><small>grants give rights</small>"] -->|SuspendAsync| suspended["<b>Suspended</b><br/><small>placements and grants stay</small>"]
+    active["<b>Active</b><br/><small>grants give permissions</small>"] -->|SuspendAsync| suspended["<b>Suspended</b><br/><small>placements and grants stay</small>"]
     suspended -->|ReactivateAsync| active
     active -->|DeactivateAsync| deactivated["<b>Deactivated</b><br/><small>placements and grants give nothing</small>"]
     suspended -->|DeactivateAsync| deactivated
     deactivated -->|"ReactivateAsync, no roles"| active
-    classDef good fill:#1f8a5b26,stroke:#1f8a5b
-    classDef muted fill:none,stroke:#9a9ab5,stroke-dasharray:4 3,color:#9a9ab5
-    class active good
-    class suspended,deactivated muted
+    classDef strong fill:#5b2ec933,stroke:#5b2ec9,stroke-width:2px
+    classDef bad fill:#c93c3c24,stroke:#c93c3c
+    class active strong
+    class suspended,deactivated bad
 ```
 
 - Reactivating Leo's suspended seat gives him back every role that has not ended.
