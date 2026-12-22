@@ -1,0 +1,197 @@
+---
+title: "Tenancy: joining through a verified domain"
+sidebar_label: Joining through a domain
+---
+
+# Tenancy: joining through a verified domain
+
+A person with an address on a verified domain of a tenant can ask for a seat there without an invitation. The tenant
+decides per domain whether that is possible, and which unit and role the person gets. Joining is off until you turn it
+on. It needs [tenant domains](domains.md). The words are defined in the [overview](overview.md).
+
+## The join policy of a domain
+
+Harbor Works verified `harborworks.example`. Wren signs in as `wren@harborworks.example` and has no seat. The join policy
+of the domain decides what Wren can do:
+
+| `JoinPolicy` | What happens when Wren joins |
+|---|---|
+| `Closed` | The request is refused with `Tenancy.Join.Closed`. This is the policy of a new domain. |
+| `OnApproval` | `JoinAsync` makes a pending join request. A seat that invites people at the join unit approves or declines it. |
+| `Open` | `JoinAsync` gives Wren a seat at once. |
+
+Ada sets the policy with `TenantDomainService.ChangeJoinPolicyAsync`. A policy other than `Closed` needs a verified domain,
+a unit and a role:
+
+```csharp
+var changed = await domains.ChangeJoinPolicyAsync(
+    domain,
+    JoinPolicy.OnApproval,
+    unit: north,
+    role: RoleKey.Create("observer"),
+    cancellationToken);
+```
+
+- The domain stores the role by its `RoleKey`, in `JoinRole`. The key is the same in every environment, so a policy can
+  move from a test environment to production. The unit is stored by its id, in `JoinUnitId`.
+- The caller needs `tenancy.settings.manage` for the whole tenant, and must be able to give the role at the unit. A caller
+  who may not give a role to a seat at the unit cannot give it through a domain.
+- `Closed` clears the unit and the role.
+- `ChangeJoinPolicyAsync` refuses an unverified domain with `Tenancy.Domain.NotVerified`, and a policy without a unit or a
+  role with `Tenancy.Domain.JoinTarget-Required`.
+
+## From request to seat
+
+The diagram shows the states of a join request (purple: the request that waits; green: the person has a seat; red:
+declined; grey: withdrawn).
+
+```mermaid
+flowchart LR
+    join["<b>JoinAsync</b><br/><small>Wren, no seat yet</small>"] -->|OnApproval| pending["<b>Pending</b><br/><small>no DecidedAt</small>"]
+    join -->|Open| approved["<b>Approved</b><br/><small>seat at North, observer</small>"]
+    pending -->|ApproveAsync| approved
+    pending -->|DeclineAsync| declined["<b>Declined</b><br/><small>with a reason</small>"]
+    pending -->|WithdrawAsync| withdrawn["<b>Withdrawn</b><br/><small>by Wren</small>"]
+    classDef strong fill:#5b2ec933,stroke:#5b2ec9,stroke-width:2px
+    classDef good fill:#1f8a5b26,stroke:#1f8a5b
+    classDef muted fill:none,stroke:#9a9ab5,stroke-dasharray:4 3,color:#9a9ab5
+    classDef bad fill:#c93c3c24,stroke:#c93c3c
+    class pending strong
+    class approved good
+    class declined bad
+    class withdrawn muted
+```
+
+- A request keeps the unit and the role of the policy at the moment that Wren asked. A later change of the policy does
+  not change a pending request.
+- A request keeps the name of the tenant, because Wren cannot read the tenant without a seat.
+- The request forgets the address when somebody decides it or Wren withdraws it.
+- A person has one pending request per tenant at most. A filtered unique index enforces this rule in the database.
+- After a declined or withdrawn request, Wren can ask again.
+
+## Turning joining on
+
+You need one class of yours and three calls, next to the calls for tenant domains:
+
+```csharp
+// Harbor.Tenants.Contracts
+[EntityId<Guid>] public readonly partial record struct JoinRequestId;
+
+// Harbor.Tenants
+[JoinRequestAggregate<JoinRequestId>]
+public sealed partial class JoinRequest
+{
+    public string DisplayName { get; private set; } = string.Empty;
+
+    public void SetDisplayName(string displayName) => DisplayName = displayName;
+}
+
+// In the context, after AddTenancyDomains. Adds one table, JoinRequests.
+modelBuilder.AddTenancyJoinRequests(database: Database);
+
+// In the registration, after AddTenancyDomains.
+services.AddTenancyJoinRequests<HarborTenancyContext>();
+
+// In the outbox, next to AddTenancyTenantDomainEvents.
+outbox.AddTenancyJoinRequestEvents();
+```
+
+- The generator writes the three calls and `JoinService` for your classes, in a project that sees a join request class.
+- `DisplayName` is a field of the application. Tenancy keeps no name of a person. `JoinAsync` and `ApproveAsync` have a
+  callback for such fields.
+- A database in use needs a migration. On Postgres it also needs a new export of the access files.
+- The migration also adds `JoinPolicy`, `JoinUnitId` and `JoinRole` to `TenantDomains`, for every application with tenant
+  domains. Every existing domain gets the policy `Closed`.
+
+## Joining
+
+Wren has no seat, so the requests for joining need a signed-in caller and no tenant. `ListJoinableAsync` returns the
+tenant that verified the domain of an address, when its policy is not `Closed` and Wren has no seat there:
+
+```csharp
+[SignedIn]
+public sealed record JoinTenantCommand(TenantId Tenant, string DisplayName) : IResultCommand<JoinRequest>;
+
+public sealed class JoinTenantCommandHandler(IJoinService joining, ICurrentUser user) : IResultCommandHandler<JoinTenantCommand, JoinRequest>
+{
+    public async ValueTask<Result<JoinRequest>> Handle(JoinTenantCommand command, CancellationToken cancellationToken)
+        => await joining.JoinAsync(
+            command.Tenant,
+            user.FindClaim("email"),
+            cancellationToken,
+            configure: request => request.SetDisplayName(command.DisplayName),
+            configureSeat: (seat, request) => seat.Rename(request.DisplayName));
+}
+```
+
+- **Pass a verified address only.** Tenancy cannot check whether the identity provider verified the address. Read it from
+  the token and never from the request. When your identity provider signs in accounts with an unproven address, pass `null` for
+  them. `JoinAsync` then refuses with `Tenancy.Join.Address-Unverified`.
+- On Supabase Auth, do not use `user_metadata.email_verified` for that decision. The user can change `user_metadata`. Require a
+  confirmed address in the settings of Supabase Auth instead.
+- `configure` sets your fields on the request. `configureSeat` sets your fields on the new seat, under the policy `Open`.
+  Nothing is saved when a callback throws.
+- `ListMineAsync` returns the requests of the caller in every tenant, newest first. Wren reads there whether a request was
+  approved, and the reason of a declined one.
+- `WithdrawAsync` takes back a pending request of the caller.
+
+## Approving and declining
+
+`ListPendingAsync` returns the pending requests at the units where the caller holds `tenancy.seats.invite`, oldest first.
+Rhea, who invites people at North, reads the requests for North and North Coast. She does not read a request for South Bay.
+
+```csharp
+var approved = await joining.ApproveAsync(request, cancellationToken, (seat, asked) => seat.Rename(asked.DisplayName));
+
+var declined = await joining.DeclineAsync(request, reason: "Ask Ada for a seat", cancellationToken);
+```
+
+- `ApproveAsync` makes the seat, places it at the unit and grants the role, in one save. It needs `tenancy.seats.invite` and
+  `tenancy.grants.manage` at the unit, and the caller must be able to give the role there.
+- `ApproveAsync` refuses with `Tenancy.Join.Closed` when the tenant closed the policy or removed the domain after Wren
+  asked. `DeclineAsync` still works then.
+- `DeclineAsync` needs `tenancy.seats.invite` at the unit. The reason has 500 characters at most.
+- Both return `Tenancy.JoinRequest.NotFound` for a request that the caller may not decide.
+
+In a GraphQL field, read the pending requests through `PendingJoinRequestsByTenantDataLoader`
+([DataLoaders](dataloaders.md)).
+
+## Events
+
+| Event | When | Use it to |
+|---|---|---|
+| `tenancy.tenant-domain-join-policy-changed` | The policy, the unit or the role of a domain changed. | Keep a record of the setting. |
+| `tenancy.join-requested` | A request waits for approval. | Tell the people who can approve it. |
+| `tenancy.join-request-approved` | Somebody approved the request, or the policy was `Open`. `ByPolicy` says which. | Tell the person. |
+| `tenancy.join-request-declined` | Somebody declined the request. | Tell the person. |
+| `tenancy.join-request-withdrawn` | The person took the request back. | Remove a notification. |
+
+- The events carry no address. The approval and the refusal clear the address on the request. An application that mails the
+  person raises an event of its own in `configureSeat` or in the `configure` callback of `DeclineAsync`, where the request
+  still has the address.
+- The new seat raises the same events as a seat from `AddSeatAsync`, so the
+  [access history](operators-and-history.md#access-history) shows the seat and its grant. The grant has the reason `join`.
+
+## Refusals
+
+| Refusal code | When |
+|---|---|
+| `Tenancy.Seat.Identity-Required` | The caller is no signed-in person. |
+| `Tenancy.Join.Address-Unverified` | `JoinAsync` got no address. |
+| `Tenancy.Join.Closed` | No verified domain of the tenant with a policy other than `Closed` fits the address, or the unit or the role of the policy is archived. |
+| `Tenancy.Seat.Identity-HasSeat` | The person has a seat in the tenant, suspended or deactivated seats included. |
+| `Tenancy.JoinRequest.Already-Pending` | The person has a pending request in the tenant. |
+| `Tenancy.JoinRequest.NotFound` | The request does not exist, or the caller may not read it. |
+| `Tenancy.JoinRequest.State` | The request is not pending any more. |
+
+## Row level security on Postgres
+
+On Postgres, [row level security](postgres.md) (RLS) applies the same rules in the database:
+
+- The policy "Joiners read their own requests" lets a signed-in person read the requests with their identity, also without a
+  seat. "Inviters read join requests at their units" lets a seat read the requests at the units where it holds
+  `tenancy.seats.invite`.
+- Only system work of Tenancy writes the table. `JoinService` starts that work after its own checks.
+- The function `joinable_tenants(domain, identity)` returns the tenant, its name, its slug and whether its policy is open.
+  It runs with the rights of its owner, and only system work may execute it.
+- The start-up checks cover the table and the function.
