@@ -662,10 +662,11 @@ its generated code also sets `DDD_DeclareModule` to false, as below.
 A bridge is a project of one module that runs in the host of a second module. In the webshop, Ordering serves the
 shipments of an order at `/orders/{order}/shipments`. The project `Examples.Webshop.Ordering.Shipping` holds that
 endpoint. The endpoint reads the table of Shipping through `ShippingContext`, a type that Shipping does not publish.
-No project of Ordering or Shipping references the bridge. The host references it and maps the endpoint only when it
-runs both modules.
+No project of Ordering or Shipping references the bridge. The host references the bridge. A host that runs both
+modules maps the endpoint.
 
-The diagram shows the references (purple: the bridge; grey: the module projects that do not reference it):
+The diagram shows the project references (purple: the bridge; green: the projects that the bridge references; grey:
+the project of Ordering, which the bridge does not reference):
 
 ```mermaid
 flowchart LR
@@ -680,9 +681,11 @@ flowchart LR
     bridge --> contracts
     bridge --> shipping
     classDef strong fill:#5b2ec933,stroke:#5b2ec9,stroke-width:2px
+    classDef good fill:#1f8a5b26,stroke:#1f8a5b
     classDef muted fill:none,stroke:#9a9ab5,stroke-dasharray:4 3,color:#9a9ab5
     class bridge strong
-    class ordering,shipping muted
+    class contracts,shipping good
+    class ordering muted
 ```
 
 The bridge declares its module and names the second module with `[assembly: ModuleBridge]`:

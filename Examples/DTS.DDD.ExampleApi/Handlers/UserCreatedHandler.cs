@@ -17,7 +17,7 @@ public sealed class UserCreatedHandler(ILogger<UserCreatedHandler> logger) : INo
 {
     public ValueTask Handle(UserCreated notification, CancellationToken cancellationToken)
     {
-        logger.LogInformation("User {UserId} was created (event {EventId} at {OccurredAt:O}).", notification.UserId, notification.EventId, notification.OccurredAt);
+        logger.LogInformation("User created: {Event}", notification);
         return default;
     }
 }

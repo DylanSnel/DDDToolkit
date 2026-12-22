@@ -14,7 +14,7 @@ public partial class User
     {
         Name = name;
         Email = email;
-        RaiseDomainEvent(new UserCreated(id));
+        RaiseDomainEvent(new UserCreated(id, email));
     }
 
     public PersonName Name { get; private set; }
