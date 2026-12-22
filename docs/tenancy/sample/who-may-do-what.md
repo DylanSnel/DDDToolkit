@@ -623,7 +623,7 @@ The Tenants module turns [tenant domains](../domains.md) on, in its own feature 
 | `DELETE /tenancy/domains/{id}` | `RemoveDomain` | The domain as it was before the removal. |
 | `POST /sign-in/policy` | `GetLoginPolicy` | The tenant's id and slug and `isSsoEnforced`, or 204 when no active tenant verified the domain. The body is `{ address }`. |
 
-- The commands require `tenancy.settings.manage` for the whole tenant. Ada holds it as Harbor Works'
+- The commands require `tenancy.settings.manage` for the whole tenant. Ada holds this permission as Harbor Works'
   administrator. Rhea does not, so `POST /tenancy/domains` refuses her with `Tenancy.NotPermitted`.
 - `GetLoginPolicy` declares `[AllowAnonymous]`. The host maps `POST /sign-in/policy` outside every group that requires
   a token, because the sign-in screen sends it before the person signs in. It is the one route of the sample without a

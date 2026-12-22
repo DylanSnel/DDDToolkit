@@ -12,8 +12,8 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 
 ### Added
 
-- The Tenancy docs have a page on joining through a verified domain (`docs/tenancy/joining.md`). It describes the join
-  policy of a tenant domain, `JoinService` and the join requests of DTS Pro.
+- The Tenancy docs have a page on joining through a verified domain (`docs/tenancy/joining.md`). The page describes the
+  join policy of a tenant domain, `JoinService` and the join requests of DTS Pro.
 - The skill page `references/tenancy.md` and the API reference of Tenancy describe `ChangeJoinPolicyAsync`, `JoinService`
   and `JoinRequestAggregate` of DTS Pro.
 

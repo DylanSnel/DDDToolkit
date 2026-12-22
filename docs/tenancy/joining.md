@@ -6,8 +6,8 @@ sidebar_label: Joining through a domain
 # Tenancy: joining through a verified domain
 
 A person with an address on a verified domain of a tenant can ask for a seat there without an invitation. The tenant
-sets per domain whether a person can join through the domain, and which unit and role the person gets. Joining is off until you turn it
-on. It needs [tenant domains](domains.md). The words are defined in the [overview](overview.md).
+sets per domain whether a person can join through the domain, and which unit and role the person gets. Joining is off by default.
+Joining needs [tenant domains](domains.md). The words are defined in the [overview](overview.md).
 
 ## The join policy of a domain
 
@@ -16,12 +16,12 @@ of the domain sets what happens when Leo joins:
 
 | `JoinPolicy` | What happens when Leo joins |
 |---|---|
-| `Closed` | The request is refused with `Tenancy.Join.Closed`. This is the policy of a new domain. |
-| `OnApproval` | `JoinAsync` makes a pending join request. A seat that invites people at the join unit approves or declines it. |
+| `Closed` | `JoinAsync` refuses with `Tenancy.Join.Closed`. A new domain has the policy `Closed`. |
+| `OnApproval` | `JoinAsync` makes a pending join request. A seat that invites people at the join unit approves or declines the request. |
 | `Open` | `JoinAsync` gives Leo a seat at once. |
 
 Ada sets the policy with `TenantDomainService.ChangeJoinPolicyAsync`. A policy other than `Closed` needs a verified domain,
-a unit and a role. A handler of the application sends them to the service:
+a unit and a role. A handler of the application passes the domain, the policy, the unit and the role:
 
 **Harbor.Tenants.Application/Domains/ChangeDomainJoinPolicy/ChangeDomainJoinPolicy.cs, the call**
 
@@ -76,7 +76,7 @@ flowchart LR
 
 ## Turning joining on
 
-You need one class of yours and three calls, next to the calls for tenant domains.
+You need a join request id, a join request class and three calls. Put each call after the call for tenant domains.
 
 **Harbor.Tenants.Contracts/JoinRequestId.cs**
 
@@ -116,7 +116,7 @@ outbox.AddTenancyJoinRequestEvents();
 - The generator writes the three calls and `JoinService` for your classes, in a project that sees a join request class.
 - `DisplayName` is a field of the application. Tenancy keeps no name of a person. `JoinAsync` and `ApproveAsync` have a
   callback that sets the fields of the application.
-- A database in use needs a migration. On Postgres it also needs a new export of the access files.
+- A database in use needs a migration. On Postgres the database also needs a new export of the access files.
 - The migration also adds `JoinPolicy`, `JoinUnitId` and `JoinRole` to `TenantDomains`, for every application with tenant
   domains. Every existing domain gets the policy `Closed`.
 
@@ -144,9 +144,9 @@ public sealed class JoinTenantCommandHandler(IJoinService joining, ICurrentUser 
 }
 ```
 
-- **Pass a verified address only.** Tenancy cannot check whether the identity provider verified the address. Read it from
-  the token and never from the request. When your identity provider signs in accounts with an unproven address, pass `null` for
-  them. `JoinAsync` then refuses with `Tenancy.Join.Address-Unverified`.
+- **Pass a verified address only.** Tenancy cannot check whether the identity provider verified the address. Read the
+  address from the token and never from the request. When your identity provider signs in an account with an unproven
+  address, pass `null` as the address. `JoinAsync` then refuses with `Tenancy.Join.Address-Unverified`.
 - On Supabase Auth, do not read `user_metadata.email_verified` to decide whether an address is verified. The person can
   change `user_metadata`. Require a confirmed address in the settings of Supabase Auth instead.
 - `configure` sets your fields on the request. `configureSeat` sets your fields on the new seat, under the policy `Open`.
@@ -172,12 +172,12 @@ var approved = await joining.ApproveAsync(request, cancellationToken, (seat, ask
 var declined = await joining.DeclineAsync(request, reason: "Ask Ada for a seat", cancellationToken);
 ```
 
-- `ApproveAsync` makes the seat, places it at the unit and grants the role, in one save. It needs `tenancy.seats.invite` and
-  `tenancy.grants.manage` at the unit, and the caller must be able to give the role there.
+- `ApproveAsync` makes the seat, places it at the unit and grants the role, in one save.
+- `ApproveAsync` needs `tenancy.seats.invite` and `tenancy.grants.manage` at the unit, and the caller must be able to give the role there.
 - `ApproveAsync` refuses with `Tenancy.Join.Closed` when the tenant closed the policy or removed the domain after Leo
-  asked. `DeclineAsync` still works then.
+  asked. `DeclineAsync` still declines such a request.
 - `DeclineAsync` needs `tenancy.seats.invite` at the unit. The reason has 500 characters at most.
-- Both return `Tenancy.JoinRequest.NotFound` for a request that the caller may not decide.
+- `ApproveAsync` and `DeclineAsync` return `Tenancy.JoinRequest.NotFound` for a request that the caller may not decide.
 
 In a GraphQL field, read the pending requests through `PendingJoinRequestsByTenantDataLoader`
 ([DataLoaders](dataloaders.md)).
@@ -187,7 +187,7 @@ In a GraphQL field, read the pending requests through `PendingJoinRequestsByTena
 | Event | When | Use it to |
 |---|---|---|
 | `tenancy.tenant-domain-join-policy-changed` | The policy, the unit or the role of a domain changed. | Keep a record of the setting. |
-| `tenancy.join-requested` | A request waits for approval. | Tell the people who can approve it. |
+| `tenancy.join-requested` | A request waits for approval. | Tell the people who can approve the request. |
 | `tenancy.join-request-approved` | Somebody approved the request, or the policy was `Open`. `ByPolicy` is `true` when `JoinAsync` approved the request under the policy `Open`. | Tell the person. |
 | `tenancy.join-request-declined` | Somebody declined the request. | Tell the person. |
 | `tenancy.join-request-withdrawn` | The person took the request back. | Remove a notification. |
@@ -204,7 +204,7 @@ In a GraphQL field, read the pending requests through `PendingJoinRequestsByTena
 |---|---|
 | `Tenancy.Seat.Identity-Required` | The caller is no signed-in person. |
 | `Tenancy.Join.Address-Unverified` | `JoinAsync` got no address. |
-| `Tenancy.Join.Closed` | No verified domain of the tenant with a policy other than `Closed` fits the address, or the unit or the role of the policy is archived. |
+| `Tenancy.Join.Closed` | No verified domain of the tenant with a policy other than `Closed` matches the address, or the unit or the role of the policy is archived. |
 | `Tenancy.Seat.Identity-HasSeat` | The person has a seat in the tenant, suspended or deactivated seats included. |
 | `Tenancy.JoinRequest.AlreadyPending` | The person has a pending request in the tenant. |
 | `Tenancy.JoinRequest.NotFound` | The request does not exist, or the caller may not read it. |
@@ -214,11 +214,11 @@ In a GraphQL field, read the pending requests through `PendingJoinRequestsByTena
 
 On Postgres, [row level security](postgres.md) (RLS) applies the same rules in the database:
 
-- The policy "Joiners read their own requests" lets a signed-in person read the requests with their identity, also without a
-  seat. "Inviters read join requests at their units" lets a seat read the requests at the units where it holds
+- The policy "Joiners read their own requests" lets a signed-in person read the requests with the identity of that person, also without a
+  seat. "Inviters read join requests at their units" lets a seat read the requests at the units where the seat holds
   `tenancy.seats.invite`.
-- Only system work of Tenancy writes the table. `JoinService` starts that work after it checks the caller's identity, the address and the policy.
-- The function `joinable_tenants(domain, identity)` returns the tenant, its name, its slug and whether its policy is open.
+- Only system work of Tenancy writes the table. `JoinService` starts the system work after the checks of the caller's identity, the address and the policy.
+- The function `joinable_tenants(domain, identity)` returns the tenant, the name and the slug of the tenant, and whether the join policy is `Open`.
   The function runs as `SECURITY DEFINER`, with the privileges of its owner. Only system work may execute it.
 - At start-up, `TenancyPostgresChecks` refuses a `JoinRequests` table without RLS, and a `joinable_tenants` function that does not
-  run as its owner.
+  run with the privileges of its owner.

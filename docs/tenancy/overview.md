@@ -121,7 +121,7 @@ The classes carry marks that an API layer reads. In GraphQL these are the defaul
 - The seat's `Identity` is `[PersonalData]`. It is left out of the type. The invitation's `Address` is not marked,
   because whoever may read invitations needs it.
 - The role's `FromStarterRole` and `PermissionsFromStarterRole` are `[Bookkeeping]`. They are left out of the type.
-- `TenantId` of the seat, the role, the invitation, the tenant domain and the join request is `[Bookkeeping]`. It is left out of the type.
+- `TenantId` of the seat, the role, the invitation, the tenant domain and the join request is `[Bookkeeping]`, so the GraphQL type has no `tenantId` field.
   A field below `tenant` already names the tenant.
 - `Placement`, `RoleGrant`, `NamedUnit` and the records of the services have a `[DisplayName]`. The type is named
   `Placement` instead of after its type arguments.

@@ -73,7 +73,7 @@ outbox.AddTenancyTenantDomainEvents<TenantDomainId>();
 - A context that names its tables passes the same `TenancyTableNames` as it passes to `AddTenancy`. The table name is
   `TenancyTableNames.TenantDomains`.
 - `database: Database` names the provider. On Postgres, SQLite and SQL Server the mapping then adds the filtered unique
-  index and the three check constraints. Without it, or on another provider, the model has the unique index on the
+  index and the three check constraints. Without `database:`, or on another provider, the model has the unique index on the
   tenant and the domain only.
 - `services.AddTenancyDomains<TContext>()` registers `TenantDomainService`, which the generator writes for your
   classes beside the other services, and the DNS lookup. The generator writes both only in a project that declares a
