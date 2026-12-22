@@ -420,7 +420,7 @@
       "notes": [
         "Token work is system work. It could read every inspection in the tenant, so your code reads only Rhea's.",
         "Start it only after your code has checked the token and found that the seat is still in use.",
-        "The request is `[AllowAnonymous]`. The handler's check of the token is what lets the work through."
+        "The request is `[AllowAnonymous]`. The handler checks the token before it calls `BeginTokenIn`."
       ],
       "calls": [
         "BeginTokenIn"
@@ -483,7 +483,7 @@
       "notes": [
         "Integration work is system work. It could change every inspection in the tenant, so your code changes only what the message is about.",
         "Take the tenant from the connection. Do not take it from the message.",
-        "The request is `[AllowAnonymous]`. The handler's check of the credentials is what lets the work through."
+        "The request is `[AllowAnonymous]`. The handler checks the credentials of the connection before it calls `BeginIntegrationIn`."
       ],
       "calls": [
         "BeginIntegrationIn"

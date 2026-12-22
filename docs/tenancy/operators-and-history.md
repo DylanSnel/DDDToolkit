@@ -95,8 +95,8 @@ options.OperatorTokenRoles.UnionWith(ShopOperators.TokenRoles);
 
 ## Who changed a row
 
-Mark an aggregate root with `[RecordsWhoChanged<SeatId>]`, and each row says who wrote it first, who changed it last,
-and when. For example, Harbor Works sees that Leo opened the project Pier 7 and that a nightly import changed it:
+Mark an aggregate root with `[RecordsWhoChanged<SeatId>]`. Tenancy's generator adds the properties `Created` and
+`Changed`. Every save writes who wrote the row first, who changed it last, and when. For example, Harbor Works sees that Leo opened the project Pier 7 and that a nightly import changed it:
 
 ```csharp
 [AggregateRoot<ProjectId>]
@@ -120,15 +120,15 @@ public sealed partial class Project
 - Every save fills the properties from the Tenancy user and the clock of the host. No method of the aggregate sets
   them. Read them after the save, because a new aggregate has no value in them before.
 
-The diagram shows one save of Leo. Purple is the marked aggregate, green is what the save writes, and grey is what a
-later save leaves as it is:
+The diagram shows one save of Leo. Purple is the marked aggregate. Green is Leo's seat, the interceptor of the save
+and the value that the save writes. Grey is the value that a later save leaves as it is:
 
 ```mermaid
 flowchart LR
     classDef strong fill:#5b2ec933,stroke:#5b2ec9,stroke-width:2px
     classDef good fill:#1f8a5b26,stroke:#1f8a5b
     classDef muted fill:none,stroke:#9a9ab5,stroke-dasharray:4 3,color:#9a9ab5
-    user["<b>Tenancy user</b><br/><small>Leo's seat</small>"] --> save["<b>Save</b><br/><small>interceptor</small>"]
+    user["<b>Tenancy user</b><br/><small>Leo's seat</small>"]:::good --> save["<b>Save</b><br/><small>interceptor</small>"]:::good
     save --> project["<b>Project</b><br/><small>[RecordsWhoChanged]</small>"]:::strong
     project --> changed["<b>Changed</b><br/><small>now, by Leo's seat</small>"]:::good
     project --> created["<b>Created</b><br/><small>first save only</small>"]:::muted
@@ -192,8 +192,8 @@ A client then asks a project who changed it:
 { projects { name changed { at by { kind scope seat { displayName } } } } }
 ```
 
-- `Recorded` and `Actor` are `@shareable`, so the source schema of every module calls `AddTenancyRecordedTypes`, and the
-  gateway composes one type of each.
+- The source schema of every module with a marked class calls `AddTenancyRecordedTypes`.
+- `Recorded` and `Actor` are `@shareable`, so the gateway composes one type of each.
 - `seat` is an entity with the key `id`. Fusion reads its other fields, such as `displayName`, through the lookup by id
   of the module that has the seats. Give that lookup a [DataLoader](dataloaders.md), so a page of projects reads its
   seats in one batch.
