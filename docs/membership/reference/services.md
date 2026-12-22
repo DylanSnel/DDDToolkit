@@ -37,7 +37,7 @@ public sealed class AddMemberHandler(BoardMemberService members) : ICommandHandl
 
 Each change takes the resource, or its id. Both do the same: the service loads the resource itself, tracked, and answers it as it changed and saved it. A member and a role are ids, since a member is somebody of another module and a role is a row of your role class or a name the rules declare. After the cancellation token comes the version the caller last read, for a command that names one: a resource at another version is a lost race.
 
-**What a change checks, in order.** The caller's right first, as the access manager refuses: the caller's own refusal when it is nobody, `Membership.Resource.NotFound` for a resource it may not see, `Membership.NotPermitted` naming the permission. A change of the members needs the permission the rules mark `ManagesMembers`, and naming an owner the one marked `NamesOwner`; a resource that marks none lets only system work make the change. Where the request in hand was checked for that permission on that resource, the service takes the check's answer and asks nothing again. Then whether the member and the role may go on the list: an active member where the application registered an [`IMemberDirectory<TResourceId, TMemberId>`](#imemberdirectorytresourceid-tmemberid), a role in use that goes to a member. Then the resource's guard, `OnChangingMembers()`, and the member list's rules, then the save.
+**What a change checks, in order.** The service checks the permission of the caller first. A caller that is nobody gets its own refusal, a resource the caller may not see gives `Membership.Resource.NotFound`, and a missing permission gives `Membership.NotPermitted`, which names the permission. A change of the members needs the permission the rules mark `ManagesMembers`, and naming an owner the one marked `NamesOwner`; a resource that marks none lets only system work make the change. Where the request in hand was checked for that permission on that resource, the service uses the result of that check and runs no second check. Then whether the member and the role may go on the list: an active member where the application registered an [`IMemberDirectory<TResourceId, TMemberId>`](#imemberdirectorytresourceid-tmemberid), a role in use that goes to a member. Then the resource's guard, `OnChangingMembers()`, and the member list's rules, then the save.
 
 **The caller's own place.** A caller that takes a role from itself, takes itself off, leaves, or hands on the resource it owns can lose the very right the save needs, where a database checks every row. Such a save runs as the resource's own work in its scope, for the caller ([`IOwnPlaceWork<TResourceId, TMemberId>`](#iownplaceworktresourceid-tmemberid)), when the request in hand is the one whose check read the resource and the unit of work holds nothing but the resource. Otherwise every save runs as the caller.
 
@@ -1400,7 +1400,7 @@ Each question takes the resource, and has an overload that takes its id, for a c
 
 Which resources the caller holds a permission on is asked of the resource's own set, inside a statement of your own: `db.Boards.WhereIHold(BoardPermissions.View)`, which the storage package writes. [`Reach`](#reachstring) is the lower level under it, for a statement that reads more than which resources are held.
 
-The order of what a caller is refused with is the same for every question: the caller's own refusal when it is nobody; then `Membership.Resource.NotFound` for a resource it may not see, exactly as for one that does not exist, so nobody learns a resource is there; then `Membership.NotPermitted`, naming the permission, for a resource it sees without holding the permission. Each error carries the resource's name as the argument `Resource`.
+The order of what a caller is refused with is the same for every question: the caller's own refusal when it is nobody; then `Membership.Resource.NotFound` for a resource it may not see, the same as for one that does not exist, so nobody learns a resource is there; then `Membership.NotPermitted`, naming the permission, for a resource it sees without holding the permission. Each error carries the resource's name as the argument `Resource`.
 
 It answers what a caller holds and nothing more. Who may add a member, give a role or hand a resource on is the application's to decide, by requiring a permission of its choice on each of its commands, and by whatever further rule it writes over the answer. The storage package registers it for each kind of resource, per scope; every question is asked for the caller that is current when it is asked, so it follows every `Begin` made after it was handed out.
 
@@ -2217,7 +2217,7 @@ What a requirement cannot say stays in the handler, in plain sight: whether the 
 public sealed record On : MemberAccess<TResourceId>
 ```
 
-The permission is held by the caller on [`Resource`](#memberaccesson). A resource the caller may not see is `Membership.Resource.NotFound`, exactly as one that does not exist; one it may see without holding the permission is `Membership.NotPermitted`, naming the permission. Both carry the resource's name in `Resource`.
+The permission is held by the caller on [`Resource`](#memberaccesson). A resource the caller may not see is `Membership.Resource.NotFound`, the same as one that does not exist; one it may see without holding the permission is `Membership.NotPermitted`, naming the permission. Both carry the resource's name in `Resource`.
 
 | Member | Summary |
 |---|---|
@@ -2238,7 +2238,7 @@ The caller is shown only what it holds the permission on. Nothing is refused for
 public sealed record Sees : MemberAccess<TResourceId>
 ```
 
-The caller sees [`Resource`](#memberaccesssees), whether or not it holds [`MemberAccess.Permission`](#memberaccesstresourceid) there: what a request about the caller's own on a resource requires of the resource, beside `AccessRequirement.Own<TValue>`, where the permission on it is the alternative. A member who takes itself off a document sees the document, as every member does; it need not hold the permission that takes anybody off. A resource the caller may not see is `Membership.Resource.NotFound`, exactly as one that does not exist, and nothing else is refused.
+The caller sees [`Resource`](#memberaccesssees), whether or not it holds [`MemberAccess.Permission`](#memberaccesstresourceid) there: what a request about the caller's own on a resource requires of the resource, beside `AccessRequirement.Own<TValue>`, where the permission on it is the alternative. A member who takes itself off a document sees the document, as every member does; it need not hold the permission that takes anybody off. A resource the caller may not see is `Membership.Resource.NotFound`, the same as one that does not exist, and nothing else is refused.
 
 **Remarks**
 
