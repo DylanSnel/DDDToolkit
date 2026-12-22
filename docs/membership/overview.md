@@ -27,7 +27,9 @@ members.
 
 - **Members**: who is on a resource. Each membership starts at a set time, and ends at a set time or never.
 - **Roles on a resource**: a member holds roles there, each for its own period. A role counts only on that resource.
-- **One owner**: the owner is always a member. The owner stays on the resource until somebody else becomes owner.
+- **One owner, or several**: an owner is always a member. With `[Owner]` a resource has one owner, who stays until somebody
+  else becomes owner. With `[OwnersByRole]` the members with one role are the owners, and at least one stays
+  ([Several owners](resources-and-members.md#several-owners)).
 - **Rules for the member list**: a person is on the list once, holds each role once, and the owner cannot be removed.
 - **Two services per resource**, written by the generator. `BoardMemberService` opens a board, adds and removes
   members, gives and takes roles, names an owner, and lists who is on a board. `BoardRoleService` makes and changes
@@ -36,6 +38,8 @@ members.
   run.
 - **Lists in one query**: `db.Boards.WhereIHold(BoardPermissions.View)` makes the boards a caller holds a permission
   on a subquery of your own query. Your code does not fetch a list of ids first.
+- **Holders of a permission**: `BoardMemberService.HoldersAsync` returns who holds a permission on a board, to choose who
+  gets a notification.
 - **Questions in a handler**: `MembershipAccessManager<Board>` returns how the caller holds a permission on a board,
   and which permissions the caller holds on several boards. Use it for a rule of your own or for the buttons of a
   screen.
@@ -254,6 +258,7 @@ Most choices have a default. The smallest application decides only where the rol
 | Role sets | One set, for every kind inside the organization. A seat outside the organization cannot be added. | `Roles.Custom(sets: [RoleSet.Named(...), ...])` or `Roles.Fixed(sets: [...])`. Each set names its kinds and its roles. |
 | Who manages the members of each set | The permission marked `ManagesMembers`, for the first set. Only kinds inside the organization hold it. | `membersManagedWith:` on every other set names its own permission. The permission's `Kinds` may list a kind outside the organization, which then manages members through a role of its set ([A kind outside the organization that manages members](permissions-and-roles.md#a-kind-outside-the-organization-that-manages-members)). |
 | Who may change the custom roles | Only system work. | `Roles.Custom(managedWith: ...)` names the permission. With Tenancy, the caller holds it for the whole tenant ([The role service](resources-and-members.md#the-role-service)). |
+| How many owners a resource has | One, the property marked `[Owner]`. | `[OwnersByRole]` on the class: every member with the owner role is an owner ([Several owners](resources-and-members.md#several-owners)). |
 | What the owner holds | Every permission on the board. | Mark a permission `Owner = false` to keep it from the owner. |
 | What every member holds | Nothing. | Mark one permission `EveryMember = true`, usually the one that shows the board. Reach from above needs it. |
 | What a role may give | Every permission on the board. | `InRoles = false` keeps a permission out of every role. `otherPermissions` lets permissions of other modules in. |

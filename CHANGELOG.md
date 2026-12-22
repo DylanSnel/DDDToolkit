@@ -8,6 +8,17 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 [commit log](https://github.com/DylansTechStack/DDDToolkit/commits/main) and the
 [git tags](https://github.com/DylansTechStack/DDDToolkit/tags).
 
+## [0.60.0] - 2026-12-22
+
+DTS Pro releases 0.60.0 on this release. The packages of the core have no code changes.
+
+### Changed
+
+- The Tenancy docs describe the audience of a role: a role for a unit, and a role for one resource such as a project.
+- The Membership docs describe a resource with several owners (`[OwnersByRole]`), the holders of a permission on a
+  resource (`HoldersAsync`), and the DataLoader for the members of a resource.
+- The agent skill covers `RoleAudience`, `[OwnersByRole]`, `HoldersAsync` and `Add{Resource}MembersDataLoader()`.
+
 ## [0.59.0] - 2026-12-22
 
 DTS Pro releases 0.59.0 on this release. In DTS Pro 0.59.0, `SeatService.ReactivateAsync` also makes a deactivated seat

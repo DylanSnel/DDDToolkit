@@ -178,6 +178,29 @@ services.AddBoardMembershipWithTenancy<BoardsContext>(BoardMembership.Rules);
 C# and Postgres must reach a resource from the same places. The start-up check compares them, and refuses a database
 written for other places than C# reaches from ([The start-up check](postgres.md#the-start-up-check)).
 
+### Holders at a place
+
+`IPlacesReached` returns the places of one caller. `HoldersAsync` of the member service asks the other direction: who holds
+a permission at one place, or above it ([Holders of a permission on a resource](permissions-and-roles.md#holders-of-a-permission-on-a-resource)).
+Register an `IHoldersAtPlace` for each kind of place of your own when you call `HoldersAsync`. The harbor returns the
+people of a berth:
+
+```csharp
+public sealed class PeopleOfTheBerth : IHoldersAtPlace<BoardId, BerthId, UserId>
+{
+    public IQueryable<UserId> HoldersAt(DbContext context, CurrentUserSnapshot user, string permission, BerthId place)
+        => from path in context.Set<BerthPath>()
+           where path.BerthId == place
+           join hold in context.Set<BerthHold>() on path.AboveId equals hold.BerthId
+           where hold.Permission == permission
+           select hold.UserId;
+}
+
+services.AddScoped<IHoldersAtPlace<BoardId, BerthId, UserId>, PeopleOfTheBerth>();
+```
+
+With Tenancy, the generated class implements the port for the unit.
+
 ## With Tenancy
 
 The two packages do not reference each other. In a project that references both, Membership's generator writes these
@@ -268,6 +291,12 @@ roles instead:
 | The member class | `[Member<BoardMemberId, SeatId, BoardRoleId, Board>]` | `[Member<LabTechnicianId, SeatId, RoleId, Lab>]` |
 | The rules say | `Roles.Custom(...)` | `Roles.External(TenancyFunctions.RolesWithPermission)` |
 | A role of the organization | reaches the resource from above | reaches the resource from above, and also gives its permissions where it is given on the member list, limited to what a role may give |
+
+A role of the tenant for a resource has the audience `RoleAudience.Resource`
+([The audience of a role](../tenancy/roles-and-permissions.md#the-audience-of-a-role)). List the roles that a member can get
+with `roles.ListAsync(RoleAudience.Resource, cancellationToken)`. The member service accepts a role of either audience. An
+application that refuses an `Organization` role on a resource checks `role.Audience` in its handler, or registers an
+`IMemberRolePolicy`.
 
 ### Where the class is generated
 

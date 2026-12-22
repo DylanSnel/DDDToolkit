@@ -2220,7 +2220,7 @@ guess:
 | The list needs | Where it comes from | Not written when |
 |---|---|---|
 | the members | the one get-only `partial` property of `IReadOnlyList<TMember>`, `IReadOnlyCollection<TMember>` or `IEnumerable<TMember>`, which the toolkit keeps in a list | there is none, or there are two. A set property does not count, because the toolkit keeps a set in a `HashSet` |
-| the owner | the one property marked `[Owner]`, of the type a member is known by, the template's second type argument | no property is marked, two are marked, or the marked one has another type |
+| the owner | the one property marked `[Owner]`, of the type a member is known by, the template's second type argument. A class marked `[OwnersByRole]` has no such property | no property is marked, two are marked, the marked one has another type, or the class has both `[Owner]` and `[OwnersByRole]` |
 | a new row's id | the `Create()` of the member class's own id, which the generator writes for an `[EntityId<Guid>]` | the id is over another type, such as a `long`, and declares no `Create()` |
 
 The generator also does not write the list in these cases:

@@ -76,6 +76,55 @@ The five ways a caller holds a permission are listed in the
 - **A caller who did not sign in is nobody's member** and holds nothing from above. Nothing is read for that caller.
   A token without the member id or the claim reaches no resource either, unless a permission held above reaches it.
 
+## Holders of a permission on a resource
+
+`HoldersAsync(resource, permission)` of the member service returns who holds a permission on one resource now. Use it to
+choose who gets a notification about work that needs the permission. The result has three lists of member ids:
+
+| List | Who is in it |
+|---|---|
+| `Members` | the members that hold the permission by owning the resource, by their membership or through a role on it |
+| `FromAbove` | the people that hold the permission where the resource hangs, or above that place |
+| `ToNotify` | `Members`, or `FromAbove` when no member holds the permission |
+
+Rhea holds `boards.edit` at North, and Leo is an editor on Crane schedule. Leo works on the board, so Leo gets the
+notification. No member of Quay plan holds `boards.edit` in this example, so Rhea gets the
+notification there. The diagram shows both boards in purple, who is notified in green, and who is not in grey.
+
+```mermaid
+flowchart LR
+    crane["<b>Crane schedule</b><br/><small>boards.edit</small>"] --> leo["<b>Leo</b><br/><small>member: notified</small>"]
+    crane -.- rhea1["<b>Rhea</b><br/><small>from above: not notified</small>"]
+    quay["<b>Quay plan</b><br/><small>boards.edit</small>"] --> rhea2["<b>Rhea</b><br/><small>from above: notified</small>"]
+    classDef strong fill:#5b2ec933,stroke:#5b2ec9,stroke-width:2px
+    classDef good fill:#1f8a5b26,stroke:#1f8a5b
+    classDef muted fill:none,stroke:#9a9ab5,stroke-dasharray:4 3,color:#9a9ab5
+    class crane,quay strong
+    class leo,rhea2 good
+    class rhea1 muted
+```
+
+```csharp
+using (tenancy.BeginSystemIn(change.TenantId, scope: "boards"))
+{
+    var holders = await members.HoldersAsync(change.BoardId, BoardPermissions.Edit, cancellationToken);
+    foreach (var seat in holders.Value.ToNotify)
+    {
+        await notifications.PublishAsync(new BoardNeedsEditing(change.BoardId, seat), cancellationToken);
+    }
+}
+```
+
+- **Send notifications from system work.** A seat gets in `FromAbove` only the people whose grants it may read. With
+  Tenancy, that takes `tenancy.grants.manage`. System work gets all of them.
+- **A caller that does not see the resource** gets `Membership.Resource.NotFound`.
+- **A member counts** while its membership and its role apply, its kind may hold the permission, and the directory admits
+  it. A suspended seat is in none of the lists.
+- **`HoldersAsync` is no access check.** Mark the request with `[OnResource(permission)]` for that.
+- **With Tenancy**, the generated class returns the holders at a unit. For a place of your own, register an
+  `IHoldersAtPlace<TResourceId, TPlaceId, TMemberId>` ([Holders at a place](beside-an-organization.md#holders-at-a-place)).
+  Without it, `HoldersAsync` throws an `InvalidOperationException` that names the missing registration.
+
 ## Who may give a role
 
 The member service requires one permission for adding a member, giving or taking a role, and taking a member off:

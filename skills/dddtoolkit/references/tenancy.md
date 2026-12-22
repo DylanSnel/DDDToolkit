@@ -308,6 +308,12 @@ public sealed partial class ShopSeat
   never from the request. The setting is on the part marked `[TenancyCatalogue]`, so the host and the
   export read one value. On Postgres export and apply the access files after changing it:
   `tenancy.policies-in-place` refuses a database written the other way round.
+- **A role has an audience, fixed when the role is made.** `RoleAudience.Organization` (the default) is for a grant at a
+  unit. `RoleAudience.Resource` is for a member of one resource, such as a project lead. A role for a resource holds no
+  permission of Tenancy and none marked `[AtTenant]` (`Tenancy.Role.Permission-NotForResource`). Set it with
+  `Audience: RoleAudience.Resource` on the `StarterRole` or `roles.CreateAsync(..., audience:)`. List one kind with
+  `roles.ListAsync(RoleAudience.Resource, ct)`. `catalogue.IsFor(audience, permission)` fills a list of permissions on a
+  screen. `GrantAsync` accepts both, so a handler that refuses one checks `role.Audience`. The column needs a migration.
 - **Starter roles after provisioning.** A tenant's roles start as copies of the catalogue's starter roles, and
   are the tenant's own to rename and to give other permissions. `builder.Services.SyncStarterRoles()` in the host,
   beside `RunStartupChecks()` and not a check, since it changes roles, makes every role made from a starter role

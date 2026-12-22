@@ -443,7 +443,7 @@ Warning, on the aggregate a `[Member<TId, TMemberId, TRoleId, TResource>]` class
 aggregate, a `MemberList<TMember, TId, TMemberId, TRoleId>`, and could not: the message lists what it could
 not tell. It needs exactly one of each on the aggregate: a get-only `partial` collection of the member class
 (`IReadOnlyList<T>`, `IReadOnlyCollection<T>` or `IEnumerable<T>`); the one property of `TMemberId` marked
-`[Owner]`; and `TId` must have a `Create()`, which the generator writes for an
+`[Owner]`, or the class marked `[OwnersByRole]` without such a property (both together also give the warning); and `TId` must have a `Create()`, which the generator writes for an
 `[EntityId<Guid>]` and an id over a `long` declares itself. A member id that
 another generator writes, the id of an `[AggregateRoot<Guid>]`, cannot be seen by it: declare that id with
 `[EntityId<Guid>]` yourself. Add what is missing,
