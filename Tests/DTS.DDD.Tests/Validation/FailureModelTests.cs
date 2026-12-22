@@ -11,9 +11,9 @@ namespace DTS.DDD.Tests.Validation;
 /// <summary>
 /// The failure model that is not an exception.
 /// <para>
-/// <c>TryToValid()</c> hands back the twin and the failures for a codebase with its own result type.
+/// <c>TryToValid()</c> returns the twin and the failures for a codebase with its own result type.
 /// <c>ToValidResult()</c> returns the <c>Result&lt;T&gt;</c> of the toolkit, with <c>Validation.Value-Invalid</c> for an
-/// invalid value. The throwing path is untouched: <c>ToValid()</c> and <c>EnsureValidated()</c> still throw.
+/// invalid value. <c>ToValid()</c> and <c>EnsureValidated()</c> still throw an <c>InvalidValueObjectException</c>.
 /// </para>
 /// </summary>
 public class FailureModelTests

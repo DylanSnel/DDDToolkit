@@ -21,7 +21,7 @@ public sealed class ChangeUserEmailHandler(ExampleContext context) : IResultComm
     public async ValueTask<Result<User>> Handle(ChangeUserEmailCommand command, CancellationToken cancellationToken)
     {
         var email = EmailAddress.Create(command.Email).ToValidResult();
-        if (email.IsFailure)
+        if (!email.TryGetValue(out var address))
         {
             return email.Error;
         }
@@ -29,10 +29,10 @@ public sealed class ChangeUserEmailHandler(ExampleContext context) : IResultComm
         var user = await context.Users.SingleOrDefaultAsync(u => u.Id == command.User, cancellationToken);
         if (user is null)
         {
-            return new NotFound<User>();
+            return new NotFound<User>(command.User);
         }
 
-        user.ChangeEmail(email.Value);
+        user.ChangeEmail(address);
         await context.SaveChangesAsync(cancellationToken);
         return user;
     }

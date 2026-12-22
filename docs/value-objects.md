@@ -533,7 +533,7 @@ Result<ValidEmailAddress> address = EmailAddress.Create(command.Email).ToValidRe
 A failed result holds an `InvalidError` with the code `Validation.Value-Invalid`, the name of the value object as the
 argument `ValueObject`, and the failures.
 
-The diagram shows the two outcomes of `ToValidResult()` (green: the twin; red: the error that the handler returns).
+The diagram shows the two outcomes of `ToValidResult()` (purple: the value object from the request; green: the twin; red: the error that the handler returns).
 
 ```mermaid
 flowchart LR
