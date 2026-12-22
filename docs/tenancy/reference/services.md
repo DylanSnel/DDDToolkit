@@ -6731,7 +6731,7 @@ public class JoinService<TTenant, TTenantId, TOrganization, TUnit, TUnitId, TSea
     where TJoinRequestId : struct, ICreatableEntityId<TJoinRequestId>, IEquatable<TJoinRequestId>
 ```
 
-Lists the tenants that a person may join through a verified domain, makes a join request, and approves, declines and withdraws a request. Your code takes the service as `JoinService`, a class the generator writes, closed over your classes and ids, in a project that declares a join request class with [`JoinRequestAggregateAttribute<TJoinRequestId>`](aggregates.md#joinrequestaggregateattributetjoinrequestid). The container makes it per scope.
+Lists the tenants that a person may join through a verified domain, makes a join request, and approves, declines and withdraws a request. Your code takes the service as `JoinService`, a class the generator writes, closed over your classes and ids, in a project that declares a join request class with [`JoinRequestAggregateAttribute<TJoinRequestId>`](aggregates.md#joinrequestaggregateattributetjoinrequestid). The container makes one `JoinService` per scope.
 
 The policy per domain is set with `TenantDomainService.ChangeJoinPolicyAsync`. The person who asks has no seat. The service reads the identity of the caller from `ICurrentUser`, and the application passes the verified address.
 

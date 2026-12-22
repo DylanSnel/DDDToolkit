@@ -492,7 +492,7 @@ The tables are named here, and the two indexes `AddTenancy` names itself ([`Root
 | `string? LastCheckCheck { get; init; }` | The check constraint that keeps the time and the result of a domain's last check both set or both empty. Named after the domains' table when not given: `CK_TenantDomains_LastCheck`. |
 | `string? JoinTargetCheck { get; init; }` | The check constraint that keeps the unit and the role of a domain's join policy both empty, or both set on a verified domain. When not given, the name follows the domains' table, for example `CK_TenantDomains_JoinTarget`. |
 | `string? PendingJoinRequestIndex { get; init; }` | The unique index that allows a person one pending request per tenant, which `AddTenancyJoinRequests` makes when it is given the context's database. When not given, the name follows the requests' table, for example `IX_JoinRequests_TenantId_IdentityId_WherePending`. |
-| [`SnakeCase`](#snakecase) | The same tables, the four indexes and the three check constraints, in snake\_case, for a context that names its columns that way with a naming convention, such as `UseSnakeCaseNamingConvention()`. |
+| [`SnakeCase`](#snakecase) | The names of the tables, the four indexes and the three check constraints in snake\_case, for a context whose columns get snake\_case names from a naming convention, such as `UseSnakeCaseNamingConvention()`. |
 
 #### `TenancyTableNames(string, string, string, string, string, string, string, string, string, string, string, string, string, string, string)`
 
@@ -541,7 +541,7 @@ The primary constructor: the type's summary says what it makes.
 public static TenancyTableNames SnakeCase { get; }
 ```
 
-The same tables, the four indexes and the three check constraints, in snake\_case, for a context that names its columns that way with a naming convention, such as `UseSnakeCaseNamingConvention()`. A convention renames only what was left to it, and `AddTenancy` gives these their names, so they are named here:
+The names of the tables, the four indexes and the three check constraints in snake\_case, for a context whose columns get snake\_case names from a naming convention, such as `UseSnakeCaseNamingConvention()`. A naming convention renames only the names that the model leaves open. `AddTenancy` sets the names of these tables, indexes and check constraints, so `SnakeCase` lists them:
 
 ```csharp
 modelBuilder.AddTenancy(TenancyTableNames.SnakeCase, Database);
