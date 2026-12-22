@@ -15,12 +15,13 @@ DTS Pro releases 0.61.0 on this release. DTS Pro 0.61.0 adds `[RecordsWhoChanged
 
 ### Changed
 
-- Breaking: `ActedBy` is `ActedBy(Kind, Id, Scope)`. System work in a scope is `ActedBy("system", null, scope)`. Before
-  0.61.0, the scope of system work was in `Id`.
-- Breaking: the event log has the column `ActedByScope`, at most 256 characters. An application with an event log
-  needs a migration that adds the column.
-- The migration does not move the scopes of existing rows. The system rows from before 0.61.0 keep their scope in
-  `ActedById`.
+- Breaking: `ActedBy` is `ActedBy(Kind, Id, Scope)`.
+- System work in a scope is `ActedBy("system", null, scope)`.
+- Before 0.61.0, `ActedBy.Id` held the scope of system work.
+- Breaking: the event log has the column `ActedByScope`, at most 256 characters.
+- An application with an event log needs a migration that adds `ActedByScope`.
+- The migration does not move the scopes of existing rows.
+- The system rows from before 0.61.0 keep their scope in `ActedById`.
 
 ### Added
 

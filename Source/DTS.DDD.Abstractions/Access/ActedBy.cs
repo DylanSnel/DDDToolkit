@@ -10,8 +10,8 @@ namespace DTS.DDD.Abstractions.Access;
 /// </summary>
 /// <param name="Kind">What kind of actor it is: one of <see cref="ActedByKinds"/>, or a kind a package adds.</param>
 /// <param name="Id">
-/// Which actor of that kind, such as a user's id. <see langword="null"/> where the kind has nobody to tell apart, as
-/// the system and an anonymous caller.
+/// Which actor of that kind, such as a user's id. <see langword="null"/> when the kind has only one actor, such as
+/// system work or an anonymous caller.
 /// </param>
 /// <param name="Scope">
 /// The scope the work runs in, such as <c>projects</c> for work begun with <c>BeginSystem("projects")</c>.
