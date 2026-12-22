@@ -8,7 +8,7 @@ using DTS.DDD.Results;
 using DTS.DDD.Validation;
 using Microsoft.EntityFrameworkCore;
 
-namespace DTS.DDD.ExampleApi.Handlers;
+namespace DTS.DDD.ExampleApi.Users.ChangeUserEmail;
 
 public sealed partial record ChangeUserEmailCommand(UserId User, [MaskEmail] string Email) : IResultCommand<User>;
 

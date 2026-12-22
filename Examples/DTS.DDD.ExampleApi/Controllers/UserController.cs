@@ -6,7 +6,7 @@ using DTS.DDD.ExampleApi.Domain.UserAggregate;
 using DTS.DDD.ExampleApi.Domain.UserAggregate.Entities;
 using DTS.DDD.ExampleApi.Domain.UserAggregate.ValueObjects;
 using DTS.DDD.ExampleLibrary.Common.ValueObjects;
-using DTS.DDD.ExampleApi.Handlers;
+using DTS.DDD.ExampleApi.Users.ChangeUserEmail;
 using DTS.DDD.Mediator;
 using DTS.DDD.Results;
 using Microsoft.AspNetCore.Mvc;

@@ -545,7 +545,7 @@ flowchart LR
     classDef bad fill:#c93c3c24,stroke:#c93c3c
 ```
 
-The sample `Examples/DTS.DDD.ExampleApi/Handlers/ChangeUserEmail.cs` returns the error from a request handler.
+The sample `Examples/DTS.DDD.ExampleApi/Users/ChangeUserEmail/ChangeUserEmail.cs` returns the error from a request handler.
 
 A command that is refused answers with an `Error` in a failed `Result<T>`. The error carries:
 

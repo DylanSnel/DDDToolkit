@@ -1023,7 +1023,7 @@ HotChocolate attributes are demonstrated. Read `ModularMonolith.Supabase/` first
 
 | What | Where |
 |---|---|
-| `ToValidResult()` in a request handler, `Validation.Value-Invalid` as a 400 | `Handlers/ChangeUserEmail.cs`, `Controllers/UserController.cs` (`ChangeEmail`) |
+| `ToValidResult()` in a request handler, `Validation.Value-Invalid` as a 400 | `Users/ChangeUserEmail/ChangeUserEmail.cs`, `Controllers/UserController.cs` (`ChangeEmail`) |
 
 ## `DTS.DDD.NugetApi`
 
