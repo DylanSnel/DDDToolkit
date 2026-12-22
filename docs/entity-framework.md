@@ -1513,14 +1513,14 @@ The choices add up.
 A row holds the event's id (which is also its outbox row's id), its stable name, version and payload, when it
 occurred and when it was recorded, the aggregate that raised it, and who acted:
 
-| The current user | `ActedByKind` | `ActedById` |
-|---|---|---|
-| A signed-in user | `user` | the user's id, or the token's `sub` where that is not a `uuid` |
-| System work past the row access rules, `access.BeginSystemBypassingRowAccess()` | `system` | `null` |
-| System work inside a scope, `access.BeginSystem("ordering")` | `system` | the scope |
-| A request without a user | `anonymous` | `null` |
+| The current user | `ActedByKind` | `ActedById` | `ActedByScope` |
+|---|---|---|---|
+| A signed-in user | `user` | the user's id, or the token's `sub` where that is not a `uuid` | `null` |
+| System work past the row access rules, `access.BeginSystemBypassingRowAccess()` | `system` | `null` | `null` |
+| System work inside a scope, `access.BeginSystem("ordering")` | `system` | `null` | the scope |
+| A request without a user | `anonymous` | `null` | `null` |
 
-That pair is an `ActedBy`, and `IActedByAccessor` returns it. The accessor that the toolkit registers reads the
+The three values are an `ActedBy`, and `IActedByAccessor` returns it. The accessor that the toolkit registers reads the
 [current user](row-level-security.md#running-queries-as-the-caller) once for each save that keeps an event. To fill it in
 another way, register your own singleton before `AddDDDToolkitEntityFramework`, for example with a kind of your own:
 `new ActedBy("device", serialNumber)`.

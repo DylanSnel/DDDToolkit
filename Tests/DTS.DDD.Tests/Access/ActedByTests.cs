@@ -19,7 +19,7 @@ public class ActedByTests
         ActedBy.From(CurrentUserSnapshot.User(Ada)).Should().Be(new ActedBy(ActedByKinds.User, "ada00000-0000-4000-8000-000000000001"));
         ActedBy.From(CurrentUserSnapshot.FromClaims("""{"sub":"auth0|ada","role":"authenticated"}""")).Should().Be(new ActedBy("user", "auth0|ada"), "a user whose id is no uuid is kept by the token's sub");
         ActedBy.From(CurrentUserSnapshot.User(id: null)).Should().Be(new ActedBy("user", null), "a user nobody can name is still a user");
-        ActedBy.From(CurrentUserSnapshot.SystemIn("projects")).Should().Be(new ActedBy(ActedByKinds.System, "projects"), "scoped system work is the system, in its scope");
+        ActedBy.From(CurrentUserSnapshot.SystemIn("projects")).Should().Be(new ActedBy(ActedByKinds.System, null, "projects"), "scoped system work is the system, in its scope");
         ActedBy.From(CurrentUserSnapshot.System).Should().Be(new ActedBy("system", null));
         ActedBy.From(CurrentUserSnapshot.Anonymous).Should().Be(new ActedBy(ActedByKinds.Anonymous, null));
 
@@ -32,7 +32,7 @@ public class ActedByTests
         var seat = new ActedBy("seat", "42");
 
         seat.Should().Be(new ActedBy("seat", "42")).And.NotBe(new ActedBy("seat", "43")).And.NotBe(new ActedBy(ActedByKinds.User, "42"));
-        var (kind, id) = seat;
+        var (kind, id, _) = seat;
         (kind, id).Should().Be(("seat", "42"));
         default(ActedBy).Kind.Should().BeNull("a record nobody filled says nothing, not somebody");
     }
@@ -48,7 +48,7 @@ public class ActedByTests
             accessor.Current.Should().Be(new ActedBy(ActedByKinds.User, Ada.ToString()));
             using (TestAccess.BeginSystem("projects"))
             {
-                accessor.Current.Should().Be(new ActedBy(ActedByKinds.System, "projects"));
+                accessor.Current.Should().Be(new ActedBy(ActedByKinds.System, null, "projects"));
             }
 
             accessor.Current.Kind.Should().Be(ActedByKinds.User, "and the one before it again afterwards");

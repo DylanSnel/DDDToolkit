@@ -51,4 +51,7 @@ public sealed class EventLogEntry
 
     /// <summary>Which actor of that kind, where the kind has more than one; <see langword="null"/> otherwise.</summary>
     public string? ActedById { get; set; }
+
+    /// <summary>The scope the work ran in, for system work begun in one; <see langword="null"/> otherwise.</summary>
+    public string? ActedByScope { get; set; }
 }
