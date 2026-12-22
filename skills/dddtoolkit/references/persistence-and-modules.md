@@ -334,7 +334,7 @@ public sealed class PublishProductPrice
 }
 ```
 
-Only the listed events are published. A domain event has one contract, and a second mapping throws at start-up.
+Only the listed events become the contract. A domain event has one contract, and a second mapping throws at start-up.
 
 Returning `null` skips that occurrence. The generated `Add{Module}IntegrationEvents()` on the outbox
 registers the class; a domain event with no outbound class is published as it stands.

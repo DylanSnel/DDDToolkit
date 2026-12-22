@@ -774,7 +774,7 @@ public interface ITenantEvent<TTenantId> : IDomainEvent, INotification, IMessage
     where TTenantId : struct, IEntityId, IEquatable<TTenantId>
 ```
 
-A domain event about a tenant itself. Every event of the tenant aggregate implements it, and so does [`OrganizationRenamed<TTenantId, TSeatId>`](#organizationrenamedttenantid-tseatid), because the name of a tenant is the name of its organization. The application's own tenant events can implement it as well.
+A domain event about a tenant itself. Every event of the tenant aggregate implements `ITenantEvent`. [`OrganizationRenamed<TTenantId, TSeatId>`](#organizationrenamedttenantid-tseatid) implements `ITenantEvent` too, because the name of a tenant is the name of its organization. A tenant event of the application can implement `ITenantEvent` as well.
 
 **Type parameters**
 
@@ -782,7 +782,7 @@ A domain event about a tenant itself. Every event of the tenant aggregate implem
 
 **Remarks**
 
-Use it as the shared type of an `IOutboundIntegrationEvent<TDomainEvent, TShared, TContract>` of DTS.DDD.EntityFramework, as [`ISeatEvent<TTenantId, TSeatId>`](#iseateventttenantid-tseatid) shows for seats.
+Use `ITenantEvent` as the shared type of an `IOutboundIntegrationEvent<TDomainEvent, TShared, TContract>` of DTS.DDD.EntityFramework, as [`ISeatEvent<TTenantId, TSeatId>`](#iseateventttenantid-tseatid) shows for seats.
 
 | Member | Summary |
 |---|---|
@@ -2336,7 +2336,7 @@ public interface ISeatEvent<TTenantId, TSeatId> : IDomainEvent, INotification, I
     where TSeatId : struct, IEntityId, IEquatable<TSeatId>
 ```
 
-A domain event about one seat. Every event of the seat aggregate implements it, from [`SeatAdded<TTenantId, TSeatId>`](#seataddedttenantid-tseatid) to [`OrganizationRoleRevoked<TTenantId, TSeatId, TUnitId, TRoleId>`](#organizationrolerevokedttenantid-tseatid-tunitid-troleid). The application's own seat events can implement it as well.
+A domain event about one seat. Every event of the seat aggregate implements `ISeatEvent`, from [`SeatAdded<TTenantId, TSeatId>`](#seataddedttenantid-tseatid) to [`OrganizationRoleRevoked<TTenantId, TSeatId, TUnitId, TRoleId>`](#organizationrolerevokedttenantid-tseatid-tunitid-troleid). A seat event of the application can implement `ISeatEvent` as well.
 
 **Type parameters**
 
@@ -2345,7 +2345,7 @@ A domain event about one seat. Every event of the seat aggregate implements it, 
 
 **Remarks**
 
-Use it as the shared type of an `IOutboundIntegrationEvent<TDomainEvent, TShared, TContract>` of DTS.DDD.EntityFramework, so one method publishes several seat events as one contract:
+Use `ISeatEvent` as the shared type of an `IOutboundIntegrationEvent<TDomainEvent, TShared, TContract>` of DTS.DDD.EntityFramework, so one method publishes several seat events as one contract:
 
 ```csharp
 internal sealed class PublishSeatChanged
@@ -2357,7 +2357,7 @@ internal sealed class PublishSeatChanged
 }
 ```
 
-Only the listed events are published.
+Only `SeatSuspended` and `SeatReactivated` become `SeatChangedV1`. `AddTenancyDomainEvents` keeps a seat event of Tenancy without an outbound class inside the module.
 
 | Member | Summary |
 |---|---|

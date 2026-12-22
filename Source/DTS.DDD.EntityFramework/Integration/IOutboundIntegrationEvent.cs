@@ -72,8 +72,8 @@ public interface IOutboundIntegrationEvent<in TDomainEvent, TContract>
 /// }
 /// </code>
 /// <para>
-/// Only the listed domain events are published. Another domain event that implements <typeparamref name="TShared"/>
-/// needs its own line. The generated <c>outbox.Add{Module}IntegrationEvents()</c> registers the class once for each
+/// Only the listed domain events become <typeparamref name="TContract"/>. Another domain event that implements
+/// <typeparamref name="TShared"/> needs its own line. The generated <c>outbox.Add{Module}IntegrationEvents()</c> registers the class once for each
 /// listed event, as it does for <see cref="IOutboundIntegrationEvent{TDomainEvent, TContract}"/>.
 /// </para>
 /// </summary>
