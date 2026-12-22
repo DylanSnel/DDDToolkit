@@ -303,7 +303,7 @@ Maps the requests to join a tenant through a verified domain, for an application
 modelBuilder.AddTenancyJoinRequests(database: Database);
 ```
 
-That call is generated into the project that declares Tenancy's classes, closed over them.
+The generator writes this call into the project that declares the Tenancy classes, closed over those classes.
 
 **Parameters**
 

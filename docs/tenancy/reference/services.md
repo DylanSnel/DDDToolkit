@@ -8618,7 +8618,7 @@ services.AddTenancyDomains<TenancyContext>();
 services.AddTenancyJoinRequests<TenancyContext>();
 ```
 
-That call is generated into the project that declares Tenancy's classes, closed over them. An application without a join request class gets no call.
+The generator writes this call into the project that declares the Tenancy classes, closed over those classes. The generator writes no call for an application without a join request class.
 
 **Parameters**
 
