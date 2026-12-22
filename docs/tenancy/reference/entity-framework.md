@@ -593,7 +593,7 @@ Which of Tenancy's tables `entityType` is: one of the package's classes, or the 
 public static bool RecordsWhoChanged(IReadOnlyEntityType entityType)
 ```
 
-Whether `entityType` keeps who wrote its row first and who changed it last, in the columns of [`TenancyAttribution`](#tenancyattribution). That holds when its class is marked [`RecordsWhoChangedAttribute<TSeatId>`](#recordswhochangedattributetseatid), or the class of a type it derives from is.
+Whether `entityType` keeps who wrote its row first and who changed it last, in the columns of [`TenancyAttribution`](#tenancyattribution). The method returns `true` when the class of `entityType`, or the class of a type it derives from, is marked [`RecordsWhoChangedAttribute<TSeatId>`](#recordswhochangedattributetseatid).
 
 **Exceptions**
 

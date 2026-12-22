@@ -531,11 +531,13 @@ public static partial class OperatorsSeeEveryProject
 - `seat`, with the id of the seat;
 - `system`, for the seeding;
 - `operator`, for an operator's command, such as `RenameTenantProject`. The operator's identity is left out, because
-  a tenant may not read it.
+  a tenant may not read it;
+- `integration`, for a name that `PlanningImport` takes from the planning system of a tenant. The class begins the work
+  with `BeginIntegrationIn`. The id of the connection is left out of the answer.
 
 The GraphQL field `changed` also returns the time of the last change:
-`changed { at by { kind scope seat { displayName } } }`. Both modules add the types with `AddTenancyRecordedTypes`. A change to the crew alone leaves `changed` as it was, because a crew member is a row of
-another table.
+`changed { at by { kind scope seat { displayName } } }`. Both modules add the types with `AddTenancyRecordedTypes`.
+A change to the crew alone leaves `changed` as it was, because a crew member is a row of another table.
 
 ### The access history list
 

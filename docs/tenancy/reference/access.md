@@ -7,7 +7,7 @@ sidebar_label: Access manager and users
 
 # Tenancy API: Access manager and users
 
-`TenancyAccessManager` says who acts (`CurrentUser`, the toolkit's `ICurrentUser`) and which tenant and seat the work acts in (`CurrentTenant`). It derives from the core's `AccessManager`, whose `CurrentUser`, `BeginAs`, `BeginSystemBypassingRowAccess` and `BeginNone` it has as they are. Its `BeginSystem`, `BeginSystemIn`, `BeginTokenIn` and `BeginIntegrationIn` start system work, which the row access rules hold. Below it: the Tenancy user it reads, the actor a change records, the selection of a seat in the tenant a request names, and the requirements a request states with an attribute, `[Operator]` among them.
+`TenancyAccessManager` says who acts (`CurrentUser`, the toolkit's `ICurrentUser`) and which tenant and seat the work acts in (`CurrentTenant`). It derives from the core's `AccessManager`, whose `CurrentUser`, `BeginAs`, `BeginSystemBypassingRowAccess` and `BeginNone` it has as they are. Its `BeginSystem`, `BeginSystemIn`, `BeginTokenIn` and `BeginIntegrationIn` start system work. The row access rules apply to system work. Below it: the Tenancy user it reads, the actor a change records, the selection of a seat in the tenant a request names, and the requirements a request states with an attribute, `[Operator]` among them.
 
 Your code takes `TenancyAccessManager` with no type arguments. The generator writes it into the global namespace of the project that declares the application's Tenancy classes. A project of another module says which of its ids are Tenancy's with `[assembly: TenancyIds<TenantId, SeatId, OrganizationUnitId, RoleId>]`, and gets the class in its root namespace. The class derives from `TenancyAccessManager<…>` closed over the four ids:
 
