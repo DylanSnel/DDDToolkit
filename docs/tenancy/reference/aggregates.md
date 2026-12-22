@@ -1737,13 +1737,14 @@ Every method that changes the seat takes who makes the change, `by`, and puts it
 | `TTenantId TenantId { get; }` | The tenant the seat is in. |
 | `Guid? Identity { get; }` | The verified identity the seat belongs to: the subject of its token. `null` while the seat is [`SeatStatus.Invited`](#seatstatus); set when the invitation is accepted, and never changed after that. |
 | `SeatStatus Status { get; }` | Whether the seat's grants count. |
+| `DateTimeOffset? DeactivatedAt { get; }` | The time of the deactivation. The value is `null` for a seat with another status, and for a seat that was deactivated before the application had this column. An invitation gives a person the deactivated seat back only when the invitation was issued after this time. |
 | `string Kind { get; }` | The kind of seat, one of the catalogue's [`TenancyCatalogue.SeatKinds`](catalogue.md#tenancycatalogue), as its name. Set when the seat is made and never changed: a person who changes kind gets a new account, and so a new seat. |
 | `bool InOrganization { get; }` | Whether the seat's kind is inside the organization, as the catalogue said when the seat was made. Set with [`Kind`](#seat-seataggregatetseatid-ttenantid-tunitid-troleid) and never changed. A seat outside the organization has no placement, and so no organization role. |
 | `IReadOnlyList<Placement<TSeatId, TUnitId, TRoleId>> Placements { get; }` | The units the seat is placed in, with the roles it holds at each. A read-only view. |
 | [`Admit(Guid, TenancyActor<TSeatId>?)`](#admitguid-tenancyactortseatid) | Gives an invited seat the identity that accepted its invitation and makes it active, with the placements and grants the invitation gave it. |
 | [`Suspend(TenancyActor<TSeatId>?)`](#suspendtenancyactortseatid) | Stops an active seat for now. |
 | [`Reactivate(TenancyActor<TSeatId>?)`](#reactivatetenancyactortseatid-1) | Makes a suspended or deactivated seat active again. |
-| [`Deactivate(TenancyActor<TSeatId>?)`](#deactivatetenancyactortseatid) | Stops an active, suspended or invited seat. |
+| [`Deactivate(DateTimeOffset, TenancyActor<TSeatId>?)`](#deactivatedatetimeoffset-tenancyactortseatid) | Stops an active, suspended or invited seat. |
 | [`Place(TUnitId, bool, DateTimeOffset, TSeatId?, TenancyActor<TSeatId>?)`](#placetunitid-bool-datetimeoffset-tseatid-tenancyactortseatid) | Places the seat in a unit. |
 | [`Withdraw(TUnitId, TenancyActor<TSeatId>?)`](#withdrawtunitid-tenancyactortseatid) | Withdraws the seat from a unit: every role it holds there is revoked first, each with its own event, and then the placement goes. |
 | [`MakePrimary(TUnitId, TenancyActor<TSeatId>?)`](#makeprimarytunitid-tenancyactortseatid) | Makes the placement in `unit` the seat's primary one. |
@@ -1807,16 +1808,17 @@ Makes a suspended or deactivated seat active again. A suspended seat keeps its p
 
 **Returns**: A success, `Tenancy.Seat.State` when the seat is active or invited, or `Tenancy.Seat.Identity-Required` for the seat of an invitation that nobody accepted.
 
-#### `Deactivate(TenancyActor<TSeatId>?)`
+#### `Deactivate(DateTimeOffset, TenancyActor<TSeatId>?)`
 
 ```csharp
-public Result Deactivate(TenancyActor<TSeatId>? by = null)
+public Result Deactivate(DateTimeOffset at, TenancyActor<TSeatId>? by = null)
 ```
 
-Stops an active, suspended or invited seat. The placements and grants of a deactivated seat give the seat nothing. [`Reactivate`](#reactivatetenancyactortseatid-1) removes the placements and grants.
+Stops an active, suspended or invited seat. The placements and grants of the seat stay, and the grants give a deactivated seat no permissions. [`Reactivate`](#reactivatetenancyactortseatid-1) removes the placements and grants.
 
 **Parameters**
 
+- `at`: The time of the deactivation, for [`DeactivatedAt`](#seat-seataggregatetseatid-ttenantid-tunitid-troleid).
 - `by`: Who makes the change, for the event; `null` when nobody is named.
 
 **Returns**: A success, or `Tenancy.Seat.State` when the seat is already deactivated.
@@ -3504,7 +3506,7 @@ public abstract class InvitationAggregate<TInvitationId, TTenantId, TUnitId, TRo
 
 An invitation into a tenant: an offer, to whoever holds its token, of a seat placed in one unit with one or more roles there. The application declares its own class with [`InvitationAggregateAttribute<TInvitationId>`](#invitationaggregateattributetinvitationid).
 
-Issuing the invitation also makes its seat, [`SeatId`](#invitation-invitationaggregatetinvitationid-ttenantid-tunitid-troleid-tseatid), with the status [`SeatStatus.Invited`](#seatstatus) and no identity. The service places that seat and grants it the offered roles in the same save. A seat that is invited gets no rights. Accepting the invitation sets the verified identity of the person who accepts on the seat and makes the seat active. Cancelling or declining the invitation deactivates the seat.
+Issuing the invitation also makes its seat, [`SeatId`](#seatid), with the status [`SeatStatus.Invited`](#seatstatus) and no identity. The service places that seat and grants it the offered roles in the same save. A seat that is invited gets no permissions. Accepting the invitation sets the verified identity of the person who accepts on the seat and makes the seat active. Cancelling or declining the invitation deactivates the seat.
 
 It is for an address, the one it is sent to, and that is all the address is: where to send it, and what the people who manage seats recognize it by. It never finds a person. What accepts an invitation is its token and a verified identity; an application that knows the verified address of that identity may pass it along, and an invitation sent elsewhere is then refused. The address is forgotten once the invitation is accepted, cancelled or declined.
 
@@ -3533,7 +3535,7 @@ The tenant, the kind, the unit, the seat, the end of the invitation and its issu
 | `string Kind { get; }` | The kind of the seat the invitation makes, one of the catalogue's kinds, as a seat stores it. |
 | `bool InOrganization { get; }` | Whether [`Kind`](#invitation-invitationaggregatetinvitationid-ttenantid-tunitid-troleid-tseatid) is inside the organization, as the catalogue said when the invitation was issued: whether it offers a placement and a role. |
 | `TUnitId UnitId { get; }` | For a kind inside the organization, the unit the seat is placed in, as its primary placement. For a kind outside it, the unit the invitation was issued at, where the issuer held [`TenancyPermissions.ExternalsInvite`](catalogue.md#tenancypermissions); the seat is placed nowhere. |
-| `TSeatId? SeatId { get; }` | The seat the invitation made for whoever accepts it: [`SeatStatus.Invited`](#seatstatus) while the invitation is open, with its placement and grants, active once it is accepted, and deactivated once it is cancelled or declined. What the invitation offers is what that seat holds. `null` only for an invitation that was cancelled before invitations made seats. |
+| [`SeatId`](#seatid) | The seat that the invitation made. |
 | `InvitationState State { get; }` | Whether it is open, accepted, cancelled or declined. |
 | `DateTimeOffset IssuedAt { get; }` | When it was issued. |
 | `DateTimeOffset ExpiresAt { get; }` | The first moment it can no longer be accepted. |
@@ -3556,6 +3558,21 @@ protected InvitationAggregate()
 ```
 
 Parameterless constructor for persistence frameworks and serializers.
+
+#### `SeatId`
+
+```csharp
+public TSeatId? SeatId { get; }
+```
+
+The seat that the invitation made. The placement and the grants of that seat are what the invitation offers.
+
+- While the invitation is open, the status of the seat is [`SeatStatus.Invited`](#seatstatus).
+- When the invitation is accepted, the seat becomes active.
+- When the invitation is cancelled or declined, the seat is deactivated.
+- When the person who accepts has a deactivated seat, `SeatId` changes to the id of that person's seat, and the seat that the invitation made is deactivated.
+
+`SeatId` is `null` only for an invitation that was cancelled before invitations made seats.
 
 #### `IsOpenAt(DateTimeOffset)`
 
@@ -3743,14 +3760,14 @@ public sealed record InvitationAccepted<TTenantId, TInvitationId, TSeatId> : Dom
     where TSeatId : struct, IEntityId, IEquatable<TSeatId>
 ```
 
-An invitation was accepted, and made a seat. The seat's own events, added, placed and granted its role, are raised by the same save.
+A person accepted an invitation. The same save raises the events of the seat, such as `SeatAdded`. A person with a deactivated seat gets that seat back, and the save raises `SeatReactivated`, `SeatPlaced` and `OrganizationRoleGranted` for that seat.
 
 | Member | Summary |
 |---|---|
 | [`InvitationAccepted(TTenantId, TInvitationId, TSeatId, TenancyActor<TSeatId>?)`](#invitationacceptedttenantid-tinvitationid-tseatid-tenancyactortseatid) | The primary constructor: the type's summary says what it makes. |
 | `TTenantId TenantId { get; init; }` | The tenant. |
 | `TInvitationId InvitationId { get; init; }` | The invitation. |
-| `TSeatId SeatId { get; init; }` | The seat it made, which is the person who accepted. |
+| `TSeatId SeatId { get; init; }` | The seat of the person who accepted. `SeatId` names the seat that the invitation made, or the deactivated seat that the person got back. |
 | `TenancyActor<TSeatId>? By { get; init; }` | Who made the change: the system, for the seat that issued the invitation. The person who accepts has no seat until the save is done, so acceptance is the application's work on what the issuer offered. |
 
 #### `InvitationAccepted(TTenantId, TInvitationId, TSeatId, TenancyActor<TSeatId>?)`
@@ -3769,7 +3786,7 @@ The primary constructor: the type's summary says what it makes.
 
 - `TenantId`: The tenant.
 - `InvitationId`: The invitation.
-- `SeatId`: The seat it made, which is the person who accepted.
+- `SeatId`: The seat of the person who accepted. `SeatId` names the seat that the invitation made, or the deactivated seat that the person got back.
 - `By`: Who made the change: the system, for the seat that issued the invitation. The person who accepts has no seat until the save is done, so acceptance is the application's work on what the issuer offered.
 
 ### `InvitationCancelled<TTenantId, TInvitationId, TSeatId>`

@@ -352,7 +352,10 @@ public sealed partial class ShopSeat
   seat with no placement and no grant. What the invitation is for is a field of your invitation class, set in
   `configure` and kept fixed by a column rule of yours. A seat with `tenancy.externals.invite` at the unit lists and
   cancels such invitations, beside the seats that manage seats there. A seat is linked to a verified identity, never
-  found by an e-mail address. The account a person signs in with is asked for through `IIdentityAccounts`,
+  found by an e-mail address. A person with a deactivated seat who accepts an invitation gets that seat back, with only
+  the unit and roles of the invitation. The invitation must be issued after the deactivation, by someone else and for
+  the same kind. `AcceptAsync` refuses an invitation for another kind with
+  `Tenancy.Invitation.SeatKind-Mismatch`. The account a person signs in with is asked for through `IIdentityAccounts`,
   after the invitation is issued; to have the provider's mail carry the token, pass the accept page's
   address with the token after the `#` as the redirect. To mail the link from a handler of
   `InvitationIssued`, register `AddInvitationTokenProtection()` (`DTS.Tenancy.AspNetCore`). The event then carries
