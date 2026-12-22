@@ -47,6 +47,8 @@ services.AddDDDToolkitLocalization(options => options.AddResource<TenancyFailure
 | `OperatorsOnly = "Tenancy.OperatorsOnly"` | Only an operator of the application lists the tenants (`TenantService.ListAsync`), or sends a request that requires one (`[Operator]`, `TenancyAccess.Operator()`). |
 | `TenantMismatch = "Tenancy.Tenant.Mismatch"` | A request names one tenant with its `[ForTenant]` member and another beside it, as tenant selection reads it. An operator's request and a request marked `[InTenant]` are both refused with it. It carries no field, since the tenant beside the request is no input of the request. |
 | `AddressMismatch = "Tenancy.Invitation.Address-Mismatch"` | The invitation is for another address than the one the application says the accepting identity has. It names neither address. |
+| `JoinClosed = "Tenancy.Domain.Join-Closed"` | The tenant gives no seat to a person with the caller's address. No active tenant has the id, the tenant has no verified domain of the address, the policy of the domain is closed, or `JoinAsync` finds the unit or the role of the policy archived. `ApproveAsync` refuses when the tenant closed the policy or removed the domain after the person asked. The code is the same in each case, so the caller cannot tell from the refusal whether the tenant exists. |
+| `JoinAddressUnverified = "Tenancy.JoinRequest.Address-Unverified"` | The caller asks to join a tenant without a verified address. |
 | `UnitNotFound = "Tenancy.Unit.NotFound"` | The unit is not one of the tenant's. |
 | `SeatNotFound = "Tenancy.Seat.NotFound"` | The seat is not one of the tenant's, or belongs to another tenant. |
 | `RoleNotFound = "Tenancy.Role.NotFound"` | The role is not one of the tenant's, or belongs to another tenant. |
@@ -54,12 +56,15 @@ services.AddDDDToolkitLocalization(options => options.AddResource<TenancyFailure
 | `GrantNotFound = "Tenancy.Grant.NotFound"` | The seat was never granted the role at the unit, or it was revoked. |
 | `InvitationNotFound = "Tenancy.Invitation.NotFound"` | No invitation has the token, or what was sent is not written as a token is. It is the one answer for both, and for an invitation of another tenant, so it says nothing about which tokens exist. |
 | `DomainNotFound = "Tenancy.Domain.NotFound"` | No tenant domain has the id, or the caller may not manage the domains of its tenant. It is the one answer for both, so it says nothing about the domains of other tenants. |
+| `JoinRequestNotFound = "Tenancy.JoinRequest.NotFound"` | No join request has the id, the caller does not hold `tenancy.seats.invite` at the unit of the request, or the caller withdraws the request of another person. The code is the same in each case, so the caller cannot tell whether the request exists. |
 | `LastAdmin = "Tenancy.Seat.LastAdmin"` | After the change the tenant, which has an administrator now, would have none. |
 | `SlugTaken = "Tenancy.Tenant.Slug-Taken"` | Another tenant has the slug. Argument: `Slug`. |
 | `DomainTaken = "Tenancy.Domain.Taken"` | The tenant claims the domain already. Argument: `Domain`. |
 | `DomainNotVerified = "Tenancy.Domain.NotVerified"` | The sign-in through an identity provider is switched on for a domain that no check verified. Argument: `Domain`. |
 | `DomainCheckTooSoon = "Tenancy.Domain.Check-TooSoon"` | A domain is checked again before the interval since its last check has passed. Argument: `RetryAfterSeconds`, the whole seconds until a check may run. |
 | `DomainVerifiedElsewhere = "Tenancy.Domain.VerifiedElsewhere"` | Two tenants verify the same domain at the same moment, and the unique index on verified domains refuses the second save. A new check of the second tenant's domain gives `VerifiedElsewhere`. |
+| `JoinRequestAlreadyPending = "Tenancy.JoinRequest.AlreadyPending"` | The caller has a pending request to join the tenant already. |
+| `JoinRequestState = "Tenancy.JoinRequest.State"` | The call approves, declines or withdraws a join request that is not pending. Arguments: `State` and `Action`. |
 | `IdentityHasSeat = "Tenancy.Seat.Identity-HasSeat"` | The person already has a seat in the tenant. |
 | `RoleNameTaken = "Tenancy.Role.Name-Taken"` | Another role of the tenant has the name, ignoring case. Argument: `Name`. |
 | `RoleKeyTaken = "Tenancy.Role.Key-Taken"` | Another role of the tenant has the key. Argument: `Key`. |
@@ -105,6 +110,7 @@ services.AddDDDToolkitLocalization(options => options.AddResource<TenancyFailure
 | `InvitationLifetime = "Tenancy.Invitation.Lifetime-Invalid"` | An invitation would stay open for less or for longer than an invitation may. Arguments: `Min` and `Max`, in minutes, and `Field`, which is `lifetime`. |
 | `InvitationGrantEndsFirst = "Tenancy.Invitation.Grant-EndsFirst"` | The grant an invitation offers would end before the invitation does, so it could be accepted for a role that is already over. Argument: `Field`, which is `grantUntil`. |
 | `DomainInvalid = "Tenancy.Domain.Invalid"` | A tenant domain is not a well-formed domain of at most 253 characters, such as `example.com`. Argument: `Field`, which is `domain`. |
+| `JoinTargetRequired = "Tenancy.Domain.JoinTarget-Required"` | A join policy other than closed names no unit or no role for a person who joins. |
 | `SeatKindUnknown = "Tenancy.Seat.Kind-Unknown"` | A seat or an invitation names a kind of seat the catalogue does not declare. Arguments: `Kind`, the kind named, and `Field`, which is `kind`. |
 | `InvitationKind = "Tenancy.Invitation.Kind-Mismatch"` | An invitation's role does not fit its kind of seat: an invitation for a kind inside the organization names a role, and one for a kind outside it names none. `IssueAsync` takes a kind inside the organization, and `IssueOutsideAsync` a kind outside it. Argument: `Field`, which is `kind`. |
 | `InvitationSeatKind = "Tenancy.Invitation.SeatKind-Mismatch"` | The person who accepts has a deactivated seat of another kind than the invitation offers. |
@@ -172,7 +178,7 @@ An invitation is not for one address a message can be sent to. Arguments: `Max`,
 
 | Member | Summary |
 |---|---|
-| [`AddressInvalid(int)`](#addressinvalidint) | The primary constructor: the type's summary says what it makes. |
+| [`AddressInvalid(int)`](#addressinvalidint) | The primary constructor. The summary of the type describes what the constructor makes. |
 | `int Max { get; init; }` | *No documentation.* |
 | `override string Code { get; }` | The code from \[ErrorCode\]: `Tenancy.Invitation.Address-Invalid`. |
 | `override string Message { get; }` | The English message from \[ErrorCode\], filled in with the invariant culture. |
@@ -184,7 +190,7 @@ An invitation is not for one address a message can be sent to. Arguments: `Max`,
 public AddressInvalid(int Max)
 ```
 
-The primary constructor: the type's summary says what it makes.
+The primary constructor. The summary of the type describes what the constructor makes.
 
 ### `TenancyErrors.AddressMismatch`
 
@@ -238,7 +244,7 @@ The tree would have more levels than it may. Argument: `Max`.
 
 | Member | Summary |
 |---|---|
-| [`DepthExceeded(int)`](#depthexceededint) | The primary constructor: the type's summary says what it makes. |
+| [`DepthExceeded(int)`](#depthexceededint) | The primary constructor. The summary of the type describes what the constructor makes. |
 | `int Max { get; init; }` | *No documentation.* |
 | `override string Code { get; }` | The code from \[ErrorCode\]: `Tenancy.Unit.Depth-Exceeded`. |
 | `override string Message { get; }` | The English message from \[ErrorCode\], filled in with the invariant culture. |
@@ -250,7 +256,7 @@ The tree would have more levels than it may. Argument: `Max`.
 public DepthExceeded(int Max)
 ```
 
-The primary constructor: the type's summary says what it makes.
+The primary constructor. The summary of the type describes what the constructor makes.
 
 ### `TenancyErrors.DomainCheckTooSoon`
 
@@ -262,7 +268,7 @@ A domain is checked again before the interval since its last check has passed. A
 
 | Member | Summary |
 |---|---|
-| [`DomainCheckTooSoon(int)`](#domainchecktoosoonint) | The primary constructor: the type's summary says what it makes. |
+| [`DomainCheckTooSoon(int)`](#domainchecktoosoonint) | The primary constructor. The summary of the type describes what the constructor makes. |
 | `int RetryAfterSeconds { get; init; }` | *No documentation.* |
 | `override string Code { get; }` | The code from \[ErrorCode\]: `Tenancy.Domain.Check-TooSoon`. |
 | `override string Message { get; }` | The English message from \[ErrorCode\], filled in with the invariant culture. |
@@ -274,7 +280,7 @@ A domain is checked again before the interval since its last check has passed. A
 public DomainCheckTooSoon(int RetryAfterSeconds)
 ```
 
-The primary constructor: the type's summary says what it makes.
+The primary constructor. The summary of the type describes what the constructor makes.
 
 ### `TenancyErrors.DomainInvalid`
 
@@ -300,7 +306,7 @@ The sign-in through an identity provider is switched on for a domain that no che
 
 | Member | Summary |
 |---|---|
-| [`DomainNotVerified(object?)`](#domainnotverifiedobject) | The primary constructor: the type's summary says what it makes. |
+| [`DomainNotVerified(object?)`](#domainnotverifiedobject) | The primary constructor. The summary of the type describes what the constructor makes. |
 | `object? Domain { get; init; }` | *No documentation.* |
 | `override string Code { get; }` | The code from \[ErrorCode\]: `Tenancy.Domain.NotVerified`. |
 | `override string Message { get; }` | The English message from \[ErrorCode\], filled in with the invariant culture. |
@@ -312,7 +318,7 @@ The sign-in through an identity provider is switched on for a domain that no che
 public DomainNotVerified(object? Domain)
 ```
 
-The primary constructor: the type's summary says what it makes.
+The primary constructor. The summary of the type describes what the constructor makes.
 
 ### `TenancyErrors.DomainTaken`
 
@@ -324,7 +330,7 @@ The tenant claims the domain already. Argument: `Domain`.
 
 | Member | Summary |
 |---|---|
-| [`DomainTaken(object?)`](#domaintakenobject) | The primary constructor: the type's summary says what it makes. |
+| [`DomainTaken(object?)`](#domaintakenobject) | The primary constructor. The summary of the type describes what the constructor makes. |
 | `object? Domain { get; init; }` | *No documentation.* |
 | `override string Code { get; }` | The code from \[ErrorCode\]: `Tenancy.Domain.Taken`. |
 | `override string Message { get; }` | The English message from \[ErrorCode\], filled in with the invariant culture. |
@@ -336,7 +342,7 @@ The tenant claims the domain already. Argument: `Domain`.
 public DomainTaken(object? Domain)
 ```
 
-The primary constructor: the type's summary says what it makes.
+The primary constructor. The summary of the type describes what the constructor makes.
 
 ### `TenancyErrors.DomainVerifiedElsewhere`
 
@@ -376,7 +382,7 @@ A seat would give or take away, at a unit, a role that manages access without ho
 
 | Member | Summary |
 |---|---|
-| [`GrantExceedsOwn(object?, object?)`](#grantexceedsownobject-object) | The primary constructor: the type's summary says what it makes. |
+| [`GrantExceedsOwn(object?, object?)`](#grantexceedsownobject-object) | The primary constructor. The summary of the type describes what the constructor makes. |
 | `object? Missing { get; init; }` | *No documentation.* |
 | `object? Role { get; init; }` | *No documentation.* |
 | `override string Code { get; }` | The code from \[ErrorCode\]: `Tenancy.Grant.ExceedsOwn`. |
@@ -389,7 +395,7 @@ A seat would give or take away, at a unit, a role that manages access without ho
 public GrantExceedsOwn(object? Missing, object? Role)
 ```
 
-The primary constructor: the type's summary says what it makes.
+The primary constructor. The summary of the type describes what the constructor makes.
 
 ### `TenancyErrors.IdentityHasSeat`
 
@@ -527,7 +533,7 @@ An invitation would stay open for less or for longer than an invitation may. Arg
 
 | Member | Summary |
 |---|---|
-| [`InvitationLifetime(long, long)`](#invitationlifetimelong-long) | The primary constructor: the type's summary says what it makes. |
+| [`InvitationLifetime(long, long)`](#invitationlifetimelong-long) | The primary constructor. The summary of the type describes what the constructor makes. |
 | `long Max { get; init; }` | *No documentation.* |
 | `long Min { get; init; }` | *No documentation.* |
 | `override string Code { get; }` | The code from \[ErrorCode\]: `Tenancy.Invitation.Lifetime-Invalid`. |
@@ -540,7 +546,7 @@ An invitation would stay open for less or for longer than an invitation may. Arg
 public InvitationLifetime(long Max, long Min)
 ```
 
-The primary constructor: the type's summary says what it makes.
+The primary constructor. The summary of the type describes what the constructor makes.
 
 ### `TenancyErrors.InvitationSeatKind`
 
@@ -584,6 +590,62 @@ The invitation was accepted already, by somebody else.
 | `override string Message { get; }` | The English message from \[ErrorCode\], filled in with the invariant culture. |
 | `override IReadOnlyDictionary<string, object?> Arguments { get; }` | The properties of the record, by name. |
 
+### `TenancyErrors.JoinAddressUnverified`
+
+```csharp
+public sealed record JoinAddressUnverified : NotPermittedError
+```
+
+The caller asks to join a tenant without a verified address.
+
+| Member | Summary |
+|---|---|
+| `override string Code { get; }` | The code from \[ErrorCode\]: `Tenancy.JoinRequest.Address-Unverified`. |
+| `override string Message { get; }` | The English message from \[ErrorCode\], filled in with the invariant culture. |
+| `override IReadOnlyDictionary<string, object?> Arguments { get; }` | The properties of the record, by name. |
+
+### `TenancyErrors.JoinClosed`
+
+```csharp
+public sealed record JoinClosed : NotPermittedError
+```
+
+The tenant gives no seat to a person with the caller's address. No active tenant has the id, the tenant has no verified domain of the address, the policy of the domain is closed, or `JoinAsync` finds the unit or the role of the policy archived. `ApproveAsync` refuses when the tenant closed the policy or removed the domain after the person asked.
+
+| Member | Summary |
+|---|---|
+| `override string Code { get; }` | The code from \[ErrorCode\]: `Tenancy.Domain.Join-Closed`. |
+| `override string Message { get; }` | The English message from \[ErrorCode\], filled in with the invariant culture. |
+| `override IReadOnlyDictionary<string, object?> Arguments { get; }` | The properties of the record, by name. |
+
+### `TenancyErrors.JoinRequestAlreadyPending`
+
+```csharp
+public sealed record JoinRequestAlreadyPending : ConflictError
+```
+
+The caller has a pending request to join the tenant already.
+
+| Member | Summary |
+|---|---|
+| `override string Code { get; }` | The code from \[ErrorCode\]: `Tenancy.JoinRequest.AlreadyPending`. |
+| `override string Message { get; }` | The English message from \[ErrorCode\], filled in with the invariant culture. |
+| `override IReadOnlyDictionary<string, object?> Arguments { get; }` | The properties of the record, by name. |
+
+### `TenancyErrors.JoinTargetRequired`
+
+```csharp
+public sealed record JoinTargetRequired : InvalidError
+```
+
+A join policy other than closed names no unit or no role for a person who joins.
+
+| Member | Summary |
+|---|---|
+| `override string Code { get; }` | The code from \[ErrorCode\]: `Tenancy.Domain.JoinTarget-Required`. |
+| `override string Message { get; }` | The English message from \[ErrorCode\], filled in with the invariant culture. |
+| `override IReadOnlyDictionary<string, object?> Arguments { get; }` | The properties of the record, by name. |
+
 ### `TenancyErrors.LastAdmin`
 
 ```csharp
@@ -608,7 +670,7 @@ A name is blank, or a name or text is too long. Arguments: `What`, one of `tenan
 
 | Member | Summary |
 |---|---|
-| [`NameInvalid(string, int, int, string)`](#nameinvalidstring-int-int-string) | The primary constructor: the type's summary says what it makes. |
+| [`NameInvalid(string, int, int, string)`](#nameinvalidstring-int-int-string) | The primary constructor. The summary of the type describes what the constructor makes. |
 | `string What { get; init; }` | *No documentation.* |
 | `int Min { get; init; }` | *No documentation.* |
 | `int Max { get; init; }` | *No documentation.* |
@@ -623,7 +685,7 @@ A name is blank, or a name or text is too long. Arguments: `What`, one of `tenan
 public NameInvalid(string What, int Min, int Max, string Field)
 ```
 
-The primary constructor: the type's summary says what it makes.
+The primary constructor. The summary of the type describes what the constructor makes.
 
 ### `TenancyErrors.NotPermitted`
 
@@ -635,7 +697,7 @@ The caller does not hold the permission the command needs where it needs it. Arg
 
 | Member | Summary |
 |---|---|
-| [`NotPermitted(string, object?)`](#notpermittedstring-object) | The primary constructor: the type's summary says what it makes. |
+| [`NotPermitted(string, object?)`](#notpermittedstring-object) | The primary constructor. The summary of the type describes what the constructor makes. |
 | `string Permission { get; init; }` | *No documentation.* |
 | `object? Unit { get; init; }` | *No documentation.* |
 | `override string Code { get; }` | The code from \[ErrorCode\]: `Tenancy.NotPermitted`. |
@@ -648,7 +710,7 @@ The caller does not hold the permission the command needs where it needs it. Arg
 public NotPermitted(string Permission, object? Unit)
 ```
 
-The primary constructor: the type's summary says what it makes.
+The primary constructor. The summary of the type describes what the constructor makes.
 
 ### `TenancyErrors.NotSeated`
 
@@ -716,7 +778,7 @@ A page of the tenants an operator lists would hold no tenant, or more than a pag
 
 | Member | Summary |
 |---|---|
-| [`PageSizeInvalid(int)`](#pagesizeinvalidint) | The primary constructor: the type's summary says what it makes. |
+| [`PageSizeInvalid(int)`](#pagesizeinvalidint) | The primary constructor. The summary of the type describes what the constructor makes. |
 | `int Max { get; init; }` | *No documentation.* |
 | `override string Code { get; }` | The code from \[ErrorCode\]: `Tenancy.PageSize-Invalid`. |
 | `override string Message { get; }` | The English message from \[ErrorCode\], filled in with the invariant culture. |
@@ -728,7 +790,7 @@ A page of the tenants an operator lists would hold no tenant, or more than a pag
 public PageSizeInvalid(int Max)
 ```
 
-The primary constructor: the type's summary says what it makes.
+The primary constructor. The summary of the type describes what the constructor makes.
 
 ### `TenancyErrors.PermissionsNotNormalized`
 
@@ -782,7 +844,7 @@ Another role of the tenant has the key. Argument: `Key`.
 
 | Member | Summary |
 |---|---|
-| [`RoleKeyTaken(object?)`](#rolekeytakenobject) | The primary constructor: the type's summary says what it makes. |
+| [`RoleKeyTaken(object?)`](#rolekeytakenobject) | The primary constructor. The summary of the type describes what the constructor makes. |
 | `object? Key { get; init; }` | *No documentation.* |
 | `override string Code { get; }` | The code from \[ErrorCode\]: `Tenancy.Role.Key-Taken`. |
 | `override string Message { get; }` | The English message from \[ErrorCode\], filled in with the invariant culture. |
@@ -794,7 +856,7 @@ Another role of the tenant has the key. Argument: `Key`.
 public RoleKeyTaken(object? Key)
 ```
 
-The primary constructor: the type's summary says what it makes.
+The primary constructor. The summary of the type describes what the constructor makes.
 
 ### `TenancyErrors.RoleNameTaken`
 
@@ -806,7 +868,7 @@ Another role of the tenant has the name, ignoring case. Argument: `Name`.
 
 | Member | Summary |
 |---|---|
-| [`RoleNameTaken(object?)`](#rolenametakenobject) | The primary constructor: the type's summary says what it makes. |
+| [`RoleNameTaken(object?)`](#rolenametakenobject) | The primary constructor. The summary of the type describes what the constructor makes. |
 | `object? Name { get; init; }` | *No documentation.* |
 | `override string Code { get; }` | The code from \[ErrorCode\]: `Tenancy.Role.Name-Taken`. |
 | `override string Message { get; }` | The English message from \[ErrorCode\], filled in with the invariant culture. |
@@ -818,7 +880,7 @@ Another role of the tenant has the name, ignoring case. Argument: `Name`.
 public RoleNameTaken(object? Name)
 ```
 
-The primary constructor: the type's summary says what it makes.
+The primary constructor. The summary of the type describes what the constructor makes.
 
 ### `TenancyErrors.RootImmovable`
 
@@ -872,7 +934,7 @@ A seat or an invitation names a kind of seat the catalogue does not declare. Arg
 
 | Member | Summary |
 |---|---|
-| [`SeatKindUnknown(object?)`](#seatkindunknownobject) | The primary constructor: the type's summary says what it makes. |
+| [`SeatKindUnknown(object?)`](#seatkindunknownobject) | The primary constructor. The summary of the type describes what the constructor makes. |
 | `object? Kind { get; init; }` | *No documentation.* |
 | `override string Code { get; }` | The code from \[ErrorCode\]: `Tenancy.Seat.Kind-Unknown`. |
 | `override string Message { get; }` | The English message from \[ErrorCode\], filled in with the invariant culture. |
@@ -884,7 +946,7 @@ A seat or an invitation names a kind of seat the catalogue does not declare. Arg
 public SeatKindUnknown(object? Kind)
 ```
 
-The primary constructor: the type's summary says what it makes.
+The primary constructor. The summary of the type describes what the constructor makes.
 
 ### `TenancyErrors.SeatOutsideOrganization`
 
@@ -938,7 +1000,7 @@ A seat would give itself a role that manages access. Argument: `Role`.
 
 | Member | Summary |
 |---|---|
-| [`SelfAppointment(object?)`](#selfappointmentobject) | The primary constructor: the type's summary says what it makes. |
+| [`SelfAppointment(object?)`](#selfappointmentobject) | The primary constructor. The summary of the type describes what the constructor makes. |
 | `object? Role { get; init; }` | *No documentation.* |
 | `override string Code { get; }` | The code from \[ErrorCode\]: `Tenancy.Grant.SelfAppointment`. |
 | `override string Message { get; }` | The English message from \[ErrorCode\], filled in with the invariant culture. |
@@ -950,7 +1012,7 @@ A seat would give itself a role that manages access. Argument: `Role`.
 public SelfAppointment(object? Role)
 ```
 
-The primary constructor: the type's summary says what it makes.
+The primary constructor. The summary of the type describes what the constructor makes.
 
 ### `TenancyErrors.SelfAssignment`
 
@@ -990,7 +1052,7 @@ Another tenant has the slug. Argument: `Slug`.
 
 | Member | Summary |
 |---|---|
-| [`SlugTaken(object?)`](#slugtakenobject) | The primary constructor: the type's summary says what it makes. |
+| [`SlugTaken(object?)`](#slugtakenobject) | The primary constructor. The summary of the type describes what the constructor makes. |
 | `object? Slug { get; init; }` | *No documentation.* |
 | `override string Code { get; }` | The code from \[ErrorCode\]: `Tenancy.Tenant.Slug-Taken`. |
 | `override string Message { get; }` | The English message from \[ErrorCode\], filled in with the invariant culture. |
@@ -1002,7 +1064,7 @@ Another tenant has the slug. Argument: `Slug`.
 public SlugTaken(object? Slug)
 ```
 
-The primary constructor: the type's summary says what it makes.
+The primary constructor. The summary of the type describes what the constructor makes.
 
 ### `TenancyErrors.StartSystemOnly`
 
@@ -1070,7 +1132,7 @@ A question by id asks about more ids than one question takes. Arguments: `Max`, 
 
 | Member | Summary |
 |---|---|
-| [`TooManyIds(int)`](#toomanyidsint) | The primary constructor: the type's summary says what it makes. |
+| [`TooManyIds(int)`](#toomanyidsint) | The primary constructor. The summary of the type describes what the constructor makes. |
 | `int Max { get; init; }` | *No documentation.* |
 | `override string Code { get; }` | The code from \[ErrorCode\]: `Tenancy.Ids-TooMany`. |
 | `override string Message { get; }` | The English message from \[ErrorCode\], filled in with the invariant culture. |
@@ -1082,7 +1144,7 @@ A question by id asks about more ids than one question takes. Arguments: `Max`, 
 public TooManyIds(int Max)
 ```
 
-The primary constructor: the type's summary says what it makes.
+The primary constructor. The summary of the type describes what the constructor makes.
 
 ### `TenancyErrors.UnitHasActiveChildren`
 
@@ -1108,7 +1170,7 @@ Permissions that are new to a role are unknown to the catalogue, or retired. Arg
 
 | Member | Summary |
 |---|---|
-| [`UnknownPermission(object?)`](#unknownpermissionobject) | The primary constructor: the type's summary says what it makes. |
+| [`UnknownPermission(object?)`](#unknownpermissionobject) | The primary constructor. The summary of the type describes what the constructor makes. |
 | `object? Permissions { get; init; }` | *No documentation.* |
 | `override string Code { get; }` | The code from \[ErrorCode\]: `Tenancy.Role.Permission-Unknown`. |
 | `override string Message { get; }` | The English message from \[ErrorCode\], filled in with the invariant culture. |
@@ -1120,7 +1182,7 @@ Permissions that are new to a role are unknown to the catalogue, or retired. Arg
 public UnknownPermission(object? Permissions)
 ```
 
-The primary constructor: the type's summary says what it makes.
+The primary constructor. The summary of the type describes what the constructor makes.
 
 ## Texts
 

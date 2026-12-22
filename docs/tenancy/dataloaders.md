@@ -29,9 +29,11 @@ its own and rents its own database context.
 | `OpenInvitationsByTenantDataLoader` | tenant id | `Result<IReadOnlyList<Invitation>>` | `InvitationService.ListOpenAsync` |
 | `AllInvitationsByTenantDataLoader` | tenant id | `Result<IReadOnlyList<Invitation>>` | `InvitationService.ListAsync(includeClosed: true)` |
 | `TenantDomainsByTenantDataLoader` | tenant id | `Result<IReadOnlyList<TenantDomain>>` | `TenantDomainService.ListAsync` |
+| `PendingJoinRequestsByTenantDataLoader` | tenant id | `Result<IReadOnlyList<JoinRequest>>` | `JoinService.ListPendingAsync` |
 
 The invitation DataLoaders exist only in a module that declares an invitation class. The domain DataLoader exists only
-in a module that declares a domain class.
+in a module that declares a domain class. The join request DataLoader exists only in a module that declares a join
+request class.
 
 ## What each key gets
 
@@ -66,8 +68,8 @@ classes does not reference it. The generator writes each DataLoader into the app
 classes of the domain project, and named as the package's class is without its type parameters. The projects above
 the application project see the classes there.
 
-The generator also writes the registrations into that project. Call them after `AddTenancy`, `AddTenancyInvitations`
-and `AddTenancyDomains`, which register the services that the DataLoaders read through:
+The generator also writes the registrations into that project. Call the registrations after `AddTenancy`, `AddTenancyInvitations`,
+`AddTenancyDomains` and `AddTenancyJoinRequests`, which register the services that the DataLoaders read through:
 
 **Application/TenancyApplication.cs**
 
@@ -75,6 +77,7 @@ and `AddTenancyDomains`, which register the services that the DataLoaders read t
 services.AddTenancyDataLoaders();
 services.AddTenancyInvitationDataLoaders();
 services.AddTenancyDomainDataLoaders();
+services.AddTenancyJoinRequestDataLoaders();
 ```
 
 Each registration adds its DataLoaders per request scope, with GreenDonut's `AddDataLoader`.

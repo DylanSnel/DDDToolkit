@@ -8,20 +8,20 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 [commit log](https://github.com/DylansTechStack/DDDToolkit/commits/main) and the
 [git tags](https://github.com/DylansTechStack/DDDToolkit/tags).
 
-## [0.61.0] - 2026-12-22
+## [0.62.0] - 2026-12-23
 
-DTS Pro releases 0.61.0 on this release. DTS Pro 0.61.0 adds `[RecordsWhoChanged<TSeatId>]`, the actor kind
+DTS Pro releases 0.62.0 on this release. DTS Pro 0.62.0 adds `[RecordsWhoChanged<TSeatId>]`, the actor kind
 `integration` and the package `DylansTechStack.Pro.Tenancy.HotChocolate`.
 
 ### Changed
 
 - Breaking: `ActedBy` is `ActedBy(Kind, Id, Scope)`.
 - System work in a scope is `ActedBy("system", null, scope)`.
-- Before 0.61.0, `ActedBy.Id` held the scope of system work.
+- Before 0.62.0, `ActedBy.Id` held the scope of system work.
 - Breaking: the event log has the column `ActedByScope`, at most 256 characters.
 - An application with an event log needs a migration that adds `ActedByScope`.
 - The migration does not move the scopes of existing rows.
-- The system rows from before 0.61.0 keep their scope in `ActedById`.
+- The system rows from before 0.62.0 keep their scope in `ActedById`.
 
 ### Added
 
@@ -29,6 +29,15 @@ DTS Pro releases 0.61.0 on this release. DTS Pro 0.61.0 adds `[RecordsWhoChanged
   `Actor`, with a diagram, in "Who changed a row".
 - The agent skill describes `[RecordsWhoChanged<SeatId>]`, `BeginIntegrationIn` and `AddTenancyRecordedTypes`.
 - The diagnostics page describes DDD10005 of DTS Pro.
+
+## [0.61.0] - 2026-12-23
+
+### Added
+
+- The Tenancy docs have a page on joining through a verified domain (`docs/tenancy/joining.md`). The page describes the
+  join policy of a tenant domain, `JoinService` and the join requests of DTS Pro.
+- The skill page `references/tenancy.md` and the API reference of Tenancy describe `ChangeJoinPolicyAsync`, `JoinService`
+  and `JoinRequestAggregate` of DTS Pro.
 
 ## [0.60.0] - 2026-12-22
 

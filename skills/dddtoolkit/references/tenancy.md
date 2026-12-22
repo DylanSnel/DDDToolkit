@@ -113,7 +113,7 @@ public sealed partial class ShopSeat
    `SeatService.SeatOverview`, `OrganizationService.UnitInTree`.
    A handler takes the interface of a service, never the class: `GrantRoleHandler(ISeatService seats)`. The generator
    writes an alias of each interface beside the class: `ITenantService`, `IOrganizationService`, `ISeatService`,
-   `IRoleService`, `IInvitationService`, `ITenantDomainService`, and in DTS Pro's other packages `IStorageService` and
+   `IRoleService`, `IInvitationService`, `ITenantDomainService`, `IJoinService`, and in DTS Pro's other packages `IStorageService` and
    `INotificationService`. The registrations register each interface to the class of the same scope.
    `TenancyAccessManager` has no interface yet.
    The stores the services save through are interfaces (`ITenancyRepositories<...>`, `IInvitationRepository<...>` in
@@ -320,7 +320,7 @@ public sealed partial class ShopSeat
   `Tenancy.Grant.ExceedsOwn`, `Tenancy.Seat.LastAdmin`. Branch on `Error.Code` or on the record type
   (`TenancyErrors.GrantExceedsOwn`), never on the message. A refusal about one input names it in its `Field` argument.
   Every method of Tenancy's services (`SeatService`, `RoleService`, `OrganizationService`, `TenantService`,
-  `InvitationService`, `TenantDomainService`) returns `Result<T>` or `Result`, and a handler returns it as its own
+  `InvitationService`, `TenantDomainService`, `JoinService`) returns `Result<T>` or `Result`, and a handler returns it as its own
   result: `IResultCommandHandler<GrantRole, Seat>` with `=> await seats.GrantAsync(...)`. Two calls in a row check the
   first: `if (!placed.TryGetValue(out var seat)) return placed.Error;`. `.Value` throws the refusal as an
   `ErrorException`, for code that has no result to return, such as a REST route. The access check, the database's
@@ -374,6 +374,15 @@ public sealed partial class ShopSeat
   with more than one recipient. To show the mail status of a page of invitations, a DataLoader calls
   `ICommunicationRepositories.ListDeliveriesAboutAsync(subjectKind, subjectIds, typeKeys)` once per batch. One statement
   reads the deliveries of all invitations, each with its notification.
+- **Joining through a verified domain** is optional and needs the tenant domains. Declare
+  `[JoinRequestAggregate<JoinRequestId>] partial class JoinRequest`, and call `modelBuilder.AddTenancyJoinRequests(database:
+  Database)`, `services.AddTenancyJoinRequests<TContext>()` and `outbox.AddTenancyJoinRequestEvents()`, each after its call for
+  the domains. `domains.ChangeJoinPolicyAsync(domain, JoinPolicy.OnApproval, unit, RoleKey.Create("observer"), ct)` sets who
+  may join, and the unit and the role that a person who joins gets. A request of a person without a seat declares
+  `[SignedIn]`, and its handler calls `IJoinService`: `ListJoinableAsync(address, ct)`, `JoinAsync(tenant, address, ct, configure, configureSeat)`, `ListMineAsync(ct)` and `WithdrawAsync(request, ct)`. A
+  seat with `tenancy.seats.invite` at the unit uses `ListPendingAsync(ct)`, `ApproveAsync(request, ct, configureSeat)` and
+  `DeclineAsync(request, reason, ct, configure)`. Pass only an address that the identity provider verified, from the token and
+  never from the request. The events carry no address. See `docs/tenancy/joining.md`.
 - **Write a mail as a Razor component with its sentences in resource files.** `RazorNotificationText<TModel, TComponent>`
   (`DTS.Communication.Razor`) renders the component in the recipient's language, inside the layout of `AddRazorMails`.
   The component injects `IStringLocalizer<TheMail>` and fills the placeholders of a sentence:
@@ -482,10 +491,10 @@ and "Who may change a seat's columns".
 
 - **GraphQL reads Tenancy through DTS Pro's DataLoaders.** Reference `DylansTechStack.Pro.Tenancy.DataLoaders` in the
   application project and call `services.AddTenancyDataLoaders()` (and `AddTenancyInvitationDataLoaders()`,
-  `AddTenancyDomainDataLoaders()`). The generator writes `SeatByIdDataLoader`, `SeatOverviewByIdDataLoader`,
+  `AddTenancyDomainDataLoaders()`, `AddTenancyJoinRequestDataLoaders()`). The generator writes `SeatByIdDataLoader`, `SeatOverviewByIdDataLoader`,
   `SeatsByTenantDataLoader`, `RoleByIdDataLoader`, `RolesByTenantDataLoader`, `RoleHolderCountByIdDataLoader`,
   `UnitByIdDataLoader`, `UnitsByTenantDataLoader`, `AllUnitsByTenantDataLoader`, `OpenInvitationsByTenantDataLoader`,
-  `AllInvitationsByTenantDataLoader` and `TenantDomainsByTenantDataLoader` into that project, and an alias of each interface with its `I` (`ISeatByIdDataLoader`). A handler takes the
+  `AllInvitationsByTenantDataLoader`, `TenantDomainsByTenantDataLoader` and `PendingJoinRequestsByTenantDataLoader` into that project, and an alias of each interface with its `I` (`ISeatByIdDataLoader`). A handler takes the
   interface. Each fills every key
   with the value or the refusal (`Tenancy.Seat.NotFound`; another tenant's key is `Tenancy.Tenant.Mismatch`), so a
   handler returns `await seats.LoadRequiredAsync(id, cancellationToken)`. Do not write these loaders by hand. See

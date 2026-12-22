@@ -427,8 +427,8 @@ The first service method most applications call provisions a tenant
 Each service has an interface with every public method of the class, such as `ISeatService<TTenant, TTenantId, …>`
 beside `SeatService<TTenant, TTenantId, …>`. The generator writes a `global using` alias of the interface, closed over
 your classes, into the project that declares them and into every project above that sees them: `ITenantService`,
-`IOrganizationService`, `ISeatService`, `IRoleService`, and `IInvitationService` and `ITenantDomainService` where you
-declare an invitation class or a domain class. The alias keeps the `I`, because the class has the name without it.
+`IOrganizationService`, `ISeatService`, `IRoleService`, and `IInvitationService`, `ITenantDomainService` and `IJoinService` where
+you declare an invitation class, a domain class or a join request class. The alias keeps the `I`, because the class has the name without it.
 
 A handler takes the interface, as `GrantRoleHandler` above takes `ISeatService`. A test can then hand the handler a
 fake service. The registrations register each interface to the class of the same scope, so `ISeatService` and

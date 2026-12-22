@@ -623,14 +623,38 @@ The Tenants module turns [tenant domains](../domains.md) on, in its own feature 
 | `POST /tenancy/domains` | `AddDomain` | The new domain with its verification token. The body is `{ domain }`. |
 | `POST /tenancy/domains/{id}/check` | `CheckDomain` | The domain with the result of the TXT lookup. |
 | `PUT /tenancy/domains/{id}/sso` | `ChangeDomainSso` | The domain with SSO on or off. The body is `{ enforced }`. |
+| `PUT /tenancy/domains/{id}/join-policy` | `ChangeDomainJoinPolicyCommand` | The domain with its join policy. The body is `{ policy, unitId, roleKey }`. |
 | `DELETE /tenancy/domains/{id}` | `RemoveDomain` | The domain as it was before the removal. |
 | `POST /sign-in/policy` | `GetLoginPolicy` | The tenant's id and slug and `isSsoEnforced`, or 204 when no active tenant verified the domain. The body is `{ address }`. |
 
-- The four commands require `tenancy.settings.manage` for the whole tenant. Ada holds it as Harbor Works'
+- The commands require `tenancy.settings.manage` for the whole tenant. Ada holds this permission as Harbor Works'
   administrator. Rhea does not, so `POST /tenancy/domains` refuses her with `Tenancy.NotPermitted`.
 - `GetLoginPolicy` declares `[AllowAnonymous]`. The host maps `POST /sign-in/policy` outside every group that requires
   a token, because the sign-in screen sends it before the person signs in. It is the one route of the sample without a
   token.
 - The address travels in the request body. A server's log keeps the path and the query string.
-- The GraphQL schema has the field `tenantDomains` and the mutations `domainAdd`, `domainCheck`, `domainSsoChange` and
-  `domainRemove`. The login policy has no GraphQL field, because `/graphql` requires a token.
+- The GraphQL schema has the field `tenantDomains` and the mutations `domainAdd`, `domainCheck`, `domainSsoChange`,
+  `domainJoinPolicyChange` and `domainRemove`. The sign-in policy has no GraphQL field, because `/graphql` requires a token.
+
+## Join requests
+
+The Tenants module turns [joining through a verified domain](../joining.md) on, in the feature folder `JoinRequests`. The
+join request class of the sample adds the field `DisplayName`. A name has 1 to 200 characters. A blank or longer name is
+refused with `tenants.seat.display-name`, as for a seat.
+
+| Route | Sends | Returns |
+|---|---|---|
+| `GET /me/joinable-tenants` | `ListJoinableTenantsQuery` | The tenant that verified the domain of the caller's address, when the join policy of the domain is not `Closed` and the caller has no seat in the tenant. |
+| `GET /me/join-requests` | `ListMyJoinRequestsQuery` | The caller's requests in every tenant, newest first. |
+| `POST /me/join-requests` | `JoinTenantCommand` | The request, pending or approved. The body is `{ tenantId, displayName }`. |
+| `DELETE /me/join-requests/{id}` | `WithdrawJoinRequestCommand` | The request, withdrawn. |
+| `GET /tenancy/join-requests` | `ListPendingJoinRequestsQuery` | The pending requests at the units where the caller holds `tenancy.seats.invite`. |
+| `POST /tenancy/join-requests/{id}/approve` | `ApproveJoinRequestCommand` | The request with its new seat. |
+| `POST /tenancy/join-requests/{id}/decline` | `DeclineJoinRequestCommand` | The request, declined. The body is `{ reason }`. |
+
+- The routes under `/me` need a token and no tenant, because the person has no seat yet. The address comes from the claim
+  `email` of the token.
+- The GraphQL schema has the fields `joinableTenants`, `myJoinRequests` and `pendingJoinRequests`, and the mutations
+  `tenantJoin`, `joinRequestWithdraw`, `joinRequestApprove` and `joinRequestDecline`. The host lists the fields for a person
+  without a seat in `SampleGraphQL.JoiningFields`.
+- A role in the schema and in `GET /tenancy/roles` has a `key`. The join policy of a domain names the role by that key.
