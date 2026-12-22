@@ -57,7 +57,7 @@ Each change takes the resource, or its id. Both do the same: the service loads t
 | `MostResources = 200` | The most resources one list of several is asked about. |
 | [`MemberService(MembershipAccessManager<TResource>, IMemberRepository<TResource, TResourceId, TMemberId, TRoleId>, ICurrentUser, TimeProvider, IMemberRoles<TResourceId, TRoleId>?, IMemberDirectory<TResourceId, TMemberId>?, IMemberRolePolicy<TResourceId, TRoleId>?, IOwnPlaceWork<TResourceId, TMemberId>?, IMemberKinds<TResourceId, TMemberId>?, IOwnerRole<TResource, TRoleId>?)`](#memberservicemembershipaccessmanagertresource-imemberrepositorytresource-tresourceid-tmemberid-troleid-icurrentuser-timeprovider-imemberrolestresourceid-troleid-imemberdirectorytresourceid-tmemberid-imemberrolepolicytresourceid-troleid-iownplaceworktresourceid-tmemberid-imemberkindstresourceid-tmemberid-iownerroletresource-troleid) | The member service of one kind of resource. |
 | `MembershipRules Rules { get; }` | The rules of the resource, with the codes it refuses under. |
-| [`OpenAsync(TResource, CancellationToken)`](#openasynctresource-cancellationtoken) | Opens a new resource: the owner its constructor put on its member list is admitted, and the resource is added and saved. |
+| [`OpenAsync(TResource, CancellationToken)`](#openasynctresource-cancellationtoken) | Opens a new resource. |
 | [`OpenAsync(TResource, IReadOnlyCollection<TMemberId>, CancellationToken)`](#openasynctresource-ireadonlycollectiontmemberid-cancellationtoken) | Opens a new resource marked [`OwnersByRoleAttribute`](resource-and-members.md#ownersbyroleattribute) with its first owners. |
 | [`AddAsync(TResourceId, TMemberId, TRoleId?, DateTimeOffset?, CancellationToken, long?)`](#addasynctresourceid-tmemberid-troleid-datetimeoffset-cancellationtoken-long) | Adds a member, from now until `until` or for good, with `role` for the same period where one is given. |
 | [`AddAsync(TResource, TMemberId, TRoleId?, DateTimeOffset?, CancellationToken, long?)`](#addasynctresource-tmemberid-troleid-datetimeoffset-cancellationtoken-long) | Adds a member, as [`AddAsync`](#addasynctresourceid-tmemberid-troleid-datetimeoffset-cancellationtoken-long) does with the resource's id. |
@@ -120,7 +120,7 @@ The member service of one kind of resource. The container makes it; the generate
 public Task<Result<TResource>> OpenAsync(TResource resource, CancellationToken cancellationToken)
 ```
 
-Opens a new resource: the owner its constructor put on its member list is admitted, and the resource is added and saved. The access check of the request refuses a caller who may not open a resource. No resource exists yet to hold a permission on. A resource marked [`OwnersByRoleAttribute`](resource-and-members.md#ownersbyroleattribute) opens with [`OpenAsync`](#openasynctresource-ireadonlycollectiontmemberid-cancellationtoken).
+Opens a new resource. The member service checks the owner that the resource's constructor put on the member list, and saves the resource. The access check of the request refuses a caller who may not open a resource. No resource exists yet to hold a permission on. A resource marked [`OwnersByRoleAttribute`](resource-and-members.md#ownersbyroleattribute) opens with [`OpenAsync`](#openasynctresource-ireadonlycollectiontmemberid-cancellationtoken).
 
 **Parameters**
 
@@ -148,7 +148,7 @@ public Task<Result<TResource>> OpenAsync(
     CancellationToken cancellationToken)
 ```
 
-Opens a new resource marked [`OwnersByRoleAttribute`](resource-and-members.md#ownersbyroleattribute) with its first owners. Each owner joins the member list with the owner role, from now on and with no end. Where the resource has no owner role ([`IOwnerRole<in TResource, TRoleId>`](#iownerrolein-tresource-troleid)), each joins without a role. The access check of the request, for example `[AtUnit]`, sets who may open a resource and who may name another person as its owner. No resource exists yet to hold a permission on.
+Opens a new resource marked [`OwnersByRoleAttribute`](resource-and-members.md#ownersbyroleattribute) with its first owners. Each owner joins the member list with the owner role, from now on and with no end. Where the resource has no owner role ([`IOwnerRole<in TResource, TRoleId>`](#iownerrolein-tresource-troleid)), each owner joins without a role. The access check of the request, for example `[AtUnit]`, sets who may open a resource and who may name another person as its owner. No resource exists yet to hold a permission on.
 
 **Parameters**
 

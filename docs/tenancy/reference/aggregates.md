@@ -2812,7 +2812,7 @@ A permission that manages access follows the same rule, whoever runs this: only 
 
 - `TSeatId`: The application's seat id, which the actor is closed over: a role does not know it by itself.
 
-**Returns**: Whether the role changed: its permissions, which raises [`RoleFollowedItsStarterRole<TTenantId, TRoleId, TSeatId>`](#rolefolloweditsstarterrolettenantid-troleid-tseatid), or only what it remembers of its starter role, or the order its permissions were stored in, which raises nothing. `false` for a role made by hand, one whose starter role the catalogue no longer has or now declares with another [`Audience`](#role-roleaggregatetroleid-ttenantid), and one that follows its starter role already.
+**Returns**: Whether the role changed. A change of its permissions raises [`RoleFollowedItsStarterRole<TTenantId, TRoleId, TSeatId>`](#rolefolloweditsstarterrolettenantid-troleid-tseatid). A change of only [`PermissionsFromStarterRole`](#role-roleaggregatetroleid-ttenantid), or of only the order of its permissions, raises nothing. The method returns `false` for a role made by hand, for a role whose starter role the catalogue no longer has or now declares with another [`Audience`](#role-roleaggregatetroleid-ttenantid), and for a role that already follows its starter role.
 
 **Remarks**
 

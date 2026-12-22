@@ -326,7 +326,7 @@ The member list of one resource, over the collection its aggregate keeps.
 
 **Parameters**
 
-- `members`: The aggregate's own member collection: the field behind its generated read-only property.
+- `members`: The field behind the aggregate's generated read-only member property.
 - `owner`: The resource's owner, as the aggregate keeps it now.
 - `resource`: The resource's name ([`IMembershipResource.MembershipName`](#imembershipresource)), such as `documents`. Every error of the list carries it as the argument `Resource`.
 
@@ -340,7 +340,7 @@ The member list of one resource marked [`OwnersByRoleAttribute`](#ownersbyroleat
 
 **Parameters**
 
-- `members`: The aggregate's own member collection: the field behind its generated read-only property.
+- `members`: The field behind the aggregate's generated read-only member property.
 - `resource`: The resource's name ([`IMembershipResource.MembershipName`](#imembershipresource)).
 
 #### `Open(DateTimeOffset)`
