@@ -255,8 +255,8 @@ public sealed class InvitationAcceptedText(MailRenderer renderer)
 ### Texts of a Razor mail per language
 
 For a mail in more than one language, you write the sentences in resource files next to the component. The component
-sets the order of the blocks once, and every language uses that order. The diagram shows which parts make one mail. Purple is the component of
-the mail, and green is the result.
+sets the order of the blocks once, and every language uses that order. The diagram shows which parts make one mail.
+Purple is the component of the mail, and green is the result.
 
 ```mermaid
 flowchart LR
@@ -278,6 +278,14 @@ flowchart LR
 | `Intro` | {invitee} now works with you in {unit}. | In {unit} werkt {invitee} nu met u samen. |
 | `Open.One` | You have 1 open invitation. | U heeft 1 open uitnodiging. |
 | `Open.Other` | You have {count} open invitations. | U heeft {count} open uitnodigingen. |
+
+A sentence has placeholders between braces, such as `{invitee}`. Three methods of `DTS.Communication.Razor` read and
+fill a sentence:
+
+- `With` fills the placeholders and returns HTML. For Leo, `Intro` gives "Leo now works with you in North." A value can
+  be a `RenderFragment`, a piece of markup such as a name in bold.
+- `ToText` fills the placeholders and returns a `string`, for a subject or a preheader.
+- `Plural` picks the key by a number. `Plural("Open", 1)` reads `Open.One`, and `Plural("Open", 3)` reads `Open.Other`.
 
 **People/Notifications/InvitationAccepted.cs**
 
@@ -316,14 +324,13 @@ public sealed class InvitationAcceptedText(MailRenderer renderer, IStringLocaliz
 - `RazorNotificationText` and `RazorDigestText` set the current culture to `NotificationRecipient.Language` while they
   render. The localizer reads the sentence in that language, and `ToString("d MMMM")` writes the month in it. A language
   without a resource file takes the neutral file.
-- `With` fills the places of a sentence and returns HTML. A value can be a `RenderFragment`, such as bold text or a
-  link. Every other value is escaped. `ToText` fills the places and returns a `string`, for a subject or a preheader.
-- `With` and `ToText` throw an `InvalidOperationException` when the key is missing or when a place has no value.
+- `With` escapes every value that is no `RenderFragment`.
+- `With` and `ToText` throw an `InvalidOperationException` when the key is missing or when a placeholder has no value.
   `@T["Open"]` without `With` shows the key when the key is missing.
 - `Plural` reads the key that ends in `.One` for 1 and the key that ends in `.Other` for every other number. For a
   language with more plural forms, such as Polish, the component picks the key itself, for example with an `@if` on the
   number.
-- `MailTranslations` checks that every language has every key, with the same places:
+- `MailTranslations` checks that every language has every key, with the same placeholders:
 
 ```csharp
 [Fact]

@@ -355,7 +355,7 @@ public sealed partial class ShopSeat
   reads the deliveries of all invitations, each with its notification.
 - **Write a mail as a Razor component with its sentences in resource files.** `RazorNotificationText<TModel, TComponent>`
   (`DTS.Communication.Razor`) renders the component in the recipient's language, inside the layout of `AddRazorMails`.
-  The component injects `IStringLocalizer<TheMail>` and fills the places of a sentence:
+  The component injects `IStringLocalizer<TheMail>` and fills the placeholders of a sentence:
   `@T["Intro"].With(("unit", Bold(Model.Unit)))`. Use `ToText` for a subject or a preheader, and
   `T.Plural("Open", count)` for the keys `Open.One` and `Open.Other`. A test calls
   `MailTranslations.Check("en", "nl").In(assembly).Verify()`. `<Outlook>` renders its content only in classic Outlook
