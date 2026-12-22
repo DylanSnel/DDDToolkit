@@ -4581,7 +4581,7 @@ A person's request to join a tenant through a verified domain, such as Wren with
 
 [`UnitId`](#joinrequest-joinrequestaggregatetjoinrequestid-ttenantid-tunitid-tseatid-ttenantdomainid) and [`Role`](#joinrequest-joinrequestaggregatetjoinrequestid-ttenantid-tunitid-tseatid-ttenantdomainid) are the unit and the role that the policy of the domain named when the person asked. A later change of the policy to another unit or role changes no pending request. When the policy is closed by then, `JoinService.ApproveAsync` refuses with `Tenancy.Join.Closed`.
 
-A pending request keeps the address, because the seat that approves or declines the request reads the address. `Approve`, `Decline` and `Withdraw` set [`Address`](#joinrequest-joinrequestaggregatetjoinrequestid-ttenantid-tunitid-tseatid-ttenantdomainid) to `null`. The name and the language of the person are the application's fields, set in the callback of `JoinService.JoinAsync`.
+A pending request keeps the address, because the seat that approves or declines the request reads the address. `Approve`, `Decline` and `Withdraw` set [`Address`](#joinrequest-joinrequestaggregatetjoinrequestid-ttenantid-tunitid-tseatid-ttenantdomainid) to `null`. The application's join request class declares fields such as the name of the person. The `configure` callback of `JoinService.JoinAsync` sets these fields.
 
 **Type parameters**
 

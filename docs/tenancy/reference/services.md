@@ -7926,7 +7926,7 @@ Loads and keeps join requests in the unit of work of [`ITenancyRepositories<TTen
 |---|---|
 | [`FindAsync(TJoinRequestId, CancellationToken)`](#findasynctjoinrequestid-cancellationtoken) | The request with `id` in the current tenant, tracked, or `null`. |
 | [`ReadAsync(TJoinRequestId, CancellationToken)`](#readasynctjoinrequestid-cancellationtoken) | The request with `id` in the current tenant, untracked, or `null`. |
-| [`ListPendingAsync(TTenantId, CancellationToken)`](#listpendingasyncttenantid-cancellationtoken) | The pending requests of `tenant`, untracked. |
+| [`ListPendingAsync(TTenantId, IQueryable<TUnitId>?, CancellationToken)`](#listpendingasyncttenantid-iqueryabletunitid-cancellationtoken) | The pending requests of `tenant` at the units in `units`, untracked. |
 | [`HasPendingAsync(TTenantId, Guid, CancellationToken)`](#haspendingasyncttenantid-guid-cancellationtoken) | Whether `identity` has a pending request in `tenant`. |
 | [`ListOfIdentityAsync(Guid, CancellationToken)`](#listofidentityasyncguid-cancellationtoken) | The requests of `identity` in every tenant, untracked. |
 | [`ListJoinableAsync(DomainName, Guid, CancellationToken)`](#listjoinableasyncdomainname-guid-cancellationtoken) | The active tenants that verified `domain` and whose policy for it is not closed, without a tenant where `identity` has a seat. |
@@ -7948,15 +7948,16 @@ Task<TJoinRequest?> ReadAsync(TJoinRequestId id, CancellationToken cancellationT
 
 The request with `id` in the current tenant, untracked, or `null`.
 
-#### `ListPendingAsync(TTenantId, CancellationToken)`
+#### `ListPendingAsync(TTenantId, IQueryable<TUnitId>?, CancellationToken)`
 
 ```csharp
 Task<IReadOnlyList<TJoinRequest>> ListPendingAsync(
     TTenantId tenant,
+    IQueryable<TUnitId>? units,
     CancellationToken cancellationToken)
 ```
 
-The pending requests of `tenant`, untracked.
+The pending requests of `tenant` at the units in `units`, untracked. The storage package puts `units` into the statement as a subquery. `null` gives the requests at every unit, for system work.
 
 #### `HasPendingAsync(TTenantId, Guid, CancellationToken)`
 

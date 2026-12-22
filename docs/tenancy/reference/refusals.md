@@ -47,7 +47,7 @@ services.AddDDDToolkitLocalization(options => options.AddResource<TenancyFailure
 | `OperatorsOnly = "Tenancy.OperatorsOnly"` | Only an operator of the application lists the tenants (`TenantService.ListAsync`), or sends a request that requires one (`[Operator]`, `TenancyAccess.Operator()`). |
 | `TenantMismatch = "Tenancy.Tenant.Mismatch"` | A request names one tenant with its `[ForTenant]` member and another beside it, as tenant selection reads it. An operator's request and a request marked `[InTenant]` are both refused with it. It carries no field, since the tenant beside the request is no input of the request. |
 | `AddressMismatch = "Tenancy.Invitation.Address-Mismatch"` | The invitation is for another address than the one the application says the accepting identity has. It names neither address. |
-| `JoinClosed = "Tenancy.Join.Closed"` | The tenant gives no seat to a person with the caller's address, because no active tenant has the id, the tenant verified another domain, or the policy of the domain is closed. The code is the same in each case, so the caller cannot tell from the refusal whether the tenant exists. |
+| `JoinClosed = "Tenancy.Join.Closed"` | The tenant gives no seat to a person with the caller's address. No active tenant has the id, the tenant has no verified domain of the address, the policy of the domain is closed, or `JoinAsync` finds the unit or the role of the policy archived. `ApproveAsync` refuses when the tenant closed the policy or removed the domain after the person asked. The code is the same in each case, so the caller cannot tell from the refusal whether the tenant exists. |
 | `JoinAddressUnverified = "Tenancy.Join.Address-Unverified"` | The caller asks to join a tenant without a verified address. |
 | `UnitNotFound = "Tenancy.Unit.NotFound"` | The unit is not one of the tenant's. |
 | `SeatNotFound = "Tenancy.Seat.NotFound"` | The seat is not one of the tenant's, or belongs to another tenant. |
@@ -56,7 +56,7 @@ services.AddDDDToolkitLocalization(options => options.AddResource<TenancyFailure
 | `GrantNotFound = "Tenancy.Grant.NotFound"` | The seat was never granted the role at the unit, or it was revoked. |
 | `InvitationNotFound = "Tenancy.Invitation.NotFound"` | No invitation has the token, or what was sent is not written as a token is. It is the one answer for both, and for an invitation of another tenant, so it says nothing about which tokens exist. |
 | `DomainNotFound = "Tenancy.Domain.NotFound"` | No tenant domain has the id, or the caller may not manage the domains of its tenant. It is the one answer for both, so it says nothing about the domains of other tenants. |
-| `JoinRequestNotFound = "Tenancy.JoinRequest.NotFound"` | No join request has the id, or the caller may not decide the requests of its unit, or the request is of somebody else. The code is the same in each case, so the caller cannot tell whether the request exists. |
+| `JoinRequestNotFound = "Tenancy.JoinRequest.NotFound"` | No join request has the id, the caller does not hold `tenancy.seats.invite` at the unit of the request, or the caller withdraws the request of another person. The code is the same in each case, so the caller cannot tell whether the request exists. |
 | `LastAdmin = "Tenancy.Seat.LastAdmin"` | After the change the tenant, which has an administrator now, would have none. |
 | `SlugTaken = "Tenancy.Tenant.Slug-Taken"` | Another tenant has the slug. Argument: `Slug`. |
 | `DomainTaken = "Tenancy.Domain.Taken"` | The tenant claims the domain already. Argument: `Domain`. |
@@ -595,7 +595,7 @@ The caller asks to join a tenant without a verified address.
 public sealed record JoinClosed : NotPermittedError
 ```
 
-The tenant gives no seat to a person with the caller's address. The causes are: no active tenant has the id, the tenant did not verify the domain of the address, the policy of the domain is closed, or `JoinAsync` finds the unit or the role of the policy archived.
+The tenant gives no seat to a person with the caller's address. No active tenant has the id, the tenant has no verified domain of the address, the policy of the domain is closed, or `JoinAsync` finds the unit or the role of the policy archived. `ApproveAsync` refuses when the tenant closed the policy or removed the domain after the person asked.
 
 | Member | Summary |
 |---|---|
