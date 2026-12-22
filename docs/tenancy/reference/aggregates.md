@@ -1753,7 +1753,7 @@ Stops an active seat for now. Its placements and grants stay, and give it nothin
 public Result Reactivate(TenancyActor<TSeatId>? by = null)
 ```
 
-Makes a suspended or deactivated seat active again. A suspended seat keeps its placements and grants. A deactivated seat starts without them: it is withdrawn from every unit first, as [`Withdraw`](#withdrawtunitid-tenancyactortseatid) does, with the events of each.
+Makes a suspended or deactivated seat active again. A suspended seat keeps its placements and grants. A deactivated seat loses its placements and grants. `Reactivate` first withdraws the seat from every unit, as [`Withdraw`](#withdrawtunitid-tenancyactortseatid) does, and raises `OrganizationRoleRevoked` for each grant and `SeatWithdrawn` for each placement.
 
 **Parameters**
 

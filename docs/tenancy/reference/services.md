@@ -2230,7 +2230,7 @@ tove = await seats.SuspendAsync(tove, cancellationToken);
 Task<Result<TSeat>> ReactivateAsync(TSeatId seat, CancellationToken cancellationToken)
 ```
 
-Makes a suspended or deactivated seat active again. A suspended seat gets back every grant that has not ended, so, while containment is on ([`ApplicationCatalogue.ContainAccessManagingPermissions`](catalogue.md#containaccessmanagingpermissions)), each of a role that manages access needs its permissions that do, held by the caller at that grant's unit until at least its end, as giving the role would. A deactivated seat keeps its identity and loses its placements and grants, by the rule [`WithdrawAsync`](#withdrawasynctseatid-tunitid-cancellationtoken) follows. Place it in a unit and grant it roles again after that.
+Makes a suspended or deactivated seat active again. A suspended seat gets back every grant that has not ended. While containment is on ([`ApplicationCatalogue.ContainAccessManagingPermissions`](catalogue.md#containaccessmanagingpermissions)), the caller needs each access-managing permission of such a grant's role at the grant's unit, until at least the grant's end. Giving the role needs the same permissions. A deactivated seat keeps its identity and loses its placements and grants. The caller needs the permissions that [`WithdrawAsync`](#withdrawasynctseatid-tunitid-cancellationtoken) asks for each placement. Place the seat in a unit and grant it roles after that.
 
 **Parameters**
 
@@ -2241,7 +2241,13 @@ Makes a suspended or deactivated seat active again. A suspended seat gets back e
 
 **Remarks**
 
-The refusals of the result: `Tenancy.NotPermitted` without [`TenancyPermissions.SeatsManage`](catalogue.md#tenancypermissions) for the whole tenant, or, for a deactivated seat with grants, without [`TenancyPermissions.GrantsManage`](catalogue.md#tenancypermissions) at their units, `Tenancy.Seat.NotFound`, `Tenancy.Grant.ExceedsOwn`, `Tenancy.Seat.State`, and `Tenancy.Seat.Identity-Required` for the seat of an invitation that nobody accepted.
+The refusals of the result:
+
+- `Tenancy.NotPermitted` without [`TenancyPermissions.SeatsManage`](catalogue.md#tenancypermissions) for the whole tenant. For a deactivated seat that still has grants, the caller also needs [`TenancyPermissions.GrantsManage`](catalogue.md#tenancypermissions) at the units of those grants.
+- `Tenancy.Seat.NotFound` for an unknown seat.
+- `Tenancy.Grant.ExceedsOwn` when the caller lacks an access-managing permission of a grant's role.
+- `Tenancy.Seat.State` for an active or invited seat.
+- `Tenancy.Seat.Identity-Required` for the seat of an invitation that nobody accepted.
 
 **Example**
 
@@ -2266,7 +2272,13 @@ Makes a suspended or deactivated seat active again, as [`ReactivateAsync`](#reac
 
 **Remarks**
 
-The refusals of the result: `Tenancy.NotPermitted` without [`TenancyPermissions.SeatsManage`](catalogue.md#tenancypermissions) for the whole tenant, or, for a deactivated seat with grants, without [`TenancyPermissions.GrantsManage`](catalogue.md#tenancypermissions) at their units, `Tenancy.Seat.NotFound`, `Tenancy.Grant.ExceedsOwn`, `Tenancy.Seat.State`, and `Tenancy.Seat.Identity-Required` for the seat of an invitation that nobody accepted.
+The refusals of the result:
+
+- `Tenancy.NotPermitted` without [`TenancyPermissions.SeatsManage`](catalogue.md#tenancypermissions) for the whole tenant. For a deactivated seat that still has grants, the caller also needs [`TenancyPermissions.GrantsManage`](catalogue.md#tenancypermissions) at the units of those grants.
+- `Tenancy.Seat.NotFound` for an unknown seat.
+- `Tenancy.Grant.ExceedsOwn` when the caller lacks an access-managing permission of a grant's role.
+- `Tenancy.Seat.State` for an active or invited seat.
+- `Tenancy.Seat.Identity-Required` for the seat of an invitation that nobody accepted.
 
 **Example**
 
@@ -2601,7 +2613,7 @@ People's seats: adding them, placing them in units, granting them roles there, a
 
 Each command takes the domain objects, `GrantAsync(seat, role, at, ...)`, or their ids, as a request carries them. Both check the same: the service loads the seat, the role and the unit itself, and asks the caller's rights over what it loaded, never over the state of an object it was handed. Each command returns the seat as it changed it, the one the unit of work keeps.
 
-Holding [`TenancyPermissions.GrantsManage`](catalogue.md#tenancypermissions) at a unit is enough to give roles there. Its holder gives any active role of the tenant that manages no access to a seat placed there or below, and takes any such role away, without holding the role's permissions: to another seat for as long as it says, to itself for no longer than it holds [`TenancyPermissions.GrantsManage`](catalogue.md#tenancypermissions) there. A role that manages access (see [`TenancyCatalogue.AccessManagingPermissionsOf`](catalogue.md#accessmanagingpermissionsofrolefacts)) stays contained: a seat gives it, and takes it away, only while holding there each of its permissions that manage access, for at least as long as the grant runs, and never gives it to itself. Withdrawing a placement takes its grants away, by the same rule, and so does suspending or deactivating a seat, while reactivating a suspended one gives its grants back by that rule too. Reactivating a deactivated seat withdraws its placements, by the rule for withdrawing one. System work in a tenant is not held to any of that. When the application turns containment off ([`ApplicationCatalogue.ContainAccessManagingPermissions`](catalogue.md#containaccessmanagingpermissions)), a role that manages access goes as one that manages none: a grants manager gives every role, to another seat for as long as it says and to itself for no longer than it holds [`TenancyPermissions.GrantsManage`](catalogue.md#tenancypermissions) there, and the permission a command asks where it acts is all a seat's status takes. Nothing leaves a tenant that has an administrator without one, whoever asks, and that is decided before the seat changes, so a refused command leaves nothing for a later save to write. A seat of another tenant is not found.
+Holding [`TenancyPermissions.GrantsManage`](catalogue.md#tenancypermissions) at a unit is enough to give roles there. Its holder gives any active role of the tenant that manages no access to a seat placed there or below, and takes any such role away, without holding the role's permissions: to another seat for as long as it says, to itself for no longer than it holds [`TenancyPermissions.GrantsManage`](catalogue.md#tenancypermissions) there. A role that manages access (see [`TenancyCatalogue.AccessManagingPermissionsOf`](catalogue.md#accessmanagingpermissionsofrolefacts)) stays contained: a seat gives it, and takes it away, only while holding there each of its permissions that manage access, for at least as long as the grant runs, and never gives it to itself. Withdrawing a placement takes its grants away by the same rule. Suspending or deactivating a seat also takes its grants away by this rule. Reactivating a suspended seat gives its grants back by this rule. Reactivating a deactivated seat withdraws its placements by the rule for withdrawing one. System work in a tenant is not held to any of that. When the application turns containment off ([`ApplicationCatalogue.ContainAccessManagingPermissions`](catalogue.md#containaccessmanagingpermissions)), a role that manages access goes as one that manages none: a grants manager gives every role, to another seat for as long as it says and to itself for no longer than it holds [`TenancyPermissions.GrantsManage`](catalogue.md#tenancypermissions) there, and the permission a command asks where it acts is all a seat's status takes. Nothing leaves a tenant that has an administrator without one, whoever asks, and that is decided before the seat changes, so a refused command leaves nothing for a later save to write. A seat of another tenant is not found.
 
 A seat has a kind, one of the catalogue's, set as it is added and never changed. A seat of a kind outside the organization is placed in no unit, so it holds no organization role. While the catalogue narrows such seats ([`ApplicationCatalogue.NarrowOutsideSeats`](catalogue.md#applicationcatalogue)), the reads answer one of them its own seat alone.
 
@@ -3146,7 +3158,7 @@ tove = await seats.SuspendAsync(tove, cancellationToken);
 public Task<Result<TSeat>> ReactivateAsync(TSeatId seat, CancellationToken cancellationToken)
 ```
 
-Makes a suspended or deactivated seat active again. A suspended seat gets back every grant that has not ended, so, while containment is on ([`ApplicationCatalogue.ContainAccessManagingPermissions`](catalogue.md#containaccessmanagingpermissions)), each of a role that manages access needs its permissions that do, held by the caller at that grant's unit until at least its end, as giving the role would. A deactivated seat keeps its identity and loses its placements and grants, by the rule [`ISeatService.WithdrawAsync`](#withdrawasynctseatid-tunitid-cancellationtoken) follows. Place it in a unit and grant it roles again after that.
+Makes a suspended or deactivated seat active again. A suspended seat gets back every grant that has not ended. While containment is on ([`ApplicationCatalogue.ContainAccessManagingPermissions`](catalogue.md#containaccessmanagingpermissions)), the caller needs each access-managing permission of such a grant's role at the grant's unit, until at least the grant's end. Giving the role needs the same permissions. A deactivated seat keeps its identity and loses its placements and grants. The caller needs the permissions that [`ISeatService.WithdrawAsync`](#withdrawasynctseatid-tunitid-cancellationtoken) asks for each placement. Place the seat in a unit and grant it roles after that.
 
 **Parameters**
 
@@ -3157,7 +3169,13 @@ Makes a suspended or deactivated seat active again. A suspended seat gets back e
 
 **Remarks**
 
-The refusals of the result: `Tenancy.NotPermitted` without [`TenancyPermissions.SeatsManage`](catalogue.md#tenancypermissions) for the whole tenant, or, for a deactivated seat with grants, without [`TenancyPermissions.GrantsManage`](catalogue.md#tenancypermissions) at their units, `Tenancy.Seat.NotFound`, `Tenancy.Grant.ExceedsOwn`, `Tenancy.Seat.State`, and `Tenancy.Seat.Identity-Required` for the seat of an invitation that nobody accepted.
+The refusals of the result:
+
+- `Tenancy.NotPermitted` without [`TenancyPermissions.SeatsManage`](catalogue.md#tenancypermissions) for the whole tenant. For a deactivated seat that still has grants, the caller also needs [`TenancyPermissions.GrantsManage`](catalogue.md#tenancypermissions) at the units of those grants.
+- `Tenancy.Seat.NotFound` for an unknown seat.
+- `Tenancy.Grant.ExceedsOwn` when the caller lacks an access-managing permission of a grant's role.
+- `Tenancy.Seat.State` for an active or invited seat.
+- `Tenancy.Seat.Identity-Required` for the seat of an invitation that nobody accepted.
 
 **Example**
 
@@ -3182,7 +3200,13 @@ Makes a suspended or deactivated seat active again, as [`ISeatService.Reactivate
 
 **Remarks**
 
-The refusals of the result: `Tenancy.NotPermitted` without [`TenancyPermissions.SeatsManage`](catalogue.md#tenancypermissions) for the whole tenant, or, for a deactivated seat with grants, without [`TenancyPermissions.GrantsManage`](catalogue.md#tenancypermissions) at their units, `Tenancy.Seat.NotFound`, `Tenancy.Grant.ExceedsOwn`, `Tenancy.Seat.State`, and `Tenancy.Seat.Identity-Required` for the seat of an invitation that nobody accepted.
+The refusals of the result:
+
+- `Tenancy.NotPermitted` without [`TenancyPermissions.SeatsManage`](catalogue.md#tenancypermissions) for the whole tenant. For a deactivated seat that still has grants, the caller also needs [`TenancyPermissions.GrantsManage`](catalogue.md#tenancypermissions) at the units of those grants.
+- `Tenancy.Seat.NotFound` for an unknown seat.
+- `Tenancy.Grant.ExceedsOwn` when the caller lacks an access-managing permission of a grant's role.
+- `Tenancy.Seat.State` for an active or invited seat.
+- `Tenancy.Seat.Identity-Required` for the seat of an invitation that nobody accepted.
 
 **Example**
 

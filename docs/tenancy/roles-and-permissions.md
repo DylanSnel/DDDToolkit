@@ -551,10 +551,10 @@ the seat has rights; grey: the seat has no rights).
 ```mermaid
 flowchart LR
     active["<b>Active</b><br/><small>grants give rights</small>"] -->|SuspendAsync| suspended["<b>Suspended</b><br/><small>placements and grants stay</small>"]
-    suspended -->|"ReactivateAsync, with its grants"| active
+    suspended -->|ReactivateAsync| active
     active -->|DeactivateAsync| deactivated["<b>Deactivated</b><br/><small>placements and grants give nothing</small>"]
     suspended -->|DeactivateAsync| deactivated
-    deactivated -->|"ReactivateAsync, without placements and grants"| active
+    deactivated -->|"ReactivateAsync, no roles"| active
     classDef good fill:#1f8a5b26,stroke:#1f8a5b
     classDef muted fill:none,stroke:#9a9ab5,stroke-dasharray:4 3,color:#9a9ab5
     class active good
