@@ -961,7 +961,7 @@ IQueryable<TMemberId> HoldersAt(
     TPlaceId place)
 ```
 
-The people who hold `permission` now at `place`, or at a place above it. It returns only people who still count and who are inside the organization. The member service removes the ones whose kind may not hold the permission.
+The people who hold `permission` now at `place`, or at a place above it. The query returns only active people inside the organization, with a hold that applies now. The member service removes the people whose kind may not hold the permission.
 
 **Parameters**
 

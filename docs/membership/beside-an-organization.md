@@ -183,7 +183,7 @@ written for other places than C# reaches from ([The start-up check](postgres.md#
 `IPlacesReached` returns the places of one caller. `HoldersAsync` of the member service returns the people
 who hold a permission at one place, or above it ([Holders of a permission on a resource](permissions-and-roles.md#holders-of-a-permission-on-a-resource)).
 Register an `IHoldersAtPlace` for each kind of place of your own when you call `HoldersAsync`. In the harbor
-example, the class `PeopleOfTheBerth` returns the people of a berth:
+example, a hold on a berth has no end, and the class `PeopleOfTheBerth` returns the active people of a berth:
 
 ```csharp
 public sealed class PeopleOfTheBerth : IHoldersAtPlace<BoardId, BerthId, UserId>
@@ -193,7 +193,9 @@ public sealed class PeopleOfTheBerth : IHoldersAtPlace<BoardId, BerthId, UserId>
            where path.BerthId == place
            join hold in context.Set<BerthHold>() on path.AboveId equals hold.BerthId
            where hold.Permission == permission
-           select hold.UserId;
+           join person in context.Set<Person>() on hold.UserId equals person.Id
+           where person.Active
+           select person.Id;
 }
 
 services.AddScoped<IHoldersAtPlace<BoardId, BerthId, UserId>, PeopleOfTheBerth>();

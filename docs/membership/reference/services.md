@@ -39,7 +39,7 @@ Each change takes the resource, or its id. Both do the same: the service loads t
 
 **What the service checks before a change, in order.** The service checks the permission of the caller first. Rules with [`MemberSource.Resolved`](rules.md#resolveddatabasefunction) refuse a caller whom `ICurrentMember.Require` of the application refuses. The application chooses the refusal code. A resource the caller may not see gives `Membership.Resource.NotFound`. A missing permission gives `Membership.NotPermitted`, which names the permission. A change of the members needs the permission the rules mark `ManagesMembers`. Naming an owner needs the permission marked `NamesOwner`. Only system work makes the change on a resource whose rules mark no permission with `ManagesMembers` or `NamesOwner`. When the access check already checked the current request for that permission on that resource, the service uses the result of that check and runs no second check. Then the service checks that the role is in use and may go to a member. Where the application registered an [`IMemberDirectory<TResourceId, TMemberId>`](#imemberdirectorytresourceid-tmemberid), the service also checks that the member is active. Then the guard `OnChangingMembers()` of the resource and the rules of the member list run. The save is last.
 
-**The caller's own place.** A caller that takes a role from itself, takes itself off, leaves, or hands on the resource it owns can lose the very right the save needs, where a database checks every row. Such a save runs as the resource's own work in its scope, for the caller ([`IOwnPlaceWork<TResourceId, TMemberId>`](#iownplaceworktresourceid-tmemberid)), when the request in hand is the one whose check read the resource and the unit of work holds nothing but the resource. Otherwise every save runs as the caller.
+**The caller's own place.** A caller that takes a role from itself, takes itself off, leaves, or hands on the resource it owns can lose the very right the save needs, where a database checks every row. Such a save runs as system work in the resource's scope, for the caller ([`IOwnPlaceWork<TResourceId, TMemberId>`](#iownplaceworktresourceid-tmemberid)), when the request in hand is the one whose check read the resource and the unit of work holds nothing but the resource. Otherwise every save runs as the caller.
 
 **What stays yours.** The resource, its fields and its constructor, which opens its member list. The hooks the generator declares on it: the guard, `OnChangingMembers()`, and the events, `OnMemberAdded`, `OnMemberRemoved`, `OnRoleGiven`, `OnRoleTaken` and `OnOwnerNamed`. A rule of your own, such as that nobody gives a role for longer than they hold the permission, asked with the access manager before the call.
 
@@ -165,7 +165,7 @@ Opens a new resource marked [`OwnersByRoleAttribute`](resource-and-members.md#ow
 
 **Remarks**
 
-The caller may hold no permission on the new resource, for example when it names somebody else as the owner. The save therefore runs as the resource's own work in its scope, for the caller, when the unit of work holds nothing but the resource. With other changes in the unit of work the save runs as the caller.
+The caller may hold no permission on the new resource, for example when it names somebody else as the owner. The save therefore runs as system work in the resource's scope, for the caller, when the unit of work holds nothing but the resource. With other changes in the unit of work the save runs as the caller.
 
 Fails with [`MembershipErrors.MemberNotActive`](refusals.md#membershiperrorsmembernotactive), [`MembershipErrors.OwnerOutsideOrganization`](refusals.md#membershiperrorsowneroutsideorganization) and [`MembershipErrors.KindInNoSet`](refusals.md#membershiperrorskindinnoset) for an owner, and with [`MembershipErrors.RoleNotForMembers`](refusals.md#membershiperrorsrolenotformembers) and [`MembershipErrors.RoleNotInSet`](refusals.md#membershiperrorsrolenotinset) for the owner role. The resource's guard throws what it refuses.
 
@@ -330,7 +330,7 @@ public Task<Result<TResource>> TakeRoleAsync(
     long? expectedVersion = null)
 ```
 
-Takes a role from a member, who stays a member with whatever else it holds. Any role can be taken, one that is no longer in use too. A role the caller takes from itself is saved as the resource's own work (see the class).
+Takes a role from a member, who stays a member with whatever else it holds. Any role can be taken, one that is no longer in use too. A role the caller takes from itself is saved as system work in the scope of the resource ([`IOwnPlaceWork<TResourceId, TMemberId>`](#iownplaceworktresourceid-tmemberid)).
 
 **Parameters**
 
@@ -391,7 +391,7 @@ public Task<Result<TResource>> RemoveAsync(
     long? expectedVersion = null)
 ```
 
-Takes a member off the resource, with every role it holds. The owner stays until somebody else is named owner. A caller that takes itself off is saved as the resource's own work (see the class).
+Takes a member off the resource, with every role it holds. The owner stays until somebody else is named owner. A caller that takes itself off is saved as system work in the scope of the resource ([`IOwnPlaceWork<TResourceId, TMemberId>`](#iownplaceworktresourceid-tmemberid)).
 
 **Parameters**
 
@@ -448,7 +448,7 @@ public Task<Result<TResource>> LeaveAsync(
     long? expectedVersion = null)
 ```
 
-Takes the caller off the resource, with every role it holds there. It needs no permission: the caller sees the resource, is a member of it and is not its owner. Saved as the resource's own work (see the class).
+Takes the caller off the resource, with every role it holds there. The caller needs no permission. It sees the resource, is a member of the resource and does not own the resource. The change is saved as system work in the scope of the resource ([`IOwnPlaceWork<TResourceId, TMemberId>`](#iownplaceworktresourceid-tmemberid)).
 
 **Parameters**
 
@@ -506,7 +506,7 @@ public Task<Result<TResource>> NameOwnerAsync(
     long? expectedVersion = null)
 ```
 
-Names another owner: a member from now on and with no end, added when not a member yet, holding no role. The owner before becomes what `formerOwner` says: a member in a role, or nobody on the list. The resource's `OnOwnerNamed` hook hears everything that changed. An owner that hands on its own resource is saved as the resource's own work (see the class).
+Names another owner: a member from now on and with no end, added when not a member yet, holding no role. The owner before becomes what `formerOwner` says: a member in a role, or nobody on the list. The resource's `OnOwnerNamed` hook hears everything that changed. An owner that hands on its own resource is saved as system work in the scope of the resource ([`IOwnPlaceWork<TResourceId, TMemberId>`](#iownplaceworktresourceid-tmemberid)).
 
 **Parameters**
 
@@ -568,7 +568,7 @@ public Task<Result<TResource>> ChangeOwnersAsync(
     long? expectedVersion = null)
 ```
 
-Adds and removes owners of a resource marked [`OwnersByRoleAttribute`](resource-and-members.md#ownersbyroleattribute), in one change. A member in `add` gets the owner role from now on and with no end, and joins the resource when it is no member yet. Its membership loses its end. A member in `remove` loses the owner role and stays a member with its other roles. An owner that is added again and a removed member that is no owner change nothing. The resource's `OnOwnersChanged` hook gets the change. An owner that removes itself is saved as the resource's own work (see the class).
+Adds and removes owners of a resource marked [`OwnersByRoleAttribute`](resource-and-members.md#ownersbyroleattribute), in one change. A member in `add` gets the owner role from now on and with no end, and joins the resource when it is no member yet. Its membership loses its end. A member in `remove` loses the owner role and stays a member with its other roles. An owner that is added again and a removed member that is no owner change nothing. The resource's `OnOwnersChanged` hook gets the change. An owner that removes itself is saved as system work in the scope of the resource ([`IOwnPlaceWork<TResourceId, TMemberId>`](#iownplaceworktresourceid-tmemberid)).
 
 **Parameters**
 
@@ -963,7 +963,7 @@ public interface IMemberLists<TResourceId, TMember>
     where TMember : class
 ```
 
-The part of the member service that lists the members of several resources at once. The members' DataLoader reads through it. The generated member service implements it, and the registration of the resource registers it.
+The part of the member service that lists the members of several resources at once. The members' DataLoader reads through this interface. The generated member service implements the interface, and `Add{Resource}Membership` registers it.
 
 **Type parameters**
 

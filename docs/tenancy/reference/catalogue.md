@@ -181,7 +181,7 @@ A ready-made role the application offers. A tenant is given a copy of every star
 | [`Administers`](#administers) | Whether this is the administrators' starter role of the shapes it is seeded for: the first administrator is granted it. |
 | `bool SeedOnProvision { get; init; }` | Whether a newly provisioned tenant gets a copy. |
 | `int Order { get; init; }` | Where it is listed; lower first. |
-| `RoleAudience Audience { get; init; }` | The audience of the role made from it ([`RoleAudience`](aggregates.md#roleaudience)). A starter role with [`RoleAudience.Resource`](aggregates.md#roleaudience) lists no permission of Tenancy and none that is asked for the whole tenant, and it does not administer. The audience of a role is fixed, so a role that a tenant has already keeps its audience and stops following a starter role whose audience the application changes. Give the starter role a new key in that case. |
+| `RoleAudience Audience { get; init; }` | The audience of the role that is made from this starter role ([`RoleAudience`](aggregates.md#roleaudience)). A starter role with [`RoleAudience.Resource`](aggregates.md#roleaudience) lists no permission of Tenancy and none that is asked for the whole tenant, and it does not administer. The audience of a role is fixed, so a role that a tenant has already keeps its audience and stops following a starter role whose audience the application changes. Give the starter role a new key in that case. |
 
 #### `StarterRole(string, string, string, IReadOnlyList<string>, TenantShape?, bool, bool, int, RoleAudience)`
 
@@ -214,7 +214,7 @@ The primary constructor: the type's summary says what it makes.
   An application that marks no starter role as administering gets [`TenancyStarterRoles.DefaultAdministrators`](#defaultadministrators), which lists no permissions, for every shape. One that marks a starter role marks one for every shape: a single one with no `SeededFor`, or one for each shape, with that shape as its `SeededFor`.
 - `SeedOnProvision`: Whether a newly provisioned tenant gets a copy.
 - `Order`: Where it is listed; lower first.
-- `Audience`: The audience of the role made from it ([`RoleAudience`](aggregates.md#roleaudience)). A starter role with [`RoleAudience.Resource`](aggregates.md#roleaudience) lists no permission of Tenancy and none that is asked for the whole tenant, and it does not administer. The audience of a role is fixed, so a role that a tenant has already keeps its audience and stops following a starter role whose audience the application changes. Give the starter role a new key in that case.
+- `Audience`: The audience of the role that is made from this starter role ([`RoleAudience`](aggregates.md#roleaudience)). A starter role with [`RoleAudience.Resource`](aggregates.md#roleaudience) lists no permission of Tenancy and none that is asked for the whole tenant, and it does not administer. The audience of a role is fixed, so a role that a tenant has already keeps its audience and stops following a starter role whose audience the application changes. Give the starter role a new key in that case.
 
 #### `Administers`
 
@@ -380,7 +380,7 @@ The permissions a role made of `permissions` grants: trimmed, with the live perm
 public bool IsFor(RoleAudience audience, string permission)
 ```
 
-Whether a role with the audience `audience` may hold `permission`. A role with [`RoleAudience.Resource`](aggregates.md#roleaudience) holds no permission of Tenancy and none that is asked for the whole tenant ([`Permission.TenantWide`](#permission)). A role with [`RoleAudience.Organization`](aggregates.md#roleaudience) may hold every permission. A screen lists the permissions to choose from with it.
+Whether a role with the audience `audience` may hold `permission`. A role with [`RoleAudience.Resource`](aggregates.md#roleaudience) holds no permission of Tenancy and none that is asked for the whole tenant ([`Permission.TenantWide`](#permission)). A role with [`RoleAudience.Organization`](aggregates.md#roleaudience) may hold every permission. A role screen calls this method to build its list of permissions.
 
 **Parameters**
 

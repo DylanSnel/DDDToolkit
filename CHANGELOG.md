@@ -14,7 +14,7 @@ DTS Pro releases 0.60.0 on this release. The packages of the core have no code c
 
 ### Changed
 
-- The Tenancy docs describe the audience of a role: a role for a unit, and a role for one resource such as a project.
+- The Tenancy docs describe the audience of a role. A role is for a unit, or for one resource such as a project.
 - The Membership docs describe a resource with several owners (`[OwnersByRole]`), the holders of a permission on a
   resource (`HoldersAsync`), and the DataLoader for the members of a resource.
 - The agent skill covers `RoleAudience`, `[OwnersByRole]`, `HoldersAsync` and `Add{Resource}MembersDataLoader()`.

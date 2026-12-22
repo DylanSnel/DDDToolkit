@@ -523,7 +523,7 @@ Adds and removes owners of a resource marked [`OwnersByRoleAttribute`](#ownersby
 - `now`: When the owners change.
 - `by`: Who changes them, or `null` for system work.
 
-**Returns**: What changed, or [`MembershipErrors.OwnerAddedAndRemoved`](refusals.md#membershiperrorsowneraddedandremoved) for a member in both lists, or [`MembershipErrors.LastOwner`](refusals.md#membershiperrorslastowner) for a change that takes the owner role from an owner and leaves no owner without an end.
+**Returns**: What changed, or [`MembershipErrors.OwnerAddedAndRemoved`](refusals.md#membershiperrorsowneraddedandremoved) for a member in both lists, or [`MembershipErrors.LastOwner`](refusals.md#membershiperrorslastowner) for a change after which no member holds the owner role with no end.
 
 #### `RequireOwnerBesides(TMemberId, TRoleId, DateTimeOffset)`
 

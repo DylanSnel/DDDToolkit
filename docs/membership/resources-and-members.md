@@ -471,7 +471,7 @@ owners. The owners are then the members that hold one role, the owner role. In H
 project Pier 7, so both hold the role Project lead on it.
 
 The diagram shows the members of Pier 7. Purple is the owner role, and green are the owners. Grey is Tove, a member who
-is not an owner.
+is not an owner, with the role Surveyor.
 
 ```mermaid
 flowchart LR
