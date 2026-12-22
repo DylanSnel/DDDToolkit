@@ -1055,7 +1055,7 @@ public abstract class CustomRoleAggregate<TRoleId> : AggregateRoot<TRoleId>
 
 A role of one kind of resource, kept as a row: a name, what it is for, and the permissions it gives a member that holds it. The application declares its own class with [`CustomRoleAttribute<TRoleId, TResource>`](#customroleattributetroleid-tresource), for a resource whose rules say a customer makes its roles ([`Roles.Custom`](rules.md#customireadonlylistdeclaredrole-otherpermissions-string-ireadonlylistroleset)): roles a customer makes for itself, where fixed roles are the same for everybody.
 
-A role is made, renamed, described, given permissions and archived, and the role says each change that changed something to a hook of the application's class: the partial methods `OnRenamed()`, `OnDescriptionSet()`, `OnPermissionsSet(set)` and `OnArchived()`, which the package's generator declares on the class. The application raises its own events there, under its own names: the role raises none. The role service the generator writes for the class, `BoardRoleService`, makes each change, and asks first whether the caller may: the permission the rules name for it ([`Roles.ManagedWith`](rules.md#roles-1)).
+A role is made, renamed, described, given permissions and archived. After each change that changed something, the role calls a hook of the application's class. The generator declares the hooks as the partial methods `OnRenamed()`, `OnDescriptionSet()`, `OnPermissionsSet(set)` and `OnArchived()`. The application raises its own events there, under its own names: the role raises none. The role service the generator writes for the class, `BoardRoleService`, makes each change, and asks first whether the caller may: the permission the rules name for it ([`Roles.ManagedWith`](rules.md#roles-1)).
 
 Its permissions are held to the resource's rules: a role gives only permissions the rules let a member's role give ([`MembershipRules.RolePermissions`](rules.md#membershiprules)), the permissions marked `InRoles`, and one that would give another is refused. The rules are handed to everything that changes the role, as the one declaration the application has of them, and a refusal carries the code those rules give it.
 
@@ -1157,7 +1157,7 @@ Renames the role, and calls the class's `OnRenamed()` when the name changed.
 - `name`: Its new name; white space around it is dropped.
 - `rules`: The rules of the resource the role is of.
 
-**Returns**: Whether the name changed; `false` for the name it has already.
+**Returns**: Whether the name changed. The method returns `false` when the role has this name already.
 
 **Exceptions**
 
@@ -1177,10 +1177,10 @@ Sets the description of the role, and calls the class's `OnDescriptionSet()` whe
 
 **Parameters**
 
-- `description`: What the role is for; `null` clears it. White space around it is dropped.
+- `description`: What the role is for. `null` clears the description. The method removes white space at the start and the end.
 - `rules`: The rules of the resource the role is of.
 
-**Returns**: Whether the description changed; `false` for the description it has already.
+**Returns**: Whether the description changed. The method returns `false` when the role has this description already.
 
 **Exceptions**
 

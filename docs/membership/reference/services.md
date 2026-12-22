@@ -747,7 +747,7 @@ public sealed class RenameBoardRoleHandler(BoardRoleService roles) : ICommandHan
 
 Each change takes the role, or its id; both load the role and answer it as it was changed and saved. The service hands the role the resource's rules, so no handler does. Each change needs the permission the rules name for it ([`Roles.ManagedWith`](rules.md#roles-1)), held for the whole of what the roles are kept for: the service asks it of what the application registered for that ([`ICustomRoleAccess<TResource>`](#icustomroleaccesstresource)), which the join with an organization's package answers for the whole organization. Where the rules name none, or nothing answers, only system work changes the roles.
 
-**What stays yours.** The role class, its constructor and the fields it adds, such as the customer a role is of. Its events: the generator declares the partial methods `OnRenamed()`, `OnDescriptionSet()`, `OnPermissionsSet(set)` and `OnArchived()` on it, and the role calls each after a change that changed something. A role class kept per a scope of your own, a garden say, passes that scope to the reads and to the starter roles: `scope: role => role.GardenId == garden`.
+**What stays yours.** The role class, its constructor and the fields it adds, such as the customer a role is of. The generator declares the partial methods `OnRenamed()`, `OnDescriptionSet()`, `OnPermissionsSet(set)` and `OnArchived()` on the role class. The role calls each one after a change that changed something. Raise your events there. A role class kept per a scope of your own, a garden say, passes that scope to the reads and to the starter roles: `scope: role => role.GardenId == garden`.
 
 The reads answer the roles there are for the caller: what the context's own rules let through, the roles of the caller's organization for a class marked with the organization package's marker. They ask no permission.
 
@@ -942,7 +942,7 @@ Sets the description of a role. The name stays as it is, and the same descriptio
 **Parameters**
 
 - `role`: The role.
-- `description`: What the role is for; `null` clears it.
+- `description`: What the role is for. `null` clears the description.
 - `cancellationToken`: Cancels the work.
 
 **Returns**: The role with its new description.
@@ -965,7 +965,7 @@ Sets the description of a role, as [`SetDescriptionAsync`](#setdescriptionasynct
 **Parameters**
 
 - `role`: The role.
-- `description`: What the role is for; `null` clears it.
+- `description`: What the role is for. `null` clears the description.
 - `cancellationToken`: Cancels the work.
 
 **Returns**: The role with its new description.
