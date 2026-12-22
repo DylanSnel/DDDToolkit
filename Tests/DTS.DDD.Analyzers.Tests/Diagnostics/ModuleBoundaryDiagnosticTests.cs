@@ -314,6 +314,62 @@ public class ModuleBoundaryDiagnosticTests
     }
 
     [Fact]
+    public void A_bridge_names_every_type_of_the_module_it_spans()
+    {
+        var result = Bridge("""
+            [assembly: ModuleBridge("Crm")]
+
+            namespace Sales.Crm;
+
+            public sealed class CustomerMail
+            {
+                public string Describe(Customer customer) => customer.Name + CustomerLookup.Find(customer.Id);
+            }
+            """);
+
+        result.ShouldCompile();
+        result.ShouldNotHaveDiagnostic("DDD00022");
+    }
+
+    [Fact]
+    public void A_bridge_into_another_module_still_reports_this_one()
+    {
+        var result = Bridge("""
+            [assembly: ModuleBridge("Billing")]
+
+            namespace Sales.Crm;
+
+            public sealed class CustomerMail
+            {
+                public string Describe(Customer customer) => customer.Name;
+            }
+            """);
+
+        result.ShouldCompile();
+        result.ShouldHaveDiagnostic("DDD00022", at: "Customer");
+    }
+
+    [Fact]
+    public void A_bridge_still_may_not_store_an_entity_of_the_module_it_spans()
+    {
+        var result = Bridge("""
+            [assembly: ModuleBridge("Crm")]
+
+            namespace Sales.Crm;
+
+            [AggregateRoot<Guid>("MAL")]
+            public partial class CustomerMail
+            {
+                public Customer? Customer { get; private set; }
+            }
+            """);
+
+        result.ShouldCompile();
+        result.ShouldNotHaveDiagnostic("DDD00022");
+        result.ShouldHaveDiagnostic("DDD00023", at: "Customer");
+    }
+
+    [Fact]
     public void An_assembly_that_is_not_a_module_is_never_reported_against()
     {
         var result = GeneratorTestHost
@@ -595,6 +651,21 @@ public class ModuleBoundaryDiagnosticTests
     }
 
     // ------------------------------------------------------------------ helpers
+
+    /// <summary>Compiles <paramref name="body"/> as module "Sales" against module "Crm", with its own assembly attributes.</summary>
+    private static GeneratorRunOutcome Bridge(string body) => GeneratorTestHost
+        .Create($$"""
+            using System;
+            using DTS.DDD.Abstractions.Attributes;
+            using Crm;
+
+            [assembly: Module("Sales")]
+            {{body}}
+            """)
+        .WithReferencedAssembly(CrmModule, "Crm.Domain")
+        .WithAnalyzers(GeneratorTestHost.CoreAnalyzers())
+        .WithNoWarn("DDD00021")
+        .RunCore();
 
     /// <summary>
     /// Compiles <paramref name="body"/> as module "Sales" against module "Crm", with the module analyzer

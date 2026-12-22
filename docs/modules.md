@@ -657,6 +657,57 @@ registration registers its types.
 The attribute has no effect in an assembly that declares a module. A project that sets `DDD_Module` for the name of
 its generated code also sets `DDD_DeclareModule` to false, as below.
 
+### A bridge between two modules
+
+A bridge is a project of one module that runs in the host of a second module. In the webshop, Ordering serves the
+shipments of an order at `/orders/{order}/shipments`. The project `Examples.Webshop.Ordering.Shipping` holds that
+endpoint. The endpoint reads the table of Shipping through `ShippingContext`, a type that Shipping does not publish.
+No project of Ordering or Shipping references the bridge. The host references the bridge. A host that runs both
+modules maps the endpoint.
+
+The diagram shows the project references (purple: the bridge; green: the projects that the bridge references; grey:
+the project of Ordering, which the bridge does not reference):
+
+```mermaid
+flowchart LR
+    host["<b>Host</b><br/><small>MapOrderShipmentsEndpoints</small>"]
+    bridge["<b>Ordering.Shipping</b><br/><small>module Ordering, bridge into Shipping</small>"]
+    ordering["<b>Ordering</b>"]
+    contracts["<b>Ordering.Contracts</b>"]
+    shipping["<b>Shipping</b><br/><small>ShippingContext</small>"]
+    host --> bridge
+    host --> ordering
+    host --> shipping
+    bridge --> contracts
+    bridge --> shipping
+    classDef strong fill:#5b2ec933,stroke:#5b2ec9,stroke-width:2px
+    classDef good fill:#1f8a5b26,stroke:#1f8a5b
+    classDef muted fill:none,stroke:#9a9ab5,stroke-dasharray:4 3,color:#9a9ab5
+    class bridge strong
+    class contracts,shipping good
+    class ordering muted
+```
+
+The bridge declares its module and names the second module with `[assembly: ModuleBridge]`:
+
+**Examples/Modules/Ordering/Examples.Webshop.Ordering.Shipping/Module.cs**
+
+```csharp
+[assembly: Module("Ordering")]
+[assembly: ModuleBridge("Shipping")]
+```
+
+Then:
+
+- DDD00022 reports no type of Shipping in the bridge. The bridge still gets DDD00022 for an unpublished type of any
+  other module.
+- DDD00023 still reports an entity of the bridge that stores an entity of Shipping.
+- The refusal codes, the event names and the generated code of the bridge carry the name `Ordering`.
+- In another module, DDD00022 and DDD00023 treat the types of the bridge as types of Ordering.
+
+Write one attribute per module that the bridge spans. The name is the name of the module as its `[assembly: Module]`
+or `DDD_Module` gives it. The comparison is case sensitive.
+
 ### Folders inside the layers
 
 Inside a layer project, name folders by subject first and by kind second. A folder is named for what its classes are

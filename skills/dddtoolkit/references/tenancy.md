@@ -8,13 +8,17 @@ beside it under `docs/tenancy/` (listed on the overview and in `llms.txt`), and
 `writing-a-supporting-domain.md`. The Tenancy packages, `DylansTechStack.Pro.Tenancy` and the others, are part of DTS Pro and are not on nuget.org.
 Their names can change while they are 0.x; read the project's references before writing against them.
 
-Packages: `DTS.Tenancy` (the model, its rules, a service per aggregate, the access manager, no
-database), `DTS.Tenancy.Abstractions` (`[OfTenant]`, the marker of a row's tenant, for a module's
-domain project that sees only Tenancy's ids; `[SeatKinds]`, `[InOrganization]` and `[OutsideOrganization]` for the
-contracts project that declares the kinds of seat; Tenancy's generators ship in it; the first package references it),
-`DTS.Tenancy.EntityFramework` (`AddTenancy()`, the read model, the queries as `db.Tenancy()`, the
-convention that maps `[OfTenant]`) and `DTS.Tenancy.Postgres` (the same queries as SQL functions
-and row level security).
+Packages:
+
+- `DTS.Tenancy` holds the model, its rules, a service per aggregate and the access manager. It has no database code.
+- `DTS.Tenancy.Abstractions` is for a project that sees only Tenancy's ids. `DTS.Tenancy` references it.
+  - `[OfTenant]` marks the tenant of a row, in the domain project of a module.
+  - `[SeatKinds]`, `[InOrganization]` and `[OutsideOrganization]` declare the kinds of seat, in a contracts project.
+  - An integration event carries the slug of a tenant as the value object `TenantSlug`.
+  - Tenancy's generators ship in this package.
+- `DTS.Tenancy.EntityFramework` holds `AddTenancy()`, the read model, the queries as `db.Tenancy()` and the convention
+  that maps `[OfTenant]`.
+- `DTS.Tenancy.Postgres` holds the same queries as SQL functions, and row level security.
 
 ## A class of a supporting domain
 

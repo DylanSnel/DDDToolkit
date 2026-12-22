@@ -548,6 +548,11 @@ public sealed partial record InviteSeatCommand([MaskEmail] string Email, [Mask(4
 
 - `[Secret]` prints `***`. Use it for a token, a key, or a link that carries one.
 - `[Mask(n)]` prints the first `n` characters, 3 by default. `[MaskEmail]` prints the first character and the domain.
+- On a single value object, such as `[MaskEmail] EmailAddress Email`, the mask reads `Value`. The value object needs no
+  `ToString()` override.
+- The attributes can also mark the type. `[MaskEmail]` on `EmailAddress` masks every record member of that type. A
+  log argument `logger.LogInformation("{Email}", email)` and a `[LogProperties]` property without the attribute still
+  write the full address.
 - The attributes also work in a source-generated `[LoggerMessage]` with `[LogProperties]`.
   `builder.Services.AddRedaction(redaction => redaction.SetDDDToolkitRedactors())` makes the log properties print the
   same text as `ToString()`.
@@ -560,7 +565,7 @@ application checks access before it calls the storage. Full page: `supabase-stor
 
 An application with a table of its files uses Storage of DTS Pro (`DylansTechStack.Pro.Storage`): a class declared
 `[StoredFileAggregate<StoredFileId>]`, kinds as `FileKind` in code, `StorageService.StartUploadAsync` and
-`CompleteUploadAsync` for an upload, slots for one file per target, `UsageAsync`, and `StorageSweep` for the clean-up.
+`CompleteUploadAsync` for an upload (`CompleteUploadAsync(id, kind, target)` in the command that owns the slot), slots for one file per target, `UsageAsync`, and `StorageSweep` for the clean-up.
 The package `DylansTechStack.Pro.Storage.DataLoaders` gives `StoredFileByIdDataLoader`, `StoredFileBySlotDataLoader`
 (key `FileSlot(kind, targetId)`) and `StoredFileUrlDataLoader`, registered with `services.AddStorageDataLoaders()`.
 `StorageOptions.PathPrefix` sets the first segment of every new object path, such as `tenancy`. Each module that
