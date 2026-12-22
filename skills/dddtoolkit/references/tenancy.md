@@ -354,8 +354,9 @@ public sealed partial class ShopSeat
   The component injects `IStringLocalizer<TheMail>` and fills the places of a sentence:
   `@T["Intro"].With(("unit", Bold(Model.Unit)))`. Use `ToText` for a subject or a preheader, and
   `T.Plural("Open", count)` for the keys `Open.One` and `Open.Other`. A test calls
-  `MailTranslations.Check("en", "nl").In(assembly).Verify()`. `<Outlook>`, `<NotOutlook>` and `<HtmlOnly>` say which part
-  of the mail gets their content.
+  `MailTranslations.Check("en", "nl").In(assembly).Verify()`. `<Outlook>` renders its content only in classic Outlook
+  for Windows, and `<NotOutlook>` in every other mail client. The plain text part leaves out the content of `<Outlook>`
+  and `<HtmlOnly>`.
 - **Keep access out of the domain project.** `ScopeToTenant`, `RecordsWhoChanged` and `[RowAccess]` rules go
   in the infrastructure project, permissions and the access check in the application project. Facts about the
   aggregate stay on it: `[OfTenant]`, Membership's `[At]` and the core's `[Owner]`.

@@ -254,8 +254,8 @@ public sealed class InvitationAcceptedText(MailRenderer renderer)
 
 ### Texts of a Razor mail per language
 
-A mail in more than one language keeps its sentences in resource files next to the component. The component holds the
-order of the blocks once, for every language. The diagram shows which parts make one mail. Purple is the component of
+For a mail in more than one language, you write the sentences in resource files next to the component. The component
+sets the order of the blocks once, and every language uses that order. The diagram shows which parts make one mail. Purple is the component of
 the mail, and green is the result.
 
 ```mermaid
@@ -320,8 +320,9 @@ public sealed class InvitationAcceptedText(MailRenderer renderer, IStringLocaliz
   link. Every other value is escaped. `ToText` fills the places and returns a `string`, for a subject or a preheader.
 - `With` and `ToText` throw an `InvalidOperationException` when the key is missing or when a place has no value.
   `@T["Open"]` without `With` shows the key when the key is missing.
-- `Plural` reads the key that ends in `.One` for 1 and the key that ends in `.Other` for every other number. A language
-  with more plural forms, such as Polish, needs a choice of its own in the component.
+- `Plural` reads the key that ends in `.One` for 1 and the key that ends in `.Other` for every other number. For a
+  language with more plural forms, such as Polish, the component picks the key itself, for example with an `@if` on the
+  number.
 - `MailTranslations` checks that every language has every key, with the same places:
 
 ```csharp
@@ -330,7 +331,7 @@ public void Every_language_has_every_mail_text()
     => MailTranslations.Check("en", "nl").In(typeof(InvitationAcceptedMail).Assembly).Verify();
 ```
 
-The first language is the one of the neutral files. The check reads every resource file of the assembly.
+The first language is the language of the neutral files. The check reads every resource file of the assembly.
 
 ### Outlook and the plain text part
 
