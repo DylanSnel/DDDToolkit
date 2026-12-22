@@ -47,7 +47,7 @@ services.AddDDDToolkitLocalization(options => options.AddResource<TenancyFailure
 | `OperatorsOnly = "Tenancy.OperatorsOnly"` | Only an operator of the application lists the tenants (`TenantService.ListAsync`), or sends a request that requires one (`[Operator]`, `TenancyAccess.Operator()`). |
 | `TenantMismatch = "Tenancy.Tenant.Mismatch"` | A request names one tenant with its `[ForTenant]` member and another beside it, as tenant selection reads it. An operator's request and a request marked `[InTenant]` are both refused with it. It carries no field, since the tenant beside the request is no input of the request. |
 | `AddressMismatch = "Tenancy.Invitation.Address-Mismatch"` | The invitation is for another address than the one the application says the accepting identity has. It names neither address. |
-| `JoinClosed = "Tenancy.Join.Closed"` | The tenant takes no members through the domain of the caller's address, because no active tenant has the id, the tenant verified another domain, or the policy of the domain is closed. The code is the same in each case, so the caller cannot tell from the refusal whether the tenant exists. |
+| `JoinClosed = "Tenancy.Join.Closed"` | The tenant gives no seat to a person with the caller's address, because no active tenant has the id, the tenant verified another domain, or the policy of the domain is closed. The code is the same in each case, so the caller cannot tell from the refusal whether the tenant exists. |
 | `JoinAddressUnverified = "Tenancy.Join.Address-Unverified"` | The caller asks to join a tenant without a verified address. |
 | `UnitNotFound = "Tenancy.Unit.NotFound"` | The unit is not one of the tenant's. |
 | `SeatNotFound = "Tenancy.Seat.NotFound"` | The seat is not one of the tenant's, or belongs to another tenant. |
@@ -595,7 +595,7 @@ The caller asks to join a tenant without a verified address.
 public sealed record JoinClosed : NotPermittedError
 ```
 
-The tenant takes no members through the domain of the caller's address, because no active tenant has the id, the tenant verified another domain, or the policy of the domain is closed.
+The tenant gives no seat to a person with the caller's address, because no active tenant has the id, the tenant verified another domain, or the policy of the domain is closed.
 
 | Member | Summary |
 |---|---|

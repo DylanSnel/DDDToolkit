@@ -108,7 +108,9 @@ outbox.AddTenancyJoinRequestEvents();
 ## Joining
 
 Leo has no seat, so the requests for joining need a signed-in caller and no tenant. `ListJoinableAsync` returns the
-tenant that verified the domain of an address, when its policy is not `Closed` and Leo has no seat there:
+tenant that verified the domain of an address, when its policy is not `Closed` and Leo has no seat there. This handler asks for a seat:
+
+**Harbor.Tenants.Application/JoinRequests/JoinTenant/JoinTenant.cs**
 
 ```csharp
 [SignedIn]
@@ -164,7 +166,7 @@ In a GraphQL field, read the pending requests through `PendingJoinRequestsByTena
 |---|---|---|
 | `tenancy.tenant-domain-join-policy-changed` | The policy, the unit or the role of a domain changed. | Keep a record of the setting. |
 | `tenancy.join-requested` | A request waits for approval. | Tell the people who can approve it. |
-| `tenancy.join-request-approved` | Somebody approved the request, or the policy was `Open`. `ByPolicy` is `true` when the policy `Open` approved the request. | Tell the person. |
+| `tenancy.join-request-approved` | Somebody approved the request, or the policy was `Open`. `ByPolicy` is `true` when `JoinAsync` approved the request under the policy `Open`. | Tell the person. |
 | `tenancy.join-request-declined` | Somebody declined the request. | Tell the person. |
 | `tenancy.join-request-withdrawn` | The person took the request back. | Remove a notification. |
 
@@ -196,4 +198,5 @@ On Postgres, [row level security](postgres.md) (RLS) applies the same rules in t
 - Only system work of Tenancy writes the table. `JoinService` starts that work after it checks the caller's identity, the address and the policy.
 - The function `joinable_tenants(domain, identity)` returns the tenant, its name, its slug and whether its policy is open.
   The function runs as `SECURITY DEFINER`, with the privileges of its owner. Only system work may execute it.
-- The start-up checks cover the table and the function.
+- At start-up, `TenancyPostgresChecks` refuses a `JoinRequests` table without RLS, and a `joinable_tenants` function that does not
+  run as its owner.

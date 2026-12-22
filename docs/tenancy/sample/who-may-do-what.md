@@ -639,7 +639,7 @@ sample's join request has one field of its own, `DisplayName`, with the rule of 
 
 | Route | Sends | Returns |
 |---|---|---|
-| `GET /me/joinable-tenants` | `ListJoinableTenantsQuery` | The tenant that verified the domain of the caller's address, when it takes members. |
+| `GET /me/joinable-tenants` | `ListJoinableTenantsQuery` | The tenant that verified the domain of the caller's address, when the join policy of the domain is not `Closed` and the caller has no seat in the tenant. |
 | `GET /me/join-requests` | `ListMyJoinRequestsQuery` | The caller's requests in every tenant, newest first. |
 | `POST /me/join-requests` | `JoinTenantCommand` | The request, pending or approved. The body is `{ tenantId, displayName }`. |
 | `DELETE /me/join-requests/{id}` | `WithdrawJoinRequestCommand` | The request, withdrawn. |

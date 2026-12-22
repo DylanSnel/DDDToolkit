@@ -6110,7 +6110,7 @@ public class TenantDomainService<TTenant, TTenantId, TOrganization, TUnit, TUnit
     where TTenantDomainId : struct, ICreatableEntityId<TTenantDomainId>, IEquatable<TTenantDomainId>
 ```
 
-The domains of a tenant: adding one with a verification token, checking the TXT record of the token in DNS, switching the sign-in through an identity provider (SSO) on or off, changing who may join through one, removing one, and the login policy of an address. Your code takes it as `TenantDomainService`, a class the generator writes, closed over your classes and ids, in a project that declares a domain class with [`TenantDomainAggregateAttribute<TTenantDomainId>`](aggregates.md#tenantdomainaggregateattributettenantdomainid). The container makes it per scope.
+Adds a domain of a tenant with a verification token, checks the TXT record of the token in DNS, switches the sign-in through an identity provider (SSO) on or off, changes who may join through a domain, removes a domain, and returns the sign-in policy of an address. Your code takes it as `TenantDomainService`, a class the generator writes, closed over your classes and ids, in a project that declares a domain class with [`TenantDomainAggregateAttribute<TTenantDomainId>`](aggregates.md#tenantdomainaggregateattributettenantdomainid). The container makes it per scope.
 
 Every method except [`LoginPolicyAsync`](#loginpolicyasyncstring-cancellationtoken) needs [`TenancyPermissions.SettingsManage`](catalogue.md#tenancypermissions) for the whole tenant. System work in the tenant holds it. An operator reads the domains through RLS on Postgres and changes nothing through this service, unless the application runs the service in system work.
 
@@ -6776,7 +6776,7 @@ The primary constructor: the type's summary says what it makes.
 #### `ListJoinableAsync(string?, CancellationToken)`
 
 ```csharp
-public Task<IReadOnlyList<JoinableTenant<TTenantId>>> ListJoinableAsync(
+public Task<Result<IReadOnlyList<JoinableTenant<TTenantId>>>> ListJoinableAsync(
     string? verifiedAddress,
     CancellationToken cancellationToken)
 ```
@@ -6799,7 +6799,7 @@ var joinable = await joining.ListJoinableAsync(user.Email, cancellationToken);
 #### `ListMineAsync(CancellationToken)`
 
 ```csharp
-public Task<IReadOnlyList<TJoinRequest>> ListMineAsync(CancellationToken cancellationToken)
+public Task<Result<IReadOnlyList<TJoinRequest>>> ListMineAsync(CancellationToken cancellationToken)
 ```
 
 The requests of the signed-in person in every tenant, newest first, decided and withdrawn ones included.
@@ -6842,7 +6842,7 @@ It runs as system work in the tenant, because the person has no seat there yet.
 
 **Remarks**
 
-The refusals of the result: `Tenancy.Seat.Identity-Required` for a caller that is no signed-in person, `Tenancy.Join.Address-Unverified` without an address, `Tenancy.Join.Closed` when the tenant takes no members through the domain, `Tenancy.Seat.Identity-HasSeat`, `Tenancy.JoinRequest.AlreadyPending`.
+The refusals of the result: `Tenancy.Seat.Identity-Required` for a caller that is no signed-in person, `Tenancy.Join.Address-Unverified` without an address, `Tenancy.Join.Closed` when nobody can join the tenant through the domain, `Tenancy.Seat.Identity-HasSeat`, `Tenancy.JoinRequest.AlreadyPending`.
 
 **Example**
 
@@ -6982,7 +6982,7 @@ The interface of `JoinService`, closed over the same classes. Your code takes it
 #### `ListJoinableAsync(string?, CancellationToken)`
 
 ```csharp
-Task<IReadOnlyList<JoinableTenant<TTenantId>>> ListJoinableAsync(
+Task<Result<IReadOnlyList<JoinableTenant<TTenantId>>>> ListJoinableAsync(
     string? verifiedAddress,
     CancellationToken cancellationToken)
 ```
@@ -7005,7 +7005,7 @@ var joinable = await joining.ListJoinableAsync(user.Email, cancellationToken);
 #### `ListMineAsync(CancellationToken)`
 
 ```csharp
-Task<IReadOnlyList<TJoinRequest>> ListMineAsync(CancellationToken cancellationToken)
+Task<Result<IReadOnlyList<TJoinRequest>>> ListMineAsync(CancellationToken cancellationToken)
 ```
 
 The requests of the signed-in person in every tenant, newest first, decided and withdrawn ones included.
@@ -7048,7 +7048,7 @@ It runs as system work in the tenant, because the person has no seat there yet.
 
 **Remarks**
 
-The refusals of the result: `Tenancy.Seat.Identity-Required` for a caller that is no signed-in person, `Tenancy.Join.Address-Unverified` without an address, `Tenancy.Join.Closed` when the tenant takes no members through the domain, `Tenancy.Seat.Identity-HasSeat`, `Tenancy.JoinRequest.AlreadyPending`.
+The refusals of the result: `Tenancy.Seat.Identity-Required` for a caller that is no signed-in person, `Tenancy.Join.Address-Unverified` without an address, `Tenancy.Join.Closed` when nobody can join the tenant through the domain, `Tenancy.Seat.Identity-HasSeat`, `Tenancy.JoinRequest.AlreadyPending`.
 
 **Example**
 
