@@ -69,7 +69,8 @@ public class UserController(ExampleContext context) : ControllerBase
 
     /// <summary>
     /// Changes the address of a user through <see cref="ChangeUserEmailCommand"/>. The handler returns a
-    /// <c>Result&lt;User&gt;</c>. An invalid address gives 400 with the failures, an unknown user 404.
+    /// <c>Result&lt;User&gt;</c>. An invalid address returns 400 with the failures. An unknown user returns
+    /// 404. Every other error returns 400 with its code and message.
     /// </summary>
     [HttpPut("{id}/email", Name = "ChangeEmail")]
     public async Task<IActionResult> ChangeEmail(string id, [FromBody] string email, [FromServices] ISender sender, CancellationToken cancellationToken)

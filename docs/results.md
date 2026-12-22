@@ -238,10 +238,10 @@ two things for such a request:
   twin, or returns that `InvalidError` without a throw:
 
   ```csharp
-  var address = EmailAddress.Create(command.Email).ToValidResult();
-  if (address.IsFailure)
+  var email = EmailAddress.Create(command.Email).ToValidResult();
+  if (!email.TryGetValue(out var address))
   {
-      return address.Error;
+      return email.Error;
   }
   ```
 - **Every failure is logged.** The line names the request, the error type and the code:

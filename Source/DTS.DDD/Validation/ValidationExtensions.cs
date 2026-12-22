@@ -63,10 +63,10 @@ public static class ValidationExtensions
     /// <returns>The twin, or the <see cref="Results.InvalidError"/> that <see cref="Results.Errors.InvalidValueObject"/> makes.</returns>
     /// <example>
     /// <code>
-    /// var address = EmailAddress.Create(command.Email).ToValidResult();
-    /// if (address.IsFailure)
+    /// var email = EmailAddress.Create(command.Email).ToValidResult();
+    /// if (!email.TryGetValue(out var address))
     /// {
-    ///     return address.Error;
+    ///     return email.Error;
     /// }
     /// </code>
     /// </example>
