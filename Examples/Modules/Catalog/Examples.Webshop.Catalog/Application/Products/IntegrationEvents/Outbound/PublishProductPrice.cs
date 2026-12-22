@@ -6,9 +6,9 @@ namespace Examples.Webshop.Catalog.Application.Products;
 /// <summary>Publishes the price of a product that was listed or repriced as <see cref="ProductPricedV1"/>.</summary>
 /// <remarks>
 /// Both domain events implement <see cref="IProductPriceEvent"/>, so one method creates the contract for both. The
-/// events carry a <c>Money</c> and can change shape whenever Catalog wants. <see cref="ProductPricedV1"/> has plain
-/// fields that stay the same until Catalog publishes a V2. The outbox runs this class at delivery, so the stored row
-/// stays the domain event.
+/// domain events carry a <c>Money</c>, and Catalog can change their fields in any release.
+/// <see cref="ProductPricedV1"/> has plain fields that stay the same until Catalog publishes a V2. The outbox runs this
+/// class at delivery, so the stored row holds the domain event.
 /// </remarks>
 public sealed class PublishProductPrice
     : IOutboundIntegrationEvent<ProductListed, IProductPriceEvent, ProductPricedV1>,

@@ -1,7 +1,7 @@
 @host = http://localhost:5080
 
 ### What the shop sells. Catalog listed these on first start, and Ordering learned their prices from the
-### ProductPricedV1 messages a second later: it never asks Catalog anything at checkout.
+### ProductPricedV1 messages a second later. Ordering reads no price from Catalog at checkout.
 GET {{host}}/products
 
 ### What is on the shelf. Two mugs only, on purpose.

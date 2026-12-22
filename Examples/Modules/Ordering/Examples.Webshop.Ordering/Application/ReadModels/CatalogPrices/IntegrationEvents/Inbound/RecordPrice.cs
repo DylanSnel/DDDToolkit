@@ -8,8 +8,8 @@ namespace Examples.Webshop.Ordering.Application.CatalogPrices;
 /// <summary>Adds a product to Ordering's price list, or updates its price, when Catalog lists or reprices it.</summary>
 /// <remarks>
 /// A broker can deliver two prices of one product in the wrong order. <c>Reprice</c> compares
-/// <see cref="IntegrationEventMessage.OccurredAt"/>, so the newest price stays. No <c>SaveChanges</c>: the inbox saves
-/// this change together with the row that says the message was applied.
+/// <see cref="IntegrationEventMessage.OccurredAt"/>, so the newest price stays. The handler calls no
+/// <c>SaveChanges</c>. The inbox saves this change in one transaction with the row that marks the message as applied.
 /// </remarks>
 [IntegrationEventConsumer("ordering.price-list")]
 public sealed class RecordPrice(OrderingContext context) : IIntegrationEventHandler<ProductPricedV1>

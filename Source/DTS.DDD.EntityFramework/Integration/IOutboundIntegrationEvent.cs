@@ -79,7 +79,7 @@ public interface IOutboundIntegrationEvent<in TDomainEvent, TContract>
 /// </summary>
 /// <typeparam name="TDomainEvent">The domain event this module raises.</typeparam>
 /// <typeparam name="TShared">The interface that the listed domain events implement, with the members the contract needs.</typeparam>
-/// <typeparam name="TContract">The published contract it goes out as.</typeparam>
+/// <typeparam name="TContract">The contract that the outbox publishes for the listed domain events.</typeparam>
 public interface IOutboundIntegrationEvent<in TDomainEvent, in TShared, TContract> : IOutboundIntegrationEvent<TDomainEvent, TContract>
     where TDomainEvent : TShared
     where TShared : IDomainEvent
