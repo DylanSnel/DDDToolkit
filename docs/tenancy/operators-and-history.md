@@ -114,11 +114,11 @@ public sealed partial class Project
 - `Recorded<SeatId>` has the moment, `At`, and the actor, `By`. The actor has a `Kind`, and next to it a `Seat`, an
   `Identity` or a `Scope`.
 - The attribute is in `DTS.Tenancy.Abstractions`, so a Domain project needs no Entity Framework. The type argument is
-  your seat id, because a module of its own sees the id and not your seat class.
+  your seat id, because a module in another assembly references the seat id and cannot reference your seat class.
 - `modelBuilder.AddDDDToolkitConventions()` maps both properties to ten columns of the row
   ([`TenancyAttribution`](reference/entity-framework.md#tenancyattribution)). The context has no line for them.
 - Every save fills the properties from the Tenancy user and the clock of the host. No method of the aggregate sets
-  them. Both are `null` on an aggregate that is not saved yet.
+  them. Read them after the save, because a new aggregate has no value in them before.
 
 The diagram shows one save of Leo. Purple is the marked aggregate, green is what the save writes, and grey is what a
 later save leaves as it is:
@@ -192,8 +192,8 @@ A client then asks a project who changed it:
 { projects { name changed { at by { kind scope seat { displayName } } } } }
 ```
 
-- `Recorded` and `Actor` are `@shareable`, so every module's source schema makes this call and the gateway composes one
-  type of each.
+- `Recorded` and `Actor` are `@shareable`, so the source schema of every module calls `AddTenancyRecordedTypes`, and the
+  gateway composes one type of each.
 - `seat` is an entity with the key `id`. Fusion reads its other fields, such as `displayName`, through the lookup by id
   of the module that has the seats. Give that lookup a [DataLoader](dataloaders.md), so a page of projects reads its
   seats in one batch.
@@ -201,8 +201,8 @@ A client then asks a project who changed it:
   are `null`.
 - `Actor` has no field for `Identity`. `Identity` holds the verified identity of an operator, which a tenant may not
   read, or the id of a connection.
-- A schema that has a class for a seat already passes it on, so the schema has one type `Seat`:
-  `.AddTenancyRecordedTypes((SeatId seat) => new ReferencedSeat(seat))`.
+- A schema that has a class for a seat already passes a function that creates that class from the id. The schema then
+  has one type `Seat`. Example: `.AddTenancyRecordedTypes((SeatId seat) => new ReferencedSeat(seat))`.
 
 ## Access history
 

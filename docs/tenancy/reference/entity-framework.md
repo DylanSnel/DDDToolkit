@@ -723,7 +723,7 @@ public sealed class RecordsWhoChangedAttribute<TSeatId> : Attribute
 
 Namespace `DTS.Tenancy`.
 
-Marks an aggregate root whose rows say who wrote them first and who changed them last, and when. Tenancy's generator writes two properties into the class, and every save fills them:
+Marks an aggregate root whose row keeps who wrote it first, who changed it last, and when. Tenancy's generator writes two properties into the class, and every save fills them:
 
 ```csharp
 [AggregateRoot<ProjectId>]
@@ -746,9 +746,9 @@ Tenancy's Entity Framework package maps both through `AddDDDToolkitConventions()
 
 **Remarks**
 
-- The class is kept to a tenant, with [`OfTenantAttribute`](#oftenantattribute) or `ScopeToTenant`, because the Tenancy user of the save says who wrote the row. The first save refuses a model with a marked class that is not.
+- The class is kept to a tenant, with [`OfTenantAttribute`](#oftenantattribute) or `ScopeToTenant`, because the save reads the actor from the Tenancy user. The first save throws an `InvalidOperationException` when a marked class is not kept to a tenant.
 - In a hierarchy stored in one table, mark the class at the root.
-- `Created` and `Changed` are `null` on an aggregate that is not saved yet. A handler that returns the aggregate after the save reads them filled.
+- The save sets `Created` and `Changed`. Read them after the save, because a new aggregate has no value in them before its first save.
 - `Created` never changes after the first save. `Changed` stays as it is when a save changes only the `Version` of the aggregate, because a row of one of its entities in another table changed.
 - When you mark a class that already has a table, add a migration for the new columns.
 

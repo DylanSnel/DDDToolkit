@@ -14,7 +14,7 @@ namespace DTS.DDD.Abstractions.Access;
 /// the system and an anonymous caller.
 /// </param>
 /// <param name="Scope">
-/// The scope the work runs in, such as <c>projects</c> for work begun with <c>BeginSystemIn("projects")</c>.
+/// The scope the work runs in, such as <c>projects</c> for work begun with <c>BeginSystem("projects")</c>.
 /// <see langword="null"/> for a signed-in user, an anonymous caller and system work without a scope.
 /// </param>
 public readonly record struct ActedBy(string Kind, string? Id, string? Scope = null)
