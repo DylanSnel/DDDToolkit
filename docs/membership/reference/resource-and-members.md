@@ -1154,7 +1154,7 @@ Renames the role, and calls the class's `OnRenamed()` when the name changed.
 
 **Parameters**
 
-- `name`: Its new name; white space around it is dropped.
+- `name`: The new name of the role. The method removes white space at the start and the end.
 - `rules`: The rules of the resource the role is of.
 
 **Returns**: Whether the name changed. The method returns `false` when the role has this name already.

@@ -3807,7 +3807,7 @@ Renames a role. The description stays as it is.
 **Parameters**
 
 - `role`: The role.
-- `name`: Its new name, unique in the tenant, ignoring case.
+- `name`: The new name of the role, unique in the tenant, ignoring case.
 - `cancellationToken`: Cancels the work.
 
 **Returns**: The role, renamed.
@@ -3833,7 +3833,7 @@ Renames a role, as [`RenameAsync`](#renameasynctroleid-string-cancellationtoken)
 **Parameters**
 
 - `role`: The role.
-- `name`: Its new name, unique in the tenant, ignoring case.
+- `name`: The new name of the role, unique in the tenant, ignoring case.
 - `cancellationToken`: Cancels the work.
 
 **Returns**: The role, renamed.
@@ -4338,7 +4338,7 @@ Renames a role. The description stays as it is.
 **Parameters**
 
 - `role`: The role.
-- `name`: Its new name, unique in the tenant, ignoring case.
+- `name`: The new name of the role, unique in the tenant, ignoring case.
 - `cancellationToken`: Cancels the work.
 
 **Returns**: The role, renamed.
@@ -4364,7 +4364,7 @@ Renames a role, as [`IRoleService.RenameAsync`](#renameasynctroleid-string-cance
 **Parameters**
 
 - `role`: The role.
-- `name`: Its new name, unique in the tenant, ignoring case.
+- `name`: The new name of the role, unique in the tenant, ignoring case.
 - `cancellationToken`: Cancels the work.
 
 **Returns**: The role, renamed.

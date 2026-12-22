@@ -899,7 +899,7 @@ Renames a role. The description stays as it is. A call with the same name change
 **Parameters**
 
 - `role`: The role.
-- `name`: Its new name.
+- `name`: The new name of the role.
 - `cancellationToken`: Cancels the work.
 
 **Returns**: The role, renamed.
@@ -919,7 +919,7 @@ Renames a role, as [`RenameAsync`](#renameasynctroleid-string-cancellationtoken)
 **Parameters**
 
 - `role`: The role.
-- `name`: Its new name.
+- `name`: The new name of the role.
 - `cancellationToken`: Cancels the work.
 
 **Returns**: The role, renamed.

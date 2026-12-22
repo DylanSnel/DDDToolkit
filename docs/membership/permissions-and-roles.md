@@ -506,9 +506,9 @@ var archived = await roles.ArchiveAsync(command.Role, cancellationToken);
   marked `InRoles = false` ([`OtherPermissions`](reference/rules.md#otherpermissions)). `OtherPermissions.All` names
   no permission to leave out. The kinds that may hold such a permission come from the resource that declares it
   ([A permission of another resource](#a-permission-of-another-resource)).
-- **A name is trimmed and has 1 to 120 characters.** A description has at most 1000. Both are refused with
-  `Membership.Role.Name-Invalid`, which names the field. `RenameAsync` takes both values as they should be, so `null`
-  clears the description.
+- **A name is trimmed and has 1 to 120 characters.** A description has at most 1000 characters. The role
+  refuses another name or a longer description with `Membership.Role.Name-Invalid`, which names the field.
+  `SetDescriptionAsync` with `null` clears the description.
 - **A name is unique through a unique index** over the scope column and `Name`
   ([Which customer a role belongs to](#which-customer-a-role-belongs-to)). `RefusesAs` on that index gives a second
   role with the same name your refusal code, for example

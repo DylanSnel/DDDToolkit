@@ -2675,7 +2675,7 @@ Renames the role and raises [`RoleRenamed<TTenantId, TRoleId, TSeatId>`](#rolere
 
 **Parameters**
 
-- `name`: Its new name.
+- `name`: The new name of the role.
 - `by`: Who makes the change, for the event; `null` when nobody is named.
 
 **Type parameters**
