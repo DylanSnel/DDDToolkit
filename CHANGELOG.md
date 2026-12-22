@@ -8,6 +8,15 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 [commit log](https://github.com/DylansTechStack/DDDToolkit/commits/main) and the
 [git tags](https://github.com/DylansTechStack/DDDToolkit/tags).
 
+## [Unreleased]
+
+### Added
+
+- The Tenancy docs have a page on joining through a verified domain (`docs/tenancy/joining.md`). It describes the join
+  policy of a tenant domain, `JoinService` and the join requests of DTS Pro.
+- The skill page `references/tenancy.md` and the API reference of Tenancy describe `ChangeJoinPolicyAsync`, `JoinService`
+  and `JoinRequestAggregate` of DTS Pro.
+
 ## [0.58.0] - 2026-12-22
 
 DTS Pro releases 0.58.0 on this release. The packages of DTS Pro have no changes of their own.
@@ -24,15 +33,6 @@ DTS Pro releases 0.58.0 on this release. The packages of DTS Pro have no changes
 
 - A placeholder in the message of `[ErrorCode]` prints the `Value` of a single value object. `{Email}` of an
   `EmailAddress Email` printed the `ToString()` of the record before, such as `EmailAddress { Value = ... }`.
-
-## [Unreleased]
-
-### Added
-
-- The Tenancy docs have a page on joining through a verified domain (`docs/tenancy/joining.md`). It describes the join
-  policy of a tenant domain, `JoinService` and the join requests of DTS Pro.
-- The skill page `references/tenancy.md` and the API reference of Tenancy describe `ChangeJoinPolicyAsync`, `JoinService`
-  and `JoinRequestAggregate` of DTS Pro.
 
 ## [0.57.0] - 2026-12-22
 
