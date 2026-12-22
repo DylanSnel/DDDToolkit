@@ -444,10 +444,10 @@ Every method that changes the tenant takes who makes the change, `by`, and puts 
 | [`Reactivate(TenancyActor<TSeatId>?)`](#reactivatetenancyactortseatid) | Puts a suspended tenant back in use. |
 | [`Close(string, TenancyActor<TSeatId>?)`](#closestring-tenancyactortseatid) | Stops an active or suspended tenant for good. |
 | [`ChangeShape(TenantShape, TenancyActor<TSeatId>?)`](#changeshapetenantshape-tenancyactortseatid) | Changes a flat tenant into a hierarchical one. |
-| [`GetOwnInvariantViolations()`](#getowninvariantviolations) | Runs the rules and `CheckInvariants()` seam of this aggregate, and returns every rule that is broken, without throwing. |
-| [`EnsureOwnInvariants()`](#ensureowninvariants) | Runs the rules and `CheckInvariants()` seam of this aggregate, and throws when it finds something broken. |
-| [`GetInvariantViolations()`](#getinvariantviolations) | Runs the rules and `CheckInvariants()` seam of this aggregate and of every child entity it holds, and returns every rule that is broken, without throwing. |
-| [`EnsureInvariants()`](#ensureinvariants) | Runs the rules and `CheckInvariants()` seam of this aggregate and of every child entity it holds, and throws when it finds something broken. |
+| [`GetOwnInvariantViolations()`](#getowninvariantviolations) | Runs the rules and `CheckInvariants()` of this aggregate, and returns every broken rule without throwing. |
+| [`EnsureOwnInvariants()`](#ensureowninvariants) | Runs the rules and `CheckInvariants()` of this aggregate, and throws when a rule is broken. |
+| [`GetInvariantViolations()`](#getinvariantviolations) | Runs the rules and `CheckInvariants()` of this aggregate and of every child entity, and returns every broken rule without throwing. |
+| [`EnsureInvariants()`](#ensureinvariants) | Runs the rules and `CheckInvariants()` of this aggregate and of every child entity, and throws when a rule is broken. |
 
 #### `TenantAggregate()`
 
@@ -561,7 +561,7 @@ Changes a flat tenant into a hierarchical one. The way back is refused: the unit
 public override IReadOnlyList<InvariantViolation> GetOwnInvariantViolations()
 ```
 
-Runs the rules and `CheckInvariants()` seam of this aggregate, and returns every rule that is broken, without throwing. A class declared with this parent's template replaces this with its own, which runs these rules and then its own; this one is for a class derived by hand.
+Runs the rules and `CheckInvariants()` of this aggregate, and returns every broken rule without throwing. A class declared with this template gets a generated override of the method. The override runs these rules and then the rules of the class. The base method serves a class that derives from the template by hand.
 
 #### `EnsureOwnInvariants()`
 
@@ -569,7 +569,7 @@ Runs the rules and `CheckInvariants()` seam of this aggregate, and returns every
 public override void EnsureOwnInvariants()
 ```
 
-Runs the rules and `CheckInvariants()` seam of this aggregate, and throws when it finds something broken. A class declared with this parent's template replaces this with its own, which runs these rules and then its own; this one is for a class derived by hand.
+Runs the rules and `CheckInvariants()` of this aggregate, and throws when a rule is broken. A class declared with this template gets a generated override of the method. The override runs these rules and then the rules of the class. The base method serves a class that derives from the template by hand.
 
 #### `GetInvariantViolations()`
 
@@ -577,7 +577,7 @@ Runs the rules and `CheckInvariants()` seam of this aggregate, and throws when i
 public override IReadOnlyList<InvariantViolation> GetInvariantViolations()
 ```
 
-Runs the rules and `CheckInvariants()` seam of this aggregate and of every child entity it holds, and returns every rule that is broken, without throwing. A class declared with this parent's template replaces this with its own, which runs these rules and then its own; this one is for a class derived by hand.
+Runs the rules and `CheckInvariants()` of this aggregate and of every child entity, and returns every broken rule without throwing. A class declared with this template gets a generated override of the method. The override runs these rules and then the rules of the class. The base method serves a class that derives from the template by hand.
 
 #### `EnsureInvariants()`
 
@@ -585,7 +585,7 @@ Runs the rules and `CheckInvariants()` seam of this aggregate and of every child
 public override void EnsureInvariants()
 ```
 
-Runs the rules and `CheckInvariants()` seam of this aggregate and of every child entity it holds, and throws when it finds something broken. A class declared with this parent's template replaces this with its own, which runs these rules and then its own; this one is for a class derived by hand.
+Runs the rules and `CheckInvariants()` of this aggregate and of every child entity, and throws when a rule is broken. A class declared with this template gets a generated override of the method. The override runs these rules and then the rules of the class. The base method serves a class that derives from the template by hand.
 
 ### `TenantAggregateAttribute<TTenantId>`
 
@@ -643,7 +643,7 @@ A suspended or closed tenant says why.
 
 | Member | Summary |
 |---|---|
-| `string Code { get; }` | A stable machine-readable identifier for this rule, so a caller can branch on it without matching on text and without the message becoming part of your API. It is also what `DTS.DDD.Analyzers` reads to report two rules on one entity sharing a code. |
+| `string Code { get; }` | A stable machine-readable identifier for this rule. A caller can branch on the code without matching on the message, so the message is no part of your API. `DTS.DDD.Analyzers` reads the code to report two rules on one entity that share a code. |
 | [`Check(TenantAggregate<TTenantId>)`](#checktenantaggregatettenantid) | Runs the rule. |
 
 #### `Check(TenantAggregate<TTenantId>)`
@@ -652,9 +652,9 @@ A suspended or closed tenant says why.
 public InvariantFailure? Check(TenantAggregate<TTenantId> entity)
 ```
 
-Runs the rule. Returns `null` when it holds, and otherwise what is wrong in the domain's own words, free to name the values that broke it. A string converts to `InvariantFailure`, so a rule with only a message returns the message; one that names values adds them with `InvariantFailure.With` so the message can be translated.
+Runs the rule. `Check` returns `null` when the rule holds. Otherwise `Check` returns an `InvariantFailure` that says what is wrong and can name the values that broke the rule. A string converts to `InvariantFailure`. A rule that names values adds the values with `InvariantFailure.With`, so the message can be translated.
 
-Not an `InvariantViolation` so that holding is free: this runs for every changed entity on every save, and the happy path returns `null` and allocates nothing. The caller pairs the failure with `IInvariant.Code`, so the code lives in one place.
+`Check` returns no `InvariantViolation`, because `Check` runs for every changed entity on every save. When the rule holds, `Check` returns `null` and allocates nothing. The caller pairs the failure with `IInvariant.Code`, so the code is written in one place.
 
 **Parameters**
 
@@ -670,7 +670,7 @@ The slug follows the pattern. A slug is only ever set from a valid one, so this 
 
 | Member | Summary |
 |---|---|
-| `string Code { get; }` | A stable machine-readable identifier for this rule, so a caller can branch on it without matching on text and without the message becoming part of your API. It is also what `DTS.DDD.Analyzers` reads to report two rules on one entity sharing a code. |
+| `string Code { get; }` | A stable machine-readable identifier for this rule. A caller can branch on the code without matching on the message, so the message is no part of your API. `DTS.DDD.Analyzers` reads the code to report two rules on one entity that share a code. |
 | [`Check(TenantAggregate<TTenantId>)`](#checktenantaggregatettenantid-1) | Runs the rule. |
 
 #### `Check(TenantAggregate<TTenantId>)`
@@ -679,9 +679,9 @@ The slug follows the pattern. A slug is only ever set from a valid one, so this 
 public InvariantFailure? Check(TenantAggregate<TTenantId> entity)
 ```
 
-Runs the rule. Returns `null` when it holds, and otherwise what is wrong in the domain's own words, free to name the values that broke it. A string converts to `InvariantFailure`, so a rule with only a message returns the message; one that names values adds them with `InvariantFailure.With` so the message can be translated.
+Runs the rule. `Check` returns `null` when the rule holds. Otherwise `Check` returns an `InvariantFailure` that says what is wrong and can name the values that broke the rule. A string converts to `InvariantFailure`. A rule that names values adds the values with `InvariantFailure.With`, so the message can be translated.
 
-Not an `InvariantViolation` so that holding is free: this runs for every changed entity on every save, and the happy path returns `null` and allocates nothing. The caller pairs the failure with `IInvariant.Code`, so the code lives in one place.
+`Check` returns no `InvariantViolation`, because `Check` runs for every changed entity on every save. When the rule holds, `Check` returns `null` and allocates nothing. The caller pairs the failure with `IInvariant.Code`, so the code is written in one place.
 
 **Parameters**
 
@@ -951,10 +951,10 @@ Every method that changes the organization takes who makes the change, `by`, and
 | [`AncestorsOf(TUnitId)`](#ancestorsoftunitid) | A unit and the units above it, the unit itself first and the root last. |
 | [`SubtreeOf(TUnitId)`](#subtreeoftunitid) | A unit and every unit below it, the unit itself first, archived ones included. |
 | [`HeightOf(TUnitId)`](#heightoftunitid) | How many levels a unit and the units below it span: 1 for a unit with nothing below it. |
-| [`GetOwnInvariantViolations()`](#getowninvariantviolations-1) | Runs the rules and `CheckInvariants()` seam of this aggregate, and returns every rule that is broken, without throwing. |
-| [`EnsureOwnInvariants()`](#ensureowninvariants-1) | Runs the rules and `CheckInvariants()` seam of this aggregate, and throws when it finds something broken. |
-| [`GetInvariantViolations()`](#getinvariantviolations-1) | Runs the rules and `CheckInvariants()` seam of this aggregate and of every child entity it holds, and returns every rule that is broken, without throwing. |
-| [`EnsureInvariants()`](#ensureinvariants-1) | Runs the rules and `CheckInvariants()` seam of this aggregate and of every child entity it holds, and throws when it finds something broken. |
+| [`GetOwnInvariantViolations()`](#getowninvariantviolations-1) | Runs the rules and `CheckInvariants()` of this aggregate, and returns every broken rule without throwing. |
+| [`EnsureOwnInvariants()`](#ensureowninvariants-1) | Runs the rules and `CheckInvariants()` of this aggregate, and throws when a rule is broken. |
+| [`GetInvariantViolations()`](#getinvariantviolations-1) | Runs the rules and `CheckInvariants()` of this aggregate and of every child entity, and returns every broken rule without throwing. |
+| [`EnsureInvariants()`](#ensureinvariants-1) | Runs the rules and `CheckInvariants()` of this aggregate and of every child entity, and throws when a rule is broken. |
 
 #### `OrganizationAggregate()`
 
@@ -1182,7 +1182,7 @@ How many levels a unit and the units below it span: 1 for a unit with nothing be
 public override IReadOnlyList<InvariantViolation> GetOwnInvariantViolations()
 ```
 
-Runs the rules and `CheckInvariants()` seam of this aggregate, and returns every rule that is broken, without throwing. A class declared with this parent's template replaces this with its own, which runs these rules and then its own; this one is for a class derived by hand.
+Runs the rules and `CheckInvariants()` of this aggregate, and returns every broken rule without throwing. A class declared with this template gets a generated override of the method. The override runs these rules and then the rules of the class. The base method serves a class that derives from the template by hand.
 
 #### `EnsureOwnInvariants()`
 
@@ -1190,7 +1190,7 @@ Runs the rules and `CheckInvariants()` seam of this aggregate, and returns every
 public override void EnsureOwnInvariants()
 ```
 
-Runs the rules and `CheckInvariants()` seam of this aggregate, and throws when it finds something broken. A class declared with this parent's template replaces this with its own, which runs these rules and then its own; this one is for a class derived by hand.
+Runs the rules and `CheckInvariants()` of this aggregate, and throws when a rule is broken. A class declared with this template gets a generated override of the method. The override runs these rules and then the rules of the class. The base method serves a class that derives from the template by hand.
 
 #### `GetInvariantViolations()`
 
@@ -1198,7 +1198,7 @@ Runs the rules and `CheckInvariants()` seam of this aggregate, and throws when i
 public override IReadOnlyList<InvariantViolation> GetInvariantViolations()
 ```
 
-Runs the rules and `CheckInvariants()` seam of this aggregate and of every child entity it holds, and returns every rule that is broken, without throwing. A class declared with this parent's template replaces this with its own, which runs these rules and then its own; this one is for a class derived by hand.
+Runs the rules and `CheckInvariants()` of this aggregate and of every child entity, and returns every broken rule without throwing. A class declared with this template gets a generated override of the method. The override runs these rules and then the rules of the class. The base method serves a class that derives from the template by hand.
 
 #### `EnsureInvariants()`
 
@@ -1206,7 +1206,7 @@ Runs the rules and `CheckInvariants()` seam of this aggregate and of every child
 public override void EnsureInvariants()
 ```
 
-Runs the rules and `CheckInvariants()` seam of this aggregate and of every child entity it holds, and throws when it finds something broken. A class declared with this parent's template replaces this with its own, which runs these rules and then its own; this one is for a class derived by hand.
+Runs the rules and `CheckInvariants()` of this aggregate and of every child entity, and throws when a rule is broken. A class declared with this template gets a generated override of the method. The override runs these rules and then the rules of the class. The base method serves a class that derives from the template by hand.
 
 ### `OrganizationAggregateAttribute<TTenantId>`
 
@@ -1253,10 +1253,10 @@ It has no kind. Nothing about access reads what kind of unit a unit is, so Tenan
 | `string Name { get; }` | The unit's name. |
 | `UnitStatus Status { get; }` | Whether the unit is in use. |
 | `bool IsRoot { get; }` | Whether this is the organization's root. |
-| [`GetOwnInvariantViolations()`](#getowninvariantviolations-2) | Runs the rules and `CheckInvariants()` seam of this entity, and returns every rule that is broken, without throwing. |
-| [`EnsureOwnInvariants()`](#ensureowninvariants-2) | Runs the rules and `CheckInvariants()` seam of this entity, and throws when it finds something broken. |
-| [`GetInvariantViolations()`](#getinvariantviolations-2) | Runs the rules and `CheckInvariants()` seam of this entity and of every child entity it holds, and returns every rule that is broken, without throwing. |
-| [`EnsureInvariants()`](#ensureinvariants-2) | Runs the rules and `CheckInvariants()` seam of this entity and of every child entity it holds, and throws when it finds something broken. |
+| [`GetOwnInvariantViolations()`](#getowninvariantviolations-2) | Runs the rules and `CheckInvariants()` of this entity, and returns every broken rule without throwing. |
+| [`EnsureOwnInvariants()`](#ensureowninvariants-2) | Runs the rules and `CheckInvariants()` of this entity, and throws when a rule is broken. |
+| [`GetInvariantViolations()`](#getinvariantviolations-2) | Runs the rules and `CheckInvariants()` of this entity and of every child entity, and returns every broken rule without throwing. |
+| [`EnsureInvariants()`](#ensureinvariants-2) | Runs the rules and `CheckInvariants()` of this entity and of every child entity, and throws when a rule is broken. |
 
 #### `OrganizationUnitEntity()`
 
@@ -1272,7 +1272,7 @@ Parameterless constructor for persistence frameworks and serializers.
 public override IReadOnlyList<InvariantViolation> GetOwnInvariantViolations()
 ```
 
-Runs the rules and `CheckInvariants()` seam of this entity, and returns every rule that is broken, without throwing. A class declared with this parent's template replaces this with its own, which runs these rules and then its own; this one is for a class derived by hand.
+Runs the rules and `CheckInvariants()` of this entity, and returns every broken rule without throwing. A class declared with this template gets a generated override of the method. The override runs these rules and then the rules of the class. The base method serves a class that derives from the template by hand.
 
 #### `EnsureOwnInvariants()`
 
@@ -1280,7 +1280,7 @@ Runs the rules and `CheckInvariants()` seam of this entity, and returns every ru
 public override void EnsureOwnInvariants()
 ```
 
-Runs the rules and `CheckInvariants()` seam of this entity, and throws when it finds something broken. A class declared with this parent's template replaces this with its own, which runs these rules and then its own; this one is for a class derived by hand.
+Runs the rules and `CheckInvariants()` of this entity, and throws when a rule is broken. A class declared with this template gets a generated override of the method. The override runs these rules and then the rules of the class. The base method serves a class that derives from the template by hand.
 
 #### `GetInvariantViolations()`
 
@@ -1288,7 +1288,7 @@ Runs the rules and `CheckInvariants()` seam of this entity, and throws when it f
 public override IReadOnlyList<InvariantViolation> GetInvariantViolations()
 ```
 
-Runs the rules and `CheckInvariants()` seam of this entity and of every child entity it holds, and returns every rule that is broken, without throwing. A class declared with this parent's template replaces this with its own, which runs these rules and then its own; this one is for a class derived by hand.
+Runs the rules and `CheckInvariants()` of this entity and of every child entity, and returns every broken rule without throwing. A class declared with this template gets a generated override of the method. The override runs these rules and then the rules of the class. The base method serves a class that derives from the template by hand.
 
 #### `EnsureInvariants()`
 
@@ -1296,7 +1296,7 @@ Runs the rules and `CheckInvariants()` seam of this entity and of every child en
 public override void EnsureInvariants()
 ```
 
-Runs the rules and `CheckInvariants()` seam of this entity and of every child entity it holds, and throws when it finds something broken. A class declared with this parent's template replaces this with its own, which runs these rules and then its own; this one is for a class derived by hand.
+Runs the rules and `CheckInvariants()` of this entity and of every child entity, and throws when a rule is broken. A class declared with this template gets a generated override of the method. The override runs these rules and then the rules of the class. The base method serves a class that derives from the template by hand.
 
 ### `OrganizationUnitAttribute<TUnitId>`
 
@@ -1339,7 +1339,7 @@ No unit is deeper than [`OrganizationAggregate.MaxDepth`](#organization-organiza
 
 | Member | Summary |
 |---|---|
-| `string Code { get; }` | A stable machine-readable identifier for this rule, so a caller can branch on it without matching on text and without the message becoming part of your API. It is also what `DTS.DDD.Analyzers` reads to report two rules on one entity sharing a code. |
+| `string Code { get; }` | A stable machine-readable identifier for this rule. A caller can branch on the code without matching on the message, so the message is no part of your API. `DTS.DDD.Analyzers` reads the code to report two rules on one entity that share a code. |
 | [`Check(OrganizationAggregate<TTenantId, TUnit, TUnitId>)`](#checkorganizationaggregatettenantid-tunit-tunitid) | Runs the rule. |
 
 #### `Check(OrganizationAggregate<TTenantId, TUnit, TUnitId>)`
@@ -1348,9 +1348,9 @@ No unit is deeper than [`OrganizationAggregate.MaxDepth`](#organization-organiza
 public InvariantFailure? Check(OrganizationAggregate<TTenantId, TUnit, TUnitId> entity)
 ```
 
-Runs the rule. Returns `null` when it holds, and otherwise what is wrong in the domain's own words, free to name the values that broke it. A string converts to `InvariantFailure`, so a rule with only a message returns the message; one that names values adds them with `InvariantFailure.With` so the message can be translated.
+Runs the rule. `Check` returns `null` when the rule holds. Otherwise `Check` returns an `InvariantFailure` that says what is wrong and can name the values that broke the rule. A string converts to `InvariantFailure`. A rule that names values adds the values with `InvariantFailure.With`, so the message can be translated.
 
-Not an `InvariantViolation` so that holding is free: this runs for every changed entity on every save, and the happy path returns `null` and allocates nothing. The caller pairs the failure with `IInvariant.Code`, so the code lives in one place.
+`Check` returns no `InvariantViolation`, because `Check` runs for every changed entity on every save. When the rule holds, `Check` returns `null` and allocates nothing. The caller pairs the failure with `IInvariant.Code`, so the code is written in one place.
 
 **Parameters**
 
@@ -1366,7 +1366,7 @@ An organization has exactly one root.
 
 | Member | Summary |
 |---|---|
-| `string Code { get; }` | A stable machine-readable identifier for this rule, so a caller can branch on it without matching on text and without the message becoming part of your API. It is also what `DTS.DDD.Analyzers` reads to report two rules on one entity sharing a code. |
+| `string Code { get; }` | A stable machine-readable identifier for this rule. A caller can branch on the code without matching on the message, so the message is no part of your API. `DTS.DDD.Analyzers` reads the code to report two rules on one entity that share a code. |
 | [`Check(OrganizationAggregate<TTenantId, TUnit, TUnitId>)`](#checkorganizationaggregatettenantid-tunit-tunitid-1) | Runs the rule. |
 
 #### `Check(OrganizationAggregate<TTenantId, TUnit, TUnitId>)`
@@ -1375,9 +1375,9 @@ An organization has exactly one root.
 public InvariantFailure? Check(OrganizationAggregate<TTenantId, TUnit, TUnitId> entity)
 ```
 
-Runs the rule. Returns `null` when it holds, and otherwise what is wrong in the domain's own words, free to name the values that broke it. A string converts to `InvariantFailure`, so a rule with only a message returns the message; one that names values adds them with `InvariantFailure.With` so the message can be translated.
+Runs the rule. `Check` returns `null` when the rule holds. Otherwise `Check` returns an `InvariantFailure` that says what is wrong and can name the values that broke the rule. A string converts to `InvariantFailure`. A rule that names values adds the values with `InvariantFailure.With`, so the message can be translated.
 
-Not an `InvariantViolation` so that holding is free: this runs for every changed entity on every save, and the happy path returns `null` and allocates nothing. The caller pairs the failure with `IInvariant.Code`, so the code lives in one place.
+`Check` returns no `InvariantViolation`, because `Check` runs for every changed entity on every save. When the rule holds, `Check` returns `null` and allocates nothing. The caller pairs the failure with `IInvariant.Code`, so the code is written in one place.
 
 **Parameters**
 
@@ -1393,7 +1393,7 @@ The organization has a name of 1 to [`OrganizationAggregate.MaxNameLength`](#org
 
 | Member | Summary |
 |---|---|
-| `string Code { get; }` | A stable machine-readable identifier for this rule, so a caller can branch on it without matching on text and without the message becoming part of your API. It is also what `DTS.DDD.Analyzers` reads to report two rules on one entity sharing a code. |
+| `string Code { get; }` | A stable machine-readable identifier for this rule. A caller can branch on the code without matching on the message, so the message is no part of your API. `DTS.DDD.Analyzers` reads the code to report two rules on one entity that share a code. |
 | [`Check(OrganizationAggregate<TTenantId, TUnit, TUnitId>)`](#checkorganizationaggregatettenantid-tunit-tunitid-2) | Runs the rule. |
 
 #### `Check(OrganizationAggregate<TTenantId, TUnit, TUnitId>)`
@@ -1402,9 +1402,9 @@ The organization has a name of 1 to [`OrganizationAggregate.MaxNameLength`](#org
 public InvariantFailure? Check(OrganizationAggregate<TTenantId, TUnit, TUnitId> entity)
 ```
 
-Runs the rule. Returns `null` when it holds, and otherwise what is wrong in the domain's own words, free to name the values that broke it. A string converts to `InvariantFailure`, so a rule with only a message returns the message; one that names values adds them with `InvariantFailure.With` so the message can be translated.
+Runs the rule. `Check` returns `null` when the rule holds. Otherwise `Check` returns an `InvariantFailure` that says what is wrong and can name the values that broke the rule. A string converts to `InvariantFailure`. A rule that names values adds the values with `InvariantFailure.With`, so the message can be translated.
 
-Not an `InvariantViolation` so that holding is free: this runs for every changed entity on every save, and the happy path returns `null` and allocates nothing. The caller pairs the failure with `IInvariant.Code`, so the code lives in one place.
+`Check` returns no `InvariantViolation`, because `Check` runs for every changed entity on every save. When the rule holds, `Check` returns `null` and allocates nothing. The caller pairs the failure with `IInvariant.Code`, so the code is written in one place.
 
 **Parameters**
 
@@ -1420,7 +1420,7 @@ No unit is above itself.
 
 | Member | Summary |
 |---|---|
-| `string Code { get; }` | A stable machine-readable identifier for this rule, so a caller can branch on it without matching on text and without the message becoming part of your API. It is also what `DTS.DDD.Analyzers` reads to report two rules on one entity sharing a code. |
+| `string Code { get; }` | A stable machine-readable identifier for this rule. A caller can branch on the code without matching on the message, so the message is no part of your API. `DTS.DDD.Analyzers` reads the code to report two rules on one entity that share a code. |
 | [`Check(OrganizationAggregate<TTenantId, TUnit, TUnitId>)`](#checkorganizationaggregatettenantid-tunit-tunitid-3) | Runs the rule. |
 
 #### `Check(OrganizationAggregate<TTenantId, TUnit, TUnitId>)`
@@ -1429,9 +1429,9 @@ No unit is above itself.
 public InvariantFailure? Check(OrganizationAggregate<TTenantId, TUnit, TUnitId> entity)
 ```
 
-Runs the rule. Returns `null` when it holds, and otherwise what is wrong in the domain's own words, free to name the values that broke it. A string converts to `InvariantFailure`, so a rule with only a message returns the message; one that names values adds them with `InvariantFailure.With` so the message can be translated.
+Runs the rule. `Check` returns `null` when the rule holds. Otherwise `Check` returns an `InvariantFailure` that says what is wrong and can name the values that broke the rule. A string converts to `InvariantFailure`. A rule that names values adds the values with `InvariantFailure.With`, so the message can be translated.
 
-Not an `InvariantViolation` so that holding is free: this runs for every changed entity on every save, and the happy path returns `null` and allocates nothing. The caller pairs the failure with `IInvariant.Code`, so the code lives in one place.
+`Check` returns no `InvariantViolation`, because `Check` runs for every changed entity on every save. When the rule holds, `Check` returns `null` and allocates nothing. The caller pairs the failure with `IInvariant.Code`, so the code is written in one place.
 
 **Parameters**
 
@@ -1447,7 +1447,7 @@ Every unit's parent is a unit of the organization.
 
 | Member | Summary |
 |---|---|
-| `string Code { get; }` | A stable machine-readable identifier for this rule, so a caller can branch on it without matching on text and without the message becoming part of your API. It is also what `DTS.DDD.Analyzers` reads to report two rules on one entity sharing a code. |
+| `string Code { get; }` | A stable machine-readable identifier for this rule. A caller can branch on the code without matching on the message, so the message is no part of your API. `DTS.DDD.Analyzers` reads the code to report two rules on one entity that share a code. |
 | [`Check(OrganizationAggregate<TTenantId, TUnit, TUnitId>)`](#checkorganizationaggregatettenantid-tunit-tunitid-4) | Runs the rule. |
 
 #### `Check(OrganizationAggregate<TTenantId, TUnit, TUnitId>)`
@@ -1456,9 +1456,9 @@ Every unit's parent is a unit of the organization.
 public InvariantFailure? Check(OrganizationAggregate<TTenantId, TUnit, TUnitId> entity)
 ```
 
-Runs the rule. Returns `null` when it holds, and otherwise what is wrong in the domain's own words, free to name the values that broke it. A string converts to `InvariantFailure`, so a rule with only a message returns the message; one that names values adds them with `InvariantFailure.With` so the message can be translated.
+Runs the rule. `Check` returns `null` when the rule holds. Otherwise `Check` returns an `InvariantFailure` that says what is wrong and can name the values that broke the rule. A string converts to `InvariantFailure`. A rule that names values adds the values with `InvariantFailure.With`, so the message can be translated.
 
-Not an `InvariantViolation` so that holding is free: this runs for every changed entity on every save, and the happy path returns `null` and allocates nothing. The caller pairs the failure with `IInvariant.Code`, so the code lives in one place.
+`Check` returns no `InvariantViolation`, because `Check` runs for every changed entity on every save. When the rule holds, `Check` returns `null` and allocates nothing. The caller pairs the failure with `IInvariant.Code`, so the code is written in one place.
 
 **Parameters**
 
@@ -1474,7 +1474,7 @@ A unit has a name of 1 to [`OrganizationUnitEntity.MaxNameLength`](#organization
 
 | Member | Summary |
 |---|---|
-| `string Code { get; }` | A stable machine-readable identifier for this rule, so a caller can branch on it without matching on text and without the message becoming part of your API. It is also what `DTS.DDD.Analyzers` reads to report two rules on one entity sharing a code. |
+| `string Code { get; }` | A stable machine-readable identifier for this rule. A caller can branch on the code without matching on the message, so the message is no part of your API. `DTS.DDD.Analyzers` reads the code to report two rules on one entity that share a code. |
 | [`Check(OrganizationUnitEntity<TUnitId>)`](#checkorganizationunitentitytunitid) | Runs the rule. |
 
 #### `Check(OrganizationUnitEntity<TUnitId>)`
@@ -1483,9 +1483,9 @@ A unit has a name of 1 to [`OrganizationUnitEntity.MaxNameLength`](#organization
 public InvariantFailure? Check(OrganizationUnitEntity<TUnitId> entity)
 ```
 
-Runs the rule. Returns `null` when it holds, and otherwise what is wrong in the domain's own words, free to name the values that broke it. A string converts to `InvariantFailure`, so a rule with only a message returns the message; one that names values adds them with `InvariantFailure.With` so the message can be translated.
+Runs the rule. `Check` returns `null` when the rule holds. Otherwise `Check` returns an `InvariantFailure` that says what is wrong and can name the values that broke the rule. A string converts to `InvariantFailure`. A rule that names values adds the values with `InvariantFailure.With`, so the message can be translated.
 
-Not an `InvariantViolation` so that holding is free: this runs for every changed entity on every save, and the happy path returns `null` and allocates nothing. The caller pairs the failure with `IInvariant.Code`, so the code lives in one place.
+`Check` returns no `InvariantViolation`, because `Check` runs for every changed entity on every save. When the rule holds, `Check` returns `null` and allocates nothing. The caller pairs the failure with `IInvariant.Code`, so the code is written in one place.
 
 **Parameters**
 
@@ -1752,10 +1752,10 @@ Every method that changes the seat takes who makes the change, `by`, and puts it
 | [`Revoke(TUnitId, TRoleId, TenancyActor<TSeatId>?)`](#revoketunitid-troleid-tenancyactortseatid) | Revokes a role the seat holds at a unit. |
 | [`ChangeGrantEnd(TUnitId, TRoleId, DateTimeOffset?, string?, TenancyActor<TSeatId>?)`](#changegrantendtunitid-troleid-datetimeoffset-string-tenancyactortseatid) | Changes the end of a role the seat holds at a unit, and its reason. |
 | [`IsAdministratorAt(TUnitId, Func<TRoleId, RoleFacts?>, DateTimeOffset)`](#isadministratorattunitid-functroleid-rolefacts-datetimeoffset) | Whether this seat, as it is in memory, is an administrator of its tenant: it is active, placed at the root, and holds there, with no end date and applying now, an active role that grants [`TenancyPermissions.AdministratorPermission`](catalogue.md#tenancypermissions). |
-| [`GetOwnInvariantViolations()`](#getowninvariantviolations-3) | Runs the rules and `CheckInvariants()` seam of this aggregate, and returns every rule that is broken, without throwing. |
-| [`EnsureOwnInvariants()`](#ensureowninvariants-3) | Runs the rules and `CheckInvariants()` seam of this aggregate, and throws when it finds something broken. |
-| [`GetInvariantViolations()`](#getinvariantviolations-3) | Runs the rules and `CheckInvariants()` seam of this aggregate and of every child entity it holds, and returns every rule that is broken, without throwing. |
-| [`EnsureInvariants()`](#ensureinvariants-3) | Runs the rules and `CheckInvariants()` seam of this aggregate and of every child entity it holds, and throws when it finds something broken. |
+| [`GetOwnInvariantViolations()`](#getowninvariantviolations-3) | Runs the rules and `CheckInvariants()` of this aggregate, and returns every broken rule without throwing. |
+| [`EnsureOwnInvariants()`](#ensureowninvariants-3) | Runs the rules and `CheckInvariants()` of this aggregate, and throws when a rule is broken. |
+| [`GetInvariantViolations()`](#getinvariantviolations-3) | Runs the rules and `CheckInvariants()` of this aggregate and of every child entity, and returns every broken rule without throwing. |
+| [`EnsureInvariants()`](#ensureinvariants-3) | Runs the rules and `CheckInvariants()` of this aggregate and of every child entity, and throws when a rule is broken. |
 
 #### `SeatAggregate()`
 
@@ -1962,7 +1962,7 @@ Whether this seat, as it is in memory, is an administrator of its tenant: it is 
 public override IReadOnlyList<InvariantViolation> GetOwnInvariantViolations()
 ```
 
-Runs the rules and `CheckInvariants()` seam of this aggregate, and returns every rule that is broken, without throwing. A class declared with this parent's template replaces this with its own, which runs these rules and then its own; this one is for a class derived by hand.
+Runs the rules and `CheckInvariants()` of this aggregate, and returns every broken rule without throwing. A class declared with this template gets a generated override of the method. The override runs these rules and then the rules of the class. The base method serves a class that derives from the template by hand.
 
 #### `EnsureOwnInvariants()`
 
@@ -1970,7 +1970,7 @@ Runs the rules and `CheckInvariants()` seam of this aggregate, and returns every
 public override void EnsureOwnInvariants()
 ```
 
-Runs the rules and `CheckInvariants()` seam of this aggregate, and throws when it finds something broken. A class declared with this parent's template replaces this with its own, which runs these rules and then its own; this one is for a class derived by hand.
+Runs the rules and `CheckInvariants()` of this aggregate, and throws when a rule is broken. A class declared with this template gets a generated override of the method. The override runs these rules and then the rules of the class. The base method serves a class that derives from the template by hand.
 
 #### `GetInvariantViolations()`
 
@@ -1978,7 +1978,7 @@ Runs the rules and `CheckInvariants()` seam of this aggregate, and throws when i
 public override IReadOnlyList<InvariantViolation> GetInvariantViolations()
 ```
 
-Runs the rules and `CheckInvariants()` seam of this aggregate and of every child entity it holds, and returns every rule that is broken, without throwing. A class declared with this parent's template replaces this with its own, which runs these rules and then its own; this one is for a class derived by hand.
+Runs the rules and `CheckInvariants()` of this aggregate and of every child entity, and returns every broken rule without throwing. A class declared with this template gets a generated override of the method. The override runs these rules and then the rules of the class. The base method serves a class that derives from the template by hand.
 
 #### `EnsureInvariants()`
 
@@ -1986,7 +1986,7 @@ Runs the rules and `CheckInvariants()` seam of this aggregate and of every child
 public override void EnsureInvariants()
 ```
 
-Runs the rules and `CheckInvariants()` seam of this aggregate and of every child entity it holds, and throws when it finds something broken. A class declared with this parent's template replaces this with its own, which runs these rules and then its own; this one is for a class derived by hand.
+Runs the rules and `CheckInvariants()` of this aggregate and of every child entity, and throws when a rule is broken. A class declared with this template gets a generated override of the method. The override runs these rules and then the rules of the class. The base method serves a class that derives from the template by hand.
 
 ### `SeatAggregateAttribute<TSeatId>`
 
@@ -2098,7 +2098,7 @@ A seat has at most one primary placement.
 
 | Member | Summary |
 |---|---|
-| `string Code { get; }` | A stable machine-readable identifier for this rule, so a caller can branch on it without matching on text and without the message becoming part of your API. It is also what `DTS.DDD.Analyzers` reads to report two rules on one entity sharing a code. |
+| `string Code { get; }` | A stable machine-readable identifier for this rule. A caller can branch on the code without matching on the message, so the message is no part of your API. `DTS.DDD.Analyzers` reads the code to report two rules on one entity that share a code. |
 | [`Check(SeatAggregate<TSeatId, TTenantId, TUnitId, TRoleId>)`](#checkseataggregatetseatid-ttenantid-tunitid-troleid) | Runs the rule. |
 
 #### `Check(SeatAggregate<TSeatId, TTenantId, TUnitId, TRoleId>)`
@@ -2107,9 +2107,9 @@ A seat has at most one primary placement.
 public InvariantFailure? Check(SeatAggregate<TSeatId, TTenantId, TUnitId, TRoleId> entity)
 ```
 
-Runs the rule. Returns `null` when it holds, and otherwise what is wrong in the domain's own words, free to name the values that broke it. A string converts to `InvariantFailure`, so a rule with only a message returns the message; one that names values adds them with `InvariantFailure.With` so the message can be translated.
+Runs the rule. `Check` returns `null` when the rule holds. Otherwise `Check` returns an `InvariantFailure` that says what is wrong and can name the values that broke the rule. A string converts to `InvariantFailure`. A rule that names values adds the values with `InvariantFailure.With`, so the message can be translated.
 
-Not an `InvariantViolation` so that holding is free: this runs for every changed entity on every save, and the happy path returns `null` and allocates nothing. The caller pairs the failure with `IInvariant.Code`, so the code lives in one place.
+`Check` returns no `InvariantViolation`, because `Check` runs for every changed entity on every save. When the rule holds, `Check` returns `null` and allocates nothing. The caller pairs the failure with `IInvariant.Code`, so the code is written in one place.
 
 **Parameters**
 
@@ -2125,7 +2125,7 @@ Every grant with an end has it later than its start.
 
 | Member | Summary |
 |---|---|
-| `string Code { get; }` | A stable machine-readable identifier for this rule, so a caller can branch on it without matching on text and without the message becoming part of your API. It is also what `DTS.DDD.Analyzers` reads to report two rules on one entity sharing a code. |
+| `string Code { get; }` | A stable machine-readable identifier for this rule. A caller can branch on the code without matching on the message, so the message is no part of your API. `DTS.DDD.Analyzers` reads the code to report two rules on one entity that share a code. |
 | [`Check(SeatAggregate<TSeatId, TTenantId, TUnitId, TRoleId>)`](#checkseataggregatetseatid-ttenantid-tunitid-troleid-1) | Runs the rule. |
 
 #### `Check(SeatAggregate<TSeatId, TTenantId, TUnitId, TRoleId>)`
@@ -2134,9 +2134,9 @@ Every grant with an end has it later than its start.
 public InvariantFailure? Check(SeatAggregate<TSeatId, TTenantId, TUnitId, TRoleId> entity)
 ```
 
-Runs the rule. Returns `null` when it holds, and otherwise what is wrong in the domain's own words, free to name the values that broke it. A string converts to `InvariantFailure`, so a rule with only a message returns the message; one that names values adds them with `InvariantFailure.With` so the message can be translated.
+Runs the rule. `Check` returns `null` when the rule holds. Otherwise `Check` returns an `InvariantFailure` that says what is wrong and can name the values that broke the rule. A string converts to `InvariantFailure`. A rule that names values adds the values with `InvariantFailure.With`, so the message can be translated.
 
-Not an `InvariantViolation` so that holding is free: this runs for every changed entity on every save, and the happy path returns `null` and allocates nothing. The caller pairs the failure with `IInvariant.Code`, so the code lives in one place.
+`Check` returns no `InvariantViolation`, because `Check` runs for every changed entity on every save. When the rule holds, `Check` returns `null` and allocates nothing. The caller pairs the failure with `IInvariant.Code`, so the code is written in one place.
 
 **Parameters**
 
@@ -2152,7 +2152,7 @@ An invited seat has no identity yet. An active or suspended seat belongs to a ve
 
 | Member | Summary |
 |---|---|
-| `string Code { get; }` | A stable machine-readable identifier for this rule, so a caller can branch on it without matching on text and without the message becoming part of your API. It is also what `DTS.DDD.Analyzers` reads to report two rules on one entity sharing a code. |
+| `string Code { get; }` | A stable machine-readable identifier for this rule. A caller can branch on the code without matching on the message, so the message is no part of your API. `DTS.DDD.Analyzers` reads the code to report two rules on one entity that share a code. |
 | [`Check(SeatAggregate<TSeatId, TTenantId, TUnitId, TRoleId>)`](#checkseataggregatetseatid-ttenantid-tunitid-troleid-2) | Runs the rule. |
 
 #### `Check(SeatAggregate<TSeatId, TTenantId, TUnitId, TRoleId>)`
@@ -2161,9 +2161,9 @@ An invited seat has no identity yet. An active or suspended seat belongs to a ve
 public InvariantFailure? Check(SeatAggregate<TSeatId, TTenantId, TUnitId, TRoleId> entity)
 ```
 
-Runs the rule. Returns `null` when it holds, and otherwise what is wrong in the domain's own words, free to name the values that broke it. A string converts to `InvariantFailure`, so a rule with only a message returns the message; one that names values adds them with `InvariantFailure.With` so the message can be translated.
+Runs the rule. `Check` returns `null` when the rule holds. Otherwise `Check` returns an `InvariantFailure` that says what is wrong and can name the values that broke the rule. A string converts to `InvariantFailure`. A rule that names values adds the values with `InvariantFailure.With`, so the message can be translated.
 
-Not an `InvariantViolation` so that holding is free: this runs for every changed entity on every save, and the happy path returns `null` and allocates nothing. The caller pairs the failure with `IInvariant.Code`, so the code lives in one place.
+`Check` returns no `InvariantViolation`, because `Check` runs for every changed entity on every save. When the rule holds, `Check` returns `null` and allocates nothing. The caller pairs the failure with `IInvariant.Code`, so the code is written in one place.
 
 **Parameters**
 
@@ -2179,7 +2179,7 @@ A placement holds a role at most once.
 
 | Member | Summary |
 |---|---|
-| `string Code { get; }` | A stable machine-readable identifier for this rule, so a caller can branch on it without matching on text and without the message becoming part of your API. It is also what `DTS.DDD.Analyzers` reads to report two rules on one entity sharing a code. |
+| `string Code { get; }` | A stable machine-readable identifier for this rule. A caller can branch on the code without matching on the message, so the message is no part of your API. `DTS.DDD.Analyzers` reads the code to report two rules on one entity that share a code. |
 | [`Check(SeatAggregate<TSeatId, TTenantId, TUnitId, TRoleId>)`](#checkseataggregatetseatid-ttenantid-tunitid-troleid-3) | Runs the rule. |
 
 #### `Check(SeatAggregate<TSeatId, TTenantId, TUnitId, TRoleId>)`
@@ -2188,9 +2188,9 @@ A placement holds a role at most once.
 public InvariantFailure? Check(SeatAggregate<TSeatId, TTenantId, TUnitId, TRoleId> entity)
 ```
 
-Runs the rule. Returns `null` when it holds, and otherwise what is wrong in the domain's own words, free to name the values that broke it. A string converts to `InvariantFailure`, so a rule with only a message returns the message; one that names values adds them with `InvariantFailure.With` so the message can be translated.
+Runs the rule. `Check` returns `null` when the rule holds. Otherwise `Check` returns an `InvariantFailure` that says what is wrong and can name the values that broke the rule. A string converts to `InvariantFailure`. A rule that names values adds the values with `InvariantFailure.With`, so the message can be translated.
 
-Not an `InvariantViolation` so that holding is free: this runs for every changed entity on every save, and the happy path returns `null` and allocates nothing. The caller pairs the failure with `IInvariant.Code`, so the code lives in one place.
+`Check` returns no `InvariantViolation`, because `Check` runs for every changed entity on every save. When the rule holds, `Check` returns `null` and allocates nothing. The caller pairs the failure with `IInvariant.Code`, so the code is written in one place.
 
 **Parameters**
 
@@ -2206,7 +2206,7 @@ A seat is placed in a unit at most once.
 
 | Member | Summary |
 |---|---|
-| `string Code { get; }` | A stable machine-readable identifier for this rule, so a caller can branch on it without matching on text and without the message becoming part of your API. It is also what `DTS.DDD.Analyzers` reads to report two rules on one entity sharing a code. |
+| `string Code { get; }` | A stable machine-readable identifier for this rule. A caller can branch on the code without matching on the message, so the message is no part of your API. `DTS.DDD.Analyzers` reads the code to report two rules on one entity that share a code. |
 | [`Check(SeatAggregate<TSeatId, TTenantId, TUnitId, TRoleId>)`](#checkseataggregatetseatid-ttenantid-tunitid-troleid-4) | Runs the rule. |
 
 #### `Check(SeatAggregate<TSeatId, TTenantId, TUnitId, TRoleId>)`
@@ -2215,9 +2215,9 @@ A seat is placed in a unit at most once.
 public InvariantFailure? Check(SeatAggregate<TSeatId, TTenantId, TUnitId, TRoleId> entity)
 ```
 
-Runs the rule. Returns `null` when it holds, and otherwise what is wrong in the domain's own words, free to name the values that broke it. A string converts to `InvariantFailure`, so a rule with only a message returns the message; one that names values adds them with `InvariantFailure.With` so the message can be translated.
+Runs the rule. `Check` returns `null` when the rule holds. Otherwise `Check` returns an `InvariantFailure` that says what is wrong and can name the values that broke the rule. A string converts to `InvariantFailure`. A rule that names values adds the values with `InvariantFailure.With`, so the message can be translated.
 
-Not an `InvariantViolation` so that holding is free: this runs for every changed entity on every save, and the happy path returns `null` and allocates nothing. The caller pairs the failure with `IInvariant.Code`, so the code lives in one place.
+`Check` returns no `InvariantViolation`, because `Check` runs for every changed entity on every save. When the rule holds, `Check` returns `null` and allocates nothing. The caller pairs the failure with `IInvariant.Code`, so the code is written in one place.
 
 **Parameters**
 
@@ -2233,7 +2233,7 @@ A seat of a kind outside the organization has no placement.
 
 | Member | Summary |
 |---|---|
-| `string Code { get; }` | A stable machine-readable identifier for this rule, so a caller can branch on it without matching on text and without the message becoming part of your API. It is also what `DTS.DDD.Analyzers` reads to report two rules on one entity sharing a code. |
+| `string Code { get; }` | A stable machine-readable identifier for this rule. A caller can branch on the code without matching on the message, so the message is no part of your API. `DTS.DDD.Analyzers` reads the code to report two rules on one entity that share a code. |
 | [`Check(SeatAggregate<TSeatId, TTenantId, TUnitId, TRoleId>)`](#checkseataggregatetseatid-ttenantid-tunitid-troleid-5) | Runs the rule. |
 
 #### `Check(SeatAggregate<TSeatId, TTenantId, TUnitId, TRoleId>)`
@@ -2242,9 +2242,9 @@ A seat of a kind outside the organization has no placement.
 public InvariantFailure? Check(SeatAggregate<TSeatId, TTenantId, TUnitId, TRoleId> entity)
 ```
 
-Runs the rule. Returns `null` when it holds, and otherwise what is wrong in the domain's own words, free to name the values that broke it. A string converts to `InvariantFailure`, so a rule with only a message returns the message; one that names values adds them with `InvariantFailure.With` so the message can be translated.
+Runs the rule. `Check` returns `null` when the rule holds. Otherwise `Check` returns an `InvariantFailure` that says what is wrong and can name the values that broke the rule. A string converts to `InvariantFailure`. A rule that names values adds the values with `InvariantFailure.With`, so the message can be translated.
 
-Not an `InvariantViolation` so that holding is free: this runs for every changed entity on every save, and the happy path returns `null` and allocates nothing. The caller pairs the failure with `IInvariant.Code`, so the code lives in one place.
+`Check` returns no `InvariantViolation`, because `Check` runs for every changed entity on every save. When the rule holds, `Check` returns `null` and allocates nothing. The caller pairs the failure with `IInvariant.Code`, so the code is written in one place.
 
 **Parameters**
 
@@ -2756,10 +2756,10 @@ Every method that changes the role takes who makes the change, `by`, and puts it
 | [`Archive(TenancyActor<TSeatId>?)`](#archivetenancyactortseatid) | Archives the role. |
 | [`Reactivate(TenancyActor<TSeatId>?)`](#reactivatetenancyactortseatid-2) | Reactivates an archived role. |
 | [`Holds(string)`](#holdsstring) | Whether the role holds `permission`, live or not. |
-| [`GetOwnInvariantViolations()`](#getowninvariantviolations-4) | Runs the rules and `CheckInvariants()` seam of this aggregate, and returns every rule that is broken, without throwing. |
-| [`EnsureOwnInvariants()`](#ensureowninvariants-4) | Runs the rules and `CheckInvariants()` seam of this aggregate, and throws when it finds something broken. |
-| [`GetInvariantViolations()`](#getinvariantviolations-4) | Runs the rules and `CheckInvariants()` seam of this aggregate and of every child entity it holds, and returns every rule that is broken, without throwing. |
-| [`EnsureInvariants()`](#ensureinvariants-4) | Runs the rules and `CheckInvariants()` seam of this aggregate and of every child entity it holds, and throws when it finds something broken. |
+| [`GetOwnInvariantViolations()`](#getowninvariantviolations-4) | Runs the rules and `CheckInvariants()` of this aggregate, and returns every broken rule without throwing. |
+| [`EnsureOwnInvariants()`](#ensureowninvariants-4) | Runs the rules and `CheckInvariants()` of this aggregate, and throws when a rule is broken. |
+| [`GetInvariantViolations()`](#getinvariantviolations-4) | Runs the rules and `CheckInvariants()` of this aggregate and of every child entity, and returns every broken rule without throwing. |
+| [`EnsureInvariants()`](#ensureinvariants-4) | Runs the rules and `CheckInvariants()` of this aggregate and of every child entity, and throws when a rule is broken. |
 
 #### `RoleAggregate()`
 
@@ -2915,7 +2915,7 @@ Whether the role holds `permission`, live or not. Whether it grants it is anothe
 public override IReadOnlyList<InvariantViolation> GetOwnInvariantViolations()
 ```
 
-Runs the rules and `CheckInvariants()` seam of this aggregate, and returns every rule that is broken, without throwing. A class declared with this parent's template replaces this with its own, which runs these rules and then its own; this one is for a class derived by hand.
+Runs the rules and `CheckInvariants()` of this aggregate, and returns every broken rule without throwing. A class declared with this template gets a generated override of the method. The override runs these rules and then the rules of the class. The base method serves a class that derives from the template by hand.
 
 #### `EnsureOwnInvariants()`
 
@@ -2923,7 +2923,7 @@ Runs the rules and `CheckInvariants()` seam of this aggregate, and returns every
 public override void EnsureOwnInvariants()
 ```
 
-Runs the rules and `CheckInvariants()` seam of this aggregate, and throws when it finds something broken. A class declared with this parent's template replaces this with its own, which runs these rules and then its own; this one is for a class derived by hand.
+Runs the rules and `CheckInvariants()` of this aggregate, and throws when a rule is broken. A class declared with this template gets a generated override of the method. The override runs these rules and then the rules of the class. The base method serves a class that derives from the template by hand.
 
 #### `GetInvariantViolations()`
 
@@ -2931,7 +2931,7 @@ Runs the rules and `CheckInvariants()` seam of this aggregate, and throws when i
 public override IReadOnlyList<InvariantViolation> GetInvariantViolations()
 ```
 
-Runs the rules and `CheckInvariants()` seam of this aggregate and of every child entity it holds, and returns every rule that is broken, without throwing. A class declared with this parent's template replaces this with its own, which runs these rules and then its own; this one is for a class derived by hand.
+Runs the rules and `CheckInvariants()` of this aggregate and of every child entity, and returns every broken rule without throwing. A class declared with this template gets a generated override of the method. The override runs these rules and then the rules of the class. The base method serves a class that derives from the template by hand.
 
 #### `EnsureInvariants()`
 
@@ -2939,7 +2939,7 @@ Runs the rules and `CheckInvariants()` seam of this aggregate and of every child
 public override void EnsureInvariants()
 ```
 
-Runs the rules and `CheckInvariants()` seam of this aggregate and of every child entity it holds, and throws when it finds something broken. A class declared with this parent's template replaces this with its own, which runs these rules and then its own; this one is for a class derived by hand.
+Runs the rules and `CheckInvariants()` of this aggregate and of every child entity, and throws when a rule is broken. A class declared with this template gets a generated override of the method. The override runs these rules and then the rules of the class. The base method serves a class that derives from the template by hand.
 
 ### `RoleAggregateAttribute<TRoleId>`
 
@@ -3189,7 +3189,7 @@ A role has a name of 1 to [`RoleAggregate.MaxNameLength`](#role-roleaggregatetro
 
 | Member | Summary |
 |---|---|
-| `string Code { get; }` | A stable machine-readable identifier for this rule, so a caller can branch on it without matching on text and without the message becoming part of your API. It is also what `DTS.DDD.Analyzers` reads to report two rules on one entity sharing a code. |
+| `string Code { get; }` | A stable machine-readable identifier for this rule. A caller can branch on the code without matching on the message, so the message is no part of your API. `DTS.DDD.Analyzers` reads the code to report two rules on one entity that share a code. |
 | [`Check(RoleAggregate<TRoleId, TTenantId>)`](#checkroleaggregatetroleid-ttenantid) | Runs the rule. |
 
 #### `Check(RoleAggregate<TRoleId, TTenantId>)`
@@ -3198,9 +3198,9 @@ A role has a name of 1 to [`RoleAggregate.MaxNameLength`](#role-roleaggregatetro
 public InvariantFailure? Check(RoleAggregate<TRoleId, TTenantId> entity)
 ```
 
-Runs the rule. Returns `null` when it holds, and otherwise what is wrong in the domain's own words, free to name the values that broke it. A string converts to `InvariantFailure`, so a rule with only a message returns the message; one that names values adds them with `InvariantFailure.With` so the message can be translated.
+Runs the rule. `Check` returns `null` when the rule holds. Otherwise `Check` returns an `InvariantFailure` that says what is wrong and can name the values that broke the rule. A string converts to `InvariantFailure`. A rule that names values adds the values with `InvariantFailure.With`, so the message can be translated.
 
-Not an `InvariantViolation` so that holding is free: this runs for every changed entity on every save, and the happy path returns `null` and allocates nothing. The caller pairs the failure with `IInvariant.Code`, so the code lives in one place.
+`Check` returns no `InvariantViolation`, because `Check` runs for every changed entity on every save. When the rule holds, `Check` returns `null` and allocates nothing. The caller pairs the failure with `IInvariant.Code`, so the code is written in one place.
 
 **Parameters**
 
@@ -3216,7 +3216,7 @@ A role's permissions are distinct, not blank, and in ordinal order.
 
 | Member | Summary |
 |---|---|
-| `string Code { get; }` | A stable machine-readable identifier for this rule, so a caller can branch on it without matching on text and without the message becoming part of your API. It is also what `DTS.DDD.Analyzers` reads to report two rules on one entity sharing a code. |
+| `string Code { get; }` | A stable machine-readable identifier for this rule. A caller can branch on the code without matching on the message, so the message is no part of your API. `DTS.DDD.Analyzers` reads the code to report two rules on one entity that share a code. |
 | [`Check(RoleAggregate<TRoleId, TTenantId>)`](#checkroleaggregatetroleid-ttenantid-1) | Runs the rule. |
 
 #### `Check(RoleAggregate<TRoleId, TTenantId>)`
@@ -3225,9 +3225,9 @@ A role's permissions are distinct, not blank, and in ordinal order.
 public InvariantFailure? Check(RoleAggregate<TRoleId, TTenantId> entity)
 ```
 
-Runs the rule. Returns `null` when it holds, and otherwise what is wrong in the domain's own words, free to name the values that broke it. A string converts to `InvariantFailure`, so a rule with only a message returns the message; one that names values adds them with `InvariantFailure.With` so the message can be translated.
+Runs the rule. `Check` returns `null` when the rule holds. Otherwise `Check` returns an `InvariantFailure` that says what is wrong and can name the values that broke the rule. A string converts to `InvariantFailure`. A rule that names values adds the values with `InvariantFailure.With`, so the message can be translated.
 
-Not an `InvariantViolation` so that holding is free: this runs for every changed entity on every save, and the happy path returns `null` and allocates nothing. The caller pairs the failure with `IInvariant.Code`, so the code lives in one place.
+`Check` returns no `InvariantViolation`, because `Check` runs for every changed entity on every save. When the rule holds, `Check` returns `null` and allocates nothing. The caller pairs the failure with `IInvariant.Code`, so the code is written in one place.
 
 **Parameters**
 
@@ -3546,10 +3546,10 @@ The tenant, the kind, the unit, the seat, the end of the invitation and its issu
 | [`IsOpenAt(DateTimeOffset)`](#isopenatdatetimeoffset) | Whether the invitation can be accepted at `moment`: it is open and its time has not run out. |
 | [`IsFor(string?)`](#isforstring) | Whether the invitation is for `address`: the same address, whatever the case of its letters and the space around it. |
 | [`Cancel(DateTimeOffset, TenancyActor<TSeatId>?)`](#canceldatetimeoffset-tenancyactortseatid) | Cancels an open invitation, one whose time ran out included: it can no longer be accepted, and forgets the address it was for. |
-| [`GetOwnInvariantViolations()`](#getowninvariantviolations-5) | Runs the rules and `CheckInvariants()` seam of this aggregate, and returns every rule that is broken, without throwing. |
-| [`EnsureOwnInvariants()`](#ensureowninvariants-5) | Runs the rules and `CheckInvariants()` seam of this aggregate, and throws when it finds something broken. |
-| [`GetInvariantViolations()`](#getinvariantviolations-5) | Runs the rules and `CheckInvariants()` seam of this aggregate and of every child entity it holds, and returns every rule that is broken, without throwing. |
-| [`EnsureInvariants()`](#ensureinvariants-5) | Runs the rules and `CheckInvariants()` seam of this aggregate and of every child entity it holds, and throws when it finds something broken. |
+| [`GetOwnInvariantViolations()`](#getowninvariantviolations-5) | Runs the rules and `CheckInvariants()` of this aggregate, and returns every broken rule without throwing. |
+| [`EnsureOwnInvariants()`](#ensureowninvariants-5) | Runs the rules and `CheckInvariants()` of this aggregate, and throws when a rule is broken. |
+| [`GetInvariantViolations()`](#getinvariantviolations-5) | Runs the rules and `CheckInvariants()` of this aggregate and of every child entity, and returns every broken rule without throwing. |
+| [`EnsureInvariants()`](#ensureinvariants-5) | Runs the rules and `CheckInvariants()` of this aggregate and of every child entity, and throws when a rule is broken. |
 
 #### `InvitationAggregate()`
 
@@ -3619,7 +3619,7 @@ Cancels an open invitation, one whose time ran out included: it can no longer be
 public override IReadOnlyList<InvariantViolation> GetOwnInvariantViolations()
 ```
 
-Runs the rules and `CheckInvariants()` seam of this aggregate, and returns every rule that is broken, without throwing. A class declared with this parent's template replaces this with its own, which runs these rules and then its own; this one is for a class derived by hand.
+Runs the rules and `CheckInvariants()` of this aggregate, and returns every broken rule without throwing. A class declared with this template gets a generated override of the method. The override runs these rules and then the rules of the class. The base method serves a class that derives from the template by hand.
 
 #### `EnsureOwnInvariants()`
 
@@ -3627,7 +3627,7 @@ Runs the rules and `CheckInvariants()` seam of this aggregate, and returns every
 public override void EnsureOwnInvariants()
 ```
 
-Runs the rules and `CheckInvariants()` seam of this aggregate, and throws when it finds something broken. A class declared with this parent's template replaces this with its own, which runs these rules and then its own; this one is for a class derived by hand.
+Runs the rules and `CheckInvariants()` of this aggregate, and throws when a rule is broken. A class declared with this template gets a generated override of the method. The override runs these rules and then the rules of the class. The base method serves a class that derives from the template by hand.
 
 #### `GetInvariantViolations()`
 
@@ -3635,7 +3635,7 @@ Runs the rules and `CheckInvariants()` seam of this aggregate, and throws when i
 public override IReadOnlyList<InvariantViolation> GetInvariantViolations()
 ```
 
-Runs the rules and `CheckInvariants()` seam of this aggregate and of every child entity it holds, and returns every rule that is broken, without throwing. A class declared with this parent's template replaces this with its own, which runs these rules and then its own; this one is for a class derived by hand.
+Runs the rules and `CheckInvariants()` of this aggregate and of every child entity, and returns every broken rule without throwing. A class declared with this template gets a generated override of the method. The override runs these rules and then the rules of the class. The base method serves a class that derives from the template by hand.
 
 #### `EnsureInvariants()`
 
@@ -3643,7 +3643,7 @@ Runs the rules and `CheckInvariants()` seam of this aggregate and of every child
 public override void EnsureInvariants()
 ```
 
-Runs the rules and `CheckInvariants()` seam of this aggregate and of every child entity it holds, and throws when it finds something broken. A class declared with this parent's template replaces this with its own, which runs these rules and then its own; this one is for a class derived by hand.
+Runs the rules and `CheckInvariants()` of this aggregate and of every child entity, and throws when a rule is broken. A class declared with this template gets a generated override of the method. The override runs these rules and then the rules of the class. The base method serves a class that derives from the template by hand.
 
 ### `InvitationAggregateAttribute<TInvitationId>`
 
@@ -3707,7 +3707,7 @@ An open invitation is for one valid address; one that is over has forgotten it.
 
 | Member | Summary |
 |---|---|
-| `string Code { get; }` | A stable machine-readable identifier for this rule, so a caller can branch on it without matching on text and without the message becoming part of your API. It is also what `DTS.DDD.Analyzers` reads to report two rules on one entity sharing a code. |
+| `string Code { get; }` | A stable machine-readable identifier for this rule. A caller can branch on the code without matching on the message, so the message is no part of your API. `DTS.DDD.Analyzers` reads the code to report two rules on one entity that share a code. |
 | [`Check(InvitationAggregate<TInvitationId, TTenantId, TUnitId, TRoleId, TSeatId>)`](#checkinvitationaggregatetinvitationid-ttenantid-tunitid-troleid-tseatid) | Runs the rule. |
 
 #### `Check(InvitationAggregate<TInvitationId, TTenantId, TUnitId, TRoleId, TSeatId>)`
@@ -3716,9 +3716,9 @@ An open invitation is for one valid address; one that is over has forgotten it.
 public InvariantFailure? Check(InvitationAggregate<TInvitationId, TTenantId, TUnitId, TRoleId, TSeatId> entity)
 ```
 
-Runs the rule. Returns `null` when it holds, and otherwise what is wrong in the domain's own words, free to name the values that broke it. A string converts to `InvariantFailure`, so a rule with only a message returns the message; one that names values adds them with `InvariantFailure.With` so the message can be translated.
+Runs the rule. `Check` returns `null` when the rule holds. Otherwise `Check` returns an `InvariantFailure` that says what is wrong and can name the values that broke the rule. A string converts to `InvariantFailure`. A rule that names values adds the values with `InvariantFailure.With`, so the message can be translated.
 
-Not an `InvariantViolation` so that holding is free: this runs for every changed entity on every save, and the happy path returns `null` and allocates nothing. The caller pairs the failure with `IInvariant.Code`, so the code lives in one place.
+`Check` returns no `InvariantViolation`, because `Check` runs for every changed entity on every save. When the rule holds, `Check` returns `null` and allocates nothing. The caller pairs the failure with `IInvariant.Code`, so the code is written in one place.
 
 **Parameters**
 
@@ -3734,7 +3734,7 @@ An open or accepted invitation has its seat. Only an invitation that was cancell
 
 | Member | Summary |
 |---|---|
-| `string Code { get; }` | A stable machine-readable identifier for this rule, so a caller can branch on it without matching on text and without the message becoming part of your API. It is also what `DTS.DDD.Analyzers` reads to report two rules on one entity sharing a code. |
+| `string Code { get; }` | A stable machine-readable identifier for this rule. A caller can branch on the code without matching on the message, so the message is no part of your API. `DTS.DDD.Analyzers` reads the code to report two rules on one entity that share a code. |
 | [`Check(InvitationAggregate<TInvitationId, TTenantId, TUnitId, TRoleId, TSeatId>)`](#checkinvitationaggregatetinvitationid-ttenantid-tunitid-troleid-tseatid-1) | Runs the rule. |
 
 #### `Check(InvitationAggregate<TInvitationId, TTenantId, TUnitId, TRoleId, TSeatId>)`
@@ -3743,9 +3743,9 @@ An open or accepted invitation has its seat. Only an invitation that was cancell
 public InvariantFailure? Check(InvitationAggregate<TInvitationId, TTenantId, TUnitId, TRoleId, TSeatId> entity)
 ```
 
-Runs the rule. Returns `null` when it holds, and otherwise what is wrong in the domain's own words, free to name the values that broke it. A string converts to `InvariantFailure`, so a rule with only a message returns the message; one that names values adds them with `InvariantFailure.With` so the message can be translated.
+Runs the rule. `Check` returns `null` when the rule holds. Otherwise `Check` returns an `InvariantFailure` that says what is wrong and can name the values that broke the rule. A string converts to `InvariantFailure`. A rule that names values adds the values with `InvariantFailure.With`, so the message can be translated.
 
-Not an `InvariantViolation` so that holding is free: this runs for every changed entity on every save, and the happy path returns `null` and allocates nothing. The caller pairs the failure with `IInvariant.Code`, so the code lives in one place.
+`Check` returns no `InvariantViolation`, because `Check` runs for every changed entity on every save. When the rule holds, `Check` returns `null` and allocates nothing. The caller pairs the failure with `IInvariant.Code`, so the code is written in one place.
 
 **Parameters**
 
@@ -3969,10 +3969,10 @@ The tenant, the domain and the token do not change after the domain was added. T
 | [`RecordCheck(DomainCheckResult, DateTimeOffset, TenancyActor<TSeatId>?)`](#recordcheckdomaincheckresult-datetimeoffset-tenancyactortseatid) | Stores what a check found. |
 | [`ChangeSso(bool, TenancyActor<TSeatId>?)`](#changessobool-tenancyactortseatid) | Switches the sign-in through an identity provider on or off for the domain. |
 | [`ChangeJoinPolicy(JoinPolicy, TUnitId?, RoleKey?, TenancyActor<TSeatId>?)`](#changejoinpolicyjoinpolicy-tunitid-rolekey-tenancyactortseatid) | Changes who may join the tenant through the domain. |
-| [`GetOwnInvariantViolations()`](#getowninvariantviolations-6) | Runs the rules and `CheckInvariants()` seam of this aggregate, and returns every rule that is broken, without throwing. |
-| [`EnsureOwnInvariants()`](#ensureowninvariants-6) | Runs the rules and `CheckInvariants()` seam of this aggregate, and throws when it finds something broken. |
-| [`GetInvariantViolations()`](#getinvariantviolations-6) | Runs the rules and `CheckInvariants()` seam of this aggregate and of every child entity it holds, and returns every rule that is broken, without throwing. |
-| [`EnsureInvariants()`](#ensureinvariants-6) | Runs the rules and `CheckInvariants()` seam of this aggregate and of every child entity it holds, and throws when it finds something broken. |
+| [`GetOwnInvariantViolations()`](#getowninvariantviolations-6) | Runs the rules and `CheckInvariants()` of this aggregate, and returns every broken rule without throwing. |
+| [`EnsureOwnInvariants()`](#ensureowninvariants-6) | Runs the rules and `CheckInvariants()` of this aggregate, and throws when a rule is broken. |
+| [`GetInvariantViolations()`](#getinvariantviolations-6) | Runs the rules and `CheckInvariants()` of this aggregate and of every child entity, and returns every broken rule without throwing. |
+| [`EnsureInvariants()`](#ensureinvariants-6) | Runs the rules and `CheckInvariants()` of this aggregate and of every child entity, and throws when a rule is broken. |
 
 #### `TenantDomainAggregate()`
 
@@ -4073,7 +4073,7 @@ Changes who may join the tenant through the domain. [`JoinPolicy.Closed`](#joinp
 public override IReadOnlyList<InvariantViolation> GetOwnInvariantViolations()
 ```
 
-Runs the rules and `CheckInvariants()` seam of this aggregate, and returns every rule that is broken, without throwing. A class declared with this parent's template replaces this with its own, which runs these rules and then its own; this one is for a class derived by hand.
+Runs the rules and `CheckInvariants()` of this aggregate, and returns every broken rule without throwing. A class declared with this template gets a generated override of the method. The override runs these rules and then the rules of the class. The base method serves a class that derives from the template by hand.
 
 #### `EnsureOwnInvariants()`
 
@@ -4081,7 +4081,7 @@ Runs the rules and `CheckInvariants()` seam of this aggregate, and returns every
 public override void EnsureOwnInvariants()
 ```
 
-Runs the rules and `CheckInvariants()` seam of this aggregate, and throws when it finds something broken. A class declared with this parent's template replaces this with its own, which runs these rules and then its own; this one is for a class derived by hand.
+Runs the rules and `CheckInvariants()` of this aggregate, and throws when a rule is broken. A class declared with this template gets a generated override of the method. The override runs these rules and then the rules of the class. The base method serves a class that derives from the template by hand.
 
 #### `GetInvariantViolations()`
 
@@ -4089,7 +4089,7 @@ Runs the rules and `CheckInvariants()` seam of this aggregate, and throws when i
 public override IReadOnlyList<InvariantViolation> GetInvariantViolations()
 ```
 
-Runs the rules and `CheckInvariants()` seam of this aggregate and of every child entity it holds, and returns every rule that is broken, without throwing. A class declared with this parent's template replaces this with its own, which runs these rules and then its own; this one is for a class derived by hand.
+Runs the rules and `CheckInvariants()` of this aggregate and of every child entity, and returns every broken rule without throwing. A class declared with this template gets a generated override of the method. The override runs these rules and then the rules of the class. The base method serves a class that derives from the template by hand.
 
 #### `EnsureInvariants()`
 
@@ -4097,7 +4097,7 @@ Runs the rules and `CheckInvariants()` seam of this aggregate and of every child
 public override void EnsureInvariants()
 ```
 
-Runs the rules and `CheckInvariants()` seam of this aggregate and of every child entity it holds, and throws when it finds something broken. A class declared with this parent's template replaces this with its own, which runs these rules and then its own; this one is for a class derived by hand.
+Runs the rules and `CheckInvariants()` of this aggregate and of every child entity, and throws when a rule is broken. A class declared with this template gets a generated override of the method. The override runs these rules and then the rules of the class. The base method serves a class that derives from the template by hand.
 
 ### `TenantDomainAggregateAttribute<TTenantDomainId>`
 
@@ -4298,7 +4298,7 @@ A tenant domain has a well-formed domain and a verification token.
 
 | Member | Summary |
 |---|---|
-| `string Code { get; }` | A stable machine-readable identifier for this rule, so a caller can branch on it without matching on text and without the message becoming part of your API. It is also what `DTS.DDD.Analyzers` reads to report two rules on one entity sharing a code. |
+| `string Code { get; }` | A stable machine-readable identifier for this rule. A caller can branch on the code without matching on the message, so the message is no part of your API. `DTS.DDD.Analyzers` reads the code to report two rules on one entity that share a code. |
 | [`Check(TenantDomainAggregate<TTenantDomainId, TTenantId, TUnitId>)`](#checktenantdomainaggregatettenantdomainid-ttenantid-tunitid) | Runs the rule. |
 
 #### `Check(TenantDomainAggregate<TTenantDomainId, TTenantId, TUnitId>)`
@@ -4307,9 +4307,9 @@ A tenant domain has a well-formed domain and a verification token.
 public InvariantFailure? Check(TenantDomainAggregate<TTenantDomainId, TTenantId, TUnitId> entity)
 ```
 
-Runs the rule. Returns `null` when it holds, and otherwise what is wrong in the domain's own words, free to name the values that broke it. A string converts to `InvariantFailure`, so a rule with only a message returns the message; one that names values adds them with `InvariantFailure.With` so the message can be translated.
+Runs the rule. `Check` returns `null` when the rule holds. Otherwise `Check` returns an `InvariantFailure` that says what is wrong and can name the values that broke the rule. A string converts to `InvariantFailure`. A rule that names values adds the values with `InvariantFailure.With`, so the message can be translated.
 
-Not an `InvariantViolation` so that holding is free: this runs for every changed entity on every save, and the happy path returns `null` and allocates nothing. The caller pairs the failure with `IInvariant.Code`, so the code lives in one place.
+`Check` returns no `InvariantViolation`, because `Check` runs for every changed entity on every save. When the rule holds, `Check` returns `null` and allocates nothing. The caller pairs the failure with `IInvariant.Code`, so the code is written in one place.
 
 **Parameters**
 
@@ -4325,7 +4325,7 @@ A domain with a join policy other than `Closed` names the unit and the role that
 
 | Member | Summary |
 |---|---|
-| `string Code { get; }` | A stable machine-readable identifier for this rule, so a caller can branch on it without matching on text and without the message becoming part of your API. It is also what `DTS.DDD.Analyzers` reads to report two rules on one entity sharing a code. |
+| `string Code { get; }` | A stable machine-readable identifier for this rule. A caller can branch on the code without matching on the message, so the message is no part of your API. `DTS.DDD.Analyzers` reads the code to report two rules on one entity that share a code. |
 | [`Check(TenantDomainAggregate<TTenantDomainId, TTenantId, TUnitId>)`](#checktenantdomainaggregatettenantdomainid-ttenantid-tunitid-1) | Runs the rule. |
 
 #### `Check(TenantDomainAggregate<TTenantDomainId, TTenantId, TUnitId>)`
@@ -4334,9 +4334,9 @@ A domain with a join policy other than `Closed` names the unit and the role that
 public InvariantFailure? Check(TenantDomainAggregate<TTenantDomainId, TTenantId, TUnitId> entity)
 ```
 
-Runs the rule. Returns `null` when it holds, and otherwise what is wrong in the domain's own words, free to name the values that broke it. A string converts to `InvariantFailure`, so a rule with only a message returns the message; one that names values adds them with `InvariantFailure.With` so the message can be translated.
+Runs the rule. `Check` returns `null` when the rule holds. Otherwise `Check` returns an `InvariantFailure` that says what is wrong and can name the values that broke the rule. A string converts to `InvariantFailure`. A rule that names values adds the values with `InvariantFailure.With`, so the message can be translated.
 
-Not an `InvariantViolation` so that holding is free: this runs for every changed entity on every save, and the happy path returns `null` and allocates nothing. The caller pairs the failure with `IInvariant.Code`, so the code lives in one place.
+`Check` returns no `InvariantViolation`, because `Check` runs for every changed entity on every save. When the rule holds, `Check` returns `null` and allocates nothing. The caller pairs the failure with `IInvariant.Code`, so the code is written in one place.
 
 **Parameters**
 
@@ -4352,7 +4352,7 @@ A domain enforces sign-in through an identity provider, or lets people join, onl
 
 | Member | Summary |
 |---|---|
-| `string Code { get; }` | A stable machine-readable identifier for this rule, so a caller can branch on it without matching on text and without the message becoming part of your API. It is also what `DTS.DDD.Analyzers` reads to report two rules on one entity sharing a code. |
+| `string Code { get; }` | A stable machine-readable identifier for this rule. A caller can branch on the code without matching on the message, so the message is no part of your API. `DTS.DDD.Analyzers` reads the code to report two rules on one entity that share a code. |
 | [`Check(TenantDomainAggregate<TTenantDomainId, TTenantId, TUnitId>)`](#checktenantdomainaggregatettenantdomainid-ttenantid-tunitid-2) | Runs the rule. |
 
 #### `Check(TenantDomainAggregate<TTenantDomainId, TTenantId, TUnitId>)`
@@ -4361,9 +4361,9 @@ A domain enforces sign-in through an identity provider, or lets people join, onl
 public InvariantFailure? Check(TenantDomainAggregate<TTenantDomainId, TTenantId, TUnitId> entity)
 ```
 
-Runs the rule. Returns `null` when it holds, and otherwise what is wrong in the domain's own words, free to name the values that broke it. A string converts to `InvariantFailure`, so a rule with only a message returns the message; one that names values adds them with `InvariantFailure.With` so the message can be translated.
+Runs the rule. `Check` returns `null` when the rule holds. Otherwise `Check` returns an `InvariantFailure` that says what is wrong and can name the values that broke the rule. A string converts to `InvariantFailure`. A rule that names values adds the values with `InvariantFailure.With`, so the message can be translated.
 
-Not an `InvariantViolation` so that holding is free: this runs for every changed entity on every save, and the happy path returns `null` and allocates nothing. The caller pairs the failure with `IInvariant.Code`, so the code lives in one place.
+`Check` returns no `InvariantViolation`, because `Check` runs for every changed entity on every save. When the rule holds, `Check` returns `null` and allocates nothing. The caller pairs the failure with `IInvariant.Code`, so the code is written in one place.
 
 **Parameters**
 
@@ -4627,10 +4627,10 @@ A pending request keeps the address, because the seat that approves or declines 
 | `TSeatId? DecidedBy { get; }` | The seat that approved or declined the request. `null` while the request is pending, after the person withdrew the request, under the policy [`JoinPolicy.Open`](#joinpolicy), and after system work without an acting seat. |
 | `string? DeclineReason { get; }` | Why the request was declined, for the person who asked, or `null` when nobody gave a reason. |
 | `TSeatId? SeatId { get; }` | The seat the person got, or `null` while the request is not approved. |
-| [`GetOwnInvariantViolations()`](#getowninvariantviolations-7) | Runs the rules and `CheckInvariants()` seam of this aggregate, and returns every rule that is broken, without throwing. |
-| [`EnsureOwnInvariants()`](#ensureowninvariants-7) | Runs the rules and `CheckInvariants()` seam of this aggregate, and throws when it finds something broken. |
-| [`GetInvariantViolations()`](#getinvariantviolations-7) | Runs the rules and `CheckInvariants()` seam of this aggregate and of every child entity it holds, and returns every rule that is broken, without throwing. |
-| [`EnsureInvariants()`](#ensureinvariants-7) | Runs the rules and `CheckInvariants()` seam of this aggregate and of every child entity it holds, and throws when it finds something broken. |
+| [`GetOwnInvariantViolations()`](#getowninvariantviolations-7) | Runs the rules and `CheckInvariants()` of this aggregate, and returns every broken rule without throwing. |
+| [`EnsureOwnInvariants()`](#ensureowninvariants-7) | Runs the rules and `CheckInvariants()` of this aggregate, and throws when a rule is broken. |
+| [`GetInvariantViolations()`](#getinvariantviolations-7) | Runs the rules and `CheckInvariants()` of this aggregate and of every child entity, and returns every broken rule without throwing. |
+| [`EnsureInvariants()`](#ensureinvariants-7) | Runs the rules and `CheckInvariants()` of this aggregate and of every child entity, and throws when a rule is broken. |
 
 #### `JoinRequestAggregate()`
 
@@ -4646,7 +4646,7 @@ Parameterless constructor for persistence frameworks and serializers.
 public override IReadOnlyList<InvariantViolation> GetOwnInvariantViolations()
 ```
 
-Runs the rules and `CheckInvariants()` seam of this aggregate, and returns every rule that is broken, without throwing. A class declared with this parent's template replaces this with its own, which runs these rules and then its own; this one is for a class derived by hand.
+Runs the rules and `CheckInvariants()` of this aggregate, and returns every broken rule without throwing. A class declared with this template gets a generated override of the method. The override runs these rules and then the rules of the class. The base method serves a class that derives from the template by hand.
 
 #### `EnsureOwnInvariants()`
 
@@ -4654,7 +4654,7 @@ Runs the rules and `CheckInvariants()` seam of this aggregate, and returns every
 public override void EnsureOwnInvariants()
 ```
 
-Runs the rules and `CheckInvariants()` seam of this aggregate, and throws when it finds something broken. A class declared with this parent's template replaces this with its own, which runs these rules and then its own; this one is for a class derived by hand.
+Runs the rules and `CheckInvariants()` of this aggregate, and throws when a rule is broken. A class declared with this template gets a generated override of the method. The override runs these rules and then the rules of the class. The base method serves a class that derives from the template by hand.
 
 #### `GetInvariantViolations()`
 
@@ -4662,7 +4662,7 @@ Runs the rules and `CheckInvariants()` seam of this aggregate, and throws when i
 public override IReadOnlyList<InvariantViolation> GetInvariantViolations()
 ```
 
-Runs the rules and `CheckInvariants()` seam of this aggregate and of every child entity it holds, and returns every rule that is broken, without throwing. A class declared with this parent's template replaces this with its own, which runs these rules and then its own; this one is for a class derived by hand.
+Runs the rules and `CheckInvariants()` of this aggregate and of every child entity, and returns every broken rule without throwing. A class declared with this template gets a generated override of the method. The override runs these rules and then the rules of the class. The base method serves a class that derives from the template by hand.
 
 #### `EnsureInvariants()`
 
@@ -4670,7 +4670,7 @@ Runs the rules and `CheckInvariants()` seam of this aggregate and of every child
 public override void EnsureInvariants()
 ```
 
-Runs the rules and `CheckInvariants()` seam of this aggregate and of every child entity it holds, and throws when it finds something broken. A class declared with this parent's template replaces this with its own, which runs these rules and then its own; this one is for a class derived by hand.
+Runs the rules and `CheckInvariants()` of this aggregate and of every child entity, and throws when a rule is broken. A class declared with this template gets a generated override of the method. The override runs these rules and then the rules of the class. The base method serves a class that derives from the template by hand.
 
 ### `JoinRequestAggregateAttribute<TJoinRequestId>`
 
@@ -4717,7 +4717,7 @@ A pending request has the address of the person. `Approve`, `Decline` and `Withd
 
 | Member | Summary |
 |---|---|
-| `string Code { get; }` | A stable machine-readable identifier for this rule, so a caller can branch on it without matching on text and without the message becoming part of your API. It is also what `DTS.DDD.Analyzers` reads to report two rules on one entity sharing a code. |
+| `string Code { get; }` | A stable machine-readable identifier for this rule. A caller can branch on the code without matching on the message, so the message is no part of your API. `DTS.DDD.Analyzers` reads the code to report two rules on one entity that share a code. |
 | [`Check(JoinRequestAggregate<TJoinRequestId, TTenantId, TUnitId, TSeatId, TTenantDomainId>)`](#checkjoinrequestaggregatetjoinrequestid-ttenantid-tunitid-tseatid-ttenantdomainid) | Runs the rule. |
 
 #### `Check(JoinRequestAggregate<TJoinRequestId, TTenantId, TUnitId, TSeatId, TTenantDomainId>)`
@@ -4726,9 +4726,9 @@ A pending request has the address of the person. `Approve`, `Decline` and `Withd
 public InvariantFailure? Check(JoinRequestAggregate<TJoinRequestId, TTenantId, TUnitId, TSeatId, TTenantDomainId> entity)
 ```
 
-Runs the rule. Returns `null` when it holds, and otherwise what is wrong in the domain's own words, free to name the values that broke it. A string converts to `InvariantFailure`, so a rule with only a message returns the message; one that names values adds them with `InvariantFailure.With` so the message can be translated.
+Runs the rule. `Check` returns `null` when the rule holds. Otherwise `Check` returns an `InvariantFailure` that says what is wrong and can name the values that broke the rule. A string converts to `InvariantFailure`. A rule that names values adds the values with `InvariantFailure.With`, so the message can be translated.
 
-Not an `InvariantViolation` so that holding is free: this runs for every changed entity on every save, and the happy path returns `null` and allocates nothing. The caller pairs the failure with `IInvariant.Code`, so the code lives in one place.
+`Check` returns no `InvariantViolation`, because `Check` runs for every changed entity on every save. When the rule holds, `Check` returns `null` and allocates nothing. The caller pairs the failure with `IInvariant.Code`, so the code is written in one place.
 
 **Parameters**
 
@@ -4744,7 +4744,7 @@ An approved request names the seat that the person got. A pending, declined or w
 
 | Member | Summary |
 |---|---|
-| `string Code { get; }` | A stable machine-readable identifier for this rule, so a caller can branch on it without matching on text and without the message becoming part of your API. It is also what `DTS.DDD.Analyzers` reads to report two rules on one entity sharing a code. |
+| `string Code { get; }` | A stable machine-readable identifier for this rule. A caller can branch on the code without matching on the message, so the message is no part of your API. `DTS.DDD.Analyzers` reads the code to report two rules on one entity that share a code. |
 | [`Check(JoinRequestAggregate<TJoinRequestId, TTenantId, TUnitId, TSeatId, TTenantDomainId>)`](#checkjoinrequestaggregatetjoinrequestid-ttenantid-tunitid-tseatid-ttenantdomainid-1) | Runs the rule. |
 
 #### `Check(JoinRequestAggregate<TJoinRequestId, TTenantId, TUnitId, TSeatId, TTenantDomainId>)`
@@ -4753,9 +4753,9 @@ An approved request names the seat that the person got. A pending, declined or w
 public InvariantFailure? Check(JoinRequestAggregate<TJoinRequestId, TTenantId, TUnitId, TSeatId, TTenantDomainId> entity)
 ```
 
-Runs the rule. Returns `null` when it holds, and otherwise what is wrong in the domain's own words, free to name the values that broke it. A string converts to `InvariantFailure`, so a rule with only a message returns the message; one that names values adds them with `InvariantFailure.With` so the message can be translated.
+Runs the rule. `Check` returns `null` when the rule holds. Otherwise `Check` returns an `InvariantFailure` that says what is wrong and can name the values that broke the rule. A string converts to `InvariantFailure`. A rule that names values adds the values with `InvariantFailure.With`, so the message can be translated.
 
-Not an `InvariantViolation` so that holding is free: this runs for every changed entity on every save, and the happy path returns `null` and allocates nothing. The caller pairs the failure with `IInvariant.Code`, so the code lives in one place.
+`Check` returns no `InvariantViolation`, because `Check` runs for every changed entity on every save. When the rule holds, `Check` returns `null` and allocates nothing. The caller pairs the failure with `IInvariant.Code`, so the code is written in one place.
 
 **Parameters**
 
