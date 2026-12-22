@@ -37,7 +37,7 @@ public sealed class AddMemberHandler(BoardMemberService members) : ICommandHandl
 
 Each change takes the resource, or its id. Both do the same: the service loads the resource itself, tracked, and answers it as it changed and saved it. A member and a role are ids, since a member is somebody of another module and a role is a row of your role class or a name the rules declare. After the cancellation token comes the version the caller last read, for a command that names one: a resource at another version is a lost race.
 
-**What a change checks, in order.** The service checks the permission of the caller first. A caller without an identity gets the refusal of the current user, such as `Access.NotSignedIn`. A resource the caller may not see gives `Membership.Resource.NotFound`. A missing permission gives `Membership.NotPermitted`, which names the permission. A change of the members needs the permission the rules mark `ManagesMembers`. Naming an owner needs the permission marked `NamesOwner`. Only system work makes the change on a resource that marks none. Where the request in hand was checked for that permission on that resource, the service uses the result of that check and runs no second check. Then the service checks that the role is in use and may go to a member. Where the application registered an [`IMemberDirectory<TResourceId, TMemberId>`](#imemberdirectorytresourceid-tmemberid), the service also checks that the member is active. Then the guard `OnChangingMembers()` of the resource and the rules of the member list run. The save is last.
+**What a change checks, in order.** The service checks the permission of the caller first. A caller without an identity gets the refusal of the current user, such as `Access.NotSignedIn`. A resource the caller may not see gives `Membership.Resource.NotFound`. A missing permission gives `Membership.NotPermitted`, which names the permission. A change of the members needs the permission the rules mark `ManagesMembers`. Naming an owner needs the permission marked `NamesOwner`. Only system work makes the change on a resource whose rules mark no permission with `ManagesMembers` or `NamesOwner`. When the access check already checked the current request for that permission on that resource, the service uses the result of that check and runs no second check. Then the service checks that the role is in use and may go to a member. Where the application registered an [`IMemberDirectory<TResourceId, TMemberId>`](#imemberdirectorytresourceid-tmemberid), the service also checks that the member is active. Then the guard `OnChangingMembers()` of the resource and the rules of the member list run. The save is last.
 
 **The caller's own place.** A caller that takes a role from itself, takes itself off, leaves, or hands on the resource it owns can lose the very right the save needs, where a database checks every row. Such a save runs as the resource's own work in its scope, for the caller ([`IOwnPlaceWork<TResourceId, TMemberId>`](#iownplaceworktresourceid-tmemberid)), when the request in hand is the one whose check read the resource and the unit of work holds nothing but the resource. Otherwise every save runs as the caller.
 
@@ -894,7 +894,7 @@ public Task<Result<TRole>> RenameAsync(
     CancellationToken cancellationToken)
 ```
 
-Renames a role. The description stays as it is, and the same name again changes nothing.
+Renames a role. The description stays as it is. A call with the same name changes nothing.
 
 **Parameters**
 
@@ -937,7 +937,7 @@ public Task<Result<TRole>> SetDescriptionAsync(
     CancellationToken cancellationToken)
 ```
 
-Sets the description of a role. The name stays as it is, and the same description again changes nothing.
+Sets the description of a role. The name stays as it is. A call with the same description changes nothing.
 
 **Parameters**
 
@@ -1400,7 +1400,7 @@ Each question takes the resource, and has an overload that takes its id, for a c
 
 Which resources the caller holds a permission on is asked of the resource's own set, inside a statement of your own: `db.Boards.WhereIHold(BoardPermissions.View)`, which the storage package writes. [`Reach`](#reachstring) is the lower level under it, for a statement that reads more than which resources are held.
 
-Every question refuses in the same order. A caller without an identity gets the refusal of the current user, such as `Access.NotSignedIn`. A resource the caller may not see gives `Membership.Resource.NotFound`, the same as a resource that does not exist, so the refusal does not tell the caller that the resource exists. A resource the caller sees without the permission gives `Membership.NotPermitted`, which names the permission. Each refusal carries the resource's name as the argument `Resource`.
+Every method of the access manager runs its checks in the same order and returns the first refusal. A caller without an identity gets the refusal of the current user, such as `Access.NotSignedIn`. A resource the caller may not see gives `Membership.Resource.NotFound`, the same as a resource that does not exist, so the refusal does not tell the caller that the resource exists. A resource the caller sees without the permission gives `Membership.NotPermitted`, which names the permission. Each refusal carries the resource's name as the argument `Resource`.
 
 It answers what a caller holds and nothing more. Who may add a member, give a role or hand a resource on is the application's to decide, by requiring a permission of its choice on each of its commands, and by whatever further rule it writes over the answer. The storage package registers it for each kind of resource, per scope; every question is asked for the caller that is current when it is asked, so it follows every `Begin` made after it was handed out.
 
