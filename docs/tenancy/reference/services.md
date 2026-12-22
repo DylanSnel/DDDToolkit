@@ -1740,10 +1740,10 @@ The interface of `SeatService`, closed over the same classes. Your code takes it
 | [`ChangeGrantEndAsync(TSeat, TRole, TUnit, DateTimeOffset?, string?, CancellationToken)`](#changegrantendasynctseat-trole-tunit-datetimeoffset-string-cancellationtoken) | Changes the end of a role a seat holds at a unit, as [`ChangeGrantEndAsync`](#changegrantendasynctseatid-troleid-tunitid-datetimeoffset-string-cancellationtoken) does with their ids. |
 | [`SuspendAsync(TSeatId, CancellationToken)`](#suspendasynctseatid-cancellationtoken) | Suspends a seat: its grants give it nothing until it is reactivated. |
 | [`SuspendAsync(TSeat, CancellationToken)`](#suspendasynctseat-cancellationtoken) | Suspends a seat, as [`SuspendAsync`](#suspendasynctseatid-cancellationtoken) does with its id. |
-| [`ReactivateAsync(TSeatId, CancellationToken)`](#reactivateasynctseatid-cancellationtoken) | Makes a suspended seat active again. |
-| [`ReactivateAsync(TSeat, CancellationToken)`](#reactivateasynctseat-cancellationtoken) | Makes a suspended seat active again, as [`ReactivateAsync`](#reactivateasynctseatid-cancellationtoken) does with its id. |
-| [`DeactivateAsync(TSeatId, CancellationToken)`](#deactivateasynctseatid-cancellationtoken) | Deactivates a seat for good, which takes away every grant that has not ended, by the rule [`SuspendAsync`](#suspendasynctseatid-cancellationtoken) follows. |
-| [`DeactivateAsync(TSeat, CancellationToken)`](#deactivateasynctseat-cancellationtoken) | Deactivates a seat for good, as [`DeactivateAsync`](#deactivateasynctseatid-cancellationtoken) does with its id. |
+| [`ReactivateAsync(TSeatId, CancellationToken)`](#reactivateasynctseatid-cancellationtoken) | Makes a suspended or deactivated seat active again. |
+| [`ReactivateAsync(TSeat, CancellationToken)`](#reactivateasynctseat-cancellationtoken) | Makes a suspended or deactivated seat active again, as [`ReactivateAsync`](#reactivateasynctseatid-cancellationtoken) does with its id. |
+| [`DeactivateAsync(TSeatId, CancellationToken)`](#deactivateasynctseatid-cancellationtoken) | Deactivates a seat. |
+| [`DeactivateAsync(TSeat, CancellationToken)`](#deactivateasynctseat-cancellationtoken) | Deactivates a seat, as [`DeactivateAsync`](#deactivateasynctseatid-cancellationtoken) does with its id. |
 | [`WhoAmIAsync(CancellationToken)`](#whoamiasynccancellationtoken) | Who the calling seat is, and what it may do where: its own seat, whole, as the application's class, with the tenant, the paths of the units it is placed at, the roles its grants name, and every live permission it holds now with where it is granted and every unit it reaches ([`SeatService.SeatOverview`](#seatserviceseatoverview)). |
 | [`OverviewAsync(TSeatId, CancellationToken)`](#overviewasynctseatid-cancellationtoken) | Any seat of the caller's tenant and what it may do where, as [`WhoAmIAsync`](#whoamiasynccancellationtoken) answers the caller's own: the seat, whole, as the application's class, with the tenant, the paths of the units it is placed at, the roles its grants name, and every permission it holds now with where it is granted and every unit it reaches ([`SeatService.SeatOverview`](#seatserviceseatoverview)). |
 | [`OverviewAsync(TSeat, CancellationToken)`](#overviewasynctseat-cancellationtoken) | Any seat of the caller's tenant and what it may do where, as [`OverviewAsync`](#overviewasynctseatid-cancellationtoken) answers it by its id. |
@@ -2230,7 +2230,7 @@ tove = await seats.SuspendAsync(tove, cancellationToken);
 Task<Result<TSeat>> ReactivateAsync(TSeatId seat, CancellationToken cancellationToken)
 ```
 
-Makes a suspended seat active again. Reactivating gives back every grant that has not ended, so, while containment is on ([`ApplicationCatalogue.ContainAccessManagingPermissions`](catalogue.md#containaccessmanagingpermissions)), each of a role that manages access needs its permissions that do, held by the caller at that grant's unit until at least its end, as giving the role would.
+Makes a suspended or deactivated seat active again. A suspended seat gets back every grant that has not ended. While containment is on ([`ApplicationCatalogue.ContainAccessManagingPermissions`](catalogue.md#containaccessmanagingpermissions)), the caller needs each access-managing permission of the role of each returned grant at the unit of that grant, until at least the end of that grant. Giving a role needs the same permissions. A deactivated seat keeps its identity and loses its placements and grants. The caller needs the permissions that [`WithdrawAsync`](#withdrawasynctseatid-tunitid-cancellationtoken) requires for each placement. After the reactivation of a deactivated seat, place the seat in a unit and grant it roles.
 
 **Parameters**
 
@@ -2241,7 +2241,13 @@ Makes a suspended seat active again. Reactivating gives back every grant that ha
 
 **Remarks**
 
-The refusals of the result: `Tenancy.NotPermitted` without [`TenancyPermissions.SeatsManage`](catalogue.md#tenancypermissions) for the whole tenant, `Tenancy.Seat.NotFound`, `Tenancy.Grant.ExceedsOwn`, `Tenancy.Seat.State`.
+The refusals of the result:
+
+- `Tenancy.NotPermitted` without [`TenancyPermissions.SeatsManage`](catalogue.md#tenancypermissions) for the whole tenant. For a deactivated seat that still has grants, the caller also needs [`TenancyPermissions.GrantsManage`](catalogue.md#tenancypermissions) at the units of those grants.
+- `Tenancy.Seat.NotFound` for an unknown seat.
+- `Tenancy.Grant.ExceedsOwn` when the caller lacks an access-managing permission of a grant's role.
+- `Tenancy.Seat.State` for an active or invited seat.
+- `Tenancy.Seat.Identity-Required` for the seat of an invitation that nobody accepted.
 
 **Example**
 
@@ -2255,7 +2261,7 @@ var seat = await seats.ReactivateAsync(command.Seat, cancellationToken);
 Task<Result<TSeat>> ReactivateAsync(TSeat seat, CancellationToken cancellationToken)
 ```
 
-Makes a suspended seat active again, as [`ReactivateAsync`](#reactivateasynctseatid-cancellationtoken) does with its id.
+Makes a suspended or deactivated seat active again, as [`ReactivateAsync`](#reactivateasynctseatid-cancellationtoken) does with its id.
 
 **Parameters**
 
@@ -2266,7 +2272,13 @@ Makes a suspended seat active again, as [`ReactivateAsync`](#reactivateasynctsea
 
 **Remarks**
 
-The refusals of the result: `Tenancy.NotPermitted` without [`TenancyPermissions.SeatsManage`](catalogue.md#tenancypermissions) for the whole tenant, `Tenancy.Seat.NotFound`, `Tenancy.Grant.ExceedsOwn`, `Tenancy.Seat.State`.
+The refusals of the result:
+
+- `Tenancy.NotPermitted` without [`TenancyPermissions.SeatsManage`](catalogue.md#tenancypermissions) for the whole tenant. For a deactivated seat that still has grants, the caller also needs [`TenancyPermissions.GrantsManage`](catalogue.md#tenancypermissions) at the units of those grants.
+- `Tenancy.Seat.NotFound` for an unknown seat.
+- `Tenancy.Grant.ExceedsOwn` when the caller lacks an access-managing permission of a grant's role.
+- `Tenancy.Seat.State` for an active or invited seat.
+- `Tenancy.Seat.Identity-Required` for the seat of an invitation that nobody accepted.
 
 **Example**
 
@@ -2280,7 +2292,7 @@ tove = await seats.ReactivateAsync(tove, cancellationToken);
 Task<Result<TSeat>> DeactivateAsync(TSeatId seat, CancellationToken cancellationToken)
 ```
 
-Deactivates a seat for good, which takes away every grant that has not ended, by the rule [`SuspendAsync`](#suspendasynctseatid-cancellationtoken) follows. A seat may deactivate itself.
+Deactivates a seat. Deactivating takes away every grant that has not ended. The caller needs the same permissions as for [`SuspendAsync`](#suspendasynctseatid-cancellationtoken). A seat may deactivate itself. [`ReactivateAsync`](#reactivateasynctseatid-cancellationtoken) makes the seat active again without its placements and grants.
 
 **Parameters**
 
@@ -2305,7 +2317,7 @@ var seat = await seats.DeactivateAsync(command.Seat, cancellationToken);
 Task<Result<TSeat>> DeactivateAsync(TSeat seat, CancellationToken cancellationToken)
 ```
 
-Deactivates a seat for good, as [`DeactivateAsync`](#deactivateasynctseatid-cancellationtoken) does with its id.
+Deactivates a seat, as [`DeactivateAsync`](#deactivateasynctseatid-cancellationtoken) does with its id.
 
 **Parameters**
 
@@ -2601,7 +2613,18 @@ People's seats: adding them, placing them in units, granting them roles there, a
 
 Each command takes the domain objects, `GrantAsync(seat, role, at, ...)`, or their ids, as a request carries them. Both check the same: the service loads the seat, the role and the unit itself, and asks the caller's rights over what it loaded, never over the state of an object it was handed. Each command returns the seat as it changed it, the one the unit of work keeps.
 
-Holding [`TenancyPermissions.GrantsManage`](catalogue.md#tenancypermissions) at a unit is enough to give roles there. Its holder gives any active role of the tenant that manages no access to a seat placed there or below, and takes any such role away, without holding the role's permissions: to another seat for as long as it says, to itself for no longer than it holds [`TenancyPermissions.GrantsManage`](catalogue.md#tenancypermissions) there. A role that manages access (see [`TenancyCatalogue.AccessManagingPermissionsOf`](catalogue.md#accessmanagingpermissionsofrolefacts)) stays contained: a seat gives it, and takes it away, only while holding there each of its permissions that manage access, for at least as long as the grant runs, and never gives it to itself. Withdrawing a placement takes its grants away, by the same rule, and so does suspending or deactivating a seat, while reactivating one gives its grants back by that rule too. System work in a tenant is not held to any of that. When the application turns containment off ([`ApplicationCatalogue.ContainAccessManagingPermissions`](catalogue.md#containaccessmanagingpermissions)), a role that manages access goes as one that manages none: a grants manager gives every role, to another seat for as long as it says and to itself for no longer than it holds [`TenancyPermissions.GrantsManage`](catalogue.md#tenancypermissions) there, and the permission a command asks where it acts is all a seat's status takes. Nothing leaves a tenant that has an administrator without one, whoever asks, and that is decided before the seat changes, so a refused command leaves nothing for a later save to write. A seat of another tenant is not found.
+Holding [`TenancyPermissions.GrantsManage`](catalogue.md#tenancypermissions) at a unit is enough to give roles there. The holder can give any active role of the tenant that manages no access to a seat placed at that unit or below, and can take such a role away. The holder does not need the permissions of the role. A grant to another seat can have any end. A grant to the holder's seat ends no later than the holder's [`TenancyPermissions.GrantsManage`](catalogue.md#tenancypermissions) at the unit.
+
+A role that manages access (see [`TenancyCatalogue.AccessManagingPermissionsOf`](catalogue.md#accessmanagingpermissionsofrolefacts)) is contained. To give or take away such a role, the caller needs each access-managing permission of the role at the unit, until at least the end of the grant. A seat never gives such a role to itself. The same rule holds for these commands:
+
+- Withdrawing a placement takes its grants away.
+- Suspending or deactivating a seat takes its grants away.
+- Reactivating a suspended seat gives its grants back.
+- Reactivating a deactivated seat withdraws its placements.
+
+The rules above do not apply to system work in a tenant. An application can turn containment off with [`ApplicationCatalogue.ContainAccessManagingPermissions`](catalogue.md#containaccessmanagingpermissions). A role that manages access then follows the rule for a role that manages none. A change of a seat's status then needs only the permission that its command requires.
+
+A command refuses a change that would leave a tenant without its last administrator. This check runs for every caller before the seat changes. A refused command leaves no change for a later save to write. A command refuses a seat of another tenant as not found.
 
 A seat has a kind, one of the catalogue's, set as it is added and never changed. A seat of a kind outside the organization is placed in no unit, so it holds no organization role. While the catalogue narrows such seats ([`ApplicationCatalogue.NarrowOutsideSeats`](catalogue.md#applicationcatalogue)), the reads answer one of them its own seat alone.
 
@@ -2628,10 +2651,10 @@ The reads answer seats as the application's own class, whole: the seat with its 
 | [`ChangeGrantEndAsync(TSeat, TRole, TUnit, DateTimeOffset?, string?, CancellationToken)`](#changegrantendasynctseat-trole-tunit-datetimeoffset-string-cancellationtoken-1) | Changes the end of a role a seat holds at a unit, as [`ISeatService.ChangeGrantEndAsync`](#changegrantendasynctseatid-troleid-tunitid-datetimeoffset-string-cancellationtoken) does with their ids. |
 | [`SuspendAsync(TSeatId, CancellationToken)`](#suspendasynctseatid-cancellationtoken-1) | Suspends a seat: its grants give it nothing until it is reactivated. |
 | [`SuspendAsync(TSeat, CancellationToken)`](#suspendasynctseat-cancellationtoken-1) | Suspends a seat, as [`ISeatService.SuspendAsync`](#suspendasynctseatid-cancellationtoken) does with its id. |
-| [`ReactivateAsync(TSeatId, CancellationToken)`](#reactivateasynctseatid-cancellationtoken-1) | Makes a suspended seat active again. |
-| [`ReactivateAsync(TSeat, CancellationToken)`](#reactivateasynctseat-cancellationtoken-1) | Makes a suspended seat active again, as [`ISeatService.ReactivateAsync`](#reactivateasynctseatid-cancellationtoken) does with its id. |
-| [`DeactivateAsync(TSeatId, CancellationToken)`](#deactivateasynctseatid-cancellationtoken-1) | Deactivates a seat for good, which takes away every grant that has not ended, by the rule [`ISeatService.SuspendAsync`](#suspendasynctseatid-cancellationtoken) follows. |
-| [`DeactivateAsync(TSeat, CancellationToken)`](#deactivateasynctseat-cancellationtoken-1) | Deactivates a seat for good, as [`ISeatService.DeactivateAsync`](#deactivateasynctseatid-cancellationtoken) does with its id. |
+| [`ReactivateAsync(TSeatId, CancellationToken)`](#reactivateasynctseatid-cancellationtoken-1) | Makes a suspended or deactivated seat active again. |
+| [`ReactivateAsync(TSeat, CancellationToken)`](#reactivateasynctseat-cancellationtoken-1) | Makes a suspended or deactivated seat active again, as [`ISeatService.ReactivateAsync`](#reactivateasynctseatid-cancellationtoken) does with its id. |
+| [`DeactivateAsync(TSeatId, CancellationToken)`](#deactivateasynctseatid-cancellationtoken-1) | Deactivates a seat. |
+| [`DeactivateAsync(TSeat, CancellationToken)`](#deactivateasynctseat-cancellationtoken-1) | Deactivates a seat, as [`ISeatService.DeactivateAsync`](#deactivateasynctseatid-cancellationtoken) does with its id. |
 | [`WhoAmIAsync(CancellationToken)`](#whoamiasynccancellationtoken-1) | Who the calling seat is, and what it may do where: its own seat, whole, as the application's class, with the tenant, the paths of the units it is placed at, the roles its grants name, and every live permission it holds now with where it is granted and every unit it reaches ([`SeatService.SeatOverview`](#seatserviceseatoverview)). |
 | [`OverviewAsync(TSeatId, CancellationToken)`](#overviewasynctseatid-cancellationtoken-1) | Any seat of the caller's tenant and what it may do where, as [`ISeatService.WhoAmIAsync`](#whoamiasynccancellationtoken) answers the caller's own: the seat, whole, as the application's class, with the tenant, the paths of the units it is placed at, the roles its grants name, and every permission it holds now with where it is granted and every unit it reaches ([`SeatService.SeatOverview`](#seatserviceseatoverview)). |
 | [`OverviewAsync(TSeat, CancellationToken)`](#overviewasynctseat-cancellationtoken-1) | Any seat of the caller's tenant and what it may do where, as [`ISeatService.OverviewAsync`](#overviewasynctseatid-cancellationtoken) answers it by its id. |
@@ -3146,7 +3169,7 @@ tove = await seats.SuspendAsync(tove, cancellationToken);
 public Task<Result<TSeat>> ReactivateAsync(TSeatId seat, CancellationToken cancellationToken)
 ```
 
-Makes a suspended seat active again. Reactivating gives back every grant that has not ended, so, while containment is on ([`ApplicationCatalogue.ContainAccessManagingPermissions`](catalogue.md#containaccessmanagingpermissions)), each of a role that manages access needs its permissions that do, held by the caller at that grant's unit until at least its end, as giving the role would.
+Makes a suspended or deactivated seat active again. A suspended seat gets back every grant that has not ended. While containment is on ([`ApplicationCatalogue.ContainAccessManagingPermissions`](catalogue.md#containaccessmanagingpermissions)), the caller needs each access-managing permission of the role of each returned grant at the unit of that grant, until at least the end of that grant. Giving a role needs the same permissions. A deactivated seat keeps its identity and loses its placements and grants. The caller needs the permissions that [`ISeatService.WithdrawAsync`](#withdrawasynctseatid-tunitid-cancellationtoken) requires for each placement. After the reactivation of a deactivated seat, place the seat in a unit and grant it roles.
 
 **Parameters**
 
@@ -3157,7 +3180,13 @@ Makes a suspended seat active again. Reactivating gives back every grant that ha
 
 **Remarks**
 
-The refusals of the result: `Tenancy.NotPermitted` without [`TenancyPermissions.SeatsManage`](catalogue.md#tenancypermissions) for the whole tenant, `Tenancy.Seat.NotFound`, `Tenancy.Grant.ExceedsOwn`, `Tenancy.Seat.State`.
+The refusals of the result:
+
+- `Tenancy.NotPermitted` without [`TenancyPermissions.SeatsManage`](catalogue.md#tenancypermissions) for the whole tenant. For a deactivated seat that still has grants, the caller also needs [`TenancyPermissions.GrantsManage`](catalogue.md#tenancypermissions) at the units of those grants.
+- `Tenancy.Seat.NotFound` for an unknown seat.
+- `Tenancy.Grant.ExceedsOwn` when the caller lacks an access-managing permission of a grant's role.
+- `Tenancy.Seat.State` for an active or invited seat.
+- `Tenancy.Seat.Identity-Required` for the seat of an invitation that nobody accepted.
 
 **Example**
 
@@ -3171,7 +3200,7 @@ var seat = await seats.ReactivateAsync(command.Seat, cancellationToken);
 public Task<Result<TSeat>> ReactivateAsync(TSeat seat, CancellationToken cancellationToken)
 ```
 
-Makes a suspended seat active again, as [`ISeatService.ReactivateAsync`](#reactivateasynctseatid-cancellationtoken) does with its id.
+Makes a suspended or deactivated seat active again, as [`ISeatService.ReactivateAsync`](#reactivateasynctseatid-cancellationtoken) does with its id.
 
 **Parameters**
 
@@ -3182,7 +3211,13 @@ Makes a suspended seat active again, as [`ISeatService.ReactivateAsync`](#reacti
 
 **Remarks**
 
-The refusals of the result: `Tenancy.NotPermitted` without [`TenancyPermissions.SeatsManage`](catalogue.md#tenancypermissions) for the whole tenant, `Tenancy.Seat.NotFound`, `Tenancy.Grant.ExceedsOwn`, `Tenancy.Seat.State`.
+The refusals of the result:
+
+- `Tenancy.NotPermitted` without [`TenancyPermissions.SeatsManage`](catalogue.md#tenancypermissions) for the whole tenant. For a deactivated seat that still has grants, the caller also needs [`TenancyPermissions.GrantsManage`](catalogue.md#tenancypermissions) at the units of those grants.
+- `Tenancy.Seat.NotFound` for an unknown seat.
+- `Tenancy.Grant.ExceedsOwn` when the caller lacks an access-managing permission of a grant's role.
+- `Tenancy.Seat.State` for an active or invited seat.
+- `Tenancy.Seat.Identity-Required` for the seat of an invitation that nobody accepted.
 
 **Example**
 
@@ -3196,7 +3231,7 @@ tove = await seats.ReactivateAsync(tove, cancellationToken);
 public Task<Result<TSeat>> DeactivateAsync(TSeatId seat, CancellationToken cancellationToken)
 ```
 
-Deactivates a seat for good, which takes away every grant that has not ended, by the rule [`ISeatService.SuspendAsync`](#suspendasynctseatid-cancellationtoken) follows. A seat may deactivate itself.
+Deactivates a seat. Deactivating takes away every grant that has not ended. The caller needs the same permissions as for [`ISeatService.SuspendAsync`](#suspendasynctseatid-cancellationtoken). A seat may deactivate itself. [`ISeatService.ReactivateAsync`](#reactivateasynctseatid-cancellationtoken) makes the seat active again without its placements and grants.
 
 **Parameters**
 
@@ -3221,7 +3256,7 @@ var seat = await seats.DeactivateAsync(command.Seat, cancellationToken);
 public Task<Result<TSeat>> DeactivateAsync(TSeat seat, CancellationToken cancellationToken)
 ```
 
-Deactivates a seat for good, as [`ISeatService.DeactivateAsync`](#deactivateasynctseatid-cancellationtoken) does with its id.
+Deactivates a seat, as [`ISeatService.DeactivateAsync`](#deactivateasynctseatid-cancellationtoken) does with its id.
 
 **Parameters**
 
