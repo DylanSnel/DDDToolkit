@@ -3,7 +3,7 @@ using Examples.Webshop.Catalog.Contracts;
 
 namespace Examples.Webshop.Catalog.Application.Products;
 
-/// <summary>Publishes the price of a product that was listed or repriced as <see cref="ProductPricedV1"/>.</summary>
+/// <summary>Creates a <see cref="ProductPricedV1"/> from a <see cref="ProductListed"/> or a <see cref="ProductPriceChanged"/>.</summary>
 /// <remarks>
 /// Both domain events implement <see cref="IProductPriceEvent"/>, so one method creates the contract for both. The
 /// domain events carry a <c>Money</c>, and Catalog can change their fields in any release.
