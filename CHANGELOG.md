@@ -8,9 +8,9 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 [commit log](https://github.com/DylansTechStack/DDDToolkit/commits/main) and the
 [git tags](https://github.com/DylansTechStack/DDDToolkit/tags).
 
-## [Unreleased]
+## [0.60.0] - 2026-12-22
 
-DTS Pro releases the same version on this release. The packages of the core have no code changes. DTS Pro has these
+DTS Pro releases 0.60.0 on this release. The packages of the core have no code changes. DTS Pro has these
 changes:
 
 - `AcceptAsync` gives a person with a deactivated seat that seat back.
