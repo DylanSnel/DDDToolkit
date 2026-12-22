@@ -5292,7 +5292,10 @@ The result can hold these refusals:
 - `Tenancy.Invitation.Lapsed`: the end of the invitation has passed.
 - `Tenancy.Invitation.Address-Mismatch`: the invitation is for another address.
 - `Tenancy.Tenant.Inactive`: the tenant is not active.
-- `Tenancy.Seat.Identity-HasSeat`: the person has an active or a suspended seat. `AcceptAsync` also returns this code for a person with a deactivated seat in three cases. The invitation was issued before the deactivation, the person issued the invitation, or the seat has no value in `DeactivatedAt`.
+- `Tenancy.Seat.Identity-HasSeat`: the person has an active or a suspended seat.
+- `Tenancy.Seat.Identity-HasSeat`: the person has a deactivated seat and issued the invitation.
+- `Tenancy.Seat.Identity-HasSeat`: the invitation was issued before the seat was deactivated.
+- `Tenancy.Seat.Identity-HasSeat`: the deactivated seat has no value in `DeactivatedAt`.
 - `Tenancy.Invitation.SeatKind-Mismatch`: the deactivated seat has another kind than the invitation.
 - `Tenancy.Unit.NotFound` or `Tenancy.Unit.NotActive`: the unit of the invitation is gone or not active.
 - `Tenancy.Seat.Kind-Unknown`: the catalogue no longer declares the kind.
@@ -5847,7 +5850,10 @@ The result can hold these refusals:
 - `Tenancy.Invitation.Lapsed`: the end of the invitation has passed.
 - `Tenancy.Invitation.Address-Mismatch`: the invitation is for another address.
 - `Tenancy.Tenant.Inactive`: the tenant is not active.
-- `Tenancy.Seat.Identity-HasSeat`: the person has an active or a suspended seat. `AcceptAsync` also returns this code for a person with a deactivated seat in three cases. The invitation was issued before the deactivation, the person issued the invitation, or the seat has no value in `DeactivatedAt`.
+- `Tenancy.Seat.Identity-HasSeat`: the person has an active or a suspended seat.
+- `Tenancy.Seat.Identity-HasSeat`: the person has a deactivated seat and issued the invitation.
+- `Tenancy.Seat.Identity-HasSeat`: the invitation was issued before the seat was deactivated.
+- `Tenancy.Seat.Identity-HasSeat`: the deactivated seat has no value in `DeactivatedAt`.
 - `Tenancy.Invitation.SeatKind-Mismatch`: the deactivated seat has another kind than the invitation.
 - `Tenancy.Unit.NotFound` or `Tenancy.Unit.NotActive`: the unit of the invitation is gone or not active.
 - `Tenancy.Seat.Kind-Unknown`: the catalogue no longer declares the kind.

@@ -3460,7 +3460,7 @@ public abstract class InvitationAggregate<TInvitationId, TTenantId, TUnitId, TRo
 
 An invitation into a tenant: an offer, to whoever holds its token, of a seat placed in one unit with one or more roles there. The application declares its own class with [`InvitationAggregateAttribute<TInvitationId>`](#invitationaggregateattributetinvitationid).
 
-Issuing the invitation also makes its seat, [`SeatId`](#seatid), with the status [`SeatStatus.Invited`](#seatstatus) and no identity. The service places that seat and grants it the offered roles in the same save. A seat that is invited gets no rights. Accepting the invitation sets the verified identity of the person who accepts on the seat and makes the seat active. Cancelling or declining the invitation deactivates the seat.
+Issuing the invitation also makes its seat, [`SeatId`](#seatid), with the status [`SeatStatus.Invited`](#seatstatus) and no identity. The service places that seat and grants it the offered roles in the same save. A seat that is invited gets no permissions. Accepting the invitation sets the verified identity of the person who accepts on the seat and makes the seat active. Cancelling or declining the invitation deactivates the seat.
 
 It is for an address, the one it is sent to, and that is all the address is: where to send it, and what the people who manage seats recognize it by. It never finds a person. What accepts an invitation is its token and a verified identity; an application that knows the verified address of that identity may pass it along, and an invitation sent elsewhere is then refused. The address is forgotten once the invitation is accepted, cancelled or declined.
 
