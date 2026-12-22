@@ -388,7 +388,7 @@ Makes a new pending join request, with no event raised. `JoinService.JoinAsync` 
 
 - `id`: Its id.
 - `tenantId`: The tenant the person asks to join.
-- `tenantName`: What the tenant is called, for the person, who reads nothing else of the tenant.
+- `tenantName`: The name of the tenant when the person asks. The person has no seat in the tenant and reads no other field of the tenant.
 - `domainId`: The verified domain of the address.
 - `unitId`: The unit the seat will be placed in.
 - `role`: The key of the role the seat will get there.
@@ -4400,7 +4400,7 @@ public sealed record TenantDomainJoinPolicyChanged<TTenantId, TTenantDomainId, T
     where TSeatId : struct, IEntityId, IEquatable<TSeatId>
 ```
 
-The tenant changed who may join it through a domain.
+The tenant changed who may join the tenant through a domain.
 
 | Member | Summary |
 |---|---|
@@ -4594,11 +4594,11 @@ A pending request keeps the address, because the seat that approves or declines 
 | Member | Summary |
 |---|---|
 | `MaxAddressLength = 254` | The number of characters that an address has at most. |
-| `MaxTenantNameLength = 200` | The longest name of a tenant, as an organization has it. |
-| `MaxReasonLength = 500` | The longest reason for declining a request. |
+| `MaxTenantNameLength = 200` | The number of characters that the name of a tenant has at most, the same limit as the name of an organization. |
+| `MaxReasonLength = 500` | The number of characters that a decline reason has at most. |
 | [`JoinRequestAggregate()`](#joinrequestaggregate) | Parameterless constructor for persistence frameworks and serializers. |
 | `TTenantId TenantId { get; }` | The tenant the person asks to join. |
-| `string TenantName { get; }` | What the tenant was called when the person asked. The person has no seat in the tenant and reads nothing else of it. |
+| `string TenantName { get; }` | The name of the tenant when the person asked. The person has no seat in the tenant and reads no other field of the tenant. |
 | `TTenantDomainId TenantDomainId { get; }` | The verified domain of the address. The tenant may have removed the domain since. |
 | `TUnitId UnitId { get; }` | The unit where the seat is placed, as its primary placement. |
 | `RoleKey Role { get; }` | The key of the role the seat gets at [`UnitId`](#joinrequest-joinrequestaggregatetjoinrequestid-ttenantid-tunitid-tseatid-ttenantdomainid). |

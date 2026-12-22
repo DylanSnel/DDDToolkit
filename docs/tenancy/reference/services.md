@@ -6110,7 +6110,7 @@ public class TenantDomainService<TTenant, TTenantId, TOrganization, TUnit, TUnit
     where TTenantDomainId : struct, ICreatableEntityId<TTenantDomainId>, IEquatable<TTenantDomainId>
 ```
 
-Adds a domain of a tenant with a verification token, checks the TXT record of the token in DNS, switches the sign-in through an identity provider (SSO) on or off, changes who may join through a domain, removes a domain, and returns the sign-in policy of an address. Your code takes it as `TenantDomainService`, a class the generator writes, closed over your classes and ids, in a project that declares a domain class with [`TenantDomainAggregateAttribute<TTenantDomainId>`](aggregates.md#tenantdomainaggregateattributettenantdomainid). The container makes it per scope.
+Adds a domain of a tenant with a verification token, checks the TXT record of the token in DNS, switches the sign-in through an identity provider (SSO) on or off, changes who may join through a domain, removes a domain, and returns the sign-in policy of an address. Your code takes the service as `TenantDomainService`, a class the generator writes, closed over your classes and ids, in a project that declares a domain class with [`TenantDomainAggregateAttribute<TTenantDomainId>`](aggregates.md#tenantdomainaggregateattributettenantdomainid). The container makes it per scope.
 
 Every method except [`LoginPolicyAsync`](#loginpolicyasyncstring-cancellationtoken) needs [`TenancyPermissions.SettingsManage`](catalogue.md#tenancypermissions) for the whole tenant. System work in the tenant holds it. An operator reads the domains through RLS on Postgres and changes nothing through this service, unless the application runs the service in system work.
 
@@ -6731,7 +6731,7 @@ public class JoinService<TTenant, TTenantId, TOrganization, TUnit, TUnitId, TSea
     where TJoinRequestId : struct, ICreatableEntityId<TJoinRequestId>, IEquatable<TJoinRequestId>
 ```
 
-Lists the tenants that a person may join through a verified domain, makes a join request, and approves, declines and withdraws a request. Your code takes it as `JoinService`, a class the generator writes, closed over your classes and ids, in a project that declares a join request class with [`JoinRequestAggregateAttribute<TJoinRequestId>`](aggregates.md#joinrequestaggregateattributetjoinrequestid). The container makes it per scope.
+Lists the tenants that a person may join through a verified domain, makes a join request, and approves, declines and withdraws a request. Your code takes the service as `JoinService`, a class the generator writes, closed over your classes and ids, in a project that declares a join request class with [`JoinRequestAggregateAttribute<TJoinRequestId>`](aggregates.md#joinrequestaggregateattributetjoinrequestid). The container makes it per scope.
 
 The policy per domain is set with `TenantDomainService.ChangeJoinPolicyAsync`. The person who asks has no seat. The service reads the identity of the caller from `ICurrentUser`, and the application passes the verified address.
 
@@ -6874,7 +6874,7 @@ Takes a pending request back, for the person who made it.
 
 **Remarks**
 
-The refusals of the result: `Tenancy.Seat.Identity-Required` for a caller that is no signed-in person, `Tenancy.JoinRequest.NotFound` for a request of another person as well, `Tenancy.JoinRequest.State` for a request that is not pending.
+The refusals of the result: `Tenancy.Seat.Identity-Required` for a caller that is no signed-in person, `Tenancy.JoinRequest.NotFound` for a missing request and for a request of another person, `Tenancy.JoinRequest.State` for a request that is not pending.
 
 #### `ListPendingAsync(CancellationToken)`
 
@@ -6915,7 +6915,7 @@ Approves a pending request. One save makes the seat of the person, places the se
 
 **Remarks**
 
-The refusals of the result: `Tenancy.JoinRequest.NotFound` for a caller without `tenancy.seats.invite` at the unit as well, `Tenancy.NotPermitted`, `Tenancy.Grant.ExceedsOwn`, `Tenancy.JoinRequest.State`, `Tenancy.Join.Closed` when the tenant closed the policy or removed the domain after the person asked, `Tenancy.Seat.Identity-HasSeat`, `Tenancy.Role.NotFound`, `Tenancy.Role.NotActive`, `Tenancy.Unit.NotActive`.
+The refusals of the result: `Tenancy.JoinRequest.NotFound` for a missing request and for a caller without `tenancy.seats.invite` at the unit, `Tenancy.NotPermitted`, `Tenancy.Grant.ExceedsOwn`, `Tenancy.JoinRequest.State`, `Tenancy.Join.Closed` when the tenant closed the policy or removed the domain after the person asked, `Tenancy.Seat.Identity-HasSeat`, `Tenancy.Role.NotFound`, `Tenancy.Role.NotActive`, `Tenancy.Unit.NotActive`.
 
 **Example**
 
@@ -6946,7 +6946,7 @@ Declines a pending request. The caller needs [`TenancyPermissions.SeatsInvite`](
 
 **Remarks**
 
-The refusals of the result: `Tenancy.JoinRequest.NotFound` for a caller without `tenancy.seats.invite` at the unit as well, `Tenancy.JoinRequest.State`, `Tenancy.Name-Invalid` for a reason that is too long.
+The refusals of the result: `Tenancy.JoinRequest.NotFound` for a missing request and for a caller without `tenancy.seats.invite` at the unit, `Tenancy.JoinRequest.State`, `Tenancy.Name-Invalid` for a reason that is too long.
 
 ### `IJoinService<TTenant, TTenantId, TOrganization, TUnit, TUnitId, TSeat, TSeatId, TRole, TRoleId, TTenantDomain, TTenantDomainId, TJoinRequest, TJoinRequestId>`
 
@@ -6967,7 +6967,7 @@ public interface IJoinService<TTenant, TTenantId, TOrganization, TUnit, TUnitId,
     where TJoinRequestId : struct, ICreatableEntityId<TJoinRequestId>, IEquatable<TJoinRequestId>
 ```
 
-The interface of `JoinService`, closed over the same classes. Your code takes it as `IJoinService`, an alias the generator writes, so a handler depends on the interface and a test can pass a fake of the interface. The registration that registers `JoinService` registers the interface to the same instance.
+The interface of `JoinService`, closed over the same classes. Your code takes the interface as `IJoinService`, an alias the generator writes, so a handler depends on the interface and a test can pass a fake of the interface. The registration that registers `JoinService` registers the interface to the same instance.
 
 | Member | Summary |
 |---|---|
@@ -7080,7 +7080,7 @@ Takes a pending request back, for the person who made it.
 
 **Remarks**
 
-The refusals of the result: `Tenancy.Seat.Identity-Required` for a caller that is no signed-in person, `Tenancy.JoinRequest.NotFound` for a request of another person as well, `Tenancy.JoinRequest.State` for a request that is not pending.
+The refusals of the result: `Tenancy.Seat.Identity-Required` for a caller that is no signed-in person, `Tenancy.JoinRequest.NotFound` for a missing request and for a request of another person, `Tenancy.JoinRequest.State` for a request that is not pending.
 
 #### `ListPendingAsync(CancellationToken)`
 
@@ -7121,7 +7121,7 @@ Approves a pending request. One save makes the seat of the person, places the se
 
 **Remarks**
 
-The refusals of the result: `Tenancy.JoinRequest.NotFound` for a caller without `tenancy.seats.invite` at the unit as well, `Tenancy.NotPermitted`, `Tenancy.Grant.ExceedsOwn`, `Tenancy.JoinRequest.State`, `Tenancy.Join.Closed` when the tenant closed the policy or removed the domain after the person asked, `Tenancy.Seat.Identity-HasSeat`, `Tenancy.Role.NotFound`, `Tenancy.Role.NotActive`, `Tenancy.Unit.NotActive`.
+The refusals of the result: `Tenancy.JoinRequest.NotFound` for a missing request and for a caller without `tenancy.seats.invite` at the unit, `Tenancy.NotPermitted`, `Tenancy.Grant.ExceedsOwn`, `Tenancy.JoinRequest.State`, `Tenancy.Join.Closed` when the tenant closed the policy or removed the domain after the person asked, `Tenancy.Seat.Identity-HasSeat`, `Tenancy.Role.NotFound`, `Tenancy.Role.NotActive`, `Tenancy.Unit.NotActive`.
 
 **Example**
 
@@ -7152,7 +7152,7 @@ Declines a pending request. The caller needs [`TenancyPermissions.SeatsInvite`](
 
 **Remarks**
 
-The refusals of the result: `Tenancy.JoinRequest.NotFound` for a caller without `tenancy.seats.invite` at the unit as well, `Tenancy.JoinRequest.State`, `Tenancy.Name-Invalid` for a reason that is too long.
+The refusals of the result: `Tenancy.JoinRequest.NotFound` for a missing request and for a caller without `tenancy.seats.invite` at the unit, `Tenancy.JoinRequest.State`, `Tenancy.Name-Invalid` for a reason that is too long.
 
 ### `JoinableTenant<TTenantId>`
 
@@ -8750,7 +8750,7 @@ options.UseOutbox<TenancyContext>(outbox => outbox
     .AddTenancyJoinRequestEvents());
 ```
 
-Each event is kept off the sinks until the application maps it to an integration event. None of them is among the events the access history keeps, because the seat, its placement and its grant raise their own events in the same save.
+Each event is kept off the sinks until the application maps it to an integration event. The access history keeps no event of a join request. The seat, the placement and the grant raise their own events in the same save.
 
 **Parameters**
 
