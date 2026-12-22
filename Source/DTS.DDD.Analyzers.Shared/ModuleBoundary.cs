@@ -291,8 +291,8 @@ internal static class ModuleBoundary
         }
 
         /// <summary>
-        /// Whether the compilation is a bridge into <paramref name="module"/>: it carries
-        /// <c>[assembly: ModuleBridge]</c> with that name, and may name every type of that module.
+        /// Whether the compilation carries <c>[assembly: ModuleBridge]</c> with the name <paramref name="module"/>. Such a
+        /// bridge may name every type of that module.
         /// </summary>
         public bool Bridges(string module) => _bridged.Contains(module);
 

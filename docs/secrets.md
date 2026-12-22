@@ -65,6 +65,31 @@ The static class `Masking` holds the two forms, `Masking.Start(value, keep)` and
 
 A member with `[Secret]` and a mask prints `***`. A member with `[MaskEmail]` and `[Mask]` prints the e-mail form.
 
+## Marking a type
+
+`[Secret]`, `[Mask]` and `[MaskEmail]` can also mark a class or a struct, such as a value object. A record then masks
+every member of that type, also a member without an attribute:
+
+```csharp
+[MaskEmail]
+[SingleValueObject<string>]
+public partial record EmailAddress;
+
+public sealed partial record Me(EmailAddress? Email);
+```
+
+```text
+Me { Email = r***@harborworks.test }
+```
+
+- An attribute on the member wins over the attribute on its type. `[Mask(2)] EmailAddress Backup` prints `ad***`.
+- `ToString()` of the value object itself prints the full address. `Value` gives the address too.
+- A record that holds a member of a marked type and is not `partial` gets [DDD00005](diagnostics.md#ddd00005).
+- A log message with the value object as an argument, such as `logger.LogInformation("{Email}", email)`, writes the
+  full address. The mask covers the `ToString()` of a record that holds the value object.
+- A source-generated `[LoggerMessage]` with `[LogProperties]` reads the classification of the property. A property
+  without `[MaskEmail]` writes the full address, also when its type carries the attribute.
+
 ## When the generator writes nothing
 
 - The type is a class or a struct. Their `ToString()` prints no members. `[Secret]`, `[Mask]` and `[MaskEmail]` still

@@ -23,6 +23,9 @@ kind and target of the file.
 
 - `[Mask]` and `[MaskEmail]` on a single value object mask its `Value`. Before, they masked the `ToString()` of the
   record, which starts with the type name. A value object no longer needs a `ToString()` override for a mask.
+- `[Secret]`, `[Mask]` and `[MaskEmail]` can mark a class or a struct. A record masks every member of a marked type,
+  also a member without an attribute. `[MaskEmail]` on `EmailAddress` masks `Me(EmailAddress? Email)`. An attribute
+  on the member wins over the one on its type. A record that is not `partial` and holds such a member gets DDD00005.
 
 ## [0.53.0] - 2026-12-22
 

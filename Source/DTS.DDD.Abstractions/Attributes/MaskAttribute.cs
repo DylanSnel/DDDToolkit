@@ -3,7 +3,7 @@ using Microsoft.Extensions.Compliance.Classification;
 namespace DTS.DDD.Abstractions.Attributes;
 
 /// <summary>
-/// Marks a property, a field or a positional parameter of a record whose value a log shows only in part: the first
+/// Marks a property, a field, a positional parameter or a type of a record member whose value a log shows only in part: the first
 /// characters and then <c>***</c>.
 /// <code>
 /// public sealed partial record InviteSeatCommand([MaskEmail] string Email, [Mask(4)] string Name);
@@ -23,7 +23,7 @@ namespace DTS.DDD.Abstractions.Attributes;
 /// of characters that <c>SetDDDToolkitRedactors</c> sets, 3 by default.
 /// </para>
 /// </summary>
-[AttributeUsage(AttributeTargets.Property | AttributeTargets.Field | AttributeTargets.Parameter, Inherited = true)]
+[AttributeUsage(AttributeTargets.Class | AttributeTargets.Struct | AttributeTargets.Property | AttributeTargets.Field | AttributeTargets.Parameter, Inherited = true)]
 public sealed class MaskAttribute : DataClassificationAttribute
 {
     /// <summary>The number of characters that <c>[Mask]</c> without a number keeps.</summary>
@@ -51,7 +51,7 @@ public sealed class MaskAttribute : DataClassificationAttribute
 }
 
 /// <summary>
-/// Marks a property, a field or a positional parameter of a record that holds an e-mail address. A log shows the first
+/// Marks a property, a field, a positional parameter or a type of a record member that holds an e-mail address. A log shows the first
 /// character, <c>***</c> and the domain: <c>a***@harborworks.test</c>. <see cref="Masking.Email"/> writes the form.
 /// <para>
 /// The attribute derives from <see cref="DataClassificationAttribute"/>, with the classification
@@ -59,7 +59,7 @@ public sealed class MaskAttribute : DataClassificationAttribute
 /// and redaction.
 /// </para>
 /// </summary>
-[AttributeUsage(AttributeTargets.Property | AttributeTargets.Field | AttributeTargets.Parameter, Inherited = true)]
+[AttributeUsage(AttributeTargets.Class | AttributeTargets.Struct | AttributeTargets.Property | AttributeTargets.Field | AttributeTargets.Parameter, Inherited = true)]
 public sealed class MaskEmailAttribute : DataClassificationAttribute
 {
     /// <summary>The classification <c>DTS:MaskedEmail</c> of <c>[MaskEmail]</c>.</summary>
