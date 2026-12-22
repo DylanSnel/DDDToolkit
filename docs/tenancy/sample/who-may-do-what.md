@@ -447,10 +447,12 @@ flowchart LR
   key `workshop-lead`. The tenant can rename its copy, and the copy keeps the key.
 - `POST /workshops` opens a workshop. The body names the unit and the first leads. Without leads, the caller becomes
   the lead. Rhea may open one, because Area manager holds `projects.workshops.open`.
+- `GET /workshops` lists the workshops that the caller sees, by name and then by id. `size` and `after` select a page of at
+  most 200 workshops.
 - `PUT /workshops/{id}/leads` adds and removes leads in one change. A removed lead still works in the workshop.
 - `GET /workshops/{id}/staff` returns the seats that work in the workshop, with their roles.
-- The GraphQL query `workshops { name staff { seat { displayName } roleIds } }` reads the staff of every workshop in one
-  SQL statement. Each `staff` field sends `ListWorkshopStaffQuery`, and its handler reads through
+- The GraphQL query `workshops { nodes { name staff { seat { displayName } roleIds } } }` reads the staff of every
+  workshop on the page in one SQL statement. Each `staff` field sends `ListWorkshopStaffQuery`, and its handler reads through
   `IMembersDataLoader<WorkshopId, WorkshopMember>`.
 - The seed data has no workshop.
 
