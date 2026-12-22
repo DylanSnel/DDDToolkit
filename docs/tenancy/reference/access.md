@@ -965,7 +965,7 @@ public readonly record struct TenancyActor<TSeatId> : ITenancyActor
 
 Who made a change Tenancy records. The actor holds only ids: a seat, an operator's verified identity, an integration's connection, or the scope of system work. The actor holds no name and no address.
 
-Make one with [`OfSeat`](#ofseattseatid), [`OfOperator`](#ofoperatorguid-string), [`OfSystem`](#ofsystemstring-tseatid), [`OfToken`](#oftokentseatid-string) or [`OfIntegration`](#ofintegrationguid-string), which give each kind what it is named by. The Tenancy user carries the actor of the work it stands for ([`TenancyUser.Actor`](#tenancyuserttenantid-tseatid)), so no code computes the actor. A request carries the actor of its seat, and [`TenancyWork`](#tenancywork) sets the actor of the work it begins.
+Make one with [`OfSeat`](#ofseattseatid), [`OfOperator`](#ofoperatorguid-string), [`OfSystem`](#ofsystemstring-tseatid), [`OfToken`](#oftokentseatid-string) or [`OfIntegration`](#ofintegrationguid-string). Each method takes the ids that its kind needs, for example `OfIntegration(connection, scope)`. The Tenancy user carries the actor of the work it stands for ([`TenancyUser.Actor`](#tenancyuserttenantid-tseatid)), so no code computes the actor. A request carries the actor of its seat, and [`TenancyWork`](#tenancywork) sets the actor of the work it begins.
 
 Every domain event of Tenancy's carries one as `By`, the actor of the caller whose command raised it, so an event that is stored, kept in an event log or published says who made the change without anything else being read.
 

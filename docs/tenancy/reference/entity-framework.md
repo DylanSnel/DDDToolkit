@@ -738,7 +738,7 @@ public sealed partial class Project
 }
 ```
 
-Tenancy's Entity Framework package maps both through `AddDDDToolkitConventions()`, into columns of the row: `CreatedAt`, `CreatedByKind`, `CreatedBySeat`, `CreatedByIdentity`, `CreatedByScope`, and the same five for `Changed`. The context writes no line for it.
+Tenancy's Entity Framework package maps both through `AddDDDToolkitConventions()`, into columns of the row: `CreatedAt`, `CreatedByKind`, `CreatedBySeat`, `CreatedByIdentity`, `CreatedByScope`, and the same five for `Changed`. The context needs no line for `Created` and `Changed`.
 
 **Type parameters**
 
@@ -1030,7 +1030,7 @@ Tenancy's part of every save, in Tenancy's own context and in every context with
 
 Rows of owned types (units, placements, grants) are checked through the aggregate that owns them, and rows of a derived type as rows of the type at the root of its hierarchy, which is the one kept to a tenant. The check also refuses, on the first save, a model in which an entity type kept to a tenant has lost the tenant filter.
 
-Once the check has let the save through, it fills in who changed each row of an entity type that keeps it ([`RecordsWhoChangedAttribute<TSeatId>`](#recordswhochangedattributetseatid)): the moment of the save and the actor of the Tenancy user it runs as, on a new row in `Created` and `Changed`, on a changed row in `Changed`. A save that changes only the version of an aggregate leaves both as they are.
+After the check allows the save, the interceptor fills `Created` and `Changed` of each class with [`RecordsWhoChangedAttribute<TSeatId>`](#recordswhochangedattributetseatid). Each value holds the moment of the save and the actor of the Tenancy user. A new row gets both values. A changed row gets a new `Changed`. A save that changes only the version of an aggregate leaves both as they are.
 
 In Tenancy's own context it then writes, in the same save, what the access questions read: the closure of every organization whose tree changed and the rights of every seat the save reaches, a role's holders included. The rights the services check are therefore never behind the aggregates they were saved with. Where the database keeps the rights itself ([`TenancyDatabaseOptions.DatabaseKeepsRights`](#tenancydatabaseoptions)), it writes them, in the same transaction, and the save writes the closure alone.
 
@@ -1437,7 +1437,7 @@ Called when a model is being finalized.
 public sealed class TenancyActedByAccessor : IActedByAccessor
 ```
 
-Tells a record that keeps who acted, an event log for one, what Tenancy knows of the caller: a seat as the seat, an operator by its verified identity, system work as the system with its scope, and a link's token as the seat it stands for ([`TenancyUser.Actor`](access.md#tenancyuserttenantid-tseatid)). Where there is no Tenancy user, or the caller is nobody, the accessor it wraps answers from the toolkit's current user.
+Gives a record that keeps who acted, such as an event log, the actor of the Tenancy user ([`TenancyUser.Actor`](access.md#tenancyuserttenantid-tseatid)). A seat is recorded by its id, an operator by the verified identity, and an integration by the id of its connection. System work is recorded with its scope, and a link's token with the seat that the token stands for. When there is no Tenancy user, or the caller is nobody, the wrapped accessor returns the actor of the toolkit's current user.
 
 `AddTenancy` puts it around the accessor that was registered before it, or around the toolkit's default. It is a singleton that reads the ambient Tenancy user each time it is asked, keeps nothing between two answers and takes no scoped service, so it serves a context taken from a pool as it serves any other.
 
