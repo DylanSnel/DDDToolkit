@@ -8,15 +8,16 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 [commit log](https://github.com/DylansTechStack/DDDToolkit/commits/main) and the
 [git tags](https://github.com/DylansTechStack/DDDToolkit/tags).
 
-## [0.60.0] - 2026-12-22
+## [0.61.0] - 2026-12-22
 
-DTS Pro releases 0.60.0 on this release. The packages of the core have no code changes.
+DTS Pro releases 0.61.0 on this release. The packages of the core have no code changes.
 
 ### Changed
 
 - The Tenancy docs describe the audience of a role. A role is for a unit, or for one resource such as a project.
 - The Membership docs describe a resource with several owners (`[OwnersByRole]`), the holders of a permission on a
   resource (`HoldersAsync`), and the DataLoader for the members of a resource.
+- The docs of the Tenancy sample describe workshops, a resource with several leads.
 - The agent skill covers `RoleAudience`, `[OwnersByRole]`, `HoldersAsync` and `Add{Resource}MembersDataLoader()`.
 
 ## [0.59.0] - 2026-12-22

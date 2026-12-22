@@ -13,7 +13,7 @@ part is described. The words are defined in the [overview](overview.md).
 
 - The sample has three modules:
   - **Tenants** holds the application's Tenancy classes, its context and its migrations.
-  - **Projects** holds projects and their crews. It decides who may see and change a project.
+  - **Projects** holds projects with their crews, and workshops with their staff. It decides who may see and change them.
   - **Inspections** holds inspections on projects. It calls a Projects contract to check whether the caller may act
     on a project, and reads none of Projects' tables.
 - REST routes and one GraphQL schema serve the same commands and queries. A Blazor UI calls the API.

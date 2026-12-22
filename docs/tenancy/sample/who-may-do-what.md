@@ -154,6 +154,11 @@ not reach. It refuses nobody for seeing nothing.
 | `TakeCrewRole`, `RemoveCrewMember` | `projects.crew.manage` on the project. | When a seat changes its own place on the crew, the crew manager saves the change as the module's work. |
 | `AddGuest`, `RemoveGuest` | `projects.guests.manage` on the project. | The crew manager takes the set from the seat's kind and asks that set's permission again. A team role for a guest is `Membership.Role.NotInSet`. |
 | `ChangeProjectOwner` | `projects.owner.change` on the project. | The new owner's seat is active. The old owner stays on the crew in the project role that `FormerOwnerRole` names, or leaves the crew. |
+| `ListWorkshopsQuery` | Seen with `projects.workshops.view`. | |
+| `GetWorkshopQuery` | `projects.workshops.view` on the workshop. | |
+| `ListWorkshopStaffQuery` | In a tenant, the module default. | The member service returns `Membership.Resource.NotFound` for a workshop out of sight. |
+| `OpenWorkshopCommand` | `projects.workshops.open` at the unit. | The unit is active. The member service admits the seat of each lead. |
+| `ChangeWorkshopLeadsCommand` | `projects.workshops.staff` on the workshop. | The last lead stays (`Membership.Owner.Last`). |
 | `MakeProjectRoleCommand`, `RenameProjectRoleCommand`, `SetProjectRoleDescriptionCommand`, `SetProjectRolePermissionsCommand`, `ArchiveProjectRoleCommand` | `tenancy.roles.manage` for the whole tenant. | The role service checks the same permission, which the rules of the projects name in `managedWith`. |
 
 | Inspections request | Declares | The handler also checks |
@@ -251,18 +256,19 @@ still sees Pier 7, because he is on its crew.
 
 ## The organization's roles
 
-The catalogue declares seven starter roles. Each tenant's roles start as copies of the starter roles that are seeded
+The catalogue declares eight starter roles. Each tenant's roles start as copies of the starter roles that are seeded
 for the tenant's shape.
 
 | Starter role | Permissions | Manages access | Seeded for |
 |---|---|---|---|
 | Tenant admin | None listed, which means all. It is the administrators' starter role of a flat tenant. | yes | flat |
-| Access admin | Tenancy's seven, `projects.owner.change`, `projects.crew.manage`, `projects.guests.manage` and `projects.view`. It is the administrators' starter role of a hierarchical tenant. | yes | hierarchical |
-| Area manager | `projects.view`, `projects.open`, `projects.edit`, `projects.close`, `projects.crew.manage`, `projects.guests.manage`, `projects.owner.change`, `inspections.record`, `tenancy.units.manage`, `tenancy.seats.manage` and `tenancy.grants.manage` | yes | hierarchical |
+| Access admin | Tenancy's seven, `projects.owner.change`, `projects.crew.manage`, `projects.guests.manage`, `projects.view`, `projects.workshops.staff` and `projects.workshops.view`. It is the administrators' starter role of a hierarchical tenant. | yes | hierarchical |
+| Area manager | `projects.view`, `projects.open`, `projects.edit`, `projects.close`, `projects.crew.manage`, `projects.guests.manage`, `projects.owner.change`, `inspections.record`, `projects.workshops.view`, `projects.workshops.open`, `projects.workshops.staff`, `tenancy.units.manage`, `tenancy.seats.manage` and `tenancy.grants.manage` | yes | hierarchical |
 | Crew lead | `projects.view`, `projects.edit`, `projects.close`, `projects.crew.manage`, `projects.guests.manage` and `inspections.record`. Granted at a unit, it leads every crew there. | yes | every shape |
 | Surveyor | `projects.view` and `inspections.record` | no | every shape |
 | Observer | `projects.view` | no | every shape |
 | People office | `tenancy.grants.manage` | yes | every shape |
+| Workshop lead | `projects.workshops.view` and `projects.workshops.staff`. Its audience is `Resource`, for the [staff of a workshop](#workshops-and-their-leads). | yes | every shape |
 
 - A flat tenant that turns hierarchical gets Access admin and Area manager.
 - In a **hierarchical** tenant, Access admin runs access and does none of the work. A seat with only Access admin
@@ -272,12 +278,13 @@ for the tenant's shape.
   does not start.
 
 **Which permissions manage access.** All of Tenancy's permissions except `tenancy.history.view` and
-`tenancy.externals.invite`, and three of Projects' permissions that the host marks (`AccessManagingPermissions` in
+`tenancy.externals.invite`, and four of Projects' permissions that the host marks (`AccessManagingPermissions` in
 `SampleCatalogue.cs`):
 
 - `projects.owner.change`, because the owner leads the crew until the organization names another owner.
 - `projects.crew.manage`, because at a unit it puts anyone on every crew there, in any role, the holder included.
 - `projects.guests.manage`, because at a unit it decides which guests see every project there.
+- `projects.workshops.staff`, because at a unit it decides who leads every workshop there.
 
 So a seat can give Crew lead or Area manager only when it holds the role's access-managing permissions at the unit,
 for at least as long. Nobody can give either role to themselves ([Who may give a role](../roles-and-permissions.md#who-may-give-a-role)).
@@ -405,6 +412,47 @@ guest on HQ refit as its client contact.
   project.
 - Ada invites a guest at a unit with `POST /tenancy/invitations/guests`. Accepting puts the guest on no project.
   Whoever holds `projects.guests.manage` on a project adds the guest there.
+
+## Workshops and their leads
+
+A workshop is a place at a unit where seats repair equipment. It is the second resource with members in the Projects
+module, and it differs from a project in two ways:
+
+| | Project | Workshop |
+|---|---|---|
+| Owner | one seat, in the property marked `[Owner]` | every member with the role Workshop lead (`[OwnersByRole]`) |
+| Roles of the members | `ProjectRole`, a class of the Projects module | roles of Tenancy (`Roles.External`), such as the tenant's copy of Workshop lead |
+
+The diagram shows the workshop Crane shed after Rhea opened it at North Coast with two leads. Vic works there without a
+role. Purple: the workshop; green: a lead; grey: a member without a role.
+
+```mermaid
+flowchart LR
+    shed["<b>Crane shed</b><br/><small>a workshop at North Coast</small>"]
+    leo["<b>Leo</b><br/><small>Workshop lead</small>"]
+    juno["<b>Juno</b><br/><small>Workshop lead</small>"]
+    vic["<b>Vic</b><br/><small>no role</small>"]
+    shed --> leo
+    shed --> juno
+    shed -.- vic
+    classDef strong fill:#5b2ec933,stroke:#5b2ec9,stroke-width:2px
+    classDef good fill:#1f8a5b26,stroke:#1f8a5b
+    classDef muted fill:none,stroke:#9a9ab5,stroke-dasharray:4 3,color:#9a9ab5
+    class shed strong
+    class leo,juno good
+    class vic muted
+```
+
+- `WorkshopLead` implements `IOwnerRole<Workshop, RoleId>`. It returns the tenant's copy of the starter role with the
+  key `workshop-lead`. The tenant can rename its copy, and the copy keeps the key.
+- `POST /workshops` opens a workshop. The body names the unit and the first leads. Without leads, the caller becomes
+  the lead. Rhea may open one, because Area manager holds `projects.workshops.open`.
+- `PUT /workshops/{id}/leads` adds and removes leads in one change. A removed lead still works in the workshop.
+- `GET /workshops/{id}/staff` returns the seats that work in the workshop, with their roles.
+- The GraphQL query `workshops { name staff { seat { displayName } roleIds } }` reads the staff of every workshop in one
+  SQL statement. Each `staff` field sends `ListWorkshopStaffQuery`, and its handler reads through
+  `IMembersDataLoader<WorkshopId, WorkshopMember>`.
+- The seed data has no workshop.
 
 ## What `GET /projects` returns
 

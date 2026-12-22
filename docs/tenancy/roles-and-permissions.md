@@ -197,7 +197,7 @@ made and never changes. An application lists the roles of one audience on the sc
 | Meant for | a grant at a unit | a member of one resource |
 | In Harbor Works | Area manager, given to Rhea at North | Project lead, given to Leo on the project Pier 7 |
 | May hold | every permission of the catalogue | every permission except those of Tenancy (`tenancy.*`) and those marked `[AtTenant]` |
-| Default | yes, also for roles stored before 0.60.0 | no |
+| Default | yes, also for roles stored before 0.61.0 | no |
 
 The diagram shows where each role is given. Purple is a role, green is the place where the role is meant to be given,
 and red is a permission that a role for a resource does not hold.
@@ -243,7 +243,7 @@ var forProjects = await roles.ListAsync(RoleAudience.Resource, cancellationToken
 - A member class of Membership can hold the tenant's roles on a resource
   ([Resource roles and tenant roles](../membership/beside-an-organization.md#resource-roles-and-tenant-roles)).
 
-DTS Pro 0.60.0 needs an EF Core migration for the column `Audience`. The migration gives every stored role
+DTS Pro 0.61.0 needs an EF Core migration for the column `Audience`. The migration gives every stored role
 the audience `Organization`. Export the access file after that migration.
 
 ## The administrators' starter role
@@ -547,10 +547,14 @@ new grant, or the refusal.
   `AccessManagingPermissions`:
 
 ```csharp
-// The sample's host marks two of its Projects module's permissions
+// The sample's host marks four of its Projects module's permissions
 public static ApplicationCatalogue Application { get; } = new(
     StarterRoles: [/* ... */],
-    AccessManagingPermissions: [ProjectPermissionNames.ChangeOwner, ProjectPermissionNames.ManageCrew]);
+    AccessManagingPermissions:
+    [
+        ProjectPermissionNames.ChangeOwner, ProjectPermissionNames.ManageCrew,
+        ProjectPermissionNames.GuestsManage, ProjectPermissionNames.WorkshopsStaff,
+    ]);
 
 // A permission of your own, marked where it is declared
 new Permission("widgets.assign", "Widgets", "Hand widgets to people", ManagesAccess: true);
@@ -585,6 +589,8 @@ public async Task The_permissions_that_manage_access_are_exactly_these()
         "tenancy.roles.manage",
         "projects.owner.change",
         "projects.crew.manage",
+        "projects.guests.manage",
+        "projects.workshops.staff",
     ]);
 }
 ```
