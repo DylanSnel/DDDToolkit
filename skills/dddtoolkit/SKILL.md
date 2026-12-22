@@ -139,6 +139,9 @@ public partial record Address
   `bool Validate()` for a plain yes or no. With `DTS.DDD.FluentValidation` referenced, write the rules
   in a nested `partial class Validator { public Validator() => RuleFor(x => x.Value).EmailAddress(); }`
   instead. Validation is synchronous and sees one value object only.
+- A value object is invalid when a value object in one of its properties is invalid. The generator writes that check,
+  also without a `Validator`. A hand-written `Validate(ValidationErrorBuilder)` or the package `DTS.DDD.FluentValidation`
+  turns the generated check off.
 - An invalid instance may exist; `IsValid` says whether it is. The twin (`ValidEmailAddress`,
   `ValidMoney`) can only hold a value that passed. Take the twin where a method needs a checked value:
   `public Order(OrderId id, ValidAddress shipTo)`.
@@ -675,7 +678,8 @@ composed over several: [references/graphql.md](references/graphql.md). The mista
   the global namespace and take the names of the member class and the role class:
   - `BoardMemberService`: `OpenAsync`, `AddAsync`, `GiveRoleAsync`, `TakeRoleAsync`, `RemoveAsync`, `LeaveAsync`,
     `NameOwnerAsync`, `ListAsync`.
-  - `BoardRoleService`: `CreateStarterRolesAsync`, `RenameAsync`, `SetPermissionsAsync`, `ArchiveAsync`, `ListAsync`.
+  - `BoardRoleService`: `CreateStarterRolesAsync`, `RenameAsync`, `SetDescriptionAsync`,
+    `SetPermissionsAsync`, `ArchiveAsync`, `ListAsync`.
 - Every method of these services returns `Result<T>` or `Result`, except `ListAsync` of the role service. A handler
   returns what the service returns. The resource has no method that changes members. A guard goes in its
   `partial void OnChangingMembers()`, and events go in `OnMemberAdded` and the other hooks.

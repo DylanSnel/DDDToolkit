@@ -103,6 +103,7 @@ classDiagram
         generated
         FollowStarterRolesAsync()
         RenameAsync()
+        SetDescriptionAsync()
         SetPermissionsAsync()
         ListAsync()
     }

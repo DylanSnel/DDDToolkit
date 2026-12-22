@@ -480,20 +480,21 @@ The toolkit cannot know when one of your scopes begins, so your code says it.
 
 ### Changing a role
 
-The role service has three changes. Each loads the role, checks the caller, changes the role, saves it and returns
+The role service has four changes. Each loads the role, checks the caller, changes the role, saves it and returns
 a `Result<TRole>` with the role, or the error that refused the change:
 
 ```csharp
 // roles is the BoardRoleService the handler takes
-var renamed = await roles.RenameAsync(command.Role, "Lead editor", "Edits and plans a board.", cancellationToken);   // the name and the description as they should be
+var renamed = await roles.RenameAsync(command.Role, "Lead editor", cancellationToken);
+var described = await roles.SetDescriptionAsync(command.Role, "Edits and plans a board.", cancellationToken);   // null clears the description
 var narrowed = await roles.SetPermissionsAsync(command.Role, [BoardPermissions.View, BoardPermissions.Edit], cancellationToken);
 var archived = await roles.ArchiveAsync(command.Role, cancellationToken);
 ```
 
 - **Who may change a role** is the permission the rules name in `managedWith`
   ([The role service](resources-and-members.md#the-role-service)). Without it, only system work changes roles.
-- **For your own events, implement the role's hooks**: `OnRenamed()`, `OnPermissionsSet(set)` with `set.Added` and
-  `set.Removed`, and `OnArchived()`. Each runs only when the role changed.
+- **For your own events, implement the role's hooks**: `OnRenamed()`, `OnDescriptionSet()`, `OnPermissionsSet(set)` with
+  `set.Added` and `set.Removed`, and `OnArchived()`. Each runs only when the role changed.
 - **The role checks every change against the rules.** A role row does not store them. The rules say what a role may
   give.
 - **A role gives only permissions a role may give** (`InRoles`). Other permissions are refused with
