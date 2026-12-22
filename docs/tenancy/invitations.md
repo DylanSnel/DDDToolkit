@@ -280,13 +280,52 @@ public sealed class InviteGuestHandler(IBoardRepository boards, TenancyAccessMan
 - The person must be signed in, with a verified identity and a token role that
   [holds seats](postgres.md#passing-the-tenant-to-postgres). An anonymous sign-in does not count. Otherwise the
   call fails with `Tenancy.Seat.Identity-Required`.
-- An identity that already has a seat in the tenant gets `Tenancy.Seat.Identity-HasSeat`. So nobody can invite
-  themself into a role.
+- An identity with an active or suspended seat in the tenant gets `Tenancy.Seat.Identity-HasSeat`. So nobody can
+  invite themself into a role.
+- An identity with a deactivated seat can get that seat back
+  ([A person with a deactivated seat](#a-person-with-a-deactivated-seat)).
 - The rest of the acceptance runs as system work in the invitation's tenant, for the issuing seat. The grants were
   written at issue, and record the issuer as their giver.
 - `configure` sets the fields of your seat class. Tenancy stores no name for a seat, so this is where you set one.
   `configure` runs on the invited seat, before the seat gets its identity and before anything is saved. If it throws,
   nothing is accepted, and the invitation and the seat stay as they were.
+
+### A person with a deactivated seat
+
+Leo left Harbor Works, and an administrator deactivated Leo's seat. Later Rhea invites Leo again, for North with the
+role Crew lead. Leo accepts the invitation with the same account. `AcceptAsync` then gives Leo the old seat back.
+
+The diagram shows what `AcceptAsync` does with both seats (purple: Leo's old seat; green: active; grey: the seat of the
+invitation, which ends as a deactivated seat without an identity).
+
+```mermaid
+flowchart LR
+    old["<b>Leo's old seat</b><br/><small>deactivated, old roles</small>"] -->|AcceptAsync| back["<b>Leo's old seat</b><br/><small>active, Crew lead at North</small>"]
+    invited["<b>Seat of the invitation</b><br/><small>invited, Crew lead at North</small>"] -->|AcceptAsync| unused["<b>Seat of the invitation</b><br/><small>deactivated, no identity</small>"]
+    classDef strong fill:#5b2ec933,stroke:#5b2ec9,stroke-width:2px
+    classDef good fill:#1f8a5b26,stroke:#1f8a5b
+    classDef muted fill:none,stroke:#9a9ab5,stroke-dasharray:4 3,color:#9a9ab5
+    class old strong
+    class back good
+    class invited,unused muted
+```
+
+- The seat keeps its id and identity, so data that refers to the seat still refers to Leo.
+- The seat loses its old placements and grants. The seat gets the placement and the grants of the invitation.
+- The seat that the invitation made is deactivated, and `SeatId` of the invitation changes to Leo's seat.
+- `configure` runs on Leo's old seat, before the seat becomes active.
+
+`AcceptAsync` refuses a person with a deactivated seat in these cases:
+
+| Case | Code |
+|---|---|
+| The invitation was issued before the seat was deactivated. | `Tenancy.Seat.Identity-HasSeat` |
+| The person issued the invitation. | `Tenancy.Seat.Identity-HasSeat` |
+| The seat has no value in `DeactivatedAt`, because the seat was deactivated before the application had that column. | `Tenancy.Seat.Identity-HasSeat` |
+| The invitation is for another [kind of seat](your-module.md#kinds-of-seat). A seat keeps its kind. | `Tenancy.Invitation.SeatKind-Mismatch` |
+
+In each of these cases, an administrator can call
+[`ReactivateAsync`](roles-and-permissions.md#suspending-deactivating-and-reactivating-a-seat).
 
 ## The e-mail address
 
@@ -327,6 +366,7 @@ public sealed class InviteGuestHandler(IBoardRepository boards, TenancyAccessMan
 | `Tenancy.Invitation.Lifetime-Invalid` | Invalid | `IssueAsync` got a lifetime outside `MinLifetime` to `MaxLifetime`. The `Field` argument is `lifetime`. |
 | `Tenancy.Invitation.Grant-EndsFirst` | Invalid | `IssueAsync` got a grant that would end before the invitation. The `Field` argument is `grantUntil`. |
 | `Tenancy.Invitation.Kind-Mismatch` | Invalid | `IssueAsync` got a kind outside the organization, or `IssueOutsideAsync` a kind inside it. The `Field` argument is `kind`. |
+| `Tenancy.Invitation.SeatKind-Mismatch` | Conflict | The person has a deactivated seat of another kind than the invitation. |
 | `Tenancy.Seat.Kind-Unknown` | Invalid | The kind is not one of the catalogue's kinds. The `Field` argument is `kind`. |
 
 A form shows an invalid code's text under the input that the [`Field`](names-and-languages.md#refusals-in-english-and-dutch)
@@ -393,7 +433,9 @@ builder.Services.AddInvitationTokenProtection();
 from outside the organization. `tenancy.invitation-issued` also carries the encrypted token in `ProtectedToken` (see
 [The token in the issued event](#the-token-in-the-issued-event)). The access history does not keep the invitation events. Issuing also raises
 `tenancy.seat-invited` and the events of the placement and the grants. Accepting raises `tenancy.seat-added`, and
-cancelling and declining raise `tenancy.seat-deactivated`. The access history keeps the seat's events.
+cancelling and declining raise `tenancy.seat-deactivated`. When a person gets a deactivated seat back, accepting raises
+`tenancy.seat-reactivated` and the events of the placements and grants of that seat. It also raises
+`tenancy.seat-deactivated` for the seat that the invitation made. The access history keeps the seat's events.
 
 ## Row level security on Postgres
 
@@ -413,7 +455,8 @@ On Postgres, [row level security](postgres.md) (RLS) applies the same rules in t
   with `tenancy.externals.invite` at the unit does the same for an invitation from outside the organization.
   Accepting and declining run as system work.
 - The kind of each invitation is one the catalogue declares, on the side of the organization that the row says.
-- A trigger keeps the invitation fixed (tenant, kind, unit, seat, end and issuer), for every database role.
+- A trigger keeps the invitation fixed (tenant, kind, unit, seat, end and issuer), for every database role. Only system
+  work in the tenant can change the seat, in the update that accepts the invitation.
 - No caller's role reads the token digests, an operator's role included. The database function
   `invitation_of_digest` returns the invitation for one digest, and only to Tenancy's system work.
 - The start-up checks cover both tables and the function.

@@ -2292,7 +2292,7 @@ tove = await seats.ReactivateAsync(tove, cancellationToken);
 Task<Result<TSeat>> DeactivateAsync(TSeatId seat, CancellationToken cancellationToken)
 ```
 
-Deactivates a seat. Deactivating takes away every grant that has not ended. The caller needs the same permissions as for [`SuspendAsync`](#suspendasynctseatid-cancellationtoken). A seat may deactivate itself. [`ReactivateAsync`](#reactivateasynctseatid-cancellationtoken) makes the seat active again without its placements and grants.
+Deactivates a seat. The placements and grants of the seat stay stored, and the grants give a deactivated seat no permissions. The caller needs the same permissions as for [`SuspendAsync`](#suspendasynctseatid-cancellationtoken). A seat may deactivate itself. [`ReactivateAsync`](#reactivateasynctseatid-cancellationtoken) makes the seat active again without its placements and grants.
 
 **Parameters**
 
@@ -2613,13 +2613,13 @@ People's seats: adding them, placing them in units, granting them roles there, a
 
 Each command takes the domain objects, `GrantAsync(seat, role, at, ...)`, or their ids, as a request carries them. Both check the same: the service loads the seat, the role and the unit itself, and asks the caller's rights over what it loaded, never over the state of an object it was handed. Each command returns the seat as it changed it, the one the unit of work keeps.
 
-Holding [`TenancyPermissions.GrantsManage`](catalogue.md#tenancypermissions) at a unit is enough to give roles there. The holder can give any active role of the tenant that manages no access to a seat placed at that unit or below, and can take such a role away. The holder does not need the permissions of the role. A grant to another seat can have any end. A grant to the holder's seat ends no later than the holder's [`TenancyPermissions.GrantsManage`](catalogue.md#tenancypermissions) at the unit.
+Holding [`TenancyPermissions.GrantsManage`](catalogue.md#tenancypermissions) at a unit is enough to give roles there. The holder can give any active role of the tenant that manages no access. The role goes to a seat that is placed at that unit or below that unit. The holder can also take such a role away from that seat. The holder does not need the permissions of the role. A grant to another seat can have any end. A grant to the holder's seat ends no later than the holder's [`TenancyPermissions.GrantsManage`](catalogue.md#tenancypermissions) at the unit.
 
 A role that manages access (see [`TenancyCatalogue.AccessManagingPermissionsOf`](catalogue.md#accessmanagingpermissionsofrolefacts)) is contained. To give or take away such a role, the caller needs each access-managing permission of the role at the unit, until at least the end of the grant. A seat never gives such a role to itself. The same rule holds for these commands:
 
-- Withdrawing a placement takes its grants away.
-- Suspending or deactivating a seat takes its grants away.
-- Reactivating a suspended seat gives its grants back.
+- Withdrawing a placement removes its grants.
+- Suspending or deactivating a seat ends the effect of its grants.
+- Reactivating a suspended seat restores the effect of its grants.
 - Reactivating a deactivated seat withdraws its placements.
 
 The rules above do not apply to system work in a tenant. An application can turn containment off with [`ApplicationCatalogue.ContainAccessManagingPermissions`](catalogue.md#containaccessmanagingpermissions). A role that manages access then follows the rule for a role that manages none. A change of a seat's status then needs only the permission that its command requires.
@@ -3231,7 +3231,7 @@ tove = await seats.ReactivateAsync(tove, cancellationToken);
 public Task<Result<TSeat>> DeactivateAsync(TSeatId seat, CancellationToken cancellationToken)
 ```
 
-Deactivates a seat. Deactivating takes away every grant that has not ended. The caller needs the same permissions as for [`ISeatService.SuspendAsync`](#suspendasynctseatid-cancellationtoken). A seat may deactivate itself. [`ISeatService.ReactivateAsync`](#reactivateasynctseatid-cancellationtoken) makes the seat active again without its placements and grants.
+Deactivates a seat. The placements and grants of the seat stay stored, and the grants give a deactivated seat no permissions. The caller needs the same permissions as for [`ISeatService.SuspendAsync`](#suspendasynctseatid-cancellationtoken). A seat may deactivate itself. [`ISeatService.ReactivateAsync`](#reactivateasynctseatid-cancellationtoken) makes the seat active again without its placements and grants.
 
 **Parameters**
 
@@ -5259,6 +5259,8 @@ public Task<Result<AcceptedInvitation>> AcceptAsync(
 
 Accepts the invitation `token` is for, as the signed-in identity that is calling: in one save it gives the invitation's invited seat that identity, which makes the seat active with the placement and grants the invitation gave it, and marks the invitation as accepted.
 
+A person whose seat in the tenant is deactivated gets that seat back when the invitation was issued after the deactivation. The seat keeps its id and identity, loses its old placements and grants, and gets the placement and grants of the invitation. The seat that the invitation made is deactivated, and [`InvitationAggregate.SeatId`](aggregates.md#invitation-invitationaggregatetinvitationid-ttenantid-tunitid-troleid-tseatid) names the person's seat.
+
 The caller is the toolkit's current user, read here and never handed in: a signed-in user with a verified identity, whose token role may hold a seat, and who did not sign in anonymously. It names no tenant and needs no seat: the token says which invitation, and so which tenant. Nothing is found by an address.
 
 From there the work is the application's own, inside that tenant alone, for the seat that issued the invitation: the events name the system acting for it.
@@ -5270,7 +5272,7 @@ Accepting again as the same identity answers the same seat. Two acceptances at t
 - `token`: The token, as `IssueAsync` returned it.
 - `verifiedAddress`: The address the application knows the calling identity to have, verified by its identity provider, or `null` when the application does not hold an invitation to its address. Given, it only narrows: an invitation for another address is refused. It never finds an invitation or a person.
 - `cancellationToken`: Cancels the work.
-- `configure`: Sets the fields the application added to its seat class, such as the name it is shown by, on the invited seat once the invitation is found to hold, and before the seat is admitted and the invitation is marked as accepted: so they are saved in the same transaction, and the class's own rules judge them there. When it throws, nothing is accepted, and the invitation stays open. It is not run for an invitation the same identity accepted before, which answers the seat it admitted then.
+- `configure`: Sets the fields the application added to its seat class, such as the name it is shown by, on the invited seat once the invitation is found to hold, and before the seat is admitted and the invitation is marked as accepted: so they are saved in the same transaction, and the class's own rules judge them there. When it throws, nothing is accepted, and the invitation stays open. It is not run for an invitation the same identity accepted before, which answers the seat it admitted then. For a person who gets a deactivated seat back, `configure` runs on the deactivated seat, before the seat is reactivated.
 
 **Returns**: The tenant, whose slug the next request selects it by, and the seat the caller now has in it.
 
@@ -5280,7 +5282,7 @@ Accepting again as the same identity answers the same seat. Two acceptances at t
 
 **Remarks**
 
-The refusals of the result: `Tenancy.Seat.Identity-Required` for a caller that is no signed-in identity that may hold a seat; `Tenancy.Invitation.NotFound`, for a text that is no token too; `Tenancy.Invitation.Cancelled`; `Tenancy.Invitation.Declined`; `Tenancy.Invitation.Used` when somebody else accepted it; `Tenancy.Invitation.Lapsed` when its time ran out; `Tenancy.Invitation.Address-Mismatch`; `Tenancy.Tenant.Inactive`; `Tenancy.Seat.Identity-HasSeat`; `Tenancy.Unit.NotFound` and `Tenancy.Unit.NotActive`; `Tenancy.Seat.Kind-Unknown` for a kind the catalogue no longer declares, and `Tenancy.Invitation.Kind-Mismatch` for one that is now on the other side of the organization.
+The refusals of the result: `Tenancy.Seat.Identity-Required` for a caller that is no signed-in identity that may hold a seat; `Tenancy.Invitation.NotFound`, for a text that is no token too; `Tenancy.Invitation.Cancelled`; `Tenancy.Invitation.Declined`; `Tenancy.Invitation.Used` when somebody else accepted it; `Tenancy.Invitation.Lapsed` when its time ran out; `Tenancy.Invitation.Address-Mismatch`; `Tenancy.Tenant.Inactive`; `Tenancy.Seat.Identity-HasSeat` for an active or suspended seat, and for a deactivated seat when the invitation was issued before the deactivation; `Tenancy.Invitation.SeatKind-Mismatch` when the deactivated seat has another kind than the invitation; `Tenancy.Unit.NotFound` and `Tenancy.Unit.NotActive`; `Tenancy.Seat.Kind-Unknown` for a kind the catalogue no longer declares, and `Tenancy.Invitation.Kind-Mismatch` for one that is now on the other side of the organization.
 
 **Example**
 
@@ -5798,6 +5800,8 @@ Task<Result<AcceptedInvitation>> AcceptAsync(
 
 Accepts the invitation `token` is for, as the signed-in identity that is calling: in one save it gives the invitation's invited seat that identity, which makes the seat active with the placement and grants the invitation gave it, and marks the invitation as accepted.
 
+A person whose seat in the tenant is deactivated gets that seat back when the invitation was issued after the deactivation. The seat keeps its id and identity, loses its old placements and grants, and gets the placement and grants of the invitation. The seat that the invitation made is deactivated, and [`InvitationAggregate.SeatId`](aggregates.md#invitation-invitationaggregatetinvitationid-ttenantid-tunitid-troleid-tseatid) names the person's seat.
+
 The caller is the toolkit's current user, read here and never handed in: a signed-in user with a verified identity, whose token role may hold a seat, and who did not sign in anonymously. It names no tenant and needs no seat: the token says which invitation, and so which tenant. Nothing is found by an address.
 
 From there the work is the application's own, inside that tenant alone, for the seat that issued the invitation: the events name the system acting for it.
@@ -5809,7 +5813,7 @@ Accepting again as the same identity answers the same seat. Two acceptances at t
 - `token`: The token, as `IssueAsync` returned it.
 - `verifiedAddress`: The address the application knows the calling identity to have, verified by its identity provider, or `null` when the application does not hold an invitation to its address. Given, it only narrows: an invitation for another address is refused. It never finds an invitation or a person.
 - `cancellationToken`: Cancels the work.
-- `configure`: Sets the fields the application added to its seat class, such as the name it is shown by, on the invited seat once the invitation is found to hold, and before the seat is admitted and the invitation is marked as accepted: so they are saved in the same transaction, and the class's own rules judge them there. When it throws, nothing is accepted, and the invitation stays open. It is not run for an invitation the same identity accepted before, which answers the seat it admitted then.
+- `configure`: Sets the fields the application added to its seat class, such as the name it is shown by, on the invited seat once the invitation is found to hold, and before the seat is admitted and the invitation is marked as accepted: so they are saved in the same transaction, and the class's own rules judge them there. When it throws, nothing is accepted, and the invitation stays open. It is not run for an invitation the same identity accepted before, which answers the seat it admitted then. For a person who gets a deactivated seat back, `configure` runs on the deactivated seat, before the seat is reactivated.
 
 **Returns**: The tenant, whose slug the next request selects it by, and the seat the caller now has in it.
 
@@ -5819,7 +5823,7 @@ Accepting again as the same identity answers the same seat. Two acceptances at t
 
 **Remarks**
 
-The refusals of the result: `Tenancy.Seat.Identity-Required` for a caller that is no signed-in identity that may hold a seat; `Tenancy.Invitation.NotFound`, for a text that is no token too; `Tenancy.Invitation.Cancelled`; `Tenancy.Invitation.Declined`; `Tenancy.Invitation.Used` when somebody else accepted it; `Tenancy.Invitation.Lapsed` when its time ran out; `Tenancy.Invitation.Address-Mismatch`; `Tenancy.Tenant.Inactive`; `Tenancy.Seat.Identity-HasSeat`; `Tenancy.Unit.NotFound` and `Tenancy.Unit.NotActive`; `Tenancy.Seat.Kind-Unknown` for a kind the catalogue no longer declares, and `Tenancy.Invitation.Kind-Mismatch` for one that is now on the other side of the organization.
+The refusals of the result: `Tenancy.Seat.Identity-Required` for a caller that is no signed-in identity that may hold a seat; `Tenancy.Invitation.NotFound`, for a text that is no token too; `Tenancy.Invitation.Cancelled`; `Tenancy.Invitation.Declined`; `Tenancy.Invitation.Used` when somebody else accepted it; `Tenancy.Invitation.Lapsed` when its time ran out; `Tenancy.Invitation.Address-Mismatch`; `Tenancy.Tenant.Inactive`; `Tenancy.Seat.Identity-HasSeat` for an active or suspended seat, and for a deactivated seat when the invitation was issued before the deactivation; `Tenancy.Invitation.SeatKind-Mismatch` when the deactivated seat has another kind than the invitation; `Tenancy.Unit.NotFound` and `Tenancy.Unit.NotActive`; `Tenancy.Seat.Kind-Unknown` for a kind the catalogue no longer declares, and `Tenancy.Invitation.Kind-Mismatch` for one that is now on the other side of the organization.
 
 **Example**
 
@@ -6887,6 +6891,7 @@ The repository of seats, with their placements and grants.
 | [`FindAsync(TSeatId, CancellationToken)`](#findasynctseatid-cancellationtoken) | The seat, or `null` when it is not in the current caller's tenant. |
 | [`ListAsync(TTenantId, IReadOnlyCollection<TSeatId>?, bool, CancellationToken)`](#listasyncttenantid-ireadonlycollectiontseatid-bool-cancellationtoken) | The tenant's seats, for the services' reads to answer: all of them, or those among `only`; an id that is no seat of the tenant is simply not among the answer. |
 | [`IdentityHasSeatAsync(TTenantId, Guid, CancellationToken)`](#identityhasseatasyncttenantid-guid-cancellationtoken) | Whether the identity already has a seat in the tenant. |
+| [`FindByIdentityAsync(TTenantId, Guid, CancellationToken)`](#findbyidentityasyncttenantid-guid-cancellationtoken) | The seat of the identity in the tenant, whatever its status, with its placements and grants, tracked for a change; or `null`. |
 | [`AdministratorsAsync(TTenantId, DateTimeOffset, CancellationToken)`](#administratorsasyncttenantid-datetimeoffset-cancellationtoken) | The tenant's administrators as last saved, as (seat, role) pairs: a right at the root for `tenancy.roles.manage`, with no end, applying at `now`. |
 | [`HoldersAsync(TTenantId, IReadOnlyCollection<string>, TUnitId?, DateTimeOffset, CancellationToken)`](#holdersasyncttenantid-ireadonlycollectionstring-tunitid-datetimeoffset-cancellationtoken) | The active seats that hold each of `permissions` at `unit` at `now`, as (permission, seat) pairs: a right at the unit or above it, or at the root when `unit` is `null`. |
 | [`Add(TSeat)`](#addtseat) | Adds a new seat to the unit of work. |
@@ -6928,6 +6933,17 @@ Task<bool> IdentityHasSeatAsync(
 ```
 
 Whether the identity already has a seat in the tenant.
+
+#### `FindByIdentityAsync(TTenantId, Guid, CancellationToken)`
+
+```csharp
+Task<TSeat?> FindByIdentityAsync(
+    TTenantId tenant,
+    Guid identity,
+    CancellationToken cancellationToken)
+```
+
+The seat of the identity in the tenant, whatever its status, with its placements and grants, tracked for a change; or `null`.
 
 #### `AdministratorsAsync(TTenantId, DateTimeOffset, CancellationToken)`
 
@@ -7087,6 +7103,7 @@ The unit of work of Tenancy: one per command. [`SaveAsync`](#saveasynccancellati
 |---|---|
 | [`AddAccessRevision(TTenantId)`](#addaccessrevisionttenantid) | Adds a new tenant's access revision, which every later change of rights in it takes first. |
 | [`SerializeAccessChangesAsync(TTenantId, CancellationToken)`](#serializeaccesschangesasyncttenantid-cancellationtoken) | Takes the tenant's access revision for this unit of work: reads it and bumps it, so the save fails when another change of rights in the tenant was saved after it was read. |
+| [`FlushAsync(CancellationToken)`](#flushasynccancellationtoken) | Writes the changes so far in the transaction that [`SaveAsync`](#saveasynccancellationtoken) commits. |
 | [`SaveAsync(CancellationToken)`](#saveasynccancellationtoken) | Saves the unit of work, in one transaction. |
 
 #### `AddAccessRevision(TTenantId)`
@@ -7104,6 +7121,14 @@ Task SerializeAccessChangesAsync(TTenantId tenant, CancellationToken cancellatio
 ```
 
 Takes the tenant's access revision for this unit of work: reads it and bumps it, so the save fails when another change of rights in the tenant was saved after it was read.
+
+#### `FlushAsync(CancellationToken)`
+
+```csharp
+Task FlushAsync(CancellationToken cancellationToken)
+```
+
+Writes the changes so far in the transaction that [`SaveAsync`](#saveasynccancellationtoken) commits. The caller calls [`SaveAsync`](#saveasynccancellationtoken) after `FlushAsync`. Without the call to [`SaveAsync`](#saveasynccancellationtoken), the changes are rolled back.
 
 #### `SaveAsync(CancellationToken)`
 

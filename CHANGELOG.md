@@ -8,6 +8,18 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 [commit log](https://github.com/DylansTechStack/DDDToolkit/commits/main) and the
 [git tags](https://github.com/DylansTechStack/DDDToolkit/tags).
 
+## [Unreleased]
+
+In the next release of DTS Pro, `AcceptAsync` gives a person with a deactivated seat that seat back. The packages of the
+core have no code changes.
+
+### Changed
+
+- The Tenancy docs describe a person with a deactivated seat who accepts a new invitation, with a diagram, in
+  "Invitations".
+- The agent skill describes when an invitation gives a deactivated seat back, and the code
+  `Tenancy.Invitation.SeatKind-Mismatch`.
+
 ## [0.59.0] - 2026-12-22
 
 DTS Pro releases 0.59.0 on this release. In DTS Pro 0.59.0, `SeatService.ReactivateAsync` also makes a deactivated seat
