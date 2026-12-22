@@ -898,7 +898,7 @@ public static IDisposable BeginIntegrationIn<TTenantId, TSeatId>(
     where TSeatId : struct, IEntityId, IEquatable<TSeatId>
 ```
 
-Begins system work inside one tenant for a connection to another system, such as an import from it or a call it makes. The work has the users of [`BeginSystemIn<TTenantId, TSeatId>`](#beginsysteminttenantid-tseatid-string-1). Tenancy records it with the kind `integration` and the id of the connection.
+Begins system work inside one tenant for a connection to another system, such as an import from it or a call it makes. Tenancy records the work with the kind `integration` and the id of the connection. On Postgres the work runs as the toolkit's scoped system work in `scope`, as [`BeginSystemIn<TTenantId, TSeatId>`](#beginsysteminttenantid-tseatid-string-1) does.
 
 The work has the permissions of system work in the tenant. Before the work begins, check the credentials of a caller from outside, and check that the connection belongs to `tenant`.
 
