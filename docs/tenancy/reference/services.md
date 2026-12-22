@@ -6809,7 +6809,7 @@ The primary constructor: the type's summary says what it makes.
 - `catalogue`: The permissions asked for, and the kind of a new seat.
 - `options`: Which signed-in users may hold a seat.
 - `user`: The caller, whose signed-in identity joins. The service reads it from `ICurrentUser`.
-- `clock`: What "now" is.
+- `clock`: The clock that gives the current time.
 
 #### `ListJoinableAsync(string?, CancellationToken)`
 
