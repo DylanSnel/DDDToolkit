@@ -3761,7 +3761,7 @@ An invitation was issued, with the invited seat it made: placed in a unit with r
 | `DateTimeOffset? GrantUntil { get; init; }` | When those grants end, or `null` for no end. |
 | `DateTimeOffset ExpiresAt { get; init; }` | The first moment it can no longer be accepted. |
 | `TSeatId? IssuedBy { get; init; }` | The seat the invitation keeps as its issuer, or `null` when system work issued it with no seat acting. |
-| `string? ProtectedToken { get; init; }` | The token, encrypted by the registered [`IInvitationTokenProtector`](services.md#iinvitationtokenprotector), or `null` when no protector is registered. A handler decrypts it with [`IInvitationTokenProtector.Unprotect`](services.md#unprotectstring), for example to mail the link. `ToString()` prints `***` for it. |
+| `string? ProtectedToken { get; init; }` | The token, encrypted by the registered [`IInvitationTokenProtector`](services.md#iinvitationtokenprotector), or `null` when no protector is registered. A handler decrypts it with [`IInvitationTokenProtector.Unprotect`](services.md#unprotectstring), for example to mail the link. `ToString()` prints `***` in place of the token. |
 | `TenancyActor<TSeatId>? By { get; init; }` | Who made the change. |
 
 #### `InvitationIssued(TTenantId, TInvitationId, string, TUnitId, TSeatId?, IReadOnlyList<TRoleId>, DateTimeOffset?, DateTimeOffset, TSeatId?, string?, TenancyActor<TSeatId>?)`
@@ -3794,7 +3794,7 @@ The primary constructor: the type's summary says what it makes.
 - `GrantUntil`: When those grants end, or `null` for no end.
 - `ExpiresAt`: The first moment it can no longer be accepted.
 - `IssuedBy`: The seat the invitation keeps as its issuer, or `null` when system work issued it with no seat acting.
-- `ProtectedToken`: The token, encrypted by the registered [`IInvitationTokenProtector`](services.md#iinvitationtokenprotector), or `null` when no protector is registered. A handler decrypts it with [`IInvitationTokenProtector.Unprotect`](services.md#unprotectstring), for example to mail the link. `ToString()` prints `***` for it.
+- `ProtectedToken`: The token, encrypted by the registered [`IInvitationTokenProtector`](services.md#iinvitationtokenprotector), or `null` when no protector is registered. A handler decrypts it with [`IInvitationTokenProtector.Unprotect`](services.md#unprotectstring), for example to mail the link. `ToString()` prints `***` in place of the token.
 - `By`: Who made the change.
 
 ## Tenant domain

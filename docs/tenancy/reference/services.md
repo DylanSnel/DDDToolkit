@@ -434,7 +434,7 @@ public interface ITenantService<TTenant, TTenantId, TOrganization, TUnit, TUnitI
     where TRoleId : struct, ICreatableEntityId<TRoleId>, IEquatable<TRoleId>
 ```
 
-The interface of `TenantService`, closed over the same classes. Your code takes it as `ITenantService`, an alias the generator writes, so a handler depends on the interface and a test can stand in for the service. The registration that registers `TenantService` registers the interface to the same instance.
+The interface of `TenantService`, closed over the same classes. Your code takes it as `ITenantService`, an alias the generator writes, so a handler depends on the interface and a test can pass a fake of the interface. The registration that registers `TenantService` registers the interface to the same instance.
 
 | Member | Summary |
 |---|---|
@@ -768,7 +768,7 @@ public interface IOrganizationService<TTenant, TTenantId, TOrganization, TUnit, 
     where TRoleId : struct, ICreatableEntityId<TRoleId>, IEquatable<TRoleId>
 ```
 
-The interface of `OrganizationService`, closed over the same classes. Your code takes it as `IOrganizationService`, an alias the generator writes, so a handler depends on the interface and a test can stand in for the service. The registration that registers `OrganizationService` registers the interface to the same instance.
+The interface of `OrganizationService`, closed over the same classes. Your code takes it as `IOrganizationService`, an alias the generator writes, so a handler depends on the interface and a test can pass a fake of the interface. The registration that registers `OrganizationService` registers the interface to the same instance.
 
 | Member | Summary |
 |---|---|
@@ -1117,7 +1117,7 @@ The units the caller reads, by path: for a seat, the units it is placed in and e
 
 **Remarks**
 
-The refusals of the result: The caller is nobody.
+The result refuses a caller who is nobody.
 
 **Example**
 
@@ -1152,7 +1152,7 @@ No permission is asked. Tenancy's policies on Postgres let every seat inside the
 
 **Remarks**
 
-The refusals of the result: The caller is nobody.
+The result refuses a caller who is nobody.
 
 **Example**
 
@@ -1592,7 +1592,7 @@ The units the caller reads, by path: for a seat, the units it is placed in and e
 
 **Remarks**
 
-The refusals of the result: The caller is nobody.
+The result refuses a caller who is nobody.
 
 **Example**
 
@@ -1721,7 +1721,7 @@ public interface ISeatService<TTenant, TTenantId, TOrganization, TUnit, TUnitId,
     where TRoleId : struct, ICreatableEntityId<TRoleId>, IEquatable<TRoleId>
 ```
 
-The interface of `SeatService`, closed over the same classes. Your code takes it as `ISeatService`, an alias the generator writes, so a handler depends on the interface and a test can stand in for the service. The registration that registers `SeatService` registers the interface to the same instance.
+The interface of `SeatService`, closed over the same classes. Your code takes it as `ISeatService`, an alias the generator writes, so a handler depends on the interface and a test can pass a fake of the interface. The registration that registers `SeatService` registers the interface to the same instance.
 
 | Member | Summary |
 |---|---|
@@ -2456,7 +2456,7 @@ A seat outside the organization reads its own seat and the seats of its fellow m
 
 **Remarks**
 
-The refusals of the result: The caller is nobody.
+The result refuses a caller who is nobody.
 
 **Example**
 
@@ -3740,7 +3740,7 @@ public interface IRoleService<TTenant, TTenantId, TOrganization, TUnit, TUnitId,
     where TRoleId : struct, ICreatableEntityId<TRoleId>, IEquatable<TRoleId>
 ```
 
-The interface of `RoleService`, closed over the same classes. Your code takes it as `IRoleService`, an alias the generator writes, so a handler depends on the interface and a test can stand in for the service. The registration that registers `RoleService` registers the interface to the same instance.
+The interface of `RoleService`, closed over the same classes. Your code takes it as `IRoleService`, an alias the generator writes, so a handler depends on the interface and a test can pass a fake of the interface. The registration that registers `RoleService` registers the interface to the same instance.
 
 | Member | Summary |
 |---|---|
@@ -3778,7 +3778,7 @@ Makes a role by hand; it comes from no starter role.
 **Parameters**
 
 - `name`: Its name, unique in the tenant, ignoring case.
-- `description`: What it is for.
+- `description`: What the role is for.
 - `permissions`: The permissions it grants; the permissions they imply are added.
 - `cancellationToken`: Cancels the work.
 - `id`: Its id, for imports and seeding; a new one otherwise. An id that is already a role's is a mistake in the import, which the save reports.
@@ -4119,7 +4119,7 @@ The tenant's roles, the application's own class, the active ones first, each by 
 
 **Remarks**
 
-The refusals of the result: The caller is nobody.
+The result refuses a caller who is nobody.
 
 **Example**
 
@@ -4306,7 +4306,7 @@ Makes a role by hand; it comes from no starter role.
 **Parameters**
 
 - `name`: Its name, unique in the tenant, ignoring case.
-- `description`: What it is for.
+- `description`: What the role is for.
 - `permissions`: The permissions it grants; the permissions they imply are added.
 - `cancellationToken`: Cancels the work.
 - `id`: Its id, for imports and seeding; a new one otherwise. An id that is already a role's is a mistake in the import, which the save reports.
@@ -4650,7 +4650,7 @@ The tenant's roles, the application's own class, the active ones first, each by 
 
 **Remarks**
 
-The refusals of the result: The caller is nobody.
+The result refuses a caller who is nobody.
 
 **Example**
 
@@ -5311,7 +5311,7 @@ The tenant's invitations that can still be accepted, the soonest to end first, t
 
 **Remarks**
 
-The refusals of the result: The caller is nobody.
+The result refuses a caller who is nobody.
 
 **Example**
 
@@ -5338,7 +5338,7 @@ The tenant's invitations the caller manages, as [`IInvitationService.ListOpenAsy
 
 **Remarks**
 
-The refusals of the result: The caller is nobody.
+The result refuses a caller who is nobody.
 
 **Example**
 
@@ -5385,7 +5385,7 @@ public interface IInvitationService<TTenant, TTenantId, TOrganization, TUnit, TU
     where TInvitationId : struct, ICreatableEntityId<TInvitationId>, IEquatable<TInvitationId>
 ```
 
-The interface of `InvitationService`, closed over the same classes. Your code takes it as `IInvitationService`, an alias the generator writes, so a handler depends on the interface and a test can stand in for the service. The registration that registers `InvitationService` registers the interface to the same instance.
+The interface of `InvitationService`, closed over the same classes. Your code takes it as `IInvitationService`, an alias the generator writes, so a handler depends on the interface and a test can pass a fake of the interface. The registration that registers `InvitationService` registers the interface to the same instance.
 
 | Member | Summary |
 |---|---|
@@ -5850,7 +5850,7 @@ The tenant's invitations that can still be accepted, the soonest to end first, t
 
 **Remarks**
 
-The refusals of the result: The caller is nobody.
+The result refuses a caller who is nobody.
 
 **Example**
 
@@ -5877,7 +5877,7 @@ The tenant's invitations the caller manages, as [`ListOpenAsync`](#listopenasync
 
 **Remarks**
 
-The refusals of the result: The caller is nobody.
+The result refuses a caller who is nobody.
 
 **Example**
 
@@ -6128,7 +6128,7 @@ The domains of the current tenant, ordered by domain name, read for the answer a
 
 **Remarks**
 
-The refusals of the result: The caller is nobody.
+The result refuses a caller who is nobody.
 
 **Example**
 
@@ -6383,7 +6383,7 @@ public interface ITenantDomainService<TTenant, TTenantId, TOrganization, TUnit, 
     where TTenantDomainId : struct, ICreatableEntityId<TTenantDomainId>, IEquatable<TTenantDomainId>
 ```
 
-The interface of `TenantDomainService`, closed over the same classes. Your code takes it as `ITenantDomainService`, an alias the generator writes, so a handler depends on the interface and a test can stand in for the service. The registration that registers `TenantDomainService` registers the interface to the same instance.
+The interface of `TenantDomainService`, closed over the same classes. Your code takes it as `ITenantDomainService`, an alias the generator writes, so a handler depends on the interface and a test can pass a fake of the interface. The registration that registers `TenantDomainService` registers the interface to the same instance.
 
 | Member | Summary |
 |---|---|
@@ -6410,7 +6410,7 @@ The domains of the current tenant, ordered by domain name, read for the answer a
 
 **Remarks**
 
-The refusals of the result: The caller is nobody.
+The result refuses a caller who is nobody.
 
 **Example**
 
