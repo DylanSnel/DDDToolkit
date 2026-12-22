@@ -102,7 +102,7 @@ A seat outside the organization holds no right and has no placement. While the c
 | [`PermissionsIHoldAt(TUnitId)`](#permissionsiholdattunitid) | Every live permission the caller holds now that reaches `unit`, each once. |
 | [`SeatsHoldingPermissionAt(string, TUnitId)`](#seatsholdingpermissionatstring-tunitid) | Who holds `permission` at `unit` now: the active seats with a right for it that applies now, held at the unit or at a unit above it. |
 | [`Units()`](#units) | The tenant's units, archived ones included, as access facts, without a name: where each hangs and whether it is in use. |
-| [`Roles()`](#roles) | The tenant's roles, archived ones included, as access facts, without a name: the starter role each was copied from, its status and the permissions it grants. |
+| [`Roles()`](#roles) | The tenant's roles, archived ones included, as access facts, without a name: its audience, the starter role each was copied from, its status and the permissions it grants. |
 | [`Seats()`](#seats) | The tenant's seats the caller reads, in any status, as access facts, without a name: whether each counts. |
 | [`SeatToAdmitAsync(TSeatId, CancellationToken)`](#seattoadmitasynctseatid-cancellationtoken) | The seat `seat` of the caller's tenant while it is active: its kind, and whether that kind is inside the organization. |
 | [`HoldsAtTenantAsync(string, CancellationToken)`](#holdsattenantasyncstring-cancellationtoken) | Whether the caller holds `permission` now for the whole tenant: at its root. |
@@ -348,7 +348,7 @@ var active = db.Tenancy().Units().Where(unit => unit.Status == UnitStatus.Active
 IQueryable<RoleRow<TTenantId, TRoleId>> Roles()
 ```
 
-The tenant's roles, archived ones included, as access facts, without a name: the starter role each was copied from, its status and the permissions it grants. What a role is called comes from `RoleService.ByIdAsync`, by id.
+The tenant's roles, archived ones included, as access facts, without a name: its audience, the starter role each was copied from, its status and the permissions it grants. What a role is called comes from `RoleService.ByIdAsync`, by id.
 
 **Returns**: A query of the roles' rows.
 
@@ -891,12 +891,13 @@ public sealed class RoleRow<TTenantId, TRoleId>
     where TRoleId : struct, IEntityId, IEquatable<TRoleId>
 ```
 
-A tenant's role, as a row to read: its starter role, its status and the permissions it grants, never its name.
+A tenant's role, as a row to read: its audience, its starter role, its status and the permissions it grants, never its name.
 
 | Member | Summary |
 |---|---|
 | `TRoleId Id { get; set; }` | The role's id. |
 | `TTenantId TenantId { get; set; }` | The role's tenant. |
+| `RoleAudience Audience { get; set; }` | What the role is meant for: a unit, or one resource such as a project. |
 | `string? FromStarterRole { get; set; }` | The key of the starter role it was copied from, or `null`. |
 | `RoleStatus Status { get; set; }` | Whether the role is in use. |
 | `IReadOnlyList<string> Permissions { get; set; }` | The permissions it grants. |

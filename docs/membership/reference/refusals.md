@@ -36,6 +36,9 @@ The texts say "member" and "role" and never what the resource is. An application
 | `RoleHeld = "Membership.Role.Held"` | The member holds the role already, now or from a later start. Arguments: `Member`, `Role`. |
 | `RoleNotHeld = "Membership.Role.NotHeld"` | The member does not hold the role. Arguments: `Member`, `Role`. |
 | `OwnerProtected = "Membership.Owner.Protected"` | The change would take the owner off the member list, or give the owner a role: the owner stays a member, with no end, and holds what it holds by owning the resource, not through a role. |
+| `LastOwner = "Membership.Owner.Last"` | The change would leave a resource whose owners hold the owner role without an owner. The last owner keeps the role and its membership until somebody else is an owner with no end. |
+| `OwnerAddedAndRemoved = "Membership.Owner.AddedAndRemoved"` | One change adds a member as an owner and removes it as an owner. Argument: `Member`. |
+| `OwnerRoleMissing = "Membership.Owner.Role-Missing"` | The resource has no owner role, so nobody can be made an owner of it. |
 | `AlreadyOwner = "Membership.Owner.Same"` | The member named owner is the owner already. |
 | `InvalidPeriod = "Membership.Period-Invalid"` | A membership, or a role, would end at or before its start. Argument: `Field`, which is `until`. |
 | `RoleNotFound = "Membership.Role.NotFound"` | The role is not one the caller may see among the roles kept for the resource: it does not exist, or is another customer's. Argument: `Role`. |
@@ -184,6 +187,30 @@ public KindInNoSet(string Resource, object? Member, string Kind)
 
 The primary constructor: the type's summary says what it makes.
 
+### `MembershipErrors.LastOwner`
+
+```csharp
+public sealed record LastOwner : ConflictError
+```
+
+The change would leave the resource without an owner. Argument: `Resource`.
+
+| Member | Summary |
+|---|---|
+| [`LastOwner(string)`](#lastownerstring) | The primary constructor: the type's summary says what it makes. |
+| `string Resource { get; init; }` | *No documentation.* |
+| `override string Code { get; }` | The code from \[ErrorCode\]: `Membership.Owner.Last`. |
+| `override string Message { get; }` | The English message from \[ErrorCode\], filled in with the invariant culture. |
+| `override IReadOnlyDictionary<string, object?> Arguments { get; }` | The properties of the record, by name. |
+
+#### `LastOwner(string)`
+
+```csharp
+public LastOwner(string Resource)
+```
+
+The primary constructor: the type's summary says what it makes.
+
 ### `MembershipErrors.MemberKindMissing`
 
 ```csharp
@@ -307,6 +334,31 @@ public NotPermitted(string Resource, string? Permission)
 
 The primary constructor: the type's summary says what it makes.
 
+### `MembershipErrors.OwnerAddedAndRemoved`
+
+```csharp
+public sealed record OwnerAddedAndRemoved : InvalidError
+```
+
+One change adds a member as an owner and removes it as an owner. Arguments: `Resource` and `Member`.
+
+| Member | Summary |
+|---|---|
+| [`OwnerAddedAndRemoved(string, object?)`](#owneraddedandremovedstring-object) | The primary constructor: the type's summary says what it makes. |
+| `string Resource { get; init; }` | *No documentation.* |
+| `object? Member { get; init; }` | *No documentation.* |
+| `override string Code { get; }` | The code from \[ErrorCode\]: `Membership.Owner.AddedAndRemoved`. |
+| `override string Message { get; }` | The English message from \[ErrorCode\], filled in with the invariant culture. |
+| `override IReadOnlyDictionary<string, object?> Arguments { get; }` | The properties of the record, by name. |
+
+#### `OwnerAddedAndRemoved(string, object?)`
+
+```csharp
+public OwnerAddedAndRemoved(string Resource, object? Member)
+```
+
+The primary constructor: the type's summary says what it makes.
+
 ### `MembershipErrors.OwnerOutsideOrganization`
 
 ```csharp
@@ -352,6 +404,30 @@ The change would take the owner off the member list, or give the owner a role. T
 
 ```csharp
 public OwnerProtected(string Resource)
+```
+
+The primary constructor: the type's summary says what it makes.
+
+### `MembershipErrors.OwnerRoleMissing`
+
+```csharp
+public sealed record OwnerRoleMissing : ConflictError
+```
+
+The resource has no owner role, so nobody can be made an owner of it. Argument: `Resource`.
+
+| Member | Summary |
+|---|---|
+| [`OwnerRoleMissing(string)`](#ownerrolemissingstring) | The primary constructor: the type's summary says what it makes. |
+| `string Resource { get; init; }` | *No documentation.* |
+| `override string Code { get; }` | The code from \[ErrorCode\]: `Membership.Owner.Role-Missing`. |
+| `override string Message { get; }` | The English message from \[ErrorCode\], filled in with the invariant culture. |
+| `override IReadOnlyDictionary<string, object?> Arguments { get; }` | The properties of the record, by name. |
+
+#### `OwnerRoleMissing(string)`
+
+```csharp
+public OwnerRoleMissing(string Resource)
 ```
 
 The primary constructor: the type's summary says what it makes.

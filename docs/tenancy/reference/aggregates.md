@@ -281,7 +281,7 @@ A new active role, its permissions expanded from the catalogue, with [`RoleCreat
 
 **Exceptions**
 
-- `ErrorException`: `Tenancy.Name-Invalid` or `Tenancy.Role.Permission-Unknown`.
+- `ErrorException`: `Tenancy.Name-Invalid`, `Tenancy.Role.Permission-Unknown` or `Tenancy.Role.Permission-NotForResource`.
 
 #### `NewInvitation(TInvitationId, TTenantId, string, TUnitId, TSeatId, IReadOnlyCollection<TRoleId>, DateTimeOffset?, DateTimeOffset, DateTimeOffset, SeatKind?, TSeatId?, bool, TenancyActor<TSeatId>?, string?)`
 
@@ -1767,7 +1767,7 @@ Makes a suspended or deactivated seat active again. A suspended seat keeps its p
 public Result Deactivate(TenancyActor<TSeatId>? by = null)
 ```
 
-Stops an active, suspended or invited seat. The placements and grants of a deactivated seat give the seat nothing. [`Reactivate`](#reactivatetenancyactortseatid-1) removes the placements and grants.
+Stops an active, suspended or invited seat. The placements and grants of the seat stay, and the grants give a deactivated seat no permissions. [`Reactivate`](#reactivatetenancyactortseatid-1) removes the placements and grants.
 
 **Parameters**
 
@@ -2695,6 +2695,7 @@ Every method that changes the role takes who makes the change, `by`, and puts it
 | `TTenantId TenantId { get; }` | The tenant the role belongs to. |
 | `string Name { get; }` | The role's name, unique in its tenant. |
 | `RoleKey Key { get; }` | The role's key, such as `site-lead`: unique in its tenant, the same in every environment, and fixed when the role is made. Configuration that moves between environments refers to a role by its key, because the id exists in one database only. A rename leaves the key as it is. |
+| `RoleAudience Audience { get; }` | What the role is meant for: a unit, or one resource such as a project. It is fixed when the role is made. |
 | `string Description { get; }` | What the role is for. |
 | `string? FromStarterRole { get; }` | The key of the starter role the role was copied from, or `null` for a role made by hand. Set when it is made. |
 | `RoleStatus Status { get; }` | Whether the role is in use. An archived role grants nothing. |
@@ -2783,7 +2784,7 @@ Sets the permissions the role grants. A permission the role already holds that t
 
 - `TSeatId`: The application's seat id, which the actor is closed over: a role does not know it by itself.
 
-**Returns**: A success, `Tenancy.Role.Archived`, or `Tenancy.Role.Permission-Unknown` for a permission that is new to the role and not live.
+**Returns**: A success, `Tenancy.Role.Archived`, `Tenancy.Role.Permission-Unknown` for a permission that is new to the role and not live, or `Tenancy.Role.Permission-NotForResource` for a permission that a role with the audience [`RoleAudience.Resource`](#roleaudience) does not hold.
 
 #### `FollowStarterRole(TenancyCatalogue, TenancyActor<TSeatId>?)`
 
@@ -2809,7 +2810,7 @@ A permission that manages access follows the same rule, whoever runs this: only 
 
 - `TSeatId`: The application's seat id, which the actor is closed over: a role does not know it by itself.
 
-**Returns**: Whether the role changed: its permissions, which raises [`RoleFollowedItsStarterRole<TTenantId, TRoleId, TSeatId>`](#rolefolloweditsstarterrolettenantid-troleid-tseatid), or only what it remembers of its starter role, or the order its permissions were stored in, which raises nothing. `false` for a role made by hand, one whose starter role the catalogue no longer has, and one that follows its starter role already.
+**Returns**: Whether the role changed: its permissions, which raises [`RoleFollowedItsStarterRole<TTenantId, TRoleId, TSeatId>`](#rolefolloweditsstarterrolettenantid-troleid-tseatid), or only what it remembers of its starter role, or the order its permissions were stored in, which raises nothing. `false` for a role made by hand, one whose starter role the catalogue no longer has or now declares with another [`Audience`](#role-roleaggregatetroleid-ttenantid), and one that follows its starter role already.
 
 **Remarks**
 
@@ -2921,14 +2922,15 @@ What a new role is made from.
 
 | Member | Summary |
 |---|---|
-| [`RoleDraft(string, string, IReadOnlyCollection<string>, string?, RoleKey?)`](#roledraftstring-string-ireadonlycollectionstring-string-rolekey) | The primary constructor: the type's summary says what it makes. |
+| [`RoleDraft(string, string, IReadOnlyCollection<string>, string?, RoleKey?, RoleAudience)`](#roledraftstring-string-ireadonlycollectionstring-string-rolekey-roleaudience) | The primary constructor: the type's summary says what it makes. |
 | `string Name { get; init; }` | The role's name, 1 to 120 characters, unique in its tenant. |
 | `string Description { get; init; }` | What the role is for, at most 1000 characters. |
 | `IReadOnlyCollection<string> Permissions { get; init; }` | The permissions it grants; the permissions they imply are added. |
 | `string? FromStarterRole { get; init; }` | The key of the starter role it was copied from, or `null` for a role made by hand. |
 | `RoleKey? Key { get; init; }` | The role's key, unique in its tenant ([`RoleKey`](#rolekey)). `null` gives the key from `FromStarterRole`, or else from `Name`, with [`RoleKey.FromText`](#fromtextstring). The services make the key unique before they make the role. |
+| `RoleAudience Audience { get; init; }` | What the role is meant for ([`RoleAudience`](#roleaudience)). The audience never changes after the role is made. |
 
-#### `RoleDraft(string, string, IReadOnlyCollection<string>, string?, RoleKey?)`
+#### `RoleDraft(string, string, IReadOnlyCollection<string>, string?, RoleKey?, RoleAudience)`
 
 ```csharp
 public RoleDraft(
@@ -2936,7 +2938,8 @@ public RoleDraft(
     string Description,
     IReadOnlyCollection<string> Permissions,
     string? FromStarterRole = null,
-    RoleKey? Key = null)
+    RoleKey? Key = null,
+    RoleAudience Audience = Organization)
 ```
 
 The primary constructor: the type's summary says what it makes.
@@ -2948,6 +2951,7 @@ The primary constructor: the type's summary says what it makes.
 - `Permissions`: The permissions it grants; the permissions they imply are added.
 - `FromStarterRole`: The key of the starter role it was copied from, or `null` for a role made by hand.
 - `Key`: The role's key, unique in its tenant ([`RoleKey`](#rolekey)). `null` gives the key from `FromStarterRole`, or else from `Name`, with [`RoleKey.FromText`](#fromtextstring). The services make the key unique before they make the role.
+- `Audience`: What the role is meant for ([`RoleAudience`](#roleaudience)). The audience never changes after the role is made.
 
 ### `RoleFacts`
 
@@ -3117,6 +3121,21 @@ public static implicit operator ValidRoleKey(string value)
 ```
 
 The value, validated. Throws InvalidValueObjectException when it is invalid. Set DDD\_ImplicitConversions to false for no conversions.
+
+### `RoleAudience`
+
+```csharp
+public enum RoleAudience
+```
+
+What a role is meant for. The audience is fixed when the role is made. It decides which permissions the role may hold and on which screen an application lists the role.
+
+The audience adds no check to a grant: `SeatService.GrantAsync` gives a role of either audience at a unit. An application that refuses one checks `Role.Audience` in its handler.
+
+| Member | Summary |
+|---|---|
+| `Organization = 0` | A role that is given at a unit, such as an office manager. It may hold every permission of the catalogue. |
+| `Resource = 1` | A role that is given on one resource, such as the lead of a project. It holds no permission of Tenancy and no permission that is asked for the whole tenant ([`Permission.TenantWide`](catalogue.md#permission)), because neither acts on a resource. |
 
 ### `RoleStatus`
 

@@ -96,6 +96,7 @@ services.AddDDDToolkitLocalization(options => options.AddResource<TenancyFailure
 | `InvalidPeriod = "Tenancy.Grant.Period-Invalid"` | A grant would end at or before its start. Argument: `Field`, which is `until`. |
 | `ReasonRequired = "Tenancy.Tenant.Reason-Required"` | A tenant would be suspended or closed without a reason. Argument: `Field`, which is `reason`. |
 | `UnknownPermission = "Tenancy.Role.Permission-Unknown"` | Permissions that are new to a role are unknown to the catalogue, or retired. Arguments: `Permissions`, the permissions refused, and `Field`, which is `permissions`. |
+| `PermissionNotForResource = "Tenancy.Role.Permission-NotForResource"` | A role with the audience [`RoleAudience.Resource`](aggregates.md#roleaudience) would hold permissions that act on the tenant or its units. Arguments: `Permissions`, the permissions refused, and `Field`, which is `permissions`. |
 | `IdentityRequired = "Tenancy.Seat.Identity-Required"` | A seat would have no verified identity. Argument: `Field`, which is `identity`. |
 | `PermissionsNotNormalized = "Tenancy.Role.Permissions-NotNormalized"` | A role's permissions are not expanded, or hold duplicates, or are out of order. Argument: `Field`, which is `permissions`. |
 | `TooManyIds = "Tenancy.Ids-TooMany"` | A question by id asks about more ids than one question takes. Arguments: `Max`, and `Field`, which is `ids`. |
@@ -711,6 +712,30 @@ A page of the tenants an operator lists would hold no tenant, or more than a pag
 
 ```csharp
 public PageSizeInvalid(int Max)
+```
+
+The primary constructor: the type's summary says what it makes.
+
+### `TenancyErrors.PermissionNotForResource`
+
+```csharp
+public sealed record PermissionNotForResource : InvalidError
+```
+
+A role with the audience [`RoleAudience.Resource`](aggregates.md#roleaudience) would hold permissions that act on the tenant or its units. Arguments: `Permissions`, the permissions refused, and `Field`, which is `permissions`.
+
+| Member | Summary |
+|---|---|
+| [`PermissionNotForResource(object?)`](#permissionnotforresourceobject) | The primary constructor: the type's summary says what it makes. |
+| `object? Permissions { get; init; }` | *No documentation.* |
+| `override string Code { get; }` | The code from \[ErrorCode\]: `Tenancy.Role.Permission-NotForResource`. |
+| `override string Message { get; }` | The English message from \[ErrorCode\], filled in with the invariant culture. |
+| `override IReadOnlyDictionary<string, object?> Arguments { get; }` | The properties of the record, by name. |
+
+#### `PermissionNotForResource(object?)`
+
+```csharp
+public PermissionNotForResource(object? Permissions)
 ```
 
 The primary constructor: the type's summary says what it makes.
