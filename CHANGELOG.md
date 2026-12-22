@@ -20,6 +20,14 @@ DTS Pro releases 0.52.0 on this release. DTS Pro 0.52.0 changes only `core/`.
   `DTS.DDD.EntityFramework.Integration`.
 - The docs, the samples and the skill call this sink the in-process sink.
 
+## [Unreleased]
+
+### Added
+
+- The Communication docs describe the texts of a Razor mail per language, `MailTranslations`, `<Outlook>`,
+  `<NotOutlook>` and `<HtmlOnly>` of DTS Pro.
+- The skill page `references/tenancy.md` names the same features.
+
 ## [0.51.0] - 2026-12-22
 
 DTS Pro releases 0.51.0 on this release. DTS Pro 0.51.0 adds `ICommunicationRepositories.ListDeliveriesAboutAsync`,

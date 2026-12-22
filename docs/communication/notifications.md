@@ -242,12 +242,113 @@ public sealed class InvitationAcceptedText(MailRenderer renderer)
 - `Title` is the subject of the mail, the title of a push message and the line in the notification list. Only a mail
   renders the component.
 - Razor escapes every value. A name such as `<Rhea>` reaches the mail as `&lt;Rhea&gt;`.
-- The plain text part of the mail is the HTML without its tags. Override `Text` to write your own.
+- The renderer makes the plain text part from the HTML. A link becomes its label with the address in brackets, for
+  example `See the profile (https://harbor.example/people/leo)`. Override `Text` to write your own text.
 - The module that owns the house style sets one layout with `AddRazorMails(mails => mails.Layout<HarborLayout>())`.
   The layout renders the mail of the type as `Body`, and adds the header, the footer and the unsubscribe link. It may
-  declare `Recipient`, `UnsubscribeToken`, `Notification` and `Digest`.
+  declare `Recipient`, `UnsubscribeToken`, `Notification`, `Digest`, `Subject` and `Preheader`.
+- `Preheader` is the preview line that a mail client shows after the subject. Override `Preheader` on the text to give
+  one.
 - `RazorDigestText<TComponent>` renders the overview mail from a component with the parameter `Digest`.
 - A Razor component is code. Do not let a tenant edit a component.
+
+### Texts of a Razor mail per language
+
+A mail in more than one language keeps its sentences in resource files next to the component. The component holds the
+order of the blocks once, for every language. The diagram shows which parts make one mail. Purple is the component of
+the mail, and green is the result.
+
+```mermaid
+flowchart LR
+    text["<b>InvitationAcceptedText</b><br/><small>subject and preheader</small>"] --> mail
+    model["<b>InvitationAccepted</b><br/><small>the values</small>"] --> mail
+    resx["<b>.resx and .nl.resx</b><br/><small>the sentences</small>"] --> mail
+    mail["<b>InvitationAcceptedMail</b><br/><small>the order of the blocks</small>"] --> layout["<b>HarborLayout</b><br/><small>header and footer</small>"]
+    layout --> html["HTML part"]
+    layout --> plain["Plain text part"]
+    classDef strong fill:#5b2ec933,stroke:#5b2ec9,stroke-width:2px
+    classDef good fill:#1f8a5b26,stroke:#1f8a5b
+    class mail strong
+    class html,plain good
+```
+
+| Key | `InvitationAcceptedMail.resx` | `InvitationAcceptedMail.nl.resx` |
+|---|---|---|
+| `Subject` | {invitee} accepted your invitation | {invitee} heeft uw uitnodiging geaccepteerd |
+| `Intro` | {invitee} now works with you in {unit}. | In {unit} werkt {invitee} nu met u samen. |
+| `Open.One` | You have 1 open invitation. | U heeft 1 open uitnodiging. |
+| `Open.Other` | You have {count} open invitations. | U heeft {count} open uitnodigingen. |
+
+**People/Notifications/InvitationAccepted.cs**
+
+```csharp
+public sealed record InvitationAccepted(string InviteeName, string Unit, int OpenInvitations);
+```
+
+**People/Notifications/InvitationAcceptedMail.razor**
+
+```razor
+@using Microsoft.Extensions.Localization
+@inject IStringLocalizer<InvitationAcceptedMail> T
+
+<p>@T["Intro"].With(("invitee", Bold(Model.InviteeName)), ("unit", Model.Unit))</p>
+<p>@T.Plural("Open", Model.OpenInvitations).With(("count", Model.OpenInvitations))</p>
+
+@code {
+    [Parameter] public InvitationAccepted Model { get; set; } = default!;
+
+    private static RenderFragment Bold(string text) => @<strong>@text</strong>;
+}
+```
+
+**People/Notifications/InvitationAcceptedText.cs**
+
+```csharp
+public sealed class InvitationAcceptedText(MailRenderer renderer, IStringLocalizer<InvitationAcceptedMail> texts)
+    : RazorNotificationText<InvitationAccepted, InvitationAcceptedMail>(renderer)
+{
+    protected override string Title(InvitationAccepted model, NotificationToText what)
+        => texts["Subject"].ToText(("invitee", model.InviteeName));
+}
+```
+
+- `AddRazorMails` registers `IStringLocalizer<T>` of .NET.
+- `RazorNotificationText` and `RazorDigestText` set the current culture to `NotificationRecipient.Language` while they
+  render. The localizer reads the sentence in that language, and `ToString("d MMMM")` writes the month in it. A language
+  without a resource file takes the neutral file.
+- `With` fills the places of a sentence and returns HTML. A value can be a `RenderFragment`, such as bold text or a
+  link. Every other value is escaped. `ToText` fills the places and returns a `string`, for a subject or a preheader.
+- `With` and `ToText` throw an `InvalidOperationException` when the key is missing or when a place has no value.
+  `@T["Open"]` without `With` shows the key when the key is missing.
+- `Plural` reads the key that ends in `.One` for 1 and the key that ends in `.Other` for every other number. A language
+  with more plural forms, such as Polish, needs a choice of its own in the component.
+- `MailTranslations` checks that every language has every key, with the same places:
+
+```csharp
+[Fact]
+public void Every_language_has_every_mail_text()
+    => MailTranslations.Check("en", "nl").In(typeof(InvitationAcceptedMail).Assembly).Verify();
+```
+
+The first language is the one of the neutral files. The check reads every resource file of the assembly.
+
+### Outlook and the plain text part
+
+Classic Outlook for Windows renders a mail with Word and reads conditional comments such as `<!--[if mso]>`. Razor
+leaves an HTML comment out of the output, so these components write the comments:
+
+```razor
+<Outlook>
+    <table><tr><td bgcolor="#5b2ec9"><a href="@Url">@Label</a></td></tr></table>
+</Outlook>
+<NotOutlook>
+    <a style="background-color:#5b2ec9;border-radius:8px;" href="@Url">@Label</a>
+</NotOutlook>
+```
+
+- `<Outlook>` shows its content only in classic Outlook for Windows. The plain text part leaves the content out.
+- `<NotOutlook>` shows its content in every other mail client.
+- `<HtmlOnly>` marks content that the plain text part leaves out, such as a hidden preheader or a header with a logo.
 
 ## Mail templates
 
