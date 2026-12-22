@@ -160,7 +160,7 @@ public sealed class OutboundIntegrationEventTests : IDisposable
     }
 
     [Fact]
-    public async Task Events_that_share_an_interface_are_published_by_one_method()
+    public async Task One_method_creates_the_contract_for_events_that_share_an_interface()
     {
         var sink = new RecordingSink();
         using var host = CreateHost(outbox => outbox
@@ -218,7 +218,7 @@ public sealed class OutboundIntegrationEventTests : IDisposable
 
     private sealed record ShelfNamedV1(string ShelfId, string Name);
 
-    /// <summary>One CreateAsync publishes both shelf events. The class is private, so the generated registration of this assembly does not register it.</summary>
+    /// <summary>One CreateAsync creates a <see cref="ShelfNamedV1"/> from both shelf events. The class is private, so the generated registration of this assembly does not register it.</summary>
     private sealed class PublishShelfName
         : IOutboundIntegrationEvent<ShelfCreated, IShelfNameEvent, ShelfNamedV1>,
           IOutboundIntegrationEvent<ShelfRenamed, IShelfNameEvent, ShelfNamedV1>

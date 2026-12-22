@@ -2345,7 +2345,7 @@ A domain event about one seat. Every event of the seat aggregate implements `ISe
 
 **Remarks**
 
-Use `ISeatEvent` as the shared type of an `IOutboundIntegrationEvent<TDomainEvent, TShared, TContract>` of DTS.DDD.EntityFramework, so one method publishes several seat events as one contract:
+Use `ISeatEvent` as the shared type of an `IOutboundIntegrationEvent<TDomainEvent, TShared, TContract>` of DTS.DDD.EntityFramework, so one `CreateAsync` creates one contract for several seat events:
 
 ```csharp
 internal sealed class PublishSeatChanged
