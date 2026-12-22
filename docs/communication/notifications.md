@@ -279,6 +279,9 @@ flowchart LR
 | `Open.One` | You have 1 open invitation. | U heeft 1 open uitnodiging. |
 | `Open.Other` | You have {count} open invitations. | U heeft {count} open uitnodigingen. |
 
+The component injects `IStringLocalizer<InvitationAcceptedMail>` of .NET as `T`. `AddRazorMails` registers it.
+`T["Intro"]` reads the sentence with the key `Intro` in the language of the recipient.
+
 A sentence has placeholders between braces, such as `{invitee}`. Three methods of `DTS.Communication.Razor` read and
 fill a sentence:
 
@@ -320,10 +323,9 @@ public sealed class InvitationAcceptedText(MailRenderer renderer, IStringLocaliz
 }
 ```
 
-- `AddRazorMails` registers `IStringLocalizer<T>` of .NET.
 - `RazorNotificationText` and `RazorDigestText` set the current culture to `NotificationRecipient.Language` while they
-  render. The localizer reads the sentence in that language, and `ToString("d MMMM")` writes the month in it. A language
-  without a resource file takes the neutral file.
+  render. The localizer reads the sentence in that language, and `ToString("d MMMM")` writes the month in it. For
+  a language without a resource file, the localizer reads the neutral file.
 - `With` escapes every value that is no `RenderFragment`.
 - `With` and `ToText` throw an `InvalidOperationException` when the key is missing or when a placeholder has no value.
   `@T["Open"]` without `With` shows the key when the key is missing.
