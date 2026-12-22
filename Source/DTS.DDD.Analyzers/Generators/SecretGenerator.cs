@@ -242,13 +242,20 @@ public sealed class SecretGenerator : IIncrementalGenerator
     private static string Signature(INamedTypeSymbol symbol)
     {
         const string Rest = "bool PrintMembers(global::System.Text.StringBuilder builder)";
-        if (symbol.BaseType is { IsRecord: true })
+        // The value object generators add the base record ValueObject or SingleValueObject<T> in another part, which
+        // this generator does not see. A value object therefore overrides PrintMembers.
+        if (symbol.BaseType is { IsRecord: true } || IsValueObject(symbol))
         {
             return "protected override " + Rest;
         }
 
         return symbol.IsValueType || symbol.IsSealed ? "private " + Rest : "protected virtual " + Rest;
     }
+
+    private static bool IsValueObject(INamedTypeSymbol symbol)
+        => symbol.IsRecord && !symbol.IsValueType && symbol.GetAttributes().Any(static attribute =>
+            attribute.AttributeClass?.OriginalDefinition is { } definition
+            && (definition.ContainingNamespace.ToDisplayString() + "." + definition.MetadataName) is KnownTypes.ValueObjectAttribute or KnownTypes.SingleValueObjectAttribute);
 
     private const string Masking = "global::DTS.DDD.Abstractions.Attributes.Masking";
 
