@@ -928,7 +928,7 @@ public interface IHoldersAtPlace<TResourceId, TPlaceId, TMemberId>
     where TMemberId : struct, IEntityId, IEquatable<TMemberId>
 ```
 
-Who holds a permission at one place, or above it, for one kind of resource that is reached from above ([`MembershipRules.ReachFromAbove`](rules.md#reachfromabove)). [`IPlacesReached<TResourceId, TPlaceId>`](#iplacesreachedtresourceid-tplaceid) returns the places of one caller, and this port returns the people of one place. `HoldersAsync` of the member service calls this port. The access check does not use it. An application registers it for each kind of place that has an [`IPlacesReached<TResourceId, TPlaceId>`](#iplacesreachedtresourceid-tplaceid), when it calls `HoldersAsync`.
+Who holds a permission at one place, or above it, for one kind of resource that is reached from above ([`MembershipRules.ReachFromAbove`](rules.md#reachfromabove)). [`IPlacesReached<TResourceId, TPlaceId>`](#iplacesreachedtresourceid-tplaceid) returns the places of one caller, and this port returns the people of one place. `HoldersAsync` of the member service calls this port. The access check does not use it. An application registers this port for each kind of place that has an [`IPlacesReached<TResourceId, TPlaceId>`](#iplacesreachedtresourceid-tplaceid), when it calls `HoldersAsync`.
 
 ```csharp
 public IQueryable<PorterId> HoldersAt(DbContext context, CurrentUserSnapshot user, string permission, BayId place)

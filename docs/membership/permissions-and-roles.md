@@ -120,12 +120,12 @@ using (tenancy.BeginSystemIn(change.TenantId, scope: "boards"))
   System work gets all holders.
 - **A caller that does not see the resource** gets `Membership.Resource.NotFound`.
 - **A member counts** while its membership and its role apply, its kind may hold the permission, and the directory admits
-  it. A suspended seat is in none of the lists.
+  the member. A suspended seat is in none of the lists.
 - **`HoldersAsync` is no access check.** Mark the request with `[OnResource(permission)]` to check the
   permission of the caller.
 - **With Tenancy**, the generated class returns the holders at a unit. For a place of your own, register an
   `IHoldersAtPlace<TResourceId, TPlaceId, TMemberId>` ([Holders at a place](beside-an-organization.md#holders-at-a-place)).
-  Without it, `HoldersAsync` throws an `InvalidOperationException` that names the missing registration.
+  Without that registration, `HoldersAsync` throws an `InvalidOperationException` that names the missing registration.
 
 ## Who may give a role
 

@@ -76,7 +76,7 @@ Each change takes the resource, or its id. Both do the same: the service loads t
 | [`ListAsync(TResourceId, CancellationToken)`](#listasynctresourceid-cancellationtoken) | The members of a resource the caller sees, read for showing: the owner first, then by when each membership starts, then by member, and each member's roles by when each starts, then by role. |
 | [`ListAsync(TResource, CancellationToken)`](#listasynctresource-cancellationtoken) | The members of a resource, as [`ListAsync`](#listasynctresourceid-cancellationtoken) answers them with the resource's id. |
 | [`ListAsync(IReadOnlyCollection<TResourceId>, CancellationToken)`](#listasyncireadonlycollectiontresourceid-cancellationtoken) | The members of each of `resources` the caller sees, in one statement whatever their number, each list in the order [`ListAsync`](#listasynctresourceid-cancellationtoken) answers in. |
-| [`HoldersAsync(TResourceId, string, CancellationToken)`](#holdersasynctresourceid-string-cancellationtoken) | Who holds `permission` on a resource the caller sees, computed when it is called: the members who hold it on the resource, and the people who hold it from above. |
+| [`HoldersAsync(TResourceId, string, CancellationToken)`](#holdersasynctresourceid-string-cancellationtoken) | Who holds `permission` now on a resource that the caller sees. |
 | [`HoldersAsync(TResource, string, CancellationToken)`](#holdersasynctresource-string-cancellationtoken) | Who holds a permission on a resource, as [`HoldersAsync`](#holdersasynctresourceid-string-cancellationtoken) returns it for the resource's id. |
 
 #### `MemberService(MembershipAccessManager<TResource>, IMemberRepository<TResource, TResourceId, TMemberId, TRoleId>, ICurrentUser, TimeProvider, IMemberRoles<TResourceId, TRoleId>?, IMemberDirectory<TResourceId, TMemberId>?, IMemberRolePolicy<TResourceId, TRoleId>?, IOwnPlaceWork<TResourceId, TMemberId>?, IMemberKinds<TResourceId, TMemberId>?, IOwnerRole<TResource, TRoleId>?)`
@@ -568,7 +568,7 @@ public Task<Result<TResource>> ChangeOwnersAsync(
     long? expectedVersion = null)
 ```
 
-Adds and removes owners of a resource marked [`OwnersByRoleAttribute`](resource-and-members.md#ownersbyroleattribute), in one change. A member in `add` gets the owner role from now on and with no end, and joins the resource when it is no member yet. Its membership loses its end. A member in `remove` loses the owner role and stays a member with its other roles. An owner that is added again and a removed member that is no owner change nothing. The resource's `OnOwnersChanged` hook gets the change. An owner that removes itself is saved as system work in the scope of the resource ([`IOwnPlaceWork<TResourceId, TMemberId>`](#iownplaceworktresourceid-tmemberid)).
+Adds and removes owners of a resource marked [`OwnersByRoleAttribute`](resource-and-members.md#ownersbyroleattribute), in one change. A member in `add` gets the owner role from now on and with no end, and joins the resource when it is no member yet. The membership of an added member loses its end date. A member in `remove` loses the owner role and stays a member with its other roles. An owner that is added again and a removed member that is no owner change nothing. The resource's `OnOwnersChanged` hook gets the change. An owner that removes itself is saved as system work in the scope of the resource ([`IOwnPlaceWork<TResourceId, TMemberId>`](#iownplaceworktresourceid-tmemberid)).
 
 **Parameters**
 
@@ -718,9 +718,9 @@ public Task<Result<PermissionHolders<TMemberId>>> HoldersAsync(
     CancellationToken cancellationToken)
 ```
 
-Who holds `permission` on a resource the caller sees, computed when it is called: the members who hold it on the resource, and the people who hold it from above. Use [`PermissionHolders.ToNotify`](#permissionholderstmemberid) to choose whom to send a notification about work that needs the permission.
+Who holds `permission` now on a resource that the caller sees. The result has the members who hold the permission on the resource, and the people who hold the permission from above. The member service reads the holders on each call. Use [`PermissionHolders.ToNotify`](#permissionholderstmemberid) to choose whom to send a notification about work that needs the permission.
 
-A member counts while its membership and its role apply, its kind may hold the permission, and [`IMemberDirectory<TResourceId, TMemberId>`](#imemberdirectorytresourceid-tmemberid) admits it. A caller that may not read who holds what above the resource gets fewer people in [`PermissionHolders.FromAbove`](#permissionholderstmemberid), or none. System work gets all of them, so send notifications from system work.
+A member counts while its membership and its role apply, its kind may hold the permission, and [`IMemberDirectory<TResourceId, TMemberId>`](#imemberdirectorytresourceid-tmemberid) admits the member. A caller that may not read who holds what above the resource gets fewer people in [`PermissionHolders.FromAbove`](#permissionholderstmemberid), or none. System work gets all of these people, so send notifications from system work.
 
 **Parameters**
 
@@ -1013,7 +1013,7 @@ Who holds one permission on one resource at the moment of the question, as [`Mem
 | [`PermissionHolders(IReadOnlyList<TMemberId>, IReadOnlyList<TMemberId>)`](#permissionholdersireadonlylisttmemberid-ireadonlylisttmemberid) | The primary constructor: the type's summary says what it makes. |
 | `IReadOnlyList<TMemberId> Members { get; init; }` | The members who hold the permission by owning the resource, by their membership or through a role on it, in the order of the member list. |
 | `IReadOnlyList<TMemberId> FromAbove { get; init; }` | The people who hold the permission at a place of the resource, or above that place, each once. A member of the resource who also holds the permission from above is in both lists. |
-| `IReadOnlyList<TMemberId> ToNotify { get; }` | Who to notify about work that needs the permission: [`Members`](#permissionholderstmemberid), or [`FromAbove`](#permissionholderstmemberid) when no member holds the permission. Empty when nobody holds it. |
+| `IReadOnlyList<TMemberId> ToNotify { get; }` | Who to notify about work that needs the permission: [`Members`](#permissionholderstmemberid), or [`FromAbove`](#permissionholderstmemberid) when no member holds the permission. The list is empty when nobody holds the permission. |
 
 #### `PermissionHolders(IReadOnlyList<TMemberId>, IReadOnlyList<TMemberId>)`
 
@@ -1649,7 +1649,7 @@ public interface IOwnerRole<in TResource, TRoleId>
     where TRoleId : struct, IEntityId, IEquatable<TRoleId>
 ```
 
-Returns the role that makes a member an owner of a resource marked [`OwnersByRoleAttribute`](resource-and-members.md#ownersbyroleattribute). The application registers one per scope for each such resource. The container cannot make the member service without it. The example returns the copy of a starter role, which the application's `IRoleService` reads.
+Returns the role that makes a member an owner of a resource marked [`OwnersByRoleAttribute`](resource-and-members.md#ownersbyroleattribute). The application registers one per scope for each such resource. The container cannot make the member service without an `IOwnerRole`. The example returns the copy of a starter role, which the application's `IRoleService` reads.
 
 ```csharp
 public sealed class WorkshopLead(IRoleService roles) : IOwnerRole<Workshop, RoleId>

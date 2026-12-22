@@ -3820,7 +3820,7 @@ Makes a role by hand; it comes from no starter role.
 - `cancellationToken`: Cancels the work.
 - `id`: Its id, for imports and seeding; a new one otherwise. An id that is already a role's is a mistake in the import, which the save reports.
 - `key`: Its key ([`RoleKey`](aggregates.md#rolekey)), for an import of configuration from another environment. Without a key the role gets the key of its name, with `-2`, `-3` and so on added when another role of the tenant has that key.
-- `audience`: What the role is meant for ([`RoleAudience`](aggregates.md#roleaudience)). It never changes after the role is made.
+- `audience`: What the role is meant for ([`RoleAudience`](aggregates.md#roleaudience)). The audience never changes after the role is made.
 
 **Returns**: The new role.
 
@@ -4380,7 +4380,7 @@ Makes a role by hand; it comes from no starter role.
 - `cancellationToken`: Cancels the work.
 - `id`: Its id, for imports and seeding; a new one otherwise. An id that is already a role's is a mistake in the import, which the save reports.
 - `key`: Its key ([`RoleKey`](aggregates.md#rolekey)), for an import of configuration from another environment. Without a key the role gets the key of its name, with `-2`, `-3` and so on added when another role of the tenant has that key.
-- `audience`: What the role is meant for ([`RoleAudience`](aggregates.md#roleaudience)). It never changes after the role is made.
+- `audience`: What the role is meant for ([`RoleAudience`](aggregates.md#roleaudience)). The audience never changes after the role is made.
 
 **Returns**: The new role.
 
