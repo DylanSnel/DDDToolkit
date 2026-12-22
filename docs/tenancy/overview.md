@@ -122,8 +122,9 @@ The classes carry marks that an API layer reads. In GraphQL these are the defaul
   because whoever may read invitations needs it.
 - The role's `FromStarterRole` and `PermissionsFromStarterRole` are `[Bookkeeping]`. They are left out of the type.
 - `TenantId` of the seat, the role, the invitation, the tenant domain and the join request is `[Bookkeeping]`, so the GraphQL type has no `tenantId` field.
-- `DecidedBy` of the join request is `[Bookkeeping]` too. An application shows the seat that decided with a resolver of its own.
   A field below `tenant` already names the tenant.
+- `DecidedBy` of the join request is `[Bookkeeping]`. An application adds a resolver to show the seat that approved or declined the
+  request.
 - `Placement`, `RoleGrant`, `NamedUnit` and the records of the services have a `[DisplayName]`. The type is named
   `Placement` instead of after its type arguments.
 - `Placement` and `RoleGrant` are entities. Methods such as `RoleGrant.AppliesAt(moment)` are no fields.
