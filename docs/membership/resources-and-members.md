@@ -470,21 +470,21 @@ A resource with a property marked `[Owner]` has one owner. Mark the class `[Owne
 owners. The owners are then the members that hold one role, the owner role. In Harbor Works, Leo and Rhea both lead the
 project Pier 7, so both hold the role Project lead on it.
 
-The diagram shows the members of Pier 7. Purple is the owner role, green are the owners, and grey is a member that is no
-owner.
+The diagram shows the members of Pier 7. Purple is the owner role, and green are the owners. Grey is Tove, a member who
+is not an owner.
 
 ```mermaid
 flowchart LR
     lead["<b>Project lead</b><br/><small>the owner role</small>"]
     leo["<b>Leo</b><br/><small>owner</small>"] --> lead
     rhea["<b>Rhea</b><br/><small>owner</small>"] --> lead
-    juno["<b>Juno</b><br/><small>member</small>"] --> surveyor["<b>Surveyor</b>"]
+    tove["<b>Tove</b><br/><small>member</small>"] --> surveyor["<b>Surveyor</b>"]
     classDef strong fill:#5b2ec933,stroke:#5b2ec9,stroke-width:2px
     classDef good fill:#1f8a5b26,stroke:#1f8a5b
     classDef muted fill:none,stroke:#9a9ab5,stroke-dasharray:4 3,color:#9a9ab5
     class lead strong
     class leo,rhea good
-    class juno,surveyor muted
+    class tove,surveyor muted
 ```
 
 The aggregate has no owner property, and its constructor puts nobody on the list:

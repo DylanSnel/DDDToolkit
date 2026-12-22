@@ -200,7 +200,7 @@ screen.
 | Default | yes, also for roles stored before 0.60.0 | no |
 
 The diagram shows where each role is given. Purple is a role, green is the place where the role is meant to be given,
-and grey is a permission that a role for a resource does not hold.
+and red is a permission that a role for a resource does not hold.
 
 ```mermaid
 flowchart LR
@@ -209,10 +209,10 @@ flowchart LR
     lead -.- seats["<b>tenancy.seats.manage</b><br/><small>refused</small>"]
     classDef strong fill:#5b2ec933,stroke:#5b2ec9,stroke-width:2px
     classDef good fill:#1f8a5b26,stroke:#1f8a5b
-    classDef muted fill:none,stroke:#9a9ab5,stroke-dasharray:4 3,color:#9a9ab5
+    classDef bad fill:#c93c3c24,stroke:#c93c3c
     class area,lead strong
     class north,pier good
-    class seats muted
+    class seats bad
 ```
 
 A starter role declares its audience, and every copy gets it:
