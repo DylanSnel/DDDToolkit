@@ -242,8 +242,8 @@ public sealed class SecretGenerator : IIncrementalGenerator
     private static string Signature(INamedTypeSymbol symbol)
     {
         const string Rest = "bool PrintMembers(global::System.Text.StringBuilder builder)";
-        // The value object generators add the base record ValueObject or SingleValueObject<T> in another part, which
-        // this generator does not see. A value object therefore overrides PrintMembers.
+        // The value object generators add the base record ValueObject or SingleValueObject<T> in another part. This
+        // generator does not see that part, so a value object overrides PrintMembers.
         if (symbol.BaseType is { IsRecord: true } || IsValueObject(symbol))
         {
             return "protected override " + Rest;

@@ -13,8 +13,8 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 ### Fixed
 
 - The mask generator writes `protected override` for `PrintMembers` of a `[ValueObject]` or `[SingleValueObject<T>]`
-  record. The value object generators add the base record in another part, and the mask generator wrote
-  `protected virtual` before. A value object with a member of a type with `[MaskEmail]`, `[Mask]` or `[Secret]` gave
+  record. The value object generators add the base record in another part. Before this fix, the mask
+  generator wrote `protected virtual`. A value object with a member of a type with `[MaskEmail]`, `[Mask]` or `[Secret]` gave
   CS8871.
 
 ## [0.55.0] - 2026-12-22
