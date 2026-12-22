@@ -219,14 +219,15 @@ public sealed class SecretGenerator : IIncrementalGenerator
         return new PrintedMember(name, PrintForm.MaskStart, keep, ValueOf(symbol));
     }
 
-    // "?.Value" when the member is a single value object, which is always a record class. Null for any other type, whose
-    // ToString() gives the text. A record prints its type name in ToString(), so a mask of the ToString() of a value
+    // "?.Value" when the member is a single value object that is a record class. The value object generator reports
+    // DDD00001 on a struct with [SingleValueObject], so a struct returns null. Null for any other type, whose ToString()
+    // gives the text. A record prints its type name in ToString(), so a mask of the ToString() of a value
     // object would keep "EmailAddress { Value = " and hide the value.
     private static string? ValueOf(ISymbol symbol)
     {
         var type = TypeOf(symbol);
 
-        var single = type is not null && type.GetAttributes().Any(static attribute =>
+        var single = type is { IsReferenceType: true } && type.GetAttributes().Any(static attribute =>
             attribute.AttributeClass?.OriginalDefinition is { } definition
             && definition.ContainingNamespace.ToDisplayString() + "." + definition.MetadataName == KnownTypes.SingleValueObjectAttribute);
 
@@ -308,7 +309,7 @@ internal sealed record SecretRecordDefinition(
     EquatableArray<DiagnosticInfo> Diagnostics);
 
 /// <summary>A member that <c>PrintMembers</c> prints, and the form of its value.</summary>
-/// <param name="Value"><c>?.Value</c> for a single value object, which the mask reads instead of its <c>ToString()</c>. Null for any other type.</param>
+/// <param name="Value"><c>?.Value</c> for a single value object that is a record class. The mask reads the value instead of its <c>ToString()</c>. Null for any other type.</param>
 internal sealed record PrintedMember(string Name, PrintForm Form, int Keep, string? Value = null);
 
 /// <summary>The form in which <c>PrintMembers</c> prints the value of a member.</summary>
