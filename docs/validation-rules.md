@@ -210,7 +210,7 @@ such as `PostalCode.Value`. The check of a nested value object needs no rule and
 public partial record Address(string Street, PostalCode PostalCode);
 ```
 
-An `Address` with an invalid `PostalCode` is invalid, and `ToValid()` throws an `InvalidValueObjectException` for that
+An `Address` with an invalid `PostalCode` is invalid. `ToValid()` throws an `InvalidValueObjectException` for that
 address. The generator writes no check of the nested value objects for a value object with a hand-written
 `Validate(ValidationErrorBuilder)`. Add the failures in that method with
 `errors.AddRange(PostalCode.ValidationErrors.Prefixed("PostalCode"))`.
