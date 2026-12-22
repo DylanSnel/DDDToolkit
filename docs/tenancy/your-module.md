@@ -757,7 +757,7 @@ stays the same size when your module publishes more events. The order of the two
 services.AddDDDToolkitEntityFramework(options => options.UseOutbox<ShopTenancyContext>(outbox => outbox
     .AddShopIntegrationEvents()
     .AddTenancyDomainEvents()
-    .SendToModules()));
+    .SendInProcess()));
 ```
 
 [A class per published event](../integration-events.md#a-class-per-published-event) describes the class.

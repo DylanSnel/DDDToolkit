@@ -232,7 +232,7 @@ var host = new ModuleHost(
     ModuleDatabase.Postgres(connectionString),
     outbox =>
     {
-        outbox.SendToModules();   // Catalog to Ordering, in the same process
+        outbox.SendInProcess();   // Catalog to Ordering, in the same process
         outbox.SendToPgmq();      // everything the other services handle
     });
 

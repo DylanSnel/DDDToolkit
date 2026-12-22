@@ -183,8 +183,8 @@ public sealed class OutboxOptions
     }
 
     /// <summary>
-    /// Delivers published messages to the other modules in this process:
-    /// <see cref="ModuleIntegrationEventSink"/> offers each message to every module that registered
+    /// Adds <see cref="InProcessSink"/>, which delivers published messages to the other modules in this
+    /// process. The sink offers each message to every module that registered
     /// itself with <c>services.AddModuleIntegrationEvents&lt;TContext&gt;(...)</c>, and each runs its own
     /// handlers for the published contract under its own inbox.
     /// <para>
@@ -194,7 +194,7 @@ public sealed class OutboxOptions
     /// <c>docs/integration-events.md</c>.
     /// </para>
     /// </summary>
-    public OutboxOptions SendToModules() => SendTo<ModuleIntegrationEventSink>();
+    public OutboxOptions SendInProcess() => SendTo<InProcessSink>();
 
     /// <summary>
     /// Runs each message's delivery and its "processed" mark inside one database transaction, so a
@@ -208,7 +208,7 @@ public sealed class OutboxOptions
     /// transaction for no gain.
     /// </para>
     /// <para>
-    /// It also changes what <see cref="SendToModules"/> guarantees. The inbox joins the
+    /// It also changes what <see cref="SendInProcess"/> guarantees. The inbox joins the
     /// caller's transaction, so with one transaction around the whole message a failing consumer rolls
     /// back the consumers that already succeeded, and they run again on the retry. Leave this off when
     /// you want per-consumer progress.

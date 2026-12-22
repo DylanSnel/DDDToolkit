@@ -8,6 +8,18 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 [commit log](https://github.com/DylansTechStack/DDDToolkit/commits/main) and the
 [git tags](https://github.com/DylansTechStack/DDDToolkit/tags).
 
+## [0.52.0] - 2026-12-22
+
+DTS Pro releases 0.52.0 on this release. DTS Pro 0.52.0 changes only `core/`.
+
+### Changed
+
+- Breaking: `OutboxOptions.SendToModules()` is now `SendInProcess()`. Replace `outbox.SendToModules()` with
+  `outbox.SendInProcess()`. The delivery to the modules in the same process does not change.
+- Breaking: the class `ModuleIntegrationEventSink` is now `InProcessSink`, in the same namespace
+  `DTS.DDD.EntityFramework.Integration`.
+- The docs, the samples and the skill call this sink the in-process sink.
+
 ## [0.51.0] - 2026-12-22
 
 DTS Pro releases 0.51.0 on this release. DTS Pro 0.51.0 adds `ICommunicationRepositories.ListDeliveriesAboutAsync`,

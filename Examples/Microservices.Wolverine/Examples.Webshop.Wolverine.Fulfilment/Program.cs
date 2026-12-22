@@ -28,7 +28,7 @@ var host = new ModuleHost(
         ?? throw new InvalidOperationException("ConnectionStrings:fulfilment-db is not set. Run Examples.Webshop.Wolverine.AppHost.")),
     outbox =>
     {
-        outbox.SendToModules();
+        outbox.SendInProcess();
         outbox.SendToWolverine();
     });
 

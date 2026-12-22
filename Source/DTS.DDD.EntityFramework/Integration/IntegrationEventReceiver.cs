@@ -4,12 +4,12 @@ using Microsoft.Extensions.DependencyInjection;
 namespace DTS.DDD.EntityFramework.Integration;
 
 /// <summary>
-/// Hands a message that arrived from outside this process to the modules in it: the receiving end of a
-/// queue or a broker, as <see cref="ModuleIntegrationEventSink"/> is the sending end of the module sink.
+/// Hands a message from a queue or a broker to the modules in this process.
+/// <see cref="InProcessSink"/> delivers a message from a module in this process.
 /// </summary>
 /// <remarks>
 /// It is the same delivery, reached from the other side. A message published by a module in this
-/// process reaches the other modules through the module sink; a message published by another process
+/// process reaches the other modules through the in-process sink. A message published by another process
 /// arrives through a transport's consumer, which rebuilds the envelope
 /// (<see cref="IntegrationEventHeaders.ToMessage"/>) and calls this. Either way every consuming module's
 /// handlers for its contract run inside that module's inbox, so a message delivered twice is applied
@@ -42,7 +42,7 @@ public sealed class IntegrationEventReceiver(IServiceScopeFactory scopes)
 
         await using var scope = scopes.CreateAsyncScope();
         using var bookkeeping = ToolkitWork.BeginBookkeeping(ToolkitWork.Required(scope.ServiceProvider));
-        var modules = scope.ServiceProvider.GetRequiredService<ModuleIntegrationEventSink>();
+        var modules = scope.ServiceProvider.GetRequiredService<InProcessSink>();
 
         await modules.SendAsync(message, cancellationToken).ConfigureAwait(false);
     }

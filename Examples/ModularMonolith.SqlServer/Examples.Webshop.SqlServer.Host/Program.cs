@@ -32,7 +32,7 @@ var database = builder.Configuration.GetConnectionString("SqlServer") is { Lengt
     : throw new InvalidOperationException(
         "ConnectionStrings:SqlServer is not set. Run Examples.Webshop.SqlServer.AppHost, which starts SQL Server and sets it.");
 
-// The other modules, through the module sink, and whoever holds a GraphQL subscription to an order.
+// The other modules, through the in-process sink, and whoever holds a GraphQL subscription to an order.
 var host = ModuleHost.InProcess(database).AlsoSendTo<GraphQlSubscriptionSink>()
     // GraphQL: each module registers its own source schema; the subscriptions' transport is this host's.
     .WithGraphQL(graphql => graphql.AddInMemorySubscriptions());

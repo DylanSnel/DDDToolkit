@@ -159,11 +159,11 @@ public sealed class IntegrationEventScopeTests(ExplicitCurrentUserPostgres postg
         });
     };
 
-    /// <summary>One delivery through the module sink, in a scope of its own, as the outbox processor or a transport makes one.</summary>
+    /// <summary>One delivery through the in-process sink, in a scope of its own, as the outbox processor or a transport makes one.</summary>
     private static async Task DeliverAsync(TestHost host)
     {
         using var scope = host.CreateScope();
-        await scope.ServiceProvider.GetRequiredService<ModuleIntegrationEventSink>().SendAsync(new IntegrationEventMessage
+        await scope.ServiceProvider.GetRequiredService<InProcessSink>().SendAsync(new IntegrationEventMessage
         {
             MessageId = Guid.CreateVersion7(),
             Name = "library.shelf-opened",

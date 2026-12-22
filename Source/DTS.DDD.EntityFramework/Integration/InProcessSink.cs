@@ -21,7 +21,7 @@ namespace DTS.DDD.EntityFramework.Integration;
 /// share without sharing a domain.
 /// </para>
 /// <para>
-/// <b>Neither side names the other.</b> The producing module says <c>outbox.SendToModules()</c>; each
+/// <b>Neither side names the other.</b> The producing module calls <c>outbox.SendInProcess()</c>. Each
 /// consuming module registers itself with
 /// <c>services.AddModuleIntegrationEvents&lt;TContext&gt;(module =&gt; module.Handle&lt;TContract, THandler&gt;())</c>.
 /// Adding a consumer is a change to that consumer only.
@@ -45,7 +45,7 @@ namespace DTS.DDD.EntityFramework.Integration;
 /// {
 ///     outbox.RegisterEventsFromAssemblyContaining&lt;Order&gt;();
 ///     outbox.PublishAs&lt;OrderPlaced, OrderPlacedV2&gt;(e =&gt; new OrderPlacedV2(e.OrderId.Value, e.Total.Amount));
-///     outbox.SendToModules();
+///     outbox.SendInProcess();
 /// }));
 /// services.AddOutboxBackgroundService&lt;OrderingContext&gt;(TimeSpan.FromSeconds(2));
 ///
@@ -57,7 +57,7 @@ namespace DTS.DDD.EntityFramework.Integration;
 /// Each consuming context's model needs the inbox table: call <c>modelBuilder.AddDomainEventInbox()</c>.
 /// </para>
 /// </summary>
-public sealed class ModuleIntegrationEventSink : IIntegrationEventSink
+public sealed class InProcessSink : IIntegrationEventSink
 {
     private readonly IServiceProvider _serviceProvider;
     private readonly DDDEntityFrameworkOptions _options;
@@ -67,11 +67,11 @@ public sealed class ModuleIntegrationEventSink : IIntegrationEventSink
     /// <param name="serviceProvider">The scope the consuming modules and their handlers are resolved from.</param>
     /// <param name="options">Supplies the contract registry the payload is read through.</param>
     /// <param name="logger">Optional.</param>
-    public ModuleIntegrationEventSink(IServiceProvider serviceProvider, DDDEntityFrameworkOptions options, ILogger<ModuleIntegrationEventSink>? logger = null)
+    public InProcessSink(IServiceProvider serviceProvider, DDDEntityFrameworkOptions options, ILogger<InProcessSink>? logger = null)
     {
         _serviceProvider = serviceProvider ?? throw new ArgumentNullException(nameof(serviceProvider));
         _options = options ?? throw new ArgumentNullException(nameof(options));
-        _logger = logger ?? NullLogger<ModuleIntegrationEventSink>.Instance;
+        _logger = logger ?? NullLogger<InProcessSink>.Instance;
     }
 
     /// <summary>
