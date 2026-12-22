@@ -6733,7 +6733,7 @@ public class JoinService<TTenant, TTenantId, TOrganization, TUnit, TUnitId, TSea
 
 Lists the tenants that a person may join through a verified domain, makes a join request, and approves, declines and withdraws a request. Your code takes it as `JoinService`, a class the generator writes, closed over your classes and ids, in a project that declares a join request class with [`JoinRequestAggregateAttribute<TJoinRequestId>`](aggregates.md#joinrequestaggregateattributetjoinrequestid). The container makes it per scope.
 
-The policy per domain is set with `TenantDomainService.ChangeJoinPolicyAsync`. The person who asks has no seat, so the service takes who that is from the toolkit's current user, and the verified address from the application.
+The policy per domain is set with `TenantDomainService.ChangeJoinPolicyAsync`. The person who asks has no seat. The service reads the identity of the caller from `ICurrentUser`, and the application passes the verified address.
 
 A seat that approves or declines is checked first, with its own permissions at the unit of the request. The writes then run as system work in the tenant for that seat, because adding a seat takes a permission for the whole tenant that somebody who invites people at one unit does not have.
 

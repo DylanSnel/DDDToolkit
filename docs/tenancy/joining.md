@@ -21,7 +21,9 @@ of the domain sets what happens when Leo joins:
 | `Open` | `JoinAsync` gives Leo a seat at once. |
 
 Ada sets the policy with `TenantDomainService.ChangeJoinPolicyAsync`. A policy other than `Closed` needs a verified domain,
-a unit and a role:
+a unit and a role. A handler of the application sends them to the service:
+
+**Harbor.Tenants.Application/Domains/ChangeDomainJoinPolicy/ChangeDomainJoinPolicy.cs, the call**
 
 ```csharp
 var changed = await domains.ChangeJoinPolicyAsync(
@@ -34,8 +36,9 @@ var changed = await domains.ChangeJoinPolicyAsync(
 
 - The domain stores the role by its `RoleKey`, in `JoinRole`. The key is the same in every environment, so a policy can
   move from a test environment to production. The unit is stored by its id, in `JoinUnitId`.
-- The caller needs `tenancy.settings.manage` for the whole tenant, and must be able to give the role at the unit. A caller
-  who may not give a role to a seat at the unit cannot give it through a domain.
+- The caller needs `tenancy.settings.manage` for the whole tenant. A policy other than `Closed` also needs
+  `tenancy.grants.manage` at the unit, and the caller must be able to give the role there by the rules of
+  `SeatService.GrantAsync`.
 - `Closed` clears the unit and the role.
 - `ChangeJoinPolicyAsync` refuses an unverified domain with `Tenancy.Domain.NotVerified`, and a policy without a unit or a
   role with `Tenancy.Domain.JoinTarget-Required`.
@@ -73,13 +76,17 @@ flowchart LR
 
 ## Turning joining on
 
-You need one class of yours and three calls, next to the calls for tenant domains:
+You need one class of yours and three calls, next to the calls for tenant domains.
+
+**Harbor.Tenants.Contracts/JoinRequestId.cs**
 
 ```csharp
-// Harbor.Tenants.Contracts
 [EntityId<Guid>] public readonly partial record struct JoinRequestId;
+```
 
-// Harbor.Tenants
+**Harbor.Tenants.Domain/JoinRequests/JoinRequest.cs**
+
+```csharp
 [JoinRequestAggregate<JoinRequestId>]
 public sealed partial class JoinRequest
 {
@@ -87,11 +94,19 @@ public sealed partial class JoinRequest
 
     public void SetDisplayName(string displayName) => DisplayName = displayName;
 }
+```
 
-// In the context, after AddTenancyDomains. Adds one table, JoinRequests.
+**Harbor.Tenants.Infrastructure/HarborTenancyContext.cs, in `OnModelCreating`**
+
+```csharp
+// After AddTenancyDomains. Adds one table, JoinRequests.
 modelBuilder.AddTenancyJoinRequests(database: Database);
+```
 
-// In the registration, after AddTenancyDomains.
+**Harbor.Tenants.Infrastructure/TenantsInfrastructure.cs, in the registration**
+
+```csharp
+// After AddTenancyDomains.
 services.AddTenancyJoinRequests<HarborTenancyContext>();
 
 // In the outbox, next to AddTenancyTenantDomainEvents.
@@ -108,7 +123,8 @@ outbox.AddTenancyJoinRequestEvents();
 ## Joining
 
 Leo has no seat, so the requests for joining need a signed-in caller and no tenant. `ListJoinableAsync` returns the
-tenant that verified the domain of an address, when its policy is not `Closed` and Leo has no seat there. This handler asks for a seat:
+tenant that verified the domain of an address. The list is empty when the join policy of the domain is `Closed`, or when
+Leo has a seat in the tenant. This handler asks for a seat:
 
 **Harbor.Tenants.Application/JoinRequests/JoinTenant/JoinTenant.cs**
 
@@ -144,9 +160,15 @@ public sealed class JoinTenantCommandHandler(IJoinService joining, ICurrentUser 
 `ListPendingAsync` returns the pending requests at the units where the caller holds `tenancy.seats.invite`, oldest first.
 Rhea, who invites people at North, reads the requests for North and North Coast. Rhea does not read a request for South Bay.
 
+**Harbor.Tenants.Application/JoinRequests/ApproveJoinRequest/ApproveJoinRequest.cs, the call**
+
 ```csharp
 var approved = await joining.ApproveAsync(request, cancellationToken, (seat, asked) => seat.Rename(asked.DisplayName));
+```
 
+**Harbor.Tenants.Application/JoinRequests/DeclineJoinRequest/DeclineJoinRequest.cs, the call**
+
+```csharp
 var declined = await joining.DeclineAsync(request, reason: "Ask Ada for a seat", cancellationToken);
 ```
 
