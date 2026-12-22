@@ -147,6 +147,8 @@ public partial record Address
   `public Order(OrderId id, ValidAddress shipTo)`.
 - Getting the twin:
   - `ToValid()` throws `InvalidValueObjectException`. Use it where an invalid value is a bug.
+  - `ToValidResult()` returns `Result<TValid>`: the twin, or `Validation.Value-Invalid` with the failures. A request
+    handler uses it for input from outside and returns `result.Error`.
   - `TryToValid(out var valid, out var errors)` never throws. Use it for input from outside. For a whole
     request, gather `errors.Prefixed("shipTo")` into one list and return
     `Results.ValidationProblem(errors.ToErrorDictionary())`.
@@ -488,7 +490,8 @@ return item.Reserve(command.Quantity);                // so does a value
 
 - An error derives from one of five kinds: `InvalidError`, `NotPermittedError`, `NotFoundError`, `ConflictError`,
   `UnexpectedError`. `error.Kind()` returns the `ErrorKind`.
-- `[ErrorCode(code, message)]` on a `partial record` writes `Code`, `Message` and `Arguments`. `Field = "sku"` names
+- `[ErrorCode(code, message)]` on a `partial record` writes `Code`, `Message` and `Arguments`. A placeholder of a single
+  value object, such as `{Email}`, prints its `Value`. `Field = "sku"` names
   the input, and `Error.Field` returns it. DDD00112 to DDD00114 report a wrong record.
 - `SchemaErrorCodes.For(executor.Schema)` (DTS.DDD.HotChocolate) lists the error codes of the assemblies that build a
   schema and of the assemblies they reference: the `[ErrorCode]` records, the errors of each `IErrorCatalog` that

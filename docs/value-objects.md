@@ -523,14 +523,29 @@ log line. For control flow, use `TryToValid`.
 
 A value object does not return a `Result<T>`. The toolkit has a `Result<T>` (see [Results](results.md)), but a value
 object is used in every signature that holds one, and a result type there would spread to all of them. A value object
-uses the Try pattern instead. A Try method gives you the value and the failures, and one line puts them in a result:
+uses the Try pattern instead. `TryToValid` gives you the value and the failures. `ToValidResult()` puts the value
+and the failures in a `Result<T>` where a caller needs one, such as a request handler:
 
 ```csharp
-public static Result<ValidEmailAddress> ToResult(this EmailAddress email)
-    => email.TryToValid(out var valid, out var errors)
-        ? valid
-        : new InvalidError(Errors.ValueInvalidCode, "The address is not valid.", errors);
+Result<ValidEmailAddress> address = EmailAddress.Create(command.Email).ToValidResult();
 ```
+
+A failed result holds an `InvalidError` with the code `Validation.Value-Invalid`, the name of the value object as the
+argument `ValueObject`, and the failures.
+
+The diagram shows the two outcomes of `ToValidResult()` (purple: the value object from the request; green: the twin; red: the error that the handler returns).
+
+```mermaid
+flowchart LR
+    input["<b>EmailAddress</b><br/><small>from the request</small>"]:::strong --> call["ToValidResult()"]
+    call --> twin["<b>ValidEmailAddress</b><br/><small>success</small>"]:::good
+    call --> error["<b>InvalidError</b><br/><small>Validation.Value-Invalid</small>"]:::bad
+    classDef strong fill:#5b2ec933,stroke:#5b2ec9,stroke-width:2px
+    classDef good fill:#1f8a5b26,stroke:#1f8a5b
+    classDef bad fill:#c93c3c24,stroke:#c93c3c
+```
+
+The sample `Examples/DTS.DDD.ExampleApi/Users/ChangeUserEmail/ChangeUserEmail.cs` returns the error from a request handler.
 
 A command that is refused answers with an `Error` in a failed `Result<T>`. The error carries:
 

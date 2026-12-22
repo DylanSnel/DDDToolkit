@@ -59,10 +59,22 @@ public static class Errors
     public static InvalidError FromInvalidValueObject(InvalidValueObjectException invalid)
     {
         ArgumentNullException.ThrowIfNull(invalid);
+        return InvalidValueObject(invalid.ObjectType, invalid.Errors);
+    }
+
+    /// <summary>
+    /// The error of an invalid value object of <paramref name="objectType"/> with <paramref name="failures"/>, the same
+    /// error that <see cref="FromInvalidValueObject"/> makes from the exception.
+    /// </summary>
+    /// <param name="objectType">The value object type, such as <c>EmailAddress</c>.</param>
+    /// <param name="failures">The failures of the validation run.</param>
+    public static InvalidError InvalidValueObject(Type objectType, IReadOnlyList<ValidationError> failures)
+    {
+        ArgumentNullException.ThrowIfNull(objectType);
         return new InvalidError(
             ValueInvalidCode,
-            invalid.Message,
-            invalid.Errors,
-            [new(ValidationError.ValueObjectArgument, invalid.ObjectType.Name)]);
+            InvalidValueObjectException.Describe(objectType, failures),
+            failures ?? [],
+            [new(ValidationError.ValueObjectArgument, objectType.Name)]);
     }
 }

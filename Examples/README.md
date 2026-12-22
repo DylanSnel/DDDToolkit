@@ -1019,6 +1019,12 @@ test suite, not to this folder.
 They still work, and `ExampleLibrary` is the only place FluentValidation validators and the
 HotChocolate attributes are demonstrated. Read `ModularMonolith.Supabase/` first.
 
+`ExampleApi` also holds the sample of a request handler that returns a `Result<T>`:
+
+| What | Where |
+|---|---|
+| `ToValidResult()` in a request handler, `Validation.Value-Invalid` as a 400 | `Users/ChangeUserEmail/ChangeUserEmail.cs`, `Controllers/UserController.cs` (`ChangeEmail`) |
+
 ## `DTS.DDD.NugetApi`
 
 Deliberately outside the solution, and the only project here that consumes the toolkit as packages

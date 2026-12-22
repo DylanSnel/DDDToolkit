@@ -137,7 +137,63 @@ public sealed class ErrorCodeGenerator : IIncrementalGenerator
             }
         }
 
-        return new ErrorCodeDefinition(type, code, message, field, properties.ToEquatableArray(), canGenerate, diagnostics.ToEquatableArray());
+        return new ErrorCodeDefinition(type, code, ReadValues(message, symbol), field, properties.ToEquatableArray(), canGenerate, diagnostics.ToEquatableArray());
+    }
+
+    // A placeholder of a property whose type is a single value object reads Value: "{Email}" becomes "{Email?.Value}".
+    // The ToString() of a record prints its type name and its members.
+    private static string ReadValues(string message, INamedTypeSymbol symbol)
+    {
+        var values = new HashSet<string>(StringComparer.Ordinal);
+        for (var current = symbol; current is not null && !IsToolkitError(current); current = current.BaseType)
+        {
+            foreach (var property in current.GetMembers().OfType<IPropertySymbol>())
+            {
+                if (property.Type is { IsReferenceType: true } type && type.GetAttributes().Any(static attribute =>
+                        attribute.AttributeClass?.OriginalDefinition is { } definition
+                        && definition.ContainingNamespace.ToDisplayString() + "." + definition.MetadataName == KnownTypes.SingleValueObjectAttribute))
+                {
+                    values.Add(property.Name);
+                }
+            }
+        }
+
+        if (values.Count == 0)
+        {
+            return message;
+        }
+
+        var builder = new System.Text.StringBuilder(message.Length + 16);
+        for (var index = 0; index < message.Length; index++)
+        {
+            builder.Append(message[index]);
+            if (message[index] != '{')
+            {
+                continue;
+            }
+
+            if (index + 1 < message.Length && message[index + 1] == '{')
+            {
+                builder.Append('{');
+                index++;
+                continue;
+            }
+
+            var end = message.IndexOfAny(['}', ':', ','], index + 1);
+            if (end < 0)
+            {
+                continue;
+            }
+
+            var name = message.Substring(index + 1, end - index - 1).Trim();
+            if (values.Contains(name))
+            {
+                builder.Append(name).Append("?.Value");
+                index = end - 1;
+            }
+        }
+
+        return builder.ToString();
     }
 
     private static bool DerivesFromError(INamedTypeSymbol symbol)
