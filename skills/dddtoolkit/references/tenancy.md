@@ -309,7 +309,7 @@ public sealed partial class ShopSeat
   export read one value. On Postgres export and apply the access files after changing it:
   `tenancy.policies-in-place` refuses a database written the other way round.
 - **A role has an audience, fixed when the role is made.** `RoleAudience.Organization` (the default) is for a grant at a
-  unit. `RoleAudience.Resource` is for a member of one resource, such as a project lead. A role for a resource holds no
+  unit. `RoleAudience.Resource` is for a member of one resource, such as a workshop lead. A role for a resource holds no
   permission of Tenancy and none marked `[AtTenant]` (`Tenancy.Role.Permission-NotForResource`). Set the audience with
   `Audience: RoleAudience.Resource` on the `StarterRole` or `roles.CreateAsync(..., audience:)`. List the roles of one
   audience with `roles.ListAsync(RoleAudience.Resource, ct)`. `catalogue.IsFor(audience, permission)` returns

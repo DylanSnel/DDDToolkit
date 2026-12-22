@@ -467,63 +467,63 @@ refusal.
 ## Several owners
 
 A resource with a property marked `[Owner]` has one owner. Mark the class `[OwnersByRole]` when a resource can have several
-owners. The owners are then the members that hold one role, the owner role. In Harbor Works, Leo and Rhea both lead the
-project Pier 7, so both hold the role Project lead on it.
+owners. The owners are then the members that hold one role, the owner role. In Harbor Works, Leo and Juno both lead
+the workshop Crane shed at North Coast, so both hold the role Workshop lead on it.
 
-The diagram shows the members of Pier 7. Purple is the owner role, and green are the owners. Grey is Tove, a member who
-is not an owner, with the role Surveyor.
+The diagram shows the members of Crane shed. Purple is the owner role, and green are the owners. Grey is Vic, a member
+without a role.
 
 ```mermaid
 flowchart LR
-    lead["<b>Project lead</b><br/><small>the owner role</small>"]
+    lead["<b>Workshop lead</b><br/><small>the owner role</small>"]
     leo["<b>Leo</b><br/><small>owner</small>"] --> lead
-    rhea["<b>Rhea</b><br/><small>owner</small>"] --> lead
-    tove["<b>Tove</b><br/><small>member</small>"] --> surveyor["<b>Surveyor</b>"]
+    juno["<b>Juno</b><br/><small>owner</small>"] --> lead
+    vic["<b>Vic</b><br/><small>a member without a role</small>"]
     classDef strong fill:#5b2ec933,stroke:#5b2ec9,stroke-width:2px
     classDef good fill:#1f8a5b26,stroke:#1f8a5b
     classDef muted fill:none,stroke:#9a9ab5,stroke-dasharray:4 3,color:#9a9ab5
     class lead strong
-    class leo,rhea good
-    class tove,surveyor muted
+    class leo,juno good
+    class vic muted
 ```
 
 The aggregate has no owner property, and its constructor puts nobody on the list:
 
 ```csharp
-[Member<ProjectMemberId, SeatId, RoleId, Project>]
-public sealed partial class ProjectMember;
+[Member<WorkshopMemberId, SeatId, RoleId, Workshop>]
+public sealed partial class WorkshopMember;
 
 [OwnersByRole]
-[AggregateRoot<ProjectId>]
-public sealed partial class Project
+[AggregateRoot<WorkshopId>]
+public sealed partial class Workshop
 {
-    public partial IReadOnlyList<ProjectMember> Team { get; }
+    public partial IReadOnlyList<WorkshopMember> Staff { get; }
 
     // Runs after ChangeOwnersAsync changed the owners
     partial void OnOwnersChanged(OwnersChanged<SeatId, RoleId> changed)
-        => RaiseDomainEvent(new ProjectOwnersChanged(Id, changed.Added, changed.Removed));
+        => RaiseDomainEvent(new WorkshopLeadsChanged(Id, changed.Added, changed.Removed));
 }
 ```
 
-The application registers an `IOwnerRole<Project, RoleId>`, which returns the owner role. In this example the owner
+The application registers an `IOwnerRole<Workshop, RoleId>`, which returns the owner role. In this example the owner
 role is the copy that the tenant has of a starter role:
 
 ```csharp
-public sealed class ProjectLead(IRoleService roles) : IOwnerRole<Project, RoleId>
+public sealed class WorkshopLead(IRoleService roles) : IOwnerRole<Workshop, RoleId>
 {
-    public async ValueTask<RoleId?> FindAsync(Project resource, CancellationToken cancellationToken)
+    public async ValueTask<RoleId?> FindAsync(Workshop resource, CancellationToken cancellationToken)
         => (await roles.ListAsync(RoleAudience.Resource, cancellationToken)).Value
-            .FirstOrDefault(role => role.FromStarterRole == "project-lead")?.Id;
+            .FirstOrDefault(role => role.FromStarterRole == "workshop-lead")?.Id;
 }
 
-services.AddScoped<IOwnerRole<Project, RoleId>, ProjectLead>();
+services.AddScoped<IOwnerRole<Workshop, RoleId>, WorkshopLead>();
 ```
 
-A handler opens the project with its first owners, and changes the owners later:
+A handler opens the workshop with its first owners, and changes the owners later:
 
 ```csharp
-await members.OpenAsync(new Project(ProjectId.Create(), command.Name), [command.Owner], cancellationToken);
-await members.ChangeOwnersAsync(command.Project, add: [rhea], remove: [leo], cancellationToken);
+await members.OpenAsync(new Workshop(WorkshopId.Create(), tenant, command.Name, command.Unit), command.Leads, cancellationToken);
+await members.ChangeOwnersAsync(command.Workshop, add: [vic], remove: [leo], cancellationToken);
 ```
 
 - **An owner holds what the owner role gives.** Nobody holds a permission by owning the resource, so the setting `Owner`

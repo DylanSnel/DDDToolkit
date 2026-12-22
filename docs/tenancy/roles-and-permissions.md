@@ -188,14 +188,14 @@ another database than Postgres, fill the empty keys in your own migration.
 
 ## The audience of a role
 
-A role is given at a unit, or on one resource such as a project. `Role.Audience` holds the audience of the
+A role is given at a unit, or on one resource such as a workshop. `Role.Audience` holds the audience of the
 role: `Organization` for a grant at a unit, `Resource` for a member of one resource. The audience is set when the role is
 made and never changes. An application lists the roles of one audience on the screen where they are given.
 
 | | `RoleAudience.Organization` | `RoleAudience.Resource` |
 |---|---|---|
 | Meant for | a grant at a unit | a member of one resource |
-| In Harbor Works | Area manager, given to Rhea at North | Project lead, given to Leo on the project Pier 7 |
+| In Harbor Works | Area manager, given to Rhea at North | Workshop lead, given to Leo on the workshop Crane shed |
 | May hold | every permission of the catalogue | every permission except those of Tenancy (`tenancy.*`) and those marked `[AtTenant]` |
 | Default | yes, also for roles stored before 0.61.0 | no |
 
@@ -205,29 +205,29 @@ and red is a permission that a role for a resource does not hold.
 ```mermaid
 flowchart LR
     area["<b>Area manager</b><br/><small>Organization</small>"] --> north["<b>North</b><br/><small>a unit</small>"]
-    lead["<b>Project lead</b><br/><small>Resource</small>"] --> pier["<b>Pier 7</b><br/><small>a project</small>"]
+    lead["<b>Workshop lead</b><br/><small>Resource</small>"] --> shed["<b>Crane shed</b><br/><small>a workshop</small>"]
     lead -.- seats["<b>tenancy.seats.manage</b><br/><small>refused</small>"]
     classDef strong fill:#5b2ec933,stroke:#5b2ec9,stroke-width:2px
     classDef good fill:#1f8a5b26,stroke:#1f8a5b
     classDef bad fill:#c93c3c24,stroke:#c93c3c
     class area,lead strong
-    class north,pier good
+    class north,shed good
     class seats bad
 ```
 
 A starter role declares its audience, and every copy gets it:
 
 ```csharp
-new StarterRole("project-lead", "Project lead", "Runs a project",
-    [ProjectPermissions.View, ProjectPermissions.Edit, ProjectPermissions.ManageCrew],
+new StarterRole("workshop-lead", "Workshop lead", "Leads a workshop",
+    [ProjectPermissionNames.WorkshopsView, ProjectPermissionNames.WorkshopsStaff],
     Audience: RoleAudience.Resource)
 ```
 
 A handler makes a role for a resource, and lists the roles that a member can get:
 
 ```csharp
-var role = await roles.CreateAsync("Planner", "Plans the work", permissions, cancellationToken, audience: RoleAudience.Resource);
-var forProjects = await roles.ListAsync(RoleAudience.Resource, cancellationToken);
+var role = await roles.CreateAsync("Planner", "Plans the repairs", permissions, cancellationToken, audience: RoleAudience.Resource);
+var forWorkshops = await roles.ListAsync(RoleAudience.Resource, cancellationToken);
 ```
 
 - `CreateAsync` and `SetPermissionsAsync` refuse a permission that a role for a resource does not hold, with

@@ -1101,14 +1101,14 @@ Marks a resource whose owners are the members that hold one role, the owner role
 
 ```csharp
 [OwnersByRole]
-[AggregateRoot<ProjectId>]
-public sealed partial class Project
+[AggregateRoot<WorkshopId>]
+public sealed partial class Workshop
 {
-    public partial IReadOnlyList<ProjectMember> Team { get; }
+    public partial IReadOnlyList<WorkshopMember> Staff { get; }
 }
 ```
 
-The application registers an `IOwnerRole<Project, RoleId>`, which returns the owner role of a project. An owner holds what the owner role gives and nothing besides, so the permissions marked `Owner` have no holder by ownership on this resource.
+The application registers an `IOwnerRole<Workshop, RoleId>`, which returns the owner role of a workshop. An owner holds what the owner role gives and nothing besides, so the permissions marked `Owner` have no holder by ownership on this resource.
 
 `OpenAsync(resource, owners)` of the member service opens the resource with its first owners, and `ChangeOwnersAsync` adds and removes owners in one change. The member service refuses a change that leaves the resource without an owner, with `Membership.Owner.Last`.
 

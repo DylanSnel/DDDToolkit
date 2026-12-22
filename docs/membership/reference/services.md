@@ -1652,11 +1652,11 @@ public interface IOwnerRole<in TResource, TRoleId>
 Returns the role that makes a member an owner of a resource marked [`OwnersByRoleAttribute`](resource-and-members.md#ownersbyroleattribute). The application registers one per scope for each such resource. The container cannot make the member service without it. The example returns the copy of a starter role, which the application's `IRoleService` reads.
 
 ```csharp
-public sealed class ProjectLead(IRoleService roles) : IOwnerRole<Project, RoleId>
+public sealed class WorkshopLead(IRoleService roles) : IOwnerRole<Workshop, RoleId>
 {
-    public async ValueTask<RoleId?> FindAsync(Project resource, CancellationToken cancellationToken)
+    public async ValueTask<RoleId?> FindAsync(Workshop resource, CancellationToken cancellationToken)
         => (await roles.ListAsync(RoleAudience.Resource, cancellationToken)).Value
-            .FirstOrDefault(role => role.FromStarterRole == "project-lead")?.Id;
+            .FirstOrDefault(role => role.FromStarterRole == "workshop-lead")?.Id;
 }
 ```
 
