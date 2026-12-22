@@ -78,9 +78,11 @@ public abstract record ValueObject : IValueObject
     /// <summary>
     /// True when <see cref="Validate(ValidationErrorBuilder)"/> adds nothing whenever <see cref="Validate()"/> returns
     /// <see langword="true"/>. The base then skips the <see cref="ValidationErrorBuilder"/> for a valid value, so a
-    /// valid value allocates nothing. The generated overrides return <see langword="true"/>,
-    /// because both run the same rules. The default is <see langword="false"/>, so a hand-written
-    /// <see cref="Validate(ValidationErrorBuilder)"/> always runs.
+    /// valid value allocates nothing. The default is <see langword="false"/>, so a hand-written
+    /// <see cref="Validate(ValidationErrorBuilder)"/> always runs. When the generator writes both <c>Validate</c>
+    /// overloads, the generator also overrides this property to return <see langword="true"/>, because both overloads run
+    /// the same rules. With a hand-written <see cref="Validate()"/>, the generator leaves the property at
+    /// <see langword="false"/>.
     /// </summary>
     [Internal]
     protected virtual bool CollectsFailuresOnlyWhenInvalid => false;

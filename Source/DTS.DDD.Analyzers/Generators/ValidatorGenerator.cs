@@ -149,8 +149,8 @@ public sealed class ValidatorGenerator : IIncrementalGenerator
             using (writer.Block(type.PartialHeader))
             {
                 // Without a hand-written Validate() the generator writes both overloads and sets CollectsFailuresOnlyWhenInvalid.
-                // With one, the flag stays false, so the base also runs Validate(ValidationErrorBuilder) for a value that
-                // Validate() accepts.
+                // With a hand-written Validate(), the generator leaves CollectsFailuresOnlyWhenInvalid false, so the base
+                // also runs Validate(ValidationErrorBuilder) for a value that Validate() accepts.
                 if (writesVerdict)
                 {
                     writer.Line("/// <inheritdoc />");
