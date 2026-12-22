@@ -108,6 +108,7 @@ services.AddDDDToolkitLocalization(options => options.AddResource<TenancyFailure
 | `DomainInvalid = "Tenancy.Domain.Invalid"` | A tenant domain is not a well-formed domain of at most 253 characters, such as `example.com`. Argument: `Field`, which is `domain`. |
 | `SeatKindUnknown = "Tenancy.Seat.Kind-Unknown"` | A seat or an invitation names a kind of seat the catalogue does not declare. Arguments: `Kind`, the kind named, and `Field`, which is `kind`. |
 | `InvitationKind = "Tenancy.Invitation.Kind-Mismatch"` | An invitation's role does not fit its kind of seat: an invitation for a kind inside the organization names a role, and one for a kind outside it names none. `IssueAsync` takes a kind inside the organization, and `IssueOutsideAsync` a kind outside it. Argument: `Field`, which is `kind`. |
+| `InvitationSeatKind = "Tenancy.Invitation.SeatKind-Mismatch"` | The person who accepts has a deactivated seat of another kind than the invitation offers. |
 | `static IReadOnlyCollection<string> Codes { get; }` | Every code, in the order the table lists them. |
 | [`KindOf(string)`](#kindofstring) | The kind of refusal a code is. |
 | [`TemplateOf(string)`](#templateofstring) | The English text of a code, as a template: a placeholder such as `{Max}` is filled from the argument of that name. |
@@ -541,6 +542,20 @@ public InvitationLifetime(long Max, long Min)
 ```
 
 The primary constructor: the type's summary says what it makes.
+
+### `TenancyErrors.InvitationSeatKind`
+
+```csharp
+public sealed record InvitationSeatKind : ConflictError
+```
+
+The person who accepts has a deactivated seat of another kind than the invitation offers. A seat keeps its kind. Reactivate the seat, or invite the person for the kind of that seat.
+
+| Member | Summary |
+|---|---|
+| `override string Code { get; }` | The code from \[ErrorCode\]: `Tenancy.Invitation.SeatKind-Mismatch`. |
+| `override string Message { get; }` | The English message from \[ErrorCode\], filled in with the invariant culture. |
+| `override IReadOnlyDictionary<string, object?> Arguments { get; }` | The properties of the record, by name. |
 
 ### `TenancyErrors.InvitationUnbacked`
 

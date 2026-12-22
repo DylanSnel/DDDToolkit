@@ -637,6 +637,8 @@ flowchart LR
 - Leo's seat then has no unit. Call `PlaceAsync` and `GrantAsync` to give Leo access again.
 - The seat of a cancelled or declined invitation has no identity. `ReactivateAsync` refuses such a seat
   with `Tenancy.Seat.Identity-Required`. Invite the person again.
+- Leo can also get the deactivated seat back by accepting a new invitation. The seat then has the unit and the roles of
+  the invitation ([A person with a deactivated seat](invitations.md#a-person-with-a-deactivated-seat)).
 
 ### Other commands that change access
 
