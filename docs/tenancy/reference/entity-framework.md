@@ -114,7 +114,7 @@ The convention is named by its assembly-qualified name, because the marker's ass
 
 | Member | Summary |
 |---|---|
-| [`ModelConventionAttribute(string)`](#modelconventionattributestring) | The primary constructor: the type's summary says what it makes. |
+| [`ModelConventionAttribute(string)`](#modelconventionattributestring) | The primary constructor. The summary of the type describes what the constructor makes. |
 | `string Convention { get; }` | The convention's assembly-qualified name. |
 
 #### `ModelConventionAttribute(string)`
@@ -123,7 +123,7 @@ The convention is named by its assembly-qualified name, because the marker's ass
 public ModelConventionAttribute(string convention)
 ```
 
-The primary constructor: the type's summary says what it makes.
+The primary constructor. The summary of the type describes what the constructor makes.
 
 **Parameters**
 
@@ -468,7 +468,7 @@ The tables are named here, and the two indexes `AddTenancy` names itself ([`Root
 
 | Member | Summary |
 |---|---|
-| [`TenancyTableNames(string, string, string, string, string, string, string, string, string, string, string, string, string, string, string)`](#tenancytablenamesstring-string-string-string-string-string-string-string-string-string-string-string-string-string-string) | The primary constructor: the type's summary says what it makes. |
+| [`TenancyTableNames(string, string, string, string, string, string, string, string, string, string, string, string, string, string, string)`](#tenancytablenamesstring-string-string-string-string-string-string-string-string-string-string-string-string-string-string) | The primary constructor. The summary of the type describes what the constructor makes. |
 | `string Tenants { get; init; }` | The tenants. |
 | `string Organizations { get; init; }` | Each tenant's organization. |
 | `string Units { get; init; }` | The organizations' units. |
@@ -515,7 +515,7 @@ public TenancyTableNames(
     string JoinRequests = "JoinRequests")
 ```
 
-The primary constructor: the type's summary says what it makes.
+The primary constructor. The summary of the type describes what the constructor makes.
 
 **Parameters**
 
@@ -956,7 +956,7 @@ It is in Tenancy's abstractions, beside the markers, so the Contracts project th
 
 | Member | Summary |
 |---|---|
-| [`SeatKind(string, bool, bool)`](#seatkindstring-bool-bool) | The primary constructor: the type's summary says what it makes. |
+| [`SeatKind(string, bool, bool)`](#seatkindstring-bool-bool) | The primary constructor. The summary of the type describes what the constructor makes. |
 | `string Name { get; init; }` | The kind as a seat stores it, such as `employee`: lowercase letters, digits and dashes, starting with a letter, at most [`SeatKinds.MaxLength`](#seatkinds) characters. |
 | `bool InOrganization { get; init; }` | Whether a seat of this kind is inside the organization. Such a seat is placed in units and holds organization roles. A seat outside it has neither. |
 | `bool IsDefault { get; init; }` | Whether a seat added without a kind gets this one. Exactly one kind inside the organization is the default. |
@@ -968,7 +968,7 @@ It is in Tenancy's abstractions, beside the markers, so the Contracts project th
 public SeatKind(string Name, bool InOrganization, bool IsDefault)
 ```
 
-The primary constructor: the type's summary says what it makes.
+The primary constructor. The summary of the type describes what the constructor makes.
 
 **Parameters**
 
@@ -1427,7 +1427,7 @@ Tells a record that keeps who acted, an event log for one, what Tenancy knows of
 
 | Member | Summary |
 |---|---|
-| [`TenancyActedByAccessor(IActedByAccessor)`](#tenancyactedbyaccessoriactedbyaccessor) | The primary constructor: the type's summary says what it makes. |
+| [`TenancyActedByAccessor(IActedByAccessor)`](#tenancyactedbyaccessoriactedbyaccessor) | The primary constructor. The summary of the type describes what the constructor makes. |
 | [`Current`](#current) | Who is acting now. |
 
 #### `TenancyActedByAccessor(IActedByAccessor)`
@@ -1436,7 +1436,7 @@ Tells a record that keeps who acted, an event log for one, what Tenancy knows of
 public TenancyActedByAccessor(IActedByAccessor inner)
 ```
 
-The primary constructor: the type's summary says what it makes.
+The primary constructor. The summary of the type describes what the constructor makes.
 
 **Parameters**
 

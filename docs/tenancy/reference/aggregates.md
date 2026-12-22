@@ -7,7 +7,7 @@ sidebar_label: Aggregates and entities
 
 # Tenancy API: Aggregates and entities
 
-The templates that the application's classes derive from, in the order of the tree: the tenant, its organization and units, the seat with its placements and grants, the role, the invitation, the tenant domain, the join request. Each section opens with the name the application sees, the template in brackets, and the attribute that declares the application's class. Its value objects, invariants and events follow it.
+The templates that the application's classes derive from, in the order of the tree: the tenant, its organization and units, the seat with its placements and grants, the role, the invitation, the tenant domain, the join request. Each section opens with the name the application sees, the template in brackets, and the attribute that declares the application's class. The value objects, invariants and events of the class follow the opening.
 
 ## Declaring the classes
 
@@ -720,7 +720,7 @@ A tenant became active.
 
 | Member | Summary |
 |---|---|
-| [`TenantActivated(TTenantId, TenancyActor<TSeatId>?)`](#tenantactivatedttenantid-tenancyactortseatid) | The primary constructor: the type's summary says what it makes. |
+| [`TenantActivated(TTenantId, TenancyActor<TSeatId>?)`](#tenantactivatedttenantid-tenancyactortseatid) | The primary constructor. The summary of the type describes what the constructor makes. |
 | `TTenantId TenantId { get; init; }` | The tenant activated. |
 | `TenancyActor<TSeatId>? By { get; init; }` | Who made the change: the actor of the caller whose command raised it, a seat as itself, or the system, an operator or a token the work was begun for ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)). `null` only where the aggregate was changed outside the package's services, with no actor handed to it. |
 
@@ -730,7 +730,7 @@ A tenant became active.
 public TenantActivated(TTenantId TenantId, TenancyActor<TSeatId>? By)
 ```
 
-The primary constructor: the type's summary says what it makes.
+The primary constructor. The summary of the type describes what the constructor makes.
 
 **Parameters**
 
@@ -749,7 +749,7 @@ A tenant was closed, for good.
 
 | Member | Summary |
 |---|---|
-| [`TenantClosed(TTenantId, string, TenancyActor<TSeatId>?)`](#tenantclosedttenantid-string-tenancyactortseatid) | The primary constructor: the type's summary says what it makes. |
+| [`TenantClosed(TTenantId, string, TenancyActor<TSeatId>?)`](#tenantclosedttenantid-string-tenancyactortseatid) | The primary constructor. The summary of the type describes what the constructor makes. |
 | `TTenantId TenantId { get; init; }` | The tenant closed. |
 | `string Reason { get; init; }` | Why it was closed, as the command gave it. |
 | `TenancyActor<TSeatId>? By { get; init; }` | Who made the change: the actor of the caller whose command raised it, a seat as itself, or the system, an operator or a token the work was begun for ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)). `null` only where the aggregate was changed outside the package's services, with no actor handed to it. |
@@ -760,7 +760,7 @@ A tenant was closed, for good.
 public TenantClosed(TTenantId TenantId, string Reason, TenancyActor<TSeatId>? By)
 ```
 
-The primary constructor: the type's summary says what it makes.
+The primary constructor. The summary of the type describes what the constructor makes.
 
 **Parameters**
 
@@ -780,7 +780,7 @@ A tenant was provisioned: it exists, and is not active yet.
 
 | Member | Summary |
 |---|---|
-| [`TenantProvisioned(TTenantId, string, TenantShape, TenancyActor<TSeatId>?)`](#tenantprovisionedttenantid-string-tenantshape-tenancyactortseatid) | The primary constructor: the type's summary says what it makes. |
+| [`TenantProvisioned(TTenantId, string, TenantShape, TenancyActor<TSeatId>?)`](#tenantprovisionedttenantid-string-tenantshape-tenancyactortseatid) | The primary constructor. The summary of the type describes what the constructor makes. |
 | `TTenantId TenantId { get; init; }` | The tenant provisioned. |
 | `string Slug { get; init; }` | The slug it is known by. |
 | `TenantShape Shape { get; init; }` | Its shape: [`TenantShape.Flat`](#tenantshape), the root alone, or [`TenantShape.Hierarchical`](#tenantshape), a tree of units below it. |
@@ -796,7 +796,7 @@ public TenantProvisioned(
     TenancyActor<TSeatId>? By)
 ```
 
-The primary constructor: the type's summary says what it makes.
+The primary constructor. The summary of the type describes what the constructor makes.
 
 **Parameters**
 
@@ -817,7 +817,7 @@ A suspended tenant became active again.
 
 | Member | Summary |
 |---|---|
-| [`TenantReactivated(TTenantId, TenancyActor<TSeatId>?)`](#tenantreactivatedttenantid-tenancyactortseatid) | The primary constructor: the type's summary says what it makes. |
+| [`TenantReactivated(TTenantId, TenancyActor<TSeatId>?)`](#tenantreactivatedttenantid-tenancyactortseatid) | The primary constructor. The summary of the type describes what the constructor makes. |
 | `TTenantId TenantId { get; init; }` | The tenant reactivated. |
 | `TenancyActor<TSeatId>? By { get; init; }` | Who made the change: the actor of the caller whose command raised it, a seat as itself, or the system, an operator or a token the work was begun for ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)). `null` only where the aggregate was changed outside the package's services, with no actor handed to it. |
 
@@ -827,7 +827,7 @@ A suspended tenant became active again.
 public TenantReactivated(TTenantId TenantId, TenancyActor<TSeatId>? By)
 ```
 
-The primary constructor: the type's summary says what it makes.
+The primary constructor. The summary of the type describes what the constructor makes.
 
 **Parameters**
 
@@ -846,7 +846,7 @@ A tenant's shape changed, which only ever goes from flat to hierarchical.
 
 | Member | Summary |
 |---|---|
-| [`TenantShapeChanged(TTenantId, TenantShape, TenantShape, TenancyActor<TSeatId>?)`](#tenantshapechangedttenantid-tenantshape-tenantshape-tenancyactortseatid) | The primary constructor: the type's summary says what it makes. |
+| [`TenantShapeChanged(TTenantId, TenantShape, TenantShape, TenancyActor<TSeatId>?)`](#tenantshapechangedttenantid-tenantshape-tenantshape-tenancyactortseatid) | The primary constructor. The summary of the type describes what the constructor makes. |
 | `TTenantId TenantId { get; init; }` | The tenant. |
 | `TenantShape From { get; init; }` | The shape it had. |
 | `TenantShape To { get; init; }` | The shape it has now. |
@@ -862,7 +862,7 @@ public TenantShapeChanged(
     TenancyActor<TSeatId>? By)
 ```
 
-The primary constructor: the type's summary says what it makes.
+The primary constructor. The summary of the type describes what the constructor makes.
 
 **Parameters**
 
@@ -883,7 +883,7 @@ A tenant was suspended.
 
 | Member | Summary |
 |---|---|
-| [`TenantSuspended(TTenantId, string, TenancyActor<TSeatId>?)`](#tenantsuspendedttenantid-string-tenancyactortseatid) | The primary constructor: the type's summary says what it makes. |
+| [`TenantSuspended(TTenantId, string, TenancyActor<TSeatId>?)`](#tenantsuspendedttenantid-string-tenancyactortseatid) | The primary constructor. The summary of the type describes what the constructor makes. |
 | `TTenantId TenantId { get; init; }` | The tenant suspended. |
 | `string Reason { get; init; }` | Why it was suspended, as the command gave it. |
 | `TenancyActor<TSeatId>? By { get; init; }` | Who made the change: the actor of the caller whose command raised it, a seat as itself, or the system, an operator or a token the work was begun for ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)). `null` only where the aggregate was changed outside the package's services, with no actor handed to it. |
@@ -894,7 +894,7 @@ A tenant was suspended.
 public TenantSuspended(TTenantId TenantId, string Reason, TenancyActor<TSeatId>? By)
 ```
 
-The primary constructor: the type's summary says what it makes.
+The primary constructor. The summary of the type describes what the constructor makes.
 
 **Parameters**
 
@@ -1503,7 +1503,7 @@ The organization's name changed.
 
 | Member | Summary |
 |---|---|
-| [`OrganizationRenamed(TTenantId, TenancyActor<TSeatId>?)`](#organizationrenamedttenantid-tenancyactortseatid) | The primary constructor: the type's summary says what it makes. |
+| [`OrganizationRenamed(TTenantId, TenancyActor<TSeatId>?)`](#organizationrenamedttenantid-tenancyactortseatid) | The primary constructor. The summary of the type describes what the constructor makes. |
 | `TTenantId TenantId { get; init; }` | The tenant whose organization it is. |
 | `TenancyActor<TSeatId>? By { get; init; }` | Who made the change: the actor of the caller whose command raised it, a seat as itself, or the system, an operator or a token the work was begun for ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)). `null` only where the aggregate was changed outside the package's services, with no actor handed to it. |
 
@@ -1513,7 +1513,7 @@ The organization's name changed.
 public OrganizationRenamed(TTenantId TenantId, TenancyActor<TSeatId>? By)
 ```
 
-The primary constructor: the type's summary says what it makes.
+The primary constructor. The summary of the type describes what the constructor makes.
 
 **Parameters**
 
@@ -1533,7 +1533,7 @@ A unit was added: the root when the organization was made, or a unit below an ex
 
 | Member | Summary |
 |---|---|
-| [`OrganizationUnitAdded(TTenantId, TUnitId, TUnitId?, TenancyActor<TSeatId>?)`](#organizationunitaddedttenantid-tunitid-tunitid-tenancyactortseatid) | The primary constructor: the type's summary says what it makes. |
+| [`OrganizationUnitAdded(TTenantId, TUnitId, TUnitId?, TenancyActor<TSeatId>?)`](#organizationunitaddedttenantid-tunitid-tunitid-tenancyactortseatid) | The primary constructor. The summary of the type describes what the constructor makes. |
 | `TTenantId TenantId { get; init; }` | The tenant. |
 | `TUnitId UnitId { get; init; }` | The unit added. |
 | `TUnitId? ParentId { get; init; }` | The unit it was added below, or `null` for the root. |
@@ -1549,7 +1549,7 @@ public OrganizationUnitAdded(
     TenancyActor<TSeatId>? By)
 ```
 
-The primary constructor: the type's summary says what it makes.
+The primary constructor. The summary of the type describes what the constructor makes.
 
 **Parameters**
 
@@ -1571,7 +1571,7 @@ A unit was archived.
 
 | Member | Summary |
 |---|---|
-| [`OrganizationUnitArchived(TTenantId, TUnitId, TenancyActor<TSeatId>?)`](#organizationunitarchivedttenantid-tunitid-tenancyactortseatid) | The primary constructor: the type's summary says what it makes. |
+| [`OrganizationUnitArchived(TTenantId, TUnitId, TenancyActor<TSeatId>?)`](#organizationunitarchivedttenantid-tunitid-tenancyactortseatid) | The primary constructor. The summary of the type describes what the constructor makes. |
 | `TTenantId TenantId { get; init; }` | The tenant. |
 | `TUnitId UnitId { get; init; }` | The unit archived. |
 | `TenancyActor<TSeatId>? By { get; init; }` | Who made the change: the actor of the caller whose command raised it, a seat as itself, or the system, an operator or a token the work was begun for ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)). `null` only where the aggregate was changed outside the package's services, with no actor handed to it. |
@@ -1582,7 +1582,7 @@ A unit was archived.
 public OrganizationUnitArchived(TTenantId TenantId, TUnitId UnitId, TenancyActor<TSeatId>? By)
 ```
 
-The primary constructor: the type's summary says what it makes.
+The primary constructor. The summary of the type describes what the constructor makes.
 
 **Parameters**
 
@@ -1603,7 +1603,7 @@ A unit, and everything below it, moved under another parent.
 
 | Member | Summary |
 |---|---|
-| [`OrganizationUnitMoved(TTenantId, TUnitId, TUnitId, TUnitId, TenancyActor<TSeatId>?)`](#organizationunitmovedttenantid-tunitid-tunitid-tunitid-tenancyactortseatid) | The primary constructor: the type's summary says what it makes. |
+| [`OrganizationUnitMoved(TTenantId, TUnitId, TUnitId, TUnitId, TenancyActor<TSeatId>?)`](#organizationunitmovedttenantid-tunitid-tunitid-tunitid-tenancyactortseatid) | The primary constructor. The summary of the type describes what the constructor makes. |
 | `TTenantId TenantId { get; init; }` | The tenant. |
 | `TUnitId UnitId { get; init; }` | The unit that moved, with everything below it. |
 | `TUnitId FromParentId { get; init; }` | The parent it hung under before. |
@@ -1621,7 +1621,7 @@ public OrganizationUnitMoved(
     TenancyActor<TSeatId>? By)
 ```
 
-The primary constructor: the type's summary says what it makes.
+The primary constructor. The summary of the type describes what the constructor makes.
 
 **Parameters**
 
@@ -1644,7 +1644,7 @@ An archived unit was reactivated. New units, placements and grants go to it agai
 
 | Member | Summary |
 |---|---|
-| [`OrganizationUnitReactivated(TTenantId, TUnitId, TenancyActor<TSeatId>?)`](#organizationunitreactivatedttenantid-tunitid-tenancyactortseatid) | The primary constructor: the type's summary says what it makes. |
+| [`OrganizationUnitReactivated(TTenantId, TUnitId, TenancyActor<TSeatId>?)`](#organizationunitreactivatedttenantid-tunitid-tenancyactortseatid) | The primary constructor. The summary of the type describes what the constructor makes. |
 | `TTenantId TenantId { get; init; }` | The tenant. |
 | `TUnitId UnitId { get; init; }` | The unit reactivated. |
 | `TenancyActor<TSeatId>? By { get; init; }` | Who made the change: the actor of the caller whose command raised it, a seat as itself, or the system, an operator or a token the work was begun for ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)). `null` only where the aggregate was changed outside the package's services, with no actor handed to it. |
@@ -1655,7 +1655,7 @@ An archived unit was reactivated. New units, placements and grants go to it agai
 public OrganizationUnitReactivated(TTenantId TenantId, TUnitId UnitId, TenancyActor<TSeatId>? By)
 ```
 
-The primary constructor: the type's summary says what it makes.
+The primary constructor. The summary of the type describes what the constructor makes.
 
 **Parameters**
 
@@ -1676,7 +1676,7 @@ A unit's name changed.
 
 | Member | Summary |
 |---|---|
-| [`OrganizationUnitRenamed(TTenantId, TUnitId, TenancyActor<TSeatId>?)`](#organizationunitrenamedttenantid-tunitid-tenancyactortseatid) | The primary constructor: the type's summary says what it makes. |
+| [`OrganizationUnitRenamed(TTenantId, TUnitId, TenancyActor<TSeatId>?)`](#organizationunitrenamedttenantid-tunitid-tenancyactortseatid) | The primary constructor. The summary of the type describes what the constructor makes. |
 | `TTenantId TenantId { get; init; }` | The tenant. |
 | `TUnitId UnitId { get; init; }` | The unit renamed. |
 | `TenancyActor<TSeatId>? By { get; init; }` | Who made the change: the actor of the caller whose command raised it, a seat as itself, or the system, an operator or a token the work was begun for ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)). `null` only where the aggregate was changed outside the package's services, with no actor handed to it. |
@@ -1687,7 +1687,7 @@ A unit's name changed.
 public OrganizationUnitRenamed(TTenantId TenantId, TUnitId UnitId, TenancyActor<TSeatId>? By)
 ```
 
-The primary constructor: the type's summary says what it makes.
+The primary constructor. The summary of the type describes what the constructor makes.
 
 **Parameters**
 
@@ -2300,7 +2300,7 @@ The end or the reason of a seat's grant of a role at a unit changed.
 
 | Member | Summary |
 |---|---|
-| [`OrganizationRoleGrantEndChanged(TTenantId, TSeatId, TUnitId, TRoleId, DateTimeOffset?, DateTimeOffset?, TenancyActor<TSeatId>?)`](#organizationrolegrantendchangedttenantid-tseatid-tunitid-troleid-datetimeoffset-datetimeoffset-tenancyactortseatid) | The primary constructor: the type's summary says what it makes. |
+| [`OrganizationRoleGrantEndChanged(TTenantId, TSeatId, TUnitId, TRoleId, DateTimeOffset?, DateTimeOffset?, TenancyActor<TSeatId>?)`](#organizationrolegrantendchangedttenantid-tseatid-tunitid-troleid-datetimeoffset-datetimeoffset-tenancyactortseatid) | The primary constructor. The summary of the type describes what the constructor makes. |
 | `TTenantId TenantId { get; init; }` | The tenant. |
 | `TSeatId SeatId { get; init; }` | The seat that holds the role. |
 | `TUnitId UnitId { get; init; }` | The unit it holds the role at. |
@@ -2322,7 +2322,7 @@ public OrganizationRoleGrantEndChanged(
     TenancyActor<TSeatId>? By)
 ```
 
-The primary constructor: the type's summary says what it makes.
+The primary constructor. The summary of the type describes what the constructor makes.
 
 **Parameters**
 
@@ -2348,7 +2348,7 @@ A seat was granted a role at a unit where it is placed, for a period.
 
 | Member | Summary |
 |---|---|
-| [`OrganizationRoleGranted(TTenantId, TSeatId, TUnitId, TRoleId, DateTimeOffset, DateTimeOffset?, TSeatId?, TenancyActor<TSeatId>?)`](#organizationrolegrantedttenantid-tseatid-tunitid-troleid-datetimeoffset-datetimeoffset-tseatid-tenancyactortseatid) | The primary constructor: the type's summary says what it makes. |
+| [`OrganizationRoleGranted(TTenantId, TSeatId, TUnitId, TRoleId, DateTimeOffset, DateTimeOffset?, TSeatId?, TenancyActor<TSeatId>?)`](#organizationrolegrantedttenantid-tseatid-tunitid-troleid-datetimeoffset-datetimeoffset-tseatid-tenancyactortseatid) | The primary constructor. The summary of the type describes what the constructor makes. |
 | `TTenantId TenantId { get; init; }` | The tenant. |
 | `TSeatId SeatId { get; init; }` | The seat that holds the role from now on. |
 | `TUnitId UnitId { get; init; }` | The unit it holds the role at. |
@@ -2372,7 +2372,7 @@ public OrganizationRoleGranted(
     TenancyActor<TSeatId>? By)
 ```
 
-The primary constructor: the type's summary says what it makes.
+The primary constructor. The summary of the type describes what the constructor makes.
 
 **Parameters**
 
@@ -2399,7 +2399,7 @@ A role a seat held at a unit was revoked, on its own or because the placement wa
 
 | Member | Summary |
 |---|---|
-| [`OrganizationRoleRevoked(TTenantId, TSeatId, TUnitId, TRoleId, TenancyActor<TSeatId>?)`](#organizationrolerevokedttenantid-tseatid-tunitid-troleid-tenancyactortseatid) | The primary constructor: the type's summary says what it makes. |
+| [`OrganizationRoleRevoked(TTenantId, TSeatId, TUnitId, TRoleId, TenancyActor<TSeatId>?)`](#organizationrolerevokedttenantid-tseatid-tunitid-troleid-tenancyactortseatid) | The primary constructor. The summary of the type describes what the constructor makes. |
 | `TTenantId TenantId { get; init; }` | The tenant. |
 | `TSeatId SeatId { get; init; }` | The seat that held the role. |
 | `TUnitId UnitId { get; init; }` | The unit it held the role at. |
@@ -2417,7 +2417,7 @@ public OrganizationRoleRevoked(
     TenancyActor<TSeatId>? By)
 ```
 
-The primary constructor: the type's summary says what it makes.
+The primary constructor. The summary of the type describes what the constructor makes.
 
 **Parameters**
 
@@ -2440,7 +2440,7 @@ A seat's primary placement is now the one in this unit.
 
 | Member | Summary |
 |---|---|
-| [`PrimaryPlacementChanged(TTenantId, TSeatId, TUnitId, TenancyActor<TSeatId>?)`](#primaryplacementchangedttenantid-tseatid-tunitid-tenancyactortseatid) | The primary constructor: the type's summary says what it makes. |
+| [`PrimaryPlacementChanged(TTenantId, TSeatId, TUnitId, TenancyActor<TSeatId>?)`](#primaryplacementchangedttenantid-tseatid-tunitid-tenancyactortseatid) | The primary constructor. The summary of the type describes what the constructor makes. |
 | `TTenantId TenantId { get; init; }` | The tenant. |
 | `TSeatId SeatId { get; init; }` | The seat. |
 | `TUnitId UnitId { get; init; }` | The unit of its primary placement from now on. |
@@ -2456,7 +2456,7 @@ public PrimaryPlacementChanged(
     TenancyActor<TSeatId>? By)
 ```
 
-The primary constructor: the type's summary says what it makes.
+The primary constructor. The summary of the type describes what the constructor makes.
 
 **Parameters**
 
@@ -2477,7 +2477,7 @@ A seat was added to a tenant.
 
 | Member | Summary |
 |---|---|
-| [`SeatAdded(TTenantId, TSeatId, Guid, string, TenancyActor<TSeatId>?)`](#seataddedttenantid-tseatid-guid-string-tenancyactortseatid) | The primary constructor: the type's summary says what it makes. |
+| [`SeatAdded(TTenantId, TSeatId, Guid, string, TenancyActor<TSeatId>?)`](#seataddedttenantid-tseatid-guid-string-tenancyactortseatid) | The primary constructor. The summary of the type describes what the constructor makes. |
 | `TTenantId TenantId { get; init; }` | The tenant the seat was added to. |
 | `TSeatId SeatId { get; init; }` | The seat added. |
 | `Guid Identity { get; init; }` | The verified identity the seat belongs to: the subject of its token, such as the Supabase user id. One person has one identity across all tenants, so a module can key its own data on it. |
@@ -2495,7 +2495,7 @@ public SeatAdded(
     TenancyActor<TSeatId>? By)
 ```
 
-The primary constructor: the type's summary says what it makes.
+The primary constructor. The summary of the type describes what the constructor makes.
 
 **Parameters**
 
@@ -2517,7 +2517,7 @@ A seat was deactivated.
 
 | Member | Summary |
 |---|---|
-| [`SeatDeactivated(TTenantId, TSeatId, TenancyActor<TSeatId>?)`](#seatdeactivatedttenantid-tseatid-tenancyactortseatid) | The primary constructor: the type's summary says what it makes. |
+| [`SeatDeactivated(TTenantId, TSeatId, TenancyActor<TSeatId>?)`](#seatdeactivatedttenantid-tseatid-tenancyactortseatid) | The primary constructor. The summary of the type describes what the constructor makes. |
 | `TTenantId TenantId { get; init; }` | The tenant. |
 | `TSeatId SeatId { get; init; }` | The seat deactivated. |
 | `TenancyActor<TSeatId>? By { get; init; }` | Who made the change: the actor of the caller whose command raised it, a seat as itself, or the system, an operator or a token the work was begun for ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)). `null` only where the aggregate was changed outside the package's services, with no actor handed to it. |
@@ -2528,7 +2528,7 @@ A seat was deactivated.
 public SeatDeactivated(TTenantId TenantId, TSeatId SeatId, TenancyActor<TSeatId>? By)
 ```
 
-The primary constructor: the type's summary says what it makes.
+The primary constructor. The summary of the type describes what the constructor makes.
 
 **Parameters**
 
@@ -2548,7 +2548,7 @@ An invitation made a seat for the person who will accept it. The seat has no ide
 
 | Member | Summary |
 |---|---|
-| [`SeatInvited(TTenantId, TSeatId, string, TenancyActor<TSeatId>?)`](#seatinvitedttenantid-tseatid-string-tenancyactortseatid) | The primary constructor: the type's summary says what it makes. |
+| [`SeatInvited(TTenantId, TSeatId, string, TenancyActor<TSeatId>?)`](#seatinvitedttenantid-tseatid-string-tenancyactortseatid) | The primary constructor. The summary of the type describes what the constructor makes. |
 | `TTenantId TenantId { get; init; }` | The tenant. |
 | `TSeatId SeatId { get; init; }` | The invited seat. |
 | `string Kind { get; init; }` | The seat's kind, as it stores it: one of the catalogue's kinds, which the seat keeps. |
@@ -2560,7 +2560,7 @@ An invitation made a seat for the person who will accept it. The seat has no ide
 public SeatInvited(TTenantId TenantId, TSeatId SeatId, string Kind, TenancyActor<TSeatId>? By)
 ```
 
-The primary constructor: the type's summary says what it makes.
+The primary constructor. The summary of the type describes what the constructor makes.
 
 **Parameters**
 
@@ -2582,7 +2582,7 @@ A seat was placed in a unit.
 
 | Member | Summary |
 |---|---|
-| [`SeatPlaced(TTenantId, TSeatId, TUnitId, bool, TenancyActor<TSeatId>?)`](#seatplacedttenantid-tseatid-tunitid-bool-tenancyactortseatid) | The primary constructor: the type's summary says what it makes. |
+| [`SeatPlaced(TTenantId, TSeatId, TUnitId, bool, TenancyActor<TSeatId>?)`](#seatplacedttenantid-tseatid-tunitid-bool-tenancyactortseatid) | The primary constructor. The summary of the type describes what the constructor makes. |
 | `TTenantId TenantId { get; init; }` | The tenant. |
 | `TSeatId SeatId { get; init; }` | The seat placed. |
 | `TUnitId UnitId { get; init; }` | The unit it was placed in. |
@@ -2600,7 +2600,7 @@ public SeatPlaced(
     TenancyActor<TSeatId>? By)
 ```
 
-The primary constructor: the type's summary says what it makes.
+The primary constructor. The summary of the type describes what the constructor makes.
 
 **Parameters**
 
@@ -2622,7 +2622,7 @@ A suspended or deactivated seat became active again. For a deactivated seat, `Or
 
 | Member | Summary |
 |---|---|
-| [`SeatReactivated(TTenantId, TSeatId, TenancyActor<TSeatId>?)`](#seatreactivatedttenantid-tseatid-tenancyactortseatid) | The primary constructor: the type's summary says what it makes. |
+| [`SeatReactivated(TTenantId, TSeatId, TenancyActor<TSeatId>?)`](#seatreactivatedttenantid-tseatid-tenancyactortseatid) | The primary constructor. The summary of the type describes what the constructor makes. |
 | `TTenantId TenantId { get; init; }` | The tenant. |
 | `TSeatId SeatId { get; init; }` | The seat reactivated. |
 | `TenancyActor<TSeatId>? By { get; init; }` | Who made the change: the actor of the caller whose command raised it, a seat as itself, or the system, an operator or a token the work was begun for ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)). `null` only where the aggregate was changed outside the package's services, with no actor handed to it. |
@@ -2633,7 +2633,7 @@ A suspended or deactivated seat became active again. For a deactivated seat, `Or
 public SeatReactivated(TTenantId TenantId, TSeatId SeatId, TenancyActor<TSeatId>? By)
 ```
 
-The primary constructor: the type's summary says what it makes.
+The primary constructor. The summary of the type describes what the constructor makes.
 
 **Parameters**
 
@@ -2653,7 +2653,7 @@ A seat was suspended.
 
 | Member | Summary |
 |---|---|
-| [`SeatSuspended(TTenantId, TSeatId, TenancyActor<TSeatId>?)`](#seatsuspendedttenantid-tseatid-tenancyactortseatid) | The primary constructor: the type's summary says what it makes. |
+| [`SeatSuspended(TTenantId, TSeatId, TenancyActor<TSeatId>?)`](#seatsuspendedttenantid-tseatid-tenancyactortseatid) | The primary constructor. The summary of the type describes what the constructor makes. |
 | `TTenantId TenantId { get; init; }` | The tenant. |
 | `TSeatId SeatId { get; init; }` | The seat suspended. |
 | `TenancyActor<TSeatId>? By { get; init; }` | Who made the change: the actor of the caller whose command raised it, a seat as itself, or the system, an operator or a token the work was begun for ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)). `null` only where the aggregate was changed outside the package's services, with no actor handed to it. |
@@ -2664,7 +2664,7 @@ A seat was suspended.
 public SeatSuspended(TTenantId TenantId, TSeatId SeatId, TenancyActor<TSeatId>? By)
 ```
 
-The primary constructor: the type's summary says what it makes.
+The primary constructor. The summary of the type describes what the constructor makes.
 
 **Parameters**
 
@@ -2685,7 +2685,7 @@ A seat's placement in a unit was withdrawn, after every role it held there was r
 
 | Member | Summary |
 |---|---|
-| [`SeatWithdrawn(TTenantId, TSeatId, TUnitId, TenancyActor<TSeatId>?)`](#seatwithdrawnttenantid-tseatid-tunitid-tenancyactortseatid) | The primary constructor: the type's summary says what it makes. |
+| [`SeatWithdrawn(TTenantId, TSeatId, TUnitId, TenancyActor<TSeatId>?)`](#seatwithdrawnttenantid-tseatid-tunitid-tenancyactortseatid) | The primary constructor. The summary of the type describes what the constructor makes. |
 | `TTenantId TenantId { get; init; }` | The tenant. |
 | `TSeatId SeatId { get; init; }` | The seat. |
 | `TUnitId UnitId { get; init; }` | The unit its placement was withdrawn from. |
@@ -2697,7 +2697,7 @@ A seat's placement in a unit was withdrawn, after every role it held there was r
 public SeatWithdrawn(TTenantId TenantId, TSeatId SeatId, TUnitId UnitId, TenancyActor<TSeatId>? By)
 ```
 
-The primary constructor: the type's summary says what it makes.
+The primary constructor. The summary of the type describes what the constructor makes.
 
 **Parameters**
 
@@ -2969,7 +2969,7 @@ What a new role is made from.
 
 | Member | Summary |
 |---|---|
-| [`RoleDraft(string, string, IReadOnlyCollection<string>, string?, RoleKey?)`](#roledraftstring-string-ireadonlycollectionstring-string-rolekey) | The primary constructor: the type's summary says what it makes. |
+| [`RoleDraft(string, string, IReadOnlyCollection<string>, string?, RoleKey?)`](#roledraftstring-string-ireadonlycollectionstring-string-rolekey) | The primary constructor. The summary of the type describes what the constructor makes. |
 | `string Name { get; init; }` | The role's name, 1 to 120 characters, unique in its tenant. |
 | `string Description { get; init; }` | What the role is for, at most 1000 characters. |
 | `IReadOnlyCollection<string> Permissions { get; init; }` | The permissions it grants; the permissions they imply are added. |
@@ -2987,7 +2987,7 @@ public RoleDraft(
     RoleKey? Key = null)
 ```
 
-The primary constructor: the type's summary says what it makes.
+The primary constructor. The summary of the type describes what the constructor makes.
 
 **Parameters**
 
@@ -3007,7 +3007,7 @@ The two things about a role that the seat's rules depend on: whether the role is
 
 | Member | Summary |
 |---|---|
-| [`RoleFacts(bool, IReadOnlyCollection<string>)`](#rolefactsbool-ireadonlycollectionstring) | The primary constructor: the type's summary says what it makes. |
+| [`RoleFacts(bool, IReadOnlyCollection<string>)`](#rolefactsbool-ireadonlycollectionstring) | The primary constructor. The summary of the type describes what the constructor makes. |
 | `bool IsActive { get; init; }` | Whether the role is active; an archived role grants nothing. |
 | `IReadOnlyCollection<string> Permissions { get; init; }` | The role's permissions, expanded. |
 
@@ -3017,7 +3017,7 @@ The two things about a role that the seat's rules depend on: whether the role is
 public RoleFacts(bool IsActive, IReadOnlyCollection<string> Permissions)
 ```
 
-The primary constructor: the type's summary says what it makes.
+The primary constructor. The summary of the type describes what the constructor makes.
 
 **Parameters**
 
@@ -3246,7 +3246,7 @@ A role was archived, and grants nothing from now on.
 
 | Member | Summary |
 |---|---|
-| [`RoleArchived(TTenantId, TRoleId, TenancyActor<TSeatId>?)`](#rolearchivedttenantid-troleid-tenancyactortseatid) | The primary constructor: the type's summary says what it makes. |
+| [`RoleArchived(TTenantId, TRoleId, TenancyActor<TSeatId>?)`](#rolearchivedttenantid-troleid-tenancyactortseatid) | The primary constructor. The summary of the type describes what the constructor makes. |
 | `TTenantId TenantId { get; init; }` | The tenant the role belongs to. |
 | `TRoleId RoleId { get; init; }` | The role archived. |
 | `TenancyActor<TSeatId>? By { get; init; }` | Who made the change: the actor of the caller whose command raised it, a seat as itself, or the system, an operator or a token the work was begun for ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)). `null` only where the aggregate was changed outside the package's services, with no actor handed to it. |
@@ -3257,7 +3257,7 @@ A role was archived, and grants nothing from now on.
 public RoleArchived(TTenantId TenantId, TRoleId RoleId, TenancyActor<TSeatId>? By)
 ```
 
-The primary constructor: the type's summary says what it makes.
+The primary constructor. The summary of the type describes what the constructor makes.
 
 **Parameters**
 
@@ -3278,7 +3278,7 @@ A role was created, by hand or copied from a starter role.
 
 | Member | Summary |
 |---|---|
-| [`RoleCreated(TTenantId, TRoleId, string?, TenancyActor<TSeatId>?)`](#rolecreatedttenantid-troleid-string-tenancyactortseatid) | The primary constructor: the type's summary says what it makes. |
+| [`RoleCreated(TTenantId, TRoleId, string?, TenancyActor<TSeatId>?)`](#rolecreatedttenantid-troleid-string-tenancyactortseatid) | The primary constructor. The summary of the type describes what the constructor makes. |
 | `TTenantId TenantId { get; init; }` | The tenant the role belongs to. |
 | `TRoleId RoleId { get; init; }` | The role created. |
 | `string? FromStarterRole { get; init; }` | The permission of the catalogue's starter role it was copied from, or `null` for a role made by hand. |
@@ -3294,7 +3294,7 @@ public RoleCreated(
     TenancyActor<TSeatId>? By)
 ```
 
-The primary constructor: the type's summary says what it makes.
+The primary constructor. The summary of the type describes what the constructor makes.
 
 **Parameters**
 
@@ -3316,7 +3316,7 @@ A role's description changed.
 
 | Member | Summary |
 |---|---|
-| [`RoleDescriptionChanged(TTenantId, TRoleId, TenancyActor<TSeatId>?)`](#roledescriptionchangedttenantid-troleid-tenancyactortseatid) | The primary constructor: the type's summary says what it makes. |
+| [`RoleDescriptionChanged(TTenantId, TRoleId, TenancyActor<TSeatId>?)`](#roledescriptionchangedttenantid-troleid-tenancyactortseatid) | The primary constructor. The summary of the type describes what the constructor makes. |
 | `TTenantId TenantId { get; init; }` | The tenant the role belongs to. |
 | `TRoleId RoleId { get; init; }` | The role with the new description. |
 | `TenancyActor<TSeatId>? By { get; init; }` | The [`TenancyActor<TSeatId>`](access.md#tenancyactortseatid) of the caller that made the change. The caller is a seat, an operator, system work or a token. The value is `null` when code outside the package's services changed the aggregate and passed no actor. |
@@ -3327,7 +3327,7 @@ A role's description changed.
 public RoleDescriptionChanged(TTenantId TenantId, TRoleId RoleId, TenancyActor<TSeatId>? By)
 ```
 
-The primary constructor: the type's summary says what it makes.
+The primary constructor. The summary of the type describes what the constructor makes.
 
 **Parameters**
 
@@ -3348,7 +3348,7 @@ A role made from a starter role followed it, because the starter role changed si
 
 | Member | Summary |
 |---|---|
-| [`RoleFollowedItsStarterRole(TTenantId, TRoleId, string, IReadOnlyList<string>, IReadOnlyList<string>, IReadOnlyList<string>, TenancyActor<TSeatId>?)`](#rolefolloweditsstarterrolettenantid-troleid-string-ireadonlyliststring-ireadonlyliststring-ireadonlyliststring-tenancyactortseatid) | The primary constructor: the type's summary says what it makes. |
+| [`RoleFollowedItsStarterRole(TTenantId, TRoleId, string, IReadOnlyList<string>, IReadOnlyList<string>, IReadOnlyList<string>, TenancyActor<TSeatId>?)`](#rolefolloweditsstarterrolettenantid-troleid-string-ireadonlyliststring-ireadonlyliststring-ireadonlyliststring-tenancyactortseatid) | The primary constructor. The summary of the type describes what the constructor makes. |
 | `TTenantId TenantId { get; init; }` | The tenant the role belongs to. |
 | `TRoleId RoleId { get; init; }` | The role. |
 | `string StarterRole { get; init; }` | The key of the starter role the role was made from, and followed. |
@@ -3370,7 +3370,7 @@ public RoleFollowedItsStarterRole(
     TenancyActor<TSeatId>? By)
 ```
 
-The primary constructor: the type's summary says what it makes.
+The primary constructor. The summary of the type describes what the constructor makes.
 
 **Parameters**
 
@@ -3395,7 +3395,7 @@ The permissions a role grants changed: every seat that holds the role gained `Ad
 
 | Member | Summary |
 |---|---|
-| [`RolePermissionsChanged(TTenantId, TRoleId, IReadOnlyList<string>, IReadOnlyList<string>, TenancyActor<TSeatId>?)`](#rolepermissionschangedttenantid-troleid-ireadonlyliststring-ireadonlyliststring-tenancyactortseatid) | The primary constructor: the type's summary says what it makes. |
+| [`RolePermissionsChanged(TTenantId, TRoleId, IReadOnlyList<string>, IReadOnlyList<string>, TenancyActor<TSeatId>?)`](#rolepermissionschangedttenantid-troleid-ireadonlyliststring-ireadonlyliststring-tenancyactortseatid) | The primary constructor. The summary of the type describes what the constructor makes. |
 | `TTenantId TenantId { get; init; }` | The tenant the role belongs to. |
 | `TRoleId RoleId { get; init; }` | The role. |
 | `IReadOnlyList<string> Added { get; init; }` | The permissions the role grants from now on and did not before, the permissions they imply included, in ordinal order. |
@@ -3413,7 +3413,7 @@ public RolePermissionsChanged(
     TenancyActor<TSeatId>? By)
 ```
 
-The primary constructor: the type's summary says what it makes.
+The primary constructor. The summary of the type describes what the constructor makes.
 
 **Parameters**
 
@@ -3436,7 +3436,7 @@ An archived role was reactivated. It grants its permissions again wherever it is
 
 | Member | Summary |
 |---|---|
-| [`RoleReactivated(TTenantId, TRoleId, TenancyActor<TSeatId>?)`](#rolereactivatedttenantid-troleid-tenancyactortseatid) | The primary constructor: the type's summary says what it makes. |
+| [`RoleReactivated(TTenantId, TRoleId, TenancyActor<TSeatId>?)`](#rolereactivatedttenantid-troleid-tenancyactortseatid) | The primary constructor. The summary of the type describes what the constructor makes. |
 | `TTenantId TenantId { get; init; }` | The tenant the role belongs to. |
 | `TRoleId RoleId { get; init; }` | The role reactivated. |
 | `TenancyActor<TSeatId>? By { get; init; }` | Who made the change: the actor of the caller whose command raised it, a seat as itself, or the system, an operator or a token the work was begun for ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)). `null` only where the aggregate was changed outside the package's services, with no actor handed to it. |
@@ -3447,7 +3447,7 @@ An archived role was reactivated. It grants its permissions again wherever it is
 public RoleReactivated(TTenantId TenantId, TRoleId RoleId, TenancyActor<TSeatId>? By)
 ```
 
-The primary constructor: the type's summary says what it makes.
+The primary constructor. The summary of the type describes what the constructor makes.
 
 **Parameters**
 
@@ -3468,7 +3468,7 @@ A role's name changed.
 
 | Member | Summary |
 |---|---|
-| [`RoleRenamed(TTenantId, TRoleId, TenancyActor<TSeatId>?)`](#rolerenamedttenantid-troleid-tenancyactortseatid) | The primary constructor: the type's summary says what it makes. |
+| [`RoleRenamed(TTenantId, TRoleId, TenancyActor<TSeatId>?)`](#rolerenamedttenantid-troleid-tenancyactortseatid) | The primary constructor. The summary of the type describes what the constructor makes. |
 | `TTenantId TenantId { get; init; }` | The tenant the role belongs to. |
 | `TRoleId RoleId { get; init; }` | The renamed role. |
 | `TenancyActor<TSeatId>? By { get; init; }` | Who made the change: the actor of the caller whose command raised it, a seat as itself, or the system, an operator or a token the work was begun for ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)). `null` only where the aggregate was changed outside the package's services, with no actor handed to it. |
@@ -3479,7 +3479,7 @@ A role's name changed.
 public RoleRenamed(TTenantId TenantId, TRoleId RoleId, TenancyActor<TSeatId>? By)
 ```
 
-The primary constructor: the type's summary says what it makes.
+The primary constructor. The summary of the type describes what the constructor makes.
 
 **Parameters**
 
@@ -3764,7 +3764,7 @@ A person accepted an invitation. The same save raises the events of the seat, su
 
 | Member | Summary |
 |---|---|
-| [`InvitationAccepted(TTenantId, TInvitationId, TSeatId, TenancyActor<TSeatId>?)`](#invitationacceptedttenantid-tinvitationid-tseatid-tenancyactortseatid) | The primary constructor: the type's summary says what it makes. |
+| [`InvitationAccepted(TTenantId, TInvitationId, TSeatId, TenancyActor<TSeatId>?)`](#invitationacceptedttenantid-tinvitationid-tseatid-tenancyactortseatid) | The primary constructor. The summary of the type describes what the constructor makes. |
 | `TTenantId TenantId { get; init; }` | The tenant. |
 | `TInvitationId InvitationId { get; init; }` | The invitation. |
 | `TSeatId SeatId { get; init; }` | The seat of the person who accepted. `SeatId` names the seat that the invitation made, or the deactivated seat that the person got back. |
@@ -3780,7 +3780,7 @@ public InvitationAccepted(
     TenancyActor<TSeatId>? By)
 ```
 
-The primary constructor: the type's summary says what it makes.
+The primary constructor. The summary of the type describes what the constructor makes.
 
 **Parameters**
 
@@ -3802,7 +3802,7 @@ An open invitation was cancelled, and can no longer be accepted.
 
 | Member | Summary |
 |---|---|
-| [`InvitationCancelled(TTenantId, TInvitationId, TenancyActor<TSeatId>?)`](#invitationcancelledttenantid-tinvitationid-tenancyactortseatid) | The primary constructor: the type's summary says what it makes. |
+| [`InvitationCancelled(TTenantId, TInvitationId, TenancyActor<TSeatId>?)`](#invitationcancelledttenantid-tinvitationid-tenancyactortseatid) | The primary constructor. The summary of the type describes what the constructor makes. |
 | `TTenantId TenantId { get; init; }` | The tenant the invitation was into. |
 | `TInvitationId InvitationId { get; init; }` | The invitation. |
 | `TenancyActor<TSeatId>? By { get; init; }` | Who made the change: the actor of the caller whose command raised it, a seat as itself, or the system, an operator or a token the work was begun for ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)). `null` only where the aggregate was changed outside the package's services, with no actor handed to it. |
@@ -3816,7 +3816,7 @@ public InvitationCancelled(
     TenancyActor<TSeatId>? By)
 ```
 
-The primary constructor: the type's summary says what it makes.
+The primary constructor. The summary of the type describes what the constructor makes.
 
 **Parameters**
 
@@ -3837,7 +3837,7 @@ An open invitation was declined with its token, and can no longer be accepted.
 
 | Member | Summary |
 |---|---|
-| [`InvitationDeclined(TTenantId, TInvitationId, TenancyActor<TSeatId>?)`](#invitationdeclinedttenantid-tinvitationid-tenancyactortseatid) | The primary constructor: the type's summary says what it makes. |
+| [`InvitationDeclined(TTenantId, TInvitationId, TenancyActor<TSeatId>?)`](#invitationdeclinedttenantid-tinvitationid-tenancyactortseatid) | The primary constructor. The summary of the type describes what the constructor makes. |
 | `TTenantId TenantId { get; init; }` | The tenant the invitation was into. |
 | `TInvitationId InvitationId { get; init; }` | The invitation. |
 | `TenancyActor<TSeatId>? By { get; init; }` | Who made the change: the actor of the caller whose command raised it, a seat as itself, or the system, an operator or a token the work was begun for ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)). `null` only where the aggregate was changed outside the package's services, with no actor handed to it. |
@@ -3848,7 +3848,7 @@ An open invitation was declined with its token, and can no longer be accepted.
 public InvitationDeclined(TTenantId TenantId, TInvitationId InvitationId, TenancyActor<TSeatId>? By)
 ```
 
-The primary constructor: the type's summary says what it makes.
+The primary constructor. The summary of the type describes what the constructor makes.
 
 **Parameters**
 
@@ -3871,7 +3871,7 @@ An invitation was issued, with the invited seat it made: placed in a unit with r
 
 | Member | Summary |
 |---|---|
-| [`InvitationIssued(TTenantId, TInvitationId, string, TUnitId, TSeatId?, IReadOnlyList<TRoleId>, DateTimeOffset?, DateTimeOffset, TSeatId?, string?, TenancyActor<TSeatId>?)`](#invitationissuedttenantid-tinvitationid-string-tunitid-tseatid-ireadonlylisttroleid-datetimeoffset-datetimeoffset-tseatid-string-tenancyactortseatid) | The primary constructor: the type's summary says what it makes. |
+| [`InvitationIssued(TTenantId, TInvitationId, string, TUnitId, TSeatId?, IReadOnlyList<TRoleId>, DateTimeOffset?, DateTimeOffset, TSeatId?, string?, TenancyActor<TSeatId>?)`](#invitationissuedttenantid-tinvitationid-string-tunitid-tseatid-ireadonlylisttroleid-datetimeoffset-datetimeoffset-tseatid-string-tenancyactortseatid) | The primary constructor. The summary of the type describes what the constructor makes. |
 | `TTenantId TenantId { get; init; }` | The tenant the invitation is into. |
 | `TInvitationId InvitationId { get; init; }` | The invitation. |
 | `string Kind { get; init; }` | The kind of the seat it would make. |
@@ -3901,7 +3901,7 @@ public InvitationIssued(
     TenancyActor<TSeatId>? By)
 ```
 
-The primary constructor: the type's summary says what it makes.
+The primary constructor. The summary of the type describes what the constructor makes.
 
 **Parameters**
 
@@ -4382,7 +4382,7 @@ A tenant claimed a mail domain. The domain is unverified.
 
 | Member | Summary |
 |---|---|
-| [`TenantDomainAdded(TTenantId, TTenantDomainId, string, TenancyActor<TSeatId>?)`](#tenantdomainaddedttenantid-ttenantdomainid-string-tenancyactortseatid) | The primary constructor: the type's summary says what it makes. |
+| [`TenantDomainAdded(TTenantId, TTenantDomainId, string, TenancyActor<TSeatId>?)`](#tenantdomainaddedttenantid-ttenantdomainid-string-tenancyactortseatid) | The primary constructor. The summary of the type describes what the constructor makes. |
 | `TTenantId TenantId { get; init; }` | The tenant that claims the domain. |
 | `TTenantDomainId TenantDomainId { get; init; }` | The tenant domain. |
 | `string Domain { get; init; }` | The domain, such as `harbor.example`. |
@@ -4398,7 +4398,7 @@ public TenantDomainAdded(
     TenancyActor<TSeatId>? By)
 ```
 
-The primary constructor: the type's summary says what it makes.
+The primary constructor. The summary of the type describes what the constructor makes.
 
 **Parameters**
 
@@ -4421,7 +4421,7 @@ The tenant changed who may join the tenant through a domain.
 
 | Member | Summary |
 |---|---|
-| [`TenantDomainJoinPolicyChanged(TTenantId, TTenantDomainId, string, JoinPolicy, TUnitId?, string?, TenancyActor<TSeatId>?)`](#tenantdomainjoinpolicychangedttenantid-ttenantdomainid-string-joinpolicy-tunitid-string-tenancyactortseatid) | The primary constructor: the type's summary says what it makes. |
+| [`TenantDomainJoinPolicyChanged(TTenantId, TTenantDomainId, string, JoinPolicy, TUnitId?, string?, TenancyActor<TSeatId>?)`](#tenantdomainjoinpolicychangedttenantid-ttenantdomainid-string-joinpolicy-tunitid-string-tenancyactortseatid) | The primary constructor. The summary of the type describes what the constructor makes. |
 | `TTenantId TenantId { get; init; }` | The tenant of the domain. |
 | `TTenantDomainId TenantDomainId { get; init; }` | The tenant domain. |
 | `string Domain { get; init; }` | The domain, such as `harbor.example`. |
@@ -4443,7 +4443,7 @@ public TenantDomainJoinPolicyChanged(
     TenancyActor<TSeatId>? By)
 ```
 
-The primary constructor: the type's summary says what it makes.
+The primary constructor. The summary of the type describes what the constructor makes.
 
 **Parameters**
 
@@ -4468,7 +4468,7 @@ A tenant removed a mail domain. The row is deleted in the same save.
 
 | Member | Summary |
 |---|---|
-| [`TenantDomainRemoved(TTenantId, TTenantDomainId, string, bool, TenancyActor<TSeatId>?)`](#tenantdomainremovedttenantid-ttenantdomainid-string-bool-tenancyactortseatid) | The primary constructor: the type's summary says what it makes. |
+| [`TenantDomainRemoved(TTenantId, TTenantDomainId, string, bool, TenancyActor<TSeatId>?)`](#tenantdomainremovedttenantid-ttenantdomainid-string-bool-tenancyactortseatid) | The primary constructor. The summary of the type describes what the constructor makes. |
 | `TTenantId TenantId { get; init; }` | The tenant that claimed the domain. |
 | `TTenantDomainId TenantDomainId { get; init; }` | The tenant domain. |
 | `string Domain { get; init; }` | The domain, such as `harbor.example`. |
@@ -4486,7 +4486,7 @@ public TenantDomainRemoved(
     TenancyActor<TSeatId>? By)
 ```
 
-The primary constructor: the type's summary says what it makes.
+The primary constructor. The summary of the type describes what the constructor makes.
 
 **Parameters**
 
@@ -4509,7 +4509,7 @@ The sign-in through an identity provider was switched on or off for a tenant dom
 
 | Member | Summary |
 |---|---|
-| [`TenantDomainSsoChanged(TTenantId, TTenantDomainId, string, bool, TenancyActor<TSeatId>?)`](#tenantdomainssochangedttenantid-ttenantdomainid-string-bool-tenancyactortseatid) | The primary constructor: the type's summary says what it makes. |
+| [`TenantDomainSsoChanged(TTenantId, TTenantDomainId, string, bool, TenancyActor<TSeatId>?)`](#tenantdomainssochangedttenantid-ttenantdomainid-string-bool-tenancyactortseatid) | The primary constructor. The summary of the type describes what the constructor makes. |
 | `TTenantId TenantId { get; init; }` | The tenant of the domain. |
 | `TTenantDomainId TenantDomainId { get; init; }` | The tenant domain. |
 | `string Domain { get; init; }` | The domain, such as `harbor.example`. |
@@ -4527,7 +4527,7 @@ public TenantDomainSsoChanged(
     TenancyActor<TSeatId>? By)
 ```
 
-The primary constructor: the type's summary says what it makes.
+The primary constructor. The summary of the type describes what the constructor makes.
 
 **Parameters**
 
@@ -4550,7 +4550,7 @@ A check found the verification token of a tenant domain in DNS. The domain is ve
 
 | Member | Summary |
 |---|---|
-| [`TenantDomainVerified(TTenantId, TTenantDomainId, string, TenancyActor<TSeatId>?)`](#tenantdomainverifiedttenantid-ttenantdomainid-string-tenancyactortseatid) | The primary constructor: the type's summary says what it makes. |
+| [`TenantDomainVerified(TTenantId, TTenantDomainId, string, TenancyActor<TSeatId>?)`](#tenantdomainverifiedttenantid-ttenantdomainid-string-tenancyactortseatid) | The primary constructor. The summary of the type describes what the constructor makes. |
 | `TTenantId TenantId { get; init; }` | The tenant that verified the domain. |
 | `TTenantDomainId TenantDomainId { get; init; }` | The tenant domain. |
 | `string Domain { get; init; }` | The domain, such as `harbor.example`. |
@@ -4566,7 +4566,7 @@ public TenantDomainVerified(
     TenancyActor<TSeatId>? By)
 ```
 
-The primary constructor: the type's summary says what it makes.
+The primary constructor. The summary of the type describes what the constructor makes.
 
 **Parameters**
 
@@ -4774,7 +4774,7 @@ A person who asked to join a tenant got a seat.
 
 | Member | Summary |
 |---|---|
-| [`JoinRequestApproved(TTenantId, TJoinRequestId, TSeatId, bool, TenancyActor<TSeatId>?)`](#joinrequestapprovedttenantid-tjoinrequestid-tseatid-bool-tenancyactortseatid) | The primary constructor: the type's summary says what it makes. |
+| [`JoinRequestApproved(TTenantId, TJoinRequestId, TSeatId, bool, TenancyActor<TSeatId>?)`](#joinrequestapprovedttenantid-tjoinrequestid-tseatid-bool-tenancyactortseatid) | The primary constructor. The summary of the type describes what the constructor makes. |
 | `TTenantId TenantId { get; init; }` | The tenant. |
 | `TJoinRequestId JoinRequestId { get; init; }` | The join request. |
 | `TSeatId SeatId { get; init; }` | The new seat, placed and granted its role in the same save. |
@@ -4792,7 +4792,7 @@ public JoinRequestApproved(
     TenancyActor<TSeatId>? By)
 ```
 
-The primary constructor: the type's summary says what it makes.
+The primary constructor. The summary of the type describes what the constructor makes.
 
 **Parameters**
 
@@ -4815,7 +4815,7 @@ A pending join request was declined. The reason is on the request.
 
 | Member | Summary |
 |---|---|
-| [`JoinRequestDeclined(TTenantId, TJoinRequestId, TenancyActor<TSeatId>?)`](#joinrequestdeclinedttenantid-tjoinrequestid-tenancyactortseatid) | The primary constructor: the type's summary says what it makes. |
+| [`JoinRequestDeclined(TTenantId, TJoinRequestId, TenancyActor<TSeatId>?)`](#joinrequestdeclinedttenantid-tjoinrequestid-tenancyactortseatid) | The primary constructor. The summary of the type describes what the constructor makes. |
 | `TTenantId TenantId { get; init; }` | The tenant. |
 | `TJoinRequestId JoinRequestId { get; init; }` | The join request. |
 | `TenancyActor<TSeatId>? By { get; init; }` | The actor who made the change ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)): a seat, system work, an operator or a token. `null` only when code outside the package's services changed the aggregate without an actor. |
@@ -4829,7 +4829,7 @@ public JoinRequestDeclined(
     TenancyActor<TSeatId>? By)
 ```
 
-The primary constructor: the type's summary says what it makes.
+The primary constructor. The summary of the type describes what the constructor makes.
 
 **Parameters**
 
@@ -4850,7 +4850,7 @@ The person who asked to join a tenant took the request back.
 
 | Member | Summary |
 |---|---|
-| [`JoinRequestWithdrawn(TTenantId, TJoinRequestId, TenancyActor<TSeatId>?)`](#joinrequestwithdrawnttenantid-tjoinrequestid-tenancyactortseatid) | The primary constructor: the type's summary says what it makes. |
+| [`JoinRequestWithdrawn(TTenantId, TJoinRequestId, TenancyActor<TSeatId>?)`](#joinrequestwithdrawnttenantid-tjoinrequestid-tenancyactortseatid) | The primary constructor. The summary of the type describes what the constructor makes. |
 | `TTenantId TenantId { get; init; }` | The tenant. |
 | `TJoinRequestId JoinRequestId { get; init; }` | The join request. |
 | `TenancyActor<TSeatId>? By { get; init; }` | The actor who made the change ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)): a seat, system work, an operator or a token. `null` only when code outside the package's services changed the aggregate without an actor. |
@@ -4864,7 +4864,7 @@ public JoinRequestWithdrawn(
     TenancyActor<TSeatId>? By)
 ```
 
-The primary constructor: the type's summary says what it makes.
+The primary constructor. The summary of the type describes what the constructor makes.
 
 **Parameters**
 
@@ -4887,7 +4887,7 @@ A person asked to join a tenant through a verified domain, and somebody has to a
 
 | Member | Summary |
 |---|---|
-| [`JoinRequested(TTenantId, TJoinRequestId, TTenantDomainId, TUnitId, TenancyActor<TSeatId>?)`](#joinrequestedttenantid-tjoinrequestid-ttenantdomainid-tunitid-tenancyactortseatid) | The primary constructor: the type's summary says what it makes. |
+| [`JoinRequested(TTenantId, TJoinRequestId, TTenantDomainId, TUnitId, TenancyActor<TSeatId>?)`](#joinrequestedttenantid-tjoinrequestid-ttenantdomainid-tunitid-tenancyactortseatid) | The primary constructor. The summary of the type describes what the constructor makes. |
 | `TTenantId TenantId { get; init; }` | The tenant. |
 | `TJoinRequestId JoinRequestId { get; init; }` | The join request. |
 | `TTenantDomainId TenantDomainId { get; init; }` | The verified domain of the address. |
@@ -4905,7 +4905,7 @@ public JoinRequested(
     TenancyActor<TSeatId>? By)
 ```
 
-The primary constructor: the type's summary says what it makes.
+The primary constructor. The summary of the type describes what the constructor makes.
 
 **Parameters**
 

@@ -606,7 +606,7 @@ An owner's place has no end and holds no role, and naming an owner makes it so: 
 
 | Member | Summary |
 |---|---|
-| [`OwnerNamed(TMemberId, TMemberId, bool, bool, IReadOnlyList<MemberRole<TMemberId, TRoleId>>, DateTimeOffset?, DateTimeOffset?, TRoleId?, bool)`](#ownernamedtmemberid-tmemberid-bool-bool-ireadonlylistmemberroletmemberid-troleid-datetimeoffset-datetimeoffset-troleid-bool) | The primary constructor: the type's summary says what it makes. |
+| [`OwnerNamed(TMemberId, TMemberId, bool, bool, IReadOnlyList<MemberRole<TMemberId, TRoleId>>, DateTimeOffset?, DateTimeOffset?, TRoleId?, bool)`](#ownernamedtmemberid-tmemberid-bool-bool-ireadonlylistmemberroletmemberid-troleid-datetimeoffset-datetimeoffset-troleid-bool) | The primary constructor. The summary of the type describes what the constructor makes. |
 | `TMemberId Previous { get; init; }` | The owner before. |
 | `TMemberId Owner { get; init; }` | The owner now: what the aggregate keeps in its owner property. |
 | `bool Added { get; init; }` | Whether the new owner was put on the member list now, not being a member before. |
@@ -632,7 +632,7 @@ public OwnerNamed(
     bool PreviousLeft)
 ```
 
-The primary constructor: the type's summary says what it makes.
+The primary constructor. The summary of the type describes what the constructor makes.
 
 **Parameters**
 
@@ -944,7 +944,7 @@ Say it where the plural is not the class's (`[Members("People")]` on a class `Pe
 
 | Member | Summary |
 |---|---|
-| [`MembersAttribute(string)`](#membersattributestring) | The primary constructor: the type's summary says what it makes. |
+| [`MembersAttribute(string)`](#membersattributestring) | The primary constructor. The summary of the type describes what the constructor makes. |
 | `string Name { get; }` | The resource's name, as it was written. |
 
 #### `MembersAttribute(string)`
@@ -953,7 +953,7 @@ Say it where the plural is not the class's (`[Members("People")]` on a class `Pe
 public MembersAttribute(string name)
 ```
 
-The primary constructor: the type's summary says what it makes.
+The primary constructor. The summary of the type describes what the constructor makes.
 
 **Parameters**
 
@@ -1358,7 +1358,7 @@ What a new role of a resource is made from.
 
 | Member | Summary |
 |---|---|
-| [`CustomRoleDraft(string, string?, IReadOnlyCollection<string>, string?, string?)`](#customroledraftstring-string-ireadonlycollectionstring-string-string) | The primary constructor: the type's summary says what it makes. |
+| [`CustomRoleDraft(string, string?, IReadOnlyCollection<string>, string?, string?)`](#customroledraftstring-string-ireadonlycollectionstring-string-string) | The primary constructor. The summary of the type describes what the constructor makes. |
 | `string Name { get; init; }` | The role's name, 1 to [`CustomRoleAggregate.MaxNameLength`](#customrole-customroleaggregatetroleid) characters; white space around it is dropped. |
 | `string? Description { get; init; }` | What the role is for, at most [`CustomRoleAggregate.MaxDescriptionLength`](#customrole-customroleaggregatetroleid) characters, or nothing. |
 | `IReadOnlyCollection<string> Permissions { get; init; }` | The permissions it gives: each one a permission the resource's rules let a member's role give. |
@@ -1376,7 +1376,7 @@ public CustomRoleDraft(
     string? Set = null)
 ```
 
-The primary constructor: the type's summary says what it makes.
+The primary constructor. The summary of the type describes what the constructor makes.
 
 **Parameters**
 
@@ -1396,7 +1396,7 @@ What setting a role's permissions did: the permissions that came in and the perm
 
 | Member | Summary |
 |---|---|
-| [`RolePermissionsSet(IReadOnlyList<string>, IReadOnlyList<string>)`](#rolepermissionssetireadonlyliststring-ireadonlyliststring) | The primary constructor: the type's summary says what it makes. |
+| [`RolePermissionsSet(IReadOnlyList<string>, IReadOnlyList<string>)`](#rolepermissionssetireadonlyliststring-ireadonlyliststring) | The primary constructor. The summary of the type describes what the constructor makes. |
 | `IReadOnlyList<string> Added { get; init; }` | The permissions the role gives now and did not before, in ordinal order. |
 | `IReadOnlyList<string> Removed { get; init; }` | The permissions the role gave before and gives no more, in ordinal order. |
 | `bool Changed { get; }` | Whether anything changed: setting the permissions a role has already changes nothing. |
@@ -1407,7 +1407,7 @@ What setting a role's permissions did: the permissions that came in and the perm
 public RolePermissionsSet(IReadOnlyList<string> Added, IReadOnlyList<string> Removed)
 ```
 
-The primary constructor: the type's summary says what it makes.
+The primary constructor. The summary of the type describes what the constructor makes.
 
 **Parameters**
 

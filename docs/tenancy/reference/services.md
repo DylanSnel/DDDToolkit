@@ -55,7 +55,7 @@ The organization's name is the tenant's name, and `OrganizationService.RenameAsy
 | Member | Summary |
 |---|---|
 | `MostPerPage = 200` | How many tenants a page of [`ListAsync`](#listasyncstring-int-cancellationtoken) holds at most. |
-| [`TenantService(ITenancyRepositories<TTenant, TTenantId, TOrganization, TUnit, TUnitId, TSeat, TSeatId, TRole, TRoleId>, TenancyCatalogue, TimeProvider, TenancyOptions<TTenantId, TSeatId, TUnitId, TRoleId>, ICurrentUser, IStarterRoleTexts?, NewTenantStarterRoles?)`](#tenantserviceitenancyrepositoriesttenant-ttenantid-torganization-tunit-tunitid-tseat-tseatid-trole-troleid-tenancycatalogue-timeprovider-tenancyoptionsttenantid-tseatid-tunitid-troleid-icurrentuser-istarterroletexts-newtenantstarterroles) | The primary constructor: the type's summary says what it makes. |
+| [`TenantService(ITenancyRepositories<TTenant, TTenantId, TOrganization, TUnit, TUnitId, TSeat, TSeatId, TRole, TRoleId>, TenancyCatalogue, TimeProvider, TenancyOptions<TTenantId, TSeatId, TUnitId, TRoleId>, ICurrentUser, IStarterRoleTexts?, NewTenantStarterRoles?)`](#tenantserviceitenancyrepositoriesttenant-ttenantid-torganization-tunit-tunitid-tseat-tseatid-trole-troleid-tenancycatalogue-timeprovider-tenancyoptionsttenantid-tseatid-tunitid-troleid-icurrentuser-istarterroletexts-newtenantstarterroles) | The primary constructor. The summary of the type describes what the constructor makes. |
 | [`ProvisionAsync(TenantToProvision<TTenant, TTenantId, TUnit, TUnitId, TSeat, TSeatId, TRoleId>, CancellationToken)`](#provisionasynctenanttoprovisionttenant-ttenantid-tunit-tunitid-tseat-tseatid-troleid-cancellationtoken) | Provisions a tenant, in one save: the tenant, its organization with the root, a role copied from every starter role seeded for its shape, and a first seat for the administrator's identity, placed at the root and granted the administrators' role there with no end. |
 | [`ChangeShapeAsync(TenantShape, IReadOnlyDictionary<string, TRoleId>?, CultureInfo?, CancellationToken)`](#changeshapeasynctenantshape-ireadonlydictionarystring-troleid-cultureinfo-cancellationtoken) | Changes a flat tenant into a hierarchical one, and gives it a copy of every starter role seeded for the new shape it has no copy of yet. |
 | [`SuspendAsync(string, CancellationToken)`](#suspendasyncstring-cancellationtoken) | Suspends the caller's tenant: system work in that tenant only. |
@@ -77,7 +77,7 @@ public TenantService(
     NewTenantStarterRoles? otherModules = null)
 ```
 
-The primary constructor: the type's summary says what it makes.
+The primary constructor. The summary of the type describes what the constructor makes.
 
 **Parameters**
 
@@ -367,7 +367,7 @@ Imports and seeding that need fixed ids pass them in: `TenantId`, `RootId`, `Adm
 
 | Member | Summary |
 |---|---|
-| [`TenantToProvision(string, string, TenantShape, string, Guid, TTenantId?, TUnitId?, TSeatId?, IReadOnlyDictionary<string, TRoleId>?, CultureInfo?, Action<TTenant>?, Action<TUnit>?, Action<TSeat>?)`](#tenanttoprovisionstring-string-tenantshape-string-guid-ttenantid-tunitid-tseatid-ireadonlydictionarystring-troleid-cultureinfo-actionttenant-actiontunit-actiontseat) | The primary constructor: the type's summary says what it makes. |
+| [`TenantToProvision(string, string, TenantShape, string, Guid, TTenantId?, TUnitId?, TSeatId?, IReadOnlyDictionary<string, TRoleId>?, CultureInfo?, Action<TTenant>?, Action<TUnit>?, Action<TSeat>?)`](#tenanttoprovisionstring-string-tenantshape-string-guid-ttenantid-tunitid-tseatid-ireadonlydictionarystring-troleid-cultureinfo-actionttenant-actiontunit-actiontseat) | The primary constructor. The summary of the type describes what the constructor makes. |
 | `string Slug { get; init; }` | The slug it is selected by; trimmed and lowercased. |
 | `string Name { get; init; }` | The tenant's name, which is its organization's. |
 | `TenantShape Shape { get; init; }` | Whether its organization is flat or a tree. |
@@ -401,7 +401,7 @@ public TenantToProvision(
     Action<TSeat>? ConfigureFirstSeat = null)
 ```
 
-The primary constructor: the type's summary says what it makes.
+The primary constructor. The summary of the type describes what the constructor makes.
 
 **Parameters**
 
@@ -703,7 +703,7 @@ A tenant as [`TenantService.ListAsync`](#listasyncstring-int-cancellationtoken) 
 
 | Member | Summary |
 |---|---|
-| [`TenantListing(TTenant, string, int)`](#tenantlistingttenant-string-int) | The primary constructor: the type's summary says what it makes. |
+| [`TenantListing(TTenant, string, int)`](#tenantlistingttenant-string-int) | The primary constructor. The summary of the type describes what the constructor makes. |
 | `TTenant Tenant { get; init; }` | The tenant, the application's own class, read for the answer and tracked by nobody. |
 | `string Name { get; init; }` | Its name, which is its organization's. |
 | `int ActiveSeats { get; init; }` | How many of its seats are active now. |
@@ -714,7 +714,7 @@ A tenant as [`TenantService.ListAsync`](#listasyncstring-int-cancellationtoken) 
 public TenantListing(TTenant Tenant, string Name, int ActiveSeats)
 ```
 
-The primary constructor: the type's summary says what it makes.
+The primary constructor. The summary of the type describes what the constructor makes.
 
 **Parameters**
 
@@ -732,7 +732,7 @@ One page of the tenants an operator lists.
 
 | Member | Summary |
 |---|---|
-| [`TenantPage(IReadOnlyList<TenantListing>, string?)`](#tenantpageireadonlylisttenantlisting-string) | The primary constructor: the type's summary says what it makes. |
+| [`TenantPage(IReadOnlyList<TenantListing>, string?)`](#tenantpageireadonlylisttenantlisting-string) | The primary constructor. The summary of the type describes what the constructor makes. |
 | `IReadOnlyList<TenantListing> Items { get; init; }` | The tenants of the page, by slug. |
 | `string? Next { get; init; }` | What to ask the next page with, or `null` when this is the last one. |
 
@@ -742,7 +742,7 @@ One page of the tenants an operator lists.
 public TenantPage(IReadOnlyList<TenantListing> Items, string? Next)
 ```
 
-The primary constructor: the type's summary says what it makes.
+The primary constructor. The summary of the type describes what the constructor makes.
 
 **Parameters**
 
@@ -1220,7 +1220,7 @@ The reads answer units as the application's own class, whole, with every field o
 | Member | Summary |
 |---|---|
 | `MostIds = 200` | How many ids one question by id takes. |
-| [`OrganizationService(ITenancyRepositories<TTenant, TTenantId, TOrganization, TUnit, TUnitId, TSeat, TSeatId, TRole, TRoleId>, TenancyCatalogue, TimeProvider)`](#organizationserviceitenancyrepositoriesttenant-ttenantid-torganization-tunit-tunitid-tseat-tseatid-trole-troleid-tenancycatalogue-timeprovider) | The primary constructor: the type's summary says what it makes. |
+| [`OrganizationService(ITenancyRepositories<TTenant, TTenantId, TOrganization, TUnit, TUnitId, TSeat, TSeatId, TRole, TRoleId>, TenancyCatalogue, TimeProvider)`](#organizationserviceitenancyrepositoriesttenant-ttenantid-torganization-tunit-tunitid-tseat-tseatid-trole-troleid-tenancycatalogue-timeprovider) | The primary constructor. The summary of the type describes what the constructor makes. |
 | [`RenameAsync(string, CancellationToken)`](#renameasyncstring-cancellationtoken-1) | Renames the organization, which is the tenant's name. |
 | [`AddUnitAsync(TUnitId, string, CancellationToken, TUnitId?, Action<TUnit>?)`](#addunitasynctunitid-string-cancellationtoken-tunitid-actiontunit-1) | Adds a unit below `parent`. |
 | [`AddUnitAsync(TUnit, string, CancellationToken, TUnitId?, Action<TUnit>?)`](#addunitasynctunit-string-cancellationtoken-tunitid-actiontunit-1) | Adds a unit below `parent`, as [`IOrganizationService.AddUnitAsync`](#addunitasynctunitid-string-cancellationtoken-tunitid-actiontunit) does with its id. |
@@ -1245,7 +1245,7 @@ public OrganizationService(
     TimeProvider clock)
 ```
 
-The primary constructor: the type's summary says what it makes.
+The primary constructor. The summary of the type describes what the constructor makes.
 
 **Parameters**
 
@@ -1679,7 +1679,7 @@ The unit was read for this answer and is tracked by nobody: nothing done to it i
 
 | Member | Summary |
 |---|---|
-| [`UnitInTree(TUnit, string, int)`](#unitintreetunit-string-int) | The primary constructor: the type's summary says what it makes. |
+| [`UnitInTree(TUnit, string, int)`](#unitintreetunit-string-int) | The primary constructor. The summary of the type describes what the constructor makes. |
 | `TUnit Unit { get; init; }` | The unit, the application's own class. |
 | `string Path { get; init; }` | The names of the unit and the units above it, the root first, joined with `" / "`. |
 | `int Depth { get; init; }` | How deep the unit is, the root being 1. |
@@ -1690,7 +1690,7 @@ The unit was read for this answer and is tracked by nobody: nothing done to it i
 public UnitInTree(TUnit Unit, string Path, int Depth)
 ```
 
-The primary constructor: the type's summary says what it makes.
+The primary constructor. The summary of the type describes what the constructor makes.
 
 **Parameters**
 
@@ -2635,7 +2635,7 @@ The reads answer seats as the application's own class, whole: the seat with its 
 | Member | Summary |
 |---|---|
 | `MostIds = 200` | How many ids one question by id takes. |
-| [`SeatService(ITenancyRepositories<TTenant, TTenantId, TOrganization, TUnit, TUnitId, TSeat, TSeatId, TRole, TRoleId>, TenancyCatalogue, TimeProvider, IEnumerable<ISeatFellows<TSeatId>>?)`](#seatserviceitenancyrepositoriesttenant-ttenantid-torganization-tunit-tunitid-tseat-tseatid-trole-troleid-tenancycatalogue-timeprovider-ienumerableiseatfellowstseatid) | The primary constructor: the type's summary says what it makes. |
+| [`SeatService(ITenancyRepositories<TTenant, TTenantId, TOrganization, TUnit, TUnitId, TSeat, TSeatId, TRole, TRoleId>, TenancyCatalogue, TimeProvider, IEnumerable<ISeatFellows<TSeatId>>?)`](#seatserviceitenancyrepositoriesttenant-ttenantid-torganization-tunit-tunitid-tseat-tseatid-trole-troleid-tenancycatalogue-timeprovider-ienumerableiseatfellowstseatid) | The primary constructor. The summary of the type describes what the constructor makes. |
 | [`AddAsync(Guid, CancellationToken, TSeatId?, Action<TSeat>?, string?)`](#addasyncguid-cancellationtoken-tseatid-actiontseat-string-1) | Adds a seat for a verified identity, placed nowhere yet, of a kind the catalogue declares. |
 | [`PlaceAsync(TSeatId, TUnitId, bool, CancellationToken)`](#placeasynctseatid-tunitid-bool-cancellationtoken-1) | Places a seat in an active unit. |
 | [`PlaceAsync(TSeat, TUnit, bool, CancellationToken)`](#placeasynctseat-tunit-bool-cancellationtoken-1) | Places a seat in an active unit, as [`ISeatService.PlaceAsync`](#placeasynctseatid-tunitid-bool-cancellationtoken) does with their ids. |
@@ -2673,7 +2673,7 @@ public SeatService(
     IEnumerable<ISeatFellows<TSeatId>>? fellows = null)
 ```
 
-The primary constructor: the type's summary says what it makes.
+The primary constructor. The summary of the type describes what the constructor makes.
 
 **Parameters**
 
@@ -3519,7 +3519,7 @@ What a grant of a role at a unit would give, and whether the caller may make it 
 
 | Member | Summary |
 |---|---|
-| [`GrantPreview(TRole, UnitRef, IReadOnlyList<UnitRef>, IReadOnlyList<PreviewedPermission>, string?, IReadOnlyList<string>)`](#grantpreviewtrole-unitref-ireadonlylistunitref-ireadonlylistpreviewedpermission-string-ireadonlyliststring) | The primary constructor: the type's summary says what it makes. |
+| [`GrantPreview(TRole, UnitRef, IReadOnlyList<UnitRef>, IReadOnlyList<PreviewedPermission>, string?, IReadOnlyList<string>)`](#grantpreviewtrole-unitref-ireadonlylistunitref-ireadonlylistpreviewedpermission-string-ireadonlyliststring) | The primary constructor. The summary of the type describes what the constructor makes. |
 | `TRole Role { get; init; }` | The role, the application's own class. |
 | `UnitRef Unit { get; init; }` | The unit of the grant, by its path. |
 | `IReadOnlyList<UnitRef> Reaches { get; init; }` | The unit and every active unit below it, by path: where the grant's permissions hold. |
@@ -3539,7 +3539,7 @@ public GrantPreview(
     IReadOnlyList<string> Missing)
 ```
 
-The primary constructor: the type's summary says what it makes.
+The primary constructor. The summary of the type describes what the constructor makes.
 
 **Parameters**
 
@@ -3560,7 +3560,7 @@ The holders of one permission at a unit, as [`SeatService.HoldersAsync`](#holder
 
 | Member | Summary |
 |---|---|
-| [`PermissionHolders(string, IReadOnlyList<TSeatId>, bool)`](#permissionholdersstring-ireadonlylisttseatid-bool) | The primary constructor: the type's summary says what it makes. |
+| [`PermissionHolders(string, IReadOnlyList<TSeatId>, bool)`](#permissionholdersstring-ireadonlylisttseatid-bool) | The primary constructor. The summary of the type describes what the constructor makes. |
 | `string Permission { get; init; }` | The permission. |
 | `IReadOnlyList<TSeatId> Seats { get; init; }` | The active seats that hold it at the unit, each once. |
 | `bool CallerHolds { get; init; }` | Whether the calling seat is one of them; `false` for system work. |
@@ -3571,7 +3571,7 @@ The holders of one permission at a unit, as [`SeatService.HoldersAsync`](#holder
 public PermissionHolders(string Permission, IReadOnlyList<TSeatId> Seats, bool CallerHolds)
 ```
 
-The primary constructor: the type's summary says what it makes.
+The primary constructor. The summary of the type describes what the constructor makes.
 
 **Parameters**
 
@@ -3589,7 +3589,7 @@ A permission a seat holds now: the units it is granted at, every unit it reaches
 
 | Member | Summary |
 |---|---|
-| [`PermissionReach(string, bool, IReadOnlyList<UnitRef>, IReadOnlyList<UnitRef>)`](#permissionreachstring-bool-ireadonlylistunitref-ireadonlylistunitref) | The primary constructor: the type's summary says what it makes. |
+| [`PermissionReach(string, bool, IReadOnlyList<UnitRef>, IReadOnlyList<UnitRef>)`](#permissionreachstring-bool-ireadonlylistunitref-ireadonlylistunitref) | The primary constructor. The summary of the type describes what the constructor makes. |
 | `string Permission { get; init; }` | The permission. |
 | `bool AtTenant { get; init; }` | Whether the seat holds it for the whole tenant: one of its grants is at the root. |
 | `IReadOnlyList<UnitRef> GrantedAt { get; init; }` | The units a grant of the seat gives it at, each once, by its path from the root. |
@@ -3605,7 +3605,7 @@ public PermissionReach(
     IReadOnlyList<UnitRef> Reaches)
 ```
 
-The primary constructor: the type's summary says what it makes.
+The primary constructor. The summary of the type describes what the constructor makes.
 
 **Parameters**
 
@@ -3624,7 +3624,7 @@ A permission of a previewed grant.
 
 | Member | Summary |
 |---|---|
-| [`PreviewedPermission(string, bool, bool, bool)`](#previewedpermissionstring-bool-bool-bool) | The primary constructor: the type's summary says what it makes. |
+| [`PreviewedPermission(string, bool, bool, bool)`](#previewedpermissionstring-bool-bool-bool) | The primary constructor. The summary of the type describes what the constructor makes. |
 | `string Permission { get; init; }` | The permission. |
 | `bool ManagesAccess { get; init; }` | Whether it manages access ([`TenancyCatalogue.ManagesAccess`](catalogue.md#managesaccessstring)). |
 | `bool WorksHere { get; init; }` | Whether a request asks it at the unit of the grant: false for a permission asked for the whole tenant ([`Permission.TenantWide`](catalogue.md#permission)) on a grant below the root. |
@@ -3636,7 +3636,7 @@ A permission of a previewed grant.
 public PreviewedPermission(string Permission, bool ManagesAccess, bool WorksHere, bool Held)
 ```
 
-The primary constructor: the type's summary says what it makes.
+The primary constructor. The summary of the type describes what the constructor makes.
 
 **Parameters**
 
@@ -3659,7 +3659,7 @@ The seat and the roles were read for the overview and are tracked by nobody: not
 
 | Member | Summary |
 |---|---|
-| [`SeatOverview(TTenant, string, TSeat, IReadOnlyList<UnitRef>, IReadOnlyList<TRole>, IReadOnlyList<PermissionReach>, DateTimeOffset)`](#seatoverviewttenant-string-tseat-ireadonlylistunitref-ireadonlylisttrole-ireadonlylistpermissionreach-datetimeoffset) | The primary constructor: the type's summary says what it makes. |
+| [`SeatOverview(TTenant, string, TSeat, IReadOnlyList<UnitRef>, IReadOnlyList<TRole>, IReadOnlyList<PermissionReach>, DateTimeOffset)`](#seatoverviewttenant-string-tseat-ireadonlylistunitref-ireadonlylisttrole-ireadonlylistpermissionreach-datetimeoffset) | The primary constructor. The summary of the type describes what the constructor makes. |
 | `TTenant Tenant { get; init; }` | The tenant the seat is in, the application's own class. |
 | `string TenantName { get; init; }` | The tenant's name, which is its organization's. |
 | `TSeat Seat { get; init; }` | The seat, the application's own class, with its placements and the grants the caller reads. |
@@ -3683,7 +3683,7 @@ public SeatOverview(
     DateTimeOffset AsOf)
 ```
 
-The primary constructor: the type's summary says what it makes.
+The primary constructor. The summary of the type describes what the constructor makes.
 
 **Parameters**
 
@@ -3739,7 +3739,7 @@ A unit, with its path from the root, such as `Harbor Works / North / North Coast
 
 | Member | Summary |
 |---|---|
-| [`UnitRef(TUnitId, string)`](#unitreftunitid-string) | The primary constructor: the type's summary says what it makes. |
+| [`UnitRef(TUnitId, string)`](#unitreftunitid-string) | The primary constructor. The summary of the type describes what the constructor makes. |
 | `TUnitId Id { get; init; }` | The unit. |
 | `string Path { get; init; }` | The names of the unit and the units above it, the root first, joined with `" / "`. |
 
@@ -3749,7 +3749,7 @@ A unit, with its path from the root, such as `Harbor Works / North / North Coast
 public UnitRef(TUnitId Id, string Path)
 ```
 
-The primary constructor: the type's summary says what it makes.
+The primary constructor. The summary of the type describes what the constructor makes.
 
 **Parameters**
 
@@ -4289,7 +4289,7 @@ The reads answer roles as the application's own class, whole, and read the roles
 | Member | Summary |
 |---|---|
 | `MostIds = 200` | How many ids one question by id takes. |
-| [`RoleService(ITenancyRepositories<TTenant, TTenantId, TOrganization, TUnit, TUnitId, TSeat, TSeatId, TRole, TRoleId>, TenancyCatalogue, TimeProvider)`](#roleserviceitenancyrepositoriesttenant-ttenantid-torganization-tunit-tunitid-tseat-tseatid-trole-troleid-tenancycatalogue-timeprovider) | The primary constructor: the type's summary says what it makes. |
+| [`RoleService(ITenancyRepositories<TTenant, TTenantId, TOrganization, TUnit, TUnitId, TSeat, TSeatId, TRole, TRoleId>, TenancyCatalogue, TimeProvider)`](#roleserviceitenancyrepositoriesttenant-ttenantid-torganization-tunit-tunitid-tseat-tseatid-trole-troleid-tenancycatalogue-timeprovider) | The primary constructor. The summary of the type describes what the constructor makes. |
 | [`CreateAsync(string, string, IReadOnlyCollection<string>, CancellationToken, TRoleId?, RoleKey?)`](#createasyncstring-string-ireadonlycollectionstring-cancellationtoken-troleid-rolekey-1) | Makes a role by hand; it comes from no starter role. |
 | [`RenameAsync(TRoleId, string, CancellationToken)`](#renameasynctroleid-string-cancellationtoken-1) | Renames a role. |
 | [`RenameAsync(TRole, string, CancellationToken)`](#renameasynctrole-string-cancellationtoken-1) | Renames a role, as [`IRoleService.RenameAsync`](#renameasynctroleid-string-cancellationtoken) does with its id. |
@@ -4316,7 +4316,7 @@ public RoleService(
     TimeProvider clock)
 ```
 
-The primary constructor: the type's summary says what it makes.
+The primary constructor. The summary of the type describes what the constructor makes.
 
 **Parameters**
 
@@ -4798,7 +4798,7 @@ What following the starter roles did in one tenant ([`RoleService.FollowStarterR
 
 | Member | Summary |
 |---|---|
-| [`StarterRolesFollowed(IReadOnlyList<TRoleId>, IReadOnlyList<TRoleId>, IReadOnlyList<TRoleId>)`](#starterrolesfollowedireadonlylisttroleid-ireadonlylisttroleid-ireadonlylisttroleid) | The primary constructor: the type's summary says what it makes. |
+| [`StarterRolesFollowed(IReadOnlyList<TRoleId>, IReadOnlyList<TRoleId>, IReadOnlyList<TRoleId>)`](#starterrolesfollowedireadonlylisttroleid-ireadonlylisttroleid-ireadonlylisttroleid) | The primary constructor. The summary of the type describes what the constructor makes. |
 | `IReadOnlyList<TRoleId> Changed { get; init; }` | The roles whose permissions changed, each with a [`RoleFollowedItsStarterRole<TTenantId, TRoleId, TSeatId>`](aggregates.md#rolefolloweditsstarterrolettenantid-troleid-tseatid) raised. |
 | `IReadOnlyList<TRoleId> KeptForAnAdministrator { get; init; }` | The roles left as they were, permissions and record, because following their starter role would take the administrator permission from the tenant's last administrators. Each follows at a later run, once the tenant has an administrator through another role. |
 | `IReadOnlyList<TRoleId> WithoutTheirStarterRole { get; init; }` | The roles made from a starter role the catalogue no longer has. They keep their permissions, and follow the starter role again if the application declares it again under the same permission. |
@@ -4812,7 +4812,7 @@ public StarterRolesFollowed(
     IReadOnlyList<TRoleId> WithoutTheirStarterRole)
 ```
 
-The primary constructor: the type's summary says what it makes.
+The primary constructor. The summary of the type describes what the constructor makes.
 
 **Parameters**
 
@@ -4853,7 +4853,7 @@ The token is returned once, by [`IssueAsync`](#issueasyncstring-tunitid-troleid-
 
 | Member | Summary |
 |---|---|
-| [`InvitationService(ITenancyRepositories<TTenant, TTenantId, TOrganization, TUnit, TUnitId, TSeat, TSeatId, TRole, TRoleId>, IInvitationRepository<TInvitation, TInvitationId, TTenantId, TUnitId, TRoleId, TSeatId>, TenancyCatalogue, TenancyOptions<TTenantId, TSeatId, TUnitId, TRoleId>, TenancyInvitationOptions<TInvitationId>, ICurrentUser, TimeProvider, IInvitationTokenProtector?)`](#invitationserviceitenancyrepositoriesttenant-ttenantid-torganization-tunit-tunitid-tseat-tseatid-trole-troleid-iinvitationrepositorytinvitation-tinvitationid-ttenantid-tunitid-troleid-tseatid-tenancycatalogue-tenancyoptionsttenantid-tseatid-tunitid-troleid-tenancyinvitationoptionstinvitationid-icurrentuser-timeprovider-iinvitationtokenprotector) | The primary constructor: the type's summary says what it makes. |
+| [`InvitationService(ITenancyRepositories<TTenant, TTenantId, TOrganization, TUnit, TUnitId, TSeat, TSeatId, TRole, TRoleId>, IInvitationRepository<TInvitation, TInvitationId, TTenantId, TUnitId, TRoleId, TSeatId>, TenancyCatalogue, TenancyOptions<TTenantId, TSeatId, TUnitId, TRoleId>, TenancyInvitationOptions<TInvitationId>, ICurrentUser, TimeProvider, IInvitationTokenProtector?)`](#invitationserviceitenancyrepositoriesttenant-ttenantid-torganization-tunit-tunitid-tseat-tseatid-trole-troleid-iinvitationrepositorytinvitation-tinvitationid-ttenantid-tunitid-troleid-tseatid-tenancycatalogue-tenancyoptionsttenantid-tseatid-tunitid-troleid-tenancyinvitationoptionstinvitationid-icurrentuser-timeprovider-iinvitationtokenprotector) | The primary constructor. The summary of the type describes what the constructor makes. |
 | [`IssueAsync(string, TUnitId, IReadOnlyCollection<TRoleId>, DateTimeOffset?, TimeSpan?, CancellationToken, TInvitationId?, string?, Action<TInvitation>?, TSeatId?, Action<TSeat>?)`](#issueasyncstring-tunitid-ireadonlycollectiontroleid-datetimeoffset-timespan-cancellationtoken-tinvitationid-string-actiontinvitation-tseatid-actiontseat) | Issues an invitation for an address. |
 | [`IssueAsync(string, TUnitId, TRoleId, DateTimeOffset?, TimeSpan?, CancellationToken, TInvitationId?, string?, Action<TInvitation>?, TSeatId?, Action<TSeat>?)`](#issueasyncstring-tunitid-troleid-datetimeoffset-timespan-cancellationtoken-tinvitationid-string-actiontinvitation-tseatid-actiontseat) | Issues an invitation for an address with one role, as [`IInvitationService.IssueAsync`](#issueasyncstring-tunitid-ireadonlycollectiontroleid-datetimeoffset-timespan-cancellationtoken-tinvitationid-string-actiontinvitation-tseatid-actiontseat-1) does with a list of that role. |
 | [`IssueOutsideAsync(string, string, TUnitId, TimeSpan?, CancellationToken, TInvitationId?, Action<TInvitation>?, TSeatId?, Action<TSeat>?)`](#issueoutsideasyncstring-string-tunitid-timespan-cancellationtoken-tinvitationid-actiontinvitation-tseatid-actiontseat) | Issues an invitation for an address to a person from outside the organization: a seat of `kind`, placed nowhere and with no organization role, for whoever accepts it with the token this returns. |
@@ -4883,7 +4883,7 @@ public InvitationService(
     IInvitationTokenProtector? tokenProtector = null)
 ```
 
-The primary constructor: the type's summary says what it makes.
+The primary constructor. The summary of the type describes what the constructor makes.
 
 **Parameters**
 
@@ -6035,7 +6035,7 @@ What accepting an invitation gives the person who accepted.
 
 | Member | Summary |
 |---|---|
-| [`AcceptedInvitation(TTenant, TSeat)`](#acceptedinvitationttenant-tseat) | The primary constructor: the type's summary says what it makes. |
+| [`AcceptedInvitation(TTenant, TSeat)`](#acceptedinvitationttenant-tseat) | The primary constructor. The summary of the type describes what the constructor makes. |
 | `TTenant Tenant { get; init; }` | The tenant they now have a seat in, whose slug the next request selects it by. |
 | `TSeat Seat { get; init; }` | Their seat, the application's own class. |
 
@@ -6045,7 +6045,7 @@ What accepting an invitation gives the person who accepted.
 public AcceptedInvitation(TTenant Tenant, TSeat Seat)
 ```
 
-The primary constructor: the type's summary says what it makes.
+The primary constructor. The summary of the type describes what the constructor makes.
 
 **Parameters**
 
@@ -6062,7 +6062,7 @@ What [`InvitationService.PreviewAsync`](#previewasyncstring-cancellationtoken) a
 
 | Member | Summary |
 |---|---|
-| [`InvitationPreview(InvitationPreviewState, string?, TInvitation?, TSeat?, bool)`](#invitationpreviewinvitationpreviewstate-string-tinvitation-tseat-bool) | The primary constructor: the type's summary says what it makes. |
+| [`InvitationPreview(InvitationPreviewState, string?, TInvitation?, TSeat?, bool)`](#invitationpreviewinvitationpreviewstate-string-tinvitation-tseat-bool) | The primary constructor. The summary of the type describes what the constructor makes. |
 | `InvitationPreviewState State { get; init; }` | The state, with [`InvitationPreviewState.Lapsed`](aggregates.md#invitationpreviewstate) for an open invitation whose time ran out. |
 | `string? TenantName { get; init; }` | The name of the tenant, its organization's name; `null` for an unknown token. |
 | `TInvitation? Invitation { get; init; }` | The invitation, the application's own class, or `null` for an unknown token. Its address is `null` once it was accepted, cancelled or declined. |
@@ -6081,7 +6081,7 @@ public InvitationPreview(
     bool Declined)
 ```
 
-The primary constructor: the type's summary says what it makes.
+The primary constructor. The summary of the type describes what the constructor makes.
 
 **Parameters**
 
@@ -6101,7 +6101,7 @@ An invitation as `IssueAsync` returns it: the one time its token is shown.
 
 | Member | Summary |
 |---|---|
-| [`IssuedInvitation(TInvitation, string)`](#issuedinvitationtinvitation-string) | The primary constructor: the type's summary says what it makes. |
+| [`IssuedInvitation(TInvitation, string)`](#issuedinvitationtinvitation-string) | The primary constructor. The summary of the type describes what the constructor makes. |
 | `TInvitation Invitation { get; init; }` | The new invitation, the application's own class: its id, its address, and when it ends. |
 | `string Token { get; init; }` | The token whoever accepts needs. Send it to the person, in the fragment of a link or in a message's text, and keep it nowhere. |
 | [`ToString()`](#tostring) | Says which invitation and not its token: a record prints its members, and this one must not end up in a log. |
@@ -6112,7 +6112,7 @@ An invitation as `IssueAsync` returns it: the one time its token is shown.
 public IssuedInvitation(TInvitation Invitation, string Token)
 ```
 
-The primary constructor: the type's summary says what it makes.
+The primary constructor. The summary of the type describes what the constructor makes.
 
 **Parameters**
 
@@ -6154,7 +6154,7 @@ Every method except [`LoginPolicyAsync`](#loginpolicyasyncstring-cancellationtok
 
 | Member | Summary |
 |---|---|
-| [`TenantDomainService(ITenancyRepositories<TTenant, TTenantId, TOrganization, TUnit, TUnitId, TSeat, TSeatId, TRole, TRoleId>, ITenantDomainRepository<TTenantDomain, TTenantDomainId, TTenantId, TUnitId>, TenancyCatalogue, TenancyDomainOptions<TTenantDomainId>, IDomainTxtLookup, TimeProvider)`](#tenantdomainserviceitenancyrepositoriesttenant-ttenantid-torganization-tunit-tunitid-tseat-tseatid-trole-troleid-itenantdomainrepositoryttenantdomain-ttenantdomainid-ttenantid-tunitid-tenancycatalogue-tenancydomainoptionsttenantdomainid-idomaintxtlookup-timeprovider) | The primary constructor: the type's summary says what it makes. |
+| [`TenantDomainService(ITenancyRepositories<TTenant, TTenantId, TOrganization, TUnit, TUnitId, TSeat, TSeatId, TRole, TRoleId>, ITenantDomainRepository<TTenantDomain, TTenantDomainId, TTenantId, TUnitId>, TenancyCatalogue, TenancyDomainOptions<TTenantDomainId>, IDomainTxtLookup, TimeProvider)`](#tenantdomainserviceitenancyrepositoriesttenant-ttenantid-torganization-tunit-tunitid-tseat-tseatid-trole-troleid-itenantdomainrepositoryttenantdomain-ttenantdomainid-ttenantid-tunitid-tenancycatalogue-tenancydomainoptionsttenantdomainid-idomaintxtlookup-timeprovider) | The primary constructor. The summary of the type describes what the constructor makes. |
 | [`ListAsync(CancellationToken)`](#listasynccancellationtoken-4) | The domains of the current tenant, ordered by domain name, read for the answer and tracked by nobody. |
 | [`LoginPolicyAsync(string, CancellationToken)`](#loginpolicyasyncstring-cancellationtoken) | The tenant that verified the domain of `address`, with its slug and whether it enforces SSO, or `null` when no tenant verified the domain or the address has no valid domain. |
 | [`AddAsync(string, CancellationToken, TTenantDomainId?, Action<TTenantDomain>?)`](#addasyncstring-cancellationtoken-ttenantdomainid-actionttenantdomain) | Adds an unverified domain to the current tenant, with a new verification token. |
@@ -6175,7 +6175,7 @@ public TenantDomainService(
     TimeProvider clock)
 ```
 
-The primary constructor: the type's summary says what it makes.
+The primary constructor. The summary of the type describes what the constructor makes.
 
 **Parameters**
 
@@ -6713,7 +6713,7 @@ The tenant that verified the domain of an address, as `TenantDomainService.Login
 
 | Member | Summary |
 |---|---|
-| [`LoginPolicy(TTenantId, string, bool)`](#loginpolicyttenantid-string-bool) | The primary constructor: the type's summary says what it makes. |
+| [`LoginPolicy(TTenantId, string, bool)`](#loginpolicyttenantid-string-bool) | The primary constructor. The summary of the type describes what the constructor makes. |
 | `TTenantId TenantId { get; init; }` | The tenant that verified the domain. |
 | `string TenantSlug { get; init; }` | The slug of that tenant. |
 | `bool IsSsoEnforced { get; init; }` | Whether the tenant allows only a sign-in through its identity provider for the domain. |
@@ -6724,7 +6724,7 @@ The tenant that verified the domain of an address, as `TenantDomainService.Login
 public LoginPolicy(TTenantId TenantId, string TenantSlug, bool IsSsoEnforced)
 ```
 
-The primary constructor: the type's summary says what it makes.
+The primary constructor. The summary of the type describes what the constructor makes.
 
 **Parameters**
 
@@ -6777,7 +6777,7 @@ The policy per domain is set with `TenantDomainService.ChangeJoinPolicyAsync`. T
 
 | Member | Summary |
 |---|---|
-| [`JoinService(ITenancyRepositories<TTenant, TTenantId, TOrganization, TUnit, TUnitId, TSeat, TSeatId, TRole, TRoleId>, ITenantDomainRepository<TTenantDomain, TTenantDomainId, TTenantId, TUnitId>, IJoinRequestRepository<TJoinRequest, TJoinRequestId, TTenantId, TUnitId, TSeatId, TTenantDomainId>, TenancyCatalogue, TenancyOptions<TTenantId, TSeatId, TUnitId, TRoleId>, ICurrentUser, TimeProvider)`](#joinserviceitenancyrepositoriesttenant-ttenantid-torganization-tunit-tunitid-tseat-tseatid-trole-troleid-itenantdomainrepositoryttenantdomain-ttenantdomainid-ttenantid-tunitid-ijoinrequestrepositorytjoinrequest-tjoinrequestid-ttenantid-tunitid-tseatid-ttenantdomainid-tenancycatalogue-tenancyoptionsttenantid-tseatid-tunitid-troleid-icurrentuser-timeprovider) | The primary constructor: the type's summary says what it makes. |
+| [`JoinService(ITenancyRepositories<TTenant, TTenantId, TOrganization, TUnit, TUnitId, TSeat, TSeatId, TRole, TRoleId>, ITenantDomainRepository<TTenantDomain, TTenantDomainId, TTenantId, TUnitId>, IJoinRequestRepository<TJoinRequest, TJoinRequestId, TTenantId, TUnitId, TSeatId, TTenantDomainId>, TenancyCatalogue, TenancyOptions<TTenantId, TSeatId, TUnitId, TRoleId>, ICurrentUser, TimeProvider)`](#joinserviceitenancyrepositoriesttenant-ttenantid-torganization-tunit-tunitid-tseat-tseatid-trole-troleid-itenantdomainrepositoryttenantdomain-ttenantdomainid-ttenantid-tunitid-ijoinrequestrepositorytjoinrequest-tjoinrequestid-ttenantid-tunitid-tseatid-ttenantdomainid-tenancycatalogue-tenancyoptionsttenantid-tseatid-tunitid-troleid-icurrentuser-timeprovider) | The primary constructor. The summary of the type describes what the constructor makes. |
 | [`ListJoinableAsync(string?, CancellationToken)`](#listjoinableasyncstring-cancellationtoken) | The tenants that the signed-in person may join through the domain of `verifiedAddress`. |
 | [`ListMineAsync(CancellationToken)`](#listmineasynccancellationtoken) | The requests of the signed-in person in every tenant, newest first, decided and withdrawn ones included. |
 | [`JoinAsync(TTenantId, string?, CancellationToken, Action<TJoinRequest>?, Action<TSeat, TJoinRequest>?, TJoinRequestId?)`](#joinasyncttenantid-string-cancellationtoken-actiontjoinrequest-actiontseat-tjoinrequest-tjoinrequestid) | Asks to join a tenant, for the signed-in person. |
@@ -6799,7 +6799,7 @@ public JoinService(
     TimeProvider clock)
 ```
 
-The primary constructor: the type's summary says what it makes.
+The primary constructor. The summary of the type describes what the constructor makes.
 
 **Parameters**
 
@@ -7207,7 +7207,7 @@ A tenant that a person may join through the verified domain of their address, fr
 
 | Member | Summary |
 |---|---|
-| [`JoinableTenant(TTenantId, string, string, string, JoinPolicy)`](#joinabletenantttenantid-string-string-string-joinpolicy) | The primary constructor: the type's summary says what it makes. |
+| [`JoinableTenant(TTenantId, string, string, string, JoinPolicy)`](#joinabletenantttenantid-string-string-string-joinpolicy) | The primary constructor. The summary of the type describes what the constructor makes. |
 | `TTenantId TenantId { get; init; }` | The tenant, which `JoinService.JoinAsync` takes. |
 | `string Name { get; init; }` | What the tenant is called. |
 | `string Slug { get; init; }` | The slug of the tenant. |
@@ -7225,7 +7225,7 @@ public JoinableTenant(
     JoinPolicy Policy)
 ```
 
-The primary constructor: the type's summary says what it makes.
+The primary constructor. The summary of the type describes what the constructor makes.
 
 **Parameters**
 
@@ -7858,7 +7858,7 @@ Which invitation a token is for, as the invitation store answers it across tenan
 
 | Member | Summary |
 |---|---|
-| [`InvitationOfToken(TTenantId, TInvitationId, TSeatId?)`](#invitationoftokenttenantid-tinvitationid-tseatid) | The primary constructor: the type's summary says what it makes. |
+| [`InvitationOfToken(TTenantId, TInvitationId, TSeatId?)`](#invitationoftokenttenantid-tinvitationid-tseatid) | The primary constructor. The summary of the type describes what the constructor makes. |
 | `TTenantId Tenant { get; init; }` | The tenant the invitation is into. |
 | `TInvitationId Invitation { get; init; }` | The invitation. |
 | `TSeatId? IssuedBy { get; init; }` | The seat that issued it, or that system work issued it for; `null` for none. |
@@ -7869,7 +7869,7 @@ Which invitation a token is for, as the invitation store answers it across tenan
 public InvitationOfToken(TTenantId Tenant, TInvitationId Invitation, TSeatId? IssuedBy)
 ```
 
-The primary constructor: the type's summary says what it makes.
+The primary constructor. The summary of the type describes what the constructor makes.
 
 **Parameters**
 
