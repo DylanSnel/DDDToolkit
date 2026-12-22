@@ -120,7 +120,7 @@ The member service of one kind of resource. The container makes it; the generate
 public Task<Result<TResource>> OpenAsync(TResource resource, CancellationToken cancellationToken)
 ```
 
-Opens a new resource: the owner its constructor put on its member list is admitted, and the resource is added and saved. Who may open one is the request's to say: there is no resource yet to hold a permission on. A resource marked [`OwnersByRoleAttribute`](resource-and-members.md#ownersbyroleattribute) opens with [`OpenAsync`](#openasynctresource-ireadonlycollectiontmemberid-cancellationtoken).
+Opens a new resource: the owner its constructor put on its member list is admitted, and the resource is added and saved. The access check of the request refuses a caller who may not open a resource. No resource exists yet to hold a permission on. A resource marked [`OwnersByRoleAttribute`](resource-and-members.md#ownersbyroleattribute) opens with [`OpenAsync`](#openasynctresource-ireadonlycollectiontmemberid-cancellationtoken).
 
 **Parameters**
 
@@ -148,7 +148,7 @@ public Task<Result<TResource>> OpenAsync(
     CancellationToken cancellationToken)
 ```
 
-Opens a new resource marked [`OwnersByRoleAttribute`](resource-and-members.md#ownersbyroleattribute) with its first owners. Each owner joins the member list with the owner role, from now on and with no end. Where the resource has no owner role ([`IOwnerRole<in TResource, TRoleId>`](#iownerrolein-tresource-troleid)), each joins without a role. The request decides who may open a resource and who may name somebody else as its owner, because there is no resource yet to hold a permission on.
+Opens a new resource marked [`OwnersByRoleAttribute`](resource-and-members.md#ownersbyroleattribute) with its first owners. Each owner joins the member list with the owner role, from now on and with no end. Where the resource has no owner role ([`IOwnerRole<in TResource, TRoleId>`](#iownerrolein-tresource-troleid)), each joins without a role. The access check of the request, for example `[AtUnit]`, sets who may open a resource and who may name another person as its owner. No resource exists yet to hold a permission on.
 
 **Parameters**
 
@@ -1649,13 +1649,14 @@ public interface IOwnerRole<in TResource, TRoleId>
     where TRoleId : struct, IEntityId, IEquatable<TRoleId>
 ```
 
-Returns the role that makes a member an owner of a resource marked [`OwnersByRoleAttribute`](resource-and-members.md#ownersbyroleattribute). The application registers one per scope for each such resource. The container cannot make the member service without it.
+Returns the role that makes a member an owner of a resource marked [`OwnersByRoleAttribute`](resource-and-members.md#ownersbyroleattribute). The application registers one per scope for each such resource. The container cannot make the member service without it. The example returns the copy of a starter role, which `IRoleService` of Tenancy reads.
 
 ```csharp
-public sealed class ProjectLead(IRoleKeys roles) : IOwnerRole<Project, RoleId>
+public sealed class ProjectLead(IRoleService roles) : IOwnerRole<Project, RoleId>
 {
-    public ValueTask<RoleId?> FindAsync(Project resource, CancellationToken cancellationToken)
-        => roles.FindAsync("project-lead", cancellationToken);
+    public async ValueTask<RoleId?> FindAsync(Project resource, CancellationToken cancellationToken)
+        => (await roles.ListAsync(RoleAudience.Resource, cancellationToken)).Value
+            .FirstOrDefault(role => role.FromStarterRole == "project-lead")?.Id;
 }
 ```
 

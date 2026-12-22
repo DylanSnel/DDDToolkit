@@ -692,7 +692,7 @@ composed over several: [references/graphql.md](references/graphql.md). The mista
   returns what the service returns. The resource has no method that changes members. A guard goes in its
   `partial void OnChangingMembers()`, and events go in `OnMemberAdded` and the other hooks.
 - A resource with several owners is marked `[OwnersByRole]` and has no `[Owner]` property. The members with the owner role
-  are the owners. Register an `IOwnerRole<TResource, TRoleId>` that returns the role. Open it with
+  are the owners. Register an `IOwnerRole<TResource, TRoleId>` that returns the role. Open the resource with
   `OpenAsync(resource, owners, ct)`. The last owner stays (`Membership.Owner.Last`). The hook is `OnOwnersChanged(changed)`.
 - `members.HoldersAsync(resource, permission, ct)` returns who holds a permission on a resource: `Members`, `FromAbove`
   and `ToNotify` (the members, or the people from above when no member holds it). Call it from system work to choose who

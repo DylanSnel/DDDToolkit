@@ -3128,9 +3128,9 @@ The value, validated. Throws InvalidValueObjectException when it is invalid. Set
 public enum RoleAudience
 ```
 
-What a role is meant for. The audience is fixed when the role is made. It decides which permissions the role may hold and on which screen an application lists the role.
+What a role is meant for. The audience is fixed when the role is made. `TenancyCatalogue.ExpandFor` refuses a permission that the audience does not allow. An application lists the roles of one audience with `RoleService.ListAsync(audience, cancellationToken)`.
 
-The audience adds no check to a grant: `SeatService.GrantAsync` gives a role of either audience at a unit. An application that refuses one checks `Role.Audience` in its handler.
+The audience adds no check to a grant. `SeatService.GrantAsync` gives a role of either audience at a unit. An application that refuses one checks `Role.Audience` in its handler.
 
 | Member | Summary |
 |---|---|

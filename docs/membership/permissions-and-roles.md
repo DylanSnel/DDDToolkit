@@ -115,8 +115,8 @@ using (tenancy.BeginSystemIn(change.TenantId, scope: "boards"))
 }
 ```
 
-- **Send notifications from system work.** A seat gets in `FromAbove` only the people whose grants it may read. With
-  Tenancy, that takes `tenancy.grants.manage`. System work gets all of them.
+- **Send notifications from system work.** When a seat calls `HoldersAsync`, `FromAbove` holds only the people
+  whose grants the seat may read. With Tenancy, that takes `tenancy.grants.manage`. System work gets all of them.
 - **A caller that does not see the resource** gets `Membership.Resource.NotFound`.
 - **A member counts** while its membership and its role apply, its kind may hold the permission, and the directory admits
   it. A suspended seat is in none of the lists.

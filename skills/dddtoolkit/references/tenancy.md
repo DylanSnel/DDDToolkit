@@ -313,7 +313,8 @@ public sealed partial class ShopSeat
   permission of Tenancy and none marked `[AtTenant]` (`Tenancy.Role.Permission-NotForResource`). Set it with
   `Audience: RoleAudience.Resource` on the `StarterRole` or `roles.CreateAsync(..., audience:)`. List one kind with
   `roles.ListAsync(RoleAudience.Resource, ct)`. `catalogue.IsFor(audience, permission)` fills a list of permissions on a
-  screen. `GrantAsync` accepts both, so a handler that refuses one checks `role.Audience`. The column needs a migration.
+  screen. `GrantAsync` accepts both, so a handler that refuses one checks `role.Audience`. The
+  column `Roles.Audience` needs an EF Core migration.
 - **Starter roles after provisioning.** A tenant's roles start as copies of the catalogue's starter roles, and
   are the tenant's own to rename and to give other permissions. `builder.Services.SyncStarterRoles()` in the host,
   beside `RunStartupChecks()` and not a check, since it changes roles, makes every role made from a starter role

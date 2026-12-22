@@ -539,7 +539,7 @@ await members.ChangeOwnersAsync(command.Project, add: [rhea], remove: [leo], can
   first owners as members without a role, and `ChangeOwnersAsync` refuses with `Membership.Owner.Role-Missing`.
 - **One change cannot add and remove the same member** (`Membership.Owner.AddedAndRemoved`).
 - **`NameOwnerAsync` and `OpenAsync(resource)`** are for a resource with an `[Owner]` property.
-- A class with both `[Owner]` and `[OwnersByRole]` is [DDD00059](../diagnostics.md#ddd00059).
+- A class with both `[Owner]` and `[OwnersByRole]` gets the diagnostic [DDD00059](../diagnostics.md#ddd00059).
 
 ## Members in GraphQL
 

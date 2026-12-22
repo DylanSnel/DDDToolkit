@@ -238,11 +238,12 @@ var forProjects = await roles.ListAsync(RoleAudience.Resource, cancellationToken
   changes.
 - `SeatService.GrantAsync` gives a role of either audience at a unit. An application that refuses a grant of a role for a
   resource checks `role.Audience` in its handler.
-- On Postgres, the trigger `tenancy_role_audience_is_fixed` refuses a statement that changes the column.
+- On Postgres, the trigger `tenancy_role_audience_is_fixed` refuses a statement that changes the column
+  `Audience`.
 - A member class of Membership can hold the tenant's roles on a resource
   ([Resource roles and tenant roles](../membership/beside-an-organization.md#resource-roles-and-tenant-roles)).
 
-A new version of the package needs an EF Core migration for the column `Audience`. The migration gives every stored role
+DTS Pro 0.60.0 needs an EF Core migration for the column `Audience`. The migration gives every stored role
 the audience `Organization`. Export the access file after that migration.
 
 ## The administrators' starter role
