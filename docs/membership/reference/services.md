@@ -1100,7 +1100,7 @@ public interface ICustomRoleRepository<TRole, TRoleId>
     where TRoleId : struct, IEntityId, IEquatable<TRoleId>
 ```
 
-Where the role service of one role class loads, adds and saves roles: the unit of work of the scope, under the rules the application's context keeps its rows to, such as the customer that owns the role. A storage package implements it and registers it with the resource the roles are of; an application never takes it.
+The role service of one role class loads, adds and saves roles through this repository. The repository uses the unit of work of the scope. The rules that the context of the application applies to its rows, such as the customer that owns the role, also apply here. A storage package implements the repository and registers the repository with the resource of the roles. An application does not use the repository.
 
 **Type parameters**
 
