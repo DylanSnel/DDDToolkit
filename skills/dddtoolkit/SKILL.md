@@ -550,7 +550,7 @@ public sealed partial record InviteSeatCommand([MaskEmail] string Email, [Mask(4
 - `[Mask(n)]` prints the first `n` characters, 3 by default. `[MaskEmail]` prints the first character and the domain.
 - On a single value object, such as `[MaskEmail] EmailAddress Email`, the mask reads `Value`. The value object needs no
   `ToString()` override.
-- The attributes can also mark the type: `[MaskEmail]` on `EmailAddress` masks every record member of that type. A
+- The attributes can also mark the type. `[MaskEmail]` on `EmailAddress` masks every record member of that type. A
   log argument `logger.LogInformation("{Email}", email)` and a `[LogProperties]` property without the attribute still
   write the full address.
 - The attributes also work in a source-generated `[LoggerMessage]` with `[LogProperties]`.

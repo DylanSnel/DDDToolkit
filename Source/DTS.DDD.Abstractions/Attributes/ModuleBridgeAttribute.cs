@@ -1,7 +1,7 @@
 namespace DTS.DDD.Abstractions.Attributes;
 
 /// <summary>
-/// Says that this assembly is a bridge from its own module into the named module. The bridge may name every type of
+/// Declares this assembly a bridge from its module into the named module. The bridge may name every type of
 /// the named module, also the types that the module does not publish. DDD00022 reports none of these types in the bridge. The attribute
 /// has no effect in an assembly that declares no module. Write one attribute per module that the bridge spans.
 /// <code>

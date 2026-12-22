@@ -15,7 +15,7 @@ kind and target of the file.
 
 ### Added
 
-- `[assembly: ModuleBridge("Name")]` declares a bridge: a project of one module that runs in the host of the named
+- `[assembly: ModuleBridge("Name")]` declares a bridge. A bridge is a project of one module that runs in the host of the named
   module. DDD00022 reports no type of the named module in the bridge. DDD00023 still applies. A bridge no longer
   needs `DDD_DeclareModule` set to false.
 

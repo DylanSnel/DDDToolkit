@@ -11,14 +11,11 @@ public static class OrderShipmentsEndpoints
 {
     public static IEndpointRouteBuilder MapOrderShipmentsEndpoints(this IEndpointRouteBuilder app)
     {
-        app.MapGet("/orders/{order:guid}/shipments", async (Guid order, ShippingContext shipping, CancellationToken cancellationToken) =>
-        {
-            var id = (OrderId)order;
-            return await shipping.Shipments
-                .Where(shipment => shipment.Order == id)
+        app.MapGet("/orders/{order}/shipments", async (OrderId order, ShippingContext shipping, CancellationToken cancellationToken) =>
+            await shipping.Shipments
+                .Where(shipment => shipment.Order == order)
                 .Select(shipment => new { id = shipment.Id.ToString(), shipment.Destination, shipment.ConfirmedAt })
-                .ToListAsync(cancellationToken);
-        });
+                .ToListAsync(cancellationToken));
 
         return app;
     }
