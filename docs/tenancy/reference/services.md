@@ -2384,7 +2384,7 @@ The seat is read untracked, as the lists read seats: nothing done to it is saved
 
 **Remarks**
 
-A caller that is neither an active seat nor system work in the tenant gets a refusal, such as `Tenancy.NotSeated` or `Tenancy.Seat.Suspended`. The other refusal of the result: `Tenancy.Seat.NotFound` for a seat the caller does not read: one of another tenant, one that does not exist, one a read rule of the application's leaves out, or, for a seat outside the organization while the catalogue narrows such seats, any seat but its own and its fellow members' ([`ISeatFellows<TSeatId>`](queries.md#iseatfellowstseatid)), which the answer does not tell apart.
+A caller that is neither an active seat nor system work in the tenant gets a refusal, such as `Tenancy.NotSeated` or `Tenancy.Seat.Suspended`. A seat the caller does not read gives `Tenancy.Seat.NotFound`. Examples are a seat of another tenant, a seat that does not exist and a seat that a read rule of the application leaves out. The catalogue can narrow seats outside the organization ([`ApplicationCatalogue.NarrowOutsideSeats`](catalogue.md#applicationcatalogue)). Such a seat then reads only its own seat and the seats of its fellow members ([`ISeatFellows<TSeatId>`](queries.md#iseatfellowstseatid)). The refusal is the same in every case, so the caller cannot tell the cases apart.
 
 **Example**
 
