@@ -8,13 +8,17 @@ beside it under `docs/tenancy/` (listed on the overview and in `llms.txt`), and
 `writing-a-supporting-domain.md`. The Tenancy packages, `DylansTechStack.Pro.Tenancy` and the others, are part of DTS Pro and are not on nuget.org.
 Their names can change while they are 0.x; read the project's references before writing against them.
 
-Packages: `DTS.Tenancy` (the model, its rules, a service per aggregate, the access manager, no
-database), `DTS.Tenancy.Abstractions` (`[OfTenant]`, the marker of a row's tenant, for a module's
-domain project that sees only Tenancy's ids; `[SeatKinds]`, `[InOrganization]` and `[OutsideOrganization]` for the
-contracts project that declares the kinds of seat; Tenancy's generators ship in it; the first package references it),
-`DTS.Tenancy.EntityFramework` (`AddTenancy()`, the read model, the queries as `db.Tenancy()`, the
-convention that maps `[OfTenant]`) and `DTS.Tenancy.Postgres` (the same queries as SQL functions
-and row level security).
+Packages:
+
+- `DTS.Tenancy` holds the model, its rules, a service per aggregate and the access manager. It has no database code.
+- `DTS.Tenancy.Abstractions` is for a project that sees only Tenancy's ids. `DTS.Tenancy` references it.
+  - `[OfTenant]` marks the tenant of a row, in the domain project of a module.
+  - `[SeatKinds]`, `[InOrganization]` and `[OutsideOrganization]` declare the kinds of seat, in a contracts project.
+  - An integration event carries the slug of a tenant as the value object `TenantSlug`.
+  - Tenancy's generators ship in this package.
+- `DTS.Tenancy.EntityFramework` holds `AddTenancy()`, the read model, the queries as `db.Tenancy()` and the convention
+  that maps `[OfTenant]`.
+- `DTS.Tenancy.Postgres` holds the same queries as SQL functions, and row level security.
 
 ## A class of a supporting domain
 
@@ -353,6 +357,14 @@ public sealed partial class ShopSeat
   with more than one recipient. To show the mail status of a page of invitations, a DataLoader calls
   `ICommunicationRepositories.ListDeliveriesAboutAsync(subjectKind, subjectIds, typeKeys)` once per batch. One statement
   reads the deliveries of all invitations, each with its notification.
+- **Write a mail as a Razor component with its sentences in resource files.** `RazorNotificationText<TModel, TComponent>`
+  (`DTS.Communication.Razor`) renders the component in the recipient's language, inside the layout of `AddRazorMails`.
+  The component injects `IStringLocalizer<TheMail>` and fills the placeholders of a sentence:
+  `@T["Intro"].With(("unit", Bold(Model.Unit)))`. Use `ToText` for a subject or a preheader, and
+  `T.Plural("Open", count)` for the keys `Open.One` and `Open.Other`. A test calls
+  `MailTranslations.Check("en", "nl").In(assembly).Verify()`. `<Outlook>` renders its content only in classic Outlook
+  for Windows, and `<NotOutlook>` in every other mail client. The plain text part leaves out the content of `<Outlook>`
+  and `<HtmlOnly>`.
 - **Keep access out of the domain project.** `ScopeToTenant`, `RecordsWhoChanged` and `[RowAccess]` rules go
   in the infrastructure project, permissions and the access check in the application project. Facts about the
   aggregate stay on it: `[OfTenant]`, Membership's `[At]` and the core's `[Owner]`.

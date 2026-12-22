@@ -7,6 +7,7 @@ namespace DTS.DDD.ExampleLibrary.Common.ValueObjects;
 
 //UserCode
 [GraphQLType<EmailAddressType>]
+[MaskEmail] // A record that holds an EmailAddress prints the masked address in ToString().
 [SingleValueObject<string>(ColumnLength: MaxLength)] //Comment out the attribute to allow for partial classes
 public partial record EmailAddress
 {

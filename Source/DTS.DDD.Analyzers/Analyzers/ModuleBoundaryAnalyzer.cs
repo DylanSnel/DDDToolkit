@@ -108,7 +108,7 @@ public sealed class ModuleBoundaryAnalyzer : DiagnosticAnalyzer
             }
 
             var owner = modules.OtherModuleOf(referenced);
-            if (owner is null || ModuleBoundary.IsPublished(referenced))
+            if (owner is null || modules.Bridges(owner) || ModuleBoundary.IsPublished(referenced))
             {
                 continue;
             }

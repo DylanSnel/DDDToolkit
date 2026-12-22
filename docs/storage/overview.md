@@ -198,6 +198,14 @@ var upload = await storage.StartUploadAsync(
 of that slot in the same save. A unique index on the stored files of a slot refuses a second file that fills the slot
 at the same moment with `Storage.Slot.Changed`. Only the user who started the upload, or system work, completes it.
 
+`CompleteUploadAsync(id, kind, target)` completes a file of one kind and one target only. The command of the module
+that owns the slot calls it, so a caller cannot complete a pending file of another slot with that command. A file of
+another kind or target gets `Storage.File.NotFound` and stays pending.
+
+```csharp
+var stored = await storage.CompleteUploadAsync(file, "seat-photo", new FileTarget("seat", seat.Value), cancellationToken);
+```
+
 ## Read files and usage
 
 - `SlotsAsync(kind, targetIds)` returns the stored file in the slot per target, in one statement. A DataLoader of the

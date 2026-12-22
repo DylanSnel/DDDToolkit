@@ -8,7 +8,9 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 [commit log](https://github.com/DylansTechStack/DDDToolkit/commits/main) and the
 [git tags](https://github.com/DylansTechStack/DDDToolkit/tags).
 
-## [Unreleased]
+## [0.56.0] - 2026-12-22
+
+DTS Pro releases 0.56.0 on this release. DTS Pro 0.56.0 adds `ISeatEvent` and `ITenantEvent`.
 
 ### Added
 
@@ -24,6 +26,45 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 
 - In the shop sample, Catalog publishes `ProductListed` and `ProductPriceChanged` as one contract, `ProductPricedV1`.
   `ProductPricedV1` replaces `ProductListedV1` and `ProductPriceChangedV1`, and Ordering handles it in `RecordPrice`.
+
+## [0.55.0] - 2026-12-22
+
+DTS Pro releases 0.55.0 on this release. DTS Pro 0.55.0 adds texts per language to the Razor mails of
+`DTS.Communication.Razor`.
+
+### Added
+
+- The Communication docs describe the texts of a Razor mail per language, `MailTranslations`, `<Outlook>`,
+  `<NotOutlook>` and `<HtmlOnly>` of DTS Pro.
+- The skill page `references/tenancy.md` names the same features.
+
+## [0.54.0] - 2026-12-22
+
+DTS Pro releases 0.54.0 on this release. DTS Pro 0.54.0 adds `IStorageService.CompleteUploadAsync` with the expected
+kind and target of the file.
+
+### Added
+
+- `[assembly: ModuleBridge("Name")]` declares a bridge. A bridge is a project of one module that runs in the host of the named
+  module. DDD00022 reports no type of the named module in the bridge. DDD00023 still applies. A bridge no longer
+  needs `DDD_DeclareModule` set to false.
+
+### Changed
+
+- `[Mask]` and `[MaskEmail]` on a single value object mask its `Value`. Before, they masked the `ToString()` of the
+  record, which starts with the type name. A value object no longer needs a `ToString()` override for a mask.
+- `[Secret]`, `[Mask]` and `[MaskEmail]` can mark a class or a struct. A record masks every member of a marked type,
+  also a member without an attribute. `[MaskEmail]` on `EmailAddress` masks `Me(EmailAddress? Email)`. An attribute
+  on the member wins over the one on its type. A record that is not `partial` and holds such a member gets DDD00005.
+
+## [0.53.0] - 2026-12-22
+
+DTS Pro releases 0.53.0 on this release. DTS Pro 0.53.0 moves `TenantSlug` to `DTS.Tenancy.Abstractions`.
+
+### Changed
+
+- The Tenancy docs and the skill page `references/tenancy.md` describe `TenantSlug` in the package
+  `DylansTechStack.Pro.Tenancy.Abstractions`, with an integration event that carries the slug.
 
 ## [0.52.0] - 2026-12-22
 
