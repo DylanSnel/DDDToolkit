@@ -47,7 +47,7 @@ services.AddDDDToolkitLocalization(options => options.AddResource<TenancyFailure
 | `OperatorsOnly = "Tenancy.OperatorsOnly"` | Only an operator of the application lists the tenants (`TenantService.ListAsync`), or sends a request that requires one (`[Operator]`, `TenancyAccess.Operator()`). |
 | `TenantMismatch = "Tenancy.Tenant.Mismatch"` | A request names one tenant with its `[ForTenant]` member and another beside it, as tenant selection reads it. An operator's request and a request marked `[InTenant]` are both refused with it. It carries no field, since the tenant beside the request is no input of the request. |
 | `AddressMismatch = "Tenancy.Invitation.Address-Mismatch"` | The invitation is for another address than the one the application says the accepting identity has. It names neither address. |
-| `JoinClosed = "Tenancy.Join.Closed"` | The tenant takes no members through the domain of the caller's address: no active tenant has the id, the tenant verified another domain, or the policy of the domain is closed. The code is the same in each case, so the caller cannot tell from the refusal whether the tenant exists. |
+| `JoinClosed = "Tenancy.Join.Closed"` | The tenant takes no members through the domain of the caller's address, because no active tenant has the id, the tenant verified another domain, or the policy of the domain is closed. The code is the same in each case, so the caller cannot tell from the refusal whether the tenant exists. |
 | `JoinAddressUnverified = "Tenancy.Join.Address-Unverified"` | The caller asks to join a tenant without a verified address. |
 | `UnitNotFound = "Tenancy.Unit.NotFound"` | The unit is not one of the tenant's. |
 | `SeatNotFound = "Tenancy.Seat.NotFound"` | The seat is not one of the tenant's, or belongs to another tenant. |
@@ -110,7 +110,7 @@ services.AddDDDToolkitLocalization(options => options.AddResource<TenancyFailure
 | `InvitationLifetime = "Tenancy.Invitation.Lifetime-Invalid"` | An invitation would stay open for less or for longer than an invitation may. Arguments: `Min` and `Max`, in minutes, and `Field`, which is `lifetime`. |
 | `InvitationGrantEndsFirst = "Tenancy.Invitation.Grant-EndsFirst"` | The grant an invitation offers would end before the invitation does, so it could be accepted for a role that is already over. Argument: `Field`, which is `grantUntil`. |
 | `DomainInvalid = "Tenancy.Domain.Invalid"` | A tenant domain is not a well-formed domain of at most 253 characters, such as `example.com`. Argument: `Field`, which is `domain`. |
-| `JoinTargetRequired = "Tenancy.Domain.JoinTarget-Required"` | A join policy other than closed names no unit or no role for the joiner. |
+| `JoinTargetRequired = "Tenancy.Domain.JoinTarget-Required"` | A join policy other than closed names no unit or no role for a person who joins. |
 | `SeatKindUnknown = "Tenancy.Seat.Kind-Unknown"` | A seat or an invitation names a kind of seat the catalogue does not declare. Arguments: `Kind`, the kind named, and `Field`, which is `kind`. |
 | `InvitationKind = "Tenancy.Invitation.Kind-Mismatch"` | An invitation's role does not fit its kind of seat: an invitation for a kind inside the organization names a role, and one for a kind outside it names none. `IssueAsync` takes a kind inside the organization, and `IssueOutsideAsync` a kind outside it. Argument: `Field`, which is `kind`. |
 | `static IReadOnlyCollection<string> Codes { get; }` | Every code, in the order the table lists them. |
@@ -595,7 +595,7 @@ The caller asks to join a tenant without a verified address.
 public sealed record JoinClosed : NotPermittedError
 ```
 
-The tenant takes no members through the domain of the caller's address: no active tenant has the id, the tenant verified another domain, or the policy of the domain is closed.
+The tenant takes no members through the domain of the caller's address, because no active tenant has the id, the tenant verified another domain, or the policy of the domain is closed.
 
 | Member | Summary |
 |---|---|
@@ -623,7 +623,7 @@ The caller has a pending request to join the tenant already.
 public sealed record JoinTargetRequired : InvalidError
 ```
 
-A join policy other than closed names no unit or no role for the joiner.
+A join policy other than closed names no unit or no role for a person who joins.
 
 | Member | Summary |
 |---|---|

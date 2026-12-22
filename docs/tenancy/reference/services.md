@@ -6122,7 +6122,7 @@ Every method except [`LoginPolicyAsync`](#loginpolicyasyncstring-cancellationtok
 | [`AddAsync(string, CancellationToken, TTenantDomainId?, Action<TTenantDomain>?)`](#addasyncstring-cancellationtoken-ttenantdomainid-actionttenantdomain) | Adds an unverified domain to the current tenant, with a new verification token. |
 | [`CheckAsync(TTenantDomainId, CancellationToken)`](#checkasyncttenantdomainid-cancellationtoken) | Looks up the TXT record of the domain's token and stores the result. |
 | [`ChangeSsoAsync(TTenantDomainId, bool, CancellationToken)`](#changessoasyncttenantdomainid-bool-cancellationtoken) | Switches SSO on or off for a domain. |
-| [`ChangeJoinPolicyAsync(TTenantDomainId, JoinPolicy, TUnitId?, RoleKey?, CancellationToken)`](#changejoinpolicyasyncttenantdomainid-joinpolicy-tunitid-rolekey-cancellationtoken) | Changes who may join the tenant through a verified domain, and which unit and role a joiner gets. |
+| [`ChangeJoinPolicyAsync(TTenantDomainId, JoinPolicy, TUnitId?, RoleKey?, CancellationToken)`](#changejoinpolicyasyncttenantdomainid-joinpolicy-tunitid-rolekey-cancellationtoken) | Changes who may join the tenant through a verified domain, and which unit and role a person who joins gets. |
 | [`RemoveAsync(TTenantDomainId, CancellationToken)`](#removeasyncttenantdomainid-cancellationtoken) | Removes a domain from the current tenant. |
 
 #### `TenantDomainService(ITenancyRepositories<TTenant, TTenantId, TOrganization, TUnit, TUnitId, TSeat, TSeatId, TRole, TRoleId>, ITenantDomainRepository<TTenantDomain, TTenantDomainId, TTenantId, TUnitId>, TenancyCatalogue, TenancyDomainOptions<TTenantDomainId>, IDomainTxtLookup, TimeProvider)`
@@ -6301,14 +6301,14 @@ public Task<Result<TTenantDomain>> ChangeJoinPolicyAsync(
     CancellationToken cancellationToken)
 ```
 
-Changes who may join the tenant through a verified domain, and which unit and role a joiner gets. A policy other than [`JoinPolicy.Closed`](aggregates.md#joinpolicy) also needs [`TenancyPermissions.GrantsManage`](catalogue.md#tenancypermissions) at `unit`, and the caller may give the role there as `SeatService.GrantAsync` asks, because the policy gives the role to people the caller never sees. Pending requests keep the unit and the role they were made with. Closing the policy leaves them pending, and refuses to approve them.
+Changes who may join the tenant through a verified domain, and which unit and role a person who joins gets. A policy other than [`JoinPolicy.Closed`](aggregates.md#joinpolicy) also needs [`TenancyPermissions.GrantsManage`](catalogue.md#tenancypermissions) at `unit`, and the caller may give the role there as `SeatService.GrantAsync` asks, because the policy gives the role to people the caller never sees. Pending requests keep the unit and the role they were made with. Closing the policy leaves them pending, and refuses to approve them.
 
 **Parameters**
 
 - `domain`: The domain.
 - `policy`: The policy.
-- `unit`: The unit where a joiner is placed. Not used for a closed policy.
-- `role`: The key of the role a joiner gets there. Not used for a closed policy.
+- `unit`: The unit where a person who joins is placed. Not used for a closed policy.
+- `role`: The key of the role a person who joins gets there. Not used for a closed policy.
 - `cancellationToken`: Cancels the work.
 
 **Returns**: The domain, changed.
@@ -6461,7 +6461,7 @@ The interface of `TenantDomainService`, closed over the same classes. Your code 
 | [`AddAsync(string, CancellationToken, TTenantDomainId?, Action<TTenantDomain>?)`](#addasyncstring-cancellationtoken-ttenantdomainid-actionttenantdomain-1) | Adds an unverified domain to the current tenant, with a new verification token. |
 | [`CheckAsync(TTenantDomainId, CancellationToken)`](#checkasyncttenantdomainid-cancellationtoken-1) | Looks up the TXT record of the domain's token and stores the result. |
 | [`ChangeSsoAsync(TTenantDomainId, bool, CancellationToken)`](#changessoasyncttenantdomainid-bool-cancellationtoken-1) | Switches SSO on or off for a domain. |
-| [`ChangeJoinPolicyAsync(TTenantDomainId, JoinPolicy, TUnitId?, RoleKey?, CancellationToken)`](#changejoinpolicyasyncttenantdomainid-joinpolicy-tunitid-rolekey-cancellationtoken-1) | Changes who may join the tenant through a verified domain, and which unit and role a joiner gets. |
+| [`ChangeJoinPolicyAsync(TTenantDomainId, JoinPolicy, TUnitId?, RoleKey?, CancellationToken)`](#changejoinpolicyasyncttenantdomainid-joinpolicy-tunitid-rolekey-cancellationtoken-1) | Changes who may join the tenant through a verified domain, and which unit and role a person who joins gets. |
 | [`RemoveAsync(TTenantDomainId, CancellationToken)`](#removeasyncttenantdomainid-cancellationtoken-1) | Removes a domain from the current tenant. |
 
 #### `ListAsync(CancellationToken)`
@@ -6613,14 +6613,14 @@ Task<Result<TTenantDomain>> ChangeJoinPolicyAsync(
     CancellationToken cancellationToken)
 ```
 
-Changes who may join the tenant through a verified domain, and which unit and role a joiner gets. A policy other than [`JoinPolicy.Closed`](aggregates.md#joinpolicy) also needs [`TenancyPermissions.GrantsManage`](catalogue.md#tenancypermissions) at `unit`, and the caller may give the role there as `SeatService.GrantAsync` asks, because the policy gives the role to people the caller never sees. Pending requests keep the unit and the role they were made with. Closing the policy leaves them pending, and refuses to approve them.
+Changes who may join the tenant through a verified domain, and which unit and role a person who joins gets. A policy other than [`JoinPolicy.Closed`](aggregates.md#joinpolicy) also needs [`TenancyPermissions.GrantsManage`](catalogue.md#tenancypermissions) at `unit`, and the caller may give the role there as `SeatService.GrantAsync` asks, because the policy gives the role to people the caller never sees. Pending requests keep the unit and the role they were made with. Closing the policy leaves them pending, and refuses to approve them.
 
 **Parameters**
 
 - `domain`: The domain.
 - `policy`: The policy.
-- `unit`: The unit where a joiner is placed. Not used for a closed policy.
-- `role`: The key of the role a joiner gets there. Not used for a closed policy.
+- `unit`: The unit where a person who joins is placed. Not used for a closed policy.
+- `role`: The key of the role a person who joins gets there. Not used for a closed policy.
 - `cancellationToken`: Cancels the work.
 
 **Returns**: The domain, changed.
@@ -6731,7 +6731,7 @@ public class JoinService<TTenant, TTenantId, TOrganization, TUnit, TUnitId, TSea
     where TJoinRequestId : struct, ICreatableEntityId<TJoinRequestId>, IEquatable<TJoinRequestId>
 ```
 
-Joining a tenant through a verified domain: the tenants a person may join, asking to join one, and approving, declining and withdrawing a request. Your code takes it as `JoinService`, a class the generator writes, closed over your classes and ids, in a project that declares a join request class with [`JoinRequestAggregateAttribute<TJoinRequestId>`](aggregates.md#joinrequestaggregateattributetjoinrequestid). The container makes it per scope.
+Lists the tenants that a person may join through a verified domain, makes a join request, and approves, declines and withdraws a request. Your code takes it as `JoinService`, a class the generator writes, closed over your classes and ids, in a project that declares a join request class with [`JoinRequestAggregateAttribute<TJoinRequestId>`](aggregates.md#joinrequestaggregateattributetjoinrequestid). The container makes it per scope.
 
 The policy per domain is set with `TenantDomainService.ChangeJoinPolicyAsync`. The person who asks has no seat, so the service takes who that is from the toolkit's current user, and the verified address from the application.
 
@@ -6745,7 +6745,7 @@ A seat that approves or declines is checked first, with its own permissions at t
 | [`JoinAsync(TTenantId, string?, CancellationToken, Action<TJoinRequest>?, Action<TSeat, TJoinRequest>?, TJoinRequestId?)`](#joinasyncttenantid-string-cancellationtoken-actiontjoinrequest-actiontseat-tjoinrequest-tjoinrequestid) | Asks to join a tenant, for the signed-in person. |
 | [`WithdrawAsync(TJoinRequestId, CancellationToken)`](#withdrawasynctjoinrequestid-cancellationtoken) | Takes a pending request back, for the person who made it. |
 | [`ListPendingAsync(CancellationToken)`](#listpendingasynccancellationtoken) | The pending requests of the current tenant, oldest first. |
-| [`ApproveAsync(TJoinRequestId, CancellationToken, Action<TSeat, TJoinRequest>?)`](#approveasynctjoinrequestid-cancellationtoken-actiontseat-tjoinrequest) | Approves a pending request: makes the seat of the person, places it at the unit of the request as its primary placement and grants it the role of the request there, in one save. |
+| [`ApproveAsync(TJoinRequestId, CancellationToken, Action<TSeat, TJoinRequest>?)`](#approveasynctjoinrequestid-cancellationtoken-actiontseat-tjoinrequest) | Approves a pending request. |
 | [`DeclineAsync(TJoinRequestId, string?, CancellationToken, Action<TJoinRequest>?)`](#declineasynctjoinrequestid-string-cancellationtoken-actiontjoinrequest) | Declines a pending request. |
 
 #### `JoinService(ITenancyRepositories<TTenant, TTenantId, TOrganization, TUnit, TUnitId, TSeat, TSeatId, TRole, TRoleId>, ITenantDomainRepository<TTenantDomain, TTenantDomainId, TTenantId, TUnitId>, IJoinRequestRepository<TJoinRequest, TJoinRequestId, TTenantId, TUnitId, TSeatId, TTenantDomainId>, TenancyCatalogue, TenancyOptions<TTenantId, TSeatId, TUnitId, TRoleId>, ICurrentUser, TimeProvider)`
@@ -6770,7 +6770,7 @@ The primary constructor: the type's summary says what it makes.
 - `requests`: Where join requests are loaded and kept, in that unit of work.
 - `catalogue`: The permissions asked for, and the kind of a new seat.
 - `options`: Which signed-in users may hold a seat.
-- `user`: Who is calling, as the toolkit's current user answers: the signed-in identity that joins.
+- `user`: The caller, whose signed-in identity joins. The service reads it from `ICurrentUser`.
 - `clock`: What "now" is.
 
 #### `ListJoinableAsync(string?, CancellationToken)`
@@ -6793,7 +6793,7 @@ The tenants that the signed-in person may join through the domain of `verifiedAd
 **Example**
 
 ```csharp
-var joinable = await joining.ListJoinableAsync(user.FindClaim("email"), cancellationToken);
+var joinable = await joining.ListJoinableAsync(user.Email, cancellationToken);
 ```
 
 #### `ListMineAsync(CancellationToken)`
@@ -6849,7 +6849,7 @@ The refusals of the result: `Tenancy.Seat.Identity-Required` for a caller that i
 ```csharp
 var joined = await joining.JoinAsync(
     command.Tenant,
-    user.FindClaim("email"),
+    user.Email,
     cancellationToken,
     configure: request => request.SetName(name),
     configureSeat: (seat, request) => seat.Rename(request.Name));
@@ -6903,7 +6903,7 @@ public Task<Result<TJoinRequest>> ApproveAsync(
     Action<TSeat, TJoinRequest>? configureSeat = null)
 ```
 
-Approves a pending request: makes the seat of the person, places it at the unit of the request as its primary placement and grants it the role of the request there, in one save. The caller needs [`TenancyPermissions.SeatsInvite`](catalogue.md#tenancypermissions) and [`TenancyPermissions.GrantsManage`](catalogue.md#tenancypermissions) at that unit, and may give the role there as `SeatService.GrantAsync` asks.
+Approves a pending request. One save makes the seat of the person, places the seat at the unit of the request as its primary placement and grants the seat the role of the request there. The caller needs [`TenancyPermissions.SeatsInvite`](catalogue.md#tenancypermissions) and [`TenancyPermissions.GrantsManage`](catalogue.md#tenancypermissions) at that unit, and may give the role there by the rules of `SeatService.GrantAsync`.
 
 **Parameters**
 
@@ -6976,7 +6976,7 @@ The interface of `JoinService`, closed over the same classes. Your code takes it
 | [`JoinAsync(TTenantId, string?, CancellationToken, Action<TJoinRequest>?, Action<TSeat, TJoinRequest>?, TJoinRequestId?)`](#joinasyncttenantid-string-cancellationtoken-actiontjoinrequest-actiontseat-tjoinrequest-tjoinrequestid-1) | Asks to join a tenant, for the signed-in person. |
 | [`WithdrawAsync(TJoinRequestId, CancellationToken)`](#withdrawasynctjoinrequestid-cancellationtoken-1) | Takes a pending request back, for the person who made it. |
 | [`ListPendingAsync(CancellationToken)`](#listpendingasynccancellationtoken-1) | The pending requests of the current tenant, oldest first. |
-| [`ApproveAsync(TJoinRequestId, CancellationToken, Action<TSeat, TJoinRequest>?)`](#approveasynctjoinrequestid-cancellationtoken-actiontseat-tjoinrequest-1) | Approves a pending request: makes the seat of the person, places it at the unit of the request as its primary placement and grants it the role of the request there, in one save. |
+| [`ApproveAsync(TJoinRequestId, CancellationToken, Action<TSeat, TJoinRequest>?)`](#approveasynctjoinrequestid-cancellationtoken-actiontseat-tjoinrequest-1) | Approves a pending request. |
 | [`DeclineAsync(TJoinRequestId, string?, CancellationToken, Action<TJoinRequest>?)`](#declineasynctjoinrequestid-string-cancellationtoken-actiontjoinrequest-1) | Declines a pending request. |
 
 #### `ListJoinableAsync(string?, CancellationToken)`
@@ -6999,7 +6999,7 @@ The tenants that the signed-in person may join through the domain of `verifiedAd
 **Example**
 
 ```csharp
-var joinable = await joining.ListJoinableAsync(user.FindClaim("email"), cancellationToken);
+var joinable = await joining.ListJoinableAsync(user.Email, cancellationToken);
 ```
 
 #### `ListMineAsync(CancellationToken)`
@@ -7055,7 +7055,7 @@ The refusals of the result: `Tenancy.Seat.Identity-Required` for a caller that i
 ```csharp
 var joined = await joining.JoinAsync(
     command.Tenant,
-    user.FindClaim("email"),
+    user.Email,
     cancellationToken,
     configure: request => request.SetName(name),
     configureSeat: (seat, request) => seat.Rename(request.Name));
@@ -7109,7 +7109,7 @@ Task<Result<TJoinRequest>> ApproveAsync(
     Action<TSeat, TJoinRequest>? configureSeat = null)
 ```
 
-Approves a pending request: makes the seat of the person, places it at the unit of the request as its primary placement and grants it the role of the request there, in one save. The caller needs [`TenancyPermissions.SeatsInvite`](catalogue.md#tenancypermissions) and [`TenancyPermissions.GrantsManage`](catalogue.md#tenancypermissions) at that unit, and may give the role there as `SeatService.GrantAsync` asks.
+Approves a pending request. One save makes the seat of the person, places the seat at the unit of the request as its primary placement and grants the seat the role of the request there. The caller needs [`TenancyPermissions.SeatsInvite`](catalogue.md#tenancypermissions) and [`TenancyPermissions.GrantsManage`](catalogue.md#tenancypermissions) at that unit, and may give the role there by the rules of `SeatService.GrantAsync`.
 
 **Parameters**
 
@@ -8132,7 +8132,7 @@ Registration of Tenancy's storage-agnostic parts. The storage package registers 
 | [`AddTenancyCore(IServiceCollection, Action<TenancyOptions<TTenantId, TSeatId, TUnitId, TRoleId>>?)`](#addtenancycoreiservicecollection-actiontenancyoptionsttenantid-tseatid-tunitid-troleid) | Registers the catalogue, the access manager, tenant selection and the services, everything except the repositories and the seat directory. |
 | [`AddTenancyInvitationsCore(IServiceCollection, Action<TenancyInvitationOptions<TInvitationId>>?)`](#addtenancyinvitationscoreiservicecollection-actiontenancyinvitationoptionstinvitationid) | Registers the invitation service, closed over the application's invitation class, for an application that invites people into a tenant: everything of invitations except their repositories, which the storage package registers; that package calls this itself. |
 | [`AddTenancyDomainsCore(IServiceCollection, Action<TenancyDomainOptions<TTenantDomainId>>?)`](#addtenancydomainscoreiservicecollection-actiontenancydomainoptionsttenantdomainid) | Registers the domain service, closed over the application's domain class, for an application whose tenants verify their sign-in domains: everything of domains except their repository, which the storage package registers. |
-| [`AddTenancyJoinRequestsCore(IServiceCollection)`](#addtenancyjoinrequestscoreiservicecollection) | Registers the join service, closed over the application's join request class, for an application whose tenants let people join through a verified domain: everything of joining except its repository, which the storage package registers. |
+| [`AddTenancyJoinRequestsCore(IServiceCollection)`](#addtenancyjoinrequestscoreiservicecollection) | Registers the join service, closed over the application's join request class, for an application whose tenants let people join through a verified domain. |
 | [`AddTenancyOperatorAccess(IServiceCollection)`](#addtenancyoperatoraccessiservicecollection) | Registers the check of Tenancy's operator cases for the requests of `TRequests`: [`TenancyRequirement.Operator`](access.md#tenancyrequirementoperator) and [`TenancyRequirement.OperatorIn<TTenantId>`](access.md#tenancyrequirementoperatorinttenantid), which a request declares with [`OperatorAttribute`](access.md#operatorattribute). |
 | [`AddTenancyPermissions(IServiceCollection, IEnumerable<Permission>)`](#addtenancypermissionsiservicecollection-ienumerablepermission) | Adds permissions to the catalogue by hand. |
 | [`SyncStarterRoles(IServiceCollection)`](#syncstarterrolesiservicecollection) | Brings every tenant's roles up to the starter roles they were made from, in the background, once the host has started: after its start-up checks, when it runs them, and after every hosted service has started. |
@@ -8251,7 +8251,7 @@ public static IServiceCollection AddTenancyJoinRequestsCore<TTenant, TTenantId, 
     where TJoinRequestId : struct, ICreatableEntityId<TJoinRequestId>, IEquatable<TJoinRequestId>
 ```
 
-Registers the join service, closed over the application's join request class, for an application whose tenants let people join through a verified domain: everything of joining except its repository, which the storage package registers. That package calls this itself. Call it after [`AddTenancyCore<TTenant, TTenantId, TOrganization, TUnit, TUnitId, TSeat, TSeatId, TRole, TRoleId>`](#addtenancycoreiservicecollection-actiontenancyoptionsttenantid-tseatid-tunitid-troleid) and the registration of domains.
+Registers the join service, closed over the application's join request class, for an application whose tenants let people join through a verified domain. It registers everything of joining except the repository. The storage package registers the repository and calls this method. Call it after [`AddTenancyCore<TTenant, TTenantId, TOrganization, TUnit, TUnitId, TSeat, TSeatId, TRole, TRoleId>`](#addtenancycoreiservicecollection-actiontenancyoptionsttenantid-tseatid-tunitid-troleid) and the registration of domains.
 
 **Parameters**
 
@@ -8389,7 +8389,7 @@ Registers Tenancy, stored with Entity Framework.
 | [`AddTenancy(IServiceCollection, Action<TenancyOptions<TTenantId, TSeatId, TUnitId, TRoleId>>?)`](#addtenancyiservicecollection-actiontenancyoptionsttenantid-tseatid-tunitid-troleid) | Registers Tenancy over `TContext`, the context whose model calls `AddTenancy`: everything [`TenancyServiceCollectionExtensions.AddTenancyCore<TTenant, TTenantId, TOrganization, TUnit, TUnitId, TSeat, TSeatId, TRole, TRoleId>`](#addtenancycoreiservicecollection-actiontenancyoptionsttenantid-tseatid-tunitid-troleid) registers, the repositories the managers load and save through, the seat directory tenant selection asks, the save interceptor, brought to every context `UseDDDToolkit` wires as Tenancy's part ([`TenancySaveInterceptor.PartName`](entity-framework.md#tenancysaveinterceptor)), the query executor, and what an event log asks: who acted, as Tenancy knows the caller ([`TenancyActedByAccessor`](entity-framework.md#tenancyactedbyaccessor), put around the accessor registered before this call, or around the toolkit's default), and the tenant of each row of the log `AddTenancyEventLogTable` maps. |
 | [`AddTenancyInvitations(IServiceCollection, Action<TenancyInvitationOptions<TInvitationId>>?)`](#addtenancyinvitationsiservicecollection-actiontenancyinvitationoptionstinvitationid) | Registers invitations over `TContext`, the context whose model calls `AddTenancyInvitations`, for an application that invites people into a tenant: the invitation manager, `TInvitationService`, the application's `InvitationService`, and the repositories it loads and keeps invitations through. |
 | [`AddTenancyDomains(IServiceCollection, Action<TenancyDomainOptions<TTenantDomainId>>?)`](#addtenancydomainsiservicecollection-actiontenancydomainoptionsttenantdomainid) | Registers tenant domains over `TContext`, the context whose model calls `AddTenancyDomains`, for an application whose tenants verify their sign-in domains: the domain service, `TTenantDomainService`, the application's `TenantDomainService`, the repository, and the TXT lookup over DNS-over-HTTPS. |
-| [`AddTenancyJoinRequests(IServiceCollection)`](#addtenancyjoinrequestsiservicecollection) | Registers joining a tenant through a verified domain over `TContext`, the context whose model calls `AddTenancyJoinRequests`: the join service, `TJoinService`, the application's `JoinService`, and the repository. |
+| [`AddTenancyJoinRequests(IServiceCollection)`](#addtenancyjoinrequestsiservicecollection) | Registers joining a tenant through a verified domain over `TContext`, the context whose model calls `AddTenancyJoinRequests`. |
 | [`AddTenancyAccess(IServiceCollection)`](#addtenancyaccessiservicecollection) | Adds Tenancy's access check to the checks the requests of one module are held to (`AccessChecks<TRequests>`): what decides the cases of [`TenancyRequirement`](access.md#tenancyrequirement) a request of that module declares, before its handler runs. |
 
 #### `AddTenancy(IServiceCollection, Action<TenancyOptions<TTenantId, TSeatId, TUnitId, TRoleId>>?)`
@@ -8550,7 +8550,7 @@ public static IServiceCollection AddTenancyJoinRequests<TTenant, TTenantId, TOrg
     where TContext : DbContext
 ```
 
-Registers joining a tenant through a verified domain over `TContext`, the context whose model calls `AddTenancyJoinRequests`: the join service, `TJoinService`, the application's `JoinService`, and the repository. Call it after `AddTenancy` and `AddTenancyDomains`, with the context:
+Registers joining a tenant through a verified domain over `TContext`, the context whose model calls `AddTenancyJoinRequests`. It registers the join service, `TJoinService` as the application's `JoinService`, and the repository. Call it after `AddTenancy` and `AddTenancyDomains`, with the context:
 
 ```csharp
 services.AddTenancy<TenancyContext>();

@@ -6,7 +6,7 @@ sidebar_label: Joining through a domain
 # Tenancy: joining through a verified domain
 
 A person with an address on a verified domain of a tenant can ask for a seat there without an invitation. The tenant
-decides per domain whether that is possible, and which unit and role the person gets. Joining is off until you turn it
+sets per domain whether a person can join through the domain, and which unit and role the person gets. Joining is off until you turn it
 on. It needs [tenant domains](domains.md). The words are defined in the [overview](overview.md).
 
 ## The join policy of a domain
@@ -66,7 +66,9 @@ flowchart LR
   not change a pending request.
 - A request keeps the name of the tenant, because Leo cannot read the tenant without a seat.
 - `ApproveAsync`, `DeclineAsync` and `WithdrawAsync` set `Address` of the request to `null`.
-- A person has one pending request per tenant at most. A filtered unique index enforces this rule in the database.
+- A person has one pending request per tenant at most. `JoinService` refuses a second pending
+  request. When `AddTenancyJoinRequests` gets `database:`, a filtered unique index also enforces this rule in the
+  database.
 - After a declined or withdrawn request, Leo can ask again.
 
 ## Turning joining on
@@ -98,7 +100,7 @@ outbox.AddTenancyJoinRequestEvents();
 
 - The generator writes the three calls and `JoinService` for your classes, in a project that sees a join request class.
 - `DisplayName` is a field of the application. Tenancy keeps no name of a person. `JoinAsync` and `ApproveAsync` have a
-  callback for such fields.
+  callback that sets the fields of the application.
 - A database in use needs a migration. On Postgres it also needs a new export of the access files.
 - The migration also adds `JoinPolicy`, `JoinUnitId` and `JoinRole` to `TenantDomains`, for every application with tenant
   domains. Every existing domain gets the policy `Closed`.
@@ -117,7 +119,7 @@ public sealed class JoinTenantCommandHandler(IJoinService joining, ICurrentUser 
     public async ValueTask<Result<JoinRequest>> Handle(JoinTenantCommand command, CancellationToken cancellationToken)
         => await joining.JoinAsync(
             command.Tenant,
-            user.FindClaim("email"),
+            user.Email,
             cancellationToken,
             configure: request => request.SetDisplayName(command.DisplayName),
             configureSeat: (seat, request) => seat.Rename(request.DisplayName));
@@ -127,8 +129,8 @@ public sealed class JoinTenantCommandHandler(IJoinService joining, ICurrentUser 
 - **Pass a verified address only.** Tenancy cannot check whether the identity provider verified the address. Read it from
   the token and never from the request. When your identity provider signs in accounts with an unproven address, pass `null` for
   them. `JoinAsync` then refuses with `Tenancy.Join.Address-Unverified`.
-- On Supabase Auth, do not use `user_metadata.email_verified` for that decision. The user can change `user_metadata`. Require a
-  confirmed address in the settings of Supabase Auth instead.
+- On Supabase Auth, do not read `user_metadata.email_verified` to decide whether an address is verified. The person can
+  change `user_metadata`. Require a confirmed address in the settings of Supabase Auth instead.
 - `configure` sets your fields on the request. `configureSeat` sets your fields on the new seat, under the policy `Open`.
   Nothing is saved when a callback throws.
 - `ListMineAsync` returns the requests of the caller in every tenant, newest first. Leo reads there whether a request was
@@ -162,7 +164,7 @@ In a GraphQL field, read the pending requests through `PendingJoinRequestsByTena
 |---|---|---|
 | `tenancy.tenant-domain-join-policy-changed` | The policy, the unit or the role of a domain changed. | Keep a record of the setting. |
 | `tenancy.join-requested` | A request waits for approval. | Tell the people who can approve it. |
-| `tenancy.join-request-approved` | Somebody approved the request, or the policy was `Open`. `ByPolicy` says which. | Tell the person. |
+| `tenancy.join-request-approved` | Somebody approved the request, or the policy was `Open`. `ByPolicy` is `true` when the policy `Open` approved the request. | Tell the person. |
 | `tenancy.join-request-declined` | Somebody declined the request. | Tell the person. |
 | `tenancy.join-request-withdrawn` | The person took the request back. | Remove a notification. |
 

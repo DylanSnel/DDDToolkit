@@ -3923,7 +3923,7 @@ Several tenants may claim one domain while it is unverified, for example a tenan
 
 [`IsSsoEnforced`](#tenantdomain-tenantdomainaggregatettenantdomainid-ttenantid-tunitid) asks for a sign-in through an identity provider, such as Microsoft, for every address on the domain. It can be switched on for a verified domain only. Tenancy stores the setting and reads it in `TenantDomainService.LoginPolicyAsync`. Refusing a password sign-in is the job of the identity provider's hook.
 
-[`JoinPolicy`](#tenantdomain-tenantdomainaggregatettenantdomainid-ttenantid-tunitid) says whether a person with a verified address on the domain may join the tenant, with [`JoinUnitId`](#tenantdomain-tenantdomainaggregatettenantdomainid-ttenantid-tunitid) and [`JoinRole`](#tenantdomain-tenantdomainaggregatettenantdomainid-ttenantid-tunitid) as the unit and the role that person gets. It is [`JoinPolicy.Closed`](#joinpolicy) until the tenant changes it, and only a verified domain has another policy. An application without a join request class ([`JoinRequestAggregateAttribute<TJoinRequestId>`](#joinrequestaggregateattributetjoinrequestid)) leaves it closed.
+[`JoinPolicy`](#tenantdomain-tenantdomainaggregatettenantdomainid-ttenantid-tunitid) sets whether a person with a verified address on the domain may join the tenant, with [`JoinUnitId`](#tenantdomain-tenantdomainaggregatettenantdomainid-ttenantid-tunitid) and [`JoinRole`](#tenantdomain-tenantdomainaggregatettenantdomainid-ttenantid-tunitid) as the unit and the role that person gets. It is [`JoinPolicy.Closed`](#joinpolicy) until the tenant changes it, and only a verified domain has another policy. An application without a join request class ([`JoinRequestAggregateAttribute<TJoinRequestId>`](#joinrequestaggregateattributetjoinrequestid)) leaves it closed.
 
 The tenant, the domain and the token do not change after the domain was added. To claim another domain, the tenant removes this one and adds the other.
 
@@ -3945,8 +3945,8 @@ The tenant, the domain and the token do not change after the domain was added. T
 | `DomainCheckResult? LastCheckResult { get; }` | What the last check found, or `null` when nobody checked the domain yet. |
 | `bool IsSsoEnforced { get; }` | Whether every address on the domain signs in through an identity provider. Only a verified domain has it. |
 | `JoinPolicy JoinPolicy { get; }` | Whether a person with a verified address on the domain may join the tenant, and whether somebody approves that first. |
-| `TUnitId? JoinUnitId { get; }` | The unit where a joiner is placed, or `null` while the policy is closed. |
-| `RoleKey? JoinRole { get; }` | The key of the role a joiner gets at [`JoinUnitId`](#tenantdomain-tenantdomainaggregatettenantdomainid-ttenantid-tunitid), or `null` while the policy is closed. The domain stores the [`RoleKey`](#rolekey), because a key is the same in every environment. |
+| `TUnitId? JoinUnitId { get; }` | The unit where a person who joins is placed, or `null` while the policy is closed. |
+| `RoleKey? JoinRole { get; }` | The key of the role a person who joins gets at [`JoinUnitId`](#tenantdomain-tenantdomainaggregatettenantdomainid-ttenantid-tunitid), or `null` while the policy is closed. The domain stores the [`RoleKey`](#rolekey), because a key is the same in every environment. |
 | `bool IsVerified { get; }` | Whether a check found the token. |
 | [`CheckWaitAt(DateTimeOffset, TimeSpan)`](#checkwaitatdatetimeoffset-timespan) | How long a new check of the domain waits at `moment`, when checks are at least `interval` apart. |
 | [`RecordCheck(DomainCheckResult, DateTimeOffset, TenancyActor<TSeatId>?)`](#recordcheckdomaincheckresult-datetimeoffset-tenancyactortseatid) | Stores what a check found. |
@@ -4040,15 +4040,15 @@ Changes who may join the tenant through the domain. [`JoinPolicy.Closed`](#joinp
 **Parameters**
 
 - `policy`: The policy.
-- `unit`: The unit where a joiner is placed. Required for a policy other than closed.
-- `role`: The key of the role a joiner gets there. Required for a policy other than closed.
+- `unit`: The unit where a person who joins is placed. Required for a policy other than closed.
+- `role`: The key of the role a person who joins gets there. Required for a policy other than closed.
 - `by`: Who makes the change, for the event; `null` when nobody is named.
 
 **Type parameters**
 
 - `TSeatId`: The application's seat id, which the actor is closed over.
 
-**Returns**: A success; or, for a policy other than closed, `Tenancy.Domain.NotVerified` on an unverified domain and `Tenancy.Domain.JoinTarget-Required` without a unit or a role.
+**Returns**: A success. For a policy other than closed, `Tenancy.Domain.NotVerified` on an unverified domain and `Tenancy.Domain.JoinTarget-Required` without a unit or a role.
 
 #### `GetOwnInvariantViolations()`
 
@@ -4304,7 +4304,7 @@ Not an `InvariantViolation` so that holding is free: this runs for every changed
 public sealed class JoiningNeedsATarget : IInvariant<TenantDomainAggregate<TTenantDomainId, TTenantId, TUnitId>>
 ```
 
-People join through a domain only when it names the unit and the role a joiner gets.
+People join through a domain only when it names the unit and the role a person who joins gets.
 
 | Member | Summary |
 |---|---|
@@ -4409,8 +4409,8 @@ The tenant changed who may join it through a domain.
 | `TTenantDomainId TenantDomainId { get; init; }` | The tenant domain. |
 | `string Domain { get; init; }` | The domain, such as `harbor.example`. |
 | `JoinPolicy Policy { get; init; }` | The policy the domain has now. |
-| `TUnitId? JoinUnitId { get; init; }` | The unit where a joiner is placed, or `null` for a closed policy. |
-| `string? JoinRole { get; init; }` | The key of the role a joiner gets there, or `null` for a closed policy. |
+| `TUnitId? JoinUnitId { get; init; }` | The unit where a person who joins is placed, or `null` for a closed policy. |
+| `string? JoinRole { get; init; }` | The key of the role a person who joins gets there, or `null` for a closed policy. |
 | `TenancyActor<TSeatId>? By { get; init; }` | Who made the change: the actor of the caller whose command raised it, a seat as itself, or the system, an operator or a token the work was begun for ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)). `null` only where the aggregate was changed outside the package's services, with no actor handed to it. |
 
 #### `TenantDomainJoinPolicyChanged(TTenantId, TTenantDomainId, string, JoinPolicy, TUnitId?, string?, TenancyActor<TSeatId>?)`
@@ -4434,8 +4434,8 @@ The primary constructor: the type's summary says what it makes.
 - `TenantDomainId`: The tenant domain.
 - `Domain`: The domain, such as `harbor.example`.
 - `Policy`: The policy the domain has now.
-- `JoinUnitId`: The unit where a joiner is placed, or `null` for a closed policy.
-- `JoinRole`: The key of the role a joiner gets there, or `null` for a closed policy.
+- `JoinUnitId`: The unit where a person who joins is placed, or `null` for a closed policy.
+- `JoinRole`: The key of the role a person who joins gets there, or `null` for a closed policy.
 - `By`: Who made the change: the actor of the caller whose command raised it, a seat as itself, or the system, an operator or a token the work was begun for ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)). `null` only where the aggregate was changed outside the package's services, with no actor handed to it.
 
 ### `TenantDomainRemoved<TTenantId, TTenantDomainId, TSeatId>`
@@ -4603,11 +4603,11 @@ The request keeps the address while it is pending, because whoever decides needs
 | `TUnitId UnitId { get; }` | The unit where the seat is placed, as its primary placement. |
 | `RoleKey Role { get; }` | The key of the role the seat gets at [`UnitId`](#joinrequest-joinrequestaggregatetjoinrequestid-ttenantid-tunitid-tseatid-ttenantdomainid). |
 | `Guid IdentityId { get; }` | The verified identity of the person who asks, from the subject of the token. |
-| `string? Address { get; }` | The verified address of the person while the request is pending; `null` once it is decided or withdrawn. Not marked `[PersonalData]`, because whoever decides the request needs it. |
+| `string? Address { get; }` | The verified address of the person while the request is pending. `null` after somebody approved, declined or withdrew it. Not marked `[PersonalData]`, because whoever decides the request needs it. |
 | `JoinRequestState State { get; }` | Whether it is pending, approved, declined or withdrawn. |
 | `DateTimeOffset RequestedAt { get; }` | When the person asked. |
 | `DateTimeOffset? DecidedAt { get; }` | When it was approved, declined or withdrawn, or `null` while it is pending. |
-| `TSeatId? DecidedBy { get; }` | The seat that approved or declined it; `null` while it is pending, when the person withdrew it, when the policy was open, and when system work decided it with no seat acting. |
+| `TSeatId? DecidedBy { get; }` | The seat that approved or declined it. `null` while it is pending, when the person withdrew it, when the policy was open, and when system work decided it with no seat acting. |
 | `string? DeclineReason { get; }` | Why it was declined, for the person who asked, or `null` when nobody gave a reason. |
 | `TSeatId? SeatId { get; }` | The seat the person got, or `null` while the request is not approved. |
 | [`GetOwnInvariantViolations()`](#getowninvariantviolations-7) | Runs the rules and `CheckInvariants()` seam of this aggregate, and returns every rule that is broken, without throwing. |
