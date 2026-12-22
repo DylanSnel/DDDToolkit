@@ -288,12 +288,12 @@ public sealed partial class ShopSeat
   least as long, and never to itself. A tenant always keeps an administrator. Mark your own permissions that give
   power over other people's access (`ManagesAccess: true`, or `AccessManagingPermissions` in the catalogue), and
   pin the set with a test: a forgotten mark fails open.
-- **Suspend or deactivate.** `seats.ReactivateAsync(seat, ct)` makes a suspended or a deactivated seat active again. A
-  suspended seat keeps its placements and gets back every grant that has not ended. A deactivated seat keeps its id and
-  identity. The seat loses its placements and grants. After the reactivation, call `seats.PlaceAsync` and
-  `seats.GrantAsync`. Use suspending for a pause and deactivating for a person who leaves. `ReactivateAsync` refuses a
-  seat without an identity (a cancelled or declined invitation) with `Tenancy.Seat.Identity-Required`. Invite the person
-  again.
+- **Suspend, deactivate and reactivate a seat.** `seats.ReactivateAsync(seat, ct)` makes a suspended or a deactivated
+  seat active again. A suspended seat keeps its placements and gets back every grant that has not ended. A deactivated
+  seat keeps its id and identity. The seat loses its placements and grants. After the reactivation, call
+  `seats.PlaceAsync` and `seats.GrantAsync`. Use suspending for a pause and deactivating for a person who leaves.
+  `ReactivateAsync` refuses a seat without an identity (a cancelled or declined invitation) with
+  `Tenancy.Seat.Identity-Required`. Invite the person again.
 - **Role keys.** Every role has a `Key` (the value object `RoleKey`, such as `site-lead`), unique in the tenant and
   fixed when the role is made. Refer to a role by its key in configuration that moves between environments, never by
   its id. A copy of a starter role gets the starter role's key. `roles.CreateAsync(name, ..., key:)` takes a key for
