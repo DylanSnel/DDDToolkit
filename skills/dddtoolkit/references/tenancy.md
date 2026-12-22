@@ -372,8 +372,9 @@ public sealed partial class ShopSeat
   the domains. `domains.ChangeJoinPolicyAsync(domain, JoinPolicy.OnApproval, unit, RoleKey.Create("observer"), ct)` sets who
   may join, and the unit and the role that a person who joins gets. A request of a person without a seat declares
   `[SignedIn]`, and its handler calls `IJoinService`: `ListJoinableAsync(address, ct)`, `JoinAsync(tenant, address, ct, configure, configureSeat)`, `ListMineAsync(ct)` and `WithdrawAsync(request, ct)`. A
-  seat with `tenancy.seats.invite` at the unit uses `ListPendingAsync(ct)`, `ApproveAsync(request, ct, configureSeat)` and
-  `DeclineAsync(request, reason, ct, configure)`. Pass only an address that the identity provider verified, from the token and
+  seat with `tenancy.seats.invite` at the unit uses `ListPendingAsync(ct)` and `DeclineAsync(request, reason, ct, configure)`.
+  `ApproveAsync(request, ct, configureSeat)` also needs `tenancy.grants.manage` at the unit, and the caller must be able to
+  give the role there. Pass only an address that the identity provider verified, from the token and
   never from the request. The events carry no address. See `docs/tenancy/joining.md`.
 - **Write a mail as a Razor component with its sentences in resource files.** `RazorNotificationText<TModel, TComponent>`
   (`DTS.Communication.Razor`) renders the component in the recipient's language, inside the layout of `AddRazorMails`.
