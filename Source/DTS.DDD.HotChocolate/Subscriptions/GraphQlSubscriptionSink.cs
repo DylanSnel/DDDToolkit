@@ -12,9 +12,10 @@ namespace DTS.DDD.HotChocolate.Subscriptions;
 /// <see cref="ITopicEventSender"/>.
 /// <para>
 /// <b>Use this sink for screen updates only.</b> The in-process sink delivers a contract to the other
-/// modules in this process. pgmq delivers the contract to another deployable. Both store the message and
-/// retry it, so a receiver that was down gets it later. This sink stores nothing and does not retry. Use
-/// it to refresh a browser. Do not use it to tell another part of the system that an order was placed.
+/// modules in this process. pgmq delivers the contract to another deployable. The outbox stores the
+/// message for both sinks, and the outbox processor retries a failed delivery. A receiver that was down
+/// therefore gets the message later. A client that was not connected never gets the payload of this sink.
+/// Use this sink to refresh a browser. Do not use this sink to tell another part of the system that an order was placed.
 /// </para>
 /// <list type="bullet">
 ///   <item><description><b>Not durable.</b> Nothing is stored. A payload with no subscriber is dropped.</description></item>

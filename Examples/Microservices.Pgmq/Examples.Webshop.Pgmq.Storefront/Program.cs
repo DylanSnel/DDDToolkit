@@ -12,7 +12,7 @@ using Examples.Webshop.Ordering.Api;
 using Examples.Webshop.Ordering.Api.GraphQL;
 using Npgsql;
 
-// The shop's storefront service, over pgmq. Catalog and Ordering: what a customer browses and buys. Ordering
+// The shop's storefront service, over pgmq. Catalog and Ordering hold what a customer browses and buys. Ordering
 // reads Catalog's prices through the in-process sink, as in the monolith. Only a message that another service
 // consumes leaves the process.
 //

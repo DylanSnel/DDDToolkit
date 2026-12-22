@@ -326,8 +326,8 @@ services.AddOutboxBackgroundService<OrderingContext>(TimeSpan.FromSeconds(2));
 ```
 
 `SendInProcess()` adds `InProcessSink` to the outbox. `InProcessSink` hands each message that the outbox delivers to
-the modules in this process that handle the message. The background service is the processor. It reads the outbox rows after the commit and hands them to the
-sink ([Running the processor](event-delivery.md#running-the-processor)).
+the modules in this process that handle the message. The background service is the processor. The processor reads the
+outbox rows after the commit and hands the rows to the sink ([Running the processor](event-delivery.md#running-the-processor)).
 
 A consuming module writes a handler for the contract:
 

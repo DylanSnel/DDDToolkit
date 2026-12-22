@@ -12,7 +12,7 @@ using Examples.Webshop.Ordering.Api;
 using Examples.Webshop.Ordering.Api.GraphQL;
 
 // The shop's storefront service, over RabbitMQ with MassTransit 8 as the transport (RabbitMq.cs). Catalog and
-// Ordering: what a customer browses and buys. Ordering reads Catalog's prices through the in-process sink,
+// Ordering hold what a customer browses and buys. Ordering reads Catalog's prices through the in-process sink,
 // as in the monolith. Only a message that another service consumes leaves the process.
 //
 // On a SQL Server database of its own, as are the other two. MassTransit 8 is the last version under the

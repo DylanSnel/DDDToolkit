@@ -5,7 +5,7 @@ using DTS.DDD.EntityFramework.Tests.Domain.Events;
 namespace DTS.DDD.EntityFramework.Tests.Infrastructure;
 
 /// <summary>
-/// A handler of a consuming module. It takes the contract type, because a consuming module does not
+/// A handler of a consuming module. The handler takes the contract type, because a consuming module does not
 /// reference the shelf aggregate.
 /// </summary>
 [IntegrationEventConsumer("library.shelf-board")]
