@@ -186,7 +186,7 @@ services
     .AddTenancyRecordedTypes<SeatId>();
 ```
 
-A client then asks a project who changed it:
+A client queries the field `changed` of a project:
 
 ```graphql
 { projects { name changed { at by { kind scope seat { displayName } } } } }

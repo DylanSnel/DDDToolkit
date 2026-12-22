@@ -251,7 +251,7 @@ using (access.BeginTokenIn(link.Tenant, link.Seat, scope: "inspections"))
 public IDisposable BeginIntegrationIn(TTenantId tenant, Guid connection, string scope)
 ```
 
-Begins system work inside one tenant for a connection to another system, such as an import from it or a call it makes. The work has the permissions of system work in the tenant. Tenancy records it with the kind `integration` and the id of the connection. Before you begin it, check the credentials of a caller from outside, and check that the connection is one of `tenant`. It ends when the result is disposed.
+Begins system work inside one tenant for a connection to another system, such as an import from it or a call it makes. The work has the permissions of system work in the tenant. Tenancy records it with the kind `integration` and the id of the connection. Before you begin it, check the credentials of a caller from outside, and check that the connection belongs to `tenant`. It ends when the result is disposed.
 
 **Parameters**
 
@@ -900,7 +900,7 @@ public static IDisposable BeginIntegrationIn<TTenantId, TSeatId>(
 
 Begins system work inside one tenant for a connection to another system, such as an import from it or a call it makes. The work has the users of [`BeginSystemIn<TTenantId, TSeatId>`](#beginsysteminttenantid-tseatid-string-1). Tenancy records it with the kind `integration` and the id of the connection.
 
-The work has the permissions of system work in the tenant. Before the work begins, check the credentials of a caller from outside, and check that the connection is one of `tenant`.
+The work has the permissions of system work in the tenant. Before the work begins, check the credentials of a caller from outside, and check that the connection belongs to `tenant`.
 
 **Parameters**
 
