@@ -1407,7 +1407,7 @@ public sealed class RecordsWhoChangedConvention : IModelFinalizingConvention, IC
 
 Maps `Created` and `Changed` of every class marked [`RecordsWhoChangedAttribute<TSeatId>`](#recordswhochangedattributetseatid) into the columns of [`TenancyAttribution`](#tenancyattribution), and has Tenancy's save interceptor fill them. The marker names this convention, and `AddDDDToolkitConventions()` runs it when the model is finalized.
 
-- Each is a required complex property, so its values are columns of the row itself, and a query filters on `project.Changed.By.Seat` without a join.
+- `Created` and `Changed` are required complex properties. Their values are columns of the row, so a query filters on `project.Changed.By.Seat` without a join.
 - The kind is stored as its word ([`TenancyActorKinds`](access.md#tenancyactorkinds)).
 - The columns of `Created` do not change after the first save. Entity Framework refuses a save that changes one of them. The privileges that an export writes leave them out of `UPDATE`.
 - A column that the context names, or renames with a naming convention, keeps that name.
@@ -1476,7 +1476,7 @@ Who is acting now.
 public static class TenancyAttribution
 ```
 
-The columns that say who wrote a row first and who changed it last, on the table of a class marked [`RecordsWhoChangedAttribute<TSeatId>`](#recordswhochangedattributetseatid). There are ten columns, and every save fills them.
+The columns with the first and the last write of a row, on the table of a class marked [`RecordsWhoChangedAttribute<TSeatId>`](#recordswhochangedattributetseatid). There are ten columns, and every save fills them.
 
 A query reads them through the class, as `project.Changed.By.Seat`. The names here are for SQL that an application writes itself. A naming convention of the context, such as snake case, renames the columns as it renames every other.
 
@@ -1503,7 +1503,7 @@ A query reads them through the class, as `project.Changed.By.Seat`. The names he
 public static IReadOnlyList<IReadOnlyProperty> PropertiesOf(IReadOnlyEntityType entityType)
 ```
 
-The properties behind [`Columns`](#tenancyattribution), in the same order, of an entity type whose rows keep who changed them ([`TenancyModel.RecordsWhoChanged`](#recordswhochangedireadonlyentitytype)). Each property says what its column is called in the application's database.
+The properties behind [`Columns`](#tenancyattribution), in the same order, of an entity type whose rows keep who changed them ([`TenancyModel.RecordsWhoChanged`](#recordswhochangedireadonlyentitytype)). Each property has the name of its column in the application's database.
 
 **Exceptions**
 

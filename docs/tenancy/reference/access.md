@@ -662,7 +662,7 @@ System work inside one tenant, holding every permission there, recorded as `acto
 
 **Exceptions**
 
-- `ArgumentException`: `actor` is a seat, or does not say who it is: an operator without an identity, a token without a seat, an integration without a connection, or any of them without a scope.
+- `ArgumentException`: `actor` is a seat, an operator without an identity, a token without a seat, or an integration without a connection. The exception also occurs for an actor without a scope.
 
 #### `SystemBy(TenancyActor<TSeatId>)`
 
@@ -678,7 +678,7 @@ System work outside any tenant, recorded as `actor`: an operator a tenant is pro
 
 **Exceptions**
 
-- `ArgumentException`: `actor` is a seat, or does not say who it is: an operator without an identity, a token without a seat, an integration without a connection, or any of them without a scope.
+- `ArgumentException`: `actor` is a seat, an operator without an identity, a token without a seat, or an integration without a connection. The exception also occurs for an actor without a scope.
 
 ### `ITenancyUser`
 
@@ -781,7 +781,7 @@ Each method begins two things, and ends both when its result is disposed. The Te
 
 They are not the only way. [`TenancyUsers.Begin`](#beginitenancyuser) with a user made by [`TenancyUser.System`](#tenancyuserttenantid-tseatid), `SystemIn` or `SystemBy` begins Tenancy's user alone, a handle for tests and for code that begins the toolkit's current user itself. It leaves the toolkit's current user, and so the role the database runs as, as it is.
 
-Each also says who the work is recorded as ([`TenancyUser.Actor`](#tenancyuserttenantid-tseatid)): the system in its scope, unless the work answers a link that carries a seat's token ([`BeginTokenIn<TTenantId, TSeatId>`](#begintokeninttenantid-tseatid-string-1)) or runs for a connection to another system ([`BeginIntegrationIn<TTenantId, TSeatId>`](#beginintegrationinttenantid-guid-string-1)).
+Each method also sets the actor that Tenancy records ([`TenancyUser.Actor`](#tenancyuserttenantid-tseatid)). [`BeginTokenIn<TTenantId, TSeatId>`](#begintokeninttenantid-tseatid-string-1) records a link's token, and [`BeginIntegrationIn<TTenantId, TSeatId>`](#beginintegrationinttenantid-guid-string-1) records a connection to another system. The other methods record the system with its scope.
 
 An operator's work is begun by none of them. A command marked [`OperatorAttribute`](#operatorattribute) runs as operator work. The access check begins it around the handler, recorded as the operator who sent the command. Nothing else begins it, so no code can record work as an operator who did not ask for it.
 
@@ -967,7 +967,7 @@ Who made a change Tenancy records. The actor holds only ids: a seat, an operator
 
 Make one with [`OfSeat`](#ofseattseatid), [`OfOperator`](#ofoperatorguid-string), [`OfSystem`](#ofsystemstring-tseatid), [`OfToken`](#oftokentseatid-string) or [`OfIntegration`](#ofintegrationguid-string). Each method takes the ids that its kind needs, for example `OfIntegration(connection, scope)`. The Tenancy user carries the actor of the work it stands for ([`TenancyUser.Actor`](#tenancyuserttenantid-tseatid)), so no code computes the actor. A request carries the actor of its seat, and [`TenancyWork`](#tenancywork) sets the actor of the work it begins.
 
-Every domain event of Tenancy's carries one as `By`, the actor of the caller whose command raised it, so an event that is stored, kept in an event log or published says who made the change without anything else being read.
+Every domain event of Tenancy has the actor of its caller in the property `By`. A stored or published event therefore includes the actor of the change.
 
 **Type parameters**
 
@@ -1108,7 +1108,7 @@ The toolkit's own `ActedBy`: `seat` with the seat's id, `operator` with the iden
 public interface ITenancyActor
 ```
 
-A [`TenancyActor<TSeatId>`](#tenancyactortseatid) without its id type, for code that cannot name it: the save that fills the columns of [`RecordsWhoChangedAttribute<TSeatId>`](entity-framework.md#recordswhochangedattributetseatid), and the accessor that tells an event log who acted.
+A [`TenancyActor<TSeatId>`](#tenancyactortseatid) without its id type, for code that does not know the id type. The save interceptor uses it to fill the columns of [`RecordsWhoChangedAttribute<TSeatId>`](entity-framework.md#recordswhochangedattributetseatid), and the accessor uses it to give an event log the actor.
 
 | Member | Summary |
 |---|---|
@@ -1194,7 +1194,7 @@ public sealed record Recorded<TSeatId>
 
 One moment at which a row was written, and who wrote it. A class marked [`RecordsWhoChangedAttribute<TSeatId>`](entity-framework.md#recordswhochangedattributetseatid) has two: `Created` for the first save, and `Changed` for the last one that changed the row.
 
-Tenancy's save interceptor makes it, from the clock and from the Tenancy user of the save. Code of an application reads it.
+Tenancy's save interceptor makes a [`Recorded<TSeatId>`](#recordedtseatid) from the clock and the Tenancy user of the save. The code of an application only reads the value.
 
 **Type parameters**
 

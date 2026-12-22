@@ -179,8 +179,8 @@ such as a host's middleware, which has no scope to take `TenancyAccessManager` f
 
 ### Which call for which situation
 
-Nine situations follow. For each one, the chooser names the call or the attribute and says why it fits. It also
-shows what the work holds, how Tenancy records it, and which database role it runs as on Postgres.
+Nine situations follow. For each one, the chooser names the call or the attribute and gives the reason. The
+chooser also shows the permissions of the work, how Tenancy records it, and which database role it runs as on Postgres.
 
 <div data-interactive="WhoActs">
 

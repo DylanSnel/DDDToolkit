@@ -1,8 +1,8 @@
 namespace DTS.DDD.Abstractions.Access;
 
 /// <summary>
-/// Who is acting, for a record that keeps it: a kind, an id whose meaning the kind gives, and the scope of the work. An event log
-/// writes one on every row, so a row says who did what it records and not only that it happened.
+/// The actor of a change, for a record that keeps it. The value has a kind, an id whose meaning depends on the kind, and
+/// the scope of the work. An event log writes the actor on every row.
 /// <para>
 /// <see cref="ActedBy"/> holds three strings. <see cref="ActedByKinds"/> lists the kinds of the toolkit. A package can
 /// add more kinds, and a record written earlier stays readable.
