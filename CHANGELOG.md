@@ -8,7 +8,7 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 [commit log](https://github.com/DylansTechStack/DDDToolkit/commits/main) and the
 [git tags](https://github.com/DylansTechStack/DDDToolkit/tags).
 
-## [Unreleased]
+## [0.61.0] - 2026-12-23
 
 ### Added
 
