@@ -2540,7 +2540,7 @@ Holds the caller to `requirement`: returns when the caller meets it, and throws 
 public sealed record OnEach : MemberAccess<TResourceId>
 ```
 
-The permission is held by the caller on each of [`Resources`](#memberaccessoneach). The check reads all of them in one statement for every 200 resources. A resource the caller may not see is `Membership.Resource.NotFound`, exactly as one that does not exist. A resource it may see without holding the permission is `Membership.NotPermitted`, naming the permission. The request is refused when one resource is refused, and the refusal names no resource. Every `Membership.Resource.NotFound` comes before any `Membership.NotPermitted`. An empty set of resources requires a caller the questions can be asked about, and nothing more.
+The permission is held by the caller on each of [`Resources`](#memberaccessoneach). The check reads all of them in one statement for every 200 resources. A resource the caller may not see is `Membership.Resource.NotFound`, the same as one that does not exist. A resource it may see without holding the permission is `Membership.NotPermitted`, naming the permission. The request is refused when one resource is refused, and the refusal names no resource. Every `Membership.Resource.NotFound` comes before any `Membership.NotPermitted`. An empty set of resources requires a caller the questions can be asked about, and nothing more.
 
 | Member | Summary |
 |---|---|
