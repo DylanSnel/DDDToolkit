@@ -702,7 +702,7 @@ Then:
 - DDD00022 reports no type of Shipping in the bridge. The bridge still gets DDD00022 for an unpublished type of any
   other module.
 - DDD00023 still reports an entity of the bridge that stores an entity of Shipping.
-- The error codes, the event names and the generated code of the bridge carry the name `Ordering`.
+- The refusal codes, the event names and the generated code of the bridge carry the name `Ordering`.
 - In another module, DDD00022 and DDD00023 treat the types of the bridge as types of Ordering.
 
 Write one attribute per module that the bridge spans. The name is the name of the module as its `[assembly: Module]`

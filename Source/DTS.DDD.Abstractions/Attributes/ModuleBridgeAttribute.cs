@@ -17,8 +17,8 @@ namespace DTS.DDD.Abstractions.Attributes;
 /// </para>
 /// </summary>
 /// <remarks>
-/// The bridge stays a project of its module. The error codes, the event names and the generated code of the bridge
-/// carry the name of that module. In another module, the module analyzers treat the types of the bridge as types of
+/// The bridge stays a project of its module. The refusal codes, the event names and the generated code of the bridge
+/// carry the name of the module of the bridge. In another module, the module analyzers treat the types of the bridge as types of
 /// the module of the bridge, such as Ordering. DDD00023 still reports an entity of the bridge that stores an entity of the named module.
 /// <para>
 /// DDD00022 still reports an unpublished type of the named module in every other assembly. In the bridge, DDD00022
