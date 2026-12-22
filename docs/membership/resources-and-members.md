@@ -470,23 +470,6 @@ A resource with a property marked `[Owner]` has one owner. Mark the class `[Owne
 owners. The owners are then the members that hold one role, the owner role. In Harbor Works, Leo and Juno both lead
 the workshop Crane shed at North Coast, so both hold the role Workshop lead on it.
 
-The diagram shows the members of Crane shed. Purple is the owner role, and green are the owners. Grey is Vic, a member
-without a role.
-
-```mermaid
-flowchart LR
-    lead["<b>Workshop lead</b><br/><small>the owner role</small>"]
-    leo["<b>Leo</b><br/><small>owner</small>"] --> lead
-    juno["<b>Juno</b><br/><small>owner</small>"] --> lead
-    vic["<b>Vic</b><br/><small>a member without a role</small>"]
-    classDef strong fill:#5b2ec933,stroke:#5b2ec9,stroke-width:2px
-    classDef good fill:#1f8a5b26,stroke:#1f8a5b
-    classDef muted fill:none,stroke:#9a9ab5,stroke-dasharray:4 3,color:#9a9ab5
-    class lead strong
-    class leo,juno good
-    class vic muted
-```
-
 The aggregate has no owner property, and its constructor puts nobody on the list:
 
 ```csharp
@@ -524,6 +507,30 @@ A handler opens the workshop with its first owners, and changes the owners later
 ```csharp
 await members.OpenAsync(new Workshop(WorkshopId.Create(), tenant, command.Name, command.Unit), command.Leads, cancellationToken);
 await members.ChangeOwnersAsync(command.Workshop, add: [vic], remove: [leo], cancellationToken);
+```
+
+The diagram shows the staff of Crane shed before and after the call above. Purple is the call, green are the
+owners, and grey are the members without the owner role.
+
+```mermaid
+flowchart LR
+    subgraph before["Before"]
+        leo1["<b>Leo</b><br/><small>owner</small>"]
+        juno1["<b>Juno</b><br/><small>owner</small>"]
+        vic1["<b>Vic</b><br/><small>member</small>"]
+    end
+    subgraph after["After"]
+        leo2["<b>Leo</b><br/><small>member</small>"]
+        juno2["<b>Juno</b><br/><small>owner</small>"]
+        vic2["<b>Vic</b><br/><small>owner</small>"]
+    end
+    before --> change["<b>ChangeOwnersAsync</b><br/><small>add Vic, remove Leo</small>"] --> after
+    classDef strong fill:#5b2ec933,stroke:#5b2ec9,stroke-width:2px
+    classDef good fill:#1f8a5b26,stroke:#1f8a5b
+    classDef muted fill:none,stroke:#9a9ab5,stroke-dasharray:4 3,color:#9a9ab5
+    class change strong
+    class leo1,juno1,juno2,vic2 good
+    class vic1,leo2 muted
 ```
 
 - **An owner holds what the owner role gives.** Nobody holds a permission by owning the resource, so the setting `Owner`
