@@ -7,7 +7,7 @@ namespace DTS.DDD.EntityFramework.Integration;
 /// pgmq queue, the handlers Wolverine listens for.
 /// <para>
 /// A contract this process publishes itself is left out of <see cref="FromElsewhere"/> even when one of its
-/// modules handles it. The module sink already hands it to that module; asking the broker for it too would
+/// modules handles it. The in-process sink already hands it to that module; asking the broker for it too would
 /// deliver every such message twice.
 /// </para>
 /// <para>

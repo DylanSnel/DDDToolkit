@@ -38,7 +38,7 @@ public sealed class ModuleIntegrationEventTests : IDisposable
                     o.RegisterEvent<ShelfCreated>().RegisterEvent<BookAdded>();
                     o.PublishAs<ShelfCreated, ShelfOpenedV3>(e => new ShelfOpenedV3(e.ShelfId.ToString(), e.Name));
                     o.DoNotPublish<BookAdded>();
-                    o.SendToModules();
+                    o.SendInProcess();
                     outbox?.Invoke(o);
                 });
             },
@@ -226,7 +226,7 @@ public sealed class ModuleIntegrationEventTests : IDisposable
             services: collection =>
             {
                 // A second module: its own context, its own inbox table, its own handler. The producing
-                // side above still only says SendToModules() and knows about neither.
+                // side above still only says SendInProcess() and knows about neither.
                 collection.AddScoped(_ => new RenamedStorageContext(_db.Options<RenamedStorageContext>()));
                 collection.AddModuleIntegrationEvents<RenamedStorageContext>(module => module.Handle<ShelfOpenedV3>(index));
             });

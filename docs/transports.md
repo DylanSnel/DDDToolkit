@@ -1,8 +1,8 @@
 # Transports
 
 A module in the same process as the modules that react to it needs no transport. The
-[module sink](integration-events.md#delivering-to-a-module-in-the-same-process) passes each message to those
-modules directly. When a module becomes a separate deployable, the module sink no longer reaches it. The outbox still
+[in-process sink](integration-events.md#delivering-to-a-module-in-the-same-process) passes each message to those
+modules directly. When a module becomes a separate deployable, the in-process sink no longer reaches it. The outbox still
 writes the message in the aggregate's transaction, and the receiving service's inbox still applies the message once.
 A transport carries the message from one process to the other.
 
@@ -19,11 +19,11 @@ With every transport, both ends work as [Integration events](integration-events.
 - Each handler runs inside its module's inbox. A handler cannot tell which way a message came.
 
 The diagram shows the four ways a message can travel, from no transport to a broker on the network. Purple: the
-queue or broker that carries the message. The module sink needs none.
+queue or broker that carries the message. The in-process sink needs none.
 
 ```mermaid
 flowchart TB
-    subgraph inproc ["In process: the module sink"]
+    subgraph inproc ["In process: InProcessSink"]
         direction LR
         A1["Ordering's outbox"] -->|"in memory"| B1["Shipping's inbox"]
     end
@@ -52,8 +52,8 @@ Two things change between the ways: the sink on the outbox, and, for a queue or 
 receiving side. The modules and their handlers do not change:
 
 ```csharp
-// one process: the module sink
-options.UseOutbox<OrderingContext>(outbox => outbox.SendToModules());
+// one process: the in-process sink
+options.UseOutbox<OrderingContext>(outbox => outbox.SendInProcess());
 
 // one process, through one pgmq queue
 builder.Services.AddPgmqSink(queues, pgmq => pgmq.UseQueue("shop"));
@@ -131,9 +131,9 @@ or neither happened. The handoff from the outbox to the queue is exactly-once.
 
 Turn `DeliverInTransaction` on for a sink that writes to the same database, and leave it off for other sinks. A send
 to a broker or an HTTP endpoint cannot be rolled back, so a wider transaction around the send gains nothing.
-`DeliverInTransaction` also changes what `SendToModules` guarantees. The inbox joins the caller's transaction, so
+`DeliverInTransaction` also changes what `SendInProcess` guarantees. The inbox joins the caller's transaction, so
 with one transaction around the whole message, a failing consumer rolls back the consumers that already succeeded.
-Do not combine `DeliverInTransaction` and `SendToModules` on one outbox.
+Do not combine `DeliverInTransaction` and `SendInProcess` on one outbox.
 
 ### Sending in the aggregate's transaction
 
@@ -177,7 +177,7 @@ builder.Services.AddPgmqConsumer(dataSource, "fulfilment", consumer => consumer.
 
 The consumer reads the queue and rebuilds each envelope from its headers (`IntegrationEventHeaders.ToMessage`). It
 passes the envelope to `IntegrationEventReceiver`. The receiver offers the envelope to every module in the process,
-as the module sink does, and each handler runs inside its module's inbox. `BookShipment` is therefore the same class
+as the in-process sink does, and each handler runs inside its module's inbox. `BookShipment` is therefore the same class
 whether the message came from Ordering in the same process or through a queue. A message delivered twice is applied
 once.
 
@@ -267,7 +267,7 @@ services.AddPgmqConsumer(queues, "shop");
 var host = new ModuleHost(database, outbox => outbox.SendToPgmq());
 ```
 
-No module sink is involved, so a message reaches a module only through the queue. This setup is the step before a
+No in-process sink is involved, so a message reaches a module only through the queue. This setup is the step before a
 module moves to its own deployable. The module's messages already travel through the database instead of a method
 call. When the module moves, it runs somewhere else and receives its messages in the same way.
 
@@ -645,7 +645,7 @@ One id runs through the whole path: `EventId` on the event, `Id` on the outbox r
 
 ## Where to look next
 
-- [Integration events](integration-events.md) for the contract, the module sink, the inbox and versioning.
+- [Integration events](integration-events.md) for the contract, the in-process sink, the inbox and versioning.
 - `Examples/Microservices.Pgmq`, `Examples/Microservices.Wolverine` and `Examples/Microservices.MassTransit` for the
   example shop run as three services over each transport.
 - `Tests/DTS.DDD.EntityFramework.Tests/PgmqSinkTests.cs` for the transactional send, against a real Postgres, and

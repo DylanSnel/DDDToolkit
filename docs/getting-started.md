@@ -628,7 +628,7 @@ does not name those modules:
 services.AddDDDToolkitEntityFramework(options => options.UseOutbox<OrderingContext>(outbox =>
 {
     outbox.AddOrderingIntegrationEvents();   // generated when Ordering compiles
-    outbox.SendToModules();
+    outbox.SendInProcess();
     outbox.AlsoDispatchInProcess = true;
 }));
 
@@ -636,7 +636,7 @@ services.AddOutboxBackgroundService<OrderingContext>(pollingInterval: TimeSpan.F
 ```
 
 The file itself calls `host.Publish(outbox)`, so the host can choose the transport between the modules. In one
-process, that call is `outbox.SendToModules()`.
+process, that call is `outbox.SendInProcess()`.
 
 `AddOrderingIntegrationEvents()` is generated. It registers every domain event of the module under the name that the
 outbox stores it as. It also registers every publishing class with the contract the class makes. So nothing is

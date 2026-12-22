@@ -237,7 +237,7 @@ sequenceDiagram
     participant Outbox as Ordering's outbox
     participant Processor as Outbox processor
     participant Publish as PublishOrderPlaced
-    participant Sink as Module sink
+    participant Sink as In-process sink
     participant Inbox as Billing's inbox
     participant Handler as RaiseInvoice
 
@@ -270,7 +270,7 @@ Ordering publishes through its outbox to the modules in this process:
 services.AddDDDToolkitEntityFramework(options => options.UseOutbox<OrderingContext>(outbox =>
 {
     outbox.AddOrderingIntegrationEvents();   // generated: its domain events and its outbound classes
-    outbox.SendToModules();
+    outbox.SendInProcess();
 }));
 services.AddOutboxBackgroundService<OrderingContext>(TimeSpan.FromSeconds(2));
 ```
@@ -320,12 +320,12 @@ sends it to the other modules:
 services.AddDDDToolkitEntityFramework(options => options.UseOutbox<OrderingContext>(outbox =>
 {
     outbox.AddOrderingIntegrationEvents();   // generated: its domain events and its outbound classes
-    outbox.SendToModules();
+    outbox.SendInProcess();
 }));
 services.AddOutboxBackgroundService<OrderingContext>(TimeSpan.FromSeconds(2));
 ```
 
-`SendToModules()` is the sink. It hands each message that the outbox delivers to the modules in this process that
+`SendInProcess()` is the sink. It hands each message that the outbox delivers to the modules in this process that
 handle it. The background service is the processor. It reads the outbox rows after the commit and hands them to the
 sink ([Running the processor](event-delivery.md#running-the-processor)).
 
@@ -364,7 +364,7 @@ services.AddModuleIntegrationEvents<BillingContext>(module => module.AddBillingI
 - The generator writes the `Add{Module}IntegrationEvents()` methods when the module compiles. So nothing is found,
   read or created by reflection at run time ([The generated registration](#the-generated-registration)).
 
-Neither module names the other. `SendToModules()` offers every message to every module registered with
+Neither module names the other. `SendInProcess()` offers every message to every module registered with
 `AddModuleIntegrationEvents`. Each module runs only its own handlers, under its own inbox, in its own context. A third
 module that wants `OrderPlacedV2` registers itself the same way, and nothing in Ordering or Billing changes. The host
 only calls `AddOrderingModule` and `AddBillingModule` ([the example](../Examples/ModularMonolith.Supabase)).
@@ -462,7 +462,7 @@ In the diagram, everything in the purple band runs as the user that the scope be
 
 ```mermaid
 sequenceDiagram
-    participant Sink as Module sink
+    participant Sink as In-process sink
     participant Scope as The module's scope
     participant Inbox
     participant Handler as BookShipment
@@ -495,7 +495,7 @@ services.AddModuleIntegrationEvents<ShippingContext>(module => module
   that option, a module begins a user for every message it handles.
 - Each handler gets its own scope, and the scope also ends when the handler fails.
 - You can call `Around` more than once. The scopes nest in the order you add them.
-- Every way a message reaches a module goes through the scopes: the module sink, and the receivers of pgmq, Wolverine
+- Every way a message reaches a module goes through the scopes: the in-process sink, and the receivers of pgmq, Wolverine
   and MassTransit.
 
 `IntegrationEventScopes.SystemBypassingRowAccess` runs the handlers as system work that no row access rule holds, which
@@ -506,13 +506,13 @@ system work only where the module says so, so the choice is written where the ha
 without a scope does not run its handlers. The delivery fails with a `NoCurrentUserException` that names the module, before
 the module's inbox is read, and the outbox or the transport retries it.
 
-### Limits of the module sink
+### Limits of the in-process sink
 
 A consumer cannot have its own retry schedule. One outbox row is one message. A consumer that keeps failing keeps the
 row pending until `MaxAttempts`. After that, the processor no longer picks up the row, and its `LastError` shows the
 failure. If one consumer needs a different retry policy, give it its own outbox table and its own processor.
 
-The module sink does not order messages ([Delivery guarantees](#delivery-guarantees)).
+The in-process sink does not order messages ([Delivery guarantees](#delivery-guarantees)).
 
 ## The generated registration
 
@@ -584,7 +584,7 @@ Line by line, this is everything the two modules register:
   the code that creates `PublishOrderPlaced` for each message. The published name also tells this process that it
   publishes `ordering.order-placed` itself, so a [transport](transports.md) does not ask a broker for it.
 - `contracts.Register<OrderPlacedV2>("ordering.order-placed", 2)` tells the contract registry which type to read a
-  payload of that name and version as. The module sink and the inbox read through this registry. Only the contracts
+  payload of that name and version as. The in-process sink and the inbox read through this registry. Only the contracts
   that this module's handlers take are listed. The contracts it publishes are not listed.
 - `module.Handle<OrderPlacedV2, RaiseInvoice>(...)` does three things:
   - it registers `RaiseInvoice` in the container as scoped, created by the lambda;
@@ -703,7 +703,7 @@ aggregate or read model it changes. A module's `*.Contracts` project shows what 
 ## Using the inbox directly
 
 All delivery above is at least once, so a consumer will see the same message twice at some point. The inbox makes the
-repeat harmless. `SendToModules` uses the inbox for you. For a message from another source, use the inbox yourself:
+repeat harmless. `SendInProcess` uses the inbox for you. For a message from another source, use the inbox yourself:
 
 ```csharp
 protected override void OnModelCreating(ModelBuilder modelBuilder)
@@ -752,7 +752,7 @@ back both, and the next delivery applies the message cleanly.
 
 When a step fails, the inbox rolls back the transaction and the change tracker. It detaches everything the attempt
 started to track, including the inbox row. Without this, the next save on the same context would write the failed
-handler's changes without their row, and the retry would apply them a second time. The module sink runs all handlers
+handler's changes without their row, and the retry would apply them a second time. The in-process sink runs all handlers
 of a module on one context, so the next save is usually the next consumer's save. Entities that the context tracked
 before the attempt stay tracked.
 
@@ -760,7 +760,7 @@ In the diagram, the red band is the failed handler. Its transaction rolls back, 
 
 ```mermaid
 sequenceDiagram
-    participant Sink as Module sink
+    participant Sink as In-process sink
     participant Inbox as Billing's inbox
     participant Context as BillingContext
     participant Db as Billing's database
@@ -923,7 +923,7 @@ await inbox.ExecuteOnceAsync<OrderPlacedV2>(message, "billing.invoicer", (order,
 ```
 
 A version 1 message arrives, is deserialized as `OrderPlacedV1`, is upcast, and reaches the handler as
-`OrderPlacedV2`. The module sink does the same for every handler it calls. So a handler typed on the current contract
+`OrderPlacedV2`. The in-process sink does the same for every handler it calls. So a handler typed on the current contract
 keeps working when an older message arrives.
 
 ### Rules for versions
@@ -954,7 +954,7 @@ parsing the body first.
 ```csharp
 options.UseOutbox<OrderingContext>(outbox =>
 {
-    outbox.SendToModules();
+    outbox.SendInProcess();
     outbox.AlsoDispatchInProcess = true;   // handlers inside this module, and the other modules
 });
 ```
@@ -962,7 +962,10 @@ options.UseOutbox<OrderingContext>(outbox =>
 With `AlsoDispatchInProcess`, a local handler that throws fails the message before any sink sees it. This order is
 correct. Publishing a message whose local side effect failed would announce something that did not happen.
 
-Use the delegate for handlers inside the producing module, which may see the domain event. Use the module sink for
+The two names are close, and they do different work. `AlsoDispatchInProcess` calls the delegate with the domain event.
+`SendInProcess()` delivers the published contract to the modules in this process that registered a handler for it.
+
+Use the delegate for handlers inside the producing module, which may see the domain event. Use the in-process sink for
 everything outside that module.
 
 A processor with neither a sink nor a delegate throws an `InvalidOperationException` when it is created. The message
@@ -981,7 +984,7 @@ table with different failure modes, and this package does not have it. So with t
 sinks must handle a repeat. If one of your transports cannot, give it its own outbox table and its own processor, or
 put a queue in front of it.
 
-The module sink is the exception, because it keeps that record itself. Each consuming module has an inbox row per
+The in-process sink is the exception, because it keeps that record itself. Each consuming module has an inbox row per
 consumer, so the module's handlers keep their progress across a retry.
 
 ## Delivery guarantees
@@ -991,7 +994,7 @@ consumer, so the module's handlers keep their progress across a retry.
   message. No step is exactly once on the wire.
 - **Two narrow exceptions.** With
   [`DeliverInTransaction`](transports.md#postgres-queues-pgmq) and a sink that writes to the
-  same database, the delivery and the mark commit together, so that one step does not repeat. And the module sink's
+  same database, the delivery and the mark commit together, so that one step does not repeat. And the in-process sink's
   inbox rows make a consumer skip a message it already applied.
 - **More replicas do not add deliveries.** Every host that runs the background service polls the same outbox table.
   Each batch claims its rows with a lease first, so two processors do not deliver one message both. A message can
@@ -1204,7 +1207,7 @@ and weeks for the inbox.
   [how an event is named](domain-events.md#stable-names).
 - [Delivering domain events](event-delivery.md): the outbox itself, the processor, retries and `MaxAttempts`.
 - [GraphQL](graphql.md#pushing-integration-events-to-subscribers): the subscription sink.
-- `Tests/DTS.DDD.EntityFramework.Tests/ModuleIntegrationEventTests.cs`: the module sink, and retries per consumer.
+- `Tests/DTS.DDD.EntityFramework.Tests/ModuleIntegrationEventTests.cs`: the in-process sink, and retries per consumer.
 - `Tests/DTS.DDD.EntityFramework.Tests/OutboundIntegrationEventTests.cs`: the outbound classes.
 - `Tests/DTS.DDD.Analyzers.Tests/Integrations/IntegrationEventsGeneratorTests.cs`: the generated registration and
   DDD00033.

@@ -12,7 +12,7 @@ namespace DTS.DDD.HotChocolate.Subscriptions;
 /// <see cref="ITopicEventSender"/>.
 /// <para>
 /// <b>This is a different axis from the other sinks and it is worth being blunt about it.</b> The
-/// in-process module sink is how one module tells another that something happened; pgmq is how a module
+/// in-process sink is how one module tells another that something happened; pgmq is how a module
 /// tells another deployable the same thing. Both are integration: durable, retried, and the receiver
 /// gets the message whether or not it was running at the time. A subscription is none of that. It is a
 /// screen update. Use it to keep a browser in step with the server, and never as the path by which some

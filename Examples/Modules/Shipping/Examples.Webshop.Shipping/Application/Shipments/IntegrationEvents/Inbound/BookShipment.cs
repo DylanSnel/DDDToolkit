@@ -16,7 +16,7 @@ namespace Examples.Webshop.Shipping.Application.Shipments;
 /// and a van booked for it would have to be unbooked.
 /// </para>
 /// <para>
-/// It does not call <c>SaveChanges</c>. The module sink runs it inside the inbox, so the shipment and
+/// It does not call <c>SaveChanges</c>. The in-process sink runs it inside the inbox, so the shipment and
 /// the row that says "shipping.booker applied this message" are written by one save inside one
 /// transaction. There is no instant where one exists without the other.
 /// </para>

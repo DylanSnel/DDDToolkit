@@ -201,7 +201,7 @@ The outbox, with the table in the context:
 services.AddDDDToolkitEntityFramework(options => options.UseOutbox<OrderingContext>(outbox =>
 {
     outbox.AddOrderingIntegrationEvents();   // generated: every domain event of the module and every outbound class
-    outbox.SendToModules();                  // offer what it publishes to the modules in this process
+    outbox.SendInProcess();                  // offer what it publishes to the modules in this process
     outbox.AlsoDispatchInProcess = true;     // optional: also run the in-process handlers at save
 }));
 services.AddOutboxBackgroundService<OrderingContext>(pollingInterval: TimeSpan.FromSeconds(1));

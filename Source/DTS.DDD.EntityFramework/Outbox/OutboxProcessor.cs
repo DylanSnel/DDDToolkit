@@ -79,7 +79,7 @@ namespace DTS.DDD.EntityFramework.Outbox;
 /// and <c>PublishAs</c>), and handing it to the sinks, a sink of your own included. Code of yours that runs
 /// there runs past row level security, so it reads only what the event's own module publishes, and writes
 /// nothing. The in-process dispatch runs with nobody begun, so a handler runs as the user it begins itself;
-/// the module sink runs each module's handlers as the module's scopes say. A change an in-process handler
+/// the in-process sink runs each module's handlers as the module's scopes say. A change an in-process handler
 /// leaves on this processor's context, rather than saving it itself, would be saved with the mark as the
 /// system: the message fails instead, the change is not saved, and the delivery is tried again. A handler
 /// writes as a caller it begins, and saves its own work; on a context of its own when

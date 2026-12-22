@@ -40,7 +40,7 @@ var host = new ModuleHost(
     ModuleDatabase.Postgres(connectionString),
     outbox =>
     {
-        outbox.SendToModules();
+        outbox.SendInProcess();
         outbox.SendToPgmq();
     });
 
@@ -49,7 +49,7 @@ builder.Services.AddShippingModule(host);
 
 // Receiving. This service's own queue, which binds itself at start-up to every contract its modules handle
 // and another service publishes, as a RabbitMQ queue binds to a topic exchange. It is read into the same
-// modules the module sink feeds: a handler cannot tell which way a message came.
+// modules the in-process sink feeds: a handler cannot tell which way a message came.
 builder.Services.AddPgmqConsumer(queues, "fulfilment", consumer => consumer.BindTopics = true);
 
 // GraphQL: this service's source schema, which the gateway composes with the other two. Besides stock

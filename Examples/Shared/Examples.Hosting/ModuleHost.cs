@@ -16,9 +16,9 @@ public sealed record ModuleHost(ModuleDatabase Database, Action<OutboxOptions> P
 {
     /// <summary>
     /// A modular monolith: every module in one process, each message handed to the other modules through
-    /// the module sink.
+    /// the in-process sink.
     /// </summary>
-    public static ModuleHost InProcess(ModuleDatabase database) => new(database, outbox => outbox.SendToModules());
+    public static ModuleHost InProcess(ModuleDatabase database) => new(database, outbox => outbox.SendInProcess());
 
     /// <summary>
     /// The host's connections to Postgres, per purpose, for a host that runs on it as a role that owns nothing;
@@ -54,7 +54,7 @@ public sealed record ModuleHost(ModuleDatabase Database, Action<OutboxOptions> P
 
     /// <summary>
     /// Delivers every module's messages to <typeparamref name="TSink"/> as well, after the transport
-    /// already chosen: a GraphQL subscription sink next to the module sink, for instance.
+    /// already chosen: a GraphQL subscription sink next to the in-process sink, for instance.
     /// </summary>
     public ModuleHost AlsoSendTo<TSink>() where TSink : DTS.DDD.Interfaces.IIntegrationEventSink
         => this with

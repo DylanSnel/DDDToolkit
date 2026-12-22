@@ -24,7 +24,7 @@ namespace DTS.DDD.EntityFramework.Integration;
 /// }
 /// </code>
 /// <para>
-/// Do not call <c>SaveChanges</c> for a marker of your own. <see cref="ModuleIntegrationEventSink"/>
+/// Do not call <c>SaveChanges</c> for a marker of your own. <see cref="InProcessSink"/>
 /// runs the handler inside its module's inbox, so your writes and the row that says "this consumer applied this
 /// message" are written by one save inside one transaction.
 /// </para>

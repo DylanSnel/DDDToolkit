@@ -166,7 +166,7 @@ public sealed class InboxTests(ExplicitCurrentUserPostgres postgres) : IDisposab
             });
             await failing.Should().ThrowAsync<InvalidOperationException>();
 
-            // The next consumer of the same message on the same context, the way the module sink runs them.
+            // The next consumer of the same message on the same context, the way the in-process sink runs them.
             return await inbox.ExecuteOnceAsync(messageId, "search", token => ProjectAsync(context, token));
         });
 

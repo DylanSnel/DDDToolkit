@@ -349,7 +349,7 @@ public static class DependencyInjection
     /// <para>
     /// A subscription reaches the clients connected at that moment and nothing else. It is a way to
     /// refresh a screen, not a way for another part of the system to find out what happened; that is
-    /// what the module sink and a real queue are for. See <c>docs/graphql.md</c>.
+    /// what the in-process sink and a real queue are for. See <c>docs/graphql.md</c>.
     /// </para>
     /// </summary>
     /// <param name="services">The service collection.</param>

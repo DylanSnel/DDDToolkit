@@ -9,7 +9,7 @@ namespace Examples.Webshop.Ordering.Application.Orders;
 /// <remarks>
 /// It is typed on the domain events, and that is allowed precisely because it lives in Ordering. A
 /// handler in another module may not do this; it gets <see cref="Contracts.OrderPlacedV1"/> and the
-/// other contracts through the module sink instead. <c>OrderingModule</c> turns both on at once with
+/// other contracts through the in-process sink instead. <c>OrderingModule</c> turns both on at once with
 /// <c>outbox.AlsoDispatchInProcess = true</c>, which runs this first and the sinks afterwards.
 /// <para>
 /// Ordering is the only module that dispatches in process as well. The events of Catalog, Inventory and

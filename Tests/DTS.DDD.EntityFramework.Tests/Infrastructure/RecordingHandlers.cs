@@ -6,7 +6,7 @@ namespace DTS.DDD.EntityFramework.Tests.Infrastructure;
 
 /// <summary>
 /// A consuming module in miniature: it knows the contract and nothing about the shelf aggregate that
-/// produced it. That is the point of the module sink, so the test handlers are typed accordingly.
+/// produced it. That is the point of the in-process sink, so the test handlers are typed accordingly.
 /// </summary>
 [IntegrationEventConsumer("library.shelf-board")]
 public class ShelfBoard : IIntegrationEventHandler<ShelfOpenedV3>

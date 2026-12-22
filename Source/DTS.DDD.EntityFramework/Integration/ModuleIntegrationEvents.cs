@@ -19,7 +19,7 @@ namespace DTS.DDD.EntityFramework.Integration;
 ///     .Handle&lt;OrderCancelledV1, CancelShipment&gt;());
 /// </code>
 /// <para>
-/// The handlers belong to the module that registers them. <see cref="ModuleIntegrationEventSink"/> offers
+/// The handlers belong to the module that registers them. <see cref="InProcessSink"/> offers
 /// every message to every consuming module, and each module runs only its own handlers, under its own
 /// inbox, in its own context. A second consuming module therefore changes nothing for the first, and the
 /// producing module never names either of them.
@@ -182,7 +182,7 @@ internal sealed class ModuleConsumerRegistration<TContext> where TContext : DbCo
     }
 }
 
-/// <summary>What <see cref="ModuleIntegrationEventSink"/> offers each message to: one per consuming module.</summary>
+/// <summary>What <see cref="InProcessSink"/> offers each message to: one per consuming module.</summary>
 internal interface IModuleIntegrationEventConsumer
 {
     /// <summary>The consuming module's context, for logs and errors.</summary>

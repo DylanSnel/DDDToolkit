@@ -70,7 +70,7 @@ public static class OrderingModule
 
         // Every policy in Application/<slice>/IntegrationEvents/Inbound/, each under Ordering's own
         // inbox. Catalog, Inventory and Payments do not know Ordering listens; they publish, and this is
-        // where Ordering signs up. Whatever carries the message here, the module sink or a broker's
+        // where Ordering signs up. Whatever carries the message here, the in-process sink or a broker's
         // consumer, hands it to these handlers.
         services.AddModuleIntegrationEvents<OrderingContext>(module => module.AddOrderingIntegrationEvents());
 

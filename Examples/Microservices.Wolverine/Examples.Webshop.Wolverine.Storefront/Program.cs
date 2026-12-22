@@ -14,7 +14,7 @@ using Wolverine;
 using Wolverine.RabbitMQ;
 
 // The shop's storefront service, over RabbitMQ with Wolverine as the transport. Catalog and Ordering: what a
-// customer browses and buys. Ordering reads Catalog's prices through the module sink, next door, as in the
+// customer browses and buys. Ordering reads Catalog's prices through the in-process sink, next door, as in the
 // monolith; only what another service consumes leaves the process.
 //
 // It runs on SQL Server; Payments and Fulfilment run on Postgres. The modules cannot tell, and neither can
@@ -31,7 +31,7 @@ var host = new ModuleHost(
         ?? throw new InvalidOperationException("ConnectionStrings:storefront-db is not set. Run Examples.Webshop.Wolverine.AppHost.")),
     outbox =>
     {
-        outbox.SendToModules();
+        outbox.SendInProcess();
         outbox.SendToWolverine();
     })
     .AlsoSendTo<GraphQlSubscriptionSink>();

@@ -151,7 +151,7 @@ await app.RunAsync();
 
 // The modules talk through Supabase Queues instead of in process. Every module's outbox sends to one
 // queue in the same database, and this host reads it back into the modules, through the same inboxes the
-// module sink uses: a handler cannot tell which road a message took. Nothing else changes, which is the
+// in-process sink uses: a handler cannot tell which road a message took. Nothing else changes, which is the
 // point: this is the step before a module moves out. Its messages already travel through the database
 // rather than a method call, so moving it changes where it runs, not how it hears.
 //

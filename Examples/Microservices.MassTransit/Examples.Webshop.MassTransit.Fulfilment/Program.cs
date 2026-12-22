@@ -27,7 +27,7 @@ var host = new ModuleHost(
         ?? throw new InvalidOperationException("ConnectionStrings:fulfilment-db is not set. Run Examples.Webshop.MassTransit.AppHost.")),
     outbox =>
     {
-        outbox.SendToModules();
+        outbox.SendInProcess();
         outbox.SendToMassTransit();
     });
 
