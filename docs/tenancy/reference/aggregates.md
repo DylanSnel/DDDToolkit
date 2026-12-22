@@ -2357,7 +2357,7 @@ internal sealed class PublishSeatChanged
 }
 ```
 
-Only `SeatSuspended` and `SeatReactivated` become `SeatChangedV1`. `AddTenancyDomainEvents` keeps a seat event of Tenancy without an outbound class inside the module.
+Only `SeatSuspended` and `SeatReactivated` become `SeatChangedV1`. `AddTenancyDomainEvents` calls `DoNotPublishUnlessMapped` for every event of Tenancy, so the outbox sends a seat event to a sink only when an outbound class or a `PublishAs` call maps that event.
 
 | Member | Summary |
 |---|---|
