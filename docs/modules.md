@@ -706,7 +706,7 @@ Then:
 - In another module, DDD00022 and DDD00023 treat the types of the bridge as types of Ordering.
 
 Write one attribute per module that the bridge spans. The name is the name of the module as its `[assembly: Module]`
-or `DDD_Module` gives it, and the comparison is case sensitive.
+or `DDD_Module` gives it. The comparison is case sensitive.
 
 ### Folders inside the layers
 

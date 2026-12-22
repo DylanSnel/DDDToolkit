@@ -241,8 +241,8 @@ declared. Full pages: `modules.md`, `module-contracts.md`.
   says it. A folder that wants that convention sets the property itself, in its own props, under
   `Condition="$(MSBuildProjectName.EndsWith('.Contracts'))"`.
 - A bridge is a project of one module that runs in the host of a second module, such as the endpoint of Ordering in
-  `Examples.Webshop.Ordering.Shipping` that reads `ShippingContext`. It declares its own module and writes
-  `[assembly: ModuleBridge("Shipping")]`, one per module it spans. DDD00022 then reports no type of that module in
+  `Examples.Webshop.Ordering.Shipping` that reads `ShippingContext`. The bridge declares its module and writes
+  `[assembly: ModuleBridge("Shipping")]`, one attribute per module that the bridge spans. DDD00022 then reports no type of that module in
   the bridge. DDD00023 still applies. No module project references the bridge. The host and the tests reference it.
 - Publish identifiers, integration events, and where really needed a read model or an interface. Never
   publish entities; another module holding one is DDD00023 whether published or not.
