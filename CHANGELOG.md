@@ -15,8 +15,9 @@ which reads the deliveries of several subjects with one statement.
 
 ### Added
 
-- The Communication docs describe `ListDeliveriesAboutAsync`, with an example of a DataLoader that reads the newest
-  delivery of each subject in a batch.
+- The Communication docs describe `ListDeliveriesAboutAsync`, with an example that reads the newest delivery of each
+  subject in a list.
+- The skill page `references/tenancy.md` names `ListDeliveriesAboutAsync` for a DataLoader of the mail status.
 
 ## [0.50.0] - 2026-12-21
 

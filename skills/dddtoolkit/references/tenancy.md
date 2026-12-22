@@ -346,7 +346,9 @@ public sealed partial class ShopSeat
   token with `IInvitationTokenProtector.Unprotect` when it composes the mail. Mark the notification type with
   `Secret = true`. The invited seat has no mail destination yet, so the handler publishes to the invited seat with
   `ToAddress = new NotificationAddress(address, culture) { Tenant = ... }`. `PublishAsync` refuses `ToAddress` together
-  with more than one recipient.
+  with more than one recipient. To show the mail status of a page of invitations, a DataLoader calls
+  `ICommunicationRepositories.ListDeliveriesAboutAsync(subjectKind, subjectIds, typeKeys)` once per batch. One statement
+  reads the deliveries of all invitations, each with its notification.
 - **Keep access out of the domain project.** `ScopeToTenant`, `RecordsWhoChanged` and `[RowAccess]` rules go
   in the infrastructure project, permissions and the access check in the application project. Facts about the
   aggregate stay on it: `[OfTenant]`, Membership's `[At]` and the core's `[Owner]`.
