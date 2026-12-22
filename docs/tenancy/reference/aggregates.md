@@ -603,7 +603,7 @@ public sealed partial class ShopTenant;
 
 **Type parameters**
 
-- `TTenantId`: The application's tenant id, a `readonly partial record struct` marked `[EntityId<T>]`. Tenancy makes a new one with its `Create()`, which the generator writes for an id over a `Guid` and an id over anything else declares itself (DDD00067).
+- `TTenantId`: The application's tenant id, a `readonly partial record struct` marked `[EntityId<T>]`. Tenancy makes a new id with `Create()`. The generator writes `Create()` for an id over a `Guid`. An id over another type declares `Create()` itself (DDD00067).
 
 ### `TenantShape`
 
@@ -1314,7 +1314,7 @@ public sealed partial class ShopUnit;
 
 **Type parameters**
 
-- `TUnitId`: The application's unit id, a `readonly partial record struct` marked `[EntityId<T>]`. Tenancy makes a new one with its `Create()`, which the generator writes for an id over a `Guid` and an id over anything else declares itself (DDD00067).
+- `TUnitId`: The application's unit id, a `readonly partial record struct` marked `[EntityId<T>]`. Tenancy makes a new id with `Create()`. The generator writes `Create()` for an id over a `Guid`. An id over another type declares `Create()` itself (DDD00067).
 
 ### `UnitStatus`
 
@@ -2002,7 +2002,7 @@ public sealed partial class ShopSeat;
 
 **Type parameters**
 
-- `TSeatId`: The application's seat id, a `readonly partial record struct` marked `[EntityId<T>]`. Tenancy makes a new one with its `Create()`, which the generator writes for an id over a `Guid` and an id over anything else declares itself (DDD00067).
+- `TSeatId`: The application's seat id, a `readonly partial record struct` marked `[EntityId<T>]`. Tenancy makes a new id with `Create()`. The generator writes `Create()` for an id over a `Guid`. An id over another type declares `Create()` itself (DDD00067).
 
 ### `Placement<TSeatId, TUnitId, TRoleId>`
 
@@ -2955,7 +2955,7 @@ public sealed partial class ShopRole;
 
 **Type parameters**
 
-- `TRoleId`: The application's role id, a `readonly partial record struct` marked `[EntityId<T>]`. Tenancy makes a new one with its `Create()`, which the generator writes for an id over a `Guid` and an id over anything else declares itself (DDD00067).
+- `TRoleId`: The application's role id, a `readonly partial record struct` marked `[EntityId<T>]`. Tenancy makes a new id with `Create()`. The generator writes `Create()` for an id over a `Guid`. An id over another type declares `Create()` itself (DDD00067).
 
 ### `RoleDraft`
 
@@ -3646,7 +3646,7 @@ It is the one class of Tenancy's an application may leave out: without it there 
 
 **Type parameters**
 
-- `TInvitationId`: The application's invitation id, a `readonly partial record struct` marked `[EntityId<T>]`. Tenancy makes a new one with its `Create()`, which the generator writes for an id over a `Guid` and an id over anything else declares itself (DDD00067).
+- `TInvitationId`: The application's invitation id, a `readonly partial record struct` marked `[EntityId<T>]`. Tenancy makes a new id with `Create()`. The generator writes `Create()` for an id over a `Guid`. An id over another type declares `Create()` itself (DDD00067).
 
 ### `InvitationPreviewState`
 
@@ -3939,7 +3939,7 @@ The tenant, the domain and the token do not change after the domain was added. T
 | [`TenantDomainAggregate()`](#tenantdomainaggregate) | Parameterless constructor for persistence frameworks and serializers. |
 | `TTenantId TenantId { get; }` | The tenant that claims the domain. |
 | `DomainName Domain { get; }` | The domain, lowercase, such as `harbor.example`. |
-| `string VerificationToken { get; }` | The value that a TXT record at [`Domain`](#tenantdomain-tenantdomainaggregatettenantdomainid-ttenantid-tunitid) holds to prove the claim, such as `dts-verify=3f9c0e7a…`. It is no secret: the person who manages the domain places it in public DNS. |
+| `string VerificationToken { get; }` | The value that a TXT record at [`Domain`](#tenantdomain-tenantdomainaggregatettenantdomainid-ttenantid-tunitid) holds to prove the claim, such as `dts-verify=3f9c0e7a…`. The token is no secret. The person who manages the domain places the token in public DNS. |
 | `DateTimeOffset? VerifiedAt { get; }` | When a check found the token, or `null` while the domain is unverified. |
 | `DateTimeOffset? LastCheckedAt { get; }` | When the last check ran, or `null` when nobody checked the domain yet. |
 | `DomainCheckResult? LastCheckResult { get; }` | What the last check found, or `null` when nobody checked the domain yet. |
@@ -4100,7 +4100,7 @@ An application may leave the class out. Without it there are no tenant domains, 
 
 **Type parameters**
 
-- `TTenantDomainId`: The application's tenant domain id, a `readonly partial record struct` marked `[EntityId<T>]`. Tenancy makes a new one with its `Create()`, which the generator writes for an id over a `Guid` and an id over anything else declares itself (DDD00067).
+- `TTenantDomainId`: The application's tenant domain id, a `readonly partial record struct` marked `[EntityId<T>]`. Tenancy makes a new id with `Create()`. The generator writes `Create()` for an id over a `Guid`. An id over another type declares `Create()` itself (DDD00067).
 
 ### `DomainName`
 
@@ -4673,7 +4673,7 @@ The join request class needs a domain class ([`TenantDomainAggregateAttribute<TT
 
 **Type parameters**
 
-- `TJoinRequestId`: The application's join request id, a `readonly partial record struct` marked `[EntityId<T>]`. Tenancy makes a new one with its `Create()`, which the generator writes for an id over a `Guid` and an id over anything else declares itself (DDD00067).
+- `TJoinRequestId`: The application's join request id, a `readonly partial record struct` marked `[EntityId<T>]`. Tenancy makes a new id with `Create()`. The generator writes `Create()` for an id over a `Guid`. An id over another type declares `Create()` itself (DDD00067).
 
 ### `JoinRequestState`
 

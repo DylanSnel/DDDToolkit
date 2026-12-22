@@ -230,7 +230,7 @@ Both tables get the tenant filter and the save check, as Tenancy's others do. Th
 **Parameters**
 
 - `modelBuilder`: The model being built.
-- `tables`: The names of the tables, the same as `AddTenancy` was given; [`TenancyTableNames.Default`](#tenancytablenames) when not given.
+- `tables`: The names of the tables. Pass the names that `AddTenancy` got. The default is [`TenancyTableNames.Default`](#tenancytablenames).
 
 **Type parameters**
 
@@ -267,8 +267,8 @@ modelBuilder.AddTenancyDomains<TenantDomain, TenantDomainId>(database: Database)
 **Parameters**
 
 - `modelBuilder`: The model being built.
-- `tables`: The names of the tables, the same as `AddTenancy` was given; [`TenancyTableNames.Default`](#tenancytablenames) when not given.
-- `database`: The context's database. Given, the model gets the unique index on verified domains and the three check constraints, in the SQL of the provider. Without it, only the aggregate keeps those rules.
+- `tables`: The names of the tables. Pass the names that `AddTenancy` got. The default is [`TenancyTableNames.Default`](#tenancytablenames).
+- `database`: The context's database. With `database`, the model gets the unique index on verified domains and the three check constraints in the SQL of the provider. Without `database`, only the aggregate checks those rules.
 
 **Type parameters**
 
@@ -308,8 +308,8 @@ That call is generated into the project that declares Tenancy's classes, closed 
 **Parameters**
 
 - `modelBuilder`: The model being built.
-- `tables`: The names of the tables, the same as `AddTenancy` was given; [`TenancyTableNames.Default`](#tenancytablenames) when not given.
-- `database`: The context's database. Given, the model gets the unique index on pending requests, in the SQL of the provider. Without it, only the service refuses a second pending request.
+- `tables`: The names of the tables. Pass the names that `AddTenancy` got. The default is [`TenancyTableNames.Default`](#tenancytablenames).
+- `database`: The context's database. With `database`, the model gets the unique index on pending requests in the SQL of the provider. Without `database`, only the service refuses a second pending request.
 
 **Type parameters**
 
@@ -491,7 +491,7 @@ The tables are named here, and the two indexes `AddTenancy` names itself ([`Root
 | `string? SsoNeedsVerificationCheck { get; init; }` | The check constraint that allows SSO only on a verified domain. Named after the domains' table when not given: `CK_TenantDomains_SsoNeedsVerification`. |
 | `string? LastCheckCheck { get; init; }` | The check constraint that keeps the time and the result of a domain's last check both set or both empty. Named after the domains' table when not given: `CK_TenantDomains_LastCheck`. |
 | `string? JoinTargetCheck { get; init; }` | The check constraint that keeps the unit and the role of a domain's join policy both empty, or both set on a verified domain. When not given, the name follows the domains' table, for example `CK_TenantDomains_JoinTarget`. |
-| `string? PendingJoinRequestIndex { get; init; }` | The unique index that allows a person one pending request per tenant, which `AddTenancyJoinRequests` makes when it is given the context's database. Named after the requests' table when not given: `IX_JoinRequests_TenantId_IdentityId_WherePending`. |
+| `string? PendingJoinRequestIndex { get; init; }` | The unique index that allows a person one pending request per tenant, which `AddTenancyJoinRequests` makes when it is given the context's database. When not given, the name follows the requests' table, for example `IX_JoinRequests_TenantId_IdentityId_WherePending`. |
 | [`SnakeCase`](#snakecase) | The same tables, the four indexes and the three check constraints, in snake\_case, for a context that names its columns that way with a naming convention, such as `UseSnakeCaseNamingConvention()`. |
 
 #### `TenancyTableNames(string, string, string, string, string, string, string, string, string, string, string, string, string, string, string)`
