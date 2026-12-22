@@ -37,7 +37,7 @@ public sealed class AddMemberHandler(BoardMemberService members) : ICommandHandl
 
 Each change takes the resource, or its id. Both do the same: the service loads the resource itself, tracked, and answers it as it changed and saved it. A member and a role are ids, since a member is somebody of another module and a role is a row of your role class or a name the rules declare. After the cancellation token comes the version the caller last read, for a command that names one: a resource at another version is a lost race.
 
-**What a change checks, in order.** The service checks the permission of the caller first. Rules with [`MemberSource.Resolved`](rules.md#resolveddatabasefunction) refuse a caller whom `ICurrentMember.Require` of the application refuses. The application chooses the refusal code. A resource the caller may not see gives `Membership.Resource.NotFound`. A missing permission gives `Membership.NotPermitted`, which names the permission. A change of the members needs the permission the rules mark `ManagesMembers`. Naming an owner needs the permission marked `NamesOwner`. Only system work makes the change on a resource whose rules mark no permission with `ManagesMembers` or `NamesOwner`. When the access check already checked the current request for that permission on that resource, the service uses the result of that check and runs no second check. Then the service checks that the role is in use and may go to a member. Where the application registered an [`IMemberDirectory<TResourceId, TMemberId>`](#imemberdirectorytresourceid-tmemberid), the service also checks that the member is active. Then the guard `OnChangingMembers()` of the resource and the rules of the member list run. The save is last.
+**What the service checks before a change, in order.** The service checks the permission of the caller first. Rules with [`MemberSource.Resolved`](rules.md#resolveddatabasefunction) refuse a caller whom `ICurrentMember.Require` of the application refuses. The application chooses the refusal code. A resource the caller may not see gives `Membership.Resource.NotFound`. A missing permission gives `Membership.NotPermitted`, which names the permission. A change of the members needs the permission the rules mark `ManagesMembers`. Naming an owner needs the permission marked `NamesOwner`. Only system work makes the change on a resource whose rules mark no permission with `ManagesMembers` or `NamesOwner`. When the access check already checked the current request for that permission on that resource, the service uses the result of that check and runs no second check. Then the service checks that the role is in use and may go to a member. Where the application registered an [`IMemberDirectory<TResourceId, TMemberId>`](#imemberdirectorytresourceid-tmemberid), the service also checks that the member is active. Then the guard `OnChangingMembers()` of the resource and the rules of the member list run. The save is last.
 
 **The caller's own place.** A caller that takes a role from itself, takes itself off, leaves, or hands on the resource it owns can lose the very right the save needs, where a database checks every row. Such a save runs as the resource's own work in its scope, for the caller ([`IOwnPlaceWork<TResourceId, TMemberId>`](#iownplaceworktresourceid-tmemberid)), when the request in hand is the one whose check read the resource and the unit of work holds nothing but the resource. Otherwise every save runs as the caller.
 
@@ -2180,7 +2180,7 @@ is `AccessRequirement.Any(AccessRequirement.All(AccessRequirement.Own(request.Me
 
 **Parameters**
 
-- `permission`: The permission on the resource. The hold tells whether the caller holds this permission.
+- `permission`: The permission on the resource. `MemberHold.Via` is `null` when the caller does not hold this permission.
 - `resource`: The resource, from the request.
 - `expectedVersion`: The version of the resource the caller last read, for a command that says so.
 
@@ -2242,7 +2242,7 @@ The caller sees [`Resource`](#memberaccesssees), with or without [`MemberAccess.
 
 **Remarks**
 
-The check reads the same data as for [`MemberAccess.On`](#memberaccesson), in one statement, and compares the version the request names. The check keeps a [`MemberHold<TResource>`](#memberholdtresource) with the request in hand. Under the expert hold, a save of the resource at another version than the check read is refused. The check also asks for the permission. [`MemberHold.Via`](#memberholdtresource) is `null` when the caller does not hold the permission. `[OnResource(permission)]` on the resource and `[OrOwn]` on the member become `Any(All(Own(member), Sees(permission, resource)), On(permission, resource))`.
+The check reads the same data as for [`MemberAccess.On`](#memberaccesson), in one statement, and compares the version the request names. The check keeps a [`MemberHold<TResource>`](#memberholdtresource) for the current request. Under the expert hold, a save of the resource at another version than the check read is refused. The check also asks for the permission. [`MemberHold.Via`](#memberholdtresource) is `null` when the caller does not hold the permission. `[OnResource(permission)]` on the resource and `[OrOwn]` on the member become `Any(All(Own(member), Sees(permission, resource)), On(permission, resource))`.
 
 | Member | Summary |
 |---|---|
