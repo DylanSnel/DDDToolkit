@@ -3340,7 +3340,7 @@ A role's description changed.
 | [`RoleDescriptionChanged(TTenantId, TRoleId, TenancyActor<TSeatId>?)`](#roledescriptionchangedttenantid-troleid-tenancyactortseatid) | The primary constructor: the type's summary says what it makes. |
 | `TTenantId TenantId { get; init; }` | The tenant the role belongs to. |
 | `TRoleId RoleId { get; init; }` | The role with the new description. |
-| `TenancyActor<TSeatId>? By { get; init; }` | Who made the change: the actor of the caller whose command raised it, a seat as itself, or the system, an operator or a token the work was begun for ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)). `null` only where the aggregate was changed outside the package's services, with no actor handed to it. |
+| `TenancyActor<TSeatId>? By { get; init; }` | The [`TenancyActor<TSeatId>`](access.md#tenancyactortseatid) of the caller that made the change. The caller is a seat, an operator, system work or a token. The value is `null` when code outside the package's services changed the aggregate and passed no actor. |
 
 #### `RoleDescriptionChanged(TTenantId, TRoleId, TenancyActor<TSeatId>?)`
 
@@ -3354,7 +3354,7 @@ The primary constructor: the type's summary says what it makes.
 
 - `TenantId`: The tenant the role belongs to.
 - `RoleId`: The role with the new description.
-- `By`: Who made the change: the actor of the caller whose command raised it, a seat as itself, or the system, an operator or a token the work was begun for ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)). `null` only where the aggregate was changed outside the package's services, with no actor handed to it.
+- `By`: The [`TenancyActor<TSeatId>`](access.md#tenancyactortseatid) of the caller that made the change. The caller is a seat, an operator, system work or a token. The value is `null` when code outside the package's services changed the aggregate and passed no actor.
 
 ### `RoleFollowedItsStarterRole<TTenantId, TRoleId, TSeatId>`
 

@@ -683,6 +683,9 @@ composed over several: [references/graphql.md](references/graphql.md). The mista
 - Every method of these services returns `Result<T>` or `Result`, except `ListAsync` of the role service. A handler
   returns what the service returns. The resource has no method that changes members. A guard goes in its
   `partial void OnChangingMembers()`, and events go in `OnMemberAdded` and the other hooks.
+- `RenameAsync` of a role service takes a name only, and `SetDescriptionAsync` sets the description. The role class has
+  the hooks `OnRenamed()`, `OnDescriptionSet()`, `OnPermissionsSet(set)` and `OnArchived()`. `RoleService` of Tenancy
+  has the same two methods. It raises `RoleRenamed` or `RoleDescriptionChanged` (`tenancy.role-description-changed`).
 - The member service requires the permission marked `[On<T>(ManagesMembers = true)]`. `NamesOwner = true` marks the
   permission to hand a resource on. A role service requires the permission that the rules name in
   `Roles.Custom(managedWith: ...)`, held for the whole tenant with Tenancy.
