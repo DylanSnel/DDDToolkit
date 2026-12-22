@@ -4267,9 +4267,9 @@ What a tenant does with a person who has a verified address on one of its verifi
 
 | Member | Summary |
 |---|---|
-| `Closed = 0` | Nobody joins through the domain. This is the policy of a new domain. |
-| `OnApproval = 1` | Joining makes a pending request. A seat that invites people at the join unit approves or declines the request. |
-| `Open = 2` | Joining gives a seat at once, placed at the join unit with the join role. |
+| `Closed = 0` | Nobody joins through the domain. A new domain has the policy `Closed`. |
+| `OnApproval = 1` | `JoinAsync` makes a pending request. A seat that invites people at the join unit approves or declines the request. |
+| `Open = 2` | `JoinAsync` gives a seat at once, placed at the join unit with the join role. |
 
 ### `TenantDomainAggregate.DomainIsValid`
 

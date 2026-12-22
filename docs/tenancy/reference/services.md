@@ -6301,7 +6301,7 @@ public Task<Result<TTenantDomain>> ChangeJoinPolicyAsync(
     CancellationToken cancellationToken)
 ```
 
-Changes who may join the tenant through a verified domain, and which unit and role a person who joins gets. A policy other than [`JoinPolicy.Closed`](aggregates.md#joinpolicy) also needs [`TenancyPermissions.GrantsManage`](catalogue.md#tenancypermissions) at `unit`, and the caller must be able to give the role there by the rules of `SeatService.GrantAsync`, because the policy gives the role without a further check of the caller. A pending request keeps the unit and the role of the policy at the moment that the person asked. Under [`JoinPolicy.Closed`](aggregates.md#joinpolicy) a pending request stays pending, and `JoinService.ApproveAsync` refuses the request with `Tenancy.Join.Closed`.
+Changes who may join the tenant through a verified domain, and which unit and role a person who joins gets. A policy other than [`JoinPolicy.Closed`](aggregates.md#joinpolicy) also needs [`TenancyPermissions.GrantsManage`](catalogue.md#tenancypermissions) at `unit`, and the caller must be able to give the role there by the rules of `SeatService.GrantAsync`, because under [`JoinPolicy.Open`](aggregates.md#joinpolicy), `JoinService.JoinAsync` gives the role without checking a caller again. A pending request keeps the unit and the role of the policy at the moment that the person asked. Under [`JoinPolicy.Closed`](aggregates.md#joinpolicy) a pending request stays pending, and `JoinService.ApproveAsync` refuses the request with `Tenancy.Join.Closed`.
 
 **Parameters**
 
@@ -6613,7 +6613,7 @@ Task<Result<TTenantDomain>> ChangeJoinPolicyAsync(
     CancellationToken cancellationToken)
 ```
 
-Changes who may join the tenant through a verified domain, and which unit and role a person who joins gets. A policy other than [`JoinPolicy.Closed`](aggregates.md#joinpolicy) also needs [`TenancyPermissions.GrantsManage`](catalogue.md#tenancypermissions) at `unit`, and the caller must be able to give the role there by the rules of `SeatService.GrantAsync`, because the policy gives the role without a further check of the caller. A pending request keeps the unit and the role of the policy at the moment that the person asked. Under [`JoinPolicy.Closed`](aggregates.md#joinpolicy) a pending request stays pending, and `JoinService.ApproveAsync` refuses the request with `Tenancy.Join.Closed`.
+Changes who may join the tenant through a verified domain, and which unit and role a person who joins gets. A policy other than [`JoinPolicy.Closed`](aggregates.md#joinpolicy) also needs [`TenancyPermissions.GrantsManage`](catalogue.md#tenancypermissions) at `unit`, and the caller must be able to give the role there by the rules of `SeatService.GrantAsync`, because under [`JoinPolicy.Open`](aggregates.md#joinpolicy), `JoinService.JoinAsync` gives the role without checking a caller again. A pending request keeps the unit and the role of the policy at the moment that the person asked. Under [`JoinPolicy.Closed`](aggregates.md#joinpolicy) a pending request stays pending, and `JoinService.ApproveAsync` refuses the request with `Tenancy.Join.Closed`.
 
 **Parameters**
 
@@ -7174,7 +7174,7 @@ A tenant that a person may join through the verified domain of their address, fr
 | `string Name { get; init; }` | What the tenant is called. |
 | `string Slug { get; init; }` | The slug of the tenant. |
 | `string Domain { get; init; }` | The verified domain, such as `harborworks.example`. |
-| `JoinPolicy Policy { get; init; }` | [`JoinPolicy.Open`](aggregates.md#joinpolicy) when joining gives a seat at once, [`JoinPolicy.OnApproval`](aggregates.md#joinpolicy) when a seat approves the request first. |
+| `JoinPolicy Policy { get; init; }` | [`JoinPolicy.Open`](aggregates.md#joinpolicy) when `JoinService.JoinAsync` gives a seat at once, [`JoinPolicy.OnApproval`](aggregates.md#joinpolicy) when a seat approves the request first. |
 
 #### `JoinableTenant(TTenantId, string, string, string, JoinPolicy)`
 
@@ -7195,7 +7195,7 @@ The primary constructor: the type's summary says what it makes.
 - `Name`: What the tenant is called.
 - `Slug`: The slug of the tenant.
 - `Domain`: The verified domain, such as `harborworks.example`.
-- `Policy`: [`JoinPolicy.Open`](aggregates.md#joinpolicy) when joining gives a seat at once, [`JoinPolicy.OnApproval`](aggregates.md#joinpolicy) when a seat approves the request first.
+- `Policy`: [`JoinPolicy.Open`](aggregates.md#joinpolicy) when `JoinService.JoinAsync` gives a seat at once, [`JoinPolicy.OnApproval`](aggregates.md#joinpolicy) when a seat approves the request first.
 
 ## Repositories
 
@@ -7986,7 +7986,7 @@ Task<IReadOnlyList<JoinableTenant<TTenantId>>> ListJoinableAsync(
     CancellationToken cancellationToken)
 ```
 
-The active tenants that verified `domain` and whose policy for it is not closed, without a tenant where `identity` has a seat. It reads across tenants as system work and returns only the fields of [`JoinableTenant<TTenantId>`](#joinabletenantttenantid).
+The active tenants that verified `domain` and whose policy for it is not closed, without a tenant where `identity` has a seat. `ListJoinableAsync` reads across tenants as system work and returns only the fields of [`JoinableTenant<TTenantId>`](#joinabletenantttenantid).
 
 #### `Add(TJoinRequest)`
 
@@ -8252,7 +8252,7 @@ public static IServiceCollection AddTenancyJoinRequestsCore<TTenant, TTenantId, 
     where TJoinRequestId : struct, ICreatableEntityId<TJoinRequestId>, IEquatable<TJoinRequestId>
 ```
 
-Registers the join service, closed over the application's join request class, for an application whose tenants let people join through a verified domain. It registers everything of joining except the repository. The storage package registers the repository and calls this method. Call it after [`AddTenancyCore<TTenant, TTenantId, TOrganization, TUnit, TUnitId, TSeat, TSeatId, TRole, TRoleId>`](#addtenancycoreiservicecollection-actiontenancyoptionsttenantid-tseatid-tunitid-troleid) and the registration of domains.
+Registers the join service, closed over the application's join request class, for an application whose tenants let people join through a verified domain. `AddTenancyJoinRequestsCore` registers everything of joining except the repository. The storage package registers the repository and calls this method. Call this method after [`AddTenancyCore<TTenant, TTenantId, TOrganization, TUnit, TUnitId, TSeat, TSeatId, TRole, TRoleId>`](#addtenancycoreiservicecollection-actiontenancyoptionsttenantid-tseatid-tunitid-troleid) and the registration of domains.
 
 **Parameters**
 
@@ -8551,7 +8551,7 @@ public static IServiceCollection AddTenancyJoinRequests<TTenant, TTenantId, TOrg
     where TContext : DbContext
 ```
 
-Registers joining a tenant through a verified domain over `TContext`, the context whose model calls `AddTenancyJoinRequests`. It registers the join service, `TJoinService` as the application's `JoinService`, and the repository. Call it after `AddTenancy` and `AddTenancyDomains`, with the context:
+Registers joining a tenant through a verified domain over `TContext`, the context whose model calls `AddTenancyJoinRequests`. The method registers the join service, `TJoinService` as the application's `JoinService`, and the repository. Call `AddTenancyJoinRequests` after `AddTenancy` and `AddTenancyDomains`, with the context:
 
 ```csharp
 services.AddTenancy<TenancyContext>();

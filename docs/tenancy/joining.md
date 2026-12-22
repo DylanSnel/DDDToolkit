@@ -219,6 +219,6 @@ On Postgres, [row level security](postgres.md) (RLS) applies the same rules in t
   `tenancy.seats.invite`.
 - Only system work of Tenancy writes the table. `JoinService` starts the system work after the checks of the caller's identity, the address and the policy.
 - The function `joinable_tenants(domain, identity)` returns the tenant, the name and the slug of the tenant, and whether the join policy is `Open`.
-  The function runs as `SECURITY DEFINER`, with the privileges of its owner. Only system work may execute it.
+  The function runs as `SECURITY DEFINER`, with the privileges of its owner. Only system work may execute `joinable_tenants`.
 - At start-up, `TenancyPostgresChecks` refuses a `JoinRequests` table without RLS, and a `joinable_tenants` function that does not
   run with the privileges of its owner.
