@@ -6301,7 +6301,7 @@ public Task<Result<TTenantDomain>> ChangeJoinPolicyAsync(
     CancellationToken cancellationToken)
 ```
 
-Changes who may join the tenant through a verified domain, and which unit and role a person who joins gets. A policy other than [`JoinPolicy.Closed`](aggregates.md#joinpolicy) also needs [`TenancyPermissions.GrantsManage`](catalogue.md#tenancypermissions) at `unit`, and the caller must be able to give the role there by the rules of `SeatService.GrantAsync`, because under [`JoinPolicy.Open`](aggregates.md#joinpolicy), `JoinService.JoinAsync` gives the role without checking a caller again. A pending request keeps the unit and the role of the policy at the moment that the person asked. Under [`JoinPolicy.Closed`](aggregates.md#joinpolicy) a pending request stays pending, and `JoinService.ApproveAsync` refuses the request with `Tenancy.Join.Closed`.
+Changes who may join the tenant through a verified domain, and which unit and role a person who joins gets. A policy other than [`JoinPolicy.Closed`](aggregates.md#joinpolicy) also needs [`TenancyPermissions.GrantsManage`](catalogue.md#tenancypermissions) at `unit`. The caller must be able to give the role at `unit` by the rules of `SeatService.GrantAsync`. Under [`JoinPolicy.Open`](aggregates.md#joinpolicy), `JoinService.JoinAsync` gives the role and does not check a caller again. A pending request keeps the unit and the role of the policy at the moment that the person asked. Under [`JoinPolicy.Closed`](aggregates.md#joinpolicy) a pending request stays pending, and `JoinService.ApproveAsync` refuses the request with `Tenancy.Join.Closed`.
 
 **Parameters**
 
@@ -6613,7 +6613,7 @@ Task<Result<TTenantDomain>> ChangeJoinPolicyAsync(
     CancellationToken cancellationToken)
 ```
 
-Changes who may join the tenant through a verified domain, and which unit and role a person who joins gets. A policy other than [`JoinPolicy.Closed`](aggregates.md#joinpolicy) also needs [`TenancyPermissions.GrantsManage`](catalogue.md#tenancypermissions) at `unit`, and the caller must be able to give the role there by the rules of `SeatService.GrantAsync`, because under [`JoinPolicy.Open`](aggregates.md#joinpolicy), `JoinService.JoinAsync` gives the role without checking a caller again. A pending request keeps the unit and the role of the policy at the moment that the person asked. Under [`JoinPolicy.Closed`](aggregates.md#joinpolicy) a pending request stays pending, and `JoinService.ApproveAsync` refuses the request with `Tenancy.Join.Closed`.
+Changes who may join the tenant through a verified domain, and which unit and role a person who joins gets. A policy other than [`JoinPolicy.Closed`](aggregates.md#joinpolicy) also needs [`TenancyPermissions.GrantsManage`](catalogue.md#tenancypermissions) at `unit`. The caller must be able to give the role at `unit` by the rules of `SeatService.GrantAsync`. Under [`JoinPolicy.Open`](aggregates.md#joinpolicy), `JoinService.JoinAsync` gives the role and does not check a caller again. A pending request keeps the unit and the role of the policy at the moment that the person asked. Under [`JoinPolicy.Closed`](aggregates.md#joinpolicy) a pending request stays pending, and `JoinService.ApproveAsync` refuses the request with `Tenancy.Join.Closed`.
 
 **Parameters**
 
@@ -7199,7 +7199,7 @@ The primary constructor: the type's summary says what it makes.
 
 ## Repositories
 
-Where the services load and save: a repository per aggregate, `ITenancyRepositories` with all four and the reads, and `ITenancyUnitOfWork`, whose `SaveAsync` writes what the command changed. A storage package implements these interfaces and registers them. `DTS.Tenancy.EntityFramework` registers them in `AddTenancy`, `AddTenancyInvitations`, `AddTenancyDomains` and `AddTenancyJoinRequests`. Your code takes the services. A command of yours that changes a field of your own on one of the aggregates takes a repository by the name the generator gives it, such as `SeatRepository`, `TenancyRepositories` or, where you declare an invitation class, `InvitationRepository`, and where you declare a tenant domain class, `TenantDomainRepository`. Where you declare a join request class, the generator writes `JoinRequestRepository`. Each name is an alias closed over your classes.
+Where the services load and save: a repository per aggregate, `ITenancyRepositories` with all four and the reads, and `ITenancyUnitOfWork`, whose `SaveAsync` writes what the command changed. A storage package implements these interfaces and registers them. `DTS.Tenancy.EntityFramework` registers them in `AddTenancy`, `AddTenancyInvitations`, `AddTenancyDomains` and `AddTenancyJoinRequests`. Your code takes the services. A command of yours that changes a field of your own on one of the aggregates takes a repository by the name that the generator writes, such as `SeatRepository` or `TenancyRepositories`. The generator writes `InvitationRepository` for an invitation class, `TenantDomainRepository` for a tenant domain class and `JoinRequestRepository` for a join request class. Each name is an alias closed over your classes.
 
 Namespace `DTS.Tenancy.Services`.
 
