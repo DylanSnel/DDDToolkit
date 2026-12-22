@@ -756,6 +756,136 @@ Tenancy's generator writes `All` into the class: every kind as a [`SeatKind`](#s
 
 A value is lowercase letters, digits and dashes, and starts with a letter. An application with one kind inside the organization has that kind as its default. An application with several marks one of them `[InOrganization(Default = true)]`. The generator refuses a class that breaks one of these rules (DDD10001 to DDD10003). An application that declares no kinds has one built-in kind, [`SeatKinds.Member`](#seatkinds), inside the organization.
 
+### `TenantSlug`
+
+```csharp
+public record TenantSlug : SingleValueObject<string>, IValidatable<ValidTenantSlug>, IValueObject, ISingleValue<TenantSlug, string>
+```
+
+Namespace `DTS.Tenancy`.
+
+The short name a tenant is selected by, such as `harbor`: 2 to 63 characters, each a lowercase letter, a digit or a dash, the first not a dash. It is set when the tenant is provisioned and never changes, because it is what callers send to say which tenant they mean.
+
+[`Create`](#createstring) trims and lowercases what it is given, so `" Harbor "` and `harbor` are the same slug. The generator adds `ValidTenantSlug`, the twin that is valid by construction.
+
+| Member | Summary |
+|---|---|
+| `MaxLength = 63` | The longest slug: 63 characters, the limit of one DNS label. |
+| `Pattern = "^[a-z0-9][a-z0-9-]{1,62}$"` | What a slug looks like. A slug may end in a dash, which a DNS label may not: a host that puts slugs in host names checks that itself. |
+| [`TenantSlug(string)`](#tenantslugstring) | *No documentation.* |
+| [`TenantSlug()`](#tenantslug-1) | *No documentation.* |
+| [`Create(string)`](#createstring) | A slug from what a person typed: trimmed and lowercased, and not yet checked. |
+| [`Validate(ValidationErrorBuilder)`](#validatevalidationerrorbuilder) | The rules, as a list of reasons. |
+| [`ToValid()`](#tovalid) | The always-valid twin. |
+| [`implicit operator string(TenantSlug)`](#implicit-operator-stringtenantslug) | The value. |
+| [`implicit operator TenantSlug(string)`](#implicit-operator-tenantslugstring) | A value object of the value, not validated: ToValid() checks it. |
+
+#### `TenantSlug(string)`
+
+```csharp
+protected TenantSlug(string value)
+```
+
+*No documentation.*
+
+#### `TenantSlug()`
+
+```csharp
+protected TenantSlug()
+```
+
+*No documentation.*
+
+#### `Create(string)`
+
+```csharp
+public static TenantSlug Create(string value)
+```
+
+A slug from what a person typed: trimmed and lowercased, and not yet checked.
+
+**Parameters**
+
+- `value`: The slug as given.
+
+#### `Validate(ValidationErrorBuilder)`
+
+```csharp
+protected override void Validate(ValidationErrorBuilder errors)
+```
+
+The rules, as a list of reasons. Override this instead of `ValueObject.Validate` when a caller needs to know *why* a value was refused. A run that adds nothing to `errors` is a pass.
+
+Both overloads run, and both must be happy: the value is valid when `ValueObject.Validate` returned `true` and no failure was added here. Overriding only one is the normal case. With DTS.DDD.FluentValidation referenced this overload is generated for you, so override neither and write rules instead.
+
+**Parameters**
+
+- `errors`: Collects this run's failures.
+
+#### `ToValid()`
+
+```csharp
+public ValidTenantSlug ToValid()
+```
+
+The always-valid twin. Throws when the value is invalid; call TryToValid() to be handed the failures instead.
+
+#### `implicit operator string(TenantSlug)`
+
+```csharp
+public static implicit operator string(TenantSlug value)
+```
+
+The value. Set DDD\_ImplicitConversions to false for no conversions.
+
+#### `implicit operator TenantSlug(string)`
+
+```csharp
+public static implicit operator TenantSlug(string value)
+```
+
+A value object of the value, not validated: ToValid() checks it. Set DDD\_ImplicitConversions to false for no conversions.
+
+### `ValidTenantSlug`
+
+```csharp
+public record ValidTenantSlug : TenantSlug, IAlwaysValid, ISingleValue<ValidTenantSlug, string>
+```
+
+Namespace `DTS.Tenancy`.
+
+*No documentation.*
+
+| Member | Summary |
+|---|---|
+| [`ValidTenantSlug(TenantSlug)`](#validtenantslugtenantslug) | *No documentation.* |
+| [`ValidTenantSlug(string)`](#validtenantslugstring) | *No documentation.* |
+| [`implicit operator ValidTenantSlug(string)`](#implicit-operator-validtenantslugstring) | The value, validated. |
+
+#### `ValidTenantSlug(TenantSlug)`
+
+```csharp
+public ValidTenantSlug(TenantSlug value)
+```
+
+*No documentation.*
+
+#### `ValidTenantSlug(string)`
+
+```csharp
+public ValidTenantSlug(string value)
+```
+
+*No documentation.*
+
+#### `implicit operator ValidTenantSlug(string)`
+
+```csharp
+public static implicit operator ValidTenantSlug(string value)
+```
+
+The value, validated. Throws InvalidValueObjectException when it is invalid. Set DDD\_ImplicitConversions to false for no conversions.
+
 ### `SeatKind`
 
 ```csharp

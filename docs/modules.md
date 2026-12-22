@@ -760,7 +760,8 @@ Projects/
     Ownership/
       Commands/                   ChangeProjectOwner.cs
     ProjectRoles/
-      Commands/                   MakeProjectRole.cs, RenameProjectRole.cs, SetProjectRolePermissions.cs, ArchiveProjectRole.cs
+      Commands/                   MakeProjectRole.cs, RenameProjectRole.cs, SetProjectRoleDescription.cs,
+                                  SetProjectRolePermissions.cs, ArchiveProjectRole.cs
       Queries/                    TenantProjectRoles.cs, ProjectRolesById.cs
       ProjectRoleListing.cs       the result type of both
     StoredProjects/               IProjectRepository.cs, IProjectReads.cs, IProjectReading.cs: the ports several features share

@@ -399,7 +399,8 @@ The role service changes the roles a customer makes, `Roles.Custom(...)`
 | `CreateAsync(role)` | adds a role your constructor made, and saves it |
 | `CreateStarterRolesAsync(make)` | makes the starter roles the customer does not have yet, each with your function, and saves them |
 | `FollowStarterRolesAsync(make)` | makes what is missing and makes the rest follow their starter roles, in one save. System work alone. |
-| `RenameAsync(role, name, description)` | renames a role and describes it again |
+| `RenameAsync(role, name)` | renames a role |
+| `SetDescriptionAsync(role, description)` | sets the description of a role. `null` clears the description. |
 | `SetPermissionsAsync(role, permissions)` | sets what a role gives |
 | `ArchiveAsync(role)` | archives a role: it gives nothing from then on |
 | `ListAsync()`, `ByIdAsync(roles)` | the roles there are for the caller, archived ones included |
@@ -410,8 +411,8 @@ The role service changes the roles a customer makes, `Roles.Custom(...)`
 - **Who holds that permission** is answered by `ICustomRoleAccess<TResource>`. With Tenancy, the join registers it,
   and the caller must hold the permission for the whole tenant. Without Tenancy, register your own, or keep the role
   changes to system work.
-- **The role class gets hooks too**: `OnRenamed()`, `OnPermissionsSet(set)` and `OnArchived()`. Each runs only when
-  the role changed.
+- **The role class gets hooks too**: `OnRenamed()`, `OnDescriptionSet()`, `OnPermissionsSet(set)` and `OnArchived()`.
+  Each runs only when the role changed.
 
 ## Rules of the member list
 
@@ -445,7 +446,7 @@ refusal.
 - **The members live inside your aggregate**, under its single version, so `If-Match` covers them. The package
   raises no events. Raise your own events from the [hooks](#the-member-service).
 - **Every resource refuses with the same codes.** The codes start with `Membership`, such as
-  `Membership.Member.Duplicate`. Each error carries the resource's name in the argument `Resource`, so a client reads
+  `Membership.Member.Duplicate`. Each refusal carries the resource's name in the argument `Resource`, so a client reads
   which resource refused. Each code has an error record in `MembershipErrors`. A handler that refuses on its own
   returns the record: `new MembershipErrors.NotFound(MembershipRules.NameOf<Document>())`
   ([Refusals](reference/refusals.md)).

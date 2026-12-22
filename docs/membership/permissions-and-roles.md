@@ -480,20 +480,21 @@ The toolkit cannot know when one of your scopes begins, so your code says it.
 
 ### Changing a role
 
-The role service has three changes. Each loads the role, checks the caller, changes the role, saves it and returns
+The role service has four changes. Each loads the role, checks the caller, changes the role, saves it and returns
 a `Result<TRole>` with the role, or the error that refused the change:
 
 ```csharp
 // roles is the BoardRoleService the handler takes
-var renamed = await roles.RenameAsync(command.Role, "Lead editor", "Edits and plans a board.", cancellationToken);   // the name and the description as they should be
+var renamed = await roles.RenameAsync(command.Role, "Lead editor", cancellationToken);
+var described = await roles.SetDescriptionAsync(command.Role, "Edits and plans a board.", cancellationToken);   // null clears the description
 var narrowed = await roles.SetPermissionsAsync(command.Role, [BoardPermissions.View, BoardPermissions.Edit], cancellationToken);
 var archived = await roles.ArchiveAsync(command.Role, cancellationToken);
 ```
 
 - **Who may change a role** is the permission the rules name in `managedWith`
   ([The role service](resources-and-members.md#the-role-service)). Without it, only system work changes roles.
-- **For your own events, implement the role's hooks**: `OnRenamed()`, `OnPermissionsSet(set)` with `set.Added` and
-  `set.Removed`, and `OnArchived()`. Each runs only when the role changed.
+- **For your own events, implement the role's hooks**: `OnRenamed()`, `OnDescriptionSet()`, `OnPermissionsSet(set)` with
+  `set.Added` and `set.Removed`, and `OnArchived()`. Each runs only when the role changed.
 - **The role checks every change against the rules.** A role row does not store them. The rules say what a role may
   give.
 - **A role gives only permissions a role may give** (`InRoles`). Other permissions are refused with
@@ -505,9 +506,9 @@ var archived = await roles.ArchiveAsync(command.Role, cancellationToken);
   marked `InRoles = false` ([`OtherPermissions`](reference/rules.md#otherpermissions)). `OtherPermissions.All` names
   no permission to leave out. The kinds that may hold such a permission come from the resource that declares it
   ([A permission of another resource](#a-permission-of-another-resource)).
-- **A name is trimmed and has 1 to 120 characters.** A description has at most 1000. Both are refused with
-  `Membership.Role.Name-Invalid`, which names the field. `RenameAsync` takes both values as they should be, so `null`
-  clears the description.
+- **A name is trimmed and has 1 to 120 characters.** A description has at most 1000 characters.
+  `Membership.Role.Name-Invalid` refuses an empty name, a name longer than 120 characters and a description longer than
+  1000 characters. The refusal names the field. `SetDescriptionAsync` with `null` clears the description.
 - **A name is unique through a unique index** over the scope column and `Name`
   ([Which customer a role belongs to](#which-customer-a-role-belongs-to)). `RefusesAs` on that index gives a second
   role with the same name your refusal code, for example

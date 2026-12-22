@@ -8,6 +8,23 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 [commit log](https://github.com/DylansTechStack/DDDToolkit/commits/main) and the
 [git tags](https://github.com/DylansTechStack/DDDToolkit/tags).
 
+## [0.57.0] - 2026-12-22
+
+DTS Pro releases 0.57.0 on this release. In DTS Pro 0.57.0, `RenameAsync` of the
+role services takes no `description`, and `SetDescriptionAsync` sets the description.
+
+### Changed
+
+- Breaking: a `[ValueObject]` without a `Validator` is invalid when a value object in one of its properties is invalid.
+  Before, only a value object with rules checked its nested value objects. The property name of the failure is the path,
+  such as `PostalCode.Value`. A value object with a hand-written `Validate(ValidationErrorBuilder)` does not change.
+
+### Added
+
+- The Membership docs and the skill describe `SetDescriptionAsync` and the hook `OnDescriptionSet()` of a custom role in
+  DTS Pro.
+- The Tenancy docs describe the event `tenancy.role-description-changed` of DTS Pro.
+
 ## [0.56.0] - 2026-12-22
 
 DTS Pro releases 0.56.0 on this release. DTS Pro 0.56.0 adds `ISeatEvent` and `ITenantEvent`.

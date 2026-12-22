@@ -37,7 +37,7 @@ public sealed class AddMemberHandler(BoardMemberService members) : ICommandHandl
 
 Each change takes the resource, or its id. Both do the same: the service loads the resource itself, tracked, and answers it as it changed and saved it. A member and a role are ids, since a member is somebody of another module and a role is a row of your role class or a name the rules declare. After the cancellation token comes the version the caller last read, for a command that names one: a resource at another version is a lost race.
 
-**What a change checks, in order.** The caller's right first, as the access manager refuses: the caller's own refusal when it is nobody, `not-found` for a resource it may not see, `not-permitted` naming the permission. A change of the members needs the permission the rules mark `ManagesMembers`, and naming an owner the one marked `NamesOwner`; a resource that marks none lets only system work make the change. Where the request in hand was checked for that permission on that resource, the service takes the check's answer and asks nothing again. Then whether the member and the role may go on the list: an active member where the application registered an [`IMemberDirectory<TResourceId, TMemberId>`](#imemberdirectorytresourceid-tmemberid), a role in use that goes to a member. Then the resource's guard, `OnChangingMembers()`, and the member list's rules, then the save.
+**What the service checks before a change, in order.** The service checks the permission of the caller first. Rules with [`MemberSource.Resolved`](rules.md#resolveddatabasefunction) refuse a caller whom `ICurrentMember.Require` of the application refuses. The application chooses the refusal code. A resource the caller may not see gives `Membership.Resource.NotFound`. A missing permission gives `Membership.NotPermitted`, which names the permission. A change of the members needs the permission the rules mark `ManagesMembers`. Naming an owner needs the permission marked `NamesOwner`. Only system work makes the change on a resource whose rules mark no permission with `ManagesMembers` or `NamesOwner`. When the access check already checked the current request for that permission on that resource, the service uses the result of that check and runs no second check. Then the service checks that the role is in use and may go to a member. Where the application registered an [`IMemberDirectory<TResourceId, TMemberId>`](#imemberdirectorytresourceid-tmemberid), the service also checks that the member is active. Then the guard `OnChangingMembers()` of the resource and the rules of the member list run. The save is last.
 
 **The caller's own place.** A caller that takes a role from itself, takes itself off, leaves, or hands on the resource it owns can lose the very right the save needs, where a database checks every row. Such a save runs as the resource's own work in its scope, for the caller ([`IOwnPlaceWork<TResourceId, TMemberId>`](#iownplaceworktresourceid-tmemberid)), when the request in hand is the one whose check read the resource and the unit of work holds nothing but the resource. Otherwise every save runs as the caller.
 
@@ -735,19 +735,19 @@ public class CustomRoleService<TRole, TRoleId, TResource>
     where TResource : class
 ```
 
-The roles a customer makes for one kind of resource: making them, the starter roles among them, renaming them, setting their permissions, archiving them, following their starter roles, and reading them. Your code takes it as `BoardRoleService`, a class the package's generator writes for your role class, closed over it and the resource, and the container makes per scope.
+The service makes, renames, archives and reads the roles that a customer makes for one kind of resource. The service also makes the starter roles, sets the descriptions and the permissions of roles, and updates roles from their starter roles. The generator of the package writes a class for your role class and the resource, for example `BoardRoleService`. The container makes one instance of the class per scope, and your code takes that class.
 
 ```csharp
 public sealed class RenameBoardRoleHandler(BoardRoleService roles) : ICommandHandler<RenameBoardRole, BoardRole>
 {
     public async ValueTask<BoardRole> Handle(RenameBoardRole command, CancellationToken cancellationToken)
-        => await roles.RenameAsync(command.Role, command.Name, command.Description, cancellationToken);
+        => await roles.RenameAsync(command.Role, command.Name, cancellationToken);
 }
 ```
 
 Each change takes the role, or its id; both load the role and answer it as it was changed and saved. The service hands the role the resource's rules, so no handler does. Each change needs the permission the rules name for it ([`Roles.ManagedWith`](rules.md#roles-1)), held for the whole of what the roles are kept for: the service asks it of what the application registered for that ([`ICustomRoleAccess<TResource>`](#icustomroleaccesstresource)), which the join with an organization's package answers for the whole organization. Where the rules name none, or nothing answers, only system work changes the roles.
 
-**What stays yours.** The role class, its constructor and the fields it adds, such as the customer a role is of. Its events: the generator declares the partial methods `OnRenamed()`, `OnPermissionsSet(set)` and `OnArchived()` on it, and the role calls each after a change that changed something. A role class kept per a scope of your own, a garden say, passes that scope to the reads and to the starter roles: `scope: role => role.GardenId == garden`.
+**The role class and its hooks.** Your code declares the role class, its constructor and the fields it adds, such as the customer that owns the role. The generator declares the partial methods `OnRenamed()`, `OnDescriptionSet()`, `OnPermissionsSet(set)` and `OnArchived()` on the role class. The role calls the method after each change that changed a value. Raise your events in these methods. A role class can have a scope of its own. For example, a role class that is kept per garden passes the garden to the reads and to the starter roles with `scope: role => role.GardenId == garden`.
 
 The reads answer the roles there are for the caller: what the context's own rules let through, the roles of the caller's organization for a class marked with the organization package's marker. They ask no permission.
 
@@ -765,8 +765,10 @@ The reads answer the roles there are for the caller: what the context's own rule
 | [`CreateAsync(TRole, CancellationToken)`](#createasynctrole-cancellationtoken) | Adds a role made with your class's constructor, and saves it. |
 | [`CreateStarterRolesAsync(Func<CustomRoleDraft, TRole>, CancellationToken, Expression<Func<TRole, bool>>?)`](#createstarterrolesasyncfunccustomroledraft-trole-cancellationtoken-expressionfunctrole-bool) | Makes the starter roles the rules declare that the roles there are for the caller do not have yet, each through `make`, and saves them. |
 | [`FollowStarterRolesAsync(Func<CustomRoleDraft, TRole>, CancellationToken, Expression<Func<TRole, bool>>?)`](#followstarterrolesasyncfunccustomroledraft-trole-cancellationtoken-expressionfunctrole-bool) | Makes the starter roles the rules declare that the roles there are for the caller do not have yet, each through `make`, and makes every other role made from a starter role follow it ([`CustomRoleAggregate.FollowStarterRole`](resource-and-members.md#followstarterrolemembershiprules)), in one save. |
-| [`RenameAsync(TRoleId, string, string?, CancellationToken)`](#renameasynctroleid-string-string-cancellationtoken) | Renames a role and says again what it is for. |
-| [`RenameAsync(TRole, string, string?, CancellationToken)`](#renameasynctrole-string-string-cancellationtoken) | Renames a role, as [`RenameAsync`](#renameasynctroleid-string-string-cancellationtoken) does with its id. |
+| [`RenameAsync(TRoleId, string, CancellationToken)`](#renameasynctroleid-string-cancellationtoken) | Renames a role. |
+| [`RenameAsync(TRole, string, CancellationToken)`](#renameasynctrole-string-cancellationtoken) | Renames a role, as [`RenameAsync`](#renameasynctroleid-string-cancellationtoken) does with its id. |
+| [`SetDescriptionAsync(TRoleId, string?, CancellationToken)`](#setdescriptionasynctroleid-string-cancellationtoken) | Sets the description of a role. |
+| [`SetDescriptionAsync(TRole, string?, CancellationToken)`](#setdescriptionasynctrole-string-cancellationtoken) | Sets the description of a role, as [`SetDescriptionAsync`](#setdescriptionasynctroleid-string-cancellationtoken) does with its id. |
 | [`SetPermissionsAsync(TRoleId, IReadOnlyCollection<string>, CancellationToken)`](#setpermissionsasynctroleid-ireadonlycollectionstring-cancellationtoken) | Sets the permissions a role gives, for every member that holds it. |
 | [`SetPermissionsAsync(TRole, IReadOnlyCollection<string>, CancellationToken)`](#setpermissionsasynctrole-ireadonlycollectionstring-cancellationtoken) | Sets the permissions a role gives, as [`SetPermissionsAsync`](#setpermissionsasynctroleid-ireadonlycollectionstring-cancellationtoken) does with its id. |
 | [`ArchiveAsync(TRoleId, CancellationToken)`](#archiveasynctroleid-cancellationtoken) | Archives a role: it stays on every member that holds it, gives nothing from now on, and is not given again. |
@@ -883,23 +885,21 @@ using (access.BeginSystem("gardens"))
 }
 ```
 
-#### `RenameAsync(TRoleId, string, string?, CancellationToken)`
+#### `RenameAsync(TRoleId, string, CancellationToken)`
 
 ```csharp
 public Task<Result<TRole>> RenameAsync(
     TRoleId role,
     string name,
-    string? description,
     CancellationToken cancellationToken)
 ```
 
-Renames a role and says again what it is for. The same name and description again change nothing.
+Renames a role. The description stays as it is. A call with the same name changes nothing.
 
 **Parameters**
 
 - `role`: The role.
-- `name`: Its name, as it is to be.
-- `description`: What it is for, as it is to be; `null` clears it.
+- `name`: The new name of the role.
 - `cancellationToken`: Cancels the work.
 
 **Returns**: The role, renamed.
@@ -908,23 +908,18 @@ Renames a role and says again what it is for. The same name and description agai
 
 Fails with [`MembershipErrors.NotPermitted`](refusals.md#membershiperrorsnotpermitted) without the permission that changes the roles, [`MembershipErrors.RoleNotFound`](refusals.md#membershiperrorsrolenotfound), [`MembershipErrors.RoleArchived`](refusals.md#membershiperrorsrolearchived) and [`MembershipErrors.RoleNameInvalid`](refusals.md#membershiperrorsrolenameinvalid). Your context throws what it refuses a second role of one name with.
 
-#### `RenameAsync(TRole, string, string?, CancellationToken)`
+#### `RenameAsync(TRole, string, CancellationToken)`
 
 ```csharp
-public Task<Result<TRole>> RenameAsync(
-    TRole role,
-    string name,
-    string? description,
-    CancellationToken cancellationToken)
+public Task<Result<TRole>> RenameAsync(TRole role, string name, CancellationToken cancellationToken)
 ```
 
-Renames a role, as [`RenameAsync`](#renameasynctroleid-string-string-cancellationtoken) does with its id.
+Renames a role, as [`RenameAsync`](#renameasynctroleid-string-cancellationtoken) does with its id.
 
 **Parameters**
 
 - `role`: The role.
-- `name`: Its name, as it is to be.
-- `description`: What it is for, as it is to be; `null` clears it.
+- `name`: The new name of the role.
 - `cancellationToken`: Cancels the work.
 
 **Returns**: The role, renamed.
@@ -932,6 +927,52 @@ Renames a role, as [`RenameAsync`](#renameasynctroleid-string-string-cancellatio
 **Remarks**
 
 Fails with [`MembershipErrors.NotPermitted`](refusals.md#membershiperrorsnotpermitted) without the permission that changes the roles, [`MembershipErrors.RoleNotFound`](refusals.md#membershiperrorsrolenotfound), [`MembershipErrors.RoleArchived`](refusals.md#membershiperrorsrolearchived) and [`MembershipErrors.RoleNameInvalid`](refusals.md#membershiperrorsrolenameinvalid). Your context throws what it refuses a second role of one name with.
+
+#### `SetDescriptionAsync(TRoleId, string?, CancellationToken)`
+
+```csharp
+public Task<Result<TRole>> SetDescriptionAsync(
+    TRoleId role,
+    string? description,
+    CancellationToken cancellationToken)
+```
+
+Sets the description of a role. The name stays as it is. A call with the same description changes nothing.
+
+**Parameters**
+
+- `role`: The role.
+- `description`: What the role is for. `null` clears the description.
+- `cancellationToken`: Cancels the work.
+
+**Returns**: The role with its new description.
+
+**Remarks**
+
+Fails with [`MembershipErrors.NotPermitted`](refusals.md#membershiperrorsnotpermitted) without the permission that changes the roles, [`MembershipErrors.RoleNotFound`](refusals.md#membershiperrorsrolenotfound), [`MembershipErrors.RoleArchived`](refusals.md#membershiperrorsrolearchived), and [`MembershipErrors.RoleNameInvalid`](refusals.md#membershiperrorsrolenameinvalid) for a description that is too long.
+
+#### `SetDescriptionAsync(TRole, string?, CancellationToken)`
+
+```csharp
+public Task<Result<TRole>> SetDescriptionAsync(
+    TRole role,
+    string? description,
+    CancellationToken cancellationToken)
+```
+
+Sets the description of a role, as [`SetDescriptionAsync`](#setdescriptionasynctroleid-string-cancellationtoken) does with its id.
+
+**Parameters**
+
+- `role`: The role.
+- `description`: What the role is for. `null` clears the description.
+- `cancellationToken`: Cancels the work.
+
+**Returns**: The role with its new description.
+
+**Remarks**
+
+Fails with [`MembershipErrors.NotPermitted`](refusals.md#membershiperrorsnotpermitted) without the permission that changes the roles, [`MembershipErrors.RoleNotFound`](refusals.md#membershiperrorsrolenotfound), [`MembershipErrors.RoleArchived`](refusals.md#membershiperrorsrolearchived), and [`MembershipErrors.RoleNameInvalid`](refusals.md#membershiperrorsrolenameinvalid) for a description that is too long.
 
 #### `SetPermissionsAsync(TRoleId, IReadOnlyCollection<string>, CancellationToken)`
 
@@ -1059,7 +1100,7 @@ public interface ICustomRoleRepository<TRole, TRoleId>
     where TRoleId : struct, IEntityId, IEquatable<TRoleId>
 ```
 
-Where the role service of one role class loads, adds and saves roles: the unit of work of the scope, under the rules the application's context keeps its rows to, such as the customer a role is of. A storage package implements it and registers it with the resource the roles are of; an application never takes it.
+The role service of one role class loads, adds and saves roles through this repository. The repository uses the unit of work of the scope. The rules that the context of the application applies to its rows, such as the customer that owns the role, also apply here. A storage package implements the repository and registers the repository with the resource of the roles. An application does not use the repository.
 
 **Type parameters**
 
@@ -1359,7 +1400,7 @@ Each question takes the resource, and has an overload that takes its id, for a c
 
 Which resources the caller holds a permission on is asked of the resource's own set, inside a statement of your own: `db.Boards.WhereIHold(BoardPermissions.View)`, which the storage package writes. [`Reach`](#reachstring) is the lower level under it, for a statement that reads more than which resources are held.
 
-The order of what a caller is refused with is the same for every question: the caller's own refusal when it is nobody; then `not-found` for a resource it may not see, exactly as for one that does not exist, so nobody learns a resource is there; then `not-permitted`, naming the permission, for a resource it sees without holding the permission. Each error carries the resource's name as the argument `Resource`.
+Every method of the access manager runs its checks in the same order and returns the first refusal. Rules with [`MemberSource.Resolved`](rules.md#resolveddatabasefunction) refuse a caller whom `ICurrentMember.Require` of the application refuses. The application chooses the refusal code. A resource the caller may not see gives `Membership.Resource.NotFound`, the same as a resource that does not exist, so the refusal does not tell the caller that the resource exists. A resource the caller sees without the permission gives `Membership.NotPermitted`, which names the permission. Each refusal of a resource carries the name of the resource as the argument `Resource`.
 
 It answers what a caller holds and nothing more. Who may add a member, give a role or hand a resource on is the application's to decide, by requiring a permission of its choice on each of its commands, and by whatever further rule it writes over the answer. The storage package registers it for each kind of resource, per scope; every question is asked for the caller that is current when it is asked, so it follows every `Begin` made after it was handed out.
 
@@ -1388,7 +1429,7 @@ Refuses a caller nothing can be answered for at all, with that caller's own refu
 
 **Exceptions**
 
-- `ErrorException`: The caller is nobody the questions can be asked about.
+- `ErrorException`: The application refuses the caller.
 
 #### `Reach(string)`
 
@@ -1519,7 +1560,7 @@ The resource's id is inferred from the argument, and has to be the id the resour
 | [`HoldAsync(MembershipAccessManager<TResource>, TResourceId, string, CancellationToken)`](#holdasyncmembershipaccessmanagertresource-tresourceid-string-cancellationtoken) | What the caller holds on the resource `resource` names, in one statement: `null` when the caller does not see it, which is also the answer for a resource that does not exist; otherwise its id, the version it is at, and how the caller holds `permission` on it and until when, if it does. |
 | [`RequireAsync(MembershipAccessManager<TResource>, TResourceId, string, CancellationToken)`](#requireasyncmembershipaccessmanagertresource-tresourceid-string-cancellationtoken) | Requires the caller to hold `permission` on the resource `resource` names: what a command or a query about one resource passes before its handler. |
 | [`HoldEachAsync(MembershipAccessManager<TResource>, IReadOnlyCollection<TResourceId>, string, CancellationToken)`](#holdeachasyncmembershipaccessmanagertresource-ireadonlycollectiontresourceid-string-cancellationtoken) | What the caller holds on each of the resources `resources` names, in one statement, keyed by id. |
-| [`RequireEachAsync(MembershipAccessManager<TResource>, IEnumerable<TResourceId>, string, CancellationToken)`](#requireeachasyncmembershipaccessmanagertresource-ienumerabletresourceid-string-cancellationtoken) | Requires the caller to hold `permission` on each of the resources `resources` names: what a request about several resources passes before its handler. |
+| [`RequireEachAsync(MembershipAccessManager<TResource>, IEnumerable<TResourceId>, string, CancellationToken)`](#requireeachasyncmembershipaccessmanagertresource-ienumerabletresourceid-string-cancellationtoken) | Requires the caller to hold `permission` on each of the resources in `resources`. |
 | [`ViaAsync(MembershipAccessManager<TResource>, TResourceId, string, CancellationToken)`](#viaasyncmembershipaccessmanagertresource-tresourceid-string-cancellationtoken) | How the caller holds `permission` on the resource `resource` names, or `null` when it does not hold it. |
 | [`PermissionsOnAsync(MembershipAccessManager<TResource>, IReadOnlyCollection<TResourceId>, IReadOnlyCollection<string>, CancellationToken)`](#permissionsonasyncmembershipaccessmanagertresource-ireadonlycollectiontresourceid-ireadonlycollectionstring-cancellationtoken) | The permissions of `permissions` the caller holds on each of the resources `resources` names that it sees, in one statement whatever their number, keyed by id. |
 
@@ -1627,7 +1668,7 @@ public static Task<Result<IReadOnlyList<MemberHold<TResourceId>>>> RequireEachAs
     where TResourceId : struct, IEntityId, IEquatable<TResourceId>
 ```
 
-Requires the caller to hold `permission` on each of the resources `resources` names: what a request about several resources passes before its handler. One statement for every [`MembershipAccessManager.MostResources`](#membershipaccessmanager) resources. A resource named twice is asked about once. Every `not-found` comes before any `not-permitted`, and neither names the resource. No resources require a caller the questions can be asked about, and nothing more.
+Requires the caller to hold `permission` on each of the resources in `resources`. A request about several resources runs this check before its handler. The check sends one statement for every [`MembershipAccessManager.MostResources`](#membershipaccessmanager) resources. A resource that occurs twice in the list is read once. Every `Membership.Resource.NotFound` comes before any `Membership.NotPermitted`, and neither refusal names the resource. For an empty set of resources, the check refuses only a caller whom `ICurrentMember.Require` of the application refuses.
 
 **Parameters**
 
@@ -1730,7 +1771,7 @@ What the access manager read of one resource the caller may see: how the caller 
 |---|---|
 | [`MemberHold(TResource, MemberVia?, long, DateTimeOffset?)`](#memberholdtresource-membervia-long-datetimeoffset) | The primary constructor: the type's summary says what it makes. |
 | `TResource Resource { get; init; }` | The resource that was read, as it was asked about: the resource, or its id. |
-| `MemberVia? Via { get; init; }` | How the caller holds the permission on it, or `null` when the caller sees the resource without holding the permission. So never `null` on a hold the permission's requirement let through ([`MemberAccess.On`](#memberaccesson)), and `null` on one the caller's own way through let through ([`MemberAccess.Sees`](#memberaccesssees)) where the caller does not hold the permission as well. |
+| `MemberVia? Via { get; init; }` | How the caller holds the permission on the resource, or `null` when the caller sees the resource without the permission. A hold of [`MemberAccess.On`](#memberaccesson) always has a value here. A hold of [`MemberAccess.Sees`](#memberaccesssees) has `null` when the caller does not hold the permission. |
 | `long Version { get; init; }` | The resource's version when it was read. Under the expert hold a save of the resource at another version is a lost race, so what is changed is what was checked. |
 | [`Until`](#until) | The first moment the caller no longer holds the permission on the resource, as its membership and its roles stand now, or `null` when the hold has no end: so for the application's own work, and for a permission the resource's owner holds by owning it, the permissions marked `Owner` ([`MembershipRules.OwnerPermissions`](rules.md#membershiprules)). |
 
@@ -1745,7 +1786,7 @@ The primary constructor: the type's summary says what it makes.
 **Parameters**
 
 - `Resource`: The resource that was read, as it was asked about: the resource, or its id.
-- `Via`: How the caller holds the permission on it, or `null` when the caller sees the resource without holding the permission. So never `null` on a hold the permission's requirement let through ([`MemberAccess.On`](#memberaccesson)), and `null` on one the caller's own way through let through ([`MemberAccess.Sees`](#memberaccesssees)) where the caller does not hold the permission as well.
+- `Via`: How the caller holds the permission on the resource, or `null` when the caller sees the resource without the permission. A hold of [`MemberAccess.On`](#memberaccesson) always has a value here. A hold of [`MemberAccess.Sees`](#memberaccesssees) has `null` when the caller does not hold the permission.
 - `Version`: The resource's version when it was read. Under the expert hold a save of the resource at another version is a lost race, so what is changed is what was checked.
 - `Until`: The first moment the caller no longer holds the permission on the resource, as its membership and its roles stand now, or `null` when the hold has no end: so for the application's own work, and for a permission the resource's owner holds by owning it, the permissions marked `Owner` ([`MembershipRules.OwnerPermissions`](rules.md#membershiprules)). The owner holds no other permission by owning, and holds no role. A member holds a permission that being a member gives until its membership ends, and a permission a role gives until the last of its roles that give the permission now ends, or its membership if that ends sooner; a role that only starts later does not lengthen it. `null` as well when the permission is not held (`Via` is `null`).
 
@@ -1888,7 +1929,7 @@ Refuses a caller nothing can be answered for at all, with that caller's own refu
 
 **Exceptions**
 
-- `ErrorException`: The caller is nobody the questions can be asked about.
+- `ErrorException`: The application refuses the caller.
 
 #### `Reach(string)`
 
@@ -2139,7 +2180,7 @@ is `AccessRequirement.Any(AccessRequirement.All(AccessRequirement.Own(request.Me
 
 **Parameters**
 
-- `permission`: The permission the other way through requires on the resource: asked about, and not required.
+- `permission`: The permission on the resource. `MemberHold.Via` is `null` when the caller does not hold this permission.
 - `resource`: The resource, from the request.
 - `expectedVersion`: The version of the resource the caller last read, for a command that says so.
 
@@ -2176,7 +2217,7 @@ What a requirement cannot say stays in the handler, in plain sight: whether the 
 public sealed record On : MemberAccess<TResourceId>
 ```
 
-The permission is held by the caller on [`Resource`](#memberaccesson). A resource the caller may not see is `not-found`, exactly as one that does not exist; one it may see without holding the permission is `not-permitted`, naming the permission. Both under the resource's own codes.
+The caller holds the permission on [`Resource`](#memberaccesson). A resource the caller may not see gives `Membership.Resource.NotFound`, the same as a resource that does not exist. A resource the caller sees without the permission gives `Membership.NotPermitted`, which names the permission. Both refusals carry the name of the resource in the argument `Resource`.
 
 | Member | Summary |
 |---|---|
@@ -2189,7 +2230,7 @@ The permission is held by the caller on [`Resource`](#memberaccesson). A resourc
 public sealed record SeenWith : MemberAccess<TResourceId>
 ```
 
-The caller is shown only what it holds the permission on. Nothing is refused for want of the permission: the query's own statement leaves out what the caller does not reach (`db.Boards.WhereIHold(permission)`), so a signed-in caller who reaches nothing gets an empty answer. A caller who did not sign in is refused, `not-permitted` naming the permission: it reaches nothing under any rules, and no statement is sent for it. For queries only; a command that declared it would change things unchecked.
+The query shows only the resources on which the caller holds the permission. The statement of the query leaves out the other resources (`db.Boards.WhereIHold(permission)`). A signed-in caller who holds the permission on no resource gets an empty answer. A caller who did not sign in gets `Membership.NotPermitted`, which names the permission. The check sends no statement for this caller. Use this requirement for queries only. A command with this requirement would change a resource without a check of the permission.
 
 ### `MemberAccess.Sees`
 
@@ -2197,11 +2238,11 @@ The caller is shown only what it holds the permission on. Nothing is refused for
 public sealed record Sees : MemberAccess<TResourceId>
 ```
 
-The caller sees [`Resource`](#memberaccesssees), whether or not it holds [`MemberAccess.Permission`](#memberaccesstresourceid) there: what a request about the caller's own on a resource requires of the resource, beside `AccessRequirement.Own<TValue>`, where the permission on it is the alternative. A member who takes itself off a document sees the document, as every member does; it need not hold the permission that takes anybody off. A resource the caller may not see is `not-found`, exactly as one that does not exist, under the resource's own codes, and nothing else is refused.
+The caller sees [`Resource`](#memberaccesssees), with or without [`MemberAccess.Permission`](#memberaccesstresourceid) on the resource. A request about the caller's own place on a resource uses this requirement together with `AccessRequirement.Own`. A caller who holds the permission on the resource passes the check without `Own`. For example, a member who leaves a document sees the document, and needs no permission to remove members. A resource the caller may not see gives `Membership.Resource.NotFound`, the same as a resource that does not exist. A caller who sees the resource gets no refusal for a missing permission.
 
 **Remarks**
 
-It reads what [`MemberAccess.On`](#memberaccesson) reads, in one statement, and keeps it the same way, a [`MemberHold<TResource>`](#memberholdtresource) with the request in hand, so the caller's own way through holds a save of the resource to the version read as the permission's way does, under the expert hold too, and compares the version the request names. The permission is asked about so that what is kept says whether the caller holds it as well: [`MemberHold.Via`](#memberholdtresource) is `null` where it does not. `[OnResource(permission)]` on the resource and `[OrOwn]` on the member become `Any(All(Own(member), Sees(permission, resource)), On(permission, resource))`.
+The check reads the same data as for [`MemberAccess.On`](#memberaccesson), in one statement, and compares the version the request names. The check keeps a [`MemberHold<TResource>`](#memberholdtresource) for the current request. Under the expert hold, a save of the resource at another version than the check read is refused. The check also reads whether the caller holds the permission. [`MemberHold.Via`](#memberholdtresource) is `null` when the caller does not hold the permission. `[OnResource(permission)]` on the resource and `[OrOwn]` on the member become `Any(All(Own(member), Sees(permission, resource)), On(permission, resource))`.
 
 | Member | Summary |
 |---|---|
@@ -2245,7 +2286,7 @@ The member can be a collection of ids of one resource, any type that implements 
 public sealed record ArchiveBoards([OnResource(BoardPermissions.Edit)] IReadOnlyCollection<BoardId> Boards) : ICommand, IBoardsRequest;
 ```
 
-becomes `MemberAccess.OnEach(BoardPermissions.Edit, request.Boards)`. The check reads the resources in one statement for every 200 ids. One resource that is refused refuses the request, with `not-found` before `not-permitted`, and the refusal names no resource. An empty collection lets a caller through that the questions can be asked about. [`ExpectedVersionAttribute`](#expectedversionattribute) and `OrOwnAttribute` do not pair with a marker on a collection (DDD00109).
+becomes `MemberAccess.OnEach(BoardPermissions.Edit, request.Boards)`. The check reads the resources in one statement for every 200 ids. One refused resource refuses the request, and the refusal names no resource. Every `Membership.Resource.NotFound` comes before any `Membership.NotPermitted`. For an empty collection, the check refuses only a caller whom `ICurrentMember.Require` of the application refuses. [`ExpectedVersionAttribute`](#expectedversionattribute) and `OrOwnAttribute` do not pair with a marker on a collection (DDD00109).
 
 The resource is what the request acts on, so `OrOwnAttribute` can pair with the marker. The caller is let through when the request is about the caller's own on that resource, or when the caller holds the permission on the resource.
 
@@ -2254,7 +2295,7 @@ public sealed record LeaveCrew(                                                 
     [OnResource(ProjectPermissionNames.ManageCrew)] ProjectId Project, [OrOwn] SeatId Seat) : IProjectsRequest;
 ```
 
-becomes `AccessRequirement.Any(AccessRequirement.All(AccessRequirement.Own(request.Seat), MemberAccess.Sees(ProjectPermissionNames.ManageCrew, request.Project)), MemberAccess.On(ProjectPermissionNames.ManageCrew, request.Project))`. On both ways through, the project's check reads the project. A caller on the own way through only needs to see the project. The check compares the version that [`ExpectedVersionAttribute`](#expectedversionattribute) marks, and keeps the hold that the expert hold checks the save against. The handler still looks up the seat on that resource, and refuses a seat that is not there. So the caller's own way through covers the caller's own place on that resource only.
+becomes `AccessRequirement.Any(AccessRequirement.All(AccessRequirement.Own(request.Seat), MemberAccess.Sees(ProjectPermissionNames.ManageCrew, request.Project)), MemberAccess.On(ProjectPermissionNames.ManageCrew, request.Project))`. The check of the project reads the project for both alternatives. A caller who names the caller's own seat only needs to see the project. The check compares the version that [`ExpectedVersionAttribute`](#expectedversionattribute) marks, and keeps the hold that the expert hold checks the save against. The handler still looks up the seat on that resource, and refuses a seat that is not there.
 
 Where a permission on the resource manages the members ([`MembershipRules.ManagesMembersPermission`](rules.md#managesmemberspermission)), a database that checks every row lets a member row change only for a caller that holds that permission, so a caller who takes itself off without it is refused there. The handler then saves the caller's own place as the application's own work, begun for that caller once its request is the one in hand (`RequestInHand`): the check decided it.
 
@@ -2296,7 +2337,7 @@ The member can be a collection of ids of one resource, any type that implements 
 public sealed record ArchiveBoards([OnResource(BoardPermissions.Edit)] IReadOnlyCollection<BoardId> Boards) : ICommand, IBoardsRequest;
 ```
 
-becomes `MemberAccess.OnEach(BoardPermissions.Edit, request.Boards)`. The check reads the resources in one statement for every 200 ids. One resource that is refused refuses the request, with `not-found` before `not-permitted`, and the refusal names no resource. An empty collection lets a caller through that the questions can be asked about. [`ExpectedVersionAttribute`](#expectedversionattribute) and `OrOwnAttribute` do not pair with a marker on a collection (DDD00109).
+becomes `MemberAccess.OnEach(BoardPermissions.Edit, request.Boards)`. The check reads the resources in one statement for every 200 ids. One refused resource refuses the request, and the refusal names no resource. Every `Membership.Resource.NotFound` comes before any `Membership.NotPermitted`. For an empty collection, the check refuses only a caller whom `ICurrentMember.Require` of the application refuses. [`ExpectedVersionAttribute`](#expectedversionattribute) and `OrOwnAttribute` do not pair with a marker on a collection (DDD00109).
 
 The resource is what the request acts on, so `OrOwnAttribute` can pair with the marker. The caller is let through when the request is about the caller's own on that resource, or when the caller holds the permission on the resource.
 
@@ -2305,7 +2346,7 @@ public sealed record LeaveCrew(                                                 
     [OnResource(ProjectPermissionNames.ManageCrew)] ProjectId Project, [OrOwn] SeatId Seat) : IProjectsRequest;
 ```
 
-becomes `AccessRequirement.Any(AccessRequirement.All(AccessRequirement.Own(request.Seat), MemberAccess.Sees(ProjectPermissionNames.ManageCrew, request.Project)), MemberAccess.On(ProjectPermissionNames.ManageCrew, request.Project))`. On both ways through, the project's check reads the project. A caller on the own way through only needs to see the project. The check compares the version that [`ExpectedVersionAttribute`](#expectedversionattribute) marks, and keeps the hold that the expert hold checks the save against. The handler still looks up the seat on that resource, and refuses a seat that is not there. So the caller's own way through covers the caller's own place on that resource only.
+becomes `AccessRequirement.Any(AccessRequirement.All(AccessRequirement.Own(request.Seat), MemberAccess.Sees(ProjectPermissionNames.ManageCrew, request.Project)), MemberAccess.On(ProjectPermissionNames.ManageCrew, request.Project))`. The check of the project reads the project for both alternatives. A caller who names the caller's own seat only needs to see the project. The check compares the version that [`ExpectedVersionAttribute`](#expectedversionattribute) marks, and keeps the hold that the expert hold checks the save against. The handler still looks up the seat on that resource, and refuses a seat that is not there.
 
 Where a permission on the resource manages the members ([`MembershipRules.ManagesMembersPermission`](rules.md#managesmemberspermission)), a database that checks every row lets a member row change only for a caller that holds that permission, so a caller who takes itself off without it is refused there. The handler then saves the caller's own place as the application's own work, begun for that caller once its request is the one in hand (`RequestInHand`): the check decided it.
 
@@ -2416,17 +2457,17 @@ Decides the requirements about one kind of resource with members ([`MemberAccess
 services.AddAccessCheck<IDocumentsRequest, MemberAccessCheck<Document, DocumentId>>();
 ```
 
-The order of what a caller is refused with is the same for every request: the caller's own refusal when it is nobody; then `not-found` for a resource it may not see; then `not-permitted` for a permission it does not hold; then, for a command that names the version its caller read, a lost race when the resource is at another one. Only then does the handler run, and whatever else it refuses comes after these.
+The access check runs its checks in the same order for every request and returns the first refusal. Rules with [`MemberSource.Resolved`](rules.md#resolveddatabasefunction) refuse a caller whom `ICurrentMember.Require` of the application refuses. The application chooses the refusal code. A resource the caller may not see gives `Membership.Resource.NotFound`. A missing permission gives `Membership.NotPermitted`. A command that names the version its caller read gets a `ConcurrencyConflictException` when the resource is at another version. The handler runs after these checks.
 
-A query that shows what a permission is held on ([`MemberAccess.SeenWith`](#memberaccessseenwith)) refuses nobody for want of the permission: its own statement leaves out what the caller does not reach. Only a caller who did not sign in is refused there, `not-permitted` naming the permission, after the caller's own refusal: under no rules is such a caller anybody's member or holds a permission from above, so it reaches nothing, and its query is not run at all. A database that checks every row may refuse such a caller outright, rather than answer nothing, so its statement is never sent.
+A query that shows what a permission is held on ([`MemberAccess.SeenWith`](#memberaccessseenwith)) refuses no signed-in caller for a missing permission. The statement of the query leaves out the resources on which the caller does not hold the permission. The refusal of `ICurrentMember.Require` comes first here too. A caller who did not sign in and passes that check gets `Membership.NotPermitted`, which names the permission. A caller who did not sign in is no member of any resource and holds no permission from above. The query does not run for a caller who did not sign in, because row level security (RLS) can refuse the statement with an error.
 
 The handler needs nothing of it. It loads the resource its request names, which is the one that was checked, with the version the caller named, `context.ExpectVersion(document, command.ExpectedVersion)`, so a resource changed since the caller read it is a lost race at the load as well as here; the save compares the version it loaded, the aggregate keeps its own rules, and a database that checks every row checks the write again. A rule that needs how or until when the caller holds the permission asks the access manager for it ([`MembershipAccessManager.HoldAsync`](#holdasynctresource-string-cancellationtoken)).
 
 What it read it keeps all the same, as a [`MemberHold<TResource>`](#memberholdtresource) in `Checked<T>`, with the request in hand: that costs nothing, and it is what the expert hold holds a save to, where a context asks for it (`UseMemberHolds` of the Entity Framework package). Then a save that changes the resource is refused when it is at another version than the check read, and one that changes a resource no check of the request in hand read is refused outright. A request whose requirement names several resources, two documents of `AccessRequirement.All` say, has a hold kept for each, and each save is held to its own.
 
-A request about several resources of one kind ([`MemberAccess.OnEach`](#memberaccessoneach), which `[OnResource]` on a collection of ids writes) is decided in one statement for every 200 resources. One resource that is refused refuses the request. Every `not-found` comes before any `not-permitted`. A hold is kept for each resource.
+A request about several resources of one kind uses [`MemberAccess.OnEach`](#memberaccessoneach), which `[OnResource]` on a collection of ids writes. The check sends one statement for every 200 resources. One refused resource refuses the request. Every `Membership.Resource.NotFound` comes before any `Membership.NotPermitted`. The check keeps a hold for each resource.
 
-The caller's own way through a request about a resource ([`MemberAccess.Sees`](#memberaccesssees), which `[OrOwn]` beside `[OnResource]` writes) is decided the same way, without the permission: `not-found` for a resource the caller may not see, the version compared, and the hold kept.
+A request about the caller's own place on a resource uses [`MemberAccess.Sees`](#memberaccesssees), which `[OrOwn]` beside `[OnResource]` writes. The check runs the same steps without the permission. A resource the caller may not see gives `Membership.Resource.NotFound`. The check compares the version and keeps the hold.
 
 It decides the cases of its own resource only. A module with two kinds of resource registers two, and a requirement about a kind nobody registered a check for stops the request rather than letting it through.
 
@@ -2499,7 +2540,7 @@ Holds the caller to `requirement`: returns when the caller meets it, and throws 
 public sealed record OnEach : MemberAccess<TResourceId>
 ```
 
-The permission is held by the caller on each of [`Resources`](#memberaccessoneach). The check reads all of them in one statement for every 200 resources. A resource the caller may not see is `not-found`, exactly as one that does not exist. A resource it may see without holding the permission is `not-permitted`, naming the permission. The request is refused when one resource is refused, and the refusal names no resource. Every `not-found` comes before any `not-permitted`. An empty set of resources requires a caller the questions can be asked about, and nothing more.
+The caller holds the permission on each of [`Resources`](#memberaccessoneach). The check reads the resources in one statement for every 200 resources. A resource the caller may not see gives `Membership.Resource.NotFound`, the same as a resource that does not exist. A resource the caller sees without the permission gives `Membership.NotPermitted`, which names the permission. One refused resource refuses the request, and the refusal names no resource. Every `Membership.Resource.NotFound` comes before any `Membership.NotPermitted`. For an empty set of resources, the check refuses only a caller whom `ICurrentMember.Require` of the application refuses.
 
 | Member | Summary |
 |---|---|

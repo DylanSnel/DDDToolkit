@@ -49,8 +49,12 @@ public abstract record ValueObject : IValueObject
     }
 
     /// <summary>
-    /// The rules, as a yes or no. The default accepts everything. The generator overrides this when the value object
-    /// declares a nested <c>Validator</c> with rules.
+    /// Returns <see langword="true"/> when the value passes the rules of the value object. The default returns
+    /// <see langword="true"/> for every value. The generator overrides this method when the value object declares a
+    /// nested <c>Validator</c> with rules. The generator also overrides this method when the value object has a
+    /// property of another value object and no hand-written <see cref="Validate()"/> or
+    /// <see cref="Validate(ValidationErrorBuilder)"/>. In a project that references <c>DTS.DDD.FluentValidation</c>,
+    /// the generator of <c>DTS.DDD</c> writes no override.
     /// </summary>
     [Internal]
     protected virtual bool Validate() => true;
@@ -75,9 +79,11 @@ public abstract record ValueObject : IValueObject
     /// <summary>
     /// True when <see cref="Validate(ValidationErrorBuilder)"/> adds nothing whenever <see cref="Validate()"/> returns
     /// <see langword="true"/>. The base then skips the <see cref="ValidationErrorBuilder"/> for a valid value, so a
-    /// valid value allocates nothing. The generator for a nested <c>Validator</c> returns <see langword="true"/>,
-    /// because both of its overrides run the same rules. The default is <see langword="false"/>, so a hand-written
-    /// <see cref="Validate(ValidationErrorBuilder)"/> always runs.
+    /// valid value allocates nothing. The default is <see langword="false"/>, so a hand-written
+    /// <see cref="Validate(ValidationErrorBuilder)"/> always runs. When the generator writes both <c>Validate</c>
+    /// overloads, the generator also overrides this property to return <see langword="true"/>, because both overloads run
+    /// the same rules. With a hand-written <see cref="Validate()"/>, the generator leaves the property at
+    /// <see langword="false"/>.
     /// </summary>
     [Internal]
     protected virtual bool CollectsFailuresOnlyWhenInvalid => false;

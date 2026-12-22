@@ -358,6 +358,102 @@ public class ValidatorGeneratorTests
         result.ShouldHaveDiagnostic(id, at);
     }
 
+    private const string PostalCode = """
+        [ValueObject]
+        public partial record PostalCode
+        {
+            public PostalCode(string value) => Value = value;
+
+            public string Value { get; protected init; }
+
+            partial class Validator
+            {
+                public Validator() => RuleFor(x => x.Value).Length(6);
+            }
+        }
+
+
+        """;
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("partial class Validator;")]
+    public void A_value_object_without_rules_adds_the_failures_of_a_nested_value_object(string validator)
+    {
+        var result = Run(
+            PostalCode + $$"""
+            [ValueObject]
+            public partial record Address(string Street, PostalCode PostalCode, PostalCode? Billing)
+            {
+                {{validator}}
+            }
+
+            [ValueObject]
+            public partial record Company(string Name, Address Address);
+            """);
+
+        var emitted = result.Emit();
+        var valid = emitted.New("Sample.PostalCode", "1234AB");
+        var invalid = emitted.New("Sample.PostalCode", "12");
+
+        Failures(emitted, emitted.New("Sample.Address", "Kade 1", valid, null)).Should().BeEmpty();
+        var address = emitted.New("Sample.Address", "Kade 1", invalid, invalid);
+        emitted.Property(address, "IsValid").Should().Be(false);
+        Failures(emitted, address).Select(failure => failure.PropertyName).Should().Equal("PostalCode.Value", "Billing.Value");
+        Failures(emitted, emitted.New("Sample.Company", "Harbor Works", address)).Select(failure => failure.PropertyName)
+            .Should().Equal("Address.PostalCode.Value", "Address.Billing.Value");
+    }
+
+    [Fact]
+    public void A_value_object_that_names_its_base_type_adds_the_failures_of_a_nested_value_object()
+    {
+        var emitted = Run(
+            PostalCode + """
+            [ValueObject]
+            public partial record Address(string Street, PostalCode PostalCode) : DTS.DDD.BaseTypes.ValueObject;
+            """).Emit();
+
+        Failures(emitted, emitted.New("Sample.Address", "Kade 1", emitted.New("Sample.PostalCode", "12")))
+            .Should().ContainSingle().Which.PropertyName.Should().Be("PostalCode.Value");
+    }
+
+    [Fact]
+    public void A_hand_written_Validate_without_failures_runs_next_to_the_check_of_the_nested_value_objects()
+    {
+        var emitted = Run(
+            PostalCode + """
+            [ValueObject]
+            public partial record Address(string Street, PostalCode PostalCode)
+            {
+                protected override bool Validate() => Street != "";
+            }
+            """).Emit();
+
+        Failures(emitted, emitted.New("Sample.Address", "Kade 1", emitted.New("Sample.PostalCode", "12")))
+            .Should().ContainSingle().Which.PropertyName.Should().Be("PostalCode.Value");
+        emitted.Property(emitted.New("Sample.Address", "", emitted.New("Sample.PostalCode", "1234AB")), "IsValid").Should().Be(false);
+        emitted.Property(emitted.New("Sample.Address", "Kade 1", emitted.New("Sample.PostalCode", "1234AB")), "IsValid").Should().Be(true);
+    }
+
+    [Fact]
+    public void A_hand_written_Validate_with_failures_gets_no_check_of_the_nested_value_objects()
+    {
+        var result = Run(
+            PostalCode + """
+            [ValueObject]
+            public partial record Address(string Street, PostalCode PostalCode)
+            {
+                protected override void Validate(ValidationErrorBuilder errors) { }
+            }
+
+            [ValueObject]
+            public partial record Berth(string Quay, int Number);
+            """);
+
+        result.ShouldCompile();
+        result.GeneratedSources.Should().NotContain(source => source.HintName.Contains(".NestedValidation"));
+    }
+
     [Fact]
     public void A_rule_that_uses_a_local_of_the_constructor_gets_DDD00119()
     {

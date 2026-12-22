@@ -154,7 +154,7 @@ not reach. It refuses nobody for seeing nothing.
 | `TakeCrewRole`, `RemoveCrewMember` | `projects.crew.manage` on the project. | When a seat changes its own place on the crew, the crew manager saves the change as the module's work. |
 | `AddGuest`, `RemoveGuest` | `projects.guests.manage` on the project. | The crew manager takes the set from the seat's kind and asks that set's permission again. A team role for a guest is `Membership.Role.NotInSet`. |
 | `ChangeProjectOwner` | `projects.owner.change` on the project. | The new owner's seat is active. The old owner stays on the crew in the project role that `FormerOwnerRole` names, or leaves the crew. |
-| `MakeProjectRole`, `RenameProjectRole`, `SetProjectRolePermissions`, `ArchiveProjectRole` | `tenancy.roles.manage` for the whole tenant. | The role service asks the same permission, the one the projects' rules name in `managedWith`. |
+| `MakeProjectRoleCommand`, `RenameProjectRoleCommand`, `SetProjectRoleDescriptionCommand`, `SetProjectRolePermissionsCommand`, `ArchiveProjectRoleCommand` | `tenancy.roles.manage` for the whole tenant. | The role service checks the same permission, which the rules of the projects name in `managedWith`. |
 
 | Inspections request | Declares | The handler also checks |
 |---|---|---|
@@ -358,9 +358,9 @@ sample is that package's worked example.
 - A role the tenant renamed follows too. A role the tenant archived follows nothing and is not made again. What the tenant
   changed itself stays. The tenant can make more project roles itself.
 - A seat with `tenancy.roles.manage` for the whole tenant makes, renames and archives project roles, and sets their
-  permissions. It does so through the `/project-roles` routes, the `projectRoleCreate`, `projectRoleRename`,
-  `projectRolePermissionsSet` and `projectRoleArchive` mutations, or the Crew roles page. Anyone in the tenant can read
-  the names.
+  descriptions and permissions. The seat makes these changes through the `/project-roles` routes, the
+  `projectRoleCreate`, `projectRoleRename`, `projectRoleDescriptionSet`, `projectRolePermissionsSet` and
+  `projectRoleArchive` mutations, or the Crew roles page. Anyone in the tenant can read the names.
 - A project role with a permission of the organization or of Tenancy returns 400
   `Membership.Role.Permission-NotForMembers`.
 - Giving a crew member an organization role, an archived project role or another tenant's role returns 400

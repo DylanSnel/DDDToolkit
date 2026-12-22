@@ -1055,7 +1055,7 @@ public abstract class CustomRoleAggregate<TRoleId> : AggregateRoot<TRoleId>
 
 A role of one kind of resource, kept as a row: a name, what it is for, and the permissions it gives a member that holds it. The application declares its own class with [`CustomRoleAttribute<TRoleId, TResource>`](#customroleattributetroleid-tresource), for a resource whose rules say a customer makes its roles ([`Roles.Custom`](rules.md#customireadonlylistdeclaredrole-otherpermissions-string-ireadonlylistroleset)): roles a customer makes for itself, where fixed roles are the same for everybody.
 
-A role is made, renamed, given permissions and archived, and the role says each change that changed something to a hook of the application's class: the partial methods `OnRenamed()`, `OnPermissionsSet(set)` and `OnArchived()`, which the package's generator declares on the class. The application raises its own events there, under its own names: the role raises none. The role service the generator writes for the class, `BoardRoleService`, makes each change, and asks first whether the caller may: the permission the rules name for it ([`Roles.ManagedWith`](rules.md#roles-1)).
+A role is made, renamed, described, given permissions and archived. After each change that changed something, the role calls a hook of the application's class. The generator declares the hooks as the partial methods `OnRenamed()`, `OnDescriptionSet()`, `OnPermissionsSet(set)` and `OnArchived()`. The application raises its events in these hooks. The role raises no event. The generator writes a role service for the class, such as `BoardRoleService`, which makes each change. Before a change, the service checks that the caller holds the permission that the rules name in [`Roles.ManagedWith`](rules.md#roles-1).
 
 Its permissions are held to the resource's rules: a role gives only permissions the rules let a member's role give ([`MembershipRules.RolePermissions`](rules.md#membershiprules)), the permissions marked `InRoles`, and one that would give another is refused. The rules are handed to everything that changes the role, as the one declaration the application has of them, and a refusal carries the code those rules give it.
 
@@ -1083,7 +1083,8 @@ The class is the application's. Whose a role is, a customer's say, is a property
 | `string? FromStarterRole { get; }` | The name of the starter role this one was made from, as the resource's rules declare it, or `null` for a role a customer made. Set when the role is made and never after, so it outlasts a new name. |
 | `IReadOnlyList<string>? PermissionsFromStarterRole { get; }` | The permissions the starter role gave the role, as the rules declared them when the role was made from it or last followed it. [`FollowStarterRole`](#followstarterrolemembershiprules) compares the starter role with this list, to tell a permission the starter role gained or lost from one the customer added or took out. Distinct and in ordinal order. It holds the starter role's permissions, whatever permissions the draft had. `null` for a role a customer made, and for a role made before roles remembered this. Such a role follows as if the starter role had given it nothing yet. |
 | [`Gives(string, MembershipRules)`](#givesstring-membershiprules) | Whether the role gives `permission` to a member that holds it: it is in use, it holds the permission, and the resource's rules let a member's role give that permission. |
-| [`Rename(string, string?, MembershipRules)`](#renamestring-string-membershiprules) | Renames the role and says again what it is for, and calls the class's `OnRenamed()` when that changed anything. |
+| [`Rename(string, MembershipRules)`](#renamestring-membershiprules) | Renames the role, and calls the class's `OnRenamed()` when the name changed. |
+| [`SetDescription(string?, MembershipRules)`](#setdescriptionstring-membershiprules) | Sets the description of the role, and calls the class's `OnDescriptionSet()` when the description changed. |
 | [`SetPermissions(IReadOnlyCollection<string>, MembershipRules)`](#setpermissionsireadonlycollectionstring-membershiprules) | Sets the permissions the role gives, for every member that holds it. |
 | [`FollowStarterRole(MembershipRules)`](#followstarterrolemembershiprules) | Follows the starter role the role was made from, as `rules` declare it now. |
 | [`Archive(MembershipRules)`](#archivemembershiprules) | Archives the role: it stays, on every member that holds it, gives nothing from now on, and is not given again. |
@@ -1143,21 +1144,20 @@ Whether the role gives `permission` to a member that holds it: it is in use, it 
 
 - `ArgumentNullException`: `permission` or `rules` is null.
 
-#### `Rename(string, string?, MembershipRules)`
+#### `Rename(string, MembershipRules)`
 
 ```csharp
-public Result<bool> Rename(string name, string? description, MembershipRules rules)
+public Result<bool> Rename(string name, MembershipRules rules)
 ```
 
-Renames the role and says again what it is for, and calls the class's `OnRenamed()` when that changed anything.
+Renames the role, and calls the class's `OnRenamed()` when the name changed.
 
 **Parameters**
 
-- `name`: Its new name; white space around it is dropped.
-- `description`: What it is for, or nothing.
+- `name`: The new name of the role. The method removes white space at the start and the end.
 - `rules`: The rules of the resource the role is of.
 
-**Returns**: Whether anything changed; `false` for the name and the description it has already.
+**Returns**: Whether the name changed. The method returns `false` when the role has this name already.
 
 **Exceptions**
 
@@ -1166,6 +1166,29 @@ Renames the role and says again what it is for, and calls the class's `OnRenamed
 **Remarks**
 
 Fails with [`MembershipErrors.RoleArchived`](refusals.md#membershiperrorsrolearchived) or [`MembershipErrors.RoleNameInvalid`](refusals.md#membershiperrorsrolenameinvalid).
+
+#### `SetDescription(string?, MembershipRules)`
+
+```csharp
+public Result<bool> SetDescription(string? description, MembershipRules rules)
+```
+
+Sets the description of the role, and calls the class's `OnDescriptionSet()` when the description changed.
+
+**Parameters**
+
+- `description`: What the role is for. `null` clears the description. The method removes white space at the start and the end.
+- `rules`: The rules of the resource the role is of.
+
+**Returns**: Whether the description changed. The method returns `false` when the role has this description already.
+
+**Exceptions**
+
+- `ArgumentNullException`: `rules` is null.
+
+**Remarks**
+
+Fails with [`MembershipErrors.RoleArchived`](refusals.md#membershiperrorsrolearchived), or with [`MembershipErrors.RoleNameInvalid`](refusals.md#membershiperrorsrolenameinvalid) for a description that is too long.
 
 #### `SetPermissions(IReadOnlyCollection<string>, MembershipRules)`
 

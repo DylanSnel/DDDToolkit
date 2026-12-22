@@ -29,6 +29,12 @@ namespace DTS.DDD.Analyzers;
 /// lambda body and replaces the lambda parameters with the value object and the value.
 /// </para>
 /// <para>
+/// A <c>[ValueObject]</c> without rules that has a property of another value object gets the same overrides. The
+/// overrides add the failures of the nested value object. A value object with a hand-written <c>Validate()</c> gets
+/// only the override of <c>Validate(ValidationErrorBuilder)</c>. A value object with a hand-written
+/// <c>Validate(ValidationErrorBuilder)</c> gets no override.
+/// </para>
+/// <para>
 /// A project that references <c>DTS.DDD.FluentValidation</c> keeps that package's generator, and this generator
 /// writes nothing.
 /// </para>
@@ -49,6 +55,7 @@ public sealed class ValidatorGenerator : IIncrementalGenerator
     private const string Failures = Validation + ".RuleFailures";
     private const string Instance = "instance";
     private const string Errors = "errors";
+    private const string ValidatorClass = "Validator";
 
     private static readonly HashSet<string> ValueObjectAttributes = new(StringComparer.Ordinal)
     {
@@ -69,27 +76,108 @@ public sealed class ValidatorGenerator : IIncrementalGenerator
             .Select(static (compilation, _) => compilation.GetTypeByMetadataName(FluentValidationBridge) is not null);
 
         var validators = context.SyntaxProvider.CreateSyntaxProvider(
-                predicate: static (node, _) => node is ClassDeclarationSyntax { Identifier.ValueText: "Validator", Parent: TypeDeclarationSyntax } declaration
-                                               && declaration.Members.OfType<ConstructorDeclarationSyntax>().Any(static constructor => constructor.ParameterList.Parameters.Count == 0),
+                predicate: static (node, _) => node is ClassDeclarationSyntax { Parent: TypeDeclarationSyntax } declaration && HasRules(declaration),
                 transform: static (syntaxContext, cancellationToken) => Describe(syntaxContext, cancellationToken))
             .Where(static model => model is not null)
             .Select(static (model, _) => model!)
             .Combine(usesFluentValidation);
 
-        context.RegisterSourceOutput(validators, static (production, pair) =>
-        {
-            var (model, fluentValidation) = pair;
-            if (fluentValidation)
-            {
-                return;
-            }
+        var withoutRules = context.SyntaxProvider.ForAttributeWithMetadataName(
+                KnownTypes.ValueObjectAttribute,
+                predicate: static (node, _) => node is RecordDeclarationSyntax,
+                transform: static (syntaxContext, cancellationToken) => DescribeNested(syntaxContext, cancellationToken))
+            .Where(static model => model is not null)
+            .Select(static (model, _) => model!)
+            .Combine(usesFluentValidation);
 
-            model.Diagnostics.ReportAll(production);
-            if (!model.Diagnostics.HasErrors())
+        context.RegisterSourceOutput(validators, static (production, pair) => Add(production, pair.Left, pair.Right));
+        context.RegisterSourceOutput(withoutRules, static (production, pair) => Add(production, pair.Left, pair.Right));
+    }
+
+    private static void Add(SourceProductionContext production, ValidatorModel model, bool fluentValidation)
+    {
+        if (fluentValidation)
+        {
+            return;
+        }
+
+        model.Diagnostics.ReportAll(production);
+        if (!model.Diagnostics.HasErrors())
+        {
+            production.AddSource(model.HintName, SourceText.From(model.Source, Encoding.UTF8));
+        }
+    }
+
+    /// <summary>True for a class <c>Validator</c> with a constructor without parameters, which holds the rules.</summary>
+    private static bool HasRules(ClassDeclarationSyntax declaration)
+        => declaration.Identifier.ValueText == ValidatorClass
+           && declaration.Members.OfType<ConstructorDeclarationSyntax>().Any(static constructor => constructor.ParameterList.Parameters.Count == 0);
+
+    /// <summary>
+    /// The overrides of a value object without rules that has a property of another value object, or null when there is
+    /// nothing to write.
+    /// </summary>
+    private static ValidatorModel? DescribeNested(GeneratorAttributeSyntaxContext context, CancellationToken cancellationToken)
+    {
+        if (context.TargetSymbol is not INamedTypeSymbol { IsRecord: true, IsValueType: false } container
+            || container.BaseType is { SpecialType: not SpecialType.System_Object } parent && parent.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat) != KnownTypes.BaseTypesNamespace + ".ValueObject"
+            || container.GetTypeMembers(ValidatorClass).Any(validator => validator.DeclaringSyntaxReferences
+                .Any(reference => reference.GetSyntax(cancellationToken) is ClassDeclarationSyntax declaration && HasRules(declaration))))
+        {
+            return null;
+        }
+
+        var handWritten = container.GetMembers("Validate").OfType<IMethodSymbol>().Where(static method => method.IsOverride).ToList();
+        if (handWritten.Any(static method => method.Parameters.Length == 1))
+        {
+            return null;
+        }
+
+        var containerSyntax = (TypeDeclarationSyntax)context.TargetNode;
+        var type = DefinitionFactory.CreateTypeInfo(container, containerSyntax);
+        var reader = new RuleReader(context.SemanticModel, container, validator: null, type, cancellationToken);
+        reader.FoldNestedValueObjects();
+        return reader.Body.Count == 0
+            ? null
+            : new ValidatorModel(type.HintName(".NestedValidation"), WriteNested(type, reader, writesVerdict: handWritten.Count == 0), reader.Diagnostics.ToEquatableArray());
+    }
+
+    private static string WriteNested(TypeDeclarationInfo type, RuleReader reader, bool writesVerdict)
+    {
+        var writer = new CodeWriter().Header();
+        using (writer.TypeScope(type))
+        {
+            using (writer.Block(type.PartialHeader))
             {
-                production.AddSource(model.HintName, SourceText.From(model.Source, Encoding.UTF8));
+                // With a hand-written Validate(), CollectsFailuresOnlyWhenInvalid stays false, so the base also runs
+                // Validate(ValidationErrorBuilder) for a value that Validate() accepts.
+                if (writesVerdict)
+                {
+                    writer.Line("/// <inheritdoc />");
+                    writer.Line("protected override bool CollectsFailuresOnlyWhenInvalid => true;");
+                    writer.Line();
+                    writer.Line("/// <summary>Checks the nested value objects and stops at the first invalid one.</summary>");
+                    writer.Line("protected override bool Validate() => CheckNestedValueObjects(this, null);");
+                    writer.Line();
+                }
+
+                writer.Line("/// <summary>Adds the failures of the nested value objects.</summary>");
+                writer.Line("protected override void Validate(" + Validation + ".ValidationErrorBuilder errors) => CheckNestedValueObjects(this, errors);");
+                writer.Line();
+                using (writer.Block("private static bool CheckNestedValueObjects(" + type.FullyQualifiedName + " " + Instance + ", " + Validation + ".ValidationErrorBuilder? " + Errors + ")"))
+                {
+                    writer.Line("var valid = true;");
+                    foreach (var line in reader.Body)
+                    {
+                        writer.Line(line);
+                    }
+
+                    writer.Line("return valid;");
+                }
             }
-        });
+        }
+
+        return writer.ToString();
     }
 
     private static ValidatorModel? Describe(GeneratorSyntaxContext context, CancellationToken cancellationToken)

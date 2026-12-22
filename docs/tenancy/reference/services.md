@@ -34,7 +34,7 @@ Namespace `DTS.Tenancy.Services`.
 ### `TenantService<TTenant, TTenantId, TOrganization, TUnit, TUnitId, TSeat, TSeatId, TRole, TRoleId>`
 
 ```csharp
-public class TenantService<TTenant, TTenantId, TOrganization, TUnit, TUnitId, TSeat, TSeatId, TRole, TRoleId>
+public class TenantService<TTenant, TTenantId, TOrganization, TUnit, TUnitId, TSeat, TSeatId, TRole, TRoleId> : ITenantService<TTenant, TTenantId, TOrganization, TUnit, TUnitId, TSeat, TSeatId, TRole, TRoleId>
     where TTenant : TenantAggregate<TTenantId>
     where TTenantId : struct, ICreatableEntityId<TTenantId>, IEquatable<TTenantId>
     where TOrganization : OrganizationAggregate<TTenantId, TUnit, TUnitId>
@@ -116,7 +116,7 @@ After the save, still as system work in the new tenant, every registered [`ITena
 
 **Exceptions**
 
-- `InvalidValueObjectException`: The slug does not follow [`TenantSlug.Pattern`](aggregates.md#tenantslug).
+- `InvalidValueObjectException`: The slug does not follow [`TenantSlug.Pattern`](entity-framework.md#tenantslug).
 - `ArgumentException`: The command's role ids name a starter role the tenant is not given, or give one id twice.
 - `InvalidOperationException`: The caller is system work in a tenant rather than outside any.
 
@@ -316,7 +316,7 @@ public Task<string?> NameAsync(TTenantId tenant, CancellationToken cancellationT
 
 The name of `tenant`, which is its organization's name, for a caller outside that tenant. It reads, and changes nothing.
 
-- An operator ([`TenancyOptions.OperatorTokenRoles`](#operatortokenroles)) reads the name of any tenant, past the tenant filter, as [`ListAsync`](#listasyncstring-int-cancellationtoken) reads the names.
+- An operator ([`TenancyOptions.OperatorTokenRoles`](#operatortokenroles)) reads the name of any tenant, past the tenant filter, as [`ITenantService.ListAsync`](#listasyncstring-int-cancellationtoken-1) reads the names.
 - Anyone else reads the name of a tenant where their identity holds a seat, through the function that the tenant picker reads, and otherwise the organization the caller reads in the open tenant.
 
 A GraphQL field `Tenant.name` calls it, so the answer of a command that a caller sends outside the tenant, such as provisioning a tenant or accepting an invitation, names the tenant.
@@ -419,6 +419,280 @@ The primary constructor: the type's summary says what it makes.
 - `ConfigureRoot`: The same for the fields the application added to its unit class, on the root: what kind of unit it is, say, when the class keeps one. A unit raises no events of its own; the organization raises the root's.
 - `ConfigureFirstSeat`: The same for the first administrator's seat, which is placed at the root and holds the administrators' role by then: the name it is shown by, say, when the class keeps one.
 
+### `ITenantService<TTenant, TTenantId, TOrganization, TUnit, TUnitId, TSeat, TSeatId, TRole, TRoleId>`
+
+```csharp
+public interface ITenantService<TTenant, TTenantId, TOrganization, TUnit, TUnitId, TSeat, TSeatId, TRole, TRoleId>
+    where TTenant : TenantAggregate<TTenantId>
+    where TTenantId : struct, ICreatableEntityId<TTenantId>, IEquatable<TTenantId>
+    where TOrganization : OrganizationAggregate<TTenantId, TUnit, TUnitId>
+    where TUnit : OrganizationUnitEntity<TUnitId>
+    where TUnitId : struct, ICreatableEntityId<TUnitId>, IEquatable<TUnitId>
+    where TSeat : SeatAggregate<TSeatId, TTenantId, TUnitId, TRoleId>
+    where TSeatId : struct, ICreatableEntityId<TSeatId>, IEquatable<TSeatId>
+    where TRole : RoleAggregate<TRoleId, TTenantId>
+    where TRoleId : struct, ICreatableEntityId<TRoleId>, IEquatable<TRoleId>
+```
+
+The interface of `TenantService`, closed over the same classes. Your code takes it as `ITenantService`, an alias the generator writes, so a handler depends on the interface and a test can pass a fake of the interface. The registration that registers `TenantService` registers the interface to the same instance.
+
+| Member | Summary |
+|---|---|
+| [`ProvisionAsync(TenantToProvision<TTenant, TTenantId, TUnit, TUnitId, TSeat, TSeatId, TRoleId>, CancellationToken)`](#provisionasynctenanttoprovisionttenant-ttenantid-tunit-tunitid-tseat-tseatid-troleid-cancellationtoken-1) | Provisions a tenant, in one save: the tenant, its organization with the root, a role copied from every starter role seeded for its shape, and a first seat for the administrator's identity, placed at the root and granted the administrators' role there with no end. |
+| [`ChangeShapeAsync(TenantShape, IReadOnlyDictionary<string, TRoleId>?, CultureInfo?, CancellationToken)`](#changeshapeasynctenantshape-ireadonlydictionarystring-troleid-cultureinfo-cancellationtoken-1) | Changes a flat tenant into a hierarchical one, and gives it a copy of every starter role seeded for the new shape it has no copy of yet. |
+| [`SuspendAsync(string, CancellationToken)`](#suspendasyncstring-cancellationtoken-1) | Suspends the caller's tenant: system work in that tenant only. |
+| [`ReactivateAsync(CancellationToken)`](#reactivateasynccancellationtoken-1) | Puts the caller's suspended tenant back in use: system work in that tenant only. |
+| [`CloseAsync(string, CancellationToken)`](#closeasyncstring-cancellationtoken-1) | Closes the caller's tenant for good: system work in that tenant only. |
+| [`ListAsync(string?, int, CancellationToken)`](#listasyncstring-int-cancellationtoken-1) | A page of the tenants of the application, for its operators, by slug: those after the last tenant of the page before, or the first ones. |
+| [`NameAsync(TTenantId, CancellationToken)`](#nameasyncttenantid-cancellationtoken-1) | The name of `tenant`, which is its organization's name, for a caller outside that tenant. |
+
+#### `ProvisionAsync(TenantToProvision<TTenant, TTenantId, TUnit, TUnitId, TSeat, TSeatId, TRoleId>, CancellationToken)`
+
+```csharp
+Task<Result<TTenant>> ProvisionAsync(
+    TenantToProvision<TTenant, TTenantId, TUnit, TUnitId, TSeat, TSeatId, TRoleId> command,
+    CancellationToken cancellationToken)
+```
+
+Provisions a tenant, in one save: the tenant, its organization with the root, a role copied from every starter role seeded for its shape, and a first seat for the administrator's identity, placed at the root and granted the administrators' role there with no end. That role holds what the administrators' starter role seeded for the shape holds, which is every live permission unless the starter role lists its own. The tenant is active when the save is done.
+
+The roles are named as the catalogue names its starter roles, or, with a language and an [`IStarterRoleTexts`](catalogue.md#istarterroletexts) registered, in that language. The role of [`TenancyStarterRoles.DefaultAdministrators`](catalogue.md#defaultadministrators), for an application that declares no administrators' starter role, is named in that language by the application's texts, or else by the package's own, in English or Dutch. The fields the application added to its tenant, unit and seat classes are set by the command's callbacks, before the tenant is activated and in the same save.
+
+Only system work outside any tenant provisions one, and it does not do so with that power: once it knows the new tenant's id, everything else, the check that the slug is free and the save included, runs as system work inside the new tenant ([`TenancyWork.BeginSystemIn<TTenantId, TSeatId>`](access.md#beginsysteminttenantid-tseatid-string-1)), so it writes that tenant's rows and nothing else. On a database that keeps tenants apart by itself, such as Postgres with row level security, the slug check then sees no other tenant, and the unique index on the slug is what refuses one that is taken.
+
+The organization, the first seat and the roles belong to the tenant, and are read through the other services by a request that names the new tenant. Imports and seeding that need fixed ids pass them in the command.
+
+After the save, still as system work in the new tenant, every registered [`ITenantStarterRoles`](catalogue.md#itenantstarterroles) runs, each in a scope of its own: another module's starter roles. This is not one transaction. A module has its own context, so the tenant is saved first. A failure there does not fail provisioning: it is logged as an error, the tenant is returned, and the next `services.SyncStarterRoles()` makes the role.
+
+**Parameters**
+
+- `command`: What to provision.
+- `cancellationToken`: Cancels the work.
+
+**Returns**: The new tenant, active.
+
+**Exceptions**
+
+- `InvalidValueObjectException`: The slug does not follow [`TenantSlug.Pattern`](entity-framework.md#tenantslug).
+- `ArgumentException`: The command's role ids name a starter role the tenant is not given, or give one id twice.
+- `InvalidOperationException`: The caller is system work in a tenant rather than outside any.
+
+**Remarks**
+
+The refusals of the result: `Access.SystemOnly` for a seat, `Tenancy.Tenant.Slug-Taken`, `Tenancy.Role.Name-Taken` when two starter roles are named alike in the tenant's language, and what the aggregates refuse: an invalid name, a starter role's translated one included, or an empty identity.
+
+**Example**
+
+An operator's command that names no tenant runs as operator work in no tenant, which provisioning needs. A sign-up form begins `access.BeginSystem()` around the call instead.
+
+```csharp
+[Operator]
+public sealed record ProvisionTenant(string Slug, string Name, Guid Administrator) : ICommand<Tenant>, ITenancyRequest;
+
+// In its handler:
+return await tenants.ProvisionAsync(
+    new TenantToProvision(command.Slug, command.Name, TenantShape.Hierarchical, RootName: command.Name, AdminIdentity: command.Administrator),
+    cancellationToken);
+```
+
+#### `ChangeShapeAsync(TenantShape, IReadOnlyDictionary<string, TRoleId>?, CultureInfo?, CancellationToken)`
+
+```csharp
+Task<Result<TTenant>> ChangeShapeAsync(
+    TenantShape to,
+    IReadOnlyDictionary<string, TRoleId>? roleIds,
+    CultureInfo? language,
+    CancellationToken cancellationToken)
+```
+
+Changes a flat tenant into a hierarchical one, and gives it a copy of every starter role seeded for the new shape it has no copy of yet. No grant changes: who held what at the root still does. Where the two shapes have administrators' starter roles of their own, the tenant gets the role of the starter role seeded for the new shape with the permissions that starter role holds, and nobody is given it: the administrators keep the role they have, and give the new one as they see fit.
+
+**Parameters**
+
+- `to`: The new shape.
+- `roleIds`: The ids of the new roles, by starter role key, for imports and seeding; the rest get new ids.
+- `language`: The language the new roles are named in, usually the tenant's, which the application keeps: each starter role's texts are asked of the application's [`IStarterRoleTexts`](catalogue.md#istarterroletexts) in it. `null`, or an application that registered no texts, keeps the catalogue's own; the default administrators' starter role, which the package adds, gets the package's own texts in that language, English or Dutch, where the application's have none for it. The roles the tenant has already keep their names.
+- `cancellationToken`: Cancels the work.
+
+**Returns**: The tenant, in its new shape.
+
+**Exceptions**
+
+- `ArgumentException`: `roleIds` names a starter role of no role that would be made, or gives one id twice.
+
+**Remarks**
+
+The refusals of the result: `Tenancy.NotPermitted` without [`TenancyPermissions.SettingsManage`](catalogue.md#tenancypermissions) for the whole tenant, `Tenancy.Tenant.Shape-Change`, `Tenancy.Tenant.State` for a closed tenant, `Tenancy.Role.Name-Taken` when a role of the tenant, or another new role, already has a new role's name, `Tenancy.Name-Invalid` for a starter role's translated name or description.
+
+**Example**
+
+```csharp
+var tenant = await tenants.ChangeShapeAsync(TenantShape.Hierarchical, roleIds: null, language: null, cancellationToken);
+```
+
+#### `SuspendAsync(string, CancellationToken)`
+
+```csharp
+Task<Result<TTenant>> SuspendAsync(string reason, CancellationToken cancellationToken)
+```
+
+Suspends the caller's tenant: system work in that tenant only.
+
+**Parameters**
+
+- `reason`: Why; required.
+- `cancellationToken`: Cancels the work.
+
+**Returns**: The tenant, suspended.
+
+**Exceptions**
+
+- `InvalidOperationException`: The caller is system work outside any tenant.
+
+**Remarks**
+
+The refusals of the result: `Access.SystemOnly` for a seat, `Tenancy.Tenant.State`, `Tenancy.Tenant.Reason-Required`.
+
+**Example**
+
+An operator's command. `[Operator]` runs its handler as operator work in the tenant of the `[ForTenant]` member:
+
+```csharp
+[Operator]
+public sealed record SuspendTenant([ForTenant] TenantId Tenant, string Reason) : ICommand<Tenant>, ITenancyRequest;
+
+// In its handler:
+return await tenants.SuspendAsync(command.Reason, cancellationToken);
+```
+
+#### `ReactivateAsync(CancellationToken)`
+
+```csharp
+Task<Result<TTenant>> ReactivateAsync(CancellationToken cancellationToken)
+```
+
+Puts the caller's suspended tenant back in use: system work in that tenant only.
+
+**Parameters**
+
+- `cancellationToken`: Cancels the work.
+
+**Returns**: The tenant, active again.
+
+**Exceptions**
+
+- `InvalidOperationException`: The caller is system work outside any tenant.
+
+**Remarks**
+
+The refusals of the result: `Access.SystemOnly` for a seat, `Tenancy.Tenant.State`.
+
+**Example**
+
+A job that puts a tenant back in use once its invoice is paid:
+
+```csharp
+using (access.BeginSystemIn(invoice.Tenant))
+{
+    await tenants.ReactivateAsync(cancellationToken);
+}
+```
+
+#### `CloseAsync(string, CancellationToken)`
+
+```csharp
+Task<Result<TTenant>> CloseAsync(string reason, CancellationToken cancellationToken)
+```
+
+Closes the caller's tenant for good: system work in that tenant only.
+
+**Parameters**
+
+- `reason`: Why; required.
+- `cancellationToken`: Cancels the work.
+
+**Returns**: The tenant, closed.
+
+**Exceptions**
+
+- `InvalidOperationException`: The caller is system work outside any tenant.
+
+**Remarks**
+
+The refusals of the result: `Access.SystemOnly` for a seat, `Tenancy.Tenant.State`, `Tenancy.Tenant.Reason-Required`.
+
+**Example**
+
+In the handler of an operator's command marked `[Operator]`, with the tenant on a `[ForTenant]` member:
+
+```csharp
+return await tenants.CloseAsync(command.Reason, cancellationToken);
+```
+
+#### `ListAsync(string?, int, CancellationToken)`
+
+```csharp
+Task<Result<TenantPage>> ListAsync(string? after, int size, CancellationToken cancellationToken)
+```
+
+A page of the tenants of the application, for its operators, by slug: those after the last tenant of the page before, or the first ones. Each comes with its name and how many of its seats are in use. It reads, and changes nothing.
+
+Only an operator asks: a signed-in user whose token carries one of [`TenancyOptions.OperatorTokenRoles`](#operatortokenroles). An operator holds no seat and acts in no tenant, so this is the one read that asks the toolkit's current user rather than the Tenancy user. It reads as that caller, never as the system: on a database that keeps tenants apart by itself, such as Postgres with row level security, the operator's own database role and its policies decide what it reads, and a host that mapped no such role reads nothing.
+
+The application's own work that has to visit every tenant, a sweep say, does not go through here: it asks which tenants there are in a scope of its own, `access.TenantsToSweepAsync(scope)`, and then works in each.
+
+**Parameters**
+
+- `after`: [`TenantService.TenantPage.Next`](#tenantservicetenantpage) of the page before, or `null` for the first page. It is a marker the service made, and means nothing to anyone else.
+- `size`: How many tenants the page holds: 1 to [`TenantService.MostPerPage`](#tenantservicettenant-ttenantid-torganization-tunit-tunitid-tseat-tseatid-trole-troleid).
+- `cancellationToken`: Cancels the read.
+
+**Returns**: The page: each tenant with its name and its number of active seats, and the marker of the next page, or `null` on the last page.
+
+**Remarks**
+
+The refusals of the result: `Tenancy.OperatorsOnly` for anyone but an operator, checked before anything else, so nobody else learns what a page holds; `Tenancy.PageSize-Invalid`, with `Max`; `Tenancy.Cursor-Invalid` for a marker the service did not make. Each of the last two names its input in the argument `Field`: `size` and `after`.
+
+**Example**
+
+The handler of an operator's query marked `[Operator]`:
+
+```csharp
+var page = await tenants.ListAsync(query.After, size: 50, cancellationToken);
+// page.Items: each listing's Tenant, Name and ActiveSeats; page.Next: the marker of the next page
+```
+
+#### `NameAsync(TTenantId, CancellationToken)`
+
+```csharp
+Task<string?> NameAsync(TTenantId tenant, CancellationToken cancellationToken)
+```
+
+The name of `tenant`, which is its organization's name, for a caller outside that tenant. It reads, and changes nothing.
+
+- An operator ([`TenancyOptions.OperatorTokenRoles`](#operatortokenroles)) reads the name of any tenant, past the tenant filter, as [`ListAsync`](#listasyncstring-int-cancellationtoken-1) reads the names.
+- Anyone else reads the name of a tenant where their identity holds a seat, through the function that the tenant picker reads, and otherwise the organization the caller reads in the open tenant.
+
+A GraphQL field `Tenant.name` calls it, so the answer of a command that a caller sends outside the tenant, such as provisioning a tenant or accepting an invitation, names the tenant.
+
+**Parameters**
+
+- `tenant`: The tenant.
+- `cancellationToken`: Cancels the read.
+
+**Returns**: The name, or `null` for a tenant that the caller may not read. On a database without policies of its own, the function of the tenant picker answers nothing, so a caller who is no operator reads only the name of the open tenant.
+
+**Example**
+
+```csharp
+[ObjectType<Tenant>]
+public static partial class TenantType
+{
+    public static Task<string?> GetNameAsync([Parent] Tenant tenant, TenantService tenants, CancellationToken cancellationToken)
+        => tenants.NameAsync(tenant.Id, cancellationToken);
+}
+```
+
 ### `TenantService.TenantListing`
 
 ```csharp
@@ -479,10 +753,451 @@ The primary constructor: the type's summary says what it makes.
 
 Namespace `DTS.Tenancy.Services`.
 
+### `IOrganizationService<TTenant, TTenantId, TOrganization, TUnit, TUnitId, TSeat, TSeatId, TRole, TRoleId>`
+
+```csharp
+public interface IOrganizationService<TTenant, TTenantId, TOrganization, TUnit, TUnitId, TSeat, TSeatId, TRole, TRoleId>
+    where TTenant : TenantAggregate<TTenantId>
+    where TTenantId : struct, ICreatableEntityId<TTenantId>, IEquatable<TTenantId>
+    where TOrganization : OrganizationAggregate<TTenantId, TUnit, TUnitId>
+    where TUnit : OrganizationUnitEntity<TUnitId>
+    where TUnitId : struct, ICreatableEntityId<TUnitId>, IEquatable<TUnitId>
+    where TSeat : SeatAggregate<TSeatId, TTenantId, TUnitId, TRoleId>
+    where TSeatId : struct, ICreatableEntityId<TSeatId>, IEquatable<TSeatId>
+    where TRole : RoleAggregate<TRoleId, TTenantId>
+    where TRoleId : struct, ICreatableEntityId<TRoleId>, IEquatable<TRoleId>
+```
+
+The interface of `OrganizationService`, closed over the same classes. Your code takes it as `IOrganizationService`, an alias the generator writes, so a handler depends on the interface and a test can pass a fake of the interface. The registration that registers `OrganizationService` registers the interface to the same instance.
+
+| Member | Summary |
+|---|---|
+| [`RenameAsync(string, CancellationToken)`](#renameasyncstring-cancellationtoken) | Renames the organization, which is the tenant's name. |
+| [`AddUnitAsync(TUnitId, string, CancellationToken, TUnitId?, Action<TUnit>?)`](#addunitasynctunitid-string-cancellationtoken-tunitid-actiontunit) | Adds a unit below `parent`. |
+| [`AddUnitAsync(TUnit, string, CancellationToken, TUnitId?, Action<TUnit>?)`](#addunitasynctunit-string-cancellationtoken-tunitid-actiontunit) | Adds a unit below `parent`, as [`AddUnitAsync`](#addunitasynctunitid-string-cancellationtoken-tunitid-actiontunit) does with its id. |
+| [`RenameUnitAsync(TUnitId, string, CancellationToken)`](#renameunitasynctunitid-string-cancellationtoken) | Renames a unit. |
+| [`RenameUnitAsync(TUnit, string, CancellationToken)`](#renameunitasynctunit-string-cancellationtoken) | Renames a unit, as [`RenameUnitAsync`](#renameunitasynctunitid-string-cancellationtoken) does with its id. |
+| [`MoveUnitAsync(TUnitId, TUnitId, CancellationToken)`](#moveunitasynctunitid-tunitid-cancellationtoken) | Moves a unit, and everything below it, under another unit. |
+| [`MoveUnitAsync(TUnit, TUnit, CancellationToken)`](#moveunitasynctunit-tunit-cancellationtoken) | Moves a unit under another unit, as [`MoveUnitAsync`](#moveunitasynctunitid-tunitid-cancellationtoken) does with their ids. |
+| [`ArchiveUnitAsync(TUnitId, CancellationToken)`](#archiveunitasynctunitid-cancellationtoken) | Archives a unit. |
+| [`ArchiveUnitAsync(TUnit, CancellationToken)`](#archiveunitasynctunit-cancellationtoken) | Archives a unit, as [`ArchiveUnitAsync`](#archiveunitasynctunitid-cancellationtoken) does with its id. |
+| [`ReactivateUnitAsync(TUnitId, CancellationToken)`](#reactivateunitasynctunitid-cancellationtoken) | Reactivates an archived unit under an active parent. |
+| [`ReactivateUnitAsync(TUnit, CancellationToken)`](#reactivateunitasynctunit-cancellationtoken) | Reactivates an archived unit, as [`ReactivateUnitAsync`](#reactivateunitasynctunitid-cancellationtoken) does with its id. |
+| [`ListUnitsAsync(CancellationToken)`](#listunitsasynccancellationtoken) | The units the caller reads, by path: for a seat, the units it is placed in and every unit below them; for system work in the tenant, every unit. |
+| [`ListAllUnitsAsync(CancellationToken)`](#listallunitsasynccancellationtoken) | Every unit of the caller's tenant, by path, whichever units the caller is placed in: for an organization chart that every member sees. |
+| [`UnitsByIdAsync(IReadOnlyCollection<TUnitId>, CancellationToken)`](#unitsbyidasyncireadonlycollectiontunitid-cancellationtoken) | What the units among `ids` that are the caller's tenant's are called, by path, whichever of them the caller is placed under: a seat that works on something at a unit it is not placed under still reads what that unit is called, and so does one an application's restrictive rule keeps out of the organization. |
+
+#### `RenameAsync(string, CancellationToken)`
+
+```csharp
+Task<Result<TOrganization>> RenameAsync(string name, CancellationToken cancellationToken)
+```
+
+Renames the organization, which is the tenant's name.
+
+**Parameters**
+
+- `name`: Its new name.
+- `cancellationToken`: Cancels the work.
+
+**Returns**: The organization, renamed.
+
+**Remarks**
+
+The refusals of the result: `Tenancy.NotPermitted` without [`TenancyPermissions.SettingsManage`](catalogue.md#tenancypermissions) for the whole tenant, `Tenancy.Name-Invalid`.
+
+**Example**
+
+```csharp
+var renamed = await organization.RenameAsync("Harbor Works Group", cancellationToken);
+```
+
+#### `AddUnitAsync(TUnitId, string, CancellationToken, TUnitId?, Action<TUnit>?)`
+
+```csharp
+Task<Result<TUnit>> AddUnitAsync(
+    TUnitId parent,
+    string name,
+    CancellationToken cancellationToken,
+    TUnitId? id = null,
+    Action<TUnit>? configure = null)
+```
+
+Adds a unit below `parent`.
+
+**Parameters**
+
+- `parent`: The unit it hangs under.
+- `name`: Its name.
+- `cancellationToken`: Cancels the work.
+- `id`: Its id, for imports and seeding; a new one otherwise.
+- `configure`: Sets the fields the application added to its unit class, such as what kind of unit it is, on the new unit once the caller and the tree are checked and before the organization takes the unit in, so they are saved in the same transaction and the class's own rules judge them there. When it throws, the unit is not added: nothing is saved, by this call or by a later save in the same scope.
+
+**Returns**: The new unit.
+
+**Exceptions**
+
+- `ArgumentException`: `id` is already a unit's: a mistake in the import or seeding that gave it, not a refusal.
+
+**Remarks**
+
+The refusals of the result: `Tenancy.NotPermitted` without [`TenancyPermissions.UnitsManage`](catalogue.md#tenancypermissions) at the parent, and what the organization refuses, `Tenancy.Tenant.Flat` first.
+
+**Example**
+
+A handler that adds a unit from a request, and sets a field the application added to its unit class:
+
+```csharp
+var unit = await organization.AddUnitAsync(command.Parent, command.Name, cancellationToken, configure: added => added.SetKind(command.Kind));
+```
+
+#### `AddUnitAsync(TUnit, string, CancellationToken, TUnitId?, Action<TUnit>?)`
+
+```csharp
+Task<Result<TUnit>> AddUnitAsync(
+    TUnit parent,
+    string name,
+    CancellationToken cancellationToken,
+    TUnitId? id = null,
+    Action<TUnit>? configure = null)
+```
+
+Adds a unit below `parent`, as [`AddUnitAsync`](#addunitasynctunitid-string-cancellationtoken-tunitid-actiontunit) does with its id.
+
+**Parameters**
+
+- `parent`: The unit it hangs under.
+- `name`: Its name.
+- `cancellationToken`: Cancels the work.
+- `id`: Its id, for imports and seeding; a new one otherwise.
+- `configure`: Sets the fields the application added to its unit class, such as what kind of unit it is, on the new unit once the caller and the tree are checked and before the organization takes the unit in, so they are saved in the same transaction and the class's own rules judge them there. When it throws, the unit is not added: nothing is saved, by this call or by a later save in the same scope.
+
+**Returns**: The new unit.
+
+**Exceptions**
+
+- `ArgumentException`: `id` is already a unit's: a mistake in the import or seeding that gave it, not a refusal.
+
+**Remarks**
+
+The refusals of the result: `Tenancy.NotPermitted` without [`TenancyPermissions.UnitsManage`](catalogue.md#tenancypermissions) at the parent, and what the organization refuses, `Tenancy.Tenant.Flat` first.
+
+**Example**
+
+```csharp
+var northCoast = await organization.AddUnitAsync(north, "North Coast", cancellationToken);
+```
+
+#### `RenameUnitAsync(TUnitId, string, CancellationToken)`
+
+```csharp
+Task<Result<TUnit>> RenameUnitAsync(TUnitId unit, string name, CancellationToken cancellationToken)
+```
+
+Renames a unit.
+
+**Parameters**
+
+- `unit`: The unit.
+- `name`: Its new name.
+- `cancellationToken`: Cancels the work.
+
+**Returns**: The unit, renamed.
+
+**Remarks**
+
+The refusals of the result: `Tenancy.NotPermitted` without [`TenancyPermissions.UnitsManage`](catalogue.md#tenancypermissions) at the unit, and what the organization refuses.
+
+**Example**
+
+```csharp
+var unit = await organization.RenameUnitAsync(command.Unit, command.Name, cancellationToken);
+```
+
+#### `RenameUnitAsync(TUnit, string, CancellationToken)`
+
+```csharp
+Task<Result<TUnit>> RenameUnitAsync(TUnit unit, string name, CancellationToken cancellationToken)
+```
+
+Renames a unit, as [`RenameUnitAsync`](#renameunitasynctunitid-string-cancellationtoken) does with its id.
+
+**Parameters**
+
+- `unit`: The unit.
+- `name`: Its new name.
+- `cancellationToken`: Cancels the work.
+
+**Returns**: The unit, renamed.
+
+**Remarks**
+
+The refusals of the result: `Tenancy.NotPermitted` without [`TenancyPermissions.UnitsManage`](catalogue.md#tenancypermissions) at the unit, and what the organization refuses.
+
+**Example**
+
+```csharp
+var renamed = await organization.RenameUnitAsync(northCoast, "North Coast Yard", cancellationToken);
+```
+
+#### `MoveUnitAsync(TUnitId, TUnitId, CancellationToken)`
+
+```csharp
+Task<Result<TUnit>> MoveUnitAsync(
+    TUnitId unit,
+    TUnitId newParent,
+    CancellationToken cancellationToken)
+```
+
+Moves a unit, and everything below it, under another unit. The caller needs the permission where the unit hangs now and where it goes, so a unit only moves between parts of the tree the caller manages both of. A move changes which grants reach the unit, so a seat moves it only as far as it could give and take away what that changes: the move gives the seat itself no permission it does not hold at the unit already, and none for longer than it holds it there; and it gives or takes away no permission that manages access, from anyone, that the seat does not hold at the unit for at least as long as that grant runs. The second part is containment, which goes when the application turns it off ([`ApplicationCatalogue.ContainAccessManagingPermissions`](catalogue.md#containaccessmanagingpermissions)): then a permission that manages access follows a move as any other does, and the move still gives the seat itself nothing.
+
+**Parameters**
+
+- `unit`: The unit.
+- `newParent`: The unit it hangs under from now on.
+- `cancellationToken`: Cancels the work.
+
+**Returns**: The unit, moved.
+
+**Remarks**
+
+The refusals of the result: `Tenancy.Unit.NotFound`, `Tenancy.NotPermitted` without [`TenancyPermissions.UnitsManage`](catalogue.md#tenancypermissions) at the current parent and at the new one, what the organization refuses, and `Tenancy.Grant.ExceedsOwn` naming the permissions the move would give the calling seat, or, while containment is on, give or take away from anyone, that it lacks at the unit, or lacks for long enough.
+
+**Example**
+
+```csharp
+var moved = await organization.MoveUnitAsync(command.Unit, command.NewParent, cancellationToken);
+```
+
+#### `MoveUnitAsync(TUnit, TUnit, CancellationToken)`
+
+```csharp
+Task<Result<TUnit>> MoveUnitAsync(TUnit unit, TUnit newParent, CancellationToken cancellationToken)
+```
+
+Moves a unit under another unit, as [`MoveUnitAsync`](#moveunitasynctunitid-tunitid-cancellationtoken) does with their ids.
+
+**Parameters**
+
+- `unit`: The unit.
+- `newParent`: The unit it hangs under from now on.
+- `cancellationToken`: Cancels the work.
+
+**Returns**: The unit, moved.
+
+**Remarks**
+
+The refusals of the result: `Tenancy.Unit.NotFound`, `Tenancy.NotPermitted` without [`TenancyPermissions.UnitsManage`](catalogue.md#tenancypermissions) at the current parent and at the new one, what the organization refuses, and `Tenancy.Grant.ExceedsOwn` naming the permissions the move would give the calling seat, or, while containment is on, give or take away from anyone, that it lacks at the unit, or lacks for long enough.
+
+**Example**
+
+North Coast moves from North to South Bay. The grants held at North no longer reach it:
+
+```csharp
+var moved = await organization.MoveUnitAsync(northCoast, southBay, cancellationToken);
+```
+
+#### `ArchiveUnitAsync(TUnitId, CancellationToken)`
+
+```csharp
+Task<Result<TUnit>> ArchiveUnitAsync(TUnitId unit, CancellationToken cancellationToken)
+```
+
+Archives a unit. The caller needs the permission at its parent: archiving takes the unit out of the part of the tree above it. Seats placed there and rights held there keep working.
+
+**Parameters**
+
+- `unit`: The unit.
+- `cancellationToken`: Cancels the work.
+
+**Returns**: The unit, archived.
+
+**Remarks**
+
+The refusals of the result: `Tenancy.Unit.NotFound`, `Tenancy.NotPermitted` without [`TenancyPermissions.UnitsManage`](catalogue.md#tenancypermissions) at the parent, and what the organization refuses.
+
+**Example**
+
+```csharp
+var archived = await organization.ArchiveUnitAsync(command.Unit, cancellationToken);
+```
+
+#### `ArchiveUnitAsync(TUnit, CancellationToken)`
+
+```csharp
+Task<Result<TUnit>> ArchiveUnitAsync(TUnit unit, CancellationToken cancellationToken)
+```
+
+Archives a unit, as [`ArchiveUnitAsync`](#archiveunitasynctunitid-cancellationtoken) does with its id.
+
+**Parameters**
+
+- `unit`: The unit.
+- `cancellationToken`: Cancels the work.
+
+**Returns**: The unit, archived.
+
+**Remarks**
+
+The refusals of the result: `Tenancy.Unit.NotFound`, `Tenancy.NotPermitted` without [`TenancyPermissions.UnitsManage`](catalogue.md#tenancypermissions) at the parent, and what the organization refuses.
+
+**Example**
+
+```csharp
+var archived = await organization.ArchiveUnitAsync(northCoast, cancellationToken);
+```
+
+#### `ReactivateUnitAsync(TUnitId, CancellationToken)`
+
+```csharp
+Task<Result<TUnit>> ReactivateUnitAsync(TUnitId unit, CancellationToken cancellationToken)
+```
+
+Reactivates an archived unit under an active parent. The caller needs the permission at its parent, as archiving does. New units, placements and grants go to the unit again. The units below it stay archived.
+
+**Parameters**
+
+- `unit`: The unit.
+- `cancellationToken`: Cancels the work.
+
+**Returns**: The unit, active.
+
+**Remarks**
+
+The refusals of the result: `Tenancy.Unit.NotFound`, `Tenancy.NotPermitted` without [`TenancyPermissions.UnitsManage`](catalogue.md#tenancypermissions) at the parent, `Tenancy.Unit.NotArchived`, `Tenancy.Unit.NotActive` when the parent is archived.
+
+**Example**
+
+```csharp
+var reactivated = await organization.ReactivateUnitAsync(command.Unit, cancellationToken);
+```
+
+#### `ReactivateUnitAsync(TUnit, CancellationToken)`
+
+```csharp
+Task<Result<TUnit>> ReactivateUnitAsync(TUnit unit, CancellationToken cancellationToken)
+```
+
+Reactivates an archived unit, as [`ReactivateUnitAsync`](#reactivateunitasynctunitid-cancellationtoken) does with its id.
+
+**Parameters**
+
+- `unit`: The unit.
+- `cancellationToken`: Cancels the work.
+
+**Returns**: The unit, active.
+
+**Remarks**
+
+The refusals of the result: `Tenancy.Unit.NotFound`, `Tenancy.NotPermitted` without [`TenancyPermissions.UnitsManage`](catalogue.md#tenancypermissions) at the parent, `Tenancy.Unit.NotArchived`, `Tenancy.Unit.NotActive` when the parent is archived.
+
+**Example**
+
+```csharp
+var reactivated = await organization.ReactivateUnitAsync(northCoast, cancellationToken);
+```
+
+#### `ListUnitsAsync(CancellationToken)`
+
+```csharp
+Task<Result<IReadOnlyList<UnitInTree>>> ListUnitsAsync(CancellationToken cancellationToken)
+```
+
+The units the caller reads, by path: for a seat, the units it is placed in and every unit below them; for system work in the tenant, every unit. [`ListAllUnitsAsync`](#listallunitsasynccancellationtoken) returns every unit to a seat too. Each is the application's own unit, whole, with its path and depth beside it ([`OrganizationService.UnitInTree`](#organizationserviceunitintree)), so a field the application added to its unit class, such as what kind of unit it is, is shown from the units read here, with no statement more.
+
+**Parameters**
+
+- `cancellationToken`: Cancels the read.
+
+**Returns**: The units, each with its path and depth, by path. A seat that reads no unit of the organization gets none, and so does a seat outside it while the catalogue narrows such seats ([`ApplicationCatalogue.NarrowOutsideSeats`](catalogue.md#applicationcatalogue)).
+
+**Exceptions**
+
+- `InvalidOperationException`: The caller is system work outside any tenant.
+
+**Remarks**
+
+A caller that is neither an active seat nor system work in the tenant gets a refusal, such as `Tenancy.NotSeated` or `Tenancy.Seat.Suspended`.
+
+**Example**
+
+```csharp
+foreach (var (unit, path, depth) in await organization.ListUnitsAsync(cancellationToken))
+{
+    // path: "Harbor Works / North / North Coast", depth: 3
+}
+```
+
+#### `ListAllUnitsAsync(CancellationToken)`
+
+```csharp
+Task<Result<IReadOnlyList<UnitInTree>>> ListAllUnitsAsync(CancellationToken cancellationToken)
+```
+
+Every unit of the caller's tenant, by path, whichever units the caller is placed in: for an organization chart that every member sees. Each is the application's own unit, whole, with its path and depth beside it ([`OrganizationService.UnitInTree`](#organizationserviceunitintree)), as [`ListUnitsAsync`](#listunitsasynccancellationtoken) returns them.
+
+**Parameters**
+
+- `cancellationToken`: Cancels the read.
+
+**Returns**: Every unit of the tenant, archived ones included, each with its path and depth, by path. A seat outside the organization gets none while the catalogue narrows such seats ([`ApplicationCatalogue.NarrowOutsideSeats`](catalogue.md#applicationcatalogue)), and so does a seat that a restrictive rule of the application's keeps out of the organization.
+
+**Exceptions**
+
+- `InvalidOperationException`: The caller is system work outside any tenant.
+
+**Remarks**
+
+No permission is asked. Tenancy's policies on Postgres let every seat inside the organization read every unit and every path, so the method reads them as the caller. An application that does not want every member to read the tree calls [`ListUnitsAsync`](#listunitsasynccancellationtoken) instead, and can narrow the reads further with a restrictive rule on its organization class.
+
+**Remarks**
+
+A caller that is neither an active seat nor system work in the tenant gets a refusal, such as `Tenancy.NotSeated` or `Tenancy.Seat.Suspended`.
+
+**Example**
+
+```csharp
+var chart = await organization.ListAllUnitsAsync(cancellationToken);
+// Rhea, placed at North, gets Harbor Works, North, North Coast and South Bay.
+```
+
+#### `UnitsByIdAsync(IReadOnlyCollection<TUnitId>, CancellationToken)`
+
+```csharp
+Task<Result<IReadOnlyList<NamedUnit<TUnitId>>>> UnitsByIdAsync(
+    IReadOnlyCollection<TUnitId> ids,
+    CancellationToken cancellationToken)
+```
+
+What the units among `ids` that are the caller's tenant's are called, by path, whichever of them the caller is placed under: a seat that works on something at a unit it is not placed under still reads what that unit is called, and so does one an application's restrictive rule keeps out of the organization. So the answer is each unit's name, path and depth, and nothing more of it: on a database that keeps its own policies it comes from Tenancy's function that runs as its owner and answers the ids asked alone. An id of another tenant, or of no unit, is left out without a word. A seat outside the organization gets none, while the catalogue narrows such seats ([`ApplicationCatalogue.NarrowOutsideSeats`](catalogue.md#applicationcatalogue)).
+
+**Parameters**
+
+- `ids`: The units asked about, at most [`OrganizationService.MostIds`](#organizationservicettenant-ttenantid-torganization-tunit-tunitid-tseat-tseatid-trole-troleid) different ones.
+- `cancellationToken`: Cancels the read.
+
+**Returns**: Each unit's id, name, path and depth, by path.
+
+**Exceptions**
+
+- `InvalidOperationException`: The caller is system work outside any tenant.
+
+**Remarks**
+
+A caller that is neither an active seat nor system work in the tenant gets a refusal, such as `Tenancy.NotSeated` or `Tenancy.Seat.Suspended`. The other refusal of the result: `Tenancy.Ids-TooMany`.
+
+**Example**
+
+The paths of the units a page of projects sits at, in one read:
+
+```csharp
+var named = await organization.UnitsByIdAsync([.. projects.Select(project => project.UnitId)], cancellationToken);
+```
+
 ### `OrganizationService<TTenant, TTenantId, TOrganization, TUnit, TUnitId, TSeat, TSeatId, TRole, TRoleId>`
 
 ```csharp
-public class OrganizationService<TTenant, TTenantId, TOrganization, TUnit, TUnitId, TSeat, TSeatId, TRole, TRoleId>
+public class OrganizationService<TTenant, TTenantId, TOrganization, TUnit, TUnitId, TSeat, TSeatId, TRole, TRoleId> : IOrganizationService<TTenant, TTenantId, TOrganization, TUnit, TUnitId, TSeat, TSeatId, TRole, TRoleId>
     where TTenant : TenantAggregate<TTenantId>
     where TTenantId : struct, ICreatableEntityId<TTenantId>, IEquatable<TTenantId>
     where TOrganization : OrganizationAggregate<TTenantId, TUnit, TUnitId>
@@ -506,20 +1221,20 @@ The reads answer units as the application's own class, whole, with every field o
 |---|---|
 | `MostIds = 200` | How many ids one question by id takes. |
 | [`OrganizationService(ITenancyRepositories<TTenant, TTenantId, TOrganization, TUnit, TUnitId, TSeat, TSeatId, TRole, TRoleId>, TenancyCatalogue, TimeProvider)`](#organizationserviceitenancyrepositoriesttenant-ttenantid-torganization-tunit-tunitid-tseat-tseatid-trole-troleid-tenancycatalogue-timeprovider) | The primary constructor: the type's summary says what it makes. |
-| [`RenameAsync(string, CancellationToken)`](#renameasyncstring-cancellationtoken) | Renames the organization, which is the tenant's name. |
-| [`AddUnitAsync(TUnitId, string, CancellationToken, TUnitId?, Action<TUnit>?)`](#addunitasynctunitid-string-cancellationtoken-tunitid-actiontunit) | Adds a unit below `parent`. |
-| [`AddUnitAsync(TUnit, string, CancellationToken, TUnitId?, Action<TUnit>?)`](#addunitasynctunit-string-cancellationtoken-tunitid-actiontunit) | Adds a unit below `parent`, as [`AddUnitAsync`](#addunitasynctunitid-string-cancellationtoken-tunitid-actiontunit) does with its id. |
-| [`RenameUnitAsync(TUnitId, string, CancellationToken)`](#renameunitasynctunitid-string-cancellationtoken) | Renames a unit. |
-| [`RenameUnitAsync(TUnit, string, CancellationToken)`](#renameunitasynctunit-string-cancellationtoken) | Renames a unit, as [`RenameUnitAsync`](#renameunitasynctunitid-string-cancellationtoken) does with its id. |
-| [`MoveUnitAsync(TUnitId, TUnitId, CancellationToken)`](#moveunitasynctunitid-tunitid-cancellationtoken) | Moves a unit, and everything below it, under another unit. |
-| [`MoveUnitAsync(TUnit, TUnit, CancellationToken)`](#moveunitasynctunit-tunit-cancellationtoken) | Moves a unit under another unit, as [`MoveUnitAsync`](#moveunitasynctunitid-tunitid-cancellationtoken) does with their ids. |
-| [`ArchiveUnitAsync(TUnitId, CancellationToken)`](#archiveunitasynctunitid-cancellationtoken) | Archives a unit. |
-| [`ArchiveUnitAsync(TUnit, CancellationToken)`](#archiveunitasynctunit-cancellationtoken) | Archives a unit, as [`ArchiveUnitAsync`](#archiveunitasynctunitid-cancellationtoken) does with its id. |
-| [`ReactivateUnitAsync(TUnitId, CancellationToken)`](#reactivateunitasynctunitid-cancellationtoken) | Reactivates an archived unit under an active parent. |
-| [`ReactivateUnitAsync(TUnit, CancellationToken)`](#reactivateunitasynctunit-cancellationtoken) | Reactivates an archived unit, as [`ReactivateUnitAsync`](#reactivateunitasynctunitid-cancellationtoken) does with its id. |
-| [`ListUnitsAsync(CancellationToken)`](#listunitsasynccancellationtoken) | The units the caller reads, by path: for a seat, the units it is placed in and every unit below them; for system work in the tenant, every unit. |
-| [`ListAllUnitsAsync(CancellationToken)`](#listallunitsasynccancellationtoken) | Every unit of the caller's tenant, by path, whichever units the caller is placed in: for an organization chart that every member sees. |
-| [`UnitsByIdAsync(IReadOnlyCollection<TUnitId>, CancellationToken)`](#unitsbyidasyncireadonlycollectiontunitid-cancellationtoken) | What the units among `ids` that are the caller's tenant's are called, by path, whichever of them the caller is placed under: a seat that works on something at a unit it is not placed under still reads what that unit is called, and so does one an application's restrictive rule keeps out of the organization. |
+| [`RenameAsync(string, CancellationToken)`](#renameasyncstring-cancellationtoken-1) | Renames the organization, which is the tenant's name. |
+| [`AddUnitAsync(TUnitId, string, CancellationToken, TUnitId?, Action<TUnit>?)`](#addunitasynctunitid-string-cancellationtoken-tunitid-actiontunit-1) | Adds a unit below `parent`. |
+| [`AddUnitAsync(TUnit, string, CancellationToken, TUnitId?, Action<TUnit>?)`](#addunitasynctunit-string-cancellationtoken-tunitid-actiontunit-1) | Adds a unit below `parent`, as [`IOrganizationService.AddUnitAsync`](#addunitasynctunitid-string-cancellationtoken-tunitid-actiontunit) does with its id. |
+| [`RenameUnitAsync(TUnitId, string, CancellationToken)`](#renameunitasynctunitid-string-cancellationtoken-1) | Renames a unit. |
+| [`RenameUnitAsync(TUnit, string, CancellationToken)`](#renameunitasynctunit-string-cancellationtoken-1) | Renames a unit, as [`IOrganizationService.RenameUnitAsync`](#renameunitasynctunitid-string-cancellationtoken) does with its id. |
+| [`MoveUnitAsync(TUnitId, TUnitId, CancellationToken)`](#moveunitasynctunitid-tunitid-cancellationtoken-1) | Moves a unit, and everything below it, under another unit. |
+| [`MoveUnitAsync(TUnit, TUnit, CancellationToken)`](#moveunitasynctunit-tunit-cancellationtoken-1) | Moves a unit under another unit, as [`IOrganizationService.MoveUnitAsync`](#moveunitasynctunitid-tunitid-cancellationtoken) does with their ids. |
+| [`ArchiveUnitAsync(TUnitId, CancellationToken)`](#archiveunitasynctunitid-cancellationtoken-1) | Archives a unit. |
+| [`ArchiveUnitAsync(TUnit, CancellationToken)`](#archiveunitasynctunit-cancellationtoken-1) | Archives a unit, as [`IOrganizationService.ArchiveUnitAsync`](#archiveunitasynctunitid-cancellationtoken) does with its id. |
+| [`ReactivateUnitAsync(TUnitId, CancellationToken)`](#reactivateunitasynctunitid-cancellationtoken-1) | Reactivates an archived unit under an active parent. |
+| [`ReactivateUnitAsync(TUnit, CancellationToken)`](#reactivateunitasynctunit-cancellationtoken-1) | Reactivates an archived unit, as [`IOrganizationService.ReactivateUnitAsync`](#reactivateunitasynctunitid-cancellationtoken) does with its id. |
+| [`ListUnitsAsync(CancellationToken)`](#listunitsasynccancellationtoken-1) | The units the caller reads, by path: for a seat, the units it is placed in and every unit below them; for system work in the tenant, every unit. |
+| [`ListAllUnitsAsync(CancellationToken)`](#listallunitsasynccancellationtoken-1) | Every unit of the caller's tenant, by path, whichever units the caller is placed in: for an organization chart that every member sees. |
+| [`UnitsByIdAsync(IReadOnlyCollection<TUnitId>, CancellationToken)`](#unitsbyidasyncireadonlycollectiontunitid-cancellationtoken-1) | What the units among `ids` that are the caller's tenant's are called, by path, whichever of them the caller is placed under: a seat that works on something at a unit it is not placed under still reads what that unit is called, and so does one an application's restrictive rule keeps out of the organization. |
 
 #### `OrganizationService(ITenancyRepositories<TTenant, TTenantId, TOrganization, TUnit, TUnitId, TSeat, TSeatId, TRole, TRoleId>, TenancyCatalogue, TimeProvider)`
 
@@ -613,7 +1328,7 @@ public Task<Result<TUnit>> AddUnitAsync(
     Action<TUnit>? configure = null)
 ```
 
-Adds a unit below `parent`, as [`AddUnitAsync`](#addunitasynctunitid-string-cancellationtoken-tunitid-actiontunit) does with its id.
+Adds a unit below `parent`, as [`IOrganizationService.AddUnitAsync`](#addunitasynctunitid-string-cancellationtoken-tunitid-actiontunit) does with its id.
 
 **Parameters**
 
@@ -677,7 +1392,7 @@ public Task<Result<TUnit>> RenameUnitAsync(
     CancellationToken cancellationToken)
 ```
 
-Renames a unit, as [`RenameUnitAsync`](#renameunitasynctunitid-string-cancellationtoken) does with its id.
+Renames a unit, as [`IOrganizationService.RenameUnitAsync`](#renameunitasynctunitid-string-cancellationtoken) does with its id.
 
 **Parameters**
 
@@ -735,7 +1450,7 @@ public Task<Result<TUnit>> MoveUnitAsync(
     CancellationToken cancellationToken)
 ```
 
-Moves a unit under another unit, as [`MoveUnitAsync`](#moveunitasynctunitid-tunitid-cancellationtoken) does with their ids.
+Moves a unit under another unit, as [`IOrganizationService.MoveUnitAsync`](#moveunitasynctunitid-tunitid-cancellationtoken) does with their ids.
 
 **Parameters**
 
@@ -788,7 +1503,7 @@ var archived = await organization.ArchiveUnitAsync(command.Unit, cancellationTok
 public Task<Result<TUnit>> ArchiveUnitAsync(TUnit unit, CancellationToken cancellationToken)
 ```
 
-Archives a unit, as [`ArchiveUnitAsync`](#archiveunitasynctunitid-cancellationtoken) does with its id.
+Archives a unit, as [`IOrganizationService.ArchiveUnitAsync`](#archiveunitasynctunitid-cancellationtoken) does with its id.
 
 **Parameters**
 
@@ -838,7 +1553,7 @@ var reactivated = await organization.ReactivateUnitAsync(command.Unit, cancellat
 public Task<Result<TUnit>> ReactivateUnitAsync(TUnit unit, CancellationToken cancellationToken)
 ```
 
-Reactivates an archived unit, as [`ReactivateUnitAsync`](#reactivateunitasynctunitid-cancellationtoken) does with its id.
+Reactivates an archived unit, as [`IOrganizationService.ReactivateUnitAsync`](#reactivateunitasynctunitid-cancellationtoken) does with its id.
 
 **Parameters**
 
@@ -863,7 +1578,7 @@ var reactivated = await organization.ReactivateUnitAsync(northCoast, cancellatio
 public Task<Result<IReadOnlyList<UnitInTree>>> ListUnitsAsync(CancellationToken cancellationToken)
 ```
 
-The units the caller reads, by path: for a seat, the units it is placed in and every unit below them; for system work in the tenant, every unit. [`ListAllUnitsAsync`](#listallunitsasynccancellationtoken) returns every unit to a seat too. Each is the application's own unit, whole, with its path and depth beside it ([`OrganizationService.UnitInTree`](#organizationserviceunitintree)), so a field the application added to its unit class, such as what kind of unit it is, is shown from the units read here, with no statement more.
+The units the caller reads, by path: for a seat, the units it is placed in and every unit below them; for system work in the tenant, every unit. [`IOrganizationService.ListAllUnitsAsync`](#listallunitsasynccancellationtoken) returns every unit to a seat too. Each is the application's own unit, whole, with its path and depth beside it ([`OrganizationService.UnitInTree`](#organizationserviceunitintree)), so a field the application added to its unit class, such as what kind of unit it is, is shown from the units read here, with no statement more.
 
 **Parameters**
 
@@ -877,7 +1592,7 @@ The units the caller reads, by path: for a seat, the units it is placed in and e
 
 **Remarks**
 
-The refusals of the result: The caller is nobody.
+A caller that is neither an active seat nor system work in the tenant gets a refusal, such as `Tenancy.NotSeated` or `Tenancy.Seat.Suspended`.
 
 **Example**
 
@@ -894,7 +1609,7 @@ foreach (var (unit, path, depth) in await organization.ListUnitsAsync(cancellati
 public Task<Result<IReadOnlyList<UnitInTree>>> ListAllUnitsAsync(CancellationToken cancellationToken)
 ```
 
-Every unit of the caller's tenant, by path, whichever units the caller is placed in: for an organization chart that every member sees. Each is the application's own unit, whole, with its path and depth beside it ([`OrganizationService.UnitInTree`](#organizationserviceunitintree)), as [`ListUnitsAsync`](#listunitsasynccancellationtoken) returns them.
+Every unit of the caller's tenant, by path, whichever units the caller is placed in: for an organization chart that every member sees. Each is the application's own unit, whole, with its path and depth beside it ([`OrganizationService.UnitInTree`](#organizationserviceunitintree)), as [`IOrganizationService.ListUnitsAsync`](#listunitsasynccancellationtoken) returns them.
 
 **Parameters**
 
@@ -908,11 +1623,7 @@ Every unit of the caller's tenant, by path, whichever units the caller is placed
 
 **Remarks**
 
-No permission is asked. Tenancy's policies on Postgres let every seat inside the organization read every unit and every path, so the method reads them as the caller. An application that does not want every member to read the tree calls [`ListUnitsAsync`](#listunitsasynccancellationtoken) instead, and can narrow the reads further with a restrictive rule on its organization class.
-
-**Remarks**
-
-The refusals of the result: The caller is nobody.
+No permission is asked. Tenancy's policies on Postgres let every seat inside the organization read every unit and every path, so the method reads them as the caller. An application that does not want every member to read the tree calls [`IOrganizationService.ListUnitsAsync`](#listunitsasynccancellationtoken) instead, and can narrow the reads further with a restrictive rule on its organization class.
 
 **Example**
 
@@ -944,7 +1655,7 @@ What the units among `ids` that are the caller's tenant's are called, by path, w
 
 **Remarks**
 
-The refusals of the result: The caller is nobody, with its own code; or `Tenancy.Ids-TooMany`.
+A caller that is neither an active seat nor system work in the tenant gets a refusal, such as `Tenancy.NotSeated` or `Tenancy.Seat.Suspended`. The other refusal of the result: `Tenancy.Ids-TooMany`.
 
 **Example**
 
@@ -960,7 +1671,7 @@ var named = await organization.UnitsByIdAsync([.. projects.Select(project => pro
 public sealed record UnitInTree
 ```
 
-A unit, the application's own and whole, with where it sits in the tree: its path from the root and how deep it is. The unit carries its id, its parent, its name, its status and every field the application added, such as what kind of unit it is; the path and the depth are not on it. They come from the closure and the units above it, which the answer does not carry, as a seat lists only the units under its placements, so the application would need a read more to work them out. So that is all this adds, and an application shows a unit by what it selects ([`OrganizationService.ListUnitsAsync`](#listunitsasynccancellationtoken)).
+A unit, the application's own and whole, with where it sits in the tree: its path from the root and how deep it is. The unit carries its id, its parent, its name, its status and every field the application added, such as what kind of unit it is; the path and the depth are not on it. They come from the closure and the units above it, which the answer does not carry, as a seat lists only the units under its placements, so the application would need a read more to work them out. So that is all this adds, and an application shows a unit by what it selects ([`OrganizationService.ListUnitsAsync`](#listunitsasynccancellationtoken-1)).
 
 **Remarks**
 
@@ -995,10 +1706,10 @@ The unit was read for this answer and is tracked by nobody: nothing done to it i
 
 Namespace `DTS.Tenancy.Services`.
 
-### `SeatService<TTenant, TTenantId, TOrganization, TUnit, TUnitId, TSeat, TSeatId, TRole, TRoleId>`
+### `ISeatService<TTenant, TTenantId, TOrganization, TUnit, TUnitId, TSeat, TSeatId, TRole, TRoleId>`
 
 ```csharp
-public class SeatService<TTenant, TTenantId, TOrganization, TUnit, TUnitId, TSeat, TSeatId, TRole, TRoleId>
+public interface ISeatService<TTenant, TTenantId, TOrganization, TUnit, TUnitId, TSeat, TSeatId, TRole, TRoleId>
     where TTenant : TenantAggregate<TTenantId>
     where TTenantId : struct, ICreatableEntityId<TTenantId>, IEquatable<TTenantId>
     where TOrganization : OrganizationAggregate<TTenantId, TUnit, TUnitId>
@@ -1010,22 +1721,10 @@ public class SeatService<TTenant, TTenantId, TOrganization, TUnit, TUnitId, TSea
     where TRoleId : struct, ICreatableEntityId<TRoleId>, IEquatable<TRoleId>
 ```
 
-People's seats: adding them, placing them in units, granting them roles there, and suspending, reactivating or deactivating them; and what the screens show of them, who the caller is and what any seat may do where. Your code takes it as `SeatService`, a class the generator writes, closed over your classes and ids, and the container makes per scope.
-
-Each command takes the domain objects, `GrantAsync(seat, role, at, ...)`, or their ids, as a request carries them. Both check the same: the service loads the seat, the role and the unit itself, and asks the caller's rights over what it loaded, never over the state of an object it was handed. Each command returns the seat as it changed it, the one the unit of work keeps.
-
-Holding [`TenancyPermissions.GrantsManage`](catalogue.md#tenancypermissions) at a unit is enough to give roles there. Its holder gives any active role of the tenant that manages no access to a seat placed there or below, and takes any such role away, without holding the role's permissions: to another seat for as long as it says, to itself for no longer than it holds [`TenancyPermissions.GrantsManage`](catalogue.md#tenancypermissions) there. A role that manages access (see [`TenancyCatalogue.AccessManagingPermissionsOf`](catalogue.md#accessmanagingpermissionsofrolefacts)) stays contained: a seat gives it, and takes it away, only while holding there each of its permissions that manage access, for at least as long as the grant runs, and never gives it to itself. Withdrawing a placement takes its grants away, by the same rule, and so does suspending or deactivating a seat, while reactivating one gives its grants back by that rule too. System work in a tenant is not held to any of that. When the application turns containment off ([`ApplicationCatalogue.ContainAccessManagingPermissions`](catalogue.md#containaccessmanagingpermissions)), a role that manages access goes as one that manages none: a grants manager gives every role, to another seat for as long as it says and to itself for no longer than it holds [`TenancyPermissions.GrantsManage`](catalogue.md#tenancypermissions) there, and the permission a command asks where it acts is all a seat's status takes. Nothing leaves a tenant that has an administrator without one, whoever asks, and that is decided before the seat changes, so a refused command leaves nothing for a later save to write. A seat of another tenant is not found.
-
-A seat has a kind, one of the catalogue's, set as it is added and never changed. A seat of a kind outside the organization is placed in no unit, so it holds no organization role. While the catalogue narrows such seats ([`ApplicationCatalogue.NarrowOutsideSeats`](catalogue.md#applicationcatalogue)), the reads answer one of them its own seat alone.
-
-Nothing here names a seat: a seat has no name in Tenancy. What the application keeps on its seat class, a name it is shown by among it, it sets in the callback of [`AddAsync`](#addasyncguid-cancellationtoken-tseatid-actiontseat-string), and changes with a use case of its own, under a rule of its own.
-
-The reads answer seats as the application's own class, whole: the seat with its identity, its placements and their grants and every field the application added. Each is read for the answer and tracked by nobody, so nothing done to one is saved, by the read or by a save later in the same unit of work. Whoever works in a tenant reads it: a seat of it, or system work in it. No permission is asked, so the request that asks says who may: what another seat holds where, above all, is a choice of the application's. On Postgres a read rule of the application's on its seat class may narrow which seats the caller reads.
+The interface of `SeatService`, closed over the same classes. Your code takes it as `ISeatService`, an alias the generator writes, so a handler depends on the interface and a test can pass a fake of the interface. The registration that registers `SeatService` registers the interface to the same instance.
 
 | Member | Summary |
 |---|---|
-| `MostIds = 200` | How many ids one question by id takes. |
-| [`SeatService(ITenancyRepositories<TTenant, TTenantId, TOrganization, TUnit, TUnitId, TSeat, TSeatId, TRole, TRoleId>, TenancyCatalogue, TimeProvider, IEnumerable<ISeatFellows<TSeatId>>?)`](#seatserviceitenancyrepositoriesttenant-ttenantid-torganization-tunit-tunitid-tseat-tseatid-trole-troleid-tenancycatalogue-timeprovider-ienumerableiseatfellowstseatid) | The primary constructor: the type's summary says what it makes. |
 | [`AddAsync(Guid, CancellationToken, TSeatId?, Action<TSeat>?, string?)`](#addasyncguid-cancellationtoken-tseatid-actiontseat-string) | Adds a seat for a verified identity, placed nowhere yet, of a kind the catalogue declares. |
 | [`PlaceAsync(TSeatId, TUnitId, bool, CancellationToken)`](#placeasynctseatid-tunitid-bool-cancellationtoken) | Places a seat in an active unit. |
 | [`PlaceAsync(TSeat, TUnit, bool, CancellationToken)`](#placeasynctseat-tunit-bool-cancellationtoken) | Places a seat in an active unit, as [`PlaceAsync`](#placeasynctseatid-tunitid-bool-cancellationtoken) does with their ids. |
@@ -1052,6 +1751,894 @@ The reads answer seats as the application's own class, whole: the seat with its 
 | [`ByIdAsync(IReadOnlyCollection<TSeatId>, CancellationToken)`](#byidasyncireadonlycollectiontseatid-cancellationtoken) | The seats among `ids` that are in the caller's tenant, as [`ListAsync`](#listasynccancellationtoken) answers them: the application's own, whole, in the order of their ids. |
 | [`PreviewGrantAsync(TRoleId, TUnitId, TSeatId?, DateTimeOffset?, CancellationToken)`](#previewgrantasynctroleid-tunitid-tseatid-datetimeoffset-cancellationtoken) | What a grant of `role` at `at` would give, and whether the caller may make it, with nothing written: for the dialog that gives a role, before the caller confirms. |
 | [`HoldersAsync(IReadOnlyCollection<string>, TUnitId?, CancellationToken)`](#holdersasyncireadonlycollectionstring-tunitid-cancellationtoken) | Who holds each permission at a unit: the active seats with a right that applies now at the unit or above it, or at the root when `at` is `null`. |
+
+#### `AddAsync(Guid, CancellationToken, TSeatId?, Action<TSeat>?, string?)`
+
+```csharp
+Task<Result<TSeat>> AddAsync(
+    Guid identity,
+    CancellationToken cancellationToken,
+    TSeatId? id = null,
+    Action<TSeat>? configure = null,
+    string? kind = null)
+```
+
+Adds a seat for a verified identity, placed nowhere yet, of a kind the catalogue declares.
+
+**Parameters**
+
+- `identity`: The person's verified identity, the subject of their token.
+- `cancellationToken`: Cancels the work.
+- `id`: Its id, for imports and seeding; a new one otherwise. An id that is already a seat's is a mistake in the import, which the save reports.
+- `configure`: Sets the fields the application added to its seat class, such as the name it is shown by, on the new seat once the caller is checked and before the seat is handed to the repositories, so they are saved in the same transaction and the class's own rules judge them there. When it throws, the seat is not added: nothing is saved, by this call or by a later save in the same scope.
+- `kind`: The seat's kind, one of the catalogue's [`TenancyCatalogue.SeatKinds`](catalogue.md#tenancycatalogue); `null` for its [`TenancyCatalogue.DefaultSeatKind`](catalogue.md#tenancycatalogue). The seat keeps it. A seat of a kind outside the organization is placed in no unit.
+
+**Returns**: The new seat.
+
+**Remarks**
+
+The refusals of the result: `Tenancy.NotPermitted` without [`TenancyPermissions.SeatsManage`](catalogue.md#tenancypermissions) for the whole tenant, `Tenancy.Seat.Kind-Unknown`, `Tenancy.Seat.Identity-HasSeat`, `Tenancy.Seat.Identity-Required`.
+
+**Example**
+
+A seat for Leo, with the name the application's seat class keeps:
+
+```csharp
+var leo = await seats.AddAsync(command.Identity, cancellationToken, configure: seat => seat.Rename("Leo"));
+```
+
+A seat for a contractor, outside the organization:
+
+```csharp
+var seat = await seats.AddAsync(command.Identity, cancellationToken, kind: HarborSeatKinds.Contractor);
+```
+
+#### `PlaceAsync(TSeatId, TUnitId, bool, CancellationToken)`
+
+```csharp
+Task<Result<TSeat>> PlaceAsync(
+    TSeatId seat,
+    TUnitId unit,
+    bool primary,
+    CancellationToken cancellationToken)
+```
+
+Places a seat in an active unit.
+
+**Parameters**
+
+- `seat`: The seat.
+- `unit`: The unit.
+- `primary`: Whether this becomes the seat's primary placement.
+- `cancellationToken`: Cancels the work.
+
+**Returns**: The seat, placed.
+
+**Remarks**
+
+The refusals of the result: `Tenancy.NotPermitted` without [`TenancyPermissions.SeatsManage`](catalogue.md#tenancypermissions) at the unit, `Tenancy.Seat.NotFound`, `Tenancy.Unit.NotFound`, `Tenancy.Unit.NotActive`, and what the seat refuses: `Tenancy.Seat.OutsideOrganization` for a seat of a kind outside the organization, placing itself, a second placement in the unit, a second primary.
+
+**Example**
+
+```csharp
+var seat = await seats.PlaceAsync(command.Seat, command.Unit, command.Primary, cancellationToken);
+```
+
+#### `PlaceAsync(TSeat, TUnit, bool, CancellationToken)`
+
+```csharp
+Task<Result<TSeat>> PlaceAsync(
+    TSeat seat,
+    TUnit unit,
+    bool primary,
+    CancellationToken cancellationToken)
+```
+
+Places a seat in an active unit, as [`PlaceAsync`](#placeasynctseatid-tunitid-bool-cancellationtoken) does with their ids.
+
+**Parameters**
+
+- `seat`: The seat.
+- `unit`: The unit.
+- `primary`: Whether this becomes the seat's primary placement.
+- `cancellationToken`: Cancels the work.
+
+**Returns**: The seat, placed.
+
+**Remarks**
+
+The refusals of the result: `Tenancy.NotPermitted` without [`TenancyPermissions.SeatsManage`](catalogue.md#tenancypermissions) at the unit, `Tenancy.Seat.NotFound`, `Tenancy.Unit.NotFound`, `Tenancy.Unit.NotActive`, and what the seat refuses: `Tenancy.Seat.OutsideOrganization` for a seat of a kind outside the organization, placing itself, a second placement in the unit, a second primary.
+
+**Example**
+
+```csharp
+leo = await seats.PlaceAsync(leo, northCoast, primary: true, cancellationToken);
+```
+
+#### `WithdrawAsync(TSeatId, TUnitId, CancellationToken)`
+
+```csharp
+Task<Result<TSeat>> WithdrawAsync(TSeatId seat, TUnitId unit, CancellationToken cancellationToken)
+```
+
+Withdraws a seat from a unit, revoking every role it holds there. When it holds any, the caller needs [`TenancyPermissions.GrantsManage`](catalogue.md#tenancypermissions) there too, and, while containment is on ([`ApplicationCatalogue.ContainAccessManagingPermissions`](catalogue.md#containaccessmanagingpermissions)), for each of those roles that manages access, its permissions that do, held there until at least that grant's end: taking a placement away takes its grants away. A role that manages no access needs none of its permissions.
+
+**Parameters**
+
+- `seat`: The seat.
+- `unit`: The unit of one of its placements.
+- `cancellationToken`: Cancels the work.
+
+**Returns**: The seat, withdrawn.
+
+**Remarks**
+
+The refusals of the result: `Tenancy.NotPermitted`, `Tenancy.Seat.NotFound`, `Tenancy.Placement.NotFound`, `Tenancy.Grant.ExceedsOwn`, `Tenancy.Seat.LastAdmin`.
+
+**Example**
+
+```csharp
+var seat = await seats.WithdrawAsync(command.Seat, command.Unit, cancellationToken);
+```
+
+#### `WithdrawAsync(TSeat, TUnit, CancellationToken)`
+
+```csharp
+Task<Result<TSeat>> WithdrawAsync(TSeat seat, TUnit unit, CancellationToken cancellationToken)
+```
+
+Withdraws a seat from a unit, as [`WithdrawAsync`](#withdrawasynctseatid-tunitid-cancellationtoken) does with their ids.
+
+**Parameters**
+
+- `seat`: The seat.
+- `unit`: The unit of one of its placements.
+- `cancellationToken`: Cancels the work.
+
+**Returns**: The seat, withdrawn.
+
+**Remarks**
+
+The refusals of the result: `Tenancy.NotPermitted`, `Tenancy.Seat.NotFound`, `Tenancy.Placement.NotFound`, `Tenancy.Grant.ExceedsOwn`, `Tenancy.Seat.LastAdmin`.
+
+**Example**
+
+Leo leaves North Coast, with the roles he held there:
+
+```csharp
+leo = await seats.WithdrawAsync(leo, northCoast, cancellationToken);
+```
+
+#### `MakePrimaryAsync(TSeatId, TUnitId, CancellationToken)`
+
+```csharp
+Task<Result<TSeat>> MakePrimaryAsync(
+    TSeatId seat,
+    TUnitId unit,
+    CancellationToken cancellationToken)
+```
+
+Makes a seat's placement in a unit its primary one.
+
+**Parameters**
+
+- `seat`: The seat.
+- `unit`: The unit of one of its placements.
+- `cancellationToken`: Cancels the work.
+
+**Returns**: The seat, with its new primary placement.
+
+**Remarks**
+
+The refusals of the result: `Tenancy.NotPermitted` without [`TenancyPermissions.SeatsManage`](catalogue.md#tenancypermissions) at the unit, `Tenancy.Seat.NotFound`, `Tenancy.Placement.NotFound`.
+
+**Example**
+
+```csharp
+var seat = await seats.MakePrimaryAsync(command.Seat, command.Unit, cancellationToken);
+```
+
+#### `MakePrimaryAsync(TSeat, TUnit, CancellationToken)`
+
+```csharp
+Task<Result<TSeat>> MakePrimaryAsync(TSeat seat, TUnit unit, CancellationToken cancellationToken)
+```
+
+Makes a seat's placement in a unit its primary one, as [`MakePrimaryAsync`](#makeprimaryasynctseatid-tunitid-cancellationtoken) does with their ids.
+
+**Parameters**
+
+- `seat`: The seat.
+- `unit`: The unit of one of its placements.
+- `cancellationToken`: Cancels the work.
+
+**Returns**: The seat, with its new primary placement.
+
+**Remarks**
+
+The refusals of the result: `Tenancy.NotPermitted` without [`TenancyPermissions.SeatsManage`](catalogue.md#tenancypermissions) at the unit, `Tenancy.Seat.NotFound`, `Tenancy.Placement.NotFound`.
+
+**Example**
+
+```csharp
+leo = await seats.MakePrimaryAsync(leo, southBay, cancellationToken);
+```
+
+#### `GrantAsync(TSeatId, TRoleId, TUnitId, DateTimeOffset?, string?, CancellationToken, DateTimeOffset?)`
+
+```csharp
+Task<Result<TSeat>> GrantAsync(
+    TSeatId seat,
+    TRoleId role,
+    TUnitId at,
+    DateTimeOffset? until,
+    string? reason,
+    CancellationToken cancellationToken,
+    DateTimeOffset? from = null)
+```
+
+Grants a seat a role at an active unit where it is placed, from now until `until`. With [`TenancyPermissions.GrantsManage`](catalogue.md#tenancypermissions) at the unit, a seat gives another seat any role that manages no access, for any period, and itself one for no longer than it holds [`TenancyPermissions.GrantsManage`](catalogue.md#tenancypermissions) there. While containment is on ([`ApplicationCatalogue.ContainAccessManagingPermissions`](catalogue.md#containaccessmanagingpermissions)), a role that manages access it gives only while it holds there each of the role's permissions that manage access, for at least as long as the grant lasts, and never to itself: a seat whose own grant ends next week does not give such a role for good. Off, such a role goes as any other.
+
+**Parameters**
+
+- `seat`: The seat.
+- `role`: The role, which must be active.
+- `at`: The unit of one of the seat's placements.
+- `until`: When the grant ends, or `null` for no end.
+- `reason`: Why, or `null`.
+- `cancellationToken`: Cancels the work.
+- `from`: When the grant starts, for imports and seeding: system work only. A grant a seat makes starts now, and a seat that passes this is refused rather than silently ignored.
+
+**Returns**: The seat, with the grant.
+
+**Remarks**
+
+The refusals of the result: `Tenancy.Grant.Start-SystemOnly`, `Tenancy.NotPermitted` without [`TenancyPermissions.GrantsManage`](catalogue.md#tenancypermissions) at the unit, `Tenancy.Role.NotFound`, `Tenancy.Grant.SelfAppointment` for a role that manages access given to the caller itself while containment is on, `Tenancy.Grant.ExceedsOwn`, `Tenancy.Seat.NotFound`, `Tenancy.Unit.NotFound`, `Tenancy.Unit.NotActive` for an archived unit, `Tenancy.Grant.Period-Invalid`, and what the seat refuses.
+
+**Example**
+
+```csharp
+var seat = await seats.GrantAsync(command.Seat, command.Role, command.Unit, command.Until, command.Reason, cancellationToken);
+```
+
+#### `GrantAsync(TSeat, TRole, TUnit, DateTimeOffset?, string?, CancellationToken, DateTimeOffset?)`
+
+```csharp
+Task<Result<TSeat>> GrantAsync(
+    TSeat seat,
+    TRole role,
+    TUnit at,
+    DateTimeOffset? until,
+    string? reason,
+    CancellationToken cancellationToken,
+    DateTimeOffset? from = null)
+```
+
+Grants a seat a role at a unit, as [`GrantAsync`](#grantasynctseatid-troleid-tunitid-datetimeoffset-string-cancellationtoken-datetimeoffset) does with their ids.
+
+**Parameters**
+
+- `seat`: The seat.
+- `role`: The role, which must be active.
+- `at`: The unit of one of the seat's placements.
+- `until`: When the grant ends, or `null` for no end.
+- `reason`: Why, or `null`.
+- `cancellationToken`: Cancels the work.
+- `from`: When the grant starts, for imports and seeding: system work only. A grant a seat makes starts now, and a seat that passes this is refused rather than silently ignored.
+
+**Returns**: The seat, with the grant.
+
+**Remarks**
+
+The refusals of the result: `Tenancy.Grant.Start-SystemOnly`, `Tenancy.NotPermitted` without [`TenancyPermissions.GrantsManage`](catalogue.md#tenancypermissions) at the unit, `Tenancy.Role.NotFound`, `Tenancy.Grant.SelfAppointment` for a role that manages access given to the caller itself while containment is on, `Tenancy.Grant.ExceedsOwn`, `Tenancy.Seat.NotFound`, `Tenancy.Unit.NotFound`, `Tenancy.Unit.NotActive` for an archived unit, `Tenancy.Grant.Period-Invalid`, and what the seat refuses.
+
+**Example**
+
+Rhea gives Leo the role Surveyor at North, with no end:
+
+```csharp
+leo = await seats.GrantAsync(leo, surveyor, at: north, until: null, reason: "Passed the survey course", cancellationToken);
+```
+
+#### `RevokeAsync(TSeatId, TRoleId, TUnitId, CancellationToken)`
+
+```csharp
+Task<Result<TSeat>> RevokeAsync(
+    TSeatId seat,
+    TRoleId role,
+    TUnitId at,
+    CancellationToken cancellationToken)
+```
+
+Revokes a role a seat holds at a unit. With [`TenancyPermissions.GrantsManage`](catalogue.md#tenancypermissions) at the unit, a seat takes away any role that manages no access, an archived role included, which manages nothing. While containment is on ([`ApplicationCatalogue.ContainAccessManagingPermissions`](catalogue.md#containaccessmanagingpermissions)), a role that manages access it takes away only while it holds there each of the role's permissions that manage access, until at least the grant's end, or for good for a grant with none; off, such a role goes as any other. A seat's own grant that applies now is its own hold, so a seat may take away its current roles.
+
+**Parameters**
+
+- `seat`: The seat.
+- `role`: The role it holds there.
+- `at`: The unit it holds the role at.
+- `cancellationToken`: Cancels the work.
+
+**Returns**: The seat, without the grant.
+
+**Remarks**
+
+The refusals of the result: `Tenancy.NotPermitted` without [`TenancyPermissions.GrantsManage`](catalogue.md#tenancypermissions) at the unit, `Tenancy.Role.NotFound`, `Tenancy.Seat.NotFound`, `Tenancy.Grant.ExceedsOwn`, `Tenancy.Seat.LastAdmin`, `Tenancy.Grant.NotFound`.
+
+**Example**
+
+```csharp
+var seat = await seats.RevokeAsync(command.Seat, command.Role, command.Unit, cancellationToken);
+```
+
+#### `RevokeAsync(TSeat, TRole, TUnit, CancellationToken)`
+
+```csharp
+Task<Result<TSeat>> RevokeAsync(
+    TSeat seat,
+    TRole role,
+    TUnit at,
+    CancellationToken cancellationToken)
+```
+
+Revokes a role a seat holds at a unit, as [`RevokeAsync`](#revokeasynctseatid-troleid-tunitid-cancellationtoken) does with their ids.
+
+**Parameters**
+
+- `seat`: The seat.
+- `role`: The role it holds there.
+- `at`: The unit it holds the role at.
+- `cancellationToken`: Cancels the work.
+
+**Returns**: The seat, without the grant.
+
+**Remarks**
+
+The refusals of the result: `Tenancy.NotPermitted` without [`TenancyPermissions.GrantsManage`](catalogue.md#tenancypermissions) at the unit, `Tenancy.Role.NotFound`, `Tenancy.Seat.NotFound`, `Tenancy.Grant.ExceedsOwn`, `Tenancy.Seat.LastAdmin`, `Tenancy.Grant.NotFound`.
+
+**Example**
+
+```csharp
+leo = await seats.RevokeAsync(leo, surveyor, at: north, cancellationToken);
+```
+
+#### `ChangeGrantEndAsync(TSeatId, TRoleId, TUnitId, DateTimeOffset?, string?, CancellationToken)`
+
+```csharp
+Task<Result<TSeat>> ChangeGrantEndAsync(
+    TSeatId seat,
+    TRoleId role,
+    TUnitId at,
+    DateTimeOffset? until,
+    string? reason,
+    CancellationToken cancellationToken)
+```
+
+Changes the end of a role a seat holds at a unit, and its reason. The caller needs [`TenancyPermissions.GrantsManage`](catalogue.md#tenancypermissions) at the unit. A later end, or no end, gives the role for longer, so it is held to the rules of [`GrantAsync`](#grantasynctseatid-troleid-tunitid-datetimeoffset-string-cancellationtoken-datetimeoffset) with the new end, and needs an active role. An earlier end takes part of the grant away, so it is held to the rules of [`RevokeAsync`](#revokeasynctseatid-troleid-tunitid-cancellationtoken) with the old end. An end on a grant with no end at the root may take away the tenant's last administrator, which is refused. The new end lies after now.
+
+**Parameters**
+
+- `seat`: The seat.
+- `role`: The role it holds there.
+- `at`: The unit it holds the role at.
+- `until`: The new end, or `null` for no end.
+- `reason`: Why; `null` keeps the grant's reason.
+- `cancellationToken`: Cancels the work.
+
+**Returns**: The seat, with the changed grant.
+
+**Remarks**
+
+The refusals of the result: `Tenancy.NotPermitted` without [`TenancyPermissions.GrantsManage`](catalogue.md#tenancypermissions) at the unit, `Tenancy.Role.NotFound`, `Tenancy.Seat.NotFound`, `Tenancy.Grant.NotFound`, `Tenancy.Grant.Period-Invalid` for an end at or before now, `Tenancy.Role.NotActive` for a later end of a grant of an archived role, `Tenancy.Grant.SelfAppointment`, `Tenancy.Grant.ExceedsOwn` and `Tenancy.Seat.LastAdmin`.
+
+**Example**
+
+```csharp
+var seat = await seats.ChangeGrantEndAsync(command.Seat, command.Role, command.Unit, command.Until, command.Reason, cancellationToken);
+```
+
+#### `ChangeGrantEndAsync(TSeat, TRole, TUnit, DateTimeOffset?, string?, CancellationToken)`
+
+```csharp
+Task<Result<TSeat>> ChangeGrantEndAsync(
+    TSeat seat,
+    TRole role,
+    TUnit at,
+    DateTimeOffset? until,
+    string? reason,
+    CancellationToken cancellationToken)
+```
+
+Changes the end of a role a seat holds at a unit, as [`ChangeGrantEndAsync`](#changegrantendasynctseatid-troleid-tunitid-datetimeoffset-string-cancellationtoken) does with their ids.
+
+**Parameters**
+
+- `seat`: The seat.
+- `role`: The role it holds there.
+- `at`: The unit it holds the role at.
+- `until`: The new end, or `null` for no end.
+- `reason`: Why; `null` keeps the grant's reason.
+- `cancellationToken`: Cancels the work.
+
+**Returns**: The seat, with the changed grant.
+
+**Remarks**
+
+The refusals of the result: `Tenancy.NotPermitted` without [`TenancyPermissions.GrantsManage`](catalogue.md#tenancypermissions) at the unit, `Tenancy.Role.NotFound`, `Tenancy.Seat.NotFound`, `Tenancy.Grant.NotFound`, `Tenancy.Grant.Period-Invalid` for an end at or before now, `Tenancy.Role.NotActive` for a later end of a grant of an archived role, `Tenancy.Grant.SelfAppointment`, `Tenancy.Grant.ExceedsOwn` and `Tenancy.Seat.LastAdmin`.
+
+**Example**
+
+Leo keeps the role Surveyor at North for one more month:
+
+```csharp
+leo = await seats.ChangeGrantEndAsync(leo, surveyor, at: north, until: now.AddMonths(1), reason: "Survey runs longer", cancellationToken);
+```
+
+#### `SuspendAsync(TSeatId, CancellationToken)`
+
+```csharp
+Task<Result<TSeat>> SuspendAsync(TSeatId seat, CancellationToken cancellationToken)
+```
+
+Suspends a seat: its grants give it nothing until it is reactivated. Suspending takes away every grant that has not ended, so, while containment is on ([`ApplicationCatalogue.ContainAccessManagingPermissions`](catalogue.md#containaccessmanagingpermissions)), each of a role that manages access needs its permissions that do, held by the caller at that grant's unit until at least its end, as taking the role away would. A seat may suspend itself: its own grants that apply now are its own hold.
+
+**Parameters**
+
+- `seat`: The seat.
+- `cancellationToken`: Cancels the work.
+
+**Returns**: The seat, suspended.
+
+**Remarks**
+
+The refusals of the result: `Tenancy.NotPermitted` without [`TenancyPermissions.SeatsManage`](catalogue.md#tenancypermissions) for the whole tenant, `Tenancy.Seat.NotFound`, `Tenancy.Grant.ExceedsOwn`, `Tenancy.Seat.LastAdmin`, `Tenancy.Seat.State`.
+
+**Example**
+
+```csharp
+var seat = await seats.SuspendAsync(command.Seat, cancellationToken);
+```
+
+#### `SuspendAsync(TSeat, CancellationToken)`
+
+```csharp
+Task<Result<TSeat>> SuspendAsync(TSeat seat, CancellationToken cancellationToken)
+```
+
+Suspends a seat, as [`SuspendAsync`](#suspendasynctseatid-cancellationtoken) does with its id.
+
+**Parameters**
+
+- `seat`: The seat.
+- `cancellationToken`: Cancels the work.
+
+**Returns**: The seat, suspended.
+
+**Remarks**
+
+The refusals of the result: `Tenancy.NotPermitted` without [`TenancyPermissions.SeatsManage`](catalogue.md#tenancypermissions) for the whole tenant, `Tenancy.Seat.NotFound`, `Tenancy.Grant.ExceedsOwn`, `Tenancy.Seat.LastAdmin`, `Tenancy.Seat.State`.
+
+**Example**
+
+```csharp
+tove = await seats.SuspendAsync(tove, cancellationToken);
+```
+
+#### `ReactivateAsync(TSeatId, CancellationToken)`
+
+```csharp
+Task<Result<TSeat>> ReactivateAsync(TSeatId seat, CancellationToken cancellationToken)
+```
+
+Makes a suspended seat active again. Reactivating gives back every grant that has not ended, so, while containment is on ([`ApplicationCatalogue.ContainAccessManagingPermissions`](catalogue.md#containaccessmanagingpermissions)), each of a role that manages access needs its permissions that do, held by the caller at that grant's unit until at least its end, as giving the role would.
+
+**Parameters**
+
+- `seat`: The seat.
+- `cancellationToken`: Cancels the work.
+
+**Returns**: The seat, active again.
+
+**Remarks**
+
+The refusals of the result: `Tenancy.NotPermitted` without [`TenancyPermissions.SeatsManage`](catalogue.md#tenancypermissions) for the whole tenant, `Tenancy.Seat.NotFound`, `Tenancy.Grant.ExceedsOwn`, `Tenancy.Seat.State`.
+
+**Example**
+
+```csharp
+var seat = await seats.ReactivateAsync(command.Seat, cancellationToken);
+```
+
+#### `ReactivateAsync(TSeat, CancellationToken)`
+
+```csharp
+Task<Result<TSeat>> ReactivateAsync(TSeat seat, CancellationToken cancellationToken)
+```
+
+Makes a suspended seat active again, as [`ReactivateAsync`](#reactivateasynctseatid-cancellationtoken) does with its id.
+
+**Parameters**
+
+- `seat`: The seat.
+- `cancellationToken`: Cancels the work.
+
+**Returns**: The seat, active again.
+
+**Remarks**
+
+The refusals of the result: `Tenancy.NotPermitted` without [`TenancyPermissions.SeatsManage`](catalogue.md#tenancypermissions) for the whole tenant, `Tenancy.Seat.NotFound`, `Tenancy.Grant.ExceedsOwn`, `Tenancy.Seat.State`.
+
+**Example**
+
+```csharp
+tove = await seats.ReactivateAsync(tove, cancellationToken);
+```
+
+#### `DeactivateAsync(TSeatId, CancellationToken)`
+
+```csharp
+Task<Result<TSeat>> DeactivateAsync(TSeatId seat, CancellationToken cancellationToken)
+```
+
+Deactivates a seat for good, which takes away every grant that has not ended, by the rule [`SuspendAsync`](#suspendasynctseatid-cancellationtoken) follows. A seat may deactivate itself.
+
+**Parameters**
+
+- `seat`: The seat.
+- `cancellationToken`: Cancels the work.
+
+**Returns**: The seat, deactivated.
+
+**Remarks**
+
+The refusals of the result: `Tenancy.NotPermitted` without [`TenancyPermissions.SeatsManage`](catalogue.md#tenancypermissions) for the whole tenant, `Tenancy.Seat.NotFound`, `Tenancy.Grant.ExceedsOwn`, `Tenancy.Seat.LastAdmin`, `Tenancy.Seat.State`.
+
+**Example**
+
+```csharp
+var seat = await seats.DeactivateAsync(command.Seat, cancellationToken);
+```
+
+#### `DeactivateAsync(TSeat, CancellationToken)`
+
+```csharp
+Task<Result<TSeat>> DeactivateAsync(TSeat seat, CancellationToken cancellationToken)
+```
+
+Deactivates a seat for good, as [`DeactivateAsync`](#deactivateasynctseatid-cancellationtoken) does with its id.
+
+**Parameters**
+
+- `seat`: The seat.
+- `cancellationToken`: Cancels the work.
+
+**Returns**: The seat, deactivated.
+
+**Remarks**
+
+The refusals of the result: `Tenancy.NotPermitted` without [`TenancyPermissions.SeatsManage`](catalogue.md#tenancypermissions) for the whole tenant, `Tenancy.Seat.NotFound`, `Tenancy.Grant.ExceedsOwn`, `Tenancy.Seat.LastAdmin`, `Tenancy.Seat.State`.
+
+**Example**
+
+```csharp
+tove = await seats.DeactivateAsync(tove, cancellationToken);
+```
+
+#### `WhoAmIAsync(CancellationToken)`
+
+```csharp
+Task<Result<SeatOverview>> WhoAmIAsync(CancellationToken cancellationToken)
+```
+
+Who the calling seat is, and what it may do where: its own seat, whole, as the application's class, with the tenant, the paths of the units it is placed at, the roles its grants name, and every live permission it holds now with where it is granted and every unit it reaches ([`SeatService.SeatOverview`](#seatserviceseatoverview)). A seat asks this about itself; any seat of the tenant, its own included, is [`OverviewAsync`](#overviewasynctseatid-cancellationtoken).
+
+**Parameters**
+
+- `cancellationToken`: Cancels the read.
+
+**Returns**: The calling seat's overview.
+
+**Remarks**
+
+The seat is read as the lists read seats, untracked, and not loaded as a command loads one: nothing done to it is saved, by this question or by a save later in the same unit of work.
+
+**Remarks**
+
+The refusals of the result: `Tenancy.NotSeated` for every caller that is not a seat: nobody, whatever it was refused for, and system work, which has no seat of its own to show.
+
+**Example**
+
+Whether to show the button that edits projects at North Coast:
+
+```csharp
+var me = await seats.WhoAmIAsync(cancellationToken);
+var canEdit = me.Permissions.Any(held => held.Permission == "projects.edit" && held.Reaches.Any(unit => unit.Id == northCoast));
+```
+
+#### `OverviewAsync(TSeatId, CancellationToken)`
+
+```csharp
+Task<Result<SeatOverview>> OverviewAsync(TSeatId seat, CancellationToken cancellationToken)
+```
+
+Any seat of the caller's tenant and what it may do where, as [`WhoAmIAsync`](#whoamiasynccancellationtoken) answers the caller's own: the seat, whole, as the application's class, with the tenant, the paths of the units it is placed at, the roles its grants name, and every permission it holds now with where it is granted and every unit it reaches ([`SeatService.SeatOverview`](#seatserviceseatoverview)). Asked about the caller's own seat, it answers what [`WhoAmIAsync`](#whoamiasynccancellationtoken) answers.
+
+**Parameters**
+
+- `seat`: The seat asked about.
+- `cancellationToken`: Cancels the read.
+
+**Returns**: The seat's overview, as the caller reads it.
+
+**Exceptions**
+
+- `InvalidOperationException`: The caller is system work outside any tenant.
+
+**Remarks**
+
+It asks nothing of the caller beyond what every read asks, a seat of the tenant or system work in it. Who may see another person's access is the application's choice, so the request that asks this states it (`IRequireAccess.RequiredAccess`), as a request states it for everything else: `TenancyAccess.AtTenant(TenancyPermissions.SeatsManage)` for a tenant's administration, say, or `TenancyAccess.InTenant()` where the database's read rules are the rule.
+
+What comes back is what the caller reads, through the repositories, as the lists read seats. On Postgres Tenancy's policies give a seat another seat's grants only where it may read them: at the units where it manages grants, seats or units and below them, or all of them when it manages roles for the whole tenant; and a read rule of the application's on its seat class decides which seats it reads at all. The permissions are worked out from the grants that were read, by the rule the rights are written by, since a database that keeps the rights shows a seat its own alone: a permission is shown where the caller reads the grant that gives it, and a seat that is not active holds none. Where no policy applies, on another database or in a context without row level security, every seat comes with all its grants and permissions, and the request's requirement is the only rule: choose it as the rule you mean.
+
+The seat is read untracked, as the lists read seats: nothing done to it is saved, by this question or by a save later in the same unit of work.
+
+**Remarks**
+
+A caller that is neither an active seat nor system work in the tenant gets a refusal, such as `Tenancy.NotSeated` or `Tenancy.Seat.Suspended`. A seat the caller does not read gives `Tenancy.Seat.NotFound`. Examples are a seat of another tenant, a seat that does not exist and a seat that a read rule of the application leaves out. The catalogue can narrow seats outside the organization ([`ApplicationCatalogue.NarrowOutsideSeats`](catalogue.md#applicationcatalogue)). A seat outside the organization then reads only its own seat and the seats of its fellow members ([`ISeatFellows<TSeatId>`](queries.md#iseatfellowstseatid)). The refusal is the same in every case, so the caller cannot tell the cases apart.
+
+**Example**
+
+The units a seat is placed at, by path:
+
+```csharp
+var overview = await seats.OverviewAsync(command.Seat, cancellationToken);
+var paths = overview.Seat.Placements.Select(placement => overview.UnitOf(placement.UnitId).Path);
+```
+
+#### `OverviewAsync(TSeat, CancellationToken)`
+
+```csharp
+Task<Result<SeatOverview>> OverviewAsync(TSeat seat, CancellationToken cancellationToken)
+```
+
+Any seat of the caller's tenant and what it may do where, as [`OverviewAsync`](#overviewasynctseatid-cancellationtoken) answers it by its id.
+
+**Parameters**
+
+- `seat`: The seat asked about.
+- `cancellationToken`: Cancels the read.
+
+**Returns**: The seat's overview, as the caller reads it.
+
+**Exceptions**
+
+- `InvalidOperationException`: The caller is system work outside any tenant.
+
+**Remarks**
+
+It asks nothing of the caller beyond what every read asks, a seat of the tenant or system work in it. Who may see another person's access is the application's choice, so the request that asks this states it (`IRequireAccess.RequiredAccess`), as a request states it for everything else: `TenancyAccess.AtTenant(TenancyPermissions.SeatsManage)` for a tenant's administration, say, or `TenancyAccess.InTenant()` where the database's read rules are the rule.
+
+What comes back is what the caller reads, through the repositories, as the lists read seats. On Postgres Tenancy's policies give a seat another seat's grants only where it may read them: at the units where it manages grants, seats or units and below them, or all of them when it manages roles for the whole tenant; and a read rule of the application's on its seat class decides which seats it reads at all. The permissions are worked out from the grants that were read, by the rule the rights are written by, since a database that keeps the rights shows a seat its own alone: a permission is shown where the caller reads the grant that gives it, and a seat that is not active holds none. Where no policy applies, on another database or in a context without row level security, every seat comes with all its grants and permissions, and the request's requirement is the only rule: choose it as the rule you mean.
+
+The seat is read untracked, as the lists read seats: nothing done to it is saved, by this question or by a save later in the same unit of work.
+
+**Example**
+
+```csharp
+var overview = await seats.OverviewAsync(leo, cancellationToken);
+```
+
+#### `ListAsync(CancellationToken)`
+
+```csharp
+Task<Result<IReadOnlyList<TSeat>>> ListAsync(CancellationToken cancellationToken)
+```
+
+The tenant's seats, the application's own class, each whole and in the order of their ids: a seat has nothing of Tenancy's a person would order it by, so a screen orders what it shows by what it shows. The application selects what it shows, a name its seat class keeps, or a profile of its own found by the seat's identity, from the seats read here, with no statement more.
+
+**Parameters**
+
+- `cancellationToken`: Cancels the read.
+
+**Returns**: The seats the caller reads, the application's own class, in the order of their ids.
+
+**Exceptions**
+
+- `InvalidOperationException`: The caller is system work outside any tenant.
+
+**Remarks**
+
+One statement, which reads every seat with its identity, its placements and their grants, and every field the application added; tracked by nobody, so nothing done to a seat is saved. The identity is the application's to keep: what leaves is what it selects.
+
+No permission is asked, and only a database's own read rules narrow what of another seat is read: on Postgres, Tenancy's policies answer another seat's grants only where the caller may read them, and elsewhere, or in a context without row level security, every seat comes with all its placements and grants. Where another seat's grants are shown, the request that asks says who may see them, as a request that answers from [`OverviewAsync`](#overviewasynctseatid-cancellationtoken) does; select a list's seats into what every member may see.
+
+A seat outside the organization reads its own seat and the seats of its fellow members on a resource of another package ([`ISeatFellows<TSeatId>`](queries.md#iseatfellowstseatid)), on every database, while the catalogue narrows such seats ([`ApplicationCatalogue.NarrowOutsideSeats`](catalogue.md#applicationcatalogue)). Each source of fellows is one statement before the seats are read. Each seat it reads comes without placements and grants, which are the organization's.
+
+**Remarks**
+
+A caller that is neither an active seat nor system work in the tenant gets a refusal, such as `Tenancy.NotSeated` or `Tenancy.Seat.Suspended`.
+
+**Example**
+
+```csharp
+var people = (await seats.ListAsync(cancellationToken)).Select(seat => new { seat.Id, seat.DisplayName, seat.Status });
+```
+
+#### `ByIdAsync(IReadOnlyCollection<TSeatId>, CancellationToken)`
+
+```csharp
+Task<Result<IReadOnlyList<TSeat>>> ByIdAsync(
+    IReadOnlyCollection<TSeatId> ids,
+    CancellationToken cancellationToken)
+```
+
+The seats among `ids` that are in the caller's tenant, as [`ListAsync`](#listasynccancellationtoken) answers them: the application's own, whole, in the order of their ids. An id of another tenant, or of no seat, is left out without a word: the answer never says which.
+
+**Parameters**
+
+- `ids`: The seats asked about, at most [`SeatService.MostIds`](#seatservicettenant-ttenantid-torganization-tunit-tunitid-tseat-tseatid-trole-troleid) different ones.
+- `cancellationToken`: Cancels the read.
+
+**Returns**: The seats found, the application's own class, in the order of their ids.
+
+**Exceptions**
+
+- `InvalidOperationException`: The caller is system work outside any tenant.
+
+**Remarks**
+
+Each seat comes with its placements and grants as [`ListAsync`](#listasynccancellationtoken) reads them, narrowed by the database's own read rules alone: select what the caller is shown. A seat outside the organization reads each seat without placements and grants while the catalogue narrows such seats.
+
+**Remarks**
+
+A caller that is neither an active seat nor system work in the tenant gets a refusal, such as `Tenancy.NotSeated` or `Tenancy.Seat.Suspended`. The other refusal of the result: `Tenancy.Ids-TooMany`.
+
+**Example**
+
+The seats of a project's crew, to show their names:
+
+```csharp
+var crew = await seats.ByIdAsync([.. project.Crew.Select(member => member.Seat)], cancellationToken);
+```
+
+#### `PreviewGrantAsync(TRoleId, TUnitId, TSeatId?, DateTimeOffset?, CancellationToken)`
+
+```csharp
+Task<Result<GrantPreview>> PreviewGrantAsync(
+    TRoleId role,
+    TUnitId at,
+    TSeatId? seat,
+    DateTimeOffset? until,
+    CancellationToken cancellationToken)
+```
+
+What a grant of `role` at `at` would give, and whether the caller may make it, with nothing written: for the dialog that gives a role, before the caller confirms. With `seat` it runs the checks of [`GrantAsync`](#grantasynctseatid-troleid-tunitid-datetimeoffset-string-cancellationtoken-datetimeoffset) for that seat. Without a seat it runs the checks of `InvitationService.IssueAsync` for a role offered at the unit. A check that refuses is answered in [`SeatService.GrantPreview.Refusal`](#seatservicegrantpreview) rather than thrown. The command checks everything again when it runs.
+
+**Parameters**
+
+- `role`: The role.
+- `at`: The unit the role would be granted at.
+- `seat`: The seat it would go to, or `null` for a person still to be invited.
+- `until`: When the grant would end, or `null` for no end.
+- `cancellationToken`: Cancels the read.
+
+**Returns**: The preview.
+
+**Exceptions**
+
+- `InvalidOperationException`: The caller is system work outside any tenant.
+
+**Remarks**
+
+It reads the roles, the organization the caller reads with its paths, and the seat, as [`OverviewAsync`](#overviewasynctseatid-cancellationtoken) reads them, and asks the caller's own rights as the checks do.
+
+**Remarks**
+
+A caller that is neither an active seat nor system work in the tenant gets a refusal, such as `Tenancy.NotSeated` or `Tenancy.Seat.Suspended`. The other refusals of the result: `Tenancy.Role.NotFound`, `Tenancy.Unit.NotFound` for a unit the caller does not read, and `Tenancy.Seat.NotFound` for a seat the caller does not read.
+
+**Example**
+
+The dialog that gives Leo the role Surveyor at North:
+
+```csharp
+var preview = await seats.PreviewGrantAsync(surveyor, north, leo, until: null, cancellationToken);
+var blocked = preview.Refusal is not null; // "Tenancy.Grant.ExceedsOwn", with preview.Missing
+var reaches = preview.Reaches.Select(unit => unit.Path);
+```
+
+#### `HoldersAsync(IReadOnlyCollection<string>, TUnitId?, CancellationToken)`
+
+```csharp
+Task<Result<IReadOnlyList<PermissionHolders>>> HoldersAsync(
+    IReadOnlyCollection<string> permissions,
+    TUnitId? at,
+    CancellationToken cancellationToken)
+```
+
+Who holds each permission at a unit: the active seats with a right that applies now at the unit or above it, or at the root when `at` is `null`. It answers every seat of the tenant, whatever grants the caller reads, so an empty state can name who can help. Only the permissions of [`ApplicationCatalogue.HoldersShown`](catalogue.md#applicationcatalogue) are answered. Another permission gets no entry, and so does every permission for a seat outside the organization while the catalogue narrows such seats.
+
+**Parameters**
+
+- `permissions`: The permissions asked about.
+- `at`: The unit, or `null` for the root.
+- `cancellationToken`: Cancels the read.
+
+**Returns**: One [`SeatService.PermissionHolders`](#seatservicepermissionholders) per permission asked that is in [`ApplicationCatalogue.HoldersShown`](catalogue.md#applicationcatalogue), in the order asked.
+
+**Remarks**
+
+One read. On Postgres the read calls the function `permission_holders`, which runs as its owner, because the policies show a seat only its own rights.
+
+**Remarks**
+
+The refusals of the result: `Tenancy.Tenant.Required` outside a tenant.
+
+**Example**
+
+The empty state of a screen that names who may invite:
+
+```csharp
+var holders = await seats.HoldersAsync([TenancyPermissions.SeatsInvite], at: null, cancellationToken);
+var ask = holders.Single().Seats; // the seats to show as "ask one of them"
+```
+
+### `SeatService<TTenant, TTenantId, TOrganization, TUnit, TUnitId, TSeat, TSeatId, TRole, TRoleId>`
+
+```csharp
+public class SeatService<TTenant, TTenantId, TOrganization, TUnit, TUnitId, TSeat, TSeatId, TRole, TRoleId> : ISeatService<TTenant, TTenantId, TOrganization, TUnit, TUnitId, TSeat, TSeatId, TRole, TRoleId>
+    where TTenant : TenantAggregate<TTenantId>
+    where TTenantId : struct, ICreatableEntityId<TTenantId>, IEquatable<TTenantId>
+    where TOrganization : OrganizationAggregate<TTenantId, TUnit, TUnitId>
+    where TUnit : OrganizationUnitEntity<TUnitId>
+    where TUnitId : struct, ICreatableEntityId<TUnitId>, IEquatable<TUnitId>
+    where TSeat : SeatAggregate<TSeatId, TTenantId, TUnitId, TRoleId>
+    where TSeatId : struct, ICreatableEntityId<TSeatId>, IEquatable<TSeatId>
+    where TRole : RoleAggregate<TRoleId, TTenantId>
+    where TRoleId : struct, ICreatableEntityId<TRoleId>, IEquatable<TRoleId>
+```
+
+People's seats: adding them, placing them in units, granting them roles there, and suspending, reactivating or deactivating them; and what the screens show of them, who the caller is and what any seat may do where. Your code takes it as `SeatService`, a class the generator writes, closed over your classes and ids, and the container makes per scope.
+
+Each command takes the domain objects, `GrantAsync(seat, role, at, ...)`, or their ids, as a request carries them. Both check the same: the service loads the seat, the role and the unit itself, and asks the caller's rights over what it loaded, never over the state of an object it was handed. Each command returns the seat as it changed it, the one the unit of work keeps.
+
+Holding [`TenancyPermissions.GrantsManage`](catalogue.md#tenancypermissions) at a unit is enough to give roles there. Its holder gives any active role of the tenant that manages no access to a seat placed there or below, and takes any such role away, without holding the role's permissions: to another seat for as long as it says, to itself for no longer than it holds [`TenancyPermissions.GrantsManage`](catalogue.md#tenancypermissions) there. A role that manages access (see [`TenancyCatalogue.AccessManagingPermissionsOf`](catalogue.md#accessmanagingpermissionsofrolefacts)) stays contained: a seat gives it, and takes it away, only while holding there each of its permissions that manage access, for at least as long as the grant runs, and never gives it to itself. Withdrawing a placement takes its grants away, by the same rule, and so does suspending or deactivating a seat, while reactivating one gives its grants back by that rule too. System work in a tenant is not held to any of that. When the application turns containment off ([`ApplicationCatalogue.ContainAccessManagingPermissions`](catalogue.md#containaccessmanagingpermissions)), a role that manages access goes as one that manages none: a grants manager gives every role, to another seat for as long as it says and to itself for no longer than it holds [`TenancyPermissions.GrantsManage`](catalogue.md#tenancypermissions) there, and the permission a command asks where it acts is all a seat's status takes. Nothing leaves a tenant that has an administrator without one, whoever asks, and that is decided before the seat changes, so a refused command leaves nothing for a later save to write. A seat of another tenant is not found.
+
+A seat has a kind, one of the catalogue's, set as it is added and never changed. A seat of a kind outside the organization is placed in no unit, so it holds no organization role. While the catalogue narrows such seats ([`ApplicationCatalogue.NarrowOutsideSeats`](catalogue.md#applicationcatalogue)), the reads answer one of them its own seat alone.
+
+Nothing here names a seat: a seat has no name in Tenancy. What the application keeps on its seat class, a name it is shown by among it, it sets in the callback of [`AddAsync`](#addasyncguid-cancellationtoken-tseatid-actiontseat-string-1), and changes with a use case of its own, under a rule of its own.
+
+The reads answer seats as the application's own class, whole: the seat with its identity, its placements and their grants and every field the application added. Each is read for the answer and tracked by nobody, so nothing done to one is saved, by the read or by a save later in the same unit of work. Whoever works in a tenant reads it: a seat of it, or system work in it. No permission is asked, so the request that asks says who may: what another seat holds where, above all, is a choice of the application's. On Postgres a read rule of the application's on its seat class may narrow which seats the caller reads.
+
+| Member | Summary |
+|---|---|
+| `MostIds = 200` | How many ids one question by id takes. |
+| [`SeatService(ITenancyRepositories<TTenant, TTenantId, TOrganization, TUnit, TUnitId, TSeat, TSeatId, TRole, TRoleId>, TenancyCatalogue, TimeProvider, IEnumerable<ISeatFellows<TSeatId>>?)`](#seatserviceitenancyrepositoriesttenant-ttenantid-torganization-tunit-tunitid-tseat-tseatid-trole-troleid-tenancycatalogue-timeprovider-ienumerableiseatfellowstseatid) | The primary constructor: the type's summary says what it makes. |
+| [`AddAsync(Guid, CancellationToken, TSeatId?, Action<TSeat>?, string?)`](#addasyncguid-cancellationtoken-tseatid-actiontseat-string-1) | Adds a seat for a verified identity, placed nowhere yet, of a kind the catalogue declares. |
+| [`PlaceAsync(TSeatId, TUnitId, bool, CancellationToken)`](#placeasynctseatid-tunitid-bool-cancellationtoken-1) | Places a seat in an active unit. |
+| [`PlaceAsync(TSeat, TUnit, bool, CancellationToken)`](#placeasynctseat-tunit-bool-cancellationtoken-1) | Places a seat in an active unit, as [`ISeatService.PlaceAsync`](#placeasynctseatid-tunitid-bool-cancellationtoken) does with their ids. |
+| [`WithdrawAsync(TSeatId, TUnitId, CancellationToken)`](#withdrawasynctseatid-tunitid-cancellationtoken-1) | Withdraws a seat from a unit, revoking every role it holds there. |
+| [`WithdrawAsync(TSeat, TUnit, CancellationToken)`](#withdrawasynctseat-tunit-cancellationtoken-1) | Withdraws a seat from a unit, as [`ISeatService.WithdrawAsync`](#withdrawasynctseatid-tunitid-cancellationtoken) does with their ids. |
+| [`MakePrimaryAsync(TSeatId, TUnitId, CancellationToken)`](#makeprimaryasynctseatid-tunitid-cancellationtoken-1) | Makes a seat's placement in a unit its primary one. |
+| [`MakePrimaryAsync(TSeat, TUnit, CancellationToken)`](#makeprimaryasynctseat-tunit-cancellationtoken-1) | Makes a seat's placement in a unit its primary one, as [`ISeatService.MakePrimaryAsync`](#makeprimaryasynctseatid-tunitid-cancellationtoken) does with their ids. |
+| [`GrantAsync(TSeatId, TRoleId, TUnitId, DateTimeOffset?, string?, CancellationToken, DateTimeOffset?)`](#grantasynctseatid-troleid-tunitid-datetimeoffset-string-cancellationtoken-datetimeoffset-1) | Grants a seat a role at an active unit where it is placed, from now until `until`. |
+| [`GrantAsync(TSeat, TRole, TUnit, DateTimeOffset?, string?, CancellationToken, DateTimeOffset?)`](#grantasynctseat-trole-tunit-datetimeoffset-string-cancellationtoken-datetimeoffset-1) | Grants a seat a role at a unit, as [`ISeatService.GrantAsync`](#grantasynctseatid-troleid-tunitid-datetimeoffset-string-cancellationtoken-datetimeoffset) does with their ids. |
+| [`RevokeAsync(TSeatId, TRoleId, TUnitId, CancellationToken)`](#revokeasynctseatid-troleid-tunitid-cancellationtoken-1) | Revokes a role a seat holds at a unit. |
+| [`RevokeAsync(TSeat, TRole, TUnit, CancellationToken)`](#revokeasynctseat-trole-tunit-cancellationtoken-1) | Revokes a role a seat holds at a unit, as [`ISeatService.RevokeAsync`](#revokeasynctseatid-troleid-tunitid-cancellationtoken) does with their ids. |
+| [`ChangeGrantEndAsync(TSeatId, TRoleId, TUnitId, DateTimeOffset?, string?, CancellationToken)`](#changegrantendasynctseatid-troleid-tunitid-datetimeoffset-string-cancellationtoken-1) | Changes the end of a role a seat holds at a unit, and its reason. |
+| [`ChangeGrantEndAsync(TSeat, TRole, TUnit, DateTimeOffset?, string?, CancellationToken)`](#changegrantendasynctseat-trole-tunit-datetimeoffset-string-cancellationtoken-1) | Changes the end of a role a seat holds at a unit, as [`ISeatService.ChangeGrantEndAsync`](#changegrantendasynctseatid-troleid-tunitid-datetimeoffset-string-cancellationtoken) does with their ids. |
+| [`SuspendAsync(TSeatId, CancellationToken)`](#suspendasynctseatid-cancellationtoken-1) | Suspends a seat: its grants give it nothing until it is reactivated. |
+| [`SuspendAsync(TSeat, CancellationToken)`](#suspendasynctseat-cancellationtoken-1) | Suspends a seat, as [`ISeatService.SuspendAsync`](#suspendasynctseatid-cancellationtoken) does with its id. |
+| [`ReactivateAsync(TSeatId, CancellationToken)`](#reactivateasynctseatid-cancellationtoken-1) | Makes a suspended seat active again. |
+| [`ReactivateAsync(TSeat, CancellationToken)`](#reactivateasynctseat-cancellationtoken-1) | Makes a suspended seat active again, as [`ISeatService.ReactivateAsync`](#reactivateasynctseatid-cancellationtoken) does with its id. |
+| [`DeactivateAsync(TSeatId, CancellationToken)`](#deactivateasynctseatid-cancellationtoken-1) | Deactivates a seat for good, which takes away every grant that has not ended, by the rule [`ISeatService.SuspendAsync`](#suspendasynctseatid-cancellationtoken) follows. |
+| [`DeactivateAsync(TSeat, CancellationToken)`](#deactivateasynctseat-cancellationtoken-1) | Deactivates a seat for good, as [`ISeatService.DeactivateAsync`](#deactivateasynctseatid-cancellationtoken) does with its id. |
+| [`WhoAmIAsync(CancellationToken)`](#whoamiasynccancellationtoken-1) | Who the calling seat is, and what it may do where: its own seat, whole, as the application's class, with the tenant, the paths of the units it is placed at, the roles its grants name, and every live permission it holds now with where it is granted and every unit it reaches ([`SeatService.SeatOverview`](#seatserviceseatoverview)). |
+| [`OverviewAsync(TSeatId, CancellationToken)`](#overviewasynctseatid-cancellationtoken-1) | Any seat of the caller's tenant and what it may do where, as [`ISeatService.WhoAmIAsync`](#whoamiasynccancellationtoken) answers the caller's own: the seat, whole, as the application's class, with the tenant, the paths of the units it is placed at, the roles its grants name, and every permission it holds now with where it is granted and every unit it reaches ([`SeatService.SeatOverview`](#seatserviceseatoverview)). |
+| [`OverviewAsync(TSeat, CancellationToken)`](#overviewasynctseat-cancellationtoken-1) | Any seat of the caller's tenant and what it may do where, as [`ISeatService.OverviewAsync`](#overviewasynctseatid-cancellationtoken) answers it by its id. |
+| [`ListAsync(CancellationToken)`](#listasynccancellationtoken-1) | The tenant's seats, the application's own class, each whole and in the order of their ids: a seat has nothing of Tenancy's a person would order it by, so a screen orders what it shows by what it shows. |
+| [`ByIdAsync(IReadOnlyCollection<TSeatId>, CancellationToken)`](#byidasyncireadonlycollectiontseatid-cancellationtoken-1) | The seats among `ids` that are in the caller's tenant, as [`ISeatService.ListAsync`](#listasynccancellationtoken) answers them: the application's own, whole, in the order of their ids. |
+| [`PreviewGrantAsync(TRoleId, TUnitId, TSeatId?, DateTimeOffset?, CancellationToken)`](#previewgrantasynctroleid-tunitid-tseatid-datetimeoffset-cancellationtoken-1) | What a grant of `role` at `at` would give, and whether the caller may make it, with nothing written: for the dialog that gives a role, before the caller confirms. |
+| [`HoldersAsync(IReadOnlyCollection<string>, TUnitId?, CancellationToken)`](#holdersasyncireadonlycollectionstring-tunitid-cancellationtoken-1) | Who holds each permission at a unit: the active seats with a right that applies now at the unit or above it, or at the root when `at` is `null`. |
 
 #### `SeatService(ITenancyRepositories<TTenant, TTenantId, TOrganization, TUnit, TUnitId, TSeat, TSeatId, TRole, TRoleId>, TenancyCatalogue, TimeProvider, IEnumerable<ISeatFellows<TSeatId>>?)`
 
@@ -1154,7 +2741,7 @@ public Task<Result<TSeat>> PlaceAsync(
     CancellationToken cancellationToken)
 ```
 
-Places a seat in an active unit, as [`PlaceAsync`](#placeasynctseatid-tunitid-bool-cancellationtoken) does with their ids.
+Places a seat in an active unit, as [`ISeatService.PlaceAsync`](#placeasynctseatid-tunitid-bool-cancellationtoken) does with their ids.
 
 **Parameters**
 
@@ -1213,7 +2800,7 @@ public Task<Result<TSeat>> WithdrawAsync(
     CancellationToken cancellationToken)
 ```
 
-Withdraws a seat from a unit, as [`WithdrawAsync`](#withdrawasynctseatid-tunitid-cancellationtoken) does with their ids.
+Withdraws a seat from a unit, as [`ISeatService.WithdrawAsync`](#withdrawasynctseatid-tunitid-cancellationtoken) does with their ids.
 
 **Parameters**
 
@@ -1273,7 +2860,7 @@ public Task<Result<TSeat>> MakePrimaryAsync(
     CancellationToken cancellationToken)
 ```
 
-Makes a seat's placement in a unit its primary one, as [`MakePrimaryAsync`](#makeprimaryasynctseatid-tunitid-cancellationtoken) does with their ids.
+Makes a seat's placement in a unit its primary one, as [`ISeatService.MakePrimaryAsync`](#makeprimaryasynctseatid-tunitid-cancellationtoken) does with their ids.
 
 **Parameters**
 
@@ -1343,7 +2930,7 @@ public Task<Result<TSeat>> GrantAsync(
     DateTimeOffset? from = null)
 ```
 
-Grants a seat a role at a unit, as [`GrantAsync`](#grantasynctseatid-troleid-tunitid-datetimeoffset-string-cancellationtoken-datetimeoffset) does with their ids.
+Grants a seat a role at a unit, as [`ISeatService.GrantAsync`](#grantasynctseatid-troleid-tunitid-datetimeoffset-string-cancellationtoken-datetimeoffset) does with their ids.
 
 **Parameters**
 
@@ -1410,7 +2997,7 @@ public Task<Result<TSeat>> RevokeAsync(
     CancellationToken cancellationToken)
 ```
 
-Revokes a role a seat holds at a unit, as [`RevokeAsync`](#revokeasynctseatid-troleid-tunitid-cancellationtoken) does with their ids.
+Revokes a role a seat holds at a unit, as [`ISeatService.RevokeAsync`](#revokeasynctseatid-troleid-tunitid-cancellationtoken) does with their ids.
 
 **Parameters**
 
@@ -1443,7 +3030,7 @@ public Task<Result<TSeat>> ChangeGrantEndAsync(
     CancellationToken cancellationToken)
 ```
 
-Changes the end of a role a seat holds at a unit, and its reason. The caller needs [`TenancyPermissions.GrantsManage`](catalogue.md#tenancypermissions) at the unit. A later end, or no end, gives the role for longer, so it is held to the rules of [`GrantAsync`](#grantasynctseatid-troleid-tunitid-datetimeoffset-string-cancellationtoken-datetimeoffset) with the new end, and needs an active role. An earlier end takes part of the grant away, so it is held to the rules of [`RevokeAsync`](#revokeasynctseatid-troleid-tunitid-cancellationtoken) with the old end. An end on a grant with no end at the root may take away the tenant's last administrator, which is refused. The new end lies after now.
+Changes the end of a role a seat holds at a unit, and its reason. The caller needs [`TenancyPermissions.GrantsManage`](catalogue.md#tenancypermissions) at the unit. A later end, or no end, gives the role for longer, so it is held to the rules of [`ISeatService.GrantAsync`](#grantasynctseatid-troleid-tunitid-datetimeoffset-string-cancellationtoken-datetimeoffset) with the new end, and needs an active role. An earlier end takes part of the grant away, so it is held to the rules of [`ISeatService.RevokeAsync`](#revokeasynctseatid-troleid-tunitid-cancellationtoken) with the old end. An end on a grant with no end at the root may take away the tenant's last administrator, which is refused. The new end lies after now.
 
 **Parameters**
 
@@ -1478,7 +3065,7 @@ public Task<Result<TSeat>> ChangeGrantEndAsync(
     CancellationToken cancellationToken)
 ```
 
-Changes the end of a role a seat holds at a unit, as [`ChangeGrantEndAsync`](#changegrantendasynctseatid-troleid-tunitid-datetimeoffset-string-cancellationtoken) does with their ids.
+Changes the end of a role a seat holds at a unit, as [`ISeatService.ChangeGrantEndAsync`](#changegrantendasynctseatid-troleid-tunitid-datetimeoffset-string-cancellationtoken) does with their ids.
 
 **Parameters**
 
@@ -1534,7 +3121,7 @@ var seat = await seats.SuspendAsync(command.Seat, cancellationToken);
 public Task<Result<TSeat>> SuspendAsync(TSeat seat, CancellationToken cancellationToken)
 ```
 
-Suspends a seat, as [`SuspendAsync`](#suspendasynctseatid-cancellationtoken) does with its id.
+Suspends a seat, as [`ISeatService.SuspendAsync`](#suspendasynctseatid-cancellationtoken) does with its id.
 
 **Parameters**
 
@@ -1584,7 +3171,7 @@ var seat = await seats.ReactivateAsync(command.Seat, cancellationToken);
 public Task<Result<TSeat>> ReactivateAsync(TSeat seat, CancellationToken cancellationToken)
 ```
 
-Makes a suspended seat active again, as [`ReactivateAsync`](#reactivateasynctseatid-cancellationtoken) does with its id.
+Makes a suspended seat active again, as [`ISeatService.ReactivateAsync`](#reactivateasynctseatid-cancellationtoken) does with its id.
 
 **Parameters**
 
@@ -1609,7 +3196,7 @@ tove = await seats.ReactivateAsync(tove, cancellationToken);
 public Task<Result<TSeat>> DeactivateAsync(TSeatId seat, CancellationToken cancellationToken)
 ```
 
-Deactivates a seat for good, which takes away every grant that has not ended, by the rule [`SuspendAsync`](#suspendasynctseatid-cancellationtoken) follows. A seat may deactivate itself.
+Deactivates a seat for good, which takes away every grant that has not ended, by the rule [`ISeatService.SuspendAsync`](#suspendasynctseatid-cancellationtoken) follows. A seat may deactivate itself.
 
 **Parameters**
 
@@ -1634,7 +3221,7 @@ var seat = await seats.DeactivateAsync(command.Seat, cancellationToken);
 public Task<Result<TSeat>> DeactivateAsync(TSeat seat, CancellationToken cancellationToken)
 ```
 
-Deactivates a seat for good, as [`DeactivateAsync`](#deactivateasynctseatid-cancellationtoken) does with its id.
+Deactivates a seat for good, as [`ISeatService.DeactivateAsync`](#deactivateasynctseatid-cancellationtoken) does with its id.
 
 **Parameters**
 
@@ -1659,7 +3246,7 @@ tove = await seats.DeactivateAsync(tove, cancellationToken);
 public Task<Result<SeatOverview>> WhoAmIAsync(CancellationToken cancellationToken)
 ```
 
-Who the calling seat is, and what it may do where: its own seat, whole, as the application's class, with the tenant, the paths of the units it is placed at, the roles its grants name, and every live permission it holds now with where it is granted and every unit it reaches ([`SeatService.SeatOverview`](#seatserviceseatoverview)). A seat asks this about itself; any seat of the tenant, its own included, is [`OverviewAsync`](#overviewasynctseatid-cancellationtoken).
+Who the calling seat is, and what it may do where: its own seat, whole, as the application's class, with the tenant, the paths of the units it is placed at, the roles its grants name, and every live permission it holds now with where it is granted and every unit it reaches ([`SeatService.SeatOverview`](#seatserviceseatoverview)). A seat asks this about itself; any seat of the tenant, its own included, is [`ISeatService.OverviewAsync`](#overviewasynctseatid-cancellationtoken).
 
 **Parameters**
 
@@ -1670,10 +3257,6 @@ Who the calling seat is, and what it may do where: its own seat, whole, as the a
 **Remarks**
 
 The seat is read as the lists read seats, untracked, and not loaded as a command loads one: nothing done to it is saved, by this question or by a save later in the same unit of work.
-
-**Remarks**
-
-The refusals of the result: `Tenancy.NotSeated` for every caller that is not a seat: nobody, whatever it was refused for, and system work, which has no seat of its own to show.
 
 **Example**
 
@@ -1690,7 +3273,7 @@ var canEdit = me.Permissions.Any(held => held.Permission == "projects.edit" && h
 public Task<Result<SeatOverview>> OverviewAsync(TSeatId seat, CancellationToken cancellationToken)
 ```
 
-Any seat of the caller's tenant and what it may do where, as [`WhoAmIAsync`](#whoamiasynccancellationtoken) answers the caller's own: the seat, whole, as the application's class, with the tenant, the paths of the units it is placed at, the roles its grants name, and every permission it holds now with where it is granted and every unit it reaches ([`SeatService.SeatOverview`](#seatserviceseatoverview)). Asked about the caller's own seat, it answers what [`WhoAmIAsync`](#whoamiasynccancellationtoken) answers.
+Any seat of the caller's tenant and what it may do where, as [`ISeatService.WhoAmIAsync`](#whoamiasynccancellationtoken) answers the caller's own: the seat, whole, as the application's class, with the tenant, the paths of the units it is placed at, the roles its grants name, and every permission it holds now with where it is granted and every unit it reaches ([`SeatService.SeatOverview`](#seatserviceseatoverview)). Asked about the caller's own seat, it answers what [`ISeatService.WhoAmIAsync`](#whoamiasynccancellationtoken) answers.
 
 **Parameters**
 
@@ -1711,10 +3294,6 @@ What comes back is what the caller reads, through the repositories, as the lists
 
 The seat is read untracked, as the lists read seats: nothing done to it is saved, by this question or by a save later in the same unit of work.
 
-**Remarks**
-
-The refusals of the result: The caller is nobody, with its own code; or `Tenancy.Seat.NotFound` for a seat the caller does not read: one of another tenant, one that does not exist, one a read rule of the application's leaves out, or, for a seat outside the organization while the catalogue narrows such seats, any seat but its own and its fellow members' ([`ISeatFellows<TSeatId>`](queries.md#iseatfellowstseatid)), which the answer does not tell apart.
-
 **Example**
 
 The units a seat is placed at, by path:
@@ -1730,7 +3309,7 @@ var paths = overview.Seat.Placements.Select(placement => overview.UnitOf(placeme
 public Task<Result<SeatOverview>> OverviewAsync(TSeat seat, CancellationToken cancellationToken)
 ```
 
-Any seat of the caller's tenant and what it may do where, as [`OverviewAsync`](#overviewasynctseatid-cancellationtoken) answers it by its id.
+Any seat of the caller's tenant and what it may do where, as [`ISeatService.OverviewAsync`](#overviewasynctseatid-cancellationtoken) answers it by its id.
 
 **Parameters**
 
@@ -1779,13 +3358,9 @@ The tenant's seats, the application's own class, each whole and in the order of 
 
 One statement, which reads every seat with its identity, its placements and their grants, and every field the application added; tracked by nobody, so nothing done to a seat is saved. The identity is the application's to keep: what leaves is what it selects.
 
-No permission is asked, and only a database's own read rules narrow what of another seat is read: on Postgres, Tenancy's policies answer another seat's grants only where the caller may read them, and elsewhere, or in a context without row level security, every seat comes with all its placements and grants. Where another seat's grants are shown, the request that asks says who may see them, as a request that answers from [`OverviewAsync`](#overviewasynctseatid-cancellationtoken) does; select a list's seats into what every member may see.
+No permission is asked, and only a database's own read rules narrow what of another seat is read: on Postgres, Tenancy's policies answer another seat's grants only where the caller may read them, and elsewhere, or in a context without row level security, every seat comes with all its placements and grants. Where another seat's grants are shown, the request that asks says who may see them, as a request that answers from [`ISeatService.OverviewAsync`](#overviewasynctseatid-cancellationtoken) does; select a list's seats into what every member may see.
 
 A seat outside the organization reads its own seat and the seats of its fellow members on a resource of another package ([`ISeatFellows<TSeatId>`](queries.md#iseatfellowstseatid)), on every database, while the catalogue narrows such seats ([`ApplicationCatalogue.NarrowOutsideSeats`](catalogue.md#applicationcatalogue)). Each source of fellows is one statement before the seats are read. Each seat it reads comes without placements and grants, which are the organization's.
-
-**Remarks**
-
-The refusals of the result: The caller is nobody.
 
 **Example**
 
@@ -1801,7 +3376,7 @@ public Task<Result<IReadOnlyList<TSeat>>> ByIdAsync(
     CancellationToken cancellationToken)
 ```
 
-The seats among `ids` that are in the caller's tenant, as [`ListAsync`](#listasynccancellationtoken) answers them: the application's own, whole, in the order of their ids. An id of another tenant, or of no seat, is left out without a word: the answer never says which.
+The seats among `ids` that are in the caller's tenant, as [`ISeatService.ListAsync`](#listasynccancellationtoken) answers them: the application's own, whole, in the order of their ids. An id of another tenant, or of no seat, is left out without a word: the answer never says which.
 
 **Parameters**
 
@@ -1816,11 +3391,7 @@ The seats among `ids` that are in the caller's tenant, as [`ListAsync`](#listasy
 
 **Remarks**
 
-Each seat comes with its placements and grants as [`ListAsync`](#listasynccancellationtoken) reads them, narrowed by the database's own read rules alone: select what the caller is shown. A seat outside the organization reads each seat without placements and grants while the catalogue narrows such seats.
-
-**Remarks**
-
-The refusals of the result: The caller is nobody, with its own code; or `Tenancy.Ids-TooMany`.
+Each seat comes with its placements and grants as [`ISeatService.ListAsync`](#listasynccancellationtoken) reads them, narrowed by the database's own read rules alone: select what the caller is shown. A seat outside the organization reads each seat without placements and grants while the catalogue narrows such seats.
 
 **Example**
 
@@ -1841,7 +3412,7 @@ public Task<Result<GrantPreview>> PreviewGrantAsync(
     CancellationToken cancellationToken)
 ```
 
-What a grant of `role` at `at` would give, and whether the caller may make it, with nothing written: for the dialog that gives a role, before the caller confirms. With `seat` it runs the checks of [`GrantAsync`](#grantasynctseatid-troleid-tunitid-datetimeoffset-string-cancellationtoken-datetimeoffset) for that seat. Without a seat it runs the checks of `InvitationService.IssueAsync` for a role offered at the unit. A check that refuses is answered in [`SeatService.GrantPreview.Refusal`](#seatservicegrantpreview) rather than thrown. The command checks everything again when it runs.
+What a grant of `role` at `at` would give, and whether the caller may make it, with nothing written: for the dialog that gives a role, before the caller confirms. With `seat` it runs the checks of [`ISeatService.GrantAsync`](#grantasynctseatid-troleid-tunitid-datetimeoffset-string-cancellationtoken-datetimeoffset) for that seat. Without a seat it runs the checks of `InvitationService.IssueAsync` for a role offered at the unit. A check that refuses is answered in [`SeatService.GrantPreview.Refusal`](#seatservicegrantpreview) rather than thrown. The command checks everything again when it runs.
 
 **Parameters**
 
@@ -1859,11 +3430,7 @@ What a grant of `role` at `at` would give, and whether the caller may make it, w
 
 **Remarks**
 
-It reads the roles, the organization the caller reads with its paths, and the seat, as [`OverviewAsync`](#overviewasynctseatid-cancellationtoken) reads them, and asks the caller's own rights as the checks do.
-
-**Remarks**
-
-The refusals of the result: The caller is nobody, with its own code; `Tenancy.Role.NotFound`, `Tenancy.Unit.NotFound` for a unit the caller does not read, `Tenancy.Seat.NotFound` for a seat the caller does not read.
+It reads the roles, the organization the caller reads with its paths, and the seat, as [`ISeatService.OverviewAsync`](#overviewasynctseatid-cancellationtoken) reads them, and asks the caller's own rights as the checks do.
 
 **Example**
 
@@ -1898,10 +3465,6 @@ Who holds each permission at a unit: the active seats with a right that applies 
 
 One read. On Postgres the read calls the function `permission_holders`, which runs as its owner, because the policies show a seat only its own rights.
 
-**Remarks**
-
-The refusals of the result: `Tenancy.Tenant.Required` outside a tenant.
-
 **Example**
 
 The empty state of a screen that names who may invite:
@@ -1917,7 +3480,7 @@ var ask = holders.Single().Seats; // the seats to show as "ask one of them"
 public sealed record GrantPreview
 ```
 
-What a grant of a role at a unit would give, and whether the caller may make it ([`SeatService.PreviewGrantAsync`](#previewgrantasynctroleid-tunitid-tseatid-datetimeoffset-cancellationtoken)).
+What a grant of a role at a unit would give, and whether the caller may make it ([`SeatService.PreviewGrantAsync`](#previewgrantasynctroleid-tunitid-tseatid-datetimeoffset-cancellationtoken-1)).
 
 | Member | Summary |
 |---|---|
@@ -1958,7 +3521,7 @@ The primary constructor: the type's summary says what it makes.
 public sealed record PermissionHolders
 ```
 
-The holders of one permission at a unit, as [`SeatService.HoldersAsync`](#holdersasyncireadonlycollectionstring-tunitid-cancellationtoken) answers them.
+The holders of one permission at a unit, as [`SeatService.HoldersAsync`](#holdersasyncireadonlycollectionstring-tunitid-cancellationtoken-1) answers them.
 
 | Member | Summary |
 |---|---|
@@ -2053,7 +3616,7 @@ The primary constructor: the type's summary says what it makes.
 public sealed record SeatOverview
 ```
 
-A seat and what it may do where: the application's own seat, whole, with only what is not on the seat itself beside it. The seat carries its id, its identity, its status, where it is placed with the roles granted there for which period, and every field the application added; Tenancy adds the tenant it is in and that tenant's name, the path of each unit it is placed at, the roles its grants name, and every permission it holds at [`AsOf`](#seatserviceseatoverview) with where that permission reaches. [`SeatService.WhoAmIAsync`](#whoamiasynccancellationtoken) answers it for the calling seat, and [`SeatService.OverviewAsync`](#overviewasynctseatid-cancellationtoken) for any seat of the tenant.
+A seat and what it may do where: the application's own seat, whole, with only what is not on the seat itself beside it. The seat carries its id, its identity, its status, where it is placed with the roles granted there for which period, and every field the application added; Tenancy adds the tenant it is in and that tenant's name, the path of each unit it is placed at, the roles its grants name, and every permission it holds at [`AsOf`](#seatserviceseatoverview) with where that permission reaches. [`SeatService.WhoAmIAsync`](#whoamiasynccancellationtoken-1) answers it for the calling seat, and [`SeatService.OverviewAsync`](#overviewasynctseatid-cancellationtoken-1) for any seat of the tenant.
 
 Nothing of it is the seat a second time, so an application shows the seat by what it chose, a name its seat class keeps or a profile found by the identity, from the seat itself, and puts its placements beside the paths and roles with [`UnitOf`](#unitoftunitid) and [`RoleOf`](#roleoftroleid). What leaves is what the application selects: the seat has its identity.
 
@@ -2162,10 +3725,511 @@ The primary constructor: the type's summary says what it makes.
 
 Namespace `DTS.Tenancy.Services`.
 
+### `IRoleService<TTenant, TTenantId, TOrganization, TUnit, TUnitId, TSeat, TSeatId, TRole, TRoleId>`
+
+```csharp
+public interface IRoleService<TTenant, TTenantId, TOrganization, TUnit, TUnitId, TSeat, TSeatId, TRole, TRoleId>
+    where TTenant : TenantAggregate<TTenantId>
+    where TTenantId : struct, ICreatableEntityId<TTenantId>, IEquatable<TTenantId>
+    where TOrganization : OrganizationAggregate<TTenantId, TUnit, TUnitId>
+    where TUnit : OrganizationUnitEntity<TUnitId>
+    where TUnitId : struct, ICreatableEntityId<TUnitId>, IEquatable<TUnitId>
+    where TSeat : SeatAggregate<TSeatId, TTenantId, TUnitId, TRoleId>
+    where TSeatId : struct, ICreatableEntityId<TSeatId>, IEquatable<TSeatId>
+    where TRole : RoleAggregate<TRoleId, TTenantId>
+    where TRoleId : struct, ICreatableEntityId<TRoleId>, IEquatable<TRoleId>
+```
+
+The interface of `RoleService`, closed over the same classes. Your code takes it as `IRoleService`, an alias the generator writes, so a handler depends on the interface and a test can pass a fake of the interface. The registration that registers `RoleService` registers the interface to the same instance.
+
+| Member | Summary |
+|---|---|
+| [`CreateAsync(string, string, IReadOnlyCollection<string>, CancellationToken, TRoleId?, RoleKey?)`](#createasyncstring-string-ireadonlycollectionstring-cancellationtoken-troleid-rolekey) | Makes a role by hand; it comes from no starter role. |
+| [`RenameAsync(TRoleId, string, CancellationToken)`](#renameasynctroleid-string-cancellationtoken) | Renames a role. |
+| [`RenameAsync(TRole, string, CancellationToken)`](#renameasynctrole-string-cancellationtoken) | Renames a role, as [`RenameAsync`](#renameasynctroleid-string-cancellationtoken) does with its id. |
+| [`SetDescriptionAsync(TRoleId, string, CancellationToken)`](#setdescriptionasynctroleid-string-cancellationtoken) | Sets the description of a role. |
+| [`SetDescriptionAsync(TRole, string, CancellationToken)`](#setdescriptionasynctrole-string-cancellationtoken) | Sets the description of a role, as [`SetDescriptionAsync`](#setdescriptionasynctroleid-string-cancellationtoken) does with its id. |
+| [`SetPermissionsAsync(TRoleId, IReadOnlyCollection<string>, CancellationToken)`](#setpermissionsasynctroleid-ireadonlycollectionstring-cancellationtoken) | Sets the permissions a role grants, for every seat that holds it. |
+| [`SetPermissionsAsync(TRole, IReadOnlyCollection<string>, CancellationToken)`](#setpermissionsasynctrole-ireadonlycollectionstring-cancellationtoken) | Sets the permissions a role grants, as [`SetPermissionsAsync`](#setpermissionsasynctroleid-ireadonlycollectionstring-cancellationtoken) does with its id. |
+| [`ArchiveAsync(TRoleId, CancellationToken)`](#archiveasynctroleid-cancellationtoken) | Archives a role: it stays where it was granted, and grants nothing from now on. |
+| [`ArchiveAsync(TRole, CancellationToken)`](#archiveasynctrole-cancellationtoken) | Archives a role, as [`ArchiveAsync`](#archiveasynctroleid-cancellationtoken) does with its id. |
+| [`ReactivateAsync(TRoleId, CancellationToken)`](#reactivateasynctroleid-cancellationtoken) | Reactivates an archived role. |
+| [`ReactivateAsync(TRole, CancellationToken)`](#reactivateasynctrole-cancellationtoken) | Reactivates an archived role, as [`ReactivateAsync`](#reactivateasynctroleid-cancellationtoken) does with its id. |
+| [`FollowStarterRolesAsync(CancellationToken)`](#followstarterrolesasynccancellationtoken) | Every active role of the caller's tenant that was made from a starter role follows that starter role, as the catalogue the application runs with builds it now ([`RoleAggregate.FollowStarterRole<TSeatId>`](aggregates.md#followstarterroletenancycatalogue-tenancyactortseatid)): a permission the starter role gained since is added, a permission it lost is taken out, and what the tenant changed itself stays. |
+| [`ListAsync(CancellationToken)`](#listasynccancellationtoken-2) | The tenant's roles, the application's own class, the active ones first, each by name. |
+| [`ByIdAsync(IReadOnlyCollection<TRoleId>, CancellationToken)`](#byidasyncireadonlycollectiontroleid-cancellationtoken) | The roles among `ids` that are the caller's tenant's, the application's own class, the active ones first, each by name. |
+| [`HolderCountsAsync(IReadOnlyCollection<TRoleId>, CancellationToken)`](#holdercountsasyncireadonlycollectiontroleid-cancellationtoken) | How many seats hold each role in `ids`: the active seats with a grant of the role that applies now, at any unit, each seat once. |
+| [`ManagesAccess(TRole)`](#managesaccesstrole) | Whether a role manages access: whether the catalogue marks one of its live permissions as managing access, which an archived role never does. |
+
+#### `CreateAsync(string, string, IReadOnlyCollection<string>, CancellationToken, TRoleId?, RoleKey?)`
+
+```csharp
+Task<Result<TRole>> CreateAsync(
+    string name,
+    string description,
+    IReadOnlyCollection<string> permissions,
+    CancellationToken cancellationToken,
+    TRoleId? id = null,
+    RoleKey? key = null)
+```
+
+Makes a role by hand; it comes from no starter role.
+
+**Parameters**
+
+- `name`: Its name, unique in the tenant, ignoring case.
+- `description`: What the role is for.
+- `permissions`: The permissions it grants; the permissions they imply are added.
+- `cancellationToken`: Cancels the work.
+- `id`: Its id, for imports and seeding; a new one otherwise. An id that is already a role's is a mistake in the import, which the save reports.
+- `key`: Its key ([`RoleKey`](aggregates.md#rolekey)), for an import of configuration from another environment. Without a key the role gets the key of its name, with `-2`, `-3` and so on added when another role of the tenant has that key.
+
+**Returns**: The new role.
+
+**Remarks**
+
+The refusals of the result: `Tenancy.NotPermitted` without [`TenancyPermissions.RolesManage`](catalogue.md#tenancypermissions) for the whole tenant, `Tenancy.Role.Name-Taken`, `Tenancy.Role.Key-Taken` and `Tenancy.Role.Key-Invalid` for a given key, `Tenancy.Name-Invalid`, `Tenancy.Role.Permission-Unknown`.
+
+**Example**
+
+```csharp
+var planner = await roles.CreateAsync("Planner", "Opens and edits projects", ["projects.open", "projects.edit"], cancellationToken);
+```
+
+#### `RenameAsync(TRoleId, string, CancellationToken)`
+
+```csharp
+Task<Result<TRole>> RenameAsync(TRoleId role, string name, CancellationToken cancellationToken)
+```
+
+Renames a role. The description stays as it is.
+
+**Parameters**
+
+- `role`: The role.
+- `name`: The new name of the role, unique in the tenant, ignoring case.
+- `cancellationToken`: Cancels the work.
+
+**Returns**: The role, renamed.
+
+**Remarks**
+
+The refusals of the result: `Tenancy.NotPermitted` without [`TenancyPermissions.RolesManage`](catalogue.md#tenancypermissions) for the whole tenant, `Tenancy.Role.NotFound`, `Tenancy.Role.Name-Taken`, `Tenancy.Role.Archived`, `Tenancy.Name-Invalid`.
+
+**Example**
+
+```csharp
+var role = await roles.RenameAsync(command.Role, command.Name, cancellationToken);
+```
+
+#### `RenameAsync(TRole, string, CancellationToken)`
+
+```csharp
+Task<Result<TRole>> RenameAsync(TRole role, string name, CancellationToken cancellationToken)
+```
+
+Renames a role, as [`RenameAsync`](#renameasynctroleid-string-cancellationtoken) does with its id.
+
+**Parameters**
+
+- `role`: The role.
+- `name`: The new name of the role, unique in the tenant, ignoring case.
+- `cancellationToken`: Cancels the work.
+
+**Returns**: The role, renamed.
+
+**Remarks**
+
+The refusals of the result: `Tenancy.NotPermitted` without [`TenancyPermissions.RolesManage`](catalogue.md#tenancypermissions) for the whole tenant, `Tenancy.Role.NotFound`, `Tenancy.Role.Name-Taken`, `Tenancy.Role.Archived`, `Tenancy.Name-Invalid`.
+
+**Example**
+
+```csharp
+planner = await roles.RenameAsync(planner, "Project planner", cancellationToken);
+```
+
+#### `SetDescriptionAsync(TRoleId, string, CancellationToken)`
+
+```csharp
+Task<Result<TRole>> SetDescriptionAsync(
+    TRoleId role,
+    string description,
+    CancellationToken cancellationToken)
+```
+
+Sets the description of a role. The name stays as it is.
+
+**Parameters**
+
+- `role`: The role.
+- `description`: What the role is for. An empty string clears the description.
+- `cancellationToken`: Cancels the work.
+
+**Returns**: The role with its new description.
+
+**Remarks**
+
+The refusals of the result: `Tenancy.NotPermitted` without [`TenancyPermissions.RolesManage`](catalogue.md#tenancypermissions) for the whole tenant, `Tenancy.Role.NotFound`, `Tenancy.Role.Archived`, `Tenancy.Name-Invalid`.
+
+**Example**
+
+```csharp
+var role = await roles.SetDescriptionAsync(command.Role, command.Description, cancellationToken);
+```
+
+#### `SetDescriptionAsync(TRole, string, CancellationToken)`
+
+```csharp
+Task<Result<TRole>> SetDescriptionAsync(
+    TRole role,
+    string description,
+    CancellationToken cancellationToken)
+```
+
+Sets the description of a role, as [`SetDescriptionAsync`](#setdescriptionasynctroleid-string-cancellationtoken) does with its id.
+
+**Parameters**
+
+- `role`: The role.
+- `description`: What the role is for. An empty string clears the description.
+- `cancellationToken`: Cancels the work.
+
+**Returns**: The role with its new description.
+
+**Remarks**
+
+The refusals of the result: `Tenancy.NotPermitted` without [`TenancyPermissions.RolesManage`](catalogue.md#tenancypermissions) for the whole tenant, `Tenancy.Role.NotFound`, `Tenancy.Role.Archived`, `Tenancy.Name-Invalid`.
+
+**Example**
+
+```csharp
+planner = await roles.SetDescriptionAsync(planner, "Opens and edits projects", cancellationToken);
+```
+
+#### `SetPermissionsAsync(TRoleId, IReadOnlyCollection<string>, CancellationToken)`
+
+```csharp
+Task<Result<TRole>> SetPermissionsAsync(
+    TRoleId role,
+    IReadOnlyCollection<string> permissions,
+    CancellationToken cancellationToken)
+```
+
+Sets the permissions a role grants, for every seat that holds it. While containment is on ([`ApplicationCatalogue.ContainAccessManagingPermissions`](catalogue.md#containaccessmanagingpermissions)), a seat that adds or takes out a permission that manages access must be an administrator: hold [`TenancyPermissions.AdministratorPermission`](catalogue.md#tenancypermissions) at the root with no end.
+
+**Parameters**
+
+- `role`: The role.
+- `permissions`: The permissions it grants from now on; the permissions they imply are added.
+- `cancellationToken`: Cancels the work.
+
+**Returns**: The role, with its new permissions.
+
+**Remarks**
+
+The refusals of the result: `Tenancy.NotPermitted` without [`TenancyPermissions.RolesManage`](catalogue.md#tenancypermissions) for the whole tenant, `Tenancy.Role.NotFound`, `Tenancy.Role.Archived`, `Tenancy.Role.Permission-Unknown`, `Tenancy.Grant.ExceedsOwn` when a seat that is not an administrator adds or takes out a permission that manages access while containment is on, naming [`TenancyPermissions.AdministratorPermission`](catalogue.md#tenancypermissions), and `Tenancy.Seat.LastAdmin` when the last administrators' role would lose the administrator permission.
+
+**Example**
+
+```csharp
+var role = await roles.SetPermissionsAsync(command.Role, command.Permissions, cancellationToken);
+```
+
+#### `SetPermissionsAsync(TRole, IReadOnlyCollection<string>, CancellationToken)`
+
+```csharp
+Task<Result<TRole>> SetPermissionsAsync(
+    TRole role,
+    IReadOnlyCollection<string> permissions,
+    CancellationToken cancellationToken)
+```
+
+Sets the permissions a role grants, as [`SetPermissionsAsync`](#setpermissionsasynctroleid-ireadonlycollectionstring-cancellationtoken) does with its id.
+
+**Parameters**
+
+- `role`: The role.
+- `permissions`: The permissions it grants from now on; the permissions they imply are added.
+- `cancellationToken`: Cancels the work.
+
+**Returns**: The role, with its new permissions.
+
+**Remarks**
+
+The refusals of the result: `Tenancy.NotPermitted` without [`TenancyPermissions.RolesManage`](catalogue.md#tenancypermissions) for the whole tenant, `Tenancy.Role.NotFound`, `Tenancy.Role.Archived`, `Tenancy.Role.Permission-Unknown`, `Tenancy.Grant.ExceedsOwn` when a seat that is not an administrator adds or takes out a permission that manages access while containment is on, naming [`TenancyPermissions.AdministratorPermission`](catalogue.md#tenancypermissions), and `Tenancy.Seat.LastAdmin` when the last administrators' role would lose the administrator permission.
+
+**Example**
+
+```csharp
+planner = await roles.SetPermissionsAsync(planner, ["projects.open", "projects.edit", "projects.close"], cancellationToken);
+```
+
+#### `ArchiveAsync(TRoleId, CancellationToken)`
+
+```csharp
+Task<Result<TRole>> ArchiveAsync(TRoleId role, CancellationToken cancellationToken)
+```
+
+Archives a role: it stays where it was granted, and grants nothing from now on. While containment is on ([`ApplicationCatalogue.ContainAccessManagingPermissions`](catalogue.md#containaccessmanagingpermissions)), a seat that archives a role that manages access must be an administrator: hold [`TenancyPermissions.AdministratorPermission`](catalogue.md#tenancypermissions) at the root with no end.
+
+**Parameters**
+
+- `role`: The role.
+- `cancellationToken`: Cancels the work.
+
+**Returns**: The role, archived.
+
+**Remarks**
+
+The refusals of the result: `Tenancy.NotPermitted` without [`TenancyPermissions.RolesManage`](catalogue.md#tenancypermissions) for the whole tenant, `Tenancy.Role.NotFound`, `Tenancy.Role.Archived`, `Tenancy.Grant.ExceedsOwn` when a seat that is not an administrator archives a role that manages access while containment is on, naming [`TenancyPermissions.AdministratorPermission`](catalogue.md#tenancypermissions), and `Tenancy.Seat.LastAdmin`.
+
+**Example**
+
+```csharp
+var role = await roles.ArchiveAsync(command.Role, cancellationToken);
+```
+
+#### `ArchiveAsync(TRole, CancellationToken)`
+
+```csharp
+Task<Result<TRole>> ArchiveAsync(TRole role, CancellationToken cancellationToken)
+```
+
+Archives a role, as [`ArchiveAsync`](#archiveasynctroleid-cancellationtoken) does with its id.
+
+**Parameters**
+
+- `role`: The role.
+- `cancellationToken`: Cancels the work.
+
+**Returns**: The role, archived.
+
+**Remarks**
+
+The refusals of the result: `Tenancy.NotPermitted` without [`TenancyPermissions.RolesManage`](catalogue.md#tenancypermissions) for the whole tenant, `Tenancy.Role.NotFound`, `Tenancy.Role.Archived`, `Tenancy.Grant.ExceedsOwn` when a seat that is not an administrator archives a role that manages access while containment is on, naming [`TenancyPermissions.AdministratorPermission`](catalogue.md#tenancypermissions), and `Tenancy.Seat.LastAdmin`.
+
+**Example**
+
+```csharp
+planner = await roles.ArchiveAsync(planner, cancellationToken);
+```
+
+#### `ReactivateAsync(TRoleId, CancellationToken)`
+
+```csharp
+Task<Result<TRole>> ReactivateAsync(TRoleId role, CancellationToken cancellationToken)
+```
+
+Reactivates an archived role. The role grants its permissions again at every grant of the role, from the next save. While containment is on ([`ApplicationCatalogue.ContainAccessManagingPermissions`](catalogue.md#containaccessmanagingpermissions)), a seat that reactivates a role with a permission that manages access must be an administrator: hold [`TenancyPermissions.AdministratorPermission`](catalogue.md#tenancypermissions) at the root with no end. The role keeps its name: an archived role keeps its name taken, so no other role took it meanwhile.
+
+**Parameters**
+
+- `role`: The role.
+- `cancellationToken`: Cancels the work.
+
+**Returns**: The role, active.
+
+**Remarks**
+
+The refusals of the result: `Tenancy.NotPermitted` without [`TenancyPermissions.RolesManage`](catalogue.md#tenancypermissions) for the whole tenant, `Tenancy.Role.NotFound`, `Tenancy.Role.NotArchived`, `Tenancy.Grant.ExceedsOwn` when a seat that is not an administrator reactivates a role that manages access while containment is on, naming [`TenancyPermissions.AdministratorPermission`](catalogue.md#tenancypermissions).
+
+**Example**
+
+```csharp
+var role = await roles.ReactivateAsync(command.Role, cancellationToken);
+```
+
+#### `ReactivateAsync(TRole, CancellationToken)`
+
+```csharp
+Task<Result<TRole>> ReactivateAsync(TRole role, CancellationToken cancellationToken)
+```
+
+Reactivates an archived role, as [`ReactivateAsync`](#reactivateasynctroleid-cancellationtoken) does with its id.
+
+**Parameters**
+
+- `role`: The role.
+- `cancellationToken`: Cancels the work.
+
+**Returns**: The role, active.
+
+**Remarks**
+
+The refusals of the result: `Tenancy.NotPermitted` without [`TenancyPermissions.RolesManage`](catalogue.md#tenancypermissions) for the whole tenant, `Tenancy.Role.NotFound`, `Tenancy.Role.NotArchived`, `Tenancy.Grant.ExceedsOwn` when a seat that is not an administrator reactivates a role that manages access while containment is on, naming [`TenancyPermissions.AdministratorPermission`](catalogue.md#tenancypermissions).
+
+**Example**
+
+```csharp
+planner = await roles.ReactivateAsync(planner, cancellationToken);
+```
+
+#### `FollowStarterRolesAsync(CancellationToken)`
+
+```csharp
+Task<Result<StarterRolesFollowed>> FollowStarterRolesAsync(CancellationToken cancellationToken)
+```
+
+Every active role of the caller's tenant that was made from a starter role follows that starter role, as the catalogue the application runs with builds it now ([`RoleAggregate.FollowStarterRole<TSeatId>`](aggregates.md#followstarterroletenancycatalogue-tenancyactortseatid)): a permission the starter role gained since is added, a permission it lost is taken out, and what the tenant changed itself stays. Each role whose permissions change raises [`RoleFollowedItsStarterRole<TTenantId, TRoleId, TSeatId>`](aggregates.md#rolefolloweditsstarterrolettenantid-troleid-tseatid), and the change reaches every seat that holds the role at the save, the one save of the command.
+
+System work in the tenant alone runs it, as `services.SyncStarterRoles()` does for every tenant once the host has started, through [`IStarterRoleSync`](catalogue.md#istarterrolesync); an operator's command marked `[Operator]` runs it for one tenant, as operator work there, and the events name the operator. No seat runs it: what a starter role holds is the application's decision, permissions that manage access included, and an administrator changes a role with [`SetPermissionsAsync`](#setpermissionsasynctroleid-ireadonlycollectionstring-cancellationtoken).
+
+It takes the tenant's access revision first, as every change of rights does, and saves only when a role changed: a second run in a row reads, and writes nothing. Two runs at the same time cannot both commit; the one that fails on the revision changes nothing when it runs again. The last-administrator rule holds for it as for anyone: a role whose following would take the administrator permission from the tenant's last administrators is left as it is, and named in the answer.
+
+**Parameters**
+
+- `cancellationToken`: Cancels the work.
+
+**Returns**: The roles that changed, the roles kept for an administrator, and the roles whose starter role is gone.
+
+**Exceptions**
+
+- `InvalidOperationException`: The caller is system work outside any tenant.
+
+**Remarks**
+
+The refusals of the result: `Access.SystemOnly` for a seat.
+
+**Example**
+
+```csharp
+using (access.BeginSystemIn(tenant))
+{
+    var followed = await roles.FollowStarterRolesAsync(cancellationToken);
+}
+```
+
+#### `ListAsync(CancellationToken)`
+
+```csharp
+Task<Result<IReadOnlyList<TRole>>> ListAsync(CancellationToken cancellationToken)
+```
+
+The tenant's roles, the application's own class, the active ones first, each by name.
+
+**Parameters**
+
+- `cancellationToken`: Cancels the read.
+
+**Returns**: The roles, archived ones included. None for a seat outside the organization, while the catalogue narrows such seats ([`ApplicationCatalogue.NarrowOutsideSeats`](catalogue.md#applicationcatalogue)).
+
+**Exceptions**
+
+- `InvalidOperationException`: The caller is system work outside any tenant.
+
+**Remarks**
+
+A caller that is neither an active seat nor system work in the tenant gets a refusal, such as `Tenancy.NotSeated` or `Tenancy.Seat.Suspended`.
+
+**Example**
+
+```csharp
+var active = (await roles.ListAsync(cancellationToken)).Where(role => role.Status == RoleStatus.Active);
+```
+
+#### `ByIdAsync(IReadOnlyCollection<TRoleId>, CancellationToken)`
+
+```csharp
+Task<Result<IReadOnlyList<TRole>>> ByIdAsync(
+    IReadOnlyCollection<TRoleId> ids,
+    CancellationToken cancellationToken)
+```
+
+The roles among `ids` that are the caller's tenant's, the application's own class, the active ones first, each by name. An id of another tenant, or of no role, is left out without a word.
+
+**Parameters**
+
+- `ids`: The roles asked about, at most [`RoleService.MostIds`](#roleservicettenant-ttenantid-torganization-tunit-tunitid-tseat-tseatid-trole-troleid) different ones.
+- `cancellationToken`: Cancels the read.
+
+**Returns**: The roles found.
+
+**Exceptions**
+
+- `InvalidOperationException`: The caller is system work outside any tenant.
+
+**Remarks**
+
+A caller that is neither an active seat nor system work in the tenant gets a refusal, such as `Tenancy.NotSeated` or `Tenancy.Seat.Suspended`. The other refusal of the result: `Tenancy.Ids-TooMany`.
+
+**Example**
+
+The names of the roles that grant `projects.edit`:
+
+```csharp
+var ids = await db.Tenancy().RolesWithPermission("projects.edit").ToListAsync(cancellationToken);
+var names = (await roles.ByIdAsync(ids, cancellationToken)).Select(role => role.Name);
+```
+
+#### `HolderCountsAsync(IReadOnlyCollection<TRoleId>, CancellationToken)`
+
+```csharp
+Task<Result<IReadOnlyDictionary<TRoleId, int>>> HolderCountsAsync(
+    IReadOnlyCollection<TRoleId> ids,
+    CancellationToken cancellationToken)
+```
+
+How many seats hold each role in `ids`: the active seats with a grant of the role that applies now, at any unit, each seat once. A role of another tenant, or of no role, counts 0.
+
+**Parameters**
+
+- `ids`: The roles asked about, at most [`RoleService.MostIds`](#roleservicettenant-ttenantid-torganization-tunit-tunitid-tseat-tseatid-trole-troleid) different ones.
+- `cancellationToken`: Cancels the read.
+
+**Returns**: A count for every role asked, 0 for a role nobody holds.
+
+**Exceptions**
+
+- `InvalidOperationException`: The caller is system work outside any tenant.
+
+**Remarks**
+
+One statement for all roles asked, over the grants by role. The count holds the grants the caller reads. On Postgres Tenancy's policies give a seat another seat's grants only at the units where it manages grants, seats or units, and below them, or all of them when it manages roles for the whole tenant. So an administrator counts every holder, and a seat that manages part of the tree counts the holders in that part.
+
+**Remarks**
+
+A caller that is neither an active seat nor system work in the tenant gets a refusal, such as `Tenancy.NotSeated` or `Tenancy.Seat.Suspended`. The other refusal of the result: `Tenancy.Ids-TooMany`.
+
+**Example**
+
+The column "holders" of a list of roles:
+
+```csharp
+var listed = await roles.ListAsync(cancellationToken);
+var holders = await roles.HolderCountsAsync([.. listed.Select(role => role.Id)], cancellationToken);
+var rows = listed.Select(role => new { role.Name, Holders = holders[role.Id] });
+```
+
+#### `ManagesAccess(TRole)`
+
+```csharp
+bool ManagesAccess(TRole role)
+```
+
+Whether a role manages access: whether the catalogue marks one of its live permissions as managing access, which an archived role never does. While containment is on ([`ApplicationCatalogue.ContainAccessManagingPermissions`](catalogue.md#containaccessmanagingpermissions)), such a role is given only by a seat that holds those permissions, rather than by whoever holds `tenancy.grants.manage` where the seat is placed. Once the application turns it off, it is given as any other role, and this still says it manages access. It reads nothing.
+
+**Parameters**
+
+- `role`: The role.
+
+**Returns**: `true` when one of the role's live permissions manages access.
+
+**Exceptions**
+
+- `ArgumentNullException`: `role` is null.
+
+**Example**
+
+A role list that marks the roles only some seats may give:
+
+```csharp
+var list = (await roles.ListAsync(cancellationToken)).Select(role => new { role.Id, role.Name, Restricted = roles.ManagesAccess(role) });
+```
+
 ### `RoleService<TTenant, TTenantId, TOrganization, TUnit, TUnitId, TSeat, TSeatId, TRole, TRoleId>`
 
 ```csharp
-public class RoleService<TTenant, TTenantId, TOrganization, TUnit, TUnitId, TSeat, TSeatId, TRole, TRoleId>
+public class RoleService<TTenant, TTenantId, TOrganization, TUnit, TUnitId, TSeat, TSeatId, TRole, TRoleId> : IRoleService<TTenant, TTenantId, TOrganization, TUnit, TUnitId, TSeat, TSeatId, TRole, TRoleId>
     where TTenant : TenantAggregate<TTenantId>
     where TTenantId : struct, ICreatableEntityId<TTenantId>, IEquatable<TTenantId>
     where TOrganization : OrganizationAggregate<TTenantId, TUnit, TUnitId>
@@ -2181,30 +4245,32 @@ The tenant's roles: making them, renaming them, changing their permissions and a
 
 Each change of a role takes the role, or its id. Both check the same: the service loads the role itself and asks the caller's rights over what it loaded, never over the state of a role it was handed. Each returns the role as it changed it, the one the unit of work keeps.
 
-Each change needs [`TenancyPermissions.RolesManage`](catalogue.md#tenancypermissions) for the whole tenant. Following the starter roles the roles were made from, once the application changed them, is system work's alone ([`FollowStarterRolesAsync`](#followstarterrolesasynccancellationtoken)). A holder of that permission may put any live permission into any role, permissions it does not hold included. That is on purpose: it is the administrator's permission, and an administrator can give themselves anything already. One exception: an administrator alone, holding it at the root with no end, changes which permissions that manage access a role holds, by adding one, taking one out or archiving a role that holds one. A role that gains one gives it to every seat that holds the role, seats that gave themselves the role included, and a role that loses one takes it from every holder at once, so someone holding the permission for a week neither gives lasting power over access that way nor takes away what it could not revoke grant by grant. A change of a role's permissions reaches every seat that holds the role at the next save. Whether a change leaves the tenant an administrator is decided before the role changes, so a refused command leaves nothing for a later save to write.
+Each change needs [`TenancyPermissions.RolesManage`](catalogue.md#tenancypermissions) for the whole tenant. Following the starter roles the roles were made from, once the application changed them, is system work's alone ([`FollowStarterRolesAsync`](#followstarterrolesasynccancellationtoken-1)). A holder of that permission may put any live permission into any role, permissions it does not hold included. That is on purpose: it is the administrator's permission, and an administrator can give themselves anything already. One exception: an administrator alone, holding it at the root with no end, changes which permissions that manage access a role holds, by adding one, taking one out or archiving a role that holds one. A role that gains one gives it to every seat that holds the role, seats that gave themselves the role included, and a role that loses one takes it from every holder at once, so someone holding the permission for a week neither gives lasting power over access that way nor takes away what it could not revoke grant by grant. A change of a role's permissions reaches every seat that holds the role at the next save. Whether a change leaves the tenant an administrator is decided before the role changes, so a refused command leaves nothing for a later save to write.
 
 That exception is containment, and goes when the application turns containment off ([`ApplicationCatalogue.ContainAccessManagingPermissions`](catalogue.md#containaccessmanagingpermissions)): then the role permission for the whole tenant is all any change of a role takes. The administrator a tenant keeps stays either way.
 
-The reads answer roles as the application's own class, whole, and read the roles of the caller's tenant: a seat of it, or system work in it, asks no permission. Whether a role manages access is [`ManagesAccess`](#managesaccesstrole).
+The reads answer roles as the application's own class, whole, and read the roles of the caller's tenant: a seat of it, or system work in it, asks no permission. Whether a role manages access is [`ManagesAccess`](#managesaccesstrole-1).
 
 | Member | Summary |
 |---|---|
 | `MostIds = 200` | How many ids one question by id takes. |
 | [`RoleService(ITenancyRepositories<TTenant, TTenantId, TOrganization, TUnit, TUnitId, TSeat, TSeatId, TRole, TRoleId>, TenancyCatalogue, TimeProvider)`](#roleserviceitenancyrepositoriesttenant-ttenantid-torganization-tunit-tunitid-tseat-tseatid-trole-troleid-tenancycatalogue-timeprovider) | The primary constructor: the type's summary says what it makes. |
-| [`CreateAsync(string, string, IReadOnlyCollection<string>, CancellationToken, TRoleId?, RoleKey?)`](#createasyncstring-string-ireadonlycollectionstring-cancellationtoken-troleid-rolekey) | Makes a role by hand; it comes from no starter role. |
-| [`RenameAsync(TRoleId, string, string, CancellationToken)`](#renameasynctroleid-string-string-cancellationtoken) | Renames a role and describes it again. |
-| [`RenameAsync(TRole, string, string, CancellationToken)`](#renameasynctrole-string-string-cancellationtoken) | Renames a role and describes it again, as [`RenameAsync`](#renameasynctroleid-string-string-cancellationtoken) does with its id. |
-| [`SetPermissionsAsync(TRoleId, IReadOnlyCollection<string>, CancellationToken)`](#setpermissionsasynctroleid-ireadonlycollectionstring-cancellationtoken) | Sets the permissions a role grants, for every seat that holds it. |
-| [`SetPermissionsAsync(TRole, IReadOnlyCollection<string>, CancellationToken)`](#setpermissionsasynctrole-ireadonlycollectionstring-cancellationtoken) | Sets the permissions a role grants, as [`SetPermissionsAsync`](#setpermissionsasynctroleid-ireadonlycollectionstring-cancellationtoken) does with its id. |
-| [`ArchiveAsync(TRoleId, CancellationToken)`](#archiveasynctroleid-cancellationtoken) | Archives a role: it stays where it was granted, and grants nothing from now on. |
-| [`ArchiveAsync(TRole, CancellationToken)`](#archiveasynctrole-cancellationtoken) | Archives a role, as [`ArchiveAsync`](#archiveasynctroleid-cancellationtoken) does with its id. |
-| [`ReactivateAsync(TRoleId, CancellationToken)`](#reactivateasynctroleid-cancellationtoken) | Reactivates an archived role. |
-| [`ReactivateAsync(TRole, CancellationToken)`](#reactivateasynctrole-cancellationtoken) | Reactivates an archived role, as [`ReactivateAsync`](#reactivateasynctroleid-cancellationtoken) does with its id. |
-| [`FollowStarterRolesAsync(CancellationToken)`](#followstarterrolesasynccancellationtoken) | Every active role of the caller's tenant that was made from a starter role follows that starter role, as the catalogue the application runs with builds it now ([`RoleAggregate.FollowStarterRole<TSeatId>`](aggregates.md#followstarterroletenancycatalogue-tenancyactortseatid)): a permission the starter role gained since is added, a permission it lost is taken out, and what the tenant changed itself stays. |
-| [`ListAsync(CancellationToken)`](#listasynccancellationtoken-1) | The tenant's roles, the application's own class, the active ones first, each by name. |
-| [`ByIdAsync(IReadOnlyCollection<TRoleId>, CancellationToken)`](#byidasyncireadonlycollectiontroleid-cancellationtoken) | The roles among `ids` that are the caller's tenant's, the application's own class, the active ones first, each by name. |
-| [`HolderCountsAsync(IReadOnlyCollection<TRoleId>, CancellationToken)`](#holdercountsasyncireadonlycollectiontroleid-cancellationtoken) | How many seats hold each role in `ids`: the active seats with a grant of the role that applies now, at any unit, each seat once. |
-| [`ManagesAccess(TRole)`](#managesaccesstrole) | Whether a role manages access: whether the catalogue marks one of its live permissions as managing access, which an archived role never does. |
+| [`CreateAsync(string, string, IReadOnlyCollection<string>, CancellationToken, TRoleId?, RoleKey?)`](#createasyncstring-string-ireadonlycollectionstring-cancellationtoken-troleid-rolekey-1) | Makes a role by hand; it comes from no starter role. |
+| [`RenameAsync(TRoleId, string, CancellationToken)`](#renameasynctroleid-string-cancellationtoken-1) | Renames a role. |
+| [`RenameAsync(TRole, string, CancellationToken)`](#renameasynctrole-string-cancellationtoken-1) | Renames a role, as [`IRoleService.RenameAsync`](#renameasynctroleid-string-cancellationtoken) does with its id. |
+| [`SetDescriptionAsync(TRoleId, string, CancellationToken)`](#setdescriptionasynctroleid-string-cancellationtoken-1) | Sets the description of a role. |
+| [`SetDescriptionAsync(TRole, string, CancellationToken)`](#setdescriptionasynctrole-string-cancellationtoken-1) | Sets the description of a role, as [`IRoleService.SetDescriptionAsync`](#setdescriptionasynctroleid-string-cancellationtoken) does with its id. |
+| [`SetPermissionsAsync(TRoleId, IReadOnlyCollection<string>, CancellationToken)`](#setpermissionsasynctroleid-ireadonlycollectionstring-cancellationtoken-1) | Sets the permissions a role grants, for every seat that holds it. |
+| [`SetPermissionsAsync(TRole, IReadOnlyCollection<string>, CancellationToken)`](#setpermissionsasynctrole-ireadonlycollectionstring-cancellationtoken-1) | Sets the permissions a role grants, as [`IRoleService.SetPermissionsAsync`](#setpermissionsasynctroleid-ireadonlycollectionstring-cancellationtoken) does with its id. |
+| [`ArchiveAsync(TRoleId, CancellationToken)`](#archiveasynctroleid-cancellationtoken-1) | Archives a role: it stays where it was granted, and grants nothing from now on. |
+| [`ArchiveAsync(TRole, CancellationToken)`](#archiveasynctrole-cancellationtoken-1) | Archives a role, as [`IRoleService.ArchiveAsync`](#archiveasynctroleid-cancellationtoken) does with its id. |
+| [`ReactivateAsync(TRoleId, CancellationToken)`](#reactivateasynctroleid-cancellationtoken-1) | Reactivates an archived role. |
+| [`ReactivateAsync(TRole, CancellationToken)`](#reactivateasynctrole-cancellationtoken-1) | Reactivates an archived role, as [`IRoleService.ReactivateAsync`](#reactivateasynctroleid-cancellationtoken) does with its id. |
+| [`FollowStarterRolesAsync(CancellationToken)`](#followstarterrolesasynccancellationtoken-1) | Every active role of the caller's tenant that was made from a starter role follows that starter role, as the catalogue the application runs with builds it now ([`RoleAggregate.FollowStarterRole<TSeatId>`](aggregates.md#followstarterroletenancycatalogue-tenancyactortseatid)): a permission the starter role gained since is added, a permission it lost is taken out, and what the tenant changed itself stays. |
+| [`ListAsync(CancellationToken)`](#listasynccancellationtoken-3) | The tenant's roles, the application's own class, the active ones first, each by name. |
+| [`ByIdAsync(IReadOnlyCollection<TRoleId>, CancellationToken)`](#byidasyncireadonlycollectiontroleid-cancellationtoken-1) | The roles among `ids` that are the caller's tenant's, the application's own class, the active ones first, each by name. |
+| [`HolderCountsAsync(IReadOnlyCollection<TRoleId>, CancellationToken)`](#holdercountsasyncireadonlycollectiontroleid-cancellationtoken-1) | How many seats hold each role in `ids`: the active seats with a grant of the role that applies now, at any unit, each seat once. |
+| [`ManagesAccess(TRole)`](#managesaccesstrole-1) | Whether a role manages access: whether the catalogue marks one of its live permissions as managing access, which an archived role never does. |
 
 #### `RoleService(ITenancyRepositories<TTenant, TTenantId, TOrganization, TUnit, TUnitId, TSeat, TSeatId, TRole, TRoleId>, TenancyCatalogue, TimeProvider)`
 
@@ -2240,7 +4306,7 @@ Makes a role by hand; it comes from no starter role.
 **Parameters**
 
 - `name`: Its name, unique in the tenant, ignoring case.
-- `description`: What it is for.
+- `description`: What the role is for.
 - `permissions`: The permissions it grants; the permissions they imply are added.
 - `cancellationToken`: Cancels the work.
 - `id`: Its id, for imports and seeding; a new one otherwise. An id that is already a role's is a mistake in the import, which the save reports.
@@ -2258,23 +4324,21 @@ The refusals of the result: `Tenancy.NotPermitted` without [`TenancyPermissions.
 var planner = await roles.CreateAsync("Planner", "Opens and edits projects", ["projects.open", "projects.edit"], cancellationToken);
 ```
 
-#### `RenameAsync(TRoleId, string, string, CancellationToken)`
+#### `RenameAsync(TRoleId, string, CancellationToken)`
 
 ```csharp
 public Task<Result<TRole>> RenameAsync(
     TRoleId role,
     string name,
-    string description,
     CancellationToken cancellationToken)
 ```
 
-Renames a role and describes it again.
+Renames a role. The description stays as it is.
 
 **Parameters**
 
 - `role`: The role.
-- `name`: Its new name, unique in the tenant, ignoring case.
-- `description`: What it is for.
+- `name`: The new name of the role, unique in the tenant, ignoring case.
 - `cancellationToken`: Cancels the work.
 
 **Returns**: The role, renamed.
@@ -2286,38 +4350,91 @@ The refusals of the result: `Tenancy.NotPermitted` without [`TenancyPermissions.
 **Example**
 
 ```csharp
-var role = await roles.RenameAsync(command.Role, command.Name, command.Description, cancellationToken);
+var role = await roles.RenameAsync(command.Role, command.Name, cancellationToken);
 ```
 
-#### `RenameAsync(TRole, string, string, CancellationToken)`
+#### `RenameAsync(TRole, string, CancellationToken)`
 
 ```csharp
-public Task<Result<TRole>> RenameAsync(
+public Task<Result<TRole>> RenameAsync(TRole role, string name, CancellationToken cancellationToken)
+```
+
+Renames a role, as [`IRoleService.RenameAsync`](#renameasynctroleid-string-cancellationtoken) does with its id.
+
+**Parameters**
+
+- `role`: The role.
+- `name`: The new name of the role, unique in the tenant, ignoring case.
+- `cancellationToken`: Cancels the work.
+
+**Returns**: The role, renamed.
+
+**Remarks**
+
+The refusals of the result: `Tenancy.NotPermitted` without [`TenancyPermissions.RolesManage`](catalogue.md#tenancypermissions) for the whole tenant, `Tenancy.Role.NotFound`, `Tenancy.Role.Name-Taken`, `Tenancy.Role.Archived`, `Tenancy.Name-Invalid`.
+
+**Example**
+
+```csharp
+planner = await roles.RenameAsync(planner, "Project planner", cancellationToken);
+```
+
+#### `SetDescriptionAsync(TRoleId, string, CancellationToken)`
+
+```csharp
+public Task<Result<TRole>> SetDescriptionAsync(
+    TRoleId role,
+    string description,
+    CancellationToken cancellationToken)
+```
+
+Sets the description of a role. The name stays as it is.
+
+**Parameters**
+
+- `role`: The role.
+- `description`: What the role is for. An empty string clears the description.
+- `cancellationToken`: Cancels the work.
+
+**Returns**: The role with its new description.
+
+**Remarks**
+
+The refusals of the result: `Tenancy.NotPermitted` without [`TenancyPermissions.RolesManage`](catalogue.md#tenancypermissions) for the whole tenant, `Tenancy.Role.NotFound`, `Tenancy.Role.Archived`, `Tenancy.Name-Invalid`.
+
+**Example**
+
+```csharp
+var role = await roles.SetDescriptionAsync(command.Role, command.Description, cancellationToken);
+```
+
+#### `SetDescriptionAsync(TRole, string, CancellationToken)`
+
+```csharp
+public Task<Result<TRole>> SetDescriptionAsync(
     TRole role,
-    string name,
     string description,
     CancellationToken cancellationToken)
 ```
 
-Renames a role and describes it again, as [`RenameAsync`](#renameasynctroleid-string-string-cancellationtoken) does with its id.
+Sets the description of a role, as [`IRoleService.SetDescriptionAsync`](#setdescriptionasynctroleid-string-cancellationtoken) does with its id.
 
 **Parameters**
 
 - `role`: The role.
-- `name`: Its new name, unique in the tenant, ignoring case.
-- `description`: What it is for.
+- `description`: What the role is for. An empty string clears the description.
 - `cancellationToken`: Cancels the work.
 
-**Returns**: The role, renamed.
+**Returns**: The role with its new description.
 
 **Remarks**
 
-The refusals of the result: `Tenancy.NotPermitted` without [`TenancyPermissions.RolesManage`](catalogue.md#tenancypermissions) for the whole tenant, `Tenancy.Role.NotFound`, `Tenancy.Role.Name-Taken`, `Tenancy.Role.Archived`, `Tenancy.Name-Invalid`.
+The refusals of the result: `Tenancy.NotPermitted` without [`TenancyPermissions.RolesManage`](catalogue.md#tenancypermissions) for the whole tenant, `Tenancy.Role.NotFound`, `Tenancy.Role.Archived`, `Tenancy.Name-Invalid`.
 
 **Example**
 
 ```csharp
-planner = await roles.RenameAsync(planner, "Project planner", "Opens and edits projects", cancellationToken);
+planner = await roles.SetDescriptionAsync(planner, "Opens and edits projects", cancellationToken);
 ```
 
 #### `SetPermissionsAsync(TRoleId, IReadOnlyCollection<string>, CancellationToken)`
@@ -2358,7 +4475,7 @@ public Task<Result<TRole>> SetPermissionsAsync(
     CancellationToken cancellationToken)
 ```
 
-Sets the permissions a role grants, as [`SetPermissionsAsync`](#setpermissionsasynctroleid-ireadonlycollectionstring-cancellationtoken) does with its id.
+Sets the permissions a role grants, as [`IRoleService.SetPermissionsAsync`](#setpermissionsasynctroleid-ireadonlycollectionstring-cancellationtoken) does with its id.
 
 **Parameters**
 
@@ -2409,7 +4526,7 @@ var role = await roles.ArchiveAsync(command.Role, cancellationToken);
 public Task<Result<TRole>> ArchiveAsync(TRole role, CancellationToken cancellationToken)
 ```
 
-Archives a role, as [`ArchiveAsync`](#archiveasynctroleid-cancellationtoken) does with its id.
+Archives a role, as [`IRoleService.ArchiveAsync`](#archiveasynctroleid-cancellationtoken) does with its id.
 
 **Parameters**
 
@@ -2459,7 +4576,7 @@ var role = await roles.ReactivateAsync(command.Role, cancellationToken);
 public Task<Result<TRole>> ReactivateAsync(TRole role, CancellationToken cancellationToken)
 ```
 
-Reactivates an archived role, as [`ReactivateAsync`](#reactivateasynctroleid-cancellationtoken) does with its id.
+Reactivates an archived role, as [`IRoleService.ReactivateAsync`](#reactivateasynctroleid-cancellationtoken) does with its id.
 
 **Parameters**
 
@@ -2486,7 +4603,7 @@ public Task<Result<StarterRolesFollowed>> FollowStarterRolesAsync(CancellationTo
 
 Every active role of the caller's tenant that was made from a starter role follows that starter role, as the catalogue the application runs with builds it now ([`RoleAggregate.FollowStarterRole<TSeatId>`](aggregates.md#followstarterroletenancycatalogue-tenancyactortseatid)): a permission the starter role gained since is added, a permission it lost is taken out, and what the tenant changed itself stays. Each role whose permissions change raises [`RoleFollowedItsStarterRole<TTenantId, TRoleId, TSeatId>`](aggregates.md#rolefolloweditsstarterrolettenantid-troleid-tseatid), and the change reaches every seat that holds the role at the save, the one save of the command.
 
-System work in the tenant alone runs it, as `services.SyncStarterRoles()` does for every tenant once the host has started, through [`IStarterRoleSync`](catalogue.md#istarterrolesync); an operator's command marked `[Operator]` runs it for one tenant, as operator work there, and the events name the operator. No seat runs it: what a starter role holds is the application's decision, permissions that manage access included, and an administrator changes a role with [`SetPermissionsAsync`](#setpermissionsasynctroleid-ireadonlycollectionstring-cancellationtoken).
+System work in the tenant alone runs it, as `services.SyncStarterRoles()` does for every tenant once the host has started, through [`IStarterRoleSync`](catalogue.md#istarterrolesync); an operator's command marked `[Operator]` runs it for one tenant, as operator work there, and the events name the operator. No seat runs it: what a starter role holds is the application's decision, permissions that manage access included, and an administrator changes a role with [`IRoleService.SetPermissionsAsync`](#setpermissionsasynctroleid-ireadonlycollectionstring-cancellationtoken).
 
 It takes the tenant's access revision first, as every change of rights does, and saves only when a role changed: a second run in a row reads, and writes nothing. Two runs at the same time cannot both commit; the one that fails on the revision changes nothing when it runs again. The last-administrator rule holds for it as for anyone: a role whose following would take the administrator permission from the tenant's last administrators is left as it is, and named in the answer.
 
@@ -2533,7 +4650,7 @@ The tenant's roles, the application's own class, the active ones first, each by 
 
 **Remarks**
 
-The refusals of the result: The caller is nobody.
+A caller that is neither an active seat nor system work in the tenant gets a refusal, such as `Tenancy.NotSeated` or `Tenancy.Seat.Suspended`.
 
 **Example**
 
@@ -2564,7 +4681,7 @@ The roles among `ids` that are the caller's tenant's, the application's own clas
 
 **Remarks**
 
-The refusals of the result: The caller is nobody, with its own code; or `Tenancy.Ids-TooMany`.
+A caller that is neither an active seat nor system work in the tenant gets a refusal, such as `Tenancy.NotSeated` or `Tenancy.Seat.Suspended`. The other refusal of the result: `Tenancy.Ids-TooMany`.
 
 **Example**
 
@@ -2599,10 +4716,6 @@ How many seats hold each role in `ids`: the active seats with a grant of the rol
 **Remarks**
 
 One statement for all roles asked, over the grants by role. The count holds the grants the caller reads. On Postgres Tenancy's policies give a seat another seat's grants only at the units where it manages grants, seats or units, and below them, or all of them when it manages roles for the whole tenant. So an administrator counts every holder, and a seat that manages part of the tree counts the holders in that part.
-
-**Remarks**
-
-The refusals of the result: The caller is nobody, with its own code; or `Tenancy.Ids-TooMany`.
 
 **Example**
 
@@ -2646,7 +4759,7 @@ var list = (await roles.ListAsync(cancellationToken)).Select(role => new { role.
 public sealed record StarterRolesFollowed
 ```
 
-What following the starter roles did in one tenant ([`RoleService.FollowStarterRolesAsync`](#followstarterrolesasynccancellationtoken)). A role that follows its starter role already, one made by hand and one that is archived are in none of the lists.
+What following the starter roles did in one tenant ([`RoleService.FollowStarterRolesAsync`](#followstarterrolesasynccancellationtoken-1)). A role that follows its starter role already, one made by hand and one that is archived are in none of the lists.
 
 | Member | Summary |
 |---|---|
@@ -2679,7 +4792,7 @@ Namespace `DTS.Tenancy.Services`.
 ### `InvitationService<TTenant, TTenantId, TOrganization, TUnit, TUnitId, TSeat, TSeatId, TRole, TRoleId, TInvitation, TInvitationId>`
 
 ```csharp
-public class InvitationService<TTenant, TTenantId, TOrganization, TUnit, TUnitId, TSeat, TSeatId, TRole, TRoleId, TInvitation, TInvitationId>
+public class InvitationService<TTenant, TTenantId, TOrganization, TUnit, TUnitId, TSeat, TSeatId, TRole, TRoleId, TInvitation, TInvitationId> : IInvitationService<TTenant, TTenantId, TOrganization, TUnit, TUnitId, TSeat, TSeatId, TRole, TRoleId, TInvitation, TInvitationId>
     where TTenant : TenantAggregate<TTenantId>
     where TTenantId : struct, ICreatableEntityId<TTenantId>, IEquatable<TTenantId>
     where TOrganization : OrganizationAggregate<TTenantId, TUnit, TUnitId>
@@ -2705,23 +4818,23 @@ The token is returned once, by [`IssueAsync`](#issueasyncstring-tunitid-troleid-
 
 | Member | Summary |
 |---|---|
-| [`InvitationService(ITenancyRepositories<TTenant, TTenantId, TOrganization, TUnit, TUnitId, TSeat, TSeatId, TRole, TRoleId>, IInvitationRepository<TInvitation, TInvitationId, TTenantId, TUnitId, TRoleId, TSeatId>, TenancyCatalogue, TenancyOptions<TTenantId, TSeatId, TUnitId, TRoleId>, TenancyInvitationOptions<TInvitationId>, ICurrentUser, TimeProvider)`](#invitationserviceitenancyrepositoriesttenant-ttenantid-torganization-tunit-tunitid-tseat-tseatid-trole-troleid-iinvitationrepositorytinvitation-tinvitationid-ttenantid-tunitid-troleid-tseatid-tenancycatalogue-tenancyoptionsttenantid-tseatid-tunitid-troleid-tenancyinvitationoptionstinvitationid-icurrentuser-timeprovider) | The primary constructor: the type's summary says what it makes. |
+| [`InvitationService(ITenancyRepositories<TTenant, TTenantId, TOrganization, TUnit, TUnitId, TSeat, TSeatId, TRole, TRoleId>, IInvitationRepository<TInvitation, TInvitationId, TTenantId, TUnitId, TRoleId, TSeatId>, TenancyCatalogue, TenancyOptions<TTenantId, TSeatId, TUnitId, TRoleId>, TenancyInvitationOptions<TInvitationId>, ICurrentUser, TimeProvider, IInvitationTokenProtector?)`](#invitationserviceitenancyrepositoriesttenant-ttenantid-torganization-tunit-tunitid-tseat-tseatid-trole-troleid-iinvitationrepositorytinvitation-tinvitationid-ttenantid-tunitid-troleid-tseatid-tenancycatalogue-tenancyoptionsttenantid-tseatid-tunitid-troleid-tenancyinvitationoptionstinvitationid-icurrentuser-timeprovider-iinvitationtokenprotector) | The primary constructor: the type's summary says what it makes. |
 | [`IssueAsync(string, TUnitId, IReadOnlyCollection<TRoleId>, DateTimeOffset?, TimeSpan?, CancellationToken, TInvitationId?, string?, Action<TInvitation>?, TSeatId?, Action<TSeat>?)`](#issueasyncstring-tunitid-ireadonlycollectiontroleid-datetimeoffset-timespan-cancellationtoken-tinvitationid-string-actiontinvitation-tseatid-actiontseat) | Issues an invitation for an address. |
-| [`IssueAsync(string, TUnitId, TRoleId, DateTimeOffset?, TimeSpan?, CancellationToken, TInvitationId?, string?, Action<TInvitation>?, TSeatId?, Action<TSeat>?)`](#issueasyncstring-tunitid-troleid-datetimeoffset-timespan-cancellationtoken-tinvitationid-string-actiontinvitation-tseatid-actiontseat) | Issues an invitation for an address with one role, as [`IssueAsync`](#issueasyncstring-tunitid-ireadonlycollectiontroleid-datetimeoffset-timespan-cancellationtoken-tinvitationid-string-actiontinvitation-tseatid-actiontseat) does with a list of that role. |
+| [`IssueAsync(string, TUnitId, TRoleId, DateTimeOffset?, TimeSpan?, CancellationToken, TInvitationId?, string?, Action<TInvitation>?, TSeatId?, Action<TSeat>?)`](#issueasyncstring-tunitid-troleid-datetimeoffset-timespan-cancellationtoken-tinvitationid-string-actiontinvitation-tseatid-actiontseat) | Issues an invitation for an address with one role, as [`IInvitationService.IssueAsync`](#issueasyncstring-tunitid-ireadonlycollectiontroleid-datetimeoffset-timespan-cancellationtoken-tinvitationid-string-actiontinvitation-tseatid-actiontseat-1) does with a list of that role. |
 | [`IssueOutsideAsync(string, string, TUnitId, TimeSpan?, CancellationToken, TInvitationId?, Action<TInvitation>?, TSeatId?, Action<TSeat>?)`](#issueoutsideasyncstring-string-tunitid-timespan-cancellationtoken-tinvitationid-actiontinvitation-tseatid-actiontseat) | Issues an invitation for an address to a person from outside the organization: a seat of `kind`, placed nowhere and with no organization role, for whoever accepts it with the token this returns. |
-| [`IssueOutsideAsync(string, string, TUnit, TimeSpan?, CancellationToken, TInvitationId?, Action<TInvitation>?, TSeatId?, Action<TSeat>?)`](#issueoutsideasyncstring-string-tunit-timespan-cancellationtoken-tinvitationid-actiontinvitation-tseatid-actiontseat) | Issues an invitation to a person from outside the organization, as [`IssueOutsideAsync`](#issueoutsideasyncstring-string-tunitid-timespan-cancellationtoken-tinvitationid-actiontinvitation-tseatid-actiontseat) does with the unit's id. |
-| [`IssueAsync(string, TUnit, TRole, DateTimeOffset?, TimeSpan?, CancellationToken, TInvitationId?, string?, Action<TInvitation>?, TSeatId?, Action<TSeat>?)`](#issueasyncstring-tunit-trole-datetimeoffset-timespan-cancellationtoken-tinvitationid-string-actiontinvitation-tseatid-actiontseat) | Issues an invitation for an address, as [`IssueAsync`](#issueasyncstring-tunitid-troleid-datetimeoffset-timespan-cancellationtoken-tinvitationid-string-actiontinvitation-tseatid-actiontseat) does with the ids of the unit and the role. |
+| [`IssueOutsideAsync(string, string, TUnit, TimeSpan?, CancellationToken, TInvitationId?, Action<TInvitation>?, TSeatId?, Action<TSeat>?)`](#issueoutsideasyncstring-string-tunit-timespan-cancellationtoken-tinvitationid-actiontinvitation-tseatid-actiontseat) | Issues an invitation to a person from outside the organization, as [`IInvitationService.IssueOutsideAsync`](#issueoutsideasyncstring-string-tunitid-timespan-cancellationtoken-tinvitationid-actiontinvitation-tseatid-actiontseat-1) does with the unit's id. |
+| [`IssueAsync(string, TUnit, TRole, DateTimeOffset?, TimeSpan?, CancellationToken, TInvitationId?, string?, Action<TInvitation>?, TSeatId?, Action<TSeat>?)`](#issueasyncstring-tunit-trole-datetimeoffset-timespan-cancellationtoken-tinvitationid-string-actiontinvitation-tseatid-actiontseat) | Issues an invitation for an address, as [`IInvitationService.IssueAsync`](#issueasyncstring-tunitid-troleid-datetimeoffset-timespan-cancellationtoken-tinvitationid-string-actiontinvitation-tseatid-actiontseat-1) does with the ids of the unit and the role. |
 | [`CancelAsync(TInvitationId, CancellationToken)`](#cancelasynctinvitationid-cancellationtoken) | Cancels an open invitation, so its token no longer works, and deactivates its invited seat. |
-| [`CancelAsync(TInvitation, CancellationToken)`](#cancelasynctinvitation-cancellationtoken) | Cancels an open invitation, as [`CancelAsync`](#cancelasynctinvitationid-cancellationtoken) does with its id. |
+| [`CancelAsync(TInvitation, CancellationToken)`](#cancelasynctinvitation-cancellationtoken) | Cancels an open invitation, as [`IInvitationService.CancelAsync`](#cancelasynctinvitationid-cancellationtoken-1) does with its id. |
 | [`DeclineAsync(string, CancellationToken, Action<TInvitation>?)`](#declineasyncstring-cancellationtoken-actiontinvitation) | Declines the invitation `token` is for, for the person it was sent to: in one save it marks an open invitation whose time has not run out as declined, forgets its address, and deactivates its invited seat. |
 | [`ReissueAsync(TInvitationId, TimeSpan?, CancellationToken, Action<TInvitation, TInvitation>?)`](#reissueasynctinvitationid-timespan-cancellationtoken-actiontinvitation-tinvitation) | Cancels an open invitation, one whose time ran out included, and issues a new one in its place, in one save: the same address, unit, kind, roles and end of the roles, with a new token and a new invited seat. |
 | [`AcceptAsync(string, string?, CancellationToken, Action<TSeat>?)`](#acceptasyncstring-string-cancellationtoken-actiontseat) | Accepts the invitation `token` is for, as the signed-in identity that is calling: in one save it gives the invitation's invited seat that identity, which makes the seat active with the placement and grants the invitation gave it, and marks the invitation as accepted. |
-| [`AcceptAsync(string, string?, CancellationToken, Action<TSeat, TInvitation>)`](#acceptasyncstring-string-cancellationtoken-actiontseat-tinvitation) | Accepts the invitation `token` is for, as [`AcceptAsync`](#acceptasyncstring-string-cancellationtoken-actiontseat) does, and hands `configure` the invitation as well: an application that added fields to its invitation class, such as the name the person was invited under, copies them to the seat there. |
+| [`AcceptAsync(string, string?, CancellationToken, Action<TSeat, TInvitation>)`](#acceptasyncstring-string-cancellationtoken-actiontseat-tinvitation) | Accepts the invitation `token` is for, as [`IInvitationService.AcceptAsync`](#acceptasyncstring-string-cancellationtoken-actiontseat-1) does, and hands `configure` the invitation as well: an application that added fields to its invitation class, such as the name the person was invited under, copies them to the seat there. |
 | [`ListOpenAsync(CancellationToken)`](#listopenasynccancellationtoken) | The tenant's invitations that can still be accepted, the soonest to end first, the application's own class: for a seat, those into the units where it holds [`TenancyPermissions.SeatsInvite`](catalogue.md#tenancypermissions), which may be none, the invitations from outside the organization at the units where it holds [`TenancyPermissions.ExternalsInvite`](catalogue.md#tenancypermissions), and those from outside it issued itself; for system work in the tenant, all of them. |
-| [`ListAsync(bool, CancellationToken)`](#listasyncbool-cancellationtoken) | The tenant's invitations the caller manages, as [`ListOpenAsync`](#listopenasynccancellationtoken) chooses them, and with `includeClosed` also those whose time ran out and those that were accepted, cancelled or declined. |
+| [`ListAsync(bool, CancellationToken)`](#listasyncbool-cancellationtoken) | The tenant's invitations the caller manages, as [`IInvitationService.ListOpenAsync`](#listopenasynccancellationtoken-1) chooses them, and with `includeClosed` also those whose time ran out and those that were accepted, cancelled or declined. |
 | [`PreviewAsync(string, CancellationToken)`](#previewasyncstring-cancellationtoken) | What the invitation `token` is for says to the person who holds the link, before anybody signs in: its state, the name of the tenant, the invitation and the seat that issued it. |
 
-#### `InvitationService(ITenancyRepositories<TTenant, TTenantId, TOrganization, TUnit, TUnitId, TSeat, TSeatId, TRole, TRoleId>, IInvitationRepository<TInvitation, TInvitationId, TTenantId, TUnitId, TRoleId, TSeatId>, TenancyCatalogue, TenancyOptions<TTenantId, TSeatId, TUnitId, TRoleId>, TenancyInvitationOptions<TInvitationId>, ICurrentUser, TimeProvider)`
+#### `InvitationService(ITenancyRepositories<TTenant, TTenantId, TOrganization, TUnit, TUnitId, TSeat, TSeatId, TRole, TRoleId>, IInvitationRepository<TInvitation, TInvitationId, TTenantId, TUnitId, TRoleId, TSeatId>, TenancyCatalogue, TenancyOptions<TTenantId, TSeatId, TUnitId, TRoleId>, TenancyInvitationOptions<TInvitationId>, ICurrentUser, TimeProvider, IInvitationTokenProtector?)`
 
 ```csharp
 public InvitationService(
@@ -2731,7 +4844,8 @@ public InvitationService(
     TenancyOptions<TTenantId, TSeatId, TUnitId, TRoleId> options,
     TenancyInvitationOptions<TInvitationId> invitationOptions,
     ICurrentUser user,
-    TimeProvider clock)
+    TimeProvider clock,
+    IInvitationTokenProtector? tokenProtector = null)
 ```
 
 The primary constructor: the type's summary says what it makes.
@@ -2745,6 +4859,7 @@ The primary constructor: the type's summary says what it makes.
 - `invitationOptions`: How long an invitation stays open.
 - `user`: Who is calling, as the toolkit's current user answers: the signed-in identity that accepts.
 - `clock`: What "now" is.
+- `tokenProtector`: Encrypts the token of a new invitation into [`InvitationIssued.ProtectedToken`](aggregates.md#invitationissuedttenantid-tinvitationid-tunitid-troleid-tseatid), or `null` when none is registered. The event then has no token.
 
 #### `IssueAsync(string, TUnitId, IReadOnlyCollection<TRoleId>, DateTimeOffset?, TimeSpan?, CancellationToken, TInvitationId?, string?, Action<TInvitation>?, TSeatId?, Action<TSeat>?)`
 
@@ -2774,7 +4889,7 @@ Issues an invitation for an address. In one save it makes an invited seat, place
 - `lifetime`: How long the invitation stays open, within [`TenancyInvitationOptions.MinLifetime`](#tenancyinvitationoptionstinvitationid) and [`TenancyInvitationOptions.MaxLifetime`](#tenancyinvitationoptionstinvitationid), or `null` for [`TenancyInvitationOptions.DefaultLifetime`](#tenancyinvitationoptionstinvitationid).
 - `cancellationToken`: Cancels the work.
 - `id`: Its id, for imports and seeding; a new one otherwise.
-- `kind`: The kind of the seat it makes, one of the catalogue's kinds inside the organization; `null` for [`TenancyCatalogue.DefaultSeatKind`](catalogue.md#tenancycatalogue). A kind outside the organization is invited with [`IssueOutsideAsync`](#issueoutsideasyncstring-string-tunitid-timespan-cancellationtoken-tinvitationid-actiontinvitation-tseatid-actiontseat).
+- `kind`: The kind of the seat it makes, one of the catalogue's kinds inside the organization; `null` for [`TenancyCatalogue.DefaultSeatKind`](catalogue.md#tenancycatalogue). A kind outside the organization is invited with [`IInvitationService.IssueOutsideAsync`](#issueoutsideasyncstring-string-tunitid-timespan-cancellationtoken-tinvitationid-actiontinvitation-tseatid-actiontseat-1).
 - `configure`: Sets the fields the application added to its invitation class, such as the name the person is invited under, on the new invitation before it is handed to the repositories, so they are saved in the same transaction. When it throws, nothing is issued.
 - `seat`: The invited seat's id, for imports and seeding; a new one otherwise.
 - `configureSeat`: Sets the fields the application added to its seat class, such as the name the person is shown by until they accept, on the invited seat before it is handed to the repositories. When it throws, nothing is issued.
@@ -2809,7 +4924,7 @@ public Task<Result<IssuedInvitation>> IssueAsync(
     Action<TSeat>? configureSeat = null)
 ```
 
-Issues an invitation for an address with one role, as [`IssueAsync`](#issueasyncstring-tunitid-ireadonlycollectiontroleid-datetimeoffset-timespan-cancellationtoken-tinvitationid-string-actiontinvitation-tseatid-actiontseat) does with a list of that role.
+Issues an invitation for an address with one role, as [`IInvitationService.IssueAsync`](#issueasyncstring-tunitid-ireadonlycollectiontroleid-datetimeoffset-timespan-cancellationtoken-tinvitationid-string-actiontinvitation-tseatid-actiontseat-1) does with a list of that role.
 
 **Parameters**
 
@@ -2820,7 +4935,7 @@ Issues an invitation for an address with one role, as [`IssueAsync`](#issueasync
 - `lifetime`: How long the invitation stays open, within [`TenancyInvitationOptions.MinLifetime`](#tenancyinvitationoptionstinvitationid) and [`TenancyInvitationOptions.MaxLifetime`](#tenancyinvitationoptionstinvitationid), or `null` for [`TenancyInvitationOptions.DefaultLifetime`](#tenancyinvitationoptionstinvitationid).
 - `cancellationToken`: Cancels the work.
 - `id`: Its id, for imports and seeding; a new one otherwise.
-- `kind`: The kind of the seat it makes, one of the catalogue's kinds inside the organization; `null` for [`TenancyCatalogue.DefaultSeatKind`](catalogue.md#tenancycatalogue). A kind outside the organization is invited with [`IssueOutsideAsync`](#issueoutsideasyncstring-string-tunitid-timespan-cancellationtoken-tinvitationid-actiontinvitation-tseatid-actiontseat).
+- `kind`: The kind of the seat it makes, one of the catalogue's kinds inside the organization; `null` for [`TenancyCatalogue.DefaultSeatKind`](catalogue.md#tenancycatalogue). A kind outside the organization is invited with [`IInvitationService.IssueOutsideAsync`](#issueoutsideasyncstring-string-tunitid-timespan-cancellationtoken-tinvitationid-actiontinvitation-tseatid-actiontseat-1).
 - `configure`: Sets the fields the application added to its invitation class, such as the name the person is invited under, on the new invitation before it is handed to the repositories, so they are saved in the same transaction. When it throws, nothing is issued.
 - `seat`: The invited seat's id, for imports and seeding; a new one otherwise.
 - `configureSeat`: Sets the fields the application added to its seat class, such as the name the person is shown by until they accept, on the invited seat before it is handed to the repositories. When it throws, nothing is issued.
@@ -2898,7 +5013,7 @@ public Task<Result<IssuedInvitation>> IssueOutsideAsync(
     Action<TSeat>? configureSeat = null)
 ```
 
-Issues an invitation to a person from outside the organization, as [`IssueOutsideAsync`](#issueoutsideasyncstring-string-tunitid-timespan-cancellationtoken-tinvitationid-actiontinvitation-tseatid-actiontseat) does with the unit's id.
+Issues an invitation to a person from outside the organization, as [`IInvitationService.IssueOutsideAsync`](#issueoutsideasyncstring-string-tunitid-timespan-cancellationtoken-tinvitationid-actiontinvitation-tseatid-actiontseat-1) does with the unit's id.
 
 **Parameters**
 
@@ -2944,7 +5059,7 @@ public Task<Result<IssuedInvitation>> IssueAsync(
     Action<TSeat>? configureSeat = null)
 ```
 
-Issues an invitation for an address, as [`IssueAsync`](#issueasyncstring-tunitid-troleid-datetimeoffset-timespan-cancellationtoken-tinvitationid-string-actiontinvitation-tseatid-actiontseat) does with the ids of the unit and the role.
+Issues an invitation for an address, as [`IInvitationService.IssueAsync`](#issueasyncstring-tunitid-troleid-datetimeoffset-timespan-cancellationtoken-tinvitationid-string-actiontinvitation-tseatid-actiontseat-1) does with the ids of the unit and the role.
 
 **Parameters**
 
@@ -2955,7 +5070,7 @@ Issues an invitation for an address, as [`IssueAsync`](#issueasyncstring-tunitid
 - `lifetime`: How long the invitation stays open, within [`TenancyInvitationOptions.MinLifetime`](#tenancyinvitationoptionstinvitationid) and [`TenancyInvitationOptions.MaxLifetime`](#tenancyinvitationoptionstinvitationid), or `null` for [`TenancyInvitationOptions.DefaultLifetime`](#tenancyinvitationoptionstinvitationid).
 - `cancellationToken`: Cancels the work.
 - `id`: Its id, for imports and seeding; a new one otherwise.
-- `kind`: The kind of the seat it makes, one of the catalogue's kinds inside the organization; `null` for [`TenancyCatalogue.DefaultSeatKind`](catalogue.md#tenancycatalogue). A kind outside the organization is invited with [`IssueOutsideAsync`](#issueoutsideasyncstring-string-tunitid-timespan-cancellationtoken-tinvitationid-actiontinvitation-tseatid-actiontseat).
+- `kind`: The kind of the seat it makes, one of the catalogue's kinds inside the organization; `null` for [`TenancyCatalogue.DefaultSeatKind`](catalogue.md#tenancycatalogue). A kind outside the organization is invited with [`IInvitationService.IssueOutsideAsync`](#issueoutsideasyncstring-string-tunitid-timespan-cancellationtoken-tinvitationid-actiontinvitation-tseatid-actiontseat-1).
 - `configure`: Sets the fields the application added to its invitation class, such as the name the person is invited under, on the new invitation before it is handed to the repositories, so they are saved in the same transaction. When it throws, nothing is issued.
 - `seat`: The invited seat's id, for imports and seeding; a new one otherwise.
 - `configureSeat`: Sets the fields the application added to its seat class, such as the name the person is shown by until they accept, on the invited seat before it is handed to the repositories. When it throws, nothing is issued.
@@ -3010,7 +5125,7 @@ public Task<Result<TInvitation>> CancelAsync(
     CancellationToken cancellationToken)
 ```
 
-Cancels an open invitation, as [`CancelAsync`](#cancelasynctinvitationid-cancellationtoken) does with its id.
+Cancels an open invitation, as [`IInvitationService.CancelAsync`](#cancelasynctinvitationid-cancellationtoken-1) does with its id.
 
 **Parameters**
 
@@ -3050,7 +5165,7 @@ An invitation in any other state is left as it is, and the answer says its state
 - `cancellationToken`: Cancels the work.
 - `configure`: Changes the fields the application added to its invitation class, after the invitation is declined and before the save. It runs only when this call declines the invitation.
 
-**Returns**: The invitation as [`PreviewAsync`](#previewasyncstring-cancellationtoken) reads it after the save. [`InvitationService.InvitationPreview.Declined`](#invitationserviceinvitationpreview) says whether this call declined it.
+**Returns**: The invitation as [`IInvitationService.PreviewAsync`](#previewasyncstring-cancellationtoken-1) reads it after the save. [`InvitationService.InvitationPreview.Declined`](#invitationserviceinvitationpreview) says whether this call declined it.
 
 **Exceptions**
 
@@ -3075,7 +5190,7 @@ public Task<Result<IssuedInvitation>> ReissueAsync(
 
 Cancels an open invitation, one whose time ran out included, and issues a new one in its place, in one save: the same address, unit, kind, roles and end of the roles, with a new token and a new invited seat. The roles are the grants that the old invited seat holds at the invitation's unit now. Use it to send an invitation again: the old token stops working, since only its digest is kept.
 
-The caller needs what [`CancelAsync`](#cancelasynctinvitationid-cancellationtoken) and `IssueAsync` (or `IssueOutsideAsync` for a kind outside the organization) need, and the new invitation is checked as a new one is.
+The caller needs what [`IInvitationService.CancelAsync`](#cancelasynctinvitationid-cancellationtoken-1) and `IssueAsync` (or `IssueOutsideAsync` for a kind outside the organization) need, and the new invitation is checked as a new one is.
 
 **Parameters**
 
@@ -3151,7 +5266,7 @@ public Task<Result<AcceptedInvitation>> AcceptAsync(
     Action<TSeat, TInvitation> configure)
 ```
 
-Accepts the invitation `token` is for, as [`AcceptAsync`](#acceptasyncstring-string-cancellationtoken-actiontseat) does, and hands `configure` the invitation as well: an application that added fields to its invitation class, such as the name the person was invited under, copies them to the seat there.
+Accepts the invitation `token` is for, as [`IInvitationService.AcceptAsync`](#acceptasyncstring-string-cancellationtoken-actiontseat-1) does, and hands `configure` the invitation as well: an application that added fields to its invitation class, such as the name the person was invited under, copies them to the seat there.
 
 **Parameters**
 
@@ -3168,7 +5283,7 @@ Accepts the invitation `token` is for, as [`AcceptAsync`](#acceptasyncstring-str
 
 **Remarks**
 
-The refusals of the result: As [`AcceptAsync`](#acceptasyncstring-string-cancellationtoken-actiontseat).
+The refusals of the result: As [`IInvitationService.AcceptAsync`](#acceptasyncstring-string-cancellationtoken-actiontseat-1).
 
 **Example**
 
@@ -3196,7 +5311,7 @@ The tenant's invitations that can still be accepted, the soonest to end first, t
 
 **Remarks**
 
-The refusals of the result: The caller is nobody.
+A caller that is neither an active seat nor system work in the tenant gets a refusal, such as `Tenancy.NotSeated` or `Tenancy.Seat.Suspended`.
 
 **Example**
 
@@ -3212,7 +5327,7 @@ public Task<Result<IReadOnlyList<TInvitation>>> ListAsync(
     CancellationToken cancellationToken)
 ```
 
-The tenant's invitations the caller manages, as [`ListOpenAsync`](#listopenasynccancellationtoken) chooses them, and with `includeClosed` also those whose time ran out and those that were accepted, cancelled or declined. The open ones come first, the soonest to end first; the others follow, the last to close first.
+The tenant's invitations the caller manages, as [`IInvitationService.ListOpenAsync`](#listopenasynccancellationtoken-1) chooses them, and with `includeClosed` also those whose time ran out and those that were accepted, cancelled or declined. The open ones come first, the soonest to end first; the others follow, the last to close first.
 
 **Parameters**
 
@@ -3223,7 +5338,7 @@ The tenant's invitations the caller manages, as [`ListOpenAsync`](#listopenasync
 
 **Remarks**
 
-The refusals of the result: The caller is nobody.
+A caller that is neither an active seat nor system work in the tenant gets a refusal, such as `Tenancy.NotSeated` or `Tenancy.Seat.Suspended`.
 
 **Example**
 
@@ -3252,6 +5367,590 @@ What the invitation `token` is for says to the person who holds the link, before
 var preview = await invitations.PreviewAsync(query.Token, cancellationToken);
 // preview.State, preview.TenantName, preview.Invitation?.Address
 ```
+
+### `IInvitationService<TTenant, TTenantId, TOrganization, TUnit, TUnitId, TSeat, TSeatId, TRole, TRoleId, TInvitation, TInvitationId>`
+
+```csharp
+public interface IInvitationService<TTenant, TTenantId, TOrganization, TUnit, TUnitId, TSeat, TSeatId, TRole, TRoleId, TInvitation, TInvitationId>
+    where TTenant : TenantAggregate<TTenantId>
+    where TTenantId : struct, ICreatableEntityId<TTenantId>, IEquatable<TTenantId>
+    where TOrganization : OrganizationAggregate<TTenantId, TUnit, TUnitId>
+    where TUnit : OrganizationUnitEntity<TUnitId>
+    where TUnitId : struct, ICreatableEntityId<TUnitId>, IEquatable<TUnitId>
+    where TSeat : SeatAggregate<TSeatId, TTenantId, TUnitId, TRoleId>
+    where TSeatId : struct, ICreatableEntityId<TSeatId>, IEquatable<TSeatId>
+    where TRole : RoleAggregate<TRoleId, TTenantId>
+    where TRoleId : struct, ICreatableEntityId<TRoleId>, IEquatable<TRoleId>
+    where TInvitation : InvitationAggregate<TInvitationId, TTenantId, TUnitId, TRoleId, TSeatId>
+    where TInvitationId : struct, ICreatableEntityId<TInvitationId>, IEquatable<TInvitationId>
+```
+
+The interface of `InvitationService`, closed over the same classes. Your code takes it as `IInvitationService`, an alias the generator writes, so a handler depends on the interface and a test can pass a fake of the interface. The registration that registers `InvitationService` registers the interface to the same instance.
+
+| Member | Summary |
+|---|---|
+| [`IssueAsync(string, TUnitId, IReadOnlyCollection<TRoleId>, DateTimeOffset?, TimeSpan?, CancellationToken, TInvitationId?, string?, Action<TInvitation>?, TSeatId?, Action<TSeat>?)`](#issueasyncstring-tunitid-ireadonlycollectiontroleid-datetimeoffset-timespan-cancellationtoken-tinvitationid-string-actiontinvitation-tseatid-actiontseat-1) | Issues an invitation for an address. |
+| [`IssueAsync(string, TUnitId, TRoleId, DateTimeOffset?, TimeSpan?, CancellationToken, TInvitationId?, string?, Action<TInvitation>?, TSeatId?, Action<TSeat>?)`](#issueasyncstring-tunitid-troleid-datetimeoffset-timespan-cancellationtoken-tinvitationid-string-actiontinvitation-tseatid-actiontseat-1) | Issues an invitation for an address with one role, as [`IssueAsync`](#issueasyncstring-tunitid-ireadonlycollectiontroleid-datetimeoffset-timespan-cancellationtoken-tinvitationid-string-actiontinvitation-tseatid-actiontseat-1) does with a list of that role. |
+| [`IssueOutsideAsync(string, string, TUnitId, TimeSpan?, CancellationToken, TInvitationId?, Action<TInvitation>?, TSeatId?, Action<TSeat>?)`](#issueoutsideasyncstring-string-tunitid-timespan-cancellationtoken-tinvitationid-actiontinvitation-tseatid-actiontseat-1) | Issues an invitation for an address to a person from outside the organization: a seat of `kind`, placed nowhere and with no organization role, for whoever accepts it with the token this returns. |
+| [`IssueOutsideAsync(string, string, TUnit, TimeSpan?, CancellationToken, TInvitationId?, Action<TInvitation>?, TSeatId?, Action<TSeat>?)`](#issueoutsideasyncstring-string-tunit-timespan-cancellationtoken-tinvitationid-actiontinvitation-tseatid-actiontseat-1) | Issues an invitation to a person from outside the organization, as [`IssueOutsideAsync`](#issueoutsideasyncstring-string-tunitid-timespan-cancellationtoken-tinvitationid-actiontinvitation-tseatid-actiontseat-1) does with the unit's id. |
+| [`IssueAsync(string, TUnit, TRole, DateTimeOffset?, TimeSpan?, CancellationToken, TInvitationId?, string?, Action<TInvitation>?, TSeatId?, Action<TSeat>?)`](#issueasyncstring-tunit-trole-datetimeoffset-timespan-cancellationtoken-tinvitationid-string-actiontinvitation-tseatid-actiontseat-1) | Issues an invitation for an address, as [`IssueAsync`](#issueasyncstring-tunitid-troleid-datetimeoffset-timespan-cancellationtoken-tinvitationid-string-actiontinvitation-tseatid-actiontseat-1) does with the ids of the unit and the role. |
+| [`CancelAsync(TInvitationId, CancellationToken)`](#cancelasynctinvitationid-cancellationtoken-1) | Cancels an open invitation, so its token no longer works, and deactivates its invited seat. |
+| [`CancelAsync(TInvitation, CancellationToken)`](#cancelasynctinvitation-cancellationtoken-1) | Cancels an open invitation, as [`CancelAsync`](#cancelasynctinvitationid-cancellationtoken-1) does with its id. |
+| [`DeclineAsync(string, CancellationToken, Action<TInvitation>?)`](#declineasyncstring-cancellationtoken-actiontinvitation-1) | Declines the invitation `token` is for, for the person it was sent to: in one save it marks an open invitation whose time has not run out as declined, forgets its address, and deactivates its invited seat. |
+| [`ReissueAsync(TInvitationId, TimeSpan?, CancellationToken, Action<TInvitation, TInvitation>?)`](#reissueasynctinvitationid-timespan-cancellationtoken-actiontinvitation-tinvitation-1) | Cancels an open invitation, one whose time ran out included, and issues a new one in its place, in one save: the same address, unit, kind, roles and end of the roles, with a new token and a new invited seat. |
+| [`AcceptAsync(string, string?, CancellationToken, Action<TSeat>?)`](#acceptasyncstring-string-cancellationtoken-actiontseat-1) | Accepts the invitation `token` is for, as the signed-in identity that is calling: in one save it gives the invitation's invited seat that identity, which makes the seat active with the placement and grants the invitation gave it, and marks the invitation as accepted. |
+| [`AcceptAsync(string, string?, CancellationToken, Action<TSeat, TInvitation>)`](#acceptasyncstring-string-cancellationtoken-actiontseat-tinvitation-1) | Accepts the invitation `token` is for, as [`AcceptAsync`](#acceptasyncstring-string-cancellationtoken-actiontseat-1) does, and hands `configure` the invitation as well: an application that added fields to its invitation class, such as the name the person was invited under, copies them to the seat there. |
+| [`ListOpenAsync(CancellationToken)`](#listopenasynccancellationtoken-1) | The tenant's invitations that can still be accepted, the soonest to end first, the application's own class: for a seat, those into the units where it holds [`TenancyPermissions.SeatsInvite`](catalogue.md#tenancypermissions), which may be none, the invitations from outside the organization at the units where it holds [`TenancyPermissions.ExternalsInvite`](catalogue.md#tenancypermissions), and those from outside it issued itself; for system work in the tenant, all of them. |
+| [`ListAsync(bool, CancellationToken)`](#listasyncbool-cancellationtoken-1) | The tenant's invitations the caller manages, as [`ListOpenAsync`](#listopenasynccancellationtoken-1) chooses them, and with `includeClosed` also those whose time ran out and those that were accepted, cancelled or declined. |
+| [`PreviewAsync(string, CancellationToken)`](#previewasyncstring-cancellationtoken-1) | What the invitation `token` is for says to the person who holds the link, before anybody signs in: its state, the name of the tenant, the invitation and the seat that issued it. |
+
+#### `IssueAsync(string, TUnitId, IReadOnlyCollection<TRoleId>, DateTimeOffset?, TimeSpan?, CancellationToken, TInvitationId?, string?, Action<TInvitation>?, TSeatId?, Action<TSeat>?)`
+
+```csharp
+Task<Result<IssuedInvitation>> IssueAsync(
+    string address,
+    TUnitId unit,
+    IReadOnlyCollection<TRoleId> roles,
+    DateTimeOffset? grantUntil,
+    TimeSpan? lifetime,
+    CancellationToken cancellationToken,
+    TInvitationId? id = null,
+    string? kind = null,
+    Action<TInvitation>? configure = null,
+    TSeatId? seat = null,
+    Action<TSeat>? configureSeat = null)
+```
+
+Issues an invitation for an address. In one save it makes an invited seat, places it in `unit` as its primary placement, grants it each of `roles` there until `grantUntil`, and makes the invitation for whoever accepts it with the token this returns. Each role is checked as `SeatService.GrantAsync` checks a role, in the order given; a role named twice is granted once.
+
+**Parameters**
+
+- `address`: The address the invitation is for. The package sends nothing to it.
+- `unit`: The unit the seat is placed in, which must be active.
+- `roles`: The roles the seat is granted there, at least one, each active.
+- `grantUntil`: When the grants end, later than the invitation itself, or `null` for no end.
+- `lifetime`: How long the invitation stays open, within [`TenancyInvitationOptions.MinLifetime`](#tenancyinvitationoptionstinvitationid) and [`TenancyInvitationOptions.MaxLifetime`](#tenancyinvitationoptionstinvitationid), or `null` for [`TenancyInvitationOptions.DefaultLifetime`](#tenancyinvitationoptionstinvitationid).
+- `cancellationToken`: Cancels the work.
+- `id`: Its id, for imports and seeding; a new one otherwise.
+- `kind`: The kind of the seat it makes, one of the catalogue's kinds inside the organization; `null` for [`TenancyCatalogue.DefaultSeatKind`](catalogue.md#tenancycatalogue). A kind outside the organization is invited with [`IssueOutsideAsync`](#issueoutsideasyncstring-string-tunitid-timespan-cancellationtoken-tinvitationid-actiontinvitation-tseatid-actiontseat-1).
+- `configure`: Sets the fields the application added to its invitation class, such as the name the person is invited under, on the new invitation before it is handed to the repositories, so they are saved in the same transaction. When it throws, nothing is issued.
+- `seat`: The invited seat's id, for imports and seeding; a new one otherwise.
+- `configureSeat`: Sets the fields the application added to its seat class, such as the name the person is shown by until they accept, on the invited seat before it is handed to the repositories. When it throws, nothing is issued.
+
+**Returns**: The new invitation, and its token, which is shown this once.
+
+**Remarks**
+
+The refusals of the result: `Tenancy.NotPermitted` without [`TenancyPermissions.SeatsInvite`](catalogue.md#tenancypermissions) for the whole tenant or [`TenancyPermissions.GrantsManage`](catalogue.md#tenancypermissions) at the unit, `Tenancy.Seat.Kind-Unknown`, `Tenancy.Invitation.Kind-Mismatch` for a kind outside the organization or no role, `Tenancy.Invitation.Lifetime-Invalid`, `Tenancy.Tenant.Inactive`, `Tenancy.Role.NotFound`, `Tenancy.Grant.ExceedsOwn` for a role that manages access the caller could not give there for that long, while containment is on ([`ApplicationCatalogue.ContainAccessManagingPermissions`](catalogue.md#containaccessmanagingpermissions)), `Tenancy.Unit.NotFound`, `Tenancy.Unit.NotActive`, `Tenancy.Role.NotActive`, `Tenancy.Invitation.Address-Invalid`, `Tenancy.Invitation.Grant-EndsFirst`.
+
+**Example**
+
+```csharp
+var issued = await invitations.IssueAsync(command.Address, command.Unit, command.Roles, command.Until, lifetime: null, cancellationToken);
+// Send issued.Token to the address. Tenancy keeps only its digest.
+```
+
+#### `IssueAsync(string, TUnitId, TRoleId, DateTimeOffset?, TimeSpan?, CancellationToken, TInvitationId?, string?, Action<TInvitation>?, TSeatId?, Action<TSeat>?)`
+
+```csharp
+Task<Result<IssuedInvitation>> IssueAsync(
+    string address,
+    TUnitId unit,
+    TRoleId role,
+    DateTimeOffset? grantUntil,
+    TimeSpan? lifetime,
+    CancellationToken cancellationToken,
+    TInvitationId? id = null,
+    string? kind = null,
+    Action<TInvitation>? configure = null,
+    TSeatId? seat = null,
+    Action<TSeat>? configureSeat = null)
+```
+
+Issues an invitation for an address with one role, as [`IssueAsync`](#issueasyncstring-tunitid-ireadonlycollectiontroleid-datetimeoffset-timespan-cancellationtoken-tinvitationid-string-actiontinvitation-tseatid-actiontseat-1) does with a list of that role.
+
+**Parameters**
+
+- `address`: The address the invitation is for. The package sends nothing to it.
+- `unit`: The unit the seat is placed in, which must be active.
+- `role`: The role the seat is granted at the unit, which must be active.
+- `grantUntil`: When the grants end, later than the invitation itself, or `null` for no end.
+- `lifetime`: How long the invitation stays open, within [`TenancyInvitationOptions.MinLifetime`](#tenancyinvitationoptionstinvitationid) and [`TenancyInvitationOptions.MaxLifetime`](#tenancyinvitationoptionstinvitationid), or `null` for [`TenancyInvitationOptions.DefaultLifetime`](#tenancyinvitationoptionstinvitationid).
+- `cancellationToken`: Cancels the work.
+- `id`: Its id, for imports and seeding; a new one otherwise.
+- `kind`: The kind of the seat it makes, one of the catalogue's kinds inside the organization; `null` for [`TenancyCatalogue.DefaultSeatKind`](catalogue.md#tenancycatalogue). A kind outside the organization is invited with [`IssueOutsideAsync`](#issueoutsideasyncstring-string-tunitid-timespan-cancellationtoken-tinvitationid-actiontinvitation-tseatid-actiontseat-1).
+- `configure`: Sets the fields the application added to its invitation class, such as the name the person is invited under, on the new invitation before it is handed to the repositories, so they are saved in the same transaction. When it throws, nothing is issued.
+- `seat`: The invited seat's id, for imports and seeding; a new one otherwise.
+- `configureSeat`: Sets the fields the application added to its seat class, such as the name the person is shown by until they accept, on the invited seat before it is handed to the repositories. When it throws, nothing is issued.
+- `roles`: The roles the seat is granted there, at least one, each active.
+
+**Returns**: The new invitation, and its token, which is shown this once.
+
+**Remarks**
+
+The refusals of the result: `Tenancy.NotPermitted` without [`TenancyPermissions.SeatsInvite`](catalogue.md#tenancypermissions) for the whole tenant or [`TenancyPermissions.GrantsManage`](catalogue.md#tenancypermissions) at the unit, `Tenancy.Seat.Kind-Unknown`, `Tenancy.Invitation.Kind-Mismatch` for a kind outside the organization or no role, `Tenancy.Invitation.Lifetime-Invalid`, `Tenancy.Tenant.Inactive`, `Tenancy.Role.NotFound`, `Tenancy.Grant.ExceedsOwn` for a role that manages access the caller could not give there for that long, while containment is on ([`ApplicationCatalogue.ContainAccessManagingPermissions`](catalogue.md#containaccessmanagingpermissions)), `Tenancy.Unit.NotFound`, `Tenancy.Unit.NotActive`, `Tenancy.Role.NotActive`, `Tenancy.Invitation.Address-Invalid`, `Tenancy.Invitation.Grant-EndsFirst`.
+
+**Example**
+
+```csharp
+var issued = await invitations.IssueAsync(command.Address, command.Unit, command.Roles, command.Until, lifetime: null, cancellationToken);
+// Send issued.Token to the address. Tenancy keeps only its digest.
+```
+
+#### `IssueOutsideAsync(string, string, TUnitId, TimeSpan?, CancellationToken, TInvitationId?, Action<TInvitation>?, TSeatId?, Action<TSeat>?)`
+
+```csharp
+Task<Result<IssuedInvitation>> IssueOutsideAsync(
+    string address,
+    string kind,
+    TUnitId at,
+    TimeSpan? lifetime,
+    CancellationToken cancellationToken,
+    TInvitationId? id = null,
+    Action<TInvitation>? configure = null,
+    TSeatId? seat = null,
+    Action<TSeat>? configureSeat = null)
+```
+
+Issues an invitation for an address to a person from outside the organization: a seat of `kind`, placed nowhere and with no organization role, for whoever accepts it with the token this returns. The invitation makes an invited seat of that kind, with no placement. What the seat is for, a project say, is the application's: fields of its own invitation class, set in `configure`, and its handler of the acceptance.
+
+**Parameters**
+
+- `address`: The address the invitation is for. The package sends nothing to it.
+- `kind`: The kind of the seat it makes, one of the catalogue's kinds outside the organization.
+- `at`: The unit the invitation is issued at, which must be active: the caller holds [`TenancyPermissions.ExternalsInvite`](catalogue.md#tenancypermissions) there, and the invitation keeps it. The seat is not placed there.
+- `lifetime`: How long the invitation stays open, within [`TenancyInvitationOptions.MinLifetime`](#tenancyinvitationoptionstinvitationid) and [`TenancyInvitationOptions.MaxLifetime`](#tenancyinvitationoptionstinvitationid), or `null` for [`TenancyInvitationOptions.DefaultLifetime`](#tenancyinvitationoptionstinvitationid).
+- `cancellationToken`: Cancels the work.
+- `id`: Its id, for imports and seeding; a new one otherwise.
+- `configure`: Sets the fields the application added to its invitation class, such as the project the person is invited to, on the new invitation before it is handed to the repositories, so they are saved in the same transaction. When it throws, nothing is issued.
+- `seat`: The invited seat's id, for imports and seeding; a new one otherwise.
+- `configureSeat`: Sets the fields the application added to its seat class on the invited seat before it is handed to the repositories. When it throws, nothing is issued.
+
+**Returns**: The new invitation, and its token, which is shown this once.
+
+**Remarks**
+
+The refusals of the result: `Tenancy.NotPermitted` without [`TenancyPermissions.ExternalsInvite`](catalogue.md#tenancypermissions) at the unit, `Tenancy.Seat.Kind-Unknown`, `Tenancy.Invitation.Kind-Mismatch` for a kind inside the organization, `Tenancy.Invitation.Lifetime-Invalid`, `Tenancy.Tenant.Inactive`, `Tenancy.Unit.NotFound`, `Tenancy.Unit.NotActive`, `Tenancy.Invitation.Address-Invalid`.
+
+**Example**
+
+A contractor invited at North:
+
+```csharp
+var issued = await invitations.IssueOutsideAsync("rhea@example.com", HarborSeatKinds.Contractor, north, lifetime: null, cancellationToken);
+// Send issued.Token to the address. Tenancy keeps only its digest.
+```
+
+#### `IssueOutsideAsync(string, string, TUnit, TimeSpan?, CancellationToken, TInvitationId?, Action<TInvitation>?, TSeatId?, Action<TSeat>?)`
+
+```csharp
+Task<Result<IssuedInvitation>> IssueOutsideAsync(
+    string address,
+    string kind,
+    TUnit at,
+    TimeSpan? lifetime,
+    CancellationToken cancellationToken,
+    TInvitationId? id = null,
+    Action<TInvitation>? configure = null,
+    TSeatId? seat = null,
+    Action<TSeat>? configureSeat = null)
+```
+
+Issues an invitation to a person from outside the organization, as [`IssueOutsideAsync`](#issueoutsideasyncstring-string-tunitid-timespan-cancellationtoken-tinvitationid-actiontinvitation-tseatid-actiontseat-1) does with the unit's id.
+
+**Parameters**
+
+- `address`: The address the invitation is for. The package sends nothing to it.
+- `kind`: The kind of the seat it makes, one of the catalogue's kinds outside the organization.
+- `at`: The unit the invitation is issued at, which must be active: the caller holds [`TenancyPermissions.ExternalsInvite`](catalogue.md#tenancypermissions) there, and the invitation keeps it. The seat is not placed there.
+- `lifetime`: How long the invitation stays open, within [`TenancyInvitationOptions.MinLifetime`](#tenancyinvitationoptionstinvitationid) and [`TenancyInvitationOptions.MaxLifetime`](#tenancyinvitationoptionstinvitationid), or `null` for [`TenancyInvitationOptions.DefaultLifetime`](#tenancyinvitationoptionstinvitationid).
+- `cancellationToken`: Cancels the work.
+- `id`: Its id, for imports and seeding; a new one otherwise.
+- `configure`: Sets the fields the application added to its invitation class, such as the project the person is invited to, on the new invitation before it is handed to the repositories, so they are saved in the same transaction. When it throws, nothing is issued.
+- `seat`: The invited seat's id, for imports and seeding; a new one otherwise.
+- `configureSeat`: Sets the fields the application added to its seat class on the invited seat before it is handed to the repositories. When it throws, nothing is issued.
+
+**Returns**: The new invitation, and its token, which is shown this once.
+
+**Remarks**
+
+The refusals of the result: `Tenancy.NotPermitted` without [`TenancyPermissions.ExternalsInvite`](catalogue.md#tenancypermissions) at the unit, `Tenancy.Seat.Kind-Unknown`, `Tenancy.Invitation.Kind-Mismatch` for a kind inside the organization, `Tenancy.Invitation.Lifetime-Invalid`, `Tenancy.Tenant.Inactive`, `Tenancy.Unit.NotFound`, `Tenancy.Unit.NotActive`, `Tenancy.Invitation.Address-Invalid`.
+
+**Example**
+
+A contractor invited at North:
+
+```csharp
+var issued = await invitations.IssueOutsideAsync("rhea@example.com", HarborSeatKinds.Contractor, north, lifetime: null, cancellationToken);
+// Send issued.Token to the address. Tenancy keeps only its digest.
+```
+
+#### `IssueAsync(string, TUnit, TRole, DateTimeOffset?, TimeSpan?, CancellationToken, TInvitationId?, string?, Action<TInvitation>?, TSeatId?, Action<TSeat>?)`
+
+```csharp
+Task<Result<IssuedInvitation>> IssueAsync(
+    string address,
+    TUnit unit,
+    TRole role,
+    DateTimeOffset? grantUntil,
+    TimeSpan? lifetime,
+    CancellationToken cancellationToken,
+    TInvitationId? id = null,
+    string? kind = null,
+    Action<TInvitation>? configure = null,
+    TSeatId? seat = null,
+    Action<TSeat>? configureSeat = null)
+```
+
+Issues an invitation for an address, as [`IssueAsync`](#issueasyncstring-tunitid-troleid-datetimeoffset-timespan-cancellationtoken-tinvitationid-string-actiontinvitation-tseatid-actiontseat-1) does with the ids of the unit and the role.
+
+**Parameters**
+
+- `address`: The address the invitation is for. The package sends nothing to it.
+- `unit`: The unit the seat is placed in, which must be active.
+- `role`: The role the seat is granted at the unit, which must be active.
+- `grantUntil`: When the grants end, later than the invitation itself, or `null` for no end.
+- `lifetime`: How long the invitation stays open, within [`TenancyInvitationOptions.MinLifetime`](#tenancyinvitationoptionstinvitationid) and [`TenancyInvitationOptions.MaxLifetime`](#tenancyinvitationoptionstinvitationid), or `null` for [`TenancyInvitationOptions.DefaultLifetime`](#tenancyinvitationoptionstinvitationid).
+- `cancellationToken`: Cancels the work.
+- `id`: Its id, for imports and seeding; a new one otherwise.
+- `kind`: The kind of the seat it makes, one of the catalogue's kinds inside the organization; `null` for [`TenancyCatalogue.DefaultSeatKind`](catalogue.md#tenancycatalogue). A kind outside the organization is invited with [`IssueOutsideAsync`](#issueoutsideasyncstring-string-tunitid-timespan-cancellationtoken-tinvitationid-actiontinvitation-tseatid-actiontseat-1).
+- `configure`: Sets the fields the application added to its invitation class, such as the name the person is invited under, on the new invitation before it is handed to the repositories, so they are saved in the same transaction. When it throws, nothing is issued.
+- `seat`: The invited seat's id, for imports and seeding; a new one otherwise.
+- `configureSeat`: Sets the fields the application added to its seat class, such as the name the person is shown by until they accept, on the invited seat before it is handed to the repositories. When it throws, nothing is issued.
+- `roles`: The roles the seat is granted there, at least one, each active.
+
+**Returns**: The new invitation, and its token, which is shown this once.
+
+**Remarks**
+
+The refusals of the result: `Tenancy.NotPermitted` without [`TenancyPermissions.SeatsInvite`](catalogue.md#tenancypermissions) for the whole tenant or [`TenancyPermissions.GrantsManage`](catalogue.md#tenancypermissions) at the unit, `Tenancy.Seat.Kind-Unknown`, `Tenancy.Invitation.Kind-Mismatch` for a kind outside the organization or no role, `Tenancy.Invitation.Lifetime-Invalid`, `Tenancy.Tenant.Inactive`, `Tenancy.Role.NotFound`, `Tenancy.Grant.ExceedsOwn` for a role that manages access the caller could not give there for that long, while containment is on ([`ApplicationCatalogue.ContainAccessManagingPermissions`](catalogue.md#containaccessmanagingpermissions)), `Tenancy.Unit.NotFound`, `Tenancy.Unit.NotActive`, `Tenancy.Role.NotActive`, `Tenancy.Invitation.Address-Invalid`, `Tenancy.Invitation.Grant-EndsFirst`.
+
+**Example**
+
+Tove is invited as Surveyor at North Coast. The invitation stays open for a week:
+
+```csharp
+var issued = await invitations.IssueAsync("tove@example.com", northCoast, surveyor, grantUntil: null, lifetime: TimeSpan.FromDays(7), cancellationToken);
+```
+
+#### `CancelAsync(TInvitationId, CancellationToken)`
+
+```csharp
+Task<Result<TInvitation>> CancelAsync(TInvitationId invitation, CancellationToken cancellationToken)
+```
+
+Cancels an open invitation, so its token no longer works, and deactivates its invited seat. A seat needs [`TenancyPermissions.SeatsInvite`](catalogue.md#tenancypermissions) at the invitation's unit, whoever issued it. An invitation from outside the organization a seat also cancels with [`TenancyPermissions.ExternalsInvite`](catalogue.md#tenancypermissions) at its unit, the permission it is issued with. An invitation the seat may not cancel is not found, as it is not among the ones it lists.
+
+**Parameters**
+
+- `invitation`: The invitation.
+- `cancellationToken`: Cancels the work.
+
+**Returns**: The invitation, cancelled.
+
+**Remarks**
+
+The refusals of the result: `Tenancy.Invitation.NotFound`, `Tenancy.Invitation.State` for one that was accepted or cancelled already.
+
+**Example**
+
+```csharp
+var cancelled = await invitations.CancelAsync(command.Invitation, cancellationToken);
+```
+
+#### `CancelAsync(TInvitation, CancellationToken)`
+
+```csharp
+Task<Result<TInvitation>> CancelAsync(TInvitation invitation, CancellationToken cancellationToken)
+```
+
+Cancels an open invitation, as [`CancelAsync`](#cancelasynctinvitationid-cancellationtoken-1) does with its id.
+
+**Parameters**
+
+- `invitation`: The invitation.
+- `cancellationToken`: Cancels the work.
+
+**Returns**: The invitation, cancelled.
+
+**Remarks**
+
+The refusals of the result: `Tenancy.Invitation.NotFound`, `Tenancy.Invitation.State` for one that was accepted or cancelled already.
+
+**Example**
+
+```csharp
+var cancelled = await invitations.CancelAsync(issued.Invitation, cancellationToken);
+```
+
+#### `DeclineAsync(string, CancellationToken, Action<TInvitation>?)`
+
+```csharp
+Task<InvitationPreview> DeclineAsync(
+    string token,
+    CancellationToken cancellationToken,
+    Action<TInvitation>? configure = null)
+```
+
+Declines the invitation `token` is for, for the person it was sent to: in one save it marks an open invitation whose time has not run out as declined, forgets its address, and deactivates its invited seat.
+
+Any caller may decline, signed in or not: the token is the proof, as it is for accepting. The work runs as system work in the invitation's tenant for the seat that issued it, as accepting does, so the events name the system acting for that seat.
+
+An invitation in any other state is left as it is, and the answer says its state. A second decline changes nothing and raises no event. A text that is no token is answered [`InvitationPreviewState.Unknown`](aggregates.md#invitationpreviewstate).
+
+**Parameters**
+
+- `token`: The token, as `IssueAsync` returned it.
+- `cancellationToken`: Cancels the work.
+- `configure`: Changes the fields the application added to its invitation class, after the invitation is declined and before the save. It runs only when this call declines the invitation.
+
+**Returns**: The invitation as [`PreviewAsync`](#previewasyncstring-cancellationtoken-1) reads it after the save. [`InvitationService.InvitationPreview.Declined`](#invitationserviceinvitationpreview) says whether this call declined it.
+
+**Exceptions**
+
+- `ConcurrencyConflictException`: Another change of the invitation was saved first.
+
+**Example**
+
+```csharp
+var declined = await invitations.DeclineAsync(command.Token, cancellationToken);
+if (declined.Declined) { /* tell declined.Issuer */ }
+```
+
+#### `ReissueAsync(TInvitationId, TimeSpan?, CancellationToken, Action<TInvitation, TInvitation>?)`
+
+```csharp
+Task<Result<IssuedInvitation>> ReissueAsync(
+    TInvitationId invitation,
+    TimeSpan? lifetime,
+    CancellationToken cancellationToken,
+    Action<TInvitation, TInvitation>? configure = null)
+```
+
+Cancels an open invitation, one whose time ran out included, and issues a new one in its place, in one save: the same address, unit, kind, roles and end of the roles, with a new token and a new invited seat. The roles are the grants that the old invited seat holds at the invitation's unit now. Use it to send an invitation again: the old token stops working, since only its digest is kept.
+
+The caller needs what [`CancelAsync`](#cancelasynctinvitationid-cancellationtoken-1) and `IssueAsync` (or `IssueOutsideAsync` for a kind outside the organization) need, and the new invitation is checked as a new one is.
+
+**Parameters**
+
+- `invitation`: The open invitation.
+- `lifetime`: How long the new invitation stays open, or `null` for the default.
+- `cancellationToken`: Cancels the work.
+- `configure`: Copies the fields the application added to its invitation class from the old invitation (first argument) to the new one (second argument), before the save.
+
+**Returns**: The new invitation and its token, shown once.
+
+**Remarks**
+
+The refusals of the result: `Tenancy.Invitation.NotFound` for an invitation the caller may not cancel; `Tenancy.Invitation.State` for one that was accepted, cancelled or declined; and what `IssueAsync` refuses, such as `Tenancy.Invitation.Kind-Mismatch` when the old seat holds no role any more.
+
+**Example**
+
+```csharp
+var issued = await invitations.ReissueAsync(command.Invitation, lifetime: null, cancellationToken,
+    configure: (old, fresh) => fresh.CopyInviteeFrom(old));
+```
+
+#### `AcceptAsync(string, string?, CancellationToken, Action<TSeat>?)`
+
+```csharp
+Task<Result<AcceptedInvitation>> AcceptAsync(
+    string token,
+    string? verifiedAddress,
+    CancellationToken cancellationToken,
+    Action<TSeat>? configure = null)
+```
+
+Accepts the invitation `token` is for, as the signed-in identity that is calling: in one save it gives the invitation's invited seat that identity, which makes the seat active with the placement and grants the invitation gave it, and marks the invitation as accepted.
+
+The caller is the toolkit's current user, read here and never handed in: a signed-in user with a verified identity, whose token role may hold a seat, and who did not sign in anonymously. It names no tenant and needs no seat: the token says which invitation, and so which tenant. Nothing is found by an address.
+
+From there the work is the application's own, inside that tenant alone, for the seat that issued the invitation: the events name the system acting for it.
+
+Accepting again as the same identity answers the same seat. Two acceptances at the same moment are kept apart by the invitation's own version and by the tenant's access revision: one is saved, and the other fails as any save that came second does, and is answered what the first made of the invitation when it is sent again.
+
+**Parameters**
+
+- `token`: The token, as `IssueAsync` returned it.
+- `verifiedAddress`: The address the application knows the calling identity to have, verified by its identity provider, or `null` when the application does not hold an invitation to its address. Given, it only narrows: an invitation for another address is refused. It never finds an invitation or a person.
+- `cancellationToken`: Cancels the work.
+- `configure`: Sets the fields the application added to its seat class, such as the name it is shown by, on the invited seat once the invitation is found to hold, and before the seat is admitted and the invitation is marked as accepted: so they are saved in the same transaction, and the class's own rules judge them there. When it throws, nothing is accepted, and the invitation stays open. It is not run for an invitation the same identity accepted before, which answers the seat it admitted then.
+
+**Returns**: The tenant, whose slug the next request selects it by, and the seat the caller now has in it.
+
+**Exceptions**
+
+- `ConcurrencyConflictException`: Another change of access in the tenant, another acceptance included, was saved first.
+
+**Remarks**
+
+The refusals of the result: `Tenancy.Seat.Identity-Required` for a caller that is no signed-in identity that may hold a seat; `Tenancy.Invitation.NotFound`, for a text that is no token too; `Tenancy.Invitation.Cancelled`; `Tenancy.Invitation.Declined`; `Tenancy.Invitation.Used` when somebody else accepted it; `Tenancy.Invitation.Lapsed` when its time ran out; `Tenancy.Invitation.Address-Mismatch`; `Tenancy.Tenant.Inactive`; `Tenancy.Seat.Identity-HasSeat`; `Tenancy.Unit.NotFound` and `Tenancy.Unit.NotActive`; `Tenancy.Seat.Kind-Unknown` for a kind the catalogue no longer declares, and `Tenancy.Invitation.Kind-Mismatch` for one that is now on the other side of the organization.
+
+**Example**
+
+The handler of a request marked `[SignedIn]`, which names no tenant:
+
+```csharp
+var accepted = await invitations.AcceptAsync(command.Token, verifiedAddress: null, cancellationToken, configure: seat => seat.Rename(command.DisplayName));
+// accepted.Tenant.Slug selects the tenant on the next request
+```
+
+#### `AcceptAsync(string, string?, CancellationToken, Action<TSeat, TInvitation>)`
+
+```csharp
+Task<Result<AcceptedInvitation>> AcceptAsync(
+    string token,
+    string? verifiedAddress,
+    CancellationToken cancellationToken,
+    Action<TSeat, TInvitation> configure)
+```
+
+Accepts the invitation `token` is for, as [`AcceptAsync`](#acceptasyncstring-string-cancellationtoken-actiontseat-1) does, and hands `configure` the invitation as well: an application that added fields to its invitation class, such as the name the person was invited under, copies them to the seat there.
+
+**Parameters**
+
+- `token`: The token, as `IssueAsync` returned it.
+- `verifiedAddress`: The address the application knows the calling identity to have, verified by its identity provider, or `null`. Given, it only narrows: an invitation for another address is refused.
+- `cancellationToken`: Cancels the work.
+- `configure`: Sets the fields the application added to its seat class from the invitation, at the moment and with the effect described for the `configure` of the other overload. The invitation is still open when it runs.
+
+**Returns**: The tenant, whose slug the next request selects it by, and the seat the caller now has in it.
+
+**Exceptions**
+
+- `ConcurrencyConflictException`: Another change of access in the tenant, another acceptance included, was saved first.
+
+**Remarks**
+
+The refusals of the result: As [`AcceptAsync`](#acceptasyncstring-string-cancellationtoken-actiontseat-1).
+
+**Example**
+
+```csharp
+var accepted = await invitations.AcceptAsync(command.Token, address, cancellationToken, configure: (seat, invitation) => seat.Rename(invitation.DisplayName));
+```
+
+#### `ListOpenAsync(CancellationToken)`
+
+```csharp
+Task<Result<IReadOnlyList<TInvitation>>> ListOpenAsync(CancellationToken cancellationToken)
+```
+
+The tenant's invitations that can still be accepted, the soonest to end first, the application's own class: for a seat, those into the units where it holds [`TenancyPermissions.SeatsInvite`](catalogue.md#tenancypermissions), which may be none, the invitations from outside the organization at the units where it holds [`TenancyPermissions.ExternalsInvite`](catalogue.md#tenancypermissions), and those from outside it issued itself; for system work in the tenant, all of them. They are read for the answer, and tracked by nobody. An invitation holds no token: the repositories keep its digest apart.
+
+**Parameters**
+
+- `cancellationToken`: Cancels the read.
+
+**Returns**: The open invitations the caller manages, the soonest to end first.
+
+**Exceptions**
+
+- `InvalidOperationException`: The caller is system work outside any tenant.
+
+**Remarks**
+
+A caller that is neither an active seat nor system work in the tenant gets a refusal, such as `Tenancy.NotSeated` or `Tenancy.Seat.Suspended`.
+
+**Example**
+
+```csharp
+var open = await invitations.ListOpenAsync(cancellationToken);
+```
+
+#### `ListAsync(bool, CancellationToken)`
+
+```csharp
+Task<Result<IReadOnlyList<TInvitation>>> ListAsync(
+    bool includeClosed,
+    CancellationToken cancellationToken)
+```
+
+The tenant's invitations the caller manages, as [`ListOpenAsync`](#listopenasynccancellationtoken-1) chooses them, and with `includeClosed` also those whose time ran out and those that were accepted, cancelled or declined. The open ones come first, the soonest to end first; the others follow, the last to close first.
+
+**Parameters**
+
+- `includeClosed`: Whether to add the invitations that can no longer be accepted.
+- `cancellationToken`: Cancels the read.
+
+**Returns**: The invitations the caller manages.
+
+**Remarks**
+
+A caller that is neither an active seat nor system work in the tenant gets a refusal, such as `Tenancy.NotSeated` or `Tenancy.Seat.Suspended`.
+
+**Example**
+
+```csharp
+var history = await invitations.ListAsync(includeClosed: true, cancellationToken);
+```
+
+#### `PreviewAsync(string, CancellationToken)`
+
+```csharp
+Task<InvitationPreview> PreviewAsync(string token, CancellationToken cancellationToken)
+```
+
+What the invitation `token` is for says to the person who holds the link, before anybody signs in: its state, the name of the tenant, the invitation and the seat that issued it. Any caller may ask, signed in or not: the token is the proof. It reads as system work in the invitation's tenant, and changes nothing.
+
+**Parameters**
+
+- `token`: The token, as `IssueAsync` returned it.
+- `cancellationToken`: Cancels the read.
+
+**Returns**: The preview. A text that is no token, or the token of no invitation, is answered [`InvitationPreviewState.Unknown`](aggregates.md#invitationpreviewstate) with nothing else, and never refused.
+
+**Example**
+
+```csharp
+var preview = await invitations.PreviewAsync(query.Token, cancellationToken);
+// preview.State, preview.TenantName, preview.Invitation?.Address
+```
+
+### `IInvitationTokenProtector`
+
+```csharp
+public interface IInvitationTokenProtector
+```
+
+Encrypts the token of a new invitation for [`InvitationIssued.ProtectedToken`](aggregates.md#invitationissuedttenantid-tinvitationid-tunitid-troleid-tseatid). The invitation store keeps only the digest of the token. A handler of the event, such as the one that mails the link, reads the token back with [`Unprotect`](#unprotectstring). Without a registered protector the event has no token. `AddInvitationTokenProtection()` of `DTS.Tenancy.AspNetCore` registers one on ASP.NET Core Data Protection.
+
+| Member | Summary |
+|---|---|
+| [`Protect(string)`](#protectstring) | Encrypts `token`. |
+| [`Unprotect(string)`](#unprotectstring) | Decrypts what [`Protect`](#protectstring) returned. |
+
+#### `Protect(string)`
+
+```csharp
+string Protect(string token)
+```
+
+Encrypts `token`.
+
+**Parameters**
+
+- `token`: The token that `IssueAsync` returns.
+
+**Returns**: The ciphertext, as text.
+
+#### `Unprotect(string)`
+
+```csharp
+string Unprotect(string protectedToken)
+```
+
+Decrypts what [`Protect`](#protectstring) returned.
+
+**Parameters**
+
+- `protectedToken`: The ciphertext from the event.
+
+**Returns**: The token.
+
+**Exceptions**
+
+- `CryptographicException`: The ciphertext is not valid for this key ring.
 
 ### `InvitationService.AcceptedInvitation`
 
@@ -3362,7 +6061,7 @@ Namespace `DTS.Tenancy.Services`.
 ### `TenantDomainService<TTenant, TTenantId, TOrganization, TUnit, TUnitId, TSeat, TSeatId, TRole, TRoleId, TTenantDomain, TTenantDomainId>`
 
 ```csharp
-public class TenantDomainService<TTenant, TTenantId, TOrganization, TUnit, TUnitId, TSeat, TSeatId, TRole, TRoleId, TTenantDomain, TTenantDomainId>
+public class TenantDomainService<TTenant, TTenantId, TOrganization, TUnit, TUnitId, TSeat, TSeatId, TRole, TRoleId, TTenantDomain, TTenantDomainId> : ITenantDomainService<TTenant, TTenantId, TOrganization, TUnit, TUnitId, TSeat, TSeatId, TRole, TRoleId, TTenantDomain, TTenantDomainId>
     where TTenant : TenantAggregate<TTenantId>
     where TTenantId : struct, ICreatableEntityId<TTenantId>, IEquatable<TTenantId>
     where TOrganization : OrganizationAggregate<TTenantId, TUnit, TUnitId>
@@ -3383,7 +6082,7 @@ Every method except [`LoginPolicyAsync`](#loginpolicyasyncstring-cancellationtok
 | Member | Summary |
 |---|---|
 | [`TenantDomainService(ITenancyRepositories<TTenant, TTenantId, TOrganization, TUnit, TUnitId, TSeat, TSeatId, TRole, TRoleId>, ITenantDomainRepository<TTenantDomain, TTenantDomainId, TTenantId>, TenancyCatalogue, TenancyDomainOptions<TTenantDomainId>, IDomainTxtLookup, TimeProvider)`](#tenantdomainserviceitenancyrepositoriesttenant-ttenantid-torganization-tunit-tunitid-tseat-tseatid-trole-troleid-itenantdomainrepositoryttenantdomain-ttenantdomainid-ttenantid-tenancycatalogue-tenancydomainoptionsttenantdomainid-idomaintxtlookup-timeprovider) | The primary constructor: the type's summary says what it makes. |
-| [`ListAsync(CancellationToken)`](#listasynccancellationtoken-2) | The domains of the current tenant, ordered by domain name, read for the answer and tracked by nobody. |
+| [`ListAsync(CancellationToken)`](#listasynccancellationtoken-4) | The domains of the current tenant, ordered by domain name, read for the answer and tracked by nobody. |
 | [`LoginPolicyAsync(string, CancellationToken)`](#loginpolicyasyncstring-cancellationtoken) | The tenant that verified the domain of `address`, with its slug and whether it enforces SSO, or `null` when no tenant verified the domain or the address has no valid domain. |
 | [`AddAsync(string, CancellationToken, TTenantDomainId?, Action<TTenantDomain>?)`](#addasyncstring-cancellationtoken-ttenantdomainid-actionttenantdomain) | Adds an unverified domain to the current tenant, with a new verification token. |
 | [`CheckAsync(TTenantDomainId, CancellationToken)`](#checkasyncttenantdomainid-cancellationtoken) | Looks up the TXT record of the domain's token and stores the result. |
@@ -3429,7 +6128,7 @@ The domains of the current tenant, ordered by domain name, read for the answer a
 
 **Remarks**
 
-The refusals of the result: The caller is nobody.
+A caller that is neither an active seat nor system work in the tenant gets a refusal, such as `Tenancy.NotSeated` or `Tenancy.Seat.Suspended`.
 
 **Example**
 
@@ -3471,7 +6170,7 @@ public Task<Result<TTenantDomain>> AddAsync(
     Action<TTenantDomain>? configure = null)
 ```
 
-Adds an unverified domain to the current tenant, with a new verification token. The person who manages the domain places the token as a TXT record in DNS, and [`CheckAsync`](#checkasyncttenantdomainid-cancellationtoken) looks for it. Another tenant may hold the same unverified domain, for example a production tenant and its test tenant.
+Adds an unverified domain to the current tenant, with a new verification token. The person who manages the domain places the token as a TXT record in DNS, and [`ITenantDomainService.CheckAsync`](#checkasyncttenantdomainid-cancellationtoken-1) looks for it. Another tenant may hold the same unverified domain, for example a production tenant and its test tenant.
 
 **Parameters**
 
@@ -3535,7 +6234,7 @@ public Task<Result<TTenantDomain>> ChangeSsoAsync(
     CancellationToken cancellationToken)
 ```
 
-Switches SSO on or off for a domain. With SSO on, every address on the domain signs in through an identity provider. The application enforces that where tokens are issued, for example in an access token hook of its identity provider that reads [`LoginPolicyAsync`](#loginpolicyasyncstring-cancellationtoken) or its SQL function.
+Switches SSO on or off for a domain. With SSO on, every address on the domain signs in through an identity provider. The application enforces that where tokens are issued, for example in an access token hook of its identity provider that reads [`ITenantDomainService.LoginPolicyAsync`](#loginpolicyasyncstring-cancellationtoken-1) or its SQL function.
 
 **Parameters**
 
@@ -3667,6 +6366,197 @@ Looks up the TXT records of `domain` and compares each with `value`.
 
 **Returns**: [`DomainTxtLookupResult.Found`](#domaintxtlookupresult) when a record has the value, [`DomainTxtLookupResult.LookupFailed`](#domaintxtlookupresult) when no resolver answered, and [`DomainTxtLookupResult.NotFound`](#domaintxtlookupresult) otherwise.
 
+### `ITenantDomainService<TTenant, TTenantId, TOrganization, TUnit, TUnitId, TSeat, TSeatId, TRole, TRoleId, TTenantDomain, TTenantDomainId>`
+
+```csharp
+public interface ITenantDomainService<TTenant, TTenantId, TOrganization, TUnit, TUnitId, TSeat, TSeatId, TRole, TRoleId, TTenantDomain, TTenantDomainId>
+    where TTenant : TenantAggregate<TTenantId>
+    where TTenantId : struct, ICreatableEntityId<TTenantId>, IEquatable<TTenantId>
+    where TOrganization : OrganizationAggregate<TTenantId, TUnit, TUnitId>
+    where TUnit : OrganizationUnitEntity<TUnitId>
+    where TUnitId : struct, ICreatableEntityId<TUnitId>, IEquatable<TUnitId>
+    where TSeat : SeatAggregate<TSeatId, TTenantId, TUnitId, TRoleId>
+    where TSeatId : struct, ICreatableEntityId<TSeatId>, IEquatable<TSeatId>
+    where TRole : RoleAggregate<TRoleId, TTenantId>
+    where TRoleId : struct, ICreatableEntityId<TRoleId>, IEquatable<TRoleId>
+    where TTenantDomain : TenantDomainAggregate<TTenantDomainId, TTenantId>
+    where TTenantDomainId : struct, ICreatableEntityId<TTenantDomainId>, IEquatable<TTenantDomainId>
+```
+
+The interface of `TenantDomainService`, closed over the same classes. Your code takes it as `ITenantDomainService`, an alias the generator writes, so a handler depends on the interface and a test can pass a fake of the interface. The registration that registers `TenantDomainService` registers the interface to the same instance.
+
+| Member | Summary |
+|---|---|
+| [`ListAsync(CancellationToken)`](#listasynccancellationtoken-5) | The domains of the current tenant, ordered by domain name, read for the answer and tracked by nobody. |
+| [`LoginPolicyAsync(string, CancellationToken)`](#loginpolicyasyncstring-cancellationtoken-1) | The tenant that verified the domain of `address`, with its slug and whether it enforces SSO, or `null` when no tenant verified the domain or the address has no valid domain. |
+| [`AddAsync(string, CancellationToken, TTenantDomainId?, Action<TTenantDomain>?)`](#addasyncstring-cancellationtoken-ttenantdomainid-actionttenantdomain-1) | Adds an unverified domain to the current tenant, with a new verification token. |
+| [`CheckAsync(TTenantDomainId, CancellationToken)`](#checkasyncttenantdomainid-cancellationtoken-1) | Looks up the TXT record of the domain's token and stores the result. |
+| [`ChangeSsoAsync(TTenantDomainId, bool, CancellationToken)`](#changessoasyncttenantdomainid-bool-cancellationtoken-1) | Switches SSO on or off for a domain. |
+| [`RemoveAsync(TTenantDomainId, CancellationToken)`](#removeasyncttenantdomainid-cancellationtoken-1) | Removes a domain from the current tenant. |
+
+#### `ListAsync(CancellationToken)`
+
+```csharp
+Task<Result<IReadOnlyList<TTenantDomain>>> ListAsync(CancellationToken cancellationToken)
+```
+
+The domains of the current tenant, ordered by domain name, read for the answer and tracked by nobody. A seat without [`TenancyPermissions.SettingsManage`](catalogue.md#tenancypermissions) for the whole tenant gets an empty list.
+
+**Parameters**
+
+- `cancellationToken`: Cancels the read.
+
+**Returns**: The domains of the tenant.
+
+**Remarks**
+
+A caller that is neither an active seat nor system work in the tenant gets a refusal, such as `Tenancy.NotSeated` or `Tenancy.Seat.Suspended`.
+
+**Example**
+
+```csharp
+var list = await domains.ListAsync(cancellationToken);
+```
+
+#### `LoginPolicyAsync(string, CancellationToken)`
+
+```csharp
+Task<LoginPolicy<TTenantId>?> LoginPolicyAsync(string address, CancellationToken cancellationToken)
+```
+
+The tenant that verified the domain of `address`, with its slug and whether it enforces SSO, or `null` when no tenant verified the domain or the address has no valid domain. It needs no caller, so a sign-in screen asks it before anybody signs in. It reads across tenants as system work and returns only the fields of [`LoginPolicy<TTenantId>`](#loginpolicyttenantid).
+
+**Parameters**
+
+- `address`: An e-mail address, such as `ada@harborworks.example`.
+- `cancellationToken`: Cancels the read.
+
+**Returns**: The login policy, or `null`.
+
+**Example**
+
+```csharp
+var policy = await domains.LoginPolicyAsync("ada@harborworks.example", cancellationToken);
+// policy.IsSsoEnforced: show only the button of the identity provider.
+```
+
+#### `AddAsync(string, CancellationToken, TTenantDomainId?, Action<TTenantDomain>?)`
+
+```csharp
+Task<Result<TTenantDomain>> AddAsync(
+    string domain,
+    CancellationToken cancellationToken,
+    TTenantDomainId? id = null,
+    Action<TTenantDomain>? configure = null)
+```
+
+Adds an unverified domain to the current tenant, with a new verification token. The person who manages the domain places the token as a TXT record in DNS, and [`CheckAsync`](#checkasyncttenantdomainid-cancellationtoken-1) looks for it. Another tenant may hold the same unverified domain, for example a production tenant and its test tenant.
+
+**Parameters**
+
+- `domain`: The domain, such as `HarborWorks.example`. The service trims it and writes it lowercase.
+- `cancellationToken`: Cancels the work.
+- `id`: Its id, for imports and seeding; a new one otherwise.
+- `configure`: Sets the fields the application added to its domain class on the new domain before it is handed to the repositories, so they are saved in the same transaction. When it throws, nothing is added.
+
+**Returns**: The new domain, with its token.
+
+**Remarks**
+
+The refusals of the result: `Tenancy.NotPermitted`, `Tenancy.Domain.Invalid`, `Tenancy.Tenant.Inactive`, `Tenancy.Domain.Taken` when the tenant has the domain already.
+
+**Example**
+
+```csharp
+var added = await domains.AddAsync("harborworks.example", cancellationToken);
+// Show added.VerificationToken. The person places it as a TXT record at harborworks.example.
+```
+
+#### `CheckAsync(TTenantDomainId, CancellationToken)`
+
+```csharp
+Task<Result<TTenantDomain>> CheckAsync(TTenantDomainId domain, CancellationToken cancellationToken)
+```
+
+Looks up the TXT record of the domain's token and stores the result.
+
+- A verified domain is returned as it is, with no lookup.
+- A check within [`TenancyDomainOptions.CheckInterval`](#tenancydomainoptionsttenantdomainid) of the last one is refused.
+- A record with the token gives [`DomainCheckResult.Verified`](aggregates.md#domaincheckresult), unless another tenant verified the domain, which gives [`DomainCheckResult.VerifiedElsewhere`](aggregates.md#domaincheckresult).
+- No record gives [`DomainCheckResult.RecordNotFound`](aggregates.md#domaincheckresult), and no answer of any resolver [`DomainCheckResult.LookupFailed`](aggregates.md#domaincheckresult).
+
+**Parameters**
+
+- `domain`: The domain.
+- `cancellationToken`: Cancels the work.
+
+**Returns**: The domain, with the result of the check.
+
+**Remarks**
+
+The refusals of the result: `Tenancy.NotPermitted`, `Tenancy.Domain.NotFound`, `Tenancy.Domain.Check-TooSoon` with `RetryAfterSeconds`, `Tenancy.Domain.VerifiedElsewhere` when another tenant verified the domain at the same moment.
+
+**Example**
+
+```csharp
+var checkedDomain = await domains.CheckAsync(command.Domain, cancellationToken);
+// checkedDomain.LastCheckResult is Verified once the record is in DNS.
+```
+
+#### `ChangeSsoAsync(TTenantDomainId, bool, CancellationToken)`
+
+```csharp
+Task<Result<TTenantDomain>> ChangeSsoAsync(
+    TTenantDomainId domain,
+    bool enforced,
+    CancellationToken cancellationToken)
+```
+
+Switches SSO on or off for a domain. With SSO on, every address on the domain signs in through an identity provider. The application enforces that where tokens are issued, for example in an access token hook of its identity provider that reads [`LoginPolicyAsync`](#loginpolicyasyncstring-cancellationtoken-1) or its SQL function.
+
+**Parameters**
+
+- `domain`: The domain.
+- `enforced`: Whether SSO is on.
+- `cancellationToken`: Cancels the work.
+
+**Returns**: The domain, changed.
+
+**Remarks**
+
+The refusals of the result: `Tenancy.NotPermitted`, `Tenancy.Domain.NotFound`, `Tenancy.Domain.NotVerified` to switch it on for an unverified domain.
+
+**Example**
+
+```csharp
+var changed = await domains.ChangeSsoAsync(command.Domain, enforced: true, cancellationToken);
+```
+
+#### `RemoveAsync(TTenantDomainId, CancellationToken)`
+
+```csharp
+Task<Result<TTenantDomain>> RemoveAsync(TTenantDomainId domain, CancellationToken cancellationToken)
+```
+
+Removes a domain from the current tenant. The save deletes its row.
+
+**Parameters**
+
+- `domain`: The domain.
+- `cancellationToken`: Cancels the work.
+
+**Returns**: The removed domain, as it was.
+
+**Remarks**
+
+The refusals of the result: `Tenancy.NotPermitted`, `Tenancy.Domain.NotFound`.
+
+**Example**
+
+```csharp
+await domains.RemoveAsync(command.Domain, cancellationToken);
+```
+
 ### `LoginPolicy<TTenantId>`
 
 ```csharp
@@ -3772,9 +6662,9 @@ The repository of tenants: finds, lists and adds them. The services save through
 |---|---|
 | [`FindAsync(TTenantId, CancellationToken)`](#findasyncttenantid-cancellationtoken) | The tenant, or `null` when it is not the current caller's. |
 | [`SlugTakenAsync(string, CancellationToken)`](#slugtakenasyncstring-cancellationtoken) | Whether any tenant, the caller's or not, has the slug. |
-| [`ListAsync(string?, int, CancellationToken)`](#listasyncstring-int-cancellationtoken-1) | The tenants there are, past the tenant filter, in the order of their slugs: those whose slug comes after `afterSlug`, at most `take` of them, each with its organization's name and the number of its active seats. |
-| [`NameAsync(TTenantId, CancellationToken)`](#nameasyncttenantid-cancellationtoken-1) | What `tenant`, the calling seat's, is called, whatever the seat reads of its organization: on a database that keeps its own policies, where an application's restrictive rule may keep the seat out of the organization, through Tenancy's function that runs as its owner and answers the tenants of the caller's identity, as the tenant picker reads them. |
-| [`OrganizationNameAsync(TTenantId, CancellationToken)`](#organizationnameasyncttenantid-cancellationtoken) | The organization name of `tenant`, past the tenant filter, as [`ListAsync`](#listasyncstring-int-cancellationtoken-1) reads the names for an operator. |
+| [`ListAsync(string?, int, CancellationToken)`](#listasyncstring-int-cancellationtoken-2) | The tenants there are, past the tenant filter, in the order of their slugs: those whose slug comes after `afterSlug`, at most `take` of them, each with its organization's name and the number of its active seats. |
+| [`NameAsync(TTenantId, CancellationToken)`](#nameasyncttenantid-cancellationtoken-2) | What `tenant`, the calling seat's, is called, whatever the seat reads of its organization: on a database that keeps its own policies, where an application's restrictive rule may keep the seat out of the organization, through Tenancy's function that runs as its owner and answers the tenants of the caller's identity, as the tenant picker reads them. |
+| [`OrganizationNameAsync(TTenantId, CancellationToken)`](#organizationnameasyncttenantid-cancellationtoken) | The organization name of `tenant`, past the tenant filter, as [`ListAsync`](#listasyncstring-int-cancellationtoken-2) reads the names for an operator. |
 | [`Add(TTenant)`](#addttenant) | Adds a new tenant to the unit of work. |
 
 #### `FindAsync(TTenantId, CancellationToken)`
@@ -3829,7 +6719,7 @@ What `tenant`, the calling seat's, is called, whatever the seat reads of its org
 Task<string?> OrganizationNameAsync(TTenantId tenant, CancellationToken cancellationToken)
 ```
 
-The organization name of `tenant`, past the tenant filter, as [`ListAsync`](#listasyncstring-int-cancellationtoken-1) reads the names for an operator. A storage that keeps tenants apart by itself answers only what the caller may read there. `null` for a tenant that the caller cannot read or that does not exist.
+The organization name of `tenant`, past the tenant filter, as [`ListAsync`](#listasyncstring-int-cancellationtoken-2) reads the names for an operator. A storage that keeps tenants apart by itself answers only what the caller may read there. `null` for a tenant that the caller cannot read or that does not exist.
 
 **Parameters**
 

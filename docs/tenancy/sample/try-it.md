@@ -44,7 +44,7 @@ does.
 | Who am I | The seat, its placements with their dated grants, and its roles, marked when they manage access. Every permission held now, with the units it reaches. |
 | My projects | The projects that the seat sees, its roles on each, and whether it reaches each project through the crew or the organization. |
 | A project | Its crew, its inspections and its actions. A caller who manages the crew also sees the members' dated roles. An action button is filled when the seat may use it, and outlined ("not allowed, try anyway") when not. Every button sends the call and shows the answer. |
-| Crew roles | The tenant's project roles. Make, rename and archive them, and set their permissions. |
+| Crew roles | The tenant's project roles. Make, rename and archive them, and set their descriptions and permissions. |
 | Try it | Any call by hand, as the person, as nobody, or in another tenant. The directory, asked about one id. [The presets](#the-presets). |
 | Access history | Who changed whose access, newest first, for a caller with `tenancy.history.view`. |
 | Invitations | The open invitations. Revoke one, or invite by address. The token is shown once, as a link. |
