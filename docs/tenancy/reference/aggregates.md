@@ -3938,7 +3938,7 @@ The tenant proves the domain with a DNS TXT record at the domain that holds [`Ve
 
 Several tenants may claim one domain while it is unverified, for example a tenant and its test tenant. One tenant at most verifies it: the check of a second tenant stores [`DomainCheckResult.VerifiedElsewhere`](#domaincheckresult), and a unique index on the verified domains refuses a second verification that is saved at the same moment.
 
-[`IsSsoEnforced`](#tenantdomain-tenantdomainaggregatettenantdomainid-ttenantid-tunitid) asks for a sign-in through an identity provider, such as Microsoft, for every address on the domain. It can be switched on for a verified domain only. Tenancy stores the setting and reads it in `TenantDomainService.LoginPolicyAsync`. The hook of the identity provider refuses a password sign-in.
+When [`IsSsoEnforced`](#tenantdomain-tenantdomainaggregatettenantdomainid-ttenantid-tunitid) is `true`, every address on the domain signs in through an identity provider, such as Microsoft. `ChangeSso` turns the setting on for a verified domain only. Tenancy stores the setting and reads it in `TenantDomainService.LoginPolicyAsync`. The hook of the identity provider refuses a password sign-in.
 
 [`JoinPolicy`](#tenantdomain-tenantdomainaggregatettenantdomainid-ttenantid-tunitid) sets whether a person with a verified address on the domain may join the tenant, with [`JoinUnitId`](#tenantdomain-tenantdomainaggregatettenantdomainid-ttenantid-tunitid) and [`JoinRole`](#tenantdomain-tenantdomainaggregatettenantdomainid-ttenantid-tunitid) as the unit and the role that person gets. A new domain has the policy [`JoinPolicy.Closed`](#joinpolicy). Only a verified domain can have another policy. In an application without a join request class ([`JoinRequestAggregateAttribute<TJoinRequestId>`](#joinrequestaggregateattributetjoinrequestid)) every domain keeps the policy `Closed`.
 
@@ -3961,7 +3961,7 @@ The tenant, the domain and the token do not change after the domain was added. T
 | `DateTimeOffset? LastCheckedAt { get; }` | When the last check ran, or `null` when nobody checked the domain yet. |
 | `DomainCheckResult? LastCheckResult { get; }` | What the last check found, or `null` when nobody checked the domain yet. |
 | `bool IsSsoEnforced { get; }` | Whether every address on the domain signs in through an identity provider. Only a verified domain has it. |
-| `JoinPolicy JoinPolicy { get; }` | Whether a person with a verified address on the domain may join the tenant, and whether somebody approves that first. |
+| `JoinPolicy JoinPolicy { get; }` | Whether a person with a verified address on the domain may join the tenant, and whether a seat approves the join request first. |
 | `TUnitId? JoinUnitId { get; }` | The unit where a person who joins is placed, or `null` while the policy is closed. |
 | `RoleKey? JoinRole { get; }` | The key of the role a person who joins gets at [`JoinUnitId`](#tenantdomain-tenantdomainaggregatettenantdomainid-ttenantid-tunitid), or `null` while the policy is closed. The domain stores the [`RoleKey`](#rolekey), because a key is the same in every environment. |
 | `bool IsVerified { get; }` | Whether a check found the token. |
