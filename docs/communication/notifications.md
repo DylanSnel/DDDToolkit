@@ -256,7 +256,7 @@ public sealed class InvitationAcceptedText(MailRenderer renderer)
 
 For a mail in more than one language, you write the sentences in resource files next to the component. The component
 sets the order of the blocks once, and every language uses that order. The diagram shows which parts make one mail.
-Purple is the component of the mail, and green is the result.
+Purple is the component of the mail, green is the result, and grey marks the other files of the application.
 
 ```mermaid
 flowchart LR
@@ -268,8 +268,10 @@ flowchart LR
     layout --> plain["Plain text part"]
     classDef strong fill:#5b2ec933,stroke:#5b2ec9,stroke-width:2px
     classDef good fill:#1f8a5b26,stroke:#1f8a5b
+    classDef muted fill:none,stroke:#9a9ab5,stroke-dasharray:4 3,color:#9a9ab5
     class mail strong
     class html,plain good
+    class text,model,resx,layout muted
 ```
 
 | Key | `InvitationAcceptedMail.resx` | `InvitationAcceptedMail.nl.resx` |
