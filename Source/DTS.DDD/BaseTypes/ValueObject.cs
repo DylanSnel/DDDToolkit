@@ -50,7 +50,7 @@ public abstract record ValueObject : IValueObject
 
     /// <summary>
     /// The rules, as a yes or no. The default accepts everything. The generator overrides this when the value object
-    /// declares a nested <c>Validator</c> with rules.
+    /// declares a nested <c>Validator</c> with rules, or has a property of another value object.
     /// </summary>
     [Internal]
     protected virtual bool Validate() => true;
@@ -75,8 +75,8 @@ public abstract record ValueObject : IValueObject
     /// <summary>
     /// True when <see cref="Validate(ValidationErrorBuilder)"/> adds nothing whenever <see cref="Validate()"/> returns
     /// <see langword="true"/>. The base then skips the <see cref="ValidationErrorBuilder"/> for a valid value, so a
-    /// valid value allocates nothing. The generator for a nested <c>Validator</c> returns <see langword="true"/>,
-    /// because both of its overrides run the same rules. The default is <see langword="false"/>, so a hand-written
+    /// valid value allocates nothing. The generated overrides return <see langword="true"/>,
+    /// because both run the same rules. The default is <see langword="false"/>, so a hand-written
     /// <see cref="Validate(ValidationErrorBuilder)"/> always runs.
     /// </summary>
     [Internal]
