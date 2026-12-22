@@ -2035,7 +2035,7 @@ Whether a seat's grants count. Only the grants of an active seat give permission
 
 | Member | Summary |
 |---|---|
-| `Active = 0` | In use: its grants give it permissions. |
+| `Active = 0` | In use. The grants of an active seat give the seat permissions. |
 | `Suspended = 1` | Stopped for now. Its placements and grants stay, and give it nothing until it is reactivated. |
 | `Deactivated = 2` | Stopped, for example because the person left. Reactivating a deactivated seat removes the seat's placements and grants and makes the seat active. The seat of an invitation that nobody accepted has no identity and cannot be reactivated. |
 | `Invited = 3` | Made by an invitation and not accepted yet. It has no identity, and its placements and grants give nobody anything. Accepting the invitation makes it active. Cancelling the invitation deactivates it. When the invitation runs out, the seat stays invited until somebody cancels the invitation. |
