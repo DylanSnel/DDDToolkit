@@ -3136,7 +3136,7 @@ The audience adds no check to a grant. `SeatService.GrantAsync` gives a role of 
 
 | Member | Summary |
 |---|---|
-| `Organization = 0` | A role that is given at a unit, such as an office manager. The role may hold every permission of the catalogue. |
+| `Organization = 0` | A role that is given at a unit, such as an area manager. The role may hold every permission of the catalogue. |
 | `Resource = 1` | A role that is given on one resource, such as the lead of a workshop. The role holds no permission of Tenancy and no permission that is asked for the whole tenant ([`Permission.TenantWide`](catalogue.md#permission)), because neither acts on a resource. |
 
 ### `RoleStatus`
