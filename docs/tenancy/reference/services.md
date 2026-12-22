@@ -5259,7 +5259,7 @@ public Task<Result<AcceptedInvitation>> AcceptAsync(
 
 Accepts the invitation `token` is for, as the signed-in identity that is calling: in one save it gives the invitation's invited seat that identity, which makes the seat active with the placement and grants the invitation gave it, and marks the invitation as accepted.
 
-A person whose seat in the tenant is deactivated gets that seat back when the invitation was issued after the deactivation. The seat keeps its id and identity, loses its old placements and grants, and gets the placement and grants of the invitation. The seat that the invitation made is deactivated, and [`InvitationAggregate.SeatId`](aggregates.md#seatid) names the person's seat.
+A person whose seat in the tenant is deactivated gets that seat back when the invitation was issued after the deactivation. The seat keeps its id and identity. `AcceptAsync` removes the old placements and grants of the seat. The seat gets the placement and grants of the invitation. `AcceptAsync` deactivates the seat that the invitation made. [`InvitationAggregate.SeatId`](aggregates.md#seatid) changes to the id of the person's seat.
 
 The caller is the toolkit's current user, read here and never handed in: a signed-in user with a verified identity, whose token role may hold a seat, and who did not sign in anonymously. It names no tenant and needs no seat: the token says which invitation, and so which tenant. Nothing is found by an address.
 
@@ -5292,7 +5292,7 @@ The result can hold these refusals:
 - `Tenancy.Invitation.Lapsed`: the end of the invitation has passed.
 - `Tenancy.Invitation.Address-Mismatch`: the invitation is for another address.
 - `Tenancy.Tenant.Inactive`: the tenant is not active.
-- `Tenancy.Seat.Identity-HasSeat`: the person has an active or a suspended seat. The code also refuses a person with a deactivated seat when the invitation was issued before the deactivation.
+- `Tenancy.Seat.Identity-HasSeat`: the person has an active or a suspended seat. `AcceptAsync` also returns this code for a person with a deactivated seat in three cases. The invitation was issued before the deactivation, the person issued the invitation, or the seat has no value in `DeactivatedAt`.
 - `Tenancy.Invitation.SeatKind-Mismatch`: the deactivated seat has another kind than the invitation.
 - `Tenancy.Unit.NotFound` or `Tenancy.Unit.NotActive`: the unit of the invitation is gone or not active.
 - `Tenancy.Seat.Kind-Unknown`: the catalogue no longer declares the kind.
@@ -5814,7 +5814,7 @@ Task<Result<AcceptedInvitation>> AcceptAsync(
 
 Accepts the invitation `token` is for, as the signed-in identity that is calling: in one save it gives the invitation's invited seat that identity, which makes the seat active with the placement and grants the invitation gave it, and marks the invitation as accepted.
 
-A person whose seat in the tenant is deactivated gets that seat back when the invitation was issued after the deactivation. The seat keeps its id and identity, loses its old placements and grants, and gets the placement and grants of the invitation. The seat that the invitation made is deactivated, and [`InvitationAggregate.SeatId`](aggregates.md#seatid) names the person's seat.
+A person whose seat in the tenant is deactivated gets that seat back when the invitation was issued after the deactivation. The seat keeps its id and identity. `AcceptAsync` removes the old placements and grants of the seat. The seat gets the placement and grants of the invitation. `AcceptAsync` deactivates the seat that the invitation made. [`InvitationAggregate.SeatId`](aggregates.md#seatid) changes to the id of the person's seat.
 
 The caller is the toolkit's current user, read here and never handed in: a signed-in user with a verified identity, whose token role may hold a seat, and who did not sign in anonymously. It names no tenant and needs no seat: the token says which invitation, and so which tenant. Nothing is found by an address.
 
@@ -5847,7 +5847,7 @@ The result can hold these refusals:
 - `Tenancy.Invitation.Lapsed`: the end of the invitation has passed.
 - `Tenancy.Invitation.Address-Mismatch`: the invitation is for another address.
 - `Tenancy.Tenant.Inactive`: the tenant is not active.
-- `Tenancy.Seat.Identity-HasSeat`: the person has an active or a suspended seat. The code also refuses a person with a deactivated seat when the invitation was issued before the deactivation.
+- `Tenancy.Seat.Identity-HasSeat`: the person has an active or a suspended seat. `AcceptAsync` also returns this code for a person with a deactivated seat in three cases. The invitation was issued before the deactivation, the person issued the invitation, or the seat has no value in `DeactivatedAt`.
 - `Tenancy.Invitation.SeatKind-Mismatch`: the deactivated seat has another kind than the invitation.
 - `Tenancy.Unit.NotFound` or `Tenancy.Unit.NotActive`: the unit of the invitation is gone or not active.
 - `Tenancy.Seat.Kind-Unknown`: the catalogue no longer declares the kind.
