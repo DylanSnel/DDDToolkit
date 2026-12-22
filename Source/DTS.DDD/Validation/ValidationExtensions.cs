@@ -9,9 +9,9 @@ namespace DTS.DDD.Validation;
 /// an API layer can answer with a refusal rather than a 500, and a validation pass can collect every
 /// failure in a request before it answers.
 /// <para>
-/// They are extension methods rather than generated members on purpose. Nothing lands on your types, so
-/// nothing new turns up in an Entity Framework model or a GraphQL schema, and the toolkit stays out of
-/// your signatures: it gives you the failures and you put them in whichever result type you already use.
+/// They are extension methods, so nothing new turns up in an Entity Framework model or a GraphQL schema.
+/// <c>TryToValid</c> gives the failures for a result type of your own. <c>ToValidResult</c> returns the
+/// <see cref="Results.Result{T}"/> of the toolkit.
 /// </para>
 /// </summary>
 public static class ValidationExtensions
@@ -53,6 +53,28 @@ public static class ValidationExtensions
         errors = value.ValidationErrors;
         return false;
     }
+
+    /// <summary>
+    /// Converts a value object into its always-valid twin, or returns <c>Validation.Value-Invalid</c> with the failures.
+    /// A request handler uses it for input from outside and returns the error. <c>ToValid()</c> throws instead.
+    /// </summary>
+    /// <typeparam name="TValid">The twin type, inferred from the value object.</typeparam>
+    /// <param name="value">The value object to convert.</param>
+    /// <returns>The twin, or the <see cref="Results.InvalidError"/> that <see cref="Results.Errors.InvalidValueObject"/> makes.</returns>
+    /// <example>
+    /// <code>
+    /// var address = EmailAddress.Create(command.Email).ToValidResult();
+    /// if (address.IsFailure)
+    /// {
+    ///     return address.Error;
+    /// }
+    /// </code>
+    /// </example>
+    public static Results.Result<TValid> ToValidResult<TValid>(this IValidatable<TValid> value)
+        where TValid : class
+        => value.TryToValid(out var valid, out var errors)
+            ? valid
+            : Results.Errors.InvalidValueObject(value.GetType(), errors);
 
     /// <summary>
     /// Converts a value object into its always-valid twin, for a caller that only needs to know whether

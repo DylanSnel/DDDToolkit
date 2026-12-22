@@ -99,6 +99,8 @@ public sealed partial record OutOfStock(string Sku, int Available) : ConflictErr
 - `Message` fills each placeholder from the property with the same name, with the invariant culture:
   `new OutOfStock("tea", 5).Message` is `Only 5 left of tea.`. A placeholder may carry a format, such as
   `{Price:0.00}`. `{{` and `}}` are literal braces.
+- A placeholder of a single value object prints its `Value`. `{Email}` of an `EmailAddress Email` prints
+  `rhea@harborworks.test`. The `ToString()` of the record would print `EmailAddress { Value = ... }`.
 - `Arguments` holds each public property of the record and of its own base records, by name. The properties of `Error`
   and its five kinds are no arguments, so `Failures` of `InvalidError` is not among them. Here those
   are `Sku` and `Available`. A localizer fills its translated template for `Stock.Item.OutOfStock` from them.
@@ -232,6 +234,16 @@ two things for such a request:
   code that throws an `ErrorException` gives a failed result with the error of the exception. The handler does not run
   after a refused check. An invalid value object that throws an `InvalidValueObjectException` gives an `InvalidError`
   with the code `Validation.Value-Invalid`, the name of the value object as the argument `ValueObject`, and its failures.
+- **A handler returns the same error for input from outside.** `ToValidResult()` converts a value object into its
+  twin, or returns that `InvalidError` without a throw:
+
+  ```csharp
+  var address = EmailAddress.Create(command.Email).ToValidResult();
+  if (address.IsFailure)
+  {
+      return address.Error;
+  }
+  ```
 - **Every failure is logged.** The line names the request, the error type and the code:
   `ReserveStock gave NotFoundError stock.unknown`. It leaves out the message and the arguments, because they may hold
   personal data such as an address.

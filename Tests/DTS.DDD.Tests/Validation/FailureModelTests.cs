@@ -11,10 +11,9 @@ namespace DTS.DDD.Tests.Validation;
 /// <summary>
 /// The failure model that is not an exception.
 /// <para>
-/// DECISION (pinned here): the toolkit ships the Try pattern, not a <c>Result&lt;T&gt;</c>.
-/// <c>TryToValid()</c> hands back the twin and the failures; what you put them in is your business, so a
-/// codebase already using FluentResults, ErrorOr or its own result type is not asked to adopt a fourth.
-/// The throwing path is untouched: <c>ToValid()</c> and <c>EnsureValidated()</c> still throw.
+/// <c>TryToValid()</c> hands back the twin and the failures for a codebase with its own result type.
+/// <c>ToValidResult()</c> returns the <c>Result&lt;T&gt;</c> of the toolkit, with <c>Validation.Value-Invalid</c> for an
+/// invalid value. The throwing path is untouched: <c>ToValid()</c> and <c>EnsureValidated()</c> still throw.
 /// </para>
 /// </summary>
 public class FailureModelTests
@@ -31,6 +30,27 @@ public class FailureModelTests
         converted.Should().BeTrue();
         valid.Should().BeOfType<ValidEmailAddress>().Which.Value.Should().Be("ada@example.com");
         errors.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void ToValidResult_returns_the_twin_of_a_valid_value()
+    {
+        var result = EmailAddress.Create("ada@example.com").ToValidResult();
+
+        result.IsSuccess.Should().BeTrue();
+        result.Value.Value.Should().Be("ada@example.com");
+    }
+
+    [Fact]
+    public void ToValidResult_returns_Value_Invalid_with_the_failures_of_an_invalid_value()
+    {
+        var result = EmailAddress.Create("nope").ToValidResult();
+
+        result.IsFailure.Should().BeTrue();
+        var error = result.Error.Should().BeOfType<DTS.DDD.Results.InvalidError>().Which;
+        error.Code.Should().Be(DTS.DDD.Results.Errors.ValueInvalidCode);
+        error.Failures.Should().ContainSingle().Which.PropertyName.Should().Be("Value");
+        error.Arguments[ValidationError.ValueObjectArgument].Should().Be("EmailAddress");
     }
 
     [Fact]

@@ -8,6 +8,23 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 [commit log](https://github.com/DylansTechStack/DDDToolkit/commits/main) and the
 [git tags](https://github.com/DylansTechStack/DDDToolkit/tags).
 
+## [0.58.0] - 2026-12-22
+
+DTS Pro releases 0.58.0 on this release. The packages of DTS Pro have no changes of their own.
+
+### Added
+
+- `value.ToValidResult()` in `DTS.DDD.Validation` returns `Result<TValid>`: the always-valid twin, or an `InvalidError`
+  with the code `Validation.Value-Invalid`, the argument `ValueObject` and the failures. A request handler uses it for
+  input from outside, such as `EmailAddress.Create(command.Email).ToValidResult()`, and returns the error.
+- `Errors.InvalidValueObject(type, failures)` makes that `InvalidError`. `Errors.FromInvalidValueObject` returns the
+  same error for an `InvalidValueObjectException`.
+
+### Changed
+
+- A placeholder in the message of `[ErrorCode]` prints the `Value` of a single value object. `{Email}` of an
+  `EmailAddress Email` printed the `ToString()` of the record before, such as `EmailAddress { Value = ... }`.
+
 ## [0.57.0] - 2026-12-22
 
 DTS Pro releases 0.57.0 on this release. In DTS Pro 0.57.0, `RenameAsync` of the
