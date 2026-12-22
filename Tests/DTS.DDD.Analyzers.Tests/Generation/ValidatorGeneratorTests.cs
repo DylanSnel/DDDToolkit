@@ -405,6 +405,19 @@ public class ValidatorGeneratorTests
     }
 
     [Fact]
+    public void A_value_object_that_names_its_base_type_adds_the_failures_of_a_nested_value_object()
+    {
+        var emitted = Run(
+            PostalCode + """
+            [ValueObject]
+            public partial record Address(string Street, PostalCode PostalCode) : DTS.DDD.BaseTypes.ValueObject;
+            """).Emit();
+
+        Failures(emitted, emitted.New("Sample.Address", "Kade 1", emitted.New("Sample.PostalCode", "12")))
+            .Should().ContainSingle().Which.PropertyName.Should().Be("PostalCode.Value");
+    }
+
+    [Fact]
     public void A_hand_written_Validate_without_failures_runs_next_to_the_check_of_the_nested_value_objects()
     {
         var emitted = Run(

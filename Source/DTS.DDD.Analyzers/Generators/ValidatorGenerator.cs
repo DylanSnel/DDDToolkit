@@ -119,7 +119,7 @@ public sealed class ValidatorGenerator : IIncrementalGenerator
     private static ValidatorModel? DescribeNested(GeneratorAttributeSyntaxContext context, CancellationToken cancellationToken)
     {
         if (context.TargetSymbol is not INamedTypeSymbol { IsRecord: true, IsValueType: false } container
-            || container.BaseType is { SpecialType: not SpecialType.System_Object } parent && parent.ToDisplayString() != KnownTypes.BaseTypesNamespace + ".ValueObject"
+            || container.BaseType is { SpecialType: not SpecialType.System_Object } parent && parent.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat) != KnownTypes.BaseTypesNamespace + ".ValueObject"
             || container.GetTypeMembers("Validator").Any(validator => validator.DeclaringSyntaxReferences
                 .Any(reference => reference.GetSyntax(cancellationToken) is ClassDeclarationSyntax declaration && HasRules(declaration))))
         {
