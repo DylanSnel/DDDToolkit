@@ -8,6 +8,17 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 [commit log](https://github.com/DylansTechStack/DDDToolkit/commits/main) and the
 [git tags](https://github.com/DylansTechStack/DDDToolkit/tags).
 
+## [0.51.0] - 2026-12-22
+
+DTS Pro releases 0.51.0 on this release. DTS Pro 0.51.0 adds `ICommunicationRepositories.ListDeliveriesAboutAsync`,
+which reads the deliveries of several subjects with one statement.
+
+### Added
+
+- The Communication docs describe `ListDeliveriesAboutAsync`, with an example that reads the newest delivery of each
+  subject in a list.
+- The skill page `references/tenancy.md` names `ListDeliveriesAboutAsync` for a DataLoader of the mail status.
+
 ## [0.50.0] - 2026-12-21
 
 DTS Pro releases 0.50.0 on this release. DTS Pro 0.50.0 adds spans for Npgsql, HotChocolate and Communication, an
