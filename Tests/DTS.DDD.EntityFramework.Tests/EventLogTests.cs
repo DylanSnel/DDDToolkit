@@ -190,7 +190,7 @@ public sealed class EventLogTests : IDisposable
         (await SettledAsAsync(host, CurrentUserSnapshot.SystemIn("apiary"), 3)).Should().Be(new ActedBy(ActedByKinds.System, null, "apiary"), "scoped system work is the system, and the scope is in ActedByScope");
         (await SettledAsAsync(host, CurrentUserSnapshot.System, 4)).Should().Be(new ActedBy(ActedByKinds.System, null));
         (await SettledAsAsync(host, CurrentUserSnapshot.Anonymous, 5)).Should().Be(new ActedBy(ActedByKinds.Anonymous, null));
-        (await SettledAsAsync(host, caller: null, 6)).Should().Be(new ActedBy(ActedByKinds.System, null), "outside any caller the application itself acts, as in every host that requires none");
+        (await SettledAsAsync(host, caller: null, 6)).Should().Be(new ActedBy(ActedByKinds.System, null), "outside any caller, system work acts, as in every host that requires none");
 
         // A host whose caller accessor knows the request is asked through it.
         await using (var requests = Host(services: services => services.AddSingleton<ICurrentUser>(new UserOfTheTest { Current = CurrentUserSnapshot.FromClaims($$"""{"sub":"{{alice}}"}""") })))

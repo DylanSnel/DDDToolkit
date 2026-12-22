@@ -49,7 +49,7 @@ The project that declares Tenancy's classes gets that class in the global namesp
 
 It keeps no state of its own. `AccessManager.CurrentUser` and [`CurrentTenant`](#currenttenant) read the current flow of work each time they are asked, so they follow every `Begin` made after the service was handed out.
 
-`BeginSystem()`, `BeginSystem(scope)`, [`BeginSystemIn`](#beginsysteminttenantid-tseatid-string), [`BeginTokenIn`](#begintokeninttenantid-tseatid-string) and [`BeginIntegrationIn`](#beginintegrationinttenantid-guid-string) each start work that is not the caller's own, for one `using`. Each begins the tenant the work acts in, or none, and the kind of work together. The kind sets how Tenancy records the work and which database role it runs as. The row access rules apply to each of them. When the result is disposed, the user before it is current again. Put the `using` around the one call that needs the work. `AccessManager.BeginAs`, with a user's id or a snapshot, `AccessManager.BeginSystemBypassingRowAccess` and `AccessManager.BeginNone` are the core's, and leave the tenant as it is.
+`BeginSystem()`, `BeginSystem(scope)`, [`BeginSystemIn`](#beginsysteminttenantid-tseatid-string), [`BeginTokenIn`](#begintokeninttenantid-tseatid-string) and [`BeginIntegrationIn`](#beginintegrationinttenantid-guid-string) each start work that is not the caller's own, for one `using`. Each of these methods sets the tenant of the work, or no tenant, and the kind of work in one step. The kind sets how Tenancy records the work and which database role it runs as. The row access rules apply to each of them. When the result is disposed, the user before it is current again. Put the `using` around the one call that needs the work. `AccessManager.BeginAs`, with a user's id or a snapshot, `AccessManager.BeginSystemBypassingRowAccess` and `AccessManager.BeginNone` are the core's, and leave the tenant as it is.
 
 Tenancy's queries for the current caller come from the context you query: `db.Tenancy()`, which `DTS.Tenancy.EntityFramework` writes for your ids. A read source that is not Entity Framework asks [`In`](#initenancyreadsourcettenantid-tseatid-tunitid-troleid-iqueryexecutor).
 
@@ -574,7 +574,7 @@ Who is asking Tenancy, with the application's ids. Tenancy never takes this from
 | `TTenantId? Tenant { get; }` | The tenant a seat or system work in a tenant acts in. |
 | `TSeatId? Seat { get; }` | The caller's seat; for system work in a tenant, the seat it acts for, if any, which is only recorded as who placed or granted something and gives no rights of its own. |
 | `string? Refusal { get; }` | For [`TenancyUserKind.Nobody`](#tenancyuserkind), the refusal code that says why; otherwise `null`. |
-| `TenancyActor<TSeatId>? Actor { get; }` | Who a change this user makes is recorded as. A seat is recorded as itself. System work is recorded as the system with its scope, or as the operator, the token or the integration that [`TenancyWork`](#tenancywork) began it for. `null` for nobody, who changes nothing. An event log's rows, the columns of [`RecordsWhoChangedAttribute<TSeatId>`](entity-framework.md#recordswhochangedattributetseatid) and the records of Tenancy all read [`Actor`](#tenancyuserttenantid-tseatid), so they record the same actor. |
+| `TenancyActor<TSeatId>? Actor { get; }` | The actor that Tenancy records for a change by this user. A seat is recorded as itself. System work is recorded as the system with its scope, or as the operator, the token or the integration that [`TenancyWork`](#tenancywork) began it for. `null` for nobody, who changes nothing. An event log's rows, the columns of [`RecordsWhoChangedAttribute<TSeatId>`](entity-framework.md#recordswhochangedattributetseatid) and the records of Tenancy all read [`Actor`](#tenancyuserttenantid-tseatid), so they record the same actor. |
 | `TTenantId? NamedTenant { get; }` | The tenant an operator's request names, as tenant selection found it: where a command marked `[Operator(Tenant = OperatorTenant.FromRequest)]` acts, and what a `[ForTenant]` member is held to. `null` for every other caller. The operator holds nothing there, and the caller is nobody. |
 | `string? SeatKind { get; }` | The kind of the caller's seat, as the seat stores it, for a seat; `null` for every other caller, system work included. |
 | `bool InOrganization { get; }` | Whether the caller acts inside the organization: a seat of a kind inside it, and system work, which acts inside every part of it. False for a seat of a kind outside it, and for nobody. |
@@ -983,7 +983,7 @@ Every domain event of Tenancy's carries one as `By`, the actor of the caller who
 | `Guid? Connection { get; init; }` | The id of the connection to another system that an integration's work runs for. |
 | [`OfSeat(TSeatId)`](#ofseattseatid) | A person, through `seat`. |
 | [`OfOperator(Guid, string)`](#ofoperatorguid-string) | An operator of the application, by the verified identity they signed in with, in the scope of the work that carries out what they asked. |
-| [`OfSystem(string, TSeatId?)`](#ofsystemstring-tseatid) | The application's own work in `scope`. |
+| [`OfSystem(string, TSeatId?)`](#ofsystemstring-tseatid) | System work in `scope`. |
 | [`OfToken(TSeatId, string)`](#oftokentseatid-string) | A link that carries a token `seat` made, in the scope of the work that answers it. |
 | [`OfIntegration(Guid, string)`](#ofintegrationguid-string) | A connection to another system, in the scope of the work that reads from it or writes to it. |
 | [`ToRecorded()`](#torecorded) | The actor as a row keeps it, in the columns of [`RecordsWhoChangedAttribute<TSeatId>`](entity-framework.md#recordswhochangedattributetseatid). |
@@ -1041,7 +1041,7 @@ An operator of the application, by the verified identity they signed in with, in
 public static TenancyActor<TSeatId> OfSystem(string scope, TSeatId? forSeat = null)
 ```
 
-The application's own work in `scope`.
+System work in `scope`.
 
 **Parameters**
 
@@ -1116,7 +1116,7 @@ A [`TenancyActor<TSeatId>`](#tenancyactortseatid) without its id type, for code 
 | `object? SeatId { get; }` | The seat, boxed: a seat's own, the seat a token stands for, or the seat system work is done for; `null` when there is none. |
 | `Guid? Operator { get; }` | An operator's verified identity; `null` for every other kind. |
 | `Guid? Connection { get; }` | The id of the connection of an integration. `null` for every other kind. |
-| `string? Scope { get; }` | The scope of the application's own work; `null` for a seat. |
+| `string? Scope { get; }` | The scope of system work. `null` for a seat. |
 | [`ToActedBy()`](#toactedby-1) | The actor as the toolkit's own records keep it: a kind, an id and a scope. |
 
 #### `ToActedBy()`
@@ -1274,7 +1274,7 @@ public sealed class TenancyActorKindJsonConverter : JsonConverter<TenancyActorKi
 
 Writes a kind as the word a record keeps it by. An event that names who made a change is stored for good, and a number would change its meaning with the order the members are declared in.
 
-The kind of a `TenancyActor` names this converter itself, so the word does not depend on what the serializer is told about enums in general: an outbox whose options write every enum by its member's name still stores `seat`, the word the row of an event log keeps next to it. It is public so that a serializer context generated at compile time can name it too.
+The property `TenancyActor.Kind` carries this converter in a `JsonConverterAttribute`, so the word does not depend on the enum options of the serializer. An outbox whose options write every enum by its member's name still stores `seat`, the word the row of an event log keeps next to it. It is public so that a serializer context generated at compile time can name it too.
 
 | Member | Summary |
 |---|---|

@@ -42,7 +42,7 @@ public class ActedByTests
     {
         var accessor = new CurrentUserActedByAccessor();
 
-        accessor.Current.Should().Be(new ActedBy(ActedByKinds.System, null), "outside any caller the application itself acts");
+        accessor.Current.Should().Be(new ActedBy(ActedByKinds.System, null), "outside any caller, system work acts");
         using (TestAccess.BeginAs(Ada))
         {
             accessor.Current.Should().Be(new ActedBy(ActedByKinds.User, Ada.ToString()));
