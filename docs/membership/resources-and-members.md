@@ -505,8 +505,8 @@ public sealed partial class Project
 }
 ```
 
-The application registers an `IOwnerRole<Project, RoleId>`, which returns the owner role. Here it is the copy of a starter
-role of the tenant:
+The application registers an `IOwnerRole<Project, RoleId>`, which returns the owner role. In this example the owner
+role is the copy that the tenant has of a starter role:
 
 ```csharp
 public sealed class ProjectLead(IRoleService roles) : IOwnerRole<Project, RoleId>
@@ -531,8 +531,8 @@ await members.ChangeOwnersAsync(command.Project, add: [rhea], remove: [leo], can
 - **At least one owner stays.** `ChangeOwnersAsync`, `TakeRoleAsync`, `RemoveAsync` and `LeaveAsync` refuse to take the
   last owner, with `Membership.Owner.Last`. Another owner counts only when its membership and its owner role have no end.
 - **A new owner is a member from now on, with no end.** A member that becomes an owner keeps its other roles.
-- **A removed owner stays a member** with its other roles. Call `RemoveAsync` to take it off the list.
-- **`GiveRoleAsync` and `AddAsync` with the owner role** make an owner as well. They call the hooks `OnRoleGiven` and
+- **A removed owner stays a member** with its other roles. Call `RemoveAsync` to take the member off the list.
+- **`GiveRoleAsync` and `AddAsync` with the owner role** make an owner as well. These two methods call the hooks `OnRoleGiven` and
   `OnMemberAdded`.
 - **An owner is inside the organization.** Another kind of seat is refused with `Membership.Owner.OutsideOrganization`.
 - **The owner role can be missing.** `FindAsync` returns `null` for a tenant without the role. `OpenAsync` then adds the
@@ -545,7 +545,26 @@ await members.ChangeOwnersAsync(command.Project, add: [rhea], remove: [leo], can
 
 A GraphQL field that shows the members of a resource reads them through a DataLoader. A list of 20 boards with their
 members then sends one query for the members. Reference `DylansTechStack.Pro.Membership.DataLoaders` in the application
-project of the module. The generator writes one registration for each member class:
+project of the module. The generator writes one registration for each member class.
+
+The diagram shows a list of three boards. Purple is the DataLoader, and green is the one query that it sends. Grey are
+the GraphQL fields that load members.
+
+```mermaid
+flowchart LR
+    crane["<b>Crane schedule</b><br/><small>members</small>"] --> loader["<b>IMembersDataLoader</b><br/><small>collects three board ids</small>"]
+    quay["<b>Quay plan</b><br/><small>members</small>"] --> loader
+    tide["<b>Tide table</b><br/><small>members</small>"] --> loader
+    loader --> query["<b>ListAsync(resources)</b><br/><small>one query</small>"]
+    classDef strong fill:#5b2ec933,stroke:#5b2ec9,stroke-width:2px
+    classDef good fill:#1f8a5b26,stroke:#1f8a5b
+    classDef muted fill:none,stroke:#9a9ab5,stroke-dasharray:4 3,color:#9a9ab5
+    class loader strong
+    class query good
+    class crane,quay,tide muted
+```
+
+The module registers the DataLoader in its application project:
 
 ```csharp
 services.AddBoardMembersDataLoader();
@@ -568,7 +587,7 @@ public sealed class ListBoardMembersHandler(IMembersDataLoader<BoardId, BoardMem
 - The DataLoader reads through `ListAsync(resources)` of the member service, in one query for every 200 resources. Each
   batch runs in a service scope of its own.
 - A board that the caller does not see gets `Membership.Resource.NotFound`.
-- The members come in the order of `ListAsync`, the owner first.
+- The members come in the order of `ListAsync`. For a resource with an `[Owner]` property, the owner is first.
 
 ## Several kinds of resource
 

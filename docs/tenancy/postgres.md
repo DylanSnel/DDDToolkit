@@ -696,7 +696,8 @@ public async Task<List<string>> VisibleProjectsAsync(CancellationToken cancellat
   calls it. A rule that names the function by hand names the new one, through
   `TenancyFunctionNames.TenantSeats`.
 - **`tenant_roles_with_audience()` replaces `tenant_roles_with_starter_roles()`** for the same reason. A module that maps
-  `AddTenancyReadFunctions` gets a changed model snapshot, so add an EF Core migration to that module. Its `Up` is empty.
+  `AddTenancyReadFunctions` gets a changed model snapshot, so add an EF Core migration to that module. The `Up` of that
+  migration is empty.
 - **They run as their caller.** The functions have no `SECURITY DEFINER` and no condition of their own, so the
   [policies](#what-the-policies-check) decide which rows come back. Signed-in users and the scoped system role may
   run them, and `anon` may not. Postgres inlines them into the calling query and plans them over Tenancy's tables

@@ -695,8 +695,8 @@ composed over several: [references/graphql.md](references/graphql.md). The mista
   are the owners. Register an `IOwnerRole<TResource, TRoleId>` that returns the role. Open the resource with
   `OpenAsync(resource, owners, ct)`. The last owner stays (`Membership.Owner.Last`). The hook is `OnOwnersChanged(changed)`.
 - `members.HoldersAsync(resource, permission, ct)` returns who holds a permission on a resource: `Members`, `FromAbove`
-  and `ToNotify` (the members, or the people from above when no member holds it). Call it from system work to choose who
-  gets a notification. It is no access check.
+  and `ToNotify` (the members, or the people from above when no member holds it). Call `HoldersAsync` from system work
+  to choose who gets a notification. `HoldersAsync` is no access check.
 - `services.AddBoardMembersDataLoader()` of `DylansTechStack.Pro.Membership.DataLoaders` registers
   `IMembersDataLoader<BoardId, BoardMember>` for a GraphQL field that shows members. Do not write that loader by hand.
 - `RenameAsync` of a role service takes a name only. `SetDescriptionAsync` sets the description. The role class has

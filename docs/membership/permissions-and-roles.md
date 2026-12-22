@@ -78,8 +78,8 @@ The five ways a caller holds a permission are listed in the
 
 ## Holders of a permission on a resource
 
-`HoldersAsync(resource, permission)` of the member service returns who holds a permission on one resource now. Use it to
-choose who gets a notification about work that needs the permission. The result has three lists of member ids:
+`HoldersAsync(resource, permission)` of the member service returns who holds a permission on one resource now. Call
+`HoldersAsync` to choose who gets a notification about work that needs the permission. The result has three lists of member ids:
 
 | List | Who is in it |
 |---|---|
@@ -116,11 +116,13 @@ using (tenancy.BeginSystemIn(change.TenantId, scope: "boards"))
 ```
 
 - **Send notifications from system work.** When a seat calls `HoldersAsync`, `FromAbove` holds only the people
-  whose grants the seat may read. With Tenancy, that takes `tenancy.grants.manage`. System work gets all of them.
+  whose grants the seat may read. With Tenancy, a seat needs `tenancy.grants.manage` to read the grants of others.
+  System work gets all holders.
 - **A caller that does not see the resource** gets `Membership.Resource.NotFound`.
 - **A member counts** while its membership and its role apply, its kind may hold the permission, and the directory admits
   it. A suspended seat is in none of the lists.
-- **`HoldersAsync` is no access check.** Mark the request with `[OnResource(permission)]` for that.
+- **`HoldersAsync` is no access check.** Mark the request with `[OnResource(permission)]` to check the
+  permission of the caller.
 - **With Tenancy**, the generated class returns the holders at a unit. For a place of your own, register an
   `IHoldersAtPlace<TResourceId, TPlaceId, TMemberId>` ([Holders at a place](beside-an-organization.md#holders-at-a-place)).
   Without it, `HoldersAsync` throws an `InvalidOperationException` that names the missing registration.

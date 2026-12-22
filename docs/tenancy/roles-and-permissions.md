@@ -188,9 +188,9 @@ another database than Postgres, fill the empty keys in your own migration.
 
 ## The audience of a role
 
-A role is given at a unit, or on one resource such as a project. `Role.Audience` says which of the two the role is meant
-for. The audience is set when the role is made and never changes. An application uses it to list the roles for the right
-screen.
+A role is given at a unit, or on one resource such as a project. `Role.Audience` holds the audience of the
+role: `Organization` for a grant at a unit, `Resource` for a member of one resource. The audience is set when the role is
+made and never changes. An application lists the roles of one audience on the screen where they are given.
 
 | | `RoleAudience.Organization` | `RoleAudience.Resource` |
 |---|---|---|
@@ -232,7 +232,7 @@ var forProjects = await roles.ListAsync(RoleAudience.Resource, cancellationToken
 
 - `CreateAsync` and `SetPermissionsAsync` refuse a permission that a role for a resource does not hold, with
   `Tenancy.Role.Permission-NotForResource`. `catalogue.IsFor(audience, permission)` returns whether a role may hold a
-  permission. Use it to fill the list of permissions on a role screen.
+  permission. A role screen calls `IsFor` to fill its list of permissions.
 - A starter role that administers has the audience `Organization`. The catalogue refuses another audience at start-up.
 - A role follows its starter role only while both have the same audience. Give a starter role a new key when its audience
   changes.

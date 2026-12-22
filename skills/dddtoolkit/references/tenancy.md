@@ -310,9 +310,9 @@ public sealed partial class ShopSeat
   `tenancy.policies-in-place` refuses a database written the other way round.
 - **A role has an audience, fixed when the role is made.** `RoleAudience.Organization` (the default) is for a grant at a
   unit. `RoleAudience.Resource` is for a member of one resource, such as a project lead. A role for a resource holds no
-  permission of Tenancy and none marked `[AtTenant]` (`Tenancy.Role.Permission-NotForResource`). Set it with
-  `Audience: RoleAudience.Resource` on the `StarterRole` or `roles.CreateAsync(..., audience:)`. List one kind with
-  `roles.ListAsync(RoleAudience.Resource, ct)`. `catalogue.IsFor(audience, permission)` fills a list of permissions on a
+  permission of Tenancy and none marked `[AtTenant]` (`Tenancy.Role.Permission-NotForResource`). Set the audience with
+  `Audience: RoleAudience.Resource` on the `StarterRole` or `roles.CreateAsync(..., audience:)`. List the roles of one
+  audience with `roles.ListAsync(RoleAudience.Resource, ct)`. `catalogue.IsFor(audience, permission)` fills a list of permissions on a
   screen. `GrantAsync` accepts both, so a handler that refuses one checks `role.Audience`. The
   column `Roles.Audience` needs an EF Core migration.
 - **Starter roles after provisioning.** A tenant's roles start as copies of the catalogue's starter roles, and
