@@ -18,8 +18,8 @@ way to run it. Each sample is a different way, over the very same modules:
 
 | Sample | Topology | Database | Messages travel by |
 |---|---|---|---|
-| `ModularMonolith.Supabase/` | one process | SQLite, or Postgres/Supabase | the module sink, in process; or Supabase Queues, with `Messaging=pgmq` |
-| `ModularMonolith.SqlServer/` | one process | SQL Server | the module sink, in process |
+| `ModularMonolith.Supabase/` | one process | SQLite, or Postgres/Supabase | the in-process sink, or Supabase Queues with `Messaging=pgmq` |
+| `ModularMonolith.SqlServer/` | one process | SQL Server | the in-process sink |
 | `Microservices.Pgmq/` | three services and a gateway | one Postgres, a schema per module | pgmq: a queue per service, in the same database |
 | `Microservices.Wolverine/` | three services and a gateway | a database per service: SQL Server and Postgres | RabbitMQ, through Wolverine |
 | `Microservices.MassTransit/` | three services and a gateway | a SQL Server database per service | RabbitMQ, through MassTransit 8 |
@@ -95,7 +95,7 @@ own namespaces, so the `using` lines above the code name what comes from outside
 1. The endpoint prices the lines with `OrderPricer`, from Ordering's copy of the catalog, and constructs
    the `Order`. It raises `OrderPlaced`. `SaveChanges` writes the order and one outbox row in one
    transaction.
-2. A second later Ordering's outbox poller publishes `OrderPlacedV1`, and the module sink offers it to
+2. A second later Ordering's outbox poller publishes `OrderPlacedV1`, and the in-process sink offers it to
    every module. Inventory's `ReserveStock` asks `StockAllocator` to set every line aside, all or
    nothing. Payments' `OpenPayment` opens a pending payment for the total.
 3. Inventory publishes `StockReservedV1`. Payments' `TakePayment` charges through `IPaymentProvider`
@@ -291,8 +291,8 @@ build records it in the host, and `AddSupabaseRowLevelSecurity` in `Program.cs` 
 
 The same host, with its modules talking through Supabase Queues instead of in process. Every module's
 outbox sends to one pgmq queue, `shop`, in the same database, and the host reads it back into the modules
-through the same inboxes the module sink uses. No module and no handler changes; `OverSupabaseQueues` at
-the bottom of the host's `Program.cs` is the whole difference.
+through the same inboxes the in-process sink uses. No module and no handler changes. The only change is
+`OverSupabaseQueues` at the bottom of the host's `Program.cs`.
 
 ```bash
 # Aspire: the same container, the host with Messaging=pgmq
@@ -350,8 +350,8 @@ cannot call into Ordering: it does not reference it. What it knows of Ordering i
 Ordering's contracts, the way a service in another repository would. Nothing shared knows the whole
 shop, apart from the gateway's route table in its `appsettings.json`.
 
-A service is not a module, though: Storefront runs Catalog and Ordering in one process, so a price Catalog
-publishes still reaches Ordering through the module sink, next door, and only a message another service
+A service can hold several modules. Storefront runs Catalog and Ordering in one process, so a price Catalog
+publishes reaches Ordering through the in-process sink. Only a message that another service
 consumes leaves the process.
 
 Each sample has a gateway of its own, `Examples.Webshop.{Sample}.Gateway`, and a client talks to
@@ -408,7 +408,7 @@ builder.Services.AddPgmqConsumer(queues, "storefront", consumer => consumer.Bind
 ```
 
 Nothing names another service or a contract. What Storefront is bound to follows from the handlers of
-Catalog and Ordering, less what Storefront publishes itself, which the module sink already delivers.
+Catalog and Ordering, less what Storefront publishes itself, which the in-process sink already delivers.
 
 No broker to run: a queue is a table in the database the outbox is already in. Topic routing needs pgmq
 1.11 or later, and Supabase ships 1.5.1 today, so this sample runs on Postgres with pgmq 1.13; on
@@ -527,7 +527,7 @@ Paths are under `Modules/`.
 | An anti-corruption layer | `Payments/.../Domain/Services/IPaymentProvider.cs`, `Infrastructure/PaymentProvider/FakePaymentProvider.cs` |
 | Domain events, stable names, Mediator dispatch | `Ordering/.../Domain/Aggregates/Orders/Events/`, `Application/Orders/DomainEvents/OrderLog.cs` |
 | Published contracts, one per module | each `*.Contracts` project |
-| The outbox per module, the module sink | each `*Module.cs` |
+| The outbox per module, the in-process sink | each `*Module.cs` |
 | What a domain event becomes outside the module | each `Application/<slice>/IntegrationEvents/Outbound/` |
 | Policies, the inbox, idempotent consumers | each `Application/<slice>/IntegrationEvents/Inbound/` |
 | A process across modules, with compensation, and no saga class | `Order.RecordStockReserved`, `RecordPayment`, `Cancel`, and the policies around them |

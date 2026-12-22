@@ -675,7 +675,7 @@ events its own outbox, registered by that module:
 services.AddDDDToolkitEntityFramework(options => options.UseOutbox<OrderingContext>(outbox =>
 {
     outbox.RegisterEventsFromAssemblyContaining<Order>();
-    outbox.SendToModules();
+    outbox.SendInProcess();
 }));
 
 services.AddOutboxBackgroundService<OrderingContext>(TimeSpan.FromSeconds(2));

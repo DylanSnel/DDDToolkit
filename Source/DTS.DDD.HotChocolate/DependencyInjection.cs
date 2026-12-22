@@ -347,9 +347,9 @@ public static class DependencyInjection
     /// <c>LISTEN</c>/<c>NOTIFY</c>, so several servers share subscriptions with no broker to run.
     /// </para>
     /// <para>
-    /// A subscription reaches the clients connected at that moment and nothing else. It is a way to
-    /// refresh a screen, not a way for another part of the system to find out what happened; that is
-    /// what the module sink and a real queue are for. See <c>docs/graphql.md</c>.
+    /// A subscription reaches the clients connected at that moment and nothing else. Use it to
+    /// refresh a screen. Use the in-process sink or a queue to tell another part of the system what
+    /// happened. See <c>docs/graphql.md</c>.
     /// </para>
     /// </summary>
     /// <param name="services">The service collection.</param>
