@@ -2242,7 +2242,7 @@ The caller sees [`Resource`](#memberaccesssees), with or without [`MemberAccess.
 
 **Remarks**
 
-The check reads the same data as for [`MemberAccess.On`](#memberaccesson), in one statement, and compares the version the request names. The check keeps a [`MemberHold<TResource>`](#memberholdtresource) for the current request. Under the expert hold, a save of the resource at another version than the check read is refused. The check also asks for the permission. [`MemberHold.Via`](#memberholdtresource) is `null` when the caller does not hold the permission. `[OnResource(permission)]` on the resource and `[OrOwn]` on the member become `Any(All(Own(member), Sees(permission, resource)), On(permission, resource))`.
+The check reads the same data as for [`MemberAccess.On`](#memberaccesson), in one statement, and compares the version the request names. The check keeps a [`MemberHold<TResource>`](#memberholdtresource) for the current request. Under the expert hold, a save of the resource at another version than the check read is refused. The check also reads whether the caller holds the permission. [`MemberHold.Via`](#memberholdtresource) is `null` when the caller does not hold the permission. `[OnResource(permission)]` on the resource and `[OrOwn]` on the member become `Any(All(Own(member), Sees(permission, resource)), On(permission, resource))`.
 
 | Member | Summary |
 |---|---|

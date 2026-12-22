@@ -10,7 +10,8 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 
 ## [0.57.0] - 2026-12-22
 
-DTS Pro releases 0.57.0 on this release. DTS Pro 0.57.0 changes the name and the description of a role in two calls.
+DTS Pro releases 0.57.0 on this release. In DTS Pro 0.57.0, `RenameAsync` of the
+role services takes no `description`, and `SetDescriptionAsync` sets the description.
 
 ### Changed
 
