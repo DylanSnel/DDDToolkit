@@ -545,8 +545,9 @@ public async Task The_permissions_that_manage_access_are_exactly_these()
 ### Suspending, deactivating and reactivating a seat
 
 Use `SuspendAsync` for a pause and `DeactivateAsync` when a person leaves. The grants of a suspended or
-deactivated seat give no permissions. `ReactivateAsync` gives a suspended seat its roles back. A deactivated seat starts
-without roles.
+deactivated seat give no permissions. After `ReactivateAsync`, a suspended seat has every grant that has not ended. For a
+deactivated seat, `ReactivateAsync` first removes the seat's placements and grants. The seat is then active without
+roles.
 
 The diagram shows the statuses of a seat with an identity (purple: the active seat, whose grants give permissions; red:
 the access check refuses the seat).
