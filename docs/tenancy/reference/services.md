@@ -2618,8 +2618,8 @@ Holding [`TenancyPermissions.GrantsManage`](catalogue.md#tenancypermissions) at 
 A role that manages access (see [`TenancyCatalogue.AccessManagingPermissionsOf`](catalogue.md#accessmanagingpermissionsofrolefacts)) is contained. To give or take away such a role, the caller needs each access-managing permission of the role at the unit, until at least the end of the grant. A seat never gives such a role to itself. The same rule holds for these commands:
 
 - Withdrawing a placement removes its grants.
-- Suspending or deactivating a seat ends the effect of its grants.
-- Reactivating a suspended seat restores the effect of its grants.
+- The grants of a suspended or deactivated seat stay stored and give no permissions.
+- The grants of a suspended seat give permissions again after `ReactivateAsync`.
 - Reactivating a deactivated seat withdraws its placements.
 
 The rules above do not apply to system work in a tenant. An application can turn containment off with [`ApplicationCatalogue.ContainAccessManagingPermissions`](catalogue.md#containaccessmanagingpermissions). A role that manages access then follows the rule for a role that manages none. A change of a seat's status then needs only the permission that its command requires.
