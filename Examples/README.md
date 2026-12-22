@@ -7,7 +7,7 @@ way its business splits:
 
 | Module | Owns | Publishes | Listens to |
 |---|---|---|---|
-| **Catalog** | products and their prices | `ProductListedV1`, `ProductPriceChangedV1` | nothing |
+| **Catalog** | products and their prices | `ProductPricedV1` | nothing |
 | **Ordering** | orders, and its own copy of the prices | `OrderPlacedV1`, `OrderConfirmedV1`, `OrderCancelledV1` | Catalog, Inventory, Payments |
 | **Inventory** | stock per SKU, reservations per order | `StockReservedV1`, `StockReservationFailedV1` | `OrderPlacedV1`, `OrderCancelledV1` |
 | **Payments** | a payment per order, a payment provider behind a port | `PaymentSucceededV1`, `PaymentFailedV1` | `OrderPlacedV1`, `StockReservedV1`, `OrderCancelledV1` |

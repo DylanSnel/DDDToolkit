@@ -160,6 +160,21 @@ public sealed class OutboundIntegrationEventTests : IDisposable
     }
 
     [Fact]
+    public async Task One_method_creates_the_contract_for_events_that_share_an_interface()
+    {
+        var sink = new RecordingSink();
+        using var host = CreateHost(outbox => outbox
+            .PublishWith<ShelfCreated, ShelfNamedV1>(nameof(ShelfNamedV1), 1, static _ => new PublishShelfName())
+            .PublishWith<ShelfRenamed, ShelfNamedV1>(nameof(ShelfNamedV1), 1, static _ => new PublishShelfName())
+            .SendTo(sink));
+        var shelf = await SaveShelfAsync(host, "Fiction", created => created.Rename("Poetry"));
+
+        await ProcessAsync(host);
+
+        sink.Messages.Select(m => m.Body).Should().BeEquivalentTo([new ShelfNamedV1(shelf.Id.ToString(), "Fiction"), new ShelfNamedV1(shelf.Id.ToString(), "Poetry")]);
+    }
+
+    [Fact]
     public void A_class_and_a_lambda_cannot_both_publish_the_same_event()
     {
         var map = new IntegrationEventMap().PublishAs<ShelfCreated, ShelfOpenedV3>(e => new ShelfOpenedV3(e.ShelfId.ToString(), e.Name));
@@ -200,6 +215,17 @@ public sealed class OutboundIntegrationEventTests : IDisposable
         withServices.Should().Throw<InvalidOperationException>().WithMessage("*ConvertAsync*");
     }
 #pragma warning restore CS0618
+
+    private sealed record ShelfNamedV1(string ShelfId, string Name);
+
+    /// <summary>One CreateAsync creates a <see cref="ShelfNamedV1"/> from both shelf events. The class is private, so the generated registration of this assembly does not register it.</summary>
+    private sealed class PublishShelfName
+        : IOutboundIntegrationEvent<ShelfCreated, IShelfNameEvent, ShelfNamedV1>,
+          IOutboundIntegrationEvent<ShelfRenamed, IShelfNameEvent, ShelfNamedV1>
+    {
+        public ValueTask<ShelfNamedV1?> CreateAsync(IShelfNameEvent named, CancellationToken cancellationToken)
+            => new(new ShelfNamedV1(named.ShelfId.ToString(), named.Name));
+    }
 }
 
 public sealed record ShelfRenamedV1(string ShelfId, string Name);

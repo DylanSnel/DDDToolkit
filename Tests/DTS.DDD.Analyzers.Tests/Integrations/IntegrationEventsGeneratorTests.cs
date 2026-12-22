@@ -306,6 +306,53 @@ public partial class IntegrationEventsGeneratorTests
     }
 
     [Fact]
+    public void An_outbound_class_for_events_that_share_an_interface_is_registered_once_per_listed_event()
+    {
+        var result = GeneratorTestHost.Create(
+                """
+                using System.Threading;
+                using System.Threading.Tasks;
+                using DTS.DDD.Abstractions.Attributes;
+                using DTS.DDD.BaseTypes;
+                using DTS.DDD.EntityFramework.Integration;
+                using DTS.DDD.Interfaces;
+
+                namespace Sales;
+
+                public interface IOrderEvent : IDomainEvent
+                {
+                    string OrderId { get; }
+                }
+
+                public sealed record OrderPlaced(string OrderId) : DomainEvent, IOrderEvent;
+
+                public sealed record OrderShipped(string OrderId) : DomainEvent, IOrderEvent;
+
+                public sealed record OrderArchived(string OrderId) : DomainEvent, IOrderEvent;
+
+                [IntegrationEvent("sales.order-changed", Version = 1)]
+                public sealed record OrderChangedV1(string OrderId);
+
+                internal sealed class PublishOrderChanged
+                    : IOutboundIntegrationEvent<OrderPlaced, IOrderEvent, OrderChangedV1>,
+                      IOutboundIntegrationEvent<OrderShipped, IOrderEvent, OrderChangedV1>
+                {
+                    public ValueTask<OrderChangedV1?> CreateAsync(IOrderEvent changed, CancellationToken cancellationToken)
+                        => new(new OrderChangedV1(changed.OrderId));
+                }
+                """)
+            .WithEntityFrameworkRuntime()
+            .WithModule("Sales")
+            .RunCoreAnd(GeneratorTestHost.EntityFrameworkGenerators());
+
+        result.ShouldCompile();
+        result.ShouldContain(Hint, "outbox.PublishWith<global::Sales.OrderPlaced, global::Sales.OrderChangedV1>(\"sales.order-changed\", 1, static services => new global::Sales.PublishOrderChanged());");
+        result.ShouldContain(Hint, "outbox.PublishWith<global::Sales.OrderShipped, global::Sales.OrderChangedV1>(\"sales.order-changed\", 1, static services => new global::Sales.PublishOrderChanged());");
+        result.ShouldNotContain(Hint, "PublishWith<global::Sales.OrderArchived", "the class does not list the event");
+        result.ShouldNotContain(Hint, "PublishWith<global::Sales.IOrderEvent", "the outbox looks a mapping up by the type of the event");
+    }
+
+    [Fact]
     public void An_outbound_class_for_a_generic_event_of_a_package_is_registered_with_the_closed_event()
     {
         // A package such as DTS Tenancy declares its events generic over the application's ids, and declares no module.
