@@ -4575,7 +4575,7 @@ public abstract class JoinRequestAggregate<TJoinRequestId, TTenantId, TUnitId, T
     where TTenantDomainId : struct, IEntityId, IEquatable<TTenantDomainId>
 ```
 
-A person's request to join a tenant through a verified domain, such as Wren with `wren@harborworks.example` who asks to join Harbor Works. The application declares its own class with [`JoinRequestAggregateAttribute<TJoinRequestId>`](#joinrequestaggregateattributetjoinrequestid).
+A person's request to join a tenant through a verified domain. For example, a person who signs in with an address on `harborworks.example` asks to join Harbor Works. The application declares its own class with [`JoinRequestAggregateAttribute<TJoinRequestId>`](#joinrequestaggregateattributetjoinrequestid).
 
 `JoinService.JoinAsync` makes the request. Under [`JoinPolicy.OnApproval`](#joinpolicy) the request is pending until a seat that invites people at [`UnitId`](#joinrequest-joinrequestaggregatetjoinrequestid-ttenantid-tunitid-tseatid-ttenantdomainid) approves or declines the request, or the person withdraws the request. Under [`JoinPolicy.Open`](#joinpolicy) the save that adds the request also approves the request. A person has at most one pending request per tenant.
 
