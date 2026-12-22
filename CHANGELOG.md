@@ -29,6 +29,24 @@ DTS Pro releases 0.61.0 on this release. DTS Pro 0.61.0 adds `[RecordsWhoChanged
 - The agent skill describes `[RecordsWhoChanged<SeatId>]`, `BeginIntegrationIn` and `AddTenancyRecordedTypes`.
 - The diagnostics page describes DDD10005 of DTS Pro.
 
+## [0.60.0] - 2026-12-22
+
+DTS Pro releases 0.60.0 on this release. The packages of the core have no code changes. DTS Pro has these
+changes:
+
+- `AcceptAsync` gives a person with a deactivated seat that seat back.
+- Breaking: `SeatAggregate.Deactivate(at, by)` takes the time of the deactivation.
+- Breaking: the table `Seats` has the new column `DeactivatedAt`. An application needs a migration.
+- Breaking: `ISeatRepository` has the new method `FindByIdentityAsync`.
+- Breaking: `ITenancyUnitOfWork` has the new method `FlushAsync`.
+
+### Changed
+
+- The Tenancy docs describe a person with a deactivated seat who accepts a new invitation, with a diagram, in
+  "Invitations".
+- The agent skill describes when an invitation gives a deactivated seat back.
+- The agent skill describes the code `Tenancy.Invitation.SeatKind-Mismatch`.
+
 ## [0.59.0] - 2026-12-22
 
 DTS Pro releases 0.59.0 on this release. In DTS Pro 0.59.0, `SeatService.ReactivateAsync` also makes a deactivated seat

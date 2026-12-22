@@ -742,7 +742,7 @@ Tenancy's Entity Framework package maps both through `AddDDDToolkitConventions()
 
 **Type parameters**
 
-- `TSeatId`: The application's seat id, which a module of its own sees through Tenancy's contracts.
+- `TSeatId`: The application's seat id. A module in another assembly references it through Tenancy's contracts.
 
 **Remarks**
 
@@ -750,7 +750,7 @@ Tenancy's Entity Framework package maps both through `AddDDDToolkitConventions()
 - In a hierarchy stored in one table, mark the class at the root.
 - `Created` and `Changed` are `null` on an aggregate that is not saved yet. A handler that returns the aggregate after the save reads them filled.
 - `Created` never changes after the first save. `Changed` stays as it is when a save changes only the `Version` of the aggregate, because a row of one of its entities in another table changed.
-- Adding the marker to a class with a table is a migration of the application.
+- When you mark a class that already has a table, add a migration for the new columns.
 
 ### `SeatKinds`
 
