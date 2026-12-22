@@ -4042,7 +4042,7 @@ Changes who may join the tenant through the domain. [`JoinPolicy.Closed`](#joinp
 - `policy`: The policy.
 - `unit`: The unit where a person who joins is placed. Required for a policy other than closed.
 - `role`: The key of the role a person who joins gets there. Required for a policy other than closed.
-- `by`: Who makes the change, for the event; `null` when nobody is named.
+- `by`: Who makes the change, for the event, or `null`.
 
 **Type parameters**
 
@@ -4579,7 +4579,7 @@ A person's request to join a tenant through a verified domain, such as Leo with 
 
 `JoinService.JoinAsync` makes it. Under [`JoinPolicy.OnApproval`](#joinpolicy) it is pending until a seat that invites people at [`UnitId`](#joinrequest-joinrequestaggregatetjoinrequestid-ttenantid-tunitid-tseatid-ttenantdomainid) approves or declines it, or the person withdraws it. Under [`JoinPolicy.Open`](#joinpolicy) it is approved in the save that makes it. A person has at most one pending request per tenant.
 
-[`UnitId`](#joinrequest-joinrequestaggregatetjoinrequestid-ttenantid-tunitid-tseatid-ttenantdomainid) and [`Role`](#joinrequest-joinrequestaggregatetjoinrequestid-ttenantid-tunitid-tseatid-ttenantdomainid) are the unit and the role that the policy of the domain named when the person asked. A later change of the policy to another unit or role changes no pending request. A policy that is closed by then refuses the approval.
+[`UnitId`](#joinrequest-joinrequestaggregatetjoinrequestid-ttenantid-tunitid-tseatid-ttenantdomainid) and [`Role`](#joinrequest-joinrequestaggregatetjoinrequestid-ttenantid-tunitid-tseatid-ttenantdomainid) are the unit and the role that the policy of the domain named when the person asked. A later change of the policy to another unit or role changes no pending request. When the policy is closed by then, `JoinService.ApproveAsync` refuses with `Tenancy.Join.Closed`.
 
 The request keeps the address while it is pending, because whoever decides needs to know who asks. `Approve`, `Decline` and `Withdraw` set [`Address`](#joinrequest-joinrequestaggregatetjoinrequestid-ttenantid-tunitid-tseatid-ttenantdomainid) to `null`. The name and the language of the person are the application's fields, set in the callback of `JoinService.JoinAsync`.
 
@@ -4681,7 +4681,7 @@ It needs a domain class ([`TenantDomainAggregateAttribute<TTenantDomainId>`](#te
 public enum JoinRequestState
 ```
 
-Where a join request stands.
+The state of a join request.
 
 | Member | Summary |
 |---|---|

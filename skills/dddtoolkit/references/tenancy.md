@@ -367,8 +367,8 @@ public sealed partial class ShopSeat
   `[JoinRequestAggregate<JoinRequestId>] partial class JoinRequest`, and call `modelBuilder.AddTenancyJoinRequests(database:
   Database)`, `services.AddTenancyJoinRequests<TContext>()` and `outbox.AddTenancyJoinRequestEvents()`, each after its call for
   the domains. `domains.ChangeJoinPolicyAsync(domain, JoinPolicy.OnApproval, unit, RoleKey.Create("observer"), ct)` sets who
-  may join, and the unit and the role that a person who joins gets. A person without a seat sends `[SignedIn]` requests to `IJoinService`: `ListJoinableAsync(address,
-  ct)`, `JoinAsync(tenant, address, ct, configure, configureSeat)`, `ListMineAsync(ct)` and `WithdrawAsync(request, ct)`. A
+  may join, and the unit and the role that a person who joins gets. A request of a person without a seat declares
+  `[SignedIn]`, and its handler calls `IJoinService`: `ListJoinableAsync(address, ct)`, `JoinAsync(tenant, address, ct, configure, configureSeat)`, `ListMineAsync(ct)` and `WithdrawAsync(request, ct)`. A
   seat with `tenancy.seats.invite` at the unit uses `ListPendingAsync(ct)`, `ApproveAsync(request, ct, configureSeat)` and
   `DeclineAsync(request, reason, ct, configure)`. Pass only an address that the identity provider verified, from the token and
   never from the request. The events carry no address. See `docs/tenancy/joining.md`.

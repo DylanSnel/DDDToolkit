@@ -6301,7 +6301,7 @@ public Task<Result<TTenantDomain>> ChangeJoinPolicyAsync(
     CancellationToken cancellationToken)
 ```
 
-Changes who may join the tenant through a verified domain, and which unit and role a person who joins gets. A policy other than [`JoinPolicy.Closed`](aggregates.md#joinpolicy) also needs [`TenancyPermissions.GrantsManage`](catalogue.md#tenancypermissions) at `unit`, and the caller may give the role there as `SeatService.GrantAsync` asks, because the policy gives the role to people the caller never sees. Pending requests keep the unit and the role they were made with. Closing the policy leaves them pending, and refuses to approve them.
+Changes who may join the tenant through a verified domain, and which unit and role a person who joins gets. A policy other than [`JoinPolicy.Closed`](aggregates.md#joinpolicy) also needs [`TenancyPermissions.GrantsManage`](catalogue.md#tenancypermissions) at `unit`, and the caller may give the role there as `SeatService.GrantAsync` asks, because the policy gives the role to people the caller never sees. Pending requests keep the unit and the role they were made with. They stay pending under [`JoinPolicy.Closed`](aggregates.md#joinpolicy), and `JoinService.ApproveAsync` then refuses them with `Tenancy.Join.Closed`.
 
 **Parameters**
 
@@ -6613,7 +6613,7 @@ Task<Result<TTenantDomain>> ChangeJoinPolicyAsync(
     CancellationToken cancellationToken)
 ```
 
-Changes who may join the tenant through a verified domain, and which unit and role a person who joins gets. A policy other than [`JoinPolicy.Closed`](aggregates.md#joinpolicy) also needs [`TenancyPermissions.GrantsManage`](catalogue.md#tenancypermissions) at `unit`, and the caller may give the role there as `SeatService.GrantAsync` asks, because the policy gives the role to people the caller never sees. Pending requests keep the unit and the role they were made with. Closing the policy leaves them pending, and refuses to approve them.
+Changes who may join the tenant through a verified domain, and which unit and role a person who joins gets. A policy other than [`JoinPolicy.Closed`](aggregates.md#joinpolicy) also needs [`TenancyPermissions.GrantsManage`](catalogue.md#tenancypermissions) at `unit`, and the caller may give the role there as `SeatService.GrantAsync` asks, because the policy gives the role to people the caller never sees. Pending requests keep the unit and the role they were made with. They stay pending under [`JoinPolicy.Closed`](aggregates.md#joinpolicy), and `JoinService.ApproveAsync` then refuses them with `Tenancy.Join.Closed`.
 
 **Parameters**
 
@@ -6836,7 +6836,7 @@ It runs as system work in the tenant, because the person has no seat there yet.
 - `cancellationToken`: Cancels the work.
 - `configure`: Sets the fields the application added to its join request class, such as the name of the person. It runs while the request is pending and still has the address. When it throws, nothing is saved.
 - `configureSeat`: Sets the application's fields on the new seat, under an open policy only. It runs after `configure`.
-- `id`: The id of the request; a new one otherwise.
+- `id`: The id of the request. Without it, Tenancy makes a new id.
 
 **Returns**: The request, pending or approved.
 
@@ -6938,9 +6938,9 @@ Declines a pending request. The caller needs [`TenancyPermissions.SeatsInvite`](
 **Parameters**
 
 - `request`: The request.
-- `reason`: Why, for the person who asked; or `null`.
+- `reason`: The reason, which the person who asked reads, or `null`.
 - `cancellationToken`: Cancels the work.
-- `configure`: Runs while the request still has its address, for an event of the application's that tells the person.
+- `configure`: Runs while the request still has its address, so the application can raise an event of its own with the address.
 
 **Returns**: The request, declined.
 
@@ -7042,7 +7042,7 @@ It runs as system work in the tenant, because the person has no seat there yet.
 - `cancellationToken`: Cancels the work.
 - `configure`: Sets the fields the application added to its join request class, such as the name of the person. It runs while the request is pending and still has the address. When it throws, nothing is saved.
 - `configureSeat`: Sets the application's fields on the new seat, under an open policy only. It runs after `configure`.
-- `id`: The id of the request; a new one otherwise.
+- `id`: The id of the request. Without it, Tenancy makes a new id.
 
 **Returns**: The request, pending or approved.
 
@@ -7144,9 +7144,9 @@ Declines a pending request. The caller needs [`TenancyPermissions.SeatsInvite`](
 **Parameters**
 
 - `request`: The request.
-- `reason`: Why, for the person who asked; or `null`.
+- `reason`: The reason, which the person who asked reads, or `null`.
 - `cancellationToken`: Cancels the work.
-- `configure`: Runs while the request still has its address, for an event of the application's that tells the person.
+- `configure`: Runs while the request still has its address, so the application can raise an event of its own with the address.
 
 **Returns**: The request, declined.
 
@@ -7911,7 +7911,7 @@ public interface IJoinRequestRepository<TJoinRequest, TJoinRequestId, TTenantId,
     where TTenantDomainId : struct, IEntityId, IEquatable<TTenantDomainId>
 ```
 
-Loads and keeps join requests, in the unit of work of [`ITenancyRepositories<TTenant, TTenantId, TOrganization, TUnit, TUnitId, TSeat, TSeatId, TRole, TRoleId>`](#itenancyrepositoriesttenant-ttenantid-torganization-tunit-tunitid-tseat-tseatid-trole-troleid): its `SaveAsync` saves them. The storage package implements it.
+Loads and keeps join requests in the unit of work of [`ITenancyRepositories<TTenant, TTenantId, TOrganization, TUnit, TUnitId, TSeat, TSeatId, TRole, TRoleId>`](#itenancyrepositoriesttenant-ttenantid-torganization-tunit-tunitid-tseat-tseatid-trole-troleid). Its `SaveAsync` saves them. The storage package implements it.
 
 **Type parameters**
 
