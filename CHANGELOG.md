@@ -8,6 +8,15 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 [commit log](https://github.com/DylansTechStack/DDDToolkit/commits/main) and the
 [git tags](https://github.com/DylansTechStack/DDDToolkit/tags).
 
+## [0.55.1] - 2026-12-22
+
+### Fixed
+
+- The mask generator writes `protected override` for `PrintMembers` of a `[ValueObject]` or `[SingleValueObject<T>]`
+  record. The value object generators add the base record in another part. Before this fix, the mask
+  generator wrote `protected virtual`. A value object with a member of a type with `[MaskEmail]`, `[Mask]` or `[Secret]` gave
+  CS8871.
+
 ## [0.55.0] - 2026-12-22
 
 DTS Pro releases 0.55.0 on this release. DTS Pro 0.55.0 adds texts per language to the Razor mails of

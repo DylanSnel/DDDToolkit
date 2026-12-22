@@ -132,6 +132,35 @@ public class MaskGenerationTests
     }
 
     [Fact]
+    public void A_value_object_with_a_member_of_a_marked_type_overrides_PrintMembers_of_its_base()
+    {
+        var result = Run(
+            """
+            [MaskEmail]
+            [SingleValueObject<string>]
+            public partial record EmailAddress;
+
+            [ValueObject]
+            public partial record Profile
+            {
+                public Profile(EmailAddress email, string name) => (Email, Name) = (email, name);
+
+                public EmailAddress Email { get; protected init; }
+
+                [Mask(2)] public string Name { get; protected init; }
+            }
+
+            public static class Print
+            {
+                public static string Full() => new Profile("rhea@harborworks.test", "Rhea Harbor").ToString();
+            }
+            """);
+
+        result.ShouldCompile();
+        result.Emit().CallStatic("Shop.Print", "Full").Should().Be("Profile { Email = r***@harborworks.test, Name = Rh*** }");
+    }
+
+    [Fact]
     public void Secret_and_the_masks_mix_and_Secret_wins_on_one_member()
     {
         var result = Run(
