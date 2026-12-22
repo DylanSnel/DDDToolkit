@@ -8,6 +8,17 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 [commit log](https://github.com/DylansTechStack/DDDToolkit/commits/main) and the
 [git tags](https://github.com/DylansTechStack/DDDToolkit/tags).
 
+## [0.59.0] - 2026-12-22
+
+DTS Pro releases 0.59.0 on this release. In DTS Pro 0.59.0, `SeatService.ReactivateAsync` also makes a deactivated seat
+active again, without its placements and grants. The packages of the core have no changes of their own.
+
+### Changed
+
+- The Tenancy docs describe the difference between a suspended and a deactivated seat, with a diagram, in "Roles and
+  permissions".
+- The agent skill describes `SeatService.ReactivateAsync` for both statuses.
+
 ## [0.58.0] - 2026-12-22
 
 DTS Pro releases 0.58.0 on this release. The packages of DTS Pro have no changes of their own.

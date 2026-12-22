@@ -1696,8 +1696,8 @@ Every method that changes the seat takes who makes the change, `by`, and puts it
 | `IReadOnlyList<Placement<TSeatId, TUnitId, TRoleId>> Placements { get; }` | The units the seat is placed in, with the roles it holds at each. A read-only view. |
 | [`Admit(Guid, TenancyActor<TSeatId>?)`](#admitguid-tenancyactortseatid) | Gives an invited seat the identity that accepted its invitation and makes it active, with the placements and grants the invitation gave it. |
 | [`Suspend(TenancyActor<TSeatId>?)`](#suspendtenancyactortseatid) | Stops an active seat for now. |
-| [`Reactivate(TenancyActor<TSeatId>?)`](#reactivatetenancyactortseatid-1) | Makes a suspended seat active again. |
-| [`Deactivate(TenancyActor<TSeatId>?)`](#deactivatetenancyactortseatid) | Stops an active, suspended or invited seat for good. |
+| [`Reactivate(TenancyActor<TSeatId>?)`](#reactivatetenancyactortseatid-1) | Makes a suspended or deactivated seat active again. |
+| [`Deactivate(TenancyActor<TSeatId>?)`](#deactivatetenancyactortseatid) | Stops an active, suspended or invited seat. |
 | [`Place(TUnitId, bool, DateTimeOffset, TSeatId?, TenancyActor<TSeatId>?)`](#placetunitid-bool-datetimeoffset-tseatid-tenancyactortseatid) | Places the seat in a unit. |
 | [`Withdraw(TUnitId, TenancyActor<TSeatId>?)`](#withdrawtunitid-tenancyactortseatid) | Withdraws the seat from a unit: every role it holds there is revoked first, each with its own event, and then the placement goes. |
 | [`MakePrimary(TUnitId, TenancyActor<TSeatId>?)`](#makeprimarytunitid-tenancyactortseatid) | Makes the placement in `unit` the seat's primary one. |
@@ -1753,13 +1753,13 @@ Stops an active seat for now. Its placements and grants stay, and give it nothin
 public Result Reactivate(TenancyActor<TSeatId>? by = null)
 ```
 
-Makes a suspended seat active again.
+Makes a suspended or deactivated seat active again. A suspended seat keeps its placements and grants. A deactivated seat starts without them: it is withdrawn from every unit first, as [`Withdraw`](#withdrawtunitid-tenancyactortseatid) does, with the events of each.
 
 **Parameters**
 
 - `by`: Who makes the change, for the event; `null` when nobody is named.
 
-**Returns**: A success, or `Tenancy.Seat.State` when the seat is not suspended.
+**Returns**: A success, `Tenancy.Seat.State` when the seat is active or invited, or `Tenancy.Seat.Identity-Required` for the seat of an invitation that nobody accepted.
 
 #### `Deactivate(TenancyActor<TSeatId>?)`
 
@@ -1767,7 +1767,7 @@ Makes a suspended seat active again.
 public Result Deactivate(TenancyActor<TSeatId>? by = null)
 ```
 
-Stops an active, suspended or invited seat for good.
+Stops an active, suspended or invited seat. Its placements and grants give it nothing, and [`Reactivate`](#reactivatetenancyactortseatid-1) removes them.
 
 **Parameters**
 
@@ -2031,13 +2031,13 @@ Whether the grant applies at `moment`: it has started, and has not ended.
 public enum SeatStatus
 ```
 
-Whether a seat's grants count. Only an active seat holds rights; a suspended one can be reactivated, and a deactivated one is final. An invited seat waits for the person who accepts its invitation.
+Whether a seat's grants count. Only an active seat holds rights. A suspended seat can be reactivated with its grants, and a deactivated seat without them. An invited seat waits for the person who accepts its invitation.
 
 | Member | Summary |
 |---|---|
 | `Active = 0` | In use: its grants give it rights. |
 | `Suspended = 1` | Stopped for now. Its placements and grants stay, and give it nothing until it is reactivated. |
-| `Deactivated = 2` | Stopped for good. |
+| `Deactivated = 2` | Stopped, for example because the person left. Reactivating it removes its placements and grants and makes it active. The seat of an invitation that nobody accepted has no identity and cannot be reactivated. |
 | `Invited = 3` | Made by an invitation and not accepted yet. It has no identity, and its placements and grants give nobody anything. Accepting the invitation makes it active. Cancelling the invitation deactivates it. When the invitation runs out, the seat stays invited until somebody cancels the invitation. |
 
 ### `SeatAggregate.AtMostOnePrimary`
@@ -2465,7 +2465,7 @@ public sealed record SeatDeactivated<TTenantId, TSeatId> : DomainEvent, ISeatEve
     where TSeatId : struct, IEntityId, IEquatable<TSeatId>
 ```
 
-A seat was deactivated, for good.
+A seat was deactivated.
 
 | Member | Summary |
 |---|---|
@@ -2570,7 +2570,7 @@ public sealed record SeatReactivated<TTenantId, TSeatId> : DomainEvent, ISeatEve
     where TSeatId : struct, IEntityId, IEquatable<TSeatId>
 ```
 
-A suspended seat became active again.
+A suspended or deactivated seat became active again. For a deactivated seat, `OrganizationRoleRevoked` and `SeatWithdrawn` come first, for each grant and placement it still had.
 
 | Member | Summary |
 |---|---|

@@ -44,6 +44,7 @@ flowchart LR
 
 - The seat aggregate holds the rule: an `Invited` seat has no identity, an `Active` or `Suspended` seat has one, and a
   `Deactivated` seat may have either. On Postgres a trigger on `Seats` checks the same rule.
+- `SeatService.ReactivateAsync` refuses a deactivated seat without an identity with `Tenancy.Seat.Identity-Required`.
 - An invited seat stays invited when its invitation runs out. Cancel the invitation to deactivate the seat.
 
 ## Turning invitations on
