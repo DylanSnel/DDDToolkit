@@ -542,6 +542,36 @@ public async Task The_permissions_that_manage_access_are_exactly_these()
   marks, restart every instance before anyone grants again. A marked permission that comes out of retirement is
   marked again.
 
+### Suspending, deactivating and reactivating a seat
+
+Use `SuspendAsync` for a pause and `DeactivateAsync` when a person leaves. The grants of a suspended or
+deactivated seat give no permissions. After `ReactivateAsync`, a suspended seat has every grant that has not ended. For a
+deactivated seat, `ReactivateAsync` first removes the seat's placements and grants. The seat is then active without
+roles.
+
+The diagram shows the statuses of a seat with an identity (purple: the active seat, whose grants give permissions; red:
+the access check refuses the seat).
+
+```mermaid
+flowchart LR
+    active["<b>Active</b><br/><small>grants give permissions</small>"] -->|SuspendAsync| suspended["<b>Suspended</b><br/><small>placements and grants stay</small>"]
+    suspended -->|ReactivateAsync| active
+    active -->|DeactivateAsync| deactivated["<b>Deactivated</b><br/><small>placements and grants give nothing</small>"]
+    suspended -->|DeactivateAsync| deactivated
+    deactivated -->|"ReactivateAsync, no roles"| active
+    classDef strong fill:#5b2ec933,stroke:#5b2ec9,stroke-width:2px
+    classDef bad fill:#c93c3c24,stroke:#c93c3c
+    class active strong
+    class suspended,deactivated bad
+```
+
+- Reactivating Leo's suspended seat gives Leo back every role that has not ended.
+- Reactivating Leo's deactivated seat gives Leo the same seat with the same identity and no roles. The save raises
+  `OrganizationRoleRevoked` for each old grant, `SeatWithdrawn` for each old placement, and then `SeatReactivated`.
+- Leo's seat then has no unit. Call `PlaceAsync` and `GrantAsync` to give Leo access again.
+- The seat of a cancelled or declined invitation has no identity. `ReactivateAsync` refuses such a seat
+  with `Tenancy.Seat.Identity-Required`. Invite the person again.
+
 ### Other commands that change access
 
 Each of these commands follows the rule for giving a role. With containment on:
@@ -551,7 +581,8 @@ Each of these commands follows the rule for giving a role. With containment on:
 | Take a role away (`SeatService.RevokeAsync`) | `tenancy.grants.manage` at the unit | The role's access-managing permissions at the unit, until at least the grant's end. A seat's current grant counts as the seat's hold, so a seat can take away its own roles. |
 | Change the end of a grant (`SeatService.ChangeGrantEndAsync`) | `tenancy.grants.manage` at the unit | A later end follows the rule for giving the role, until the new end. An earlier end follows the rule for taking it away, until the old end. The new end lies after now. |
 | Withdraw a placement and its grants (`SeatService.WithdrawAsync`) | `tenancy.seats.manage` at the unit, plus `tenancy.grants.manage` when the placement has grants | The same, for each grant. |
-| Suspend, deactivate or reactivate a seat (`SeatService.SuspendAsync`, `DeactivateAsync`, `ReactivateAsync`). This takes away or gives back the seat's grants. | `tenancy.seats.manage` for the whole tenant | The same, for each grant that has not ended. A seat can suspend or deactivate itself. A seat can never reactivate itself, because a suspended seat acts as nobody. |
+| Suspend or deactivate a seat, or reactivate a suspended seat (`SeatService.SuspendAsync`, `DeactivateAsync`, `ReactivateAsync`). Each command takes away or gives back the seat's grants. | `tenancy.seats.manage` for the whole tenant | The same, for each grant that has not ended. A seat can suspend or deactivate itself. A seat can never reactivate itself. The access check refuses a suspended or deactivated seat. |
+| Reactivate a deactivated seat (`SeatService.ReactivateAsync`). The command removes the seat's placements and grants. | `tenancy.seats.manage` for the whole tenant, plus `tenancy.grants.manage` at each unit where the seat still has grants | The same, for each grant. |
 | Move a unit (`OrganizationService.MoveUnitAsync`). This changes which grants reach the unit. | `tenancy.units.manage` at the old parent and at the new parent | Every access-managing permission that the move gives to anyone or takes from anyone, held by the mover at the unit until at least the end of that grant. Even with containment off, the move gives the mover nothing that the mover lacks at the unit, or for longer. |
 | Add or remove an access-managing permission in a role, or archive or reactivate a role that holds one (`RoleService.SetPermissionsAsync`, `ArchiveAsync`, `ReactivateAsync`) | `tenancy.roles.manage` for the whole tenant | A caller who is an administrator, which means `tenancy.roles.manage` at the root with no end. |
 
