@@ -13,8 +13,8 @@ namespace DTS.DDD.ExampleApi.Handlers;
 public sealed partial record ChangeUserEmailCommand(UserId User, [MaskEmail] string Email) : IResultCommand<User>;
 
 /// <summary>
-/// A request handler that returns a <see cref="Result{T}"/>. <c>ToValidResult()</c> returns the
-/// <c>Validation.Value-Invalid</c> error for an invalid address, so the handler throws nothing for bad input.
+/// <c>ToValidResult()</c> returns the <c>Validation.Value-Invalid</c> error for an invalid address, so the handler
+/// throws nothing for bad input.
 /// </summary>
 public sealed class ChangeUserEmailHandler(ExampleContext context) : IResultCommandHandler<ChangeUserEmailCommand, User>
 {

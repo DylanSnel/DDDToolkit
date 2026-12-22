@@ -523,8 +523,8 @@ log line. For control flow, use `TryToValid`.
 
 A value object does not return a `Result<T>`. The toolkit has a `Result<T>` (see [Results](results.md)), but a value
 object is used in every signature that holds one, and a result type there would spread to all of them. A value object
-uses the Try pattern instead. `TryToValid` gives you the value and the failures. `ToValidResult()` puts them in a
-result at the place that needs one, such as a request handler:
+uses the Try pattern instead. `TryToValid` gives you the value and the failures. `ToValidResult()` puts the value
+and the failures in a `Result<T>` where a caller needs one, such as a request handler:
 
 ```csharp
 Result<ValidEmailAddress> address = EmailAddress.Create(command.Email).ToValidResult();
