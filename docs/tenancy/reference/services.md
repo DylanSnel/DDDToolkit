@@ -6345,8 +6345,8 @@ Changes who may join the tenant through a verified domain, and which unit and ro
 
 - `domain`: The domain.
 - `policy`: The policy.
-- `unit`: The unit where a person who joins is placed. The policy `Closed` ignores this unit.
-- `role`: The key of the role a person who joins gets at the unit. The policy `Closed` ignores this role.
+- `unit`: The unit where a person who joins is placed. `ChangeJoinPolicyAsync` ignores the unit when `policy` is `Closed`.
+- `role`: The key of the role a person who joins gets at the unit. `ChangeJoinPolicyAsync` ignores the role when `policy` is `Closed`.
 - `cancellationToken`: Cancels the work.
 
 **Returns**: The domain, changed.
@@ -6657,8 +6657,8 @@ Changes who may join the tenant through a verified domain, and which unit and ro
 
 - `domain`: The domain.
 - `policy`: The policy.
-- `unit`: The unit where a person who joins is placed. The policy `Closed` ignores this unit.
-- `role`: The key of the role a person who joins gets at the unit. The policy `Closed` ignores this role.
+- `unit`: The unit where a person who joins is placed. `ChangeJoinPolicyAsync` ignores the unit when `policy` is `Closed`.
+- `role`: The key of the role a person who joins gets at the unit. `ChangeJoinPolicyAsync` ignores the role when `policy` is `Closed`.
 - `cancellationToken`: Cancels the work.
 
 **Returns**: The domain, changed.
@@ -6862,8 +6862,8 @@ public Task<Result<TJoinRequest>> JoinAsync(
 
 Asks to join a tenant, for the signed-in person. `JoinAsync` acts on the [`JoinPolicy`](aggregates.md#joinpolicy) of the verified domain:
 
-- [`JoinPolicy.OnApproval`](aggregates.md#joinpolicy) makes a pending request, and raises [`JoinRequested<TTenantId, TJoinRequestId, TTenantDomainId, TUnitId, TSeatId>`](aggregates.md#joinrequestedttenantid-tjoinrequestid-ttenantdomainid-tunitid-tseatid).
-- [`JoinPolicy.Open`](aggregates.md#joinpolicy) makes an approved request with a new seat, placed at the unit and with the role of the policy, in one save.
+- Under [`JoinPolicy.OnApproval`](aggregates.md#joinpolicy), `JoinAsync` makes a pending request, and raises [`JoinRequested<TTenantId, TJoinRequestId, TTenantDomainId, TUnitId, TSeatId>`](aggregates.md#joinrequestedttenantid-tjoinrequestid-ttenantdomainid-tunitid-tseatid).
+- Under [`JoinPolicy.Open`](aggregates.md#joinpolicy), `JoinAsync` makes an approved request with a new seat, placed at the unit and with the role of the policy, in one save.
 
 `JoinAsync` runs as system work in the tenant, because the person has no seat there yet.
 
@@ -7068,8 +7068,8 @@ Task<Result<TJoinRequest>> JoinAsync(
 
 Asks to join a tenant, for the signed-in person. `JoinAsync` acts on the [`JoinPolicy`](aggregates.md#joinpolicy) of the verified domain:
 
-- [`JoinPolicy.OnApproval`](aggregates.md#joinpolicy) makes a pending request, and raises [`JoinRequested<TTenantId, TJoinRequestId, TTenantDomainId, TUnitId, TSeatId>`](aggregates.md#joinrequestedttenantid-tjoinrequestid-ttenantdomainid-tunitid-tseatid).
-- [`JoinPolicy.Open`](aggregates.md#joinpolicy) makes an approved request with a new seat, placed at the unit and with the role of the policy, in one save.
+- Under [`JoinPolicy.OnApproval`](aggregates.md#joinpolicy), `JoinAsync` makes a pending request, and raises [`JoinRequested<TTenantId, TJoinRequestId, TTenantDomainId, TUnitId, TSeatId>`](aggregates.md#joinrequestedttenantid-tjoinrequestid-ttenantdomainid-tunitid-tseatid).
+- Under [`JoinPolicy.Open`](aggregates.md#joinpolicy), `JoinAsync` makes an approved request with a new seat, placed at the unit and with the role of the policy, in one save.
 
 `JoinAsync` runs as system work in the tenant, because the person has no seat there yet.
 

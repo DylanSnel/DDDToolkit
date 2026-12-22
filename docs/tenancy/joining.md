@@ -20,7 +20,7 @@ of the domain sets what happens when Wren joins:
 | `OnApproval` | `JoinAsync` makes a pending join request. A seat that invites people at the join unit approves or declines the request. |
 | `Open` | `JoinAsync` gives Wren a seat at once. |
 
-Ada sets the policy with `TenantDomainService.ChangeJoinPolicyAsync`. A policy other than `Closed` needs a verified domain,
+Ada sets the policy with `TenantDomainService.ChangeJoinPolicyAsync`. For a policy other than `Closed`, pass a verified domain,
 a unit and a role. A handler of the application passes the domain, the policy, the unit and the role:
 
 **Harbor.Tenants.Application/Domains/ChangeDomainJoinPolicy/ChangeDomainJoinPolicy.cs, the call**
@@ -34,12 +34,12 @@ var changed = await domains.ChangeJoinPolicyAsync(
     cancellationToken);
 ```
 
-- The domain stores the role by its `RoleKey`, in `JoinRole`. The key is the same in every environment, so a policy can
-  move from a test environment to production. The unit is stored by its id, in `JoinUnitId`.
-- The caller needs `tenancy.settings.manage` for the whole tenant. A policy other than `Closed` also needs
+- The domain stores the role by its `RoleKey`, in `JoinRole`. The key is the same in every environment, so you can
+  copy a policy from a test environment to production. The unit is stored by its id, in `JoinUnitId`.
+- The caller needs `tenancy.settings.manage` for the whole tenant. For a policy other than `Closed`, the caller also needs
   `tenancy.grants.manage` at the unit, and the caller must be able to give the role there by the rules of
   `SeatService.GrantAsync`.
-- `Closed` clears the unit and the role.
+- Under the policy `Closed`, `ChangeJoinPolicyAsync` clears the unit and the role.
 - `ChangeJoinPolicyAsync` refuses an unverified domain with `Tenancy.Domain.NotVerified`, and a policy without a unit or a
   role with `Tenancy.Domain.JoinTarget-Required`.
 

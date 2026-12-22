@@ -4052,7 +4052,7 @@ public Result ChangeJoinPolicy<TSeatId>(
     where TSeatId : struct, IEntityId, IEquatable<TSeatId>
 ```
 
-Changes who may join the tenant through the domain. [`JoinPolicy.Closed`](#joinpolicy) clears the unit and the role and ignores the values that the caller passes. When the policy, the unit and the role equal the values of the domain, `ChangeJoinPolicy` changes nothing and raises no event. `TenantDomainService.ChangeJoinPolicyAsync` checks that the unit and the role exist and that the caller may give the role there.
+Changes who may join the tenant through the domain. Under the policy [`JoinPolicy.Closed`](#joinpolicy), `ChangeJoinPolicy` clears the unit and the role and ignores the values that the caller passes. When the policy, the unit and the role equal the values of the domain, `ChangeJoinPolicy` changes nothing and raises no event. `TenantDomainService.ChangeJoinPolicyAsync` checks that the unit and the role exist and that the caller may give the role there.
 
 **Parameters**
 
@@ -4883,7 +4883,7 @@ public sealed record JoinRequested<TTenantId, TJoinRequestId, TTenantDomainId, T
     where TSeatId : struct, IEntityId, IEquatable<TSeatId>
 ```
 
-A person asked to join a tenant through a verified domain, and somebody has to approve the request. A join under [`JoinPolicy.Open`](#joinpolicy) raises only [`JoinRequestApproved<TTenantId, TJoinRequestId, TSeatId>`](#joinrequestapprovedttenantid-tjoinrequestid-tseatid). The event names no person. A pending request keeps the address.
+A person asked to join a tenant through a verified domain, and somebody has to approve the request. Under [`JoinPolicy.Open`](#joinpolicy), `JoinAsync` raises only [`JoinRequestApproved<TTenantId, TJoinRequestId, TSeatId>`](#joinrequestapprovedttenantid-tjoinrequestid-tseatid). The event names no person. A pending request keeps the address.
 
 | Member | Summary |
 |---|---|
