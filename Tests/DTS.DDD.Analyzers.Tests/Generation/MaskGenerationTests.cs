@@ -55,6 +55,83 @@ public class MaskGenerationTests
     }
 
     [Fact]
+    public void A_single_value_object_is_masked_by_its_value()
+    {
+        var result = Run(
+            """
+            [SingleValueObject<string>]
+            public partial record EmailAddress;
+
+            [SingleValueObject<string>]
+            public partial record PersonName;
+
+            public sealed partial record Invite([MaskEmail] EmailAddress Email, [Mask(2)] PersonName Name, [MaskEmail] EmailAddress? Backup, [Mask] PersonName? Nickname);
+
+            public static class Print
+            {
+                public static string Full() => new Invite("rhea@harborworks.test", "Rhea Harbor", "ada@harborworks.test", "Rheaster").ToString();
+
+                public static string Empty() => new Invite("rhea@harborworks.test", "Rhea Harbor", null, null).ToString();
+            }
+            """);
+
+        result.ShouldCompile();
+        var assembly = result.Emit();
+
+        assembly.CallStatic("Shop.Print", "Full").Should().Be(
+            "Invite { Email = r***@harborworks.test, Name = Rh***, Backup = a***@harborworks.test, Nickname = Rhe*** }");
+        assembly.CallStatic("Shop.Print", "Empty").Should().Be("Invite { Email = r***@harborworks.test, Name = Rh***, Backup = , Nickname =  }");
+    }
+
+    [Fact]
+    public void A_member_whose_type_is_marked_is_masked_without_an_attribute_of_its_own()
+    {
+        var result = Run(
+            """
+            [MaskEmail]
+            [SingleValueObject<string>]
+            public partial record EmailAddress;
+
+            [Secret]
+            [SingleValueObject<string>]
+            public partial record InvitationToken;
+
+            public sealed partial record Me(EmailAddress? Email, InvitationToken Token, [Mask(2)] EmailAddress Backup);
+
+            public static class Print
+            {
+                public static string Full() => new Me("rhea@harborworks.test", "abc-token", "ada@harborworks.test").ToString();
+
+                public static string Empty() => new Me(null, "abc-token", "ada@harborworks.test").ToString();
+
+                public static string Plain() => ((EmailAddress)"rhea@harborworks.test").Value;
+            }
+            """);
+
+        result.ShouldCompile();
+        var assembly = result.Emit();
+
+        assembly.CallStatic("Shop.Print", "Full").Should().Be("Me { Email = r***@harborworks.test, Token = ***, Backup = ad*** }");
+        assembly.CallStatic("Shop.Print", "Empty").Should().Be("Me { Email = , Token = ***, Backup = ad*** }");
+        assembly.CallStatic("Shop.Print", "Plain").Should().Be("rhea@harborworks.test");
+    }
+
+    [Fact]
+    public void A_record_with_a_member_of_a_marked_type_that_is_not_partial_gets_DDD00005()
+    {
+        var result = Run(
+            """
+            [MaskEmail]
+            [SingleValueObject<string>]
+            public partial record EmailAddress;
+
+            public sealed record Me(EmailAddress Email);
+            """);
+
+        result.ShouldHaveDiagnostic("DDD00005", at: "Me");
+    }
+
+    [Fact]
     public void Secret_and_the_masks_mix_and_Secret_wins_on_one_member()
     {
         var result = Run(

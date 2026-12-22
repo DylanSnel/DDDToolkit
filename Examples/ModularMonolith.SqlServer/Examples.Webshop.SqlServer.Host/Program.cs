@@ -10,6 +10,7 @@ using Examples.Webshop.Payments.Api;
 using Examples.Webshop.Payments;
 using Examples.Webshop.Shipping.Api;
 using Examples.Webshop.Shipping;
+using Examples.Webshop.Ordering.Shipping;
 using DTS.DDD.HotChocolate.Fusion.InMemory;
 using DTS.DDD.HotChocolate.Subscriptions;
 
@@ -56,6 +57,7 @@ app.MapOrderingEndpoints();
 app.MapInventoryEndpoints();
 app.MapPaymentsEndpoints();
 app.MapShippingEndpoints();
+app.MapOrderShipmentsEndpoints();
 app.MapInMemoryFusionGateway();
 app.MapDefaultEndpoints();
 

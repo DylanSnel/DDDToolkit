@@ -559,132 +559,6 @@ public sealed partial class ShopTenant;
 
 - `TTenantId`: The application's tenant id, a `readonly partial record struct` marked `[EntityId<T>]`. Tenancy makes a new one with its `Create()`, which the generator writes for an id over a `Guid` and an id over anything else declares itself (DDD00067).
 
-### `TenantSlug`
-
-```csharp
-public record TenantSlug : SingleValueObject<string>, IValidatable<ValidTenantSlug>, IValueObject, ISingleValue<TenantSlug, string>
-```
-
-The short name a tenant is selected by, such as `harbor`: 2 to 63 characters, each a lowercase letter, a digit or a dash, the first not a dash. It is set when the tenant is provisioned and never changes, because it is what callers send to say which tenant they mean.
-
-[`Create`](#createstring) trims and lowercases what it is given, so `" Harbor "` and `harbor` are the same slug. The generator adds `ValidTenantSlug`, the twin that is valid by construction.
-
-| Member | Summary |
-|---|---|
-| `MaxLength = 63` | The longest slug: 63 characters, the limit of one DNS label. |
-| `Pattern = "^[a-z0-9][a-z0-9-]{1,62}$"` | What a slug looks like. A slug may end in a dash, which a DNS label may not: a host that puts slugs in host names checks that itself. |
-| [`TenantSlug(string)`](#tenantslugstring) | *No documentation.* |
-| [`TenantSlug()`](#tenantslug-1) | *No documentation.* |
-| [`Create(string)`](#createstring) | A slug from what a person typed: trimmed and lowercased, and not yet checked. |
-| [`Validate(ValidationErrorBuilder)`](#validatevalidationerrorbuilder) | The rules, as a list of reasons. |
-| [`ToValid()`](#tovalid) | The always-valid twin. |
-| [`implicit operator string(TenantSlug)`](#implicit-operator-stringtenantslug) | The value. |
-| [`implicit operator TenantSlug(string)`](#implicit-operator-tenantslugstring) | A value object of the value, not validated: ToValid() checks it. |
-
-#### `TenantSlug(string)`
-
-```csharp
-protected TenantSlug(string value)
-```
-
-*No documentation.*
-
-#### `TenantSlug()`
-
-```csharp
-protected TenantSlug()
-```
-
-*No documentation.*
-
-#### `Create(string)`
-
-```csharp
-public static TenantSlug Create(string value)
-```
-
-A slug from what a person typed: trimmed and lowercased, and not yet checked.
-
-**Parameters**
-
-- `value`: The slug as given.
-
-#### `Validate(ValidationErrorBuilder)`
-
-```csharp
-protected override void Validate(ValidationErrorBuilder errors)
-```
-
-The rules, as a list of reasons. Override this instead of `ValueObject.Validate` when a caller needs to know *why* a value was refused. A run that adds nothing to `errors` is a pass.
-
-Both overloads run, and both must be happy: the value is valid when `ValueObject.Validate` returned `true` and no failure was added here. Overriding only one is the normal case. With DTS.DDD.FluentValidation referenced this overload is generated for you, so override neither and write rules instead.
-
-**Parameters**
-
-- `errors`: Collects this run's failures.
-
-#### `ToValid()`
-
-```csharp
-public ValidTenantSlug ToValid()
-```
-
-The always-valid twin. Throws when the value is invalid; call TryToValid() to be handed the failures instead.
-
-#### `implicit operator string(TenantSlug)`
-
-```csharp
-public static implicit operator string(TenantSlug value)
-```
-
-The value. Set DDD\_ImplicitConversions to false for no conversions.
-
-#### `implicit operator TenantSlug(string)`
-
-```csharp
-public static implicit operator TenantSlug(string value)
-```
-
-A value object of the value, not validated: ToValid() checks it. Set DDD\_ImplicitConversions to false for no conversions.
-
-### `ValidTenantSlug`
-
-```csharp
-public record ValidTenantSlug : TenantSlug, IAlwaysValid, ISingleValue<ValidTenantSlug, string>
-```
-
-*No documentation.*
-
-| Member | Summary |
-|---|---|
-| [`ValidTenantSlug(TenantSlug)`](#validtenantslugtenantslug) | *No documentation.* |
-| [`ValidTenantSlug(string)`](#validtenantslugstring) | *No documentation.* |
-| [`implicit operator ValidTenantSlug(string)`](#implicit-operator-validtenantslugstring) | The value, validated. |
-
-#### `ValidTenantSlug(TenantSlug)`
-
-```csharp
-public ValidTenantSlug(TenantSlug value)
-```
-
-*No documentation.*
-
-#### `ValidTenantSlug(string)`
-
-```csharp
-public ValidTenantSlug(string value)
-```
-
-*No documentation.*
-
-#### `implicit operator ValidTenantSlug(string)`
-
-```csharp
-public static implicit operator ValidTenantSlug(string value)
-```
-
-The value, validated. Throws InvalidValueObjectException when it is invalid. Set DDD\_ImplicitConversions to false for no conversions.
-
 ### `TenantShape`
 
 ```csharp
@@ -2822,7 +2696,7 @@ Sets the description of the role and raises [`RoleDescriptionChanged<TTenantId, 
 **Parameters**
 
 - `description`: What the role is for. An empty string clears the description.
-- `by`: Who makes the change, for the event; `null` when nobody is named.
+- `by`: The actor that the event names. The value is `null` when the caller names no actor.
 
 **Type parameters**
 
@@ -3053,7 +2927,7 @@ public record RoleKey : SingleValueObject<string>, IValidatable<ValidRoleKey>, I
 
 The key of a role, such as `site-lead`: 1 to 64 lowercase letters `a` to `z`, digits and single hyphens, with no hyphen at the start or the end. A key is unique in its tenant and the same in every environment, so configuration that moves between environments refers to a role by its key.
 
-[`Create`](#createstring-1) trims and lowercases what it is given, so `" Site-Lead "` and `site-lead` are the same key. [`FromText`](#fromtextstring) turns a name into a key. The generator adds `ValidRoleKey`, the twin that is valid by construction.
+[`Create`](#createstring) trims and lowercases what it is given, so `" Site-Lead "` and `site-lead` are the same key. [`FromText`](#fromtextstring) turns a name into a key. The generator adds `ValidRoleKey`, the twin that is valid by construction.
 
 | Member | Summary |
 |---|---|
@@ -3064,10 +2938,10 @@ The key of a role, such as `site-lead`: 1 to 64 lowercase letters `a` to `z`, di
 | [`RoleKey(string)`](#rolekeystring) | *No documentation.* |
 | [`RoleKey()`](#rolekey-1) | *No documentation.* |
 | `bool IsWellFormed { get; }` | Whether the key follows [`Pattern`](#rolekey) and is at most [`MaxLength`](#rolekey) characters. |
-| [`Create(string)`](#createstring-1) | A key from what a person typed: trimmed and lowercased, and not yet checked. |
+| [`Create(string)`](#createstring) | A key from what a person typed: trimmed and lowercased, and not yet checked. |
 | [`FromText(string?)`](#fromtextstring) | The key for a name or a starter role key: accents removed, lowercase, every run of other characters one hyphen, at most 60 characters. |
-| [`Validate(ValidationErrorBuilder)`](#validatevalidationerrorbuilder-1) | The rules, as a list of reasons. |
-| [`ToValid()`](#tovalid-1) | The always-valid twin. |
+| [`Validate(ValidationErrorBuilder)`](#validatevalidationerrorbuilder) | The rules, as a list of reasons. |
+| [`ToValid()`](#tovalid) | The always-valid twin. |
 | [`implicit operator string(RoleKey)`](#implicit-operator-stringrolekey) | The value. |
 | [`implicit operator RoleKey(string)`](#implicit-operator-rolekeystring) | A value object of the value, not validated: ToValid() checks it. |
 
@@ -4099,7 +3973,7 @@ public record DomainName : SingleValueObject<string>, IValidatable<ValidDomainNa
 
 The mail domain of a tenant domain, such as `harbor.example`: at most 253 characters, lowercase letters, digits, dots and dashes, ending in a dot and a top-level domain of two or more letters.
 
-[`Create`](#createstring-2) trims and lowercases what it is given, so `" Harbor.Example "` and `harbor.example` are the same domain. [`OfAddress`](#ofaddressstring) takes the part of an address after the `@`. The generator adds `ValidDomainName`, the twin that is valid by construction.
+[`Create`](#createstring-1) trims and lowercases what it is given, so `" Harbor.Example "` and `harbor.example` are the same domain. [`OfAddress`](#ofaddressstring) takes the part of an address after the `@`. The generator adds `ValidDomainName`, the twin that is valid by construction.
 
 | Member | Summary |
 |---|---|
@@ -4108,10 +3982,10 @@ The mail domain of a tenant domain, such as `harbor.example`: at most 253 charac
 | [`DomainName(string)`](#domainnamestring) | *No documentation.* |
 | [`DomainName()`](#domainname-1) | *No documentation.* |
 | `bool IsWellFormed { get; }` | Whether the domain follows [`Pattern`](#domainname) and is at most [`MaxLength`](#domainname) characters. |
-| [`Create(string)`](#createstring-2) | A domain from what a person typed: trimmed and lowercased, and not yet checked. |
+| [`Create(string)`](#createstring-1) | A domain from what a person typed: trimmed and lowercased, and not yet checked. |
 | [`OfAddress(string?)`](#ofaddressstring) | The domain of an e-mail address: the part after its last `@`, trimmed and lowercased. |
-| [`Validate(ValidationErrorBuilder)`](#validatevalidationerrorbuilder-2) | The rules, as a list of reasons. |
-| [`ToValid()`](#tovalid-2) | The always-valid twin. |
+| [`Validate(ValidationErrorBuilder)`](#validatevalidationerrorbuilder-1) | The rules, as a list of reasons. |
+| [`ToValid()`](#tovalid-1) | The always-valid twin. |
 | [`implicit operator string(DomainName)`](#implicit-operator-stringdomainname) | The value. |
 | [`implicit operator DomainName(string)`](#implicit-operator-domainnamestring) | A value object of the value, not validated: ToValid() checks it. |
 

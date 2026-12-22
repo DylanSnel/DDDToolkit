@@ -116,7 +116,7 @@ After the save, still as system work in the new tenant, every registered [`ITena
 
 **Exceptions**
 
-- `InvalidValueObjectException`: The slug does not follow [`TenantSlug.Pattern`](aggregates.md#tenantslug).
+- `InvalidValueObjectException`: The slug does not follow [`TenantSlug.Pattern`](entity-framework.md#tenantslug).
 - `ArgumentException`: The command's role ids name a starter role the tenant is not given, or give one id twice.
 - `InvalidOperationException`: The caller is system work in a tenant rather than outside any.
 
@@ -473,7 +473,7 @@ After the save, still as system work in the new tenant, every registered [`ITena
 
 **Exceptions**
 
-- `InvalidValueObjectException`: The slug does not follow [`TenantSlug.Pattern`](aggregates.md#tenantslug).
+- `InvalidValueObjectException`: The slug does not follow [`TenantSlug.Pattern`](entity-framework.md#tenantslug).
 - `ArgumentException`: The command's role ids name a starter role the tenant is not given, or give one id twice.
 - `InvalidOperationException`: The caller is system work in a tenant rather than outside any.
 
