@@ -8,6 +8,15 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 [commit log](https://github.com/DylansTechStack/DDDToolkit/commits/main) and the
 [git tags](https://github.com/DylansTechStack/DDDToolkit/tags).
 
+## [0.53.0] - 2026-12-22
+
+DTS Pro releases 0.53.0 on this release. DTS Pro 0.53.0 moves `TenantSlug` to `DTS.Tenancy.Abstractions`.
+
+### Changed
+
+- The Tenancy docs and the skill page `references/tenancy.md` describe `TenantSlug` in the package
+  `DylansTechStack.Pro.Tenancy.Abstractions`, with an integration event that carries the slug.
+
 ## [0.52.0] - 2026-12-22
 
 DTS Pro releases 0.52.0 on this release. DTS Pro 0.52.0 changes only `core/`.
