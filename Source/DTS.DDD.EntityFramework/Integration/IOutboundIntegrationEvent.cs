@@ -53,9 +53,9 @@ public interface IOutboundIntegrationEvent<in TDomainEvent, TContract>
 }
 
 /// <summary>
-/// Publishes one of several domain events that become the same contract. The events share the interface
-/// <typeparamref name="TShared"/>, and the class writes one <c>CreateAsync</c> for that interface. List the interface
-/// once per domain event:
+/// Creates one contract for several domain events that share the interface <typeparamref name="TShared"/>. The class
+/// writes one <c>CreateAsync</c> that takes <typeparamref name="TShared"/>, and lists
+/// <c>IOutboundIntegrationEvent&lt;TDomainEvent, TShared, TContract&gt;</c> once per domain event:
 /// <code>
 /// public interface IProductPriceEvent : IDomainEvent
 /// {
@@ -73,8 +73,8 @@ public interface IOutboundIntegrationEvent<in TDomainEvent, TContract>
 /// </code>
 /// <para>
 /// Only the listed domain events become <typeparamref name="TContract"/>. Another domain event that implements
-/// <typeparamref name="TShared"/> needs its own line. The generated <c>outbox.Add{Module}IntegrationEvents()</c> registers the class once for each
-/// listed event, as it does for <see cref="IOutboundIntegrationEvent{TDomainEvent, TContract}"/>.
+/// <typeparamref name="TShared"/> needs its own line. The generated <c>outbox.Add{Module}IntegrationEvents()</c>
+/// registers the class once for each listed event, as it does for <see cref="IOutboundIntegrationEvent{TDomainEvent, TContract}"/>.
 /// </para>
 /// </summary>
 /// <typeparam name="TDomainEvent">The domain event this module raises.</typeparam>

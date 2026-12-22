@@ -245,20 +245,20 @@ public sealed class PublishProductPrice
 }
 ```
 
-The diagram shows which events reach the contract. Purple marks the class, green the published contract, and grey an
-event that implements the interface but has no line on the class:
+The diagram shows which events reach the contract. Purple marks the class, green the listed events and the
+published contract, and grey an event that implements `IProductPriceEvent` but has no line on the class:
 
 ```mermaid
 flowchart LR
     listed["ProductListed"] --> publish["<b>PublishProductPrice</b><br/><small>CreateAsync(IProductPriceEvent)</small>"]
     changed["ProductPriceChanged"] --> publish
-    other["another IProductPriceEvent"] -.-x publish
+    other["<b>another IProductPriceEvent</b><br/><small>not listed</small>"] -.-x publish
     publish --> contract["ProductPricedV1"]
     classDef strong fill:#5b2ec933,stroke:#5b2ec9,stroke-width:2px
     classDef good fill:#1f8a5b26,stroke:#1f8a5b
     classDef muted fill:none,stroke:#9a9ab5,stroke-dasharray:4 3,color:#9a9ab5
     class publish strong
-    class contract good
+    class listed,changed,contract good
     class other muted
 ```
 

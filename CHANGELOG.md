@@ -12,9 +12,10 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 
 ### Added
 
-- `IOutboundIntegrationEvent<TDomainEvent, TShared, TContract>` publishes several domain events as one contract with one
-  `CreateAsync`. `TShared` is an interface that the domain events implement. The class lists the interface once per
-  domain event, and the generated `Add{Module}IntegrationEvents()` registers each listed event.
+- `IOutboundIntegrationEvent<TDomainEvent, TShared, TContract>` creates one contract for several domain events with one
+  `CreateAsync`. `TShared` is an interface that the domain events implement. The class lists
+  `IOutboundIntegrationEvent<TDomainEvent, TShared, TContract>` once per domain event, and the generated
+  `Add{Module}IntegrationEvents()` registers each listed event.
 - The page Integration events and the skill page `references/persistence-and-modules.md` describe this form.
 - `docs/tenancy/your-module.md` and the skill page `references/tenancy.md` describe `ISeatEvent` and `ITenantEvent` of
   DTS Pro, which the seat events and the tenant events implement.
