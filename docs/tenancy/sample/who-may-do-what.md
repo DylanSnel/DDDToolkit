@@ -570,7 +570,9 @@ caller who may not invite never causes an account or a mail.
 
 - `InvitedAccounts` makes the account with `CreateAsync` and asks for its link with `CreateInvitationLinkAsync`. The
   provider mails nobody. The sample sends the link in a mail of its own with `MailService` of
-  [Communication](../../communication/overview.md). `InvitationMail.cs` holds the text.
+  [Communication](../../communication/overview.md). The Razor component
+  `InvitationMail.razor` renders the mail, with its texts in `InvitationMail.resx` and `InvitationMail.nl.resx`. The
+  mail has the language of the person who invites.
 - `AddSampleMail` reads the mode from `Communication:Mail`. Without settings the mode is `Drop`, and nobody is mailed.
   The AppHost sets the mode `Live` and points `Communication:Smtp` at the mail catcher, so the mail is in `mail`.
 

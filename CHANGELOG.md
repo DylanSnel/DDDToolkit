@@ -22,6 +22,17 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
   DTS Pro.
 - The Tenancy docs describe the event `tenancy.role-description-changed` of DTS Pro.
 
+## [0.55.0] - 2026-12-22
+
+DTS Pro releases 0.55.0 on this release. DTS Pro 0.55.0 adds texts per language to the Razor mails of
+`DTS.Communication.Razor`.
+
+### Added
+
+- The Communication docs describe the texts of a Razor mail per language, `MailTranslations`, `<Outlook>`,
+  `<NotOutlook>` and `<HtmlOnly>` of DTS Pro.
+- The skill page `references/tenancy.md` names the same features.
+
 ## [0.54.0] - 2026-12-22
 
 DTS Pro releases 0.54.0 on this release. DTS Pro 0.54.0 adds `IStorageService.CompleteUploadAsync` with the expected
