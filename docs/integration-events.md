@@ -325,8 +325,8 @@ services.AddDDDToolkitEntityFramework(options => options.UseOutbox<OrderingConte
 services.AddOutboxBackgroundService<OrderingContext>(TimeSpan.FromSeconds(2));
 ```
 
-`SendInProcess()` is the sink. It hands each message that the outbox delivers to the modules in this process that
-handle it. The background service is the processor. It reads the outbox rows after the commit and hands them to the
+`SendInProcess()` adds `InProcessSink` to the outbox. `InProcessSink` hands each message that the outbox delivers to
+the modules in this process that handle the message. The background service is the processor. It reads the outbox rows after the commit and hands them to the
 sink ([Running the processor](event-delivery.md#running-the-processor)).
 
 A consuming module writes a handler for the contract:
@@ -364,7 +364,7 @@ services.AddModuleIntegrationEvents<BillingContext>(module => module.AddBillingI
 - The generator writes the `Add{Module}IntegrationEvents()` methods when the module compiles. So nothing is found,
   read or created by reflection at run time ([The generated registration](#the-generated-registration)).
 
-Neither module names the other. `SendInProcess()` offers every message to every module registered with
+Neither module names the other. `InProcessSink` offers every message to every module registered with
 `AddModuleIntegrationEvents`. Each module runs only its own handlers, under its own inbox, in its own context. A third
 module that wants `OrderPlacedV2` registers itself the same way, and nothing in Ordering or Billing changes. The host
 only calls `AddOrderingModule` and `AddBillingModule` ([the example](../Examples/ModularMonolith.Supabase)).
@@ -962,8 +962,8 @@ options.UseOutbox<OrderingContext>(outbox =>
 With `AlsoDispatchInProcess`, a local handler that throws fails the message before any sink sees it. This order is
 correct. Publishing a message whose local side effect failed would announce something that did not happen.
 
-`AlsoDispatchInProcess` calls the delegate with the domain event.
-`SendInProcess()` delivers the published contract to the modules in this process that registered a handler for it.
+`AlsoDispatchInProcess` calls the delegate with the domain event. `SendInProcess()` adds `InProcessSink`, which delivers
+the published contract to the modules in this process that registered a handler for the contract.
 
 Use the delegate for handlers inside the producing module, which may see the domain event. Use the in-process sink for
 everything outside that module.

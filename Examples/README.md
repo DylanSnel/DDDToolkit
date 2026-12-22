@@ -18,7 +18,7 @@ way to run it. Each sample is a different way, over the very same modules:
 
 | Sample | Topology | Database | Messages travel by |
 |---|---|---|---|
-| `ModularMonolith.Supabase/` | one process | SQLite, or Postgres/Supabase | the in-process sink; or Supabase Queues, with `Messaging=pgmq` |
+| `ModularMonolith.Supabase/` | one process | SQLite, or Postgres/Supabase | the in-process sink, or Supabase Queues with `Messaging=pgmq` |
 | `ModularMonolith.SqlServer/` | one process | SQL Server | the in-process sink |
 | `Microservices.Pgmq/` | three services and a gateway | one Postgres, a schema per module | pgmq: a queue per service, in the same database |
 | `Microservices.Wolverine/` | three services and a gateway | a database per service: SQL Server and Postgres | RabbitMQ, through Wolverine |
@@ -350,8 +350,8 @@ cannot call into Ordering: it does not reference it. What it knows of Ordering i
 Ordering's contracts, the way a service in another repository would. Nothing shared knows the whole
 shop, apart from the gateway's route table in its `appsettings.json`.
 
-A service is not a module, though: Storefront runs Catalog and Ordering in one process, so a price Catalog
-publishes still reaches Ordering through the in-process sink. Only a message that another service
+A service can hold several modules. Storefront runs Catalog and Ordering in one process, so a price Catalog
+publishes reaches Ordering through the in-process sink. Only a message that another service
 consumes leaves the process.
 
 Each sample has a gateway of its own, `Examples.Webshop.{Sample}.Gateway`, and a client talks to

@@ -394,9 +394,9 @@ public static class DependencyInjection
     }
 
     /// <summary>
-    /// Registers a consuming module: the integration events it handles, each handler guarded by the
-    /// inbox of <typeparamref name="TContext"/>. <see cref="InProcessSink"/>, which a producing
-    /// module names with <c>outbox.SendInProcess()</c>, offers every message to every module registered
+    /// Registers a consuming module with the integration events it handles. Each handler runs under the
+    /// inbox of <typeparamref name="TContext"/>. A producing module adds <see cref="InProcessSink"/> to its
+    /// outbox with <c>outbox.SendInProcess()</c>. The sink offers every message to every module registered
     /// this way.
     /// <code>
     /// services.AddModuleIntegrationEvents&lt;ShippingContext&gt;(module => module.Handle&lt;OrderPlacedV1, BookShipment&gt;());

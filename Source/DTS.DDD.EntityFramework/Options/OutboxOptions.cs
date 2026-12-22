@@ -183,8 +183,8 @@ public sealed class OutboxOptions
     }
 
     /// <summary>
-    /// Delivers published messages to the other modules in this process:
-    /// <see cref="InProcessSink"/> offers each message to every module that registered
+    /// Adds <see cref="InProcessSink"/>, which delivers published messages to the other modules in this
+    /// process. The sink offers each message to every module that registered
     /// itself with <c>services.AddModuleIntegrationEvents&lt;TContext&gt;(...)</c>, and each runs its own
     /// handlers for the published contract under its own inbox.
     /// <para>

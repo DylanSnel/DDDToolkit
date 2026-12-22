@@ -182,7 +182,7 @@ internal sealed class ModuleConsumerRegistration<TContext> where TContext : DbCo
     }
 }
 
-/// <summary>What <see cref="InProcessSink"/> offers each message to: one per consuming module.</summary>
+/// <summary>The consumer of one module. <see cref="InProcessSink"/> offers each message to every consumer.</summary>
 internal interface IModuleIntegrationEventConsumer
 {
     /// <summary>The consuming module's context, for logs and errors.</summary>

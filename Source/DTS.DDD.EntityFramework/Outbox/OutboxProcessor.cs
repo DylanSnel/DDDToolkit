@@ -78,7 +78,7 @@ namespace DTS.DDD.EntityFramework.Outbox;
 /// into the contract it is published as (<see cref="Integration.IOutboundIntegrationEvent{TDomainEvent, TContract}"/>
 /// and <c>PublishAs</c>), and handing it to the sinks, a sink of your own included. Code of yours that runs
 /// there runs past row level security, so it reads only what the event's own module publishes, and writes
-/// nothing. The in-process dispatch runs with nobody begun, so a handler runs as the user it begins itself.
+/// nothing. The in-process dispatch begins no caller. A handler runs as the caller that the handler begins.
 /// The in-process sink runs the handlers of each module inside the scopes that the module registers with
 /// <c>Around</c>. A change an in-process handler
 /// leaves on this processor's context, rather than saving it itself, would be saved with the mark as the

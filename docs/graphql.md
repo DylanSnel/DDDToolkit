@@ -2203,8 +2203,8 @@ to another service's entity declares a stub of the entity, keyed on its id, as `
 `GraphQlSubscriptionSink` is an [integration event](integration-events.md) sink that publishes to HotChocolate's
 `ITopicEventSender`. A message that leaves the outbox reaches the clients that hold a socket at that moment.
 
-This sink differs from the other sinks. The in-process sink tells another module that something happened.
-pgmq tells another deployable the same thing. Both are integration. The message is durable and retried, and the
+This sink differs from the other sinks. The in-process sink delivers a contract to the other modules in
+this process. pgmq delivers the contract to another deployable. Both sinks store the message and retry it, so the
 receiver gets the message even if the receiver was not running at the time.
 
 A subscription has none of these properties:

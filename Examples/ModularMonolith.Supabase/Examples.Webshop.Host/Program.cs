@@ -153,8 +153,8 @@ await app.RunAsync();
 // queue in the same database, and this host reads it back into the modules, through the same inboxes as
 // the in-process sink. A handler runs the same way for a message from the queue and a message from
 // the in-process sink. The modules do not change. This setup is the step before a module moves to its own
-// process. Its messages already go through a queue in the
-// database, so the move does not change how the module receives them.
+// process. Its messages already go through a queue in the database, so the move does not change how the
+// module receives them.
 //
 // One queue for the whole shop, because Supabase ships pgmq 1.5, and the topic routing that would give
 // each module a queue bound to what it handles (Microservices.Pgmq uses it) came in pgmq 1.11. The

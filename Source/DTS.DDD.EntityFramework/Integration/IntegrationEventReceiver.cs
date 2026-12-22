@@ -4,8 +4,8 @@ using Microsoft.Extensions.DependencyInjection;
 namespace DTS.DDD.EntityFramework.Integration;
 
 /// <summary>
-/// Hands a message that arrived from outside this process to the modules in it: the receiving end of a
-/// queue or a broker, as <see cref="InProcessSink"/> is the sending end inside one process.
+/// Hands a message from a queue or a broker to the modules in this process.
+/// <see cref="InProcessSink"/> delivers a message from a module in this process.
 /// </summary>
 /// <remarks>
 /// It is the same delivery, reached from the other side. A message published by a module in this
