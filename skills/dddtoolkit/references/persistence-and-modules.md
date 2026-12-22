@@ -221,7 +221,9 @@ or the rows already written are orphaned.
 An event that is also a record, of what happened and who did it, is kept in an event log:
 `outbox.KeepEventLog(log => log.Keep<OrderPlaced>())` with `modelBuilder.AddEventLog(Database, keepFor: ...)`
 in the context. The row is written with the outbox row in the same save and never updated; on Postgres the
-policy scripts guard the table against updates and early deletes. An `IEventLogFields`, or an
+policy scripts guard the table against updates and early deletes. The row says who acted in
+`ActedByKind`, `ActedById` and `ActedByScope`, an `ActedBy(Kind, Id, Scope)`. System work has a scope and no id. An
+`IEventLogFields`, or an
 `IActedByAccessor` of your own, is a singleton that reads ambient state when asked and takes no scoped
 service. See `entity-framework.md`.
 

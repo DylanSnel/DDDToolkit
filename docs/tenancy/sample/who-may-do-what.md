@@ -524,16 +524,18 @@ public static partial class OperatorsSeeEveryProject
 
 ### Who changed a row
 
-Projects and inspections return `changedBy`, from the columns that `RecordsWhoChanged` adds
-([Who changed a row](../operators-and-history.md#who-changed-a-row)). The value is one of these:
+`Project` and `Inspection` are marked `[RecordsWhoChanged<SeatId>]`
+([Who changed a row](../operators-and-history.md#who-changed-a-row)). A route returns `changedBy` with a `kind` and a
+`seatId`. The kind is one of these:
 
-- the seat;
+- `seat`, with the id of the seat;
 - `system`, for the seeding;
 - `operator`, for an operator's command, such as `RenameTenantProject`. The operator's identity is left out, because
   a tenant may not read it.
 
-`changedBy` records who made the last change. It does not record when. `ChangedBy` is one value object in Tenants'
-contracts, and both modules use it.
+GraphQL returns when it was as well, `changed { at by { kind scope seat { displayName } } }`. Both modules add the types
+with `AddTenancyRecordedTypes`. A change to the crew alone leaves `changed` as it was, because a crew member is a row of
+another table.
 
 ### The access history list
 

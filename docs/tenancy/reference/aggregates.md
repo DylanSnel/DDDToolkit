@@ -1767,7 +1767,7 @@ Makes a suspended or deactivated seat active again. A suspended seat keeps its p
 public Result Deactivate(TenancyActor<TSeatId>? by = null)
 ```
 
-Stops an active, suspended or invited seat. The placements and grants of a deactivated seat give the seat nothing. [`Reactivate`](#reactivatetenancyactortseatid-1) removes the placements and grants.
+Stops an active, suspended or invited seat. The placements and grants of the seat stay, and the grants give a deactivated seat no permissions. [`Reactivate`](#reactivatetenancyactortseatid-1) removes the placements and grants.
 
 **Parameters**
 

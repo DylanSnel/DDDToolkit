@@ -134,9 +134,10 @@ problem, and the fix.
 | [DDD10002](#ddd10002) | Error | A kind of seat is a string constant with one marker and a value of its own |
 | [DDD10003](#ddd10003) | Error | The kinds of seat have one default kind inside the organization |
 | [DDD10004](#ddd10004) | Error | A field of the tenant sends a request with a [ForTenant] member |
+| [DDD10005](#ddd10005) | Error | A [RecordsWhoChanged] class can take Created and Changed |
 | [DDD11001](#ddd11001) | Error | The kinds a permission lists are kinds of seat, each once |
 
-The Meaning column is the title the IDE shows for each id. DDD10001 to DDD10004 come from Tenancy's generators and analyzers, which
+The Meaning column is the title the IDE shows for each id. DDD10001 to DDD10005 come from Tenancy's generators and analyzers, which
 ship in `DylansTechStack.Pro.Tenancy.Abstractions`. DDD11001 comes from Membership's generators.
 
 Most of these diagnostics say that a generator could not do what a declaration asks. The others are rules about
@@ -4638,6 +4639,29 @@ no member marked `[ForTenant]`. A field of the tenant is a method with a `[Paren
 A request without `[ForTenant]` reads the tenant in the `Tenant` header. `tenant { ledgers }` on a tenant object of
 Harbor Works, sent with the `Tenant` header of another tenant, would list the ledgers of the other tenant. With
 `[InTenant]` and `[ForTenant]` the access check refuses that request with `Tenancy.Tenant.Mismatch`.
+
+## DDD10005
+
+**A [RecordsWhoChanged] class can take Created and Changed.**
+
+```csharp
+[AggregateRoot<ProjectId>]
+[RecordsWhoChanged<SeatId>]
+public sealed class Project                              // DDD10005: not partial
+{
+}
+```
+
+Tenancy's generator writes the properties `Created` and `Changed` into a class marked `[RecordsWhoChanged<SeatId>]`
+([Who changed a row](tenancy/operators-and-history.md#who-changed-a-row)). DDD10005 reports a class that:
+
+- is not `partial`;
+- has type parameters, or is nested in a type that has them;
+- is nested in a type that is not `partial`;
+- derives from a class that is marked as well. Mark the class at the root of the hierarchy alone;
+- has a member called `Created` or `Changed` already, or inherits one.
+
+The generator writes nothing into the class it reports.
 
 ## DDD11001
 

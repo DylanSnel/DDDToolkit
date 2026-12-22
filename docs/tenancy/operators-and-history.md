@@ -95,35 +95,66 @@ options.OperatorTokenRoles.UnionWith(ShopOperators.TokenRoles);
 
 ## Who changed a row
 
-An entity kept to a tenant can record who wrote each row first and who changed it last:
+Mark an aggregate root with `[RecordsWhoChanged<SeatId>]`, and each row says who wrote it first, who changed it last,
+and when. For example, Harbor Works sees that Leo opened the project Pier 7 and that a nightly import changed it:
 
 ```csharp
-// Project marks its TenantId [OfTenant], so the context keeps it to its tenant with no line of its own.
-modelBuilder.Entity<Project>(project =>
+[AggregateRoot<ProjectId>]
+[RecordsWhoChanged<SeatId>]
+public sealed partial class Project
 {
-    project.RecordsWhoChanged<Project, SeatId>();   // in the module that declares your seat class: project.RecordsWhoChanged()
-});
+    [OfTenant] public TenantId TenantId { get; private set; }
+
+    // Written by Tenancy's generator:
+    // public Recorded<SeatId> Created { get; private set; }
+    // public Recorded<SeatId> Changed { get; private set; }
+}
 ```
 
-`RecordsWhoChanged` adds six shadow columns ([`TenancyAttribution`](reference/entity-framework.md#tenancyattribution)).
-Every save fills them from the Tenancy user. A new row gets all six. A changed row gets the three `ChangedBy…`
-columns.
+- `Recorded<SeatId>` has the moment, `At`, and the actor, `By`. The actor has a `Kind`, and next to it a `Seat`, an
+  `Identity` or a `Scope`.
+- The attribute is in `DTS.Tenancy.Abstractions`, so a Domain project needs no Entity Framework. The type argument is
+  your seat id, because a module of its own sees the id and not your seat class.
+- `modelBuilder.AddDDDToolkitConventions()` maps both properties to ten columns of the row
+  ([`TenancyAttribution`](reference/entity-framework.md#tenancyattribution)). The context has no line for them.
+- Every save fills the properties from the Tenancy user and the clock of the host. No method of the aggregate sets
+  them. Both are `null` on an aggregate that is not saved yet.
 
-| Who acted | `…ByKind` | `…BySeat` | `…ByIdentity` |
-|---|---|---|---|
-| A seat | `seat` | the seat | |
-| An operator's command (`[Operator]`) | `operator` | | the operator's verified identity |
-| System work (`access.BeginSystemIn`), also when it acts for a seat | `system` | | |
-| A link's token (`access.BeginTokenIn`) | `token` | | |
+The diagram shows one save of Leo. Purple is the marked aggregate, green is what the save writes, and grey is what a
+later save leaves as it is:
 
-- The columns hold ids and never a [name](names-and-languages.md#names). Read one with
-  `EF.Property<SeatId?>(row, TenancyAttribution.ChangedBySeat)`. The three `CreatedBy…` columns are fixed once the
-  row exists.
-- When only a row of one of the entity's parts changes, in another table, the entity's row keeps its `ChangedBy…`
-  values. An aggregate with a version changes its row with every change to its parts.
-- Adding the columns to an existing table needs a migration of yours. In a hierarchy stored in one table, call
-  `RecordsWhoChanged` on the root type. The first save refuses the call on a derived type alone, and on an entity
-  that is not kept to a tenant (with `[OfTenant]` or `ScopeToTenant`).
+```mermaid
+flowchart LR
+    classDef strong fill:#5b2ec933,stroke:#5b2ec9,stroke-width:2px
+    classDef good fill:#1f8a5b26,stroke:#1f8a5b
+    classDef muted fill:none,stroke:#9a9ab5,stroke-dasharray:4 3,color:#9a9ab5
+    user["<b>Tenancy user</b><br/><small>Leo's seat</small>"] --> save["<b>Save</b><br/><small>interceptor</small>"]
+    save --> project["<b>Project</b><br/><small>[RecordsWhoChanged]</small>"]:::strong
+    project --> changed["<b>Changed</b><br/><small>now, by Leo's seat</small>"]:::good
+    project --> created["<b>Created</b><br/><small>first save only</small>"]:::muted
+```
+
+| Who acted | `Kind` | `Seat` | `Identity` | `Scope` |
+|---|---|---|---|---|
+| A seat | `seat` | the seat | | |
+| An operator's command (`[Operator]`) | `operator` | | the operator's verified identity | the scope of the command |
+| System work (`access.BeginSystemIn`), also when it acts for a seat | `system` | | | the scope of the work |
+| A link's token (`access.BeginTokenIn`) | `token` | | | the scope of the work |
+| A connection with another system (`access.BeginIntegrationIn`) | `integration` | | the id of the connection | the scope of the work |
+
+- The columns are named after the property: `CreatedAt`, `CreatedByKind`, `CreatedBySeat`, `CreatedByIdentity` and
+  `CreatedByScope`, and the same five for `Changed`. They hold ids and never a [name](names-and-languages.md#names).
+- A query filters and sorts on them, for example
+  `db.Projects.Where(project => project.Created.By.Seat == seat).OrderByDescending(project => project.Changed.At)`.
+- `Created` never changes after the first save.
+- `Changed` stays as it is when a save changes only the `Version` of the aggregate. That happens when a row of one of
+  its entities changes in another table. For example, adding Juno to the crew of Pier 7 raises the version of the
+  project, and `Changed` keeps the last change of the project itself.
+- Adding the attribute to a class with a table needs a migration of yours. `CreatedAt` and `ChangedAt` are required, so
+  choose in that migration what the rows that exist get, for example `defaultValueSql: "now()"`.
+- In a hierarchy stored in one table, mark the root class. The build reports a class that cannot take the properties
+  as [DDD10005](../diagnostics.md#ddd10005). The first save refuses a marked class that is not kept to a tenant (with
+  `[OfTenant]` or `ScopeToTenant`).
 - `AddTenancy` wraps the toolkit's `IActedByAccessor`, so an [event log](../entity-framework.md#an-event-log)
   records these kinds too. Register your own accessor before `AddTenancy`, as a singleton. An accessor registered
   after `AddTenancy` replaces Tenancy's accessor. `TenancyChecks.EnsureWired` then refuses a context that keeps the
@@ -134,15 +165,44 @@ columns.
 > `null` for system work, and `ICurrentUser.Id` refuses it. The person that system work
 > acts for is only recorded, and that record gives the work no rights.
 
-**On Postgres** a trigger checks the six columns on every write:
+**On Postgres** a trigger checks the ten columns on every write:
 
-- A signed-in user can write only the kind `seat`, the user's own seat, and no operator identity.
+- A signed-in user can write only the kind `seat` and the user's own seat, with no identity and no scope.
 - The scoped system role never writes the kind `seat`.
-- Neither role changes the `CreatedBy…` columns.
+- Neither role changes the `Created…` columns.
+- An update that changes only the version column passes, and leaves the `Changed…` columns as they are.
 - The trigger does not check a role that no caller uses, such as the tables' owner in a migration.
 - A save through the model fills the columns correctly. So the trigger refuses only a statement that goes around the
   model, such as an `ExecuteUpdate` of yours that leaves another seat in `ChangedBySeat`. The error is SQLSTATE
   `42501` ([When the database refuses](../row-level-security.md#when-the-database-refuses)).
+
+### Who changed a row in GraphQL
+
+The package `DylansTechStack.Pro.Tenancy.HotChocolate` has the GraphQL types of `Created` and `Changed`:
+
+```csharp
+services
+    .AddGraphQLServer("projects")
+    .AddTenancyRecordedTypes<SeatId>();
+```
+
+A client then asks a project who changed it:
+
+```graphql
+{ projects { name changed { at by { kind scope seat { displayName } } } } }
+```
+
+- `Recorded` and `Actor` are `@shareable`, so every module's source schema makes this call and the gateway composes one
+  type of each.
+- `seat` is an entity with the key `id`. Fusion reads its other fields, such as `displayName`, through the lookup by id
+  of the module that has the seats. Give that lookup a [DataLoader](dataloaders.md), so a page of projects reads its
+  seats in one batch.
+- `seat` is `null` for every kind but a seat. A seat that the caller may not see keeps its `id`, and its other fields
+  are `null`.
+- `Actor` has no field for `Identity`. It holds the verified identity of an operator, which a tenant may not read, or
+  the id of a connection.
+- A schema that has a class for a seat already passes it on, so the schema has one type `Seat`:
+  `.AddTenancyRecordedTypes((SeatId seat) => new ReferencedSeat(seat))`.
 
 ## Access history
 

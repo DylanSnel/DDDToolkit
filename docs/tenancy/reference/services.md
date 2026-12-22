@@ -2292,7 +2292,7 @@ tove = await seats.ReactivateAsync(tove, cancellationToken);
 Task<Result<TSeat>> DeactivateAsync(TSeatId seat, CancellationToken cancellationToken)
 ```
 
-Deactivates a seat. Deactivating takes away every grant that has not ended. The caller needs the same permissions as for [`SuspendAsync`](#suspendasynctseatid-cancellationtoken). A seat may deactivate itself. [`ReactivateAsync`](#reactivateasynctseatid-cancellationtoken) makes the seat active again without its placements and grants.
+Deactivates a seat. The placements and grants of the seat stay stored, and the grants give a deactivated seat no permissions. The caller needs the same permissions as for [`SuspendAsync`](#suspendasynctseatid-cancellationtoken). A seat may deactivate itself. [`ReactivateAsync`](#reactivateasynctseatid-cancellationtoken) makes the seat active again without its placements and grants.
 
 **Parameters**
 
@@ -2613,13 +2613,13 @@ People's seats: adding them, placing them in units, granting them roles there, a
 
 Each command takes the domain objects, `GrantAsync(seat, role, at, ...)`, or their ids, as a request carries them. Both check the same: the service loads the seat, the role and the unit itself, and asks the caller's rights over what it loaded, never over the state of an object it was handed. Each command returns the seat as it changed it, the one the unit of work keeps.
 
-Holding [`TenancyPermissions.GrantsManage`](catalogue.md#tenancypermissions) at a unit is enough to give roles there. The holder can give any active role of the tenant that manages no access to a seat placed at that unit or below, and can take such a role away. The holder does not need the permissions of the role. A grant to another seat can have any end. A grant to the holder's seat ends no later than the holder's [`TenancyPermissions.GrantsManage`](catalogue.md#tenancypermissions) at the unit.
+Holding [`TenancyPermissions.GrantsManage`](catalogue.md#tenancypermissions) at a unit is enough to give roles there. The holder can give any active role of the tenant that manages no access. The role goes to a seat that is placed at that unit or below that unit. The holder can also take such a role away from that seat. The holder does not need the permissions of the role. A grant to another seat can have any end. A grant to the holder's seat ends no later than the holder's [`TenancyPermissions.GrantsManage`](catalogue.md#tenancypermissions) at the unit.
 
 A role that manages access (see [`TenancyCatalogue.AccessManagingPermissionsOf`](catalogue.md#accessmanagingpermissionsofrolefacts)) is contained. To give or take away such a role, the caller needs each access-managing permission of the role at the unit, until at least the end of the grant. A seat never gives such a role to itself. The same rule holds for these commands:
 
-- Withdrawing a placement takes its grants away.
-- Suspending or deactivating a seat takes its grants away.
-- Reactivating a suspended seat gives its grants back.
+- Withdrawing a placement removes its grants.
+- Suspending or deactivating a seat ends the effect of its grants.
+- Reactivating a suspended seat restores the effect of its grants.
 - Reactivating a deactivated seat withdraws its placements.
 
 The rules above do not apply to system work in a tenant. An application can turn containment off with [`ApplicationCatalogue.ContainAccessManagingPermissions`](catalogue.md#containaccessmanagingpermissions). A role that manages access then follows the rule for a role that manages none. A change of a seat's status then needs only the permission that its command requires.
@@ -3231,7 +3231,7 @@ tove = await seats.ReactivateAsync(tove, cancellationToken);
 public Task<Result<TSeat>> DeactivateAsync(TSeatId seat, CancellationToken cancellationToken)
 ```
 
-Deactivates a seat. Deactivating takes away every grant that has not ended. The caller needs the same permissions as for [`ISeatService.SuspendAsync`](#suspendasynctseatid-cancellationtoken). A seat may deactivate itself. [`ISeatService.ReactivateAsync`](#reactivateasynctseatid-cancellationtoken) makes the seat active again without its placements and grants.
+Deactivates a seat. The placements and grants of the seat stay stored, and the grants give a deactivated seat no permissions. The caller needs the same permissions as for [`ISeatService.SuspendAsync`](#suspendasynctseatid-cancellationtoken). A seat may deactivate itself. [`ISeatService.ReactivateAsync`](#reactivateasynctseatid-cancellationtoken) makes the seat active again without its placements and grants.
 
 **Parameters**
 
