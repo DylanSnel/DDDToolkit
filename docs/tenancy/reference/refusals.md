@@ -595,7 +595,7 @@ The caller asks to join a tenant without a verified address.
 public sealed record JoinClosed : NotPermittedError
 ```
 
-The tenant gives no seat to a person with the caller's address, because no active tenant has the id, the tenant verified another domain, or the policy of the domain is closed.
+The tenant gives no seat to a person with the caller's address. The causes are: no active tenant has the id, the tenant did not verify the domain of the address, the policy of the domain is closed, or `JoinAsync` finds the unit or the role of the policy archived.
 
 | Member | Summary |
 |---|---|

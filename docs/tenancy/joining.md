@@ -204,7 +204,7 @@ In a GraphQL field, read the pending requests through `PendingJoinRequestsByTena
 |---|---|
 | `Tenancy.Seat.Identity-Required` | The caller is no signed-in person. |
 | `Tenancy.Join.Address-Unverified` | `JoinAsync` got no address. |
-| `Tenancy.Join.Closed` | No verified domain of the tenant with a policy other than `Closed` matches the address, or the unit or the role of the policy is archived. |
+| `Tenancy.Join.Closed` | No active tenant has the id, the tenant did not verify the domain of the address, or the join policy of the domain is `Closed`. `JoinAsync` also returns this refusal when the unit or the role of the policy is archived. |
 | `Tenancy.Seat.Identity-HasSeat` | The person has a seat in the tenant, suspended or deactivated seats included. |
 | `Tenancy.JoinRequest.AlreadyPending` | The person has a pending request in the tenant. |
 | `Tenancy.JoinRequest.NotFound` | The request does not exist, or the caller may not read it. |

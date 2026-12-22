@@ -4581,7 +4581,7 @@ A person's request to join a tenant through a verified domain, such as Leo with 
 
 [`UnitId`](#joinrequest-joinrequestaggregatetjoinrequestid-ttenantid-tunitid-tseatid-ttenantdomainid) and [`Role`](#joinrequest-joinrequestaggregatetjoinrequestid-ttenantid-tunitid-tseatid-ttenantdomainid) are the unit and the role that the policy of the domain named when the person asked. A later change of the policy to another unit or role changes no pending request. When the policy is closed by then, `JoinService.ApproveAsync` refuses with `Tenancy.Join.Closed`.
 
-The request keeps the address while it is pending, because whoever decides needs to know who asks. `Approve`, `Decline` and `Withdraw` set [`Address`](#joinrequest-joinrequestaggregatetjoinrequestid-ttenantid-tunitid-tseatid-ttenantdomainid) to `null`. The name and the language of the person are the application's fields, set in the callback of `JoinService.JoinAsync`.
+The request keeps the address while it is pending, because the seat that approves or declines the request reads the address. `Approve`, `Decline` and `Withdraw` set [`Address`](#joinrequest-joinrequestaggregatetjoinrequestid-ttenantid-tunitid-tseatid-ttenantdomainid) to `null`. The name and the language of the person are the application's fields, set in the callback of `JoinService.JoinAsync`.
 
 **Type parameters**
 
@@ -4669,7 +4669,7 @@ Declares the application's join request class, for an application whose tenants 
 public sealed partial class ShopJoinRequest;
 ```
 
-It needs a domain class ([`TenantDomainAggregateAttribute<TTenantDomainId>`](#tenantdomainaggregateattributettenantdomainid)) in the same module. An application may leave the class out. Without it nobody joins through a domain, and nothing else changes.
+The join request class needs a domain class ([`TenantDomainAggregateAttribute<TTenantDomainId>`](#tenantdomainaggregateattributettenantdomainid)) in the same module. An application may leave the class out. Without the class nobody joins through a domain, and nothing else changes.
 
 **Type parameters**
 

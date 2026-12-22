@@ -6307,8 +6307,8 @@ Changes who may join the tenant through a verified domain, and which unit and ro
 
 - `domain`: The domain.
 - `policy`: The policy.
-- `unit`: The unit where a person who joins is placed. Not used for a closed policy.
-- `role`: The key of the role a person who joins gets there. Not used for a closed policy.
+- `unit`: The unit where a person who joins is placed. The policy `Closed` ignores this unit.
+- `role`: The key of the role a person who joins gets at the unit. The policy `Closed` ignores this role.
 - `cancellationToken`: Cancels the work.
 
 **Returns**: The domain, changed.
@@ -6619,8 +6619,8 @@ Changes who may join the tenant through a verified domain, and which unit and ro
 
 - `domain`: The domain.
 - `policy`: The policy.
-- `unit`: The unit where a person who joins is placed. Not used for a closed policy.
-- `role`: The key of the role a person who joins gets there. Not used for a closed policy.
+- `unit`: The unit where a person who joins is placed. The policy `Closed` ignores this unit.
+- `role`: The key of the role a person who joins gets at the unit. The policy `Closed` ignores this role.
 - `cancellationToken`: Cancels the work.
 
 **Returns**: The domain, changed.
@@ -6827,15 +6827,15 @@ Asks to join a tenant, for the signed-in person. `JoinAsync` acts on the [`JoinP
 - [`JoinPolicy.OnApproval`](aggregates.md#joinpolicy) makes a pending request, and raises [`JoinRequested<TTenantId, TJoinRequestId, TTenantDomainId, TUnitId, TSeatId>`](aggregates.md#joinrequestedttenantid-tjoinrequestid-ttenantdomainid-tunitid-tseatid).
 - [`JoinPolicy.Open`](aggregates.md#joinpolicy) makes an approved request with a new seat, placed at the unit and with the role of the policy, in one save.
 
-It runs as system work in the tenant, because the person has no seat there yet.
+`JoinAsync` runs as system work in the tenant, because the person has no seat there yet.
 
 **Parameters**
 
 - `tenant`: The tenant, from [`IJoinService.ListJoinableAsync`](#listjoinableasyncstring-cancellationtoken-1).
 - `verifiedAddress`: The address of the signed-in identity, which the identity provider verified.
 - `cancellationToken`: Cancels the work.
-- `configure`: Sets the fields the application added to its join request class, such as the name of the person. It runs while the request is pending and still has the address. When it throws, nothing is saved.
-- `configureSeat`: Sets the application's fields on the new seat, under an open policy only. It runs after `configure`.
+- `configure`: Sets the fields the application added to its join request class, such as the name of the person. The callback runs while the request is pending and still has the address. When it throws, nothing is saved.
+- `configureSeat`: Sets the application's fields on the new seat, under the policy `Open` only. The callback runs after `configure`.
 - `id`: The id of the request. Without it, Tenancy makes a new id.
 
 **Returns**: The request, pending or approved.
@@ -7033,15 +7033,15 @@ Asks to join a tenant, for the signed-in person. `JoinAsync` acts on the [`JoinP
 - [`JoinPolicy.OnApproval`](aggregates.md#joinpolicy) makes a pending request, and raises [`JoinRequested<TTenantId, TJoinRequestId, TTenantDomainId, TUnitId, TSeatId>`](aggregates.md#joinrequestedttenantid-tjoinrequestid-ttenantdomainid-tunitid-tseatid).
 - [`JoinPolicy.Open`](aggregates.md#joinpolicy) makes an approved request with a new seat, placed at the unit and with the role of the policy, in one save.
 
-It runs as system work in the tenant, because the person has no seat there yet.
+`JoinAsync` runs as system work in the tenant, because the person has no seat there yet.
 
 **Parameters**
 
 - `tenant`: The tenant, from [`ListJoinableAsync`](#listjoinableasyncstring-cancellationtoken-1).
 - `verifiedAddress`: The address of the signed-in identity, which the identity provider verified.
 - `cancellationToken`: Cancels the work.
-- `configure`: Sets the fields the application added to its join request class, such as the name of the person. It runs while the request is pending and still has the address. When it throws, nothing is saved.
-- `configureSeat`: Sets the application's fields on the new seat, under an open policy only. It runs after `configure`.
+- `configure`: Sets the fields the application added to its join request class, such as the name of the person. The callback runs while the request is pending and still has the address. When it throws, nothing is saved.
+- `configureSeat`: Sets the application's fields on the new seat, under the policy `Open` only. The callback runs after `configure`.
 - `id`: The id of the request. Without it, Tenancy makes a new id.
 
 **Returns**: The request, pending or approved.
@@ -7911,7 +7911,7 @@ public interface IJoinRequestRepository<TJoinRequest, TJoinRequestId, TTenantId,
     where TTenantDomainId : struct, IEntityId, IEquatable<TTenantDomainId>
 ```
 
-Loads and keeps join requests in the unit of work of [`ITenancyRepositories<TTenant, TTenantId, TOrganization, TUnit, TUnitId, TSeat, TSeatId, TRole, TRoleId>`](#itenancyrepositoriesttenant-ttenantid-torganization-tunit-tunitid-tseat-tseatid-trole-troleid). Its `SaveAsync` saves them. The storage package implements it.
+Loads and keeps join requests in the unit of work of [`ITenancyRepositories<TTenant, TTenantId, TOrganization, TUnit, TUnitId, TSeat, TSeatId, TRole, TRoleId>`](#itenancyrepositoriesttenant-ttenantid-torganization-tunit-tunitid-tseat-tseatid-trole-troleid). `SaveAsync` saves the join requests. The storage package implements this interface.
 
 **Type parameters**
 
