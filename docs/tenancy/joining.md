@@ -130,7 +130,7 @@ Wren has a seat in the tenant. This handler calls `JoinAsync`:
 
 ```csharp
 [SignedIn]
-public sealed record JoinTenantCommand(TenantId Tenant, string DisplayName) : IResultCommand<JoinRequest>;
+public sealed partial record JoinTenantCommand(TenantId Tenant, [Mask(4)] string DisplayName) : IResultCommand<JoinRequest>;
 
 public sealed class JoinTenantCommandHandler(IJoinService joining, ICurrentUser user) : IResultCommandHandler<JoinTenantCommand, JoinRequest>
 {
