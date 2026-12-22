@@ -21,7 +21,7 @@ namespace DTS.DDD.EntityFramework.Integration;
 /// share without sharing a domain.
 /// </para>
 /// <para>
-/// <b>Neither side names the other.</b> The producing module says <c>outbox.SendInProcess()</c>; each
+/// <b>Neither side names the other.</b> The producing module calls <c>outbox.SendInProcess()</c>. Each
 /// consuming module registers itself with
 /// <c>services.AddModuleIntegrationEvents&lt;TContext&gt;(module =&gt; module.Handle&lt;TContract, THandler&gt;())</c>.
 /// Adding a consumer is a change to that consumer only.

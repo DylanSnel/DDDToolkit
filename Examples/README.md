@@ -291,8 +291,8 @@ build records it in the host, and `AddSupabaseRowLevelSecurity` in `Program.cs` 
 
 The same host, with its modules talking through Supabase Queues instead of in process. Every module's
 outbox sends to one pgmq queue, `shop`, in the same database, and the host reads it back into the modules
-through the same inboxes the in-process sink uses. No module and no handler changes; `OverSupabaseQueues` at
-the bottom of the host's `Program.cs` is the whole difference.
+through the same inboxes the in-process sink uses. No module and no handler changes. The only change is
+`OverSupabaseQueues` at the bottom of the host's `Program.cs`.
 
 ```bash
 # Aspire: the same container, the host with Messaging=pgmq
@@ -351,7 +351,7 @@ Ordering's contracts, the way a service in another repository would. Nothing sha
 shop, apart from the gateway's route table in its `appsettings.json`.
 
 A service is not a module, though: Storefront runs Catalog and Ordering in one process, so a price Catalog
-publishes still reaches Ordering through the in-process sink, next door, and only a message another service
+publishes still reaches Ordering through the in-process sink. Only a message that another service
 consumes leaves the process.
 
 Each sample has a gateway of its own, `Examples.Webshop.{Sample}.Gateway`, and a client talks to

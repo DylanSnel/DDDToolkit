@@ -226,7 +226,7 @@ public sealed class ModuleIntegrationEventTests : IDisposable
             services: collection =>
             {
                 // A second module: its own context, its own inbox table, its own handler. The producing
-                // side above still only says SendInProcess() and knows about neither.
+                // outbox above calls only SendInProcess() and references neither module.
                 collection.AddScoped(_ => new RenamedStorageContext(_db.Options<RenamedStorageContext>()));
                 collection.AddModuleIntegrationEvents<RenamedStorageContext>(module => module.Handle<ShelfOpenedV3>(index));
             });

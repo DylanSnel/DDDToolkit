@@ -962,7 +962,7 @@ options.UseOutbox<OrderingContext>(outbox =>
 With `AlsoDispatchInProcess`, a local handler that throws fails the message before any sink sees it. This order is
 correct. Publishing a message whose local side effect failed would announce something that did not happen.
 
-The two names are close, and they do different work. `AlsoDispatchInProcess` calls the delegate with the domain event.
+`AlsoDispatchInProcess` calls the delegate with the domain event.
 `SendInProcess()` delivers the published contract to the modules in this process that registered a handler for it.
 
 Use the delegate for handlers inside the producing module, which may see the domain event. Use the in-process sink for

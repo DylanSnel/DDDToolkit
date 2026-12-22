@@ -9,7 +9,7 @@ namespace DTS.DDD.EntityFramework.Integration;
 /// </summary>
 /// <remarks>
 /// It is the same delivery, reached from the other side. A message published by a module in this
-/// process reaches the other modules through the in-process sink; a message published by another process
+/// process reaches the other modules through the in-process sink. A message published by another process
 /// arrives through a transport's consumer, which rebuilds the envelope
 /// (<see cref="IntegrationEventHeaders.ToMessage"/>) and calls this. Either way every consuming module's
 /// handlers for its contract run inside that module's inbox, so a message delivered twice is applied

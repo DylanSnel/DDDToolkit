@@ -112,8 +112,8 @@ public static class DependencyInjection
 
         configure?.Invoke(options);
 
-        // What the outboxes send out, so a transport does not ask the broker for this process's own
-        // messages: the in-process sink already hands those to the modules here.
+        // The contracts that the outboxes of this process publish. A transport does not subscribe to them at
+        // the broker, because the in-process sink delivers them to the modules here.
         var subscriptions = services.IntegrationEventSubscriptions();
         foreach (var outbox in options.ContextOutboxes.Values.Append(options.Outbox).OfType<OutboxOptions>())
         {

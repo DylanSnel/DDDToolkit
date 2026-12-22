@@ -11,12 +11,10 @@ namespace DTS.DDD.HotChocolate.Subscriptions;
 /// Pushes published contracts to the GraphQL clients connected right now, through HotChocolate's
 /// <see cref="ITopicEventSender"/>.
 /// <para>
-/// <b>This is a different axis from the other sinks and it is worth being blunt about it.</b> The
-/// in-process sink is how one module tells another that something happened; pgmq is how a module
-/// tells another deployable the same thing. Both are integration: durable, retried, and the receiver
-/// gets the message whether or not it was running at the time. A subscription is none of that. It is a
-/// screen update. Use it to keep a browser in step with the server, and never as the path by which some
-/// other part of the system learns that an order was placed.
+/// <b>Use this sink for screen updates only.</b> The in-process sink delivers a contract to the other
+/// modules in this process. pgmq delivers the contract to another deployable. Both store the message and
+/// retry it, so a receiver that was down gets it later. This sink stores nothing and does not retry. Use
+/// it to refresh a browser. Do not use it to tell another part of the system that an order was placed.
 /// </para>
 /// <list type="bullet">
 ///   <item><description><b>Not durable.</b> Nothing is stored. A payload with no subscriber is dropped.</description></item>
