@@ -11,7 +11,8 @@ Their names can change while they are 0.x; read the project's references before 
 Packages: `DTS.Tenancy` (the model, its rules, a service per aggregate, the access manager, no
 database), `DTS.Tenancy.Abstractions` (`[OfTenant]`, the marker of a row's tenant, for a module's
 domain project that sees only Tenancy's ids; `[SeatKinds]`, `[InOrganization]` and `[OutsideOrganization]` for the
-contracts project that declares the kinds of seat; Tenancy's generators ship in it; the first package references it),
+contracts project that declares the kinds of seat; the value object `TenantSlug`, for the slug on an integration event;
+Tenancy's generators ship in it; the first package references it),
 `DTS.Tenancy.EntityFramework` (`AddTenancy()`, the read model, the queries as `db.Tenancy()`, the
 convention that maps `[OfTenant]`) and `DTS.Tenancy.Postgres` (the same queries as SQL functions
 and row level security).
