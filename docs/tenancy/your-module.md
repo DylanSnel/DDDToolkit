@@ -762,6 +762,24 @@ services.AddDDDToolkitEntityFramework(options => options.UseOutbox<ShopTenancyCo
 
 [A class per published event](../integration-events.md#a-class-per-published-event) describes the class.
 
+Several events of a seat can become one contract. Every seat event of Tenancy implements
+`ISeatEvent<TTenantId, TSeatId>`, with `TenantId` and `SeatId`. A class lists the events and writes one `CreateAsync`:
+
+```csharp
+internal sealed class PublishSeatChanged
+    : IOutboundIntegrationEvent<SeatDeactivated<TenantId, SeatId>, ISeatEvent<TenantId, SeatId>, SeatChangedV1>,
+      IOutboundIntegrationEvent<SeatReactivated<TenantId, SeatId>, ISeatEvent<TenantId, SeatId>, SeatChangedV1>
+{
+    public ValueTask<SeatChangedV1?> CreateAsync(ISeatEvent<TenantId, SeatId> changed, CancellationToken cancellationToken)
+        => new(new SeatChangedV1(changed.SeatId.Value));
+}
+```
+
+A seat event of your module, such as `SeatProfileChanged`, can implement `ISeatEvent` too. `ITenantEvent<TTenantId>`
+has only `TenantId`. The events of the tenant and `OrganizationRenamed` implement it.
+[Several domain events with one contract](../integration-events.md#several-domain-events-with-one-contract) describes
+this form.
+
 ### TenantSlug on an integration event
 
 `TenantSlug` is in `DylansTechStack.Pro.Tenancy.Abstractions`. A contracts project that references only that package can

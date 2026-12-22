@@ -1,13 +1,22 @@
 using DTS.DDD.Abstractions.Attributes;
 using DTS.DDD.BaseTypes;
+using DTS.DDD.Interfaces;
 
 namespace DTS.DDD.EntityFramework.Tests.Domain.Events;
 
+/// <summary>An event that sets the name of a shelf.</summary>
+public interface IShelfNameEvent : IDomainEvent
+{
+    ShelfId ShelfId { get; }
+
+    string Name { get; }
+}
+
 [DomainEventName("shelf.created")]
-public sealed record ShelfCreated(ShelfId ShelfId, string Name) : DomainEvent;
+public sealed record ShelfCreated(ShelfId ShelfId, string Name) : DomainEvent, IShelfNameEvent;
 
 [DomainEventName("shelf.renamed")]
-public sealed record ShelfRenamed(ShelfId ShelfId, string Name) : DomainEvent;
+public sealed record ShelfRenamed(ShelfId ShelfId, string Name) : DomainEvent, IShelfNameEvent;
 
 /// <summary>No [DomainEventName]: the stable name is the conventional one, <c>book-added</c>.</summary>
 public sealed record BookAdded(ShelfId ShelfId, BookId BookId, string Title) : DomainEvent;
