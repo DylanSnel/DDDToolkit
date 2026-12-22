@@ -6315,7 +6315,7 @@ Changes who may join the tenant through a verified domain, and which unit and ro
 
 **Remarks**
 
-The refusals of the result: `Tenancy.NotPermitted`, `Tenancy.Domain.NotFound`, `Tenancy.Domain.NotVerified`, `Tenancy.Domain.JoinTarget-Required` without a unit or a role, `Tenancy.Unit.NotFound`, `Tenancy.Unit.NotActive`, `Tenancy.Role.NotFound`, `Tenancy.Role.NotActive`, `Tenancy.Grant.Exceeds-Own`.
+The refusals of the result: `Tenancy.NotPermitted`, `Tenancy.Domain.NotFound`, `Tenancy.Domain.NotVerified`, `Tenancy.Domain.JoinTarget-Required` without a unit or a role, `Tenancy.Unit.NotFound`, `Tenancy.Unit.NotActive`, `Tenancy.Role.NotFound`, `Tenancy.Role.NotActive`, `Tenancy.Grant.ExceedsOwn`.
 
 **Example**
 
@@ -6627,7 +6627,7 @@ Changes who may join the tenant through a verified domain, and which unit and ro
 
 **Remarks**
 
-The refusals of the result: `Tenancy.NotPermitted`, `Tenancy.Domain.NotFound`, `Tenancy.Domain.NotVerified`, `Tenancy.Domain.JoinTarget-Required` without a unit or a role, `Tenancy.Unit.NotFound`, `Tenancy.Unit.NotActive`, `Tenancy.Role.NotFound`, `Tenancy.Role.NotActive`, `Tenancy.Grant.Exceeds-Own`.
+The refusals of the result: `Tenancy.NotPermitted`, `Tenancy.Domain.NotFound`, `Tenancy.Domain.NotVerified`, `Tenancy.Domain.JoinTarget-Required` without a unit or a role, `Tenancy.Unit.NotFound`, `Tenancy.Unit.NotActive`, `Tenancy.Role.NotFound`, `Tenancy.Role.NotActive`, `Tenancy.Grant.ExceedsOwn`.
 
 **Example**
 
@@ -6915,7 +6915,7 @@ Approves a pending request. One save makes the seat of the person, places the se
 
 **Remarks**
 
-The refusals of the result: `Tenancy.JoinRequest.NotFound` for a caller without `tenancy.seats.invite` at the unit as well, `Tenancy.NotPermitted`, `Tenancy.Grant.Exceeds-Own`, `Tenancy.JoinRequest.State`, `Tenancy.Join.Closed` when the tenant closed the policy or removed the domain since, `Tenancy.Seat.Identity-HasSeat`, `Tenancy.Role.NotFound`, `Tenancy.Role.NotActive`, `Tenancy.Unit.NotActive`.
+The refusals of the result: `Tenancy.JoinRequest.NotFound` for a caller without `tenancy.seats.invite` at the unit as well, `Tenancy.NotPermitted`, `Tenancy.Grant.ExceedsOwn`, `Tenancy.JoinRequest.State`, `Tenancy.Join.Closed` when the tenant closed the policy or removed the domain since, `Tenancy.Seat.Identity-HasSeat`, `Tenancy.Role.NotFound`, `Tenancy.Role.NotActive`, `Tenancy.Unit.NotActive`.
 
 **Example**
 
@@ -7121,7 +7121,7 @@ Approves a pending request. One save makes the seat of the person, places the se
 
 **Remarks**
 
-The refusals of the result: `Tenancy.JoinRequest.NotFound` for a caller without `tenancy.seats.invite` at the unit as well, `Tenancy.NotPermitted`, `Tenancy.Grant.Exceeds-Own`, `Tenancy.JoinRequest.State`, `Tenancy.Join.Closed` when the tenant closed the policy or removed the domain since, `Tenancy.Seat.Identity-HasSeat`, `Tenancy.Role.NotFound`, `Tenancy.Role.NotActive`, `Tenancy.Unit.NotActive`.
+The refusals of the result: `Tenancy.JoinRequest.NotFound` for a caller without `tenancy.seats.invite` at the unit as well, `Tenancy.NotPermitted`, `Tenancy.Grant.ExceedsOwn`, `Tenancy.JoinRequest.State`, `Tenancy.Join.Closed` when the tenant closed the policy or removed the domain since, `Tenancy.Seat.Identity-HasSeat`, `Tenancy.Role.NotFound`, `Tenancy.Role.NotActive`, `Tenancy.Unit.NotActive`.
 
 **Example**
 

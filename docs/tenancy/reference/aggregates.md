@@ -4304,7 +4304,7 @@ Not an `InvariantViolation` so that holding is free: this runs for every changed
 public sealed class JoiningNeedsATarget : IInvariant<TenantDomainAggregate<TTenantDomainId, TTenantId, TUnitId>>
 ```
 
-People join through a domain only when it names the unit and the role a person who joins gets.
+A domain with a join policy other than `Closed` names the unit and the role that a person who joins gets.
 
 | Member | Summary |
 |---|---|
@@ -4603,12 +4603,12 @@ The request keeps the address while it is pending, because whoever decides needs
 | `TUnitId UnitId { get; }` | The unit where the seat is placed, as its primary placement. |
 | `RoleKey Role { get; }` | The key of the role the seat gets at [`UnitId`](#joinrequest-joinrequestaggregatetjoinrequestid-ttenantid-tunitid-tseatid-ttenantdomainid). |
 | `Guid IdentityId { get; }` | The verified identity of the person who asks, from the subject of the token. |
-| `string? Address { get; }` | The verified address of the person while the request is pending. `null` after somebody approved, declined or withdrew it. Not marked `[PersonalData]`, because whoever decides the request needs it. |
-| `JoinRequestState State { get; }` | Whether it is pending, approved, declined or withdrawn. |
+| `string? Address { get; }` | The verified address of the person while the request is pending. `null` after somebody approved, declined or withdrew the request. The property has no `[PersonalData]`, because the seat that approves the request needs the address. |
+| `JoinRequestState State { get; }` | Whether the request is pending, approved, declined or withdrawn. |
 | `DateTimeOffset RequestedAt { get; }` | When the person asked. |
-| `DateTimeOffset? DecidedAt { get; }` | When it was approved, declined or withdrawn, or `null` while it is pending. |
-| `TSeatId? DecidedBy { get; }` | The seat that approved or declined it. `null` while it is pending, when the person withdrew it, when the policy was open, and when system work decided it with no seat acting. |
-| `string? DeclineReason { get; }` | Why it was declined, for the person who asked, or `null` when nobody gave a reason. |
+| `DateTimeOffset? DecidedAt { get; }` | When the request was approved, declined or withdrawn, or `null` while the request is pending. |
+| `TSeatId? DecidedBy { get; }` | The seat that approved or declined the request. `null` while the request is pending, after the person withdrew the request, under the policy [`JoinPolicy.Open`](#joinpolicy), and after system work without an acting seat. |
+| `string? DeclineReason { get; }` | Why the request was declined, for the person who asked, or `null` when nobody gave a reason. |
 | `TSeatId? SeatId { get; }` | The seat the person got, or `null` while the request is not approved. |
 | [`GetOwnInvariantViolations()`](#getowninvariantviolations-7) | Runs the rules and `CheckInvariants()` seam of this aggregate, and returns every rule that is broken, without throwing. |
 | [`EnsureOwnInvariants()`](#ensureowninvariants-7) | Runs the rules and `CheckInvariants()` seam of this aggregate, and throws when it finds something broken. |
@@ -4723,7 +4723,7 @@ Not an `InvariantViolation` so that holding is free: this runs for every changed
 public sealed class SeatOnceApproved : IInvariant<JoinRequestAggregate<TJoinRequestId, TTenantId, TUnitId, TSeatId, TTenantDomainId>>
 ```
 
-An approved request names the seat the person got, and no other request does.
+An approved request names the seat that the person got. A pending, declined or withdrawn request names no seat.
 
 | Member | Summary |
 |---|---|

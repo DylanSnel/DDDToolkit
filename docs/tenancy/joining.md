@@ -45,8 +45,8 @@ var changed = await domains.ChangeJoinPolicyAsync(
 
 ## States of a join request
 
-The diagram shows the states of a join request (purple: the request that waits; green: the person has a seat; red:
-declined; grey: withdrawn).
+The diagram shows the states of a join request (purple: the call and the request that
+waits; green: the person has a seat; red: declined; grey: withdrawn).
 
 ```mermaid
 flowchart LR
@@ -59,7 +59,7 @@ flowchart LR
     classDef good fill:#1f8a5b26,stroke:#1f8a5b
     classDef muted fill:none,stroke:#9a9ab5,stroke-dasharray:4 3,color:#9a9ab5
     classDef bad fill:#c93c3c24,stroke:#c93c3c
-    class pending strong
+    class join,pending strong
     class approved good
     class declined bad
     class withdrawn muted
@@ -124,7 +124,7 @@ outbox.AddTenancyJoinRequestEvents();
 
 Leo has no seat, so the requests for joining need a signed-in caller and no tenant. `ListJoinableAsync` returns the
 tenant that verified the domain of an address. The list is empty when the join policy of the domain is `Closed`, or when
-Leo has a seat in the tenant. This handler asks for a seat:
+Leo has a seat in the tenant. This handler calls `JoinAsync`:
 
 **Harbor.Tenants.Application/JoinRequests/JoinTenant/JoinTenant.cs**
 
