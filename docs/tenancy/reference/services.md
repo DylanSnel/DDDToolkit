@@ -2292,7 +2292,7 @@ tove = await seats.ReactivateAsync(tove, cancellationToken);
 Task<Result<TSeat>> DeactivateAsync(TSeatId seat, CancellationToken cancellationToken)
 ```
 
-Deactivates a seat. Deactivating takes away every grant that has not ended, and the caller needs the same permissions as for [`SuspendAsync`](#suspendasynctseatid-cancellationtoken). A seat may deactivate itself. [`ReactivateAsync`](#reactivateasynctseatid-cancellationtoken) makes the seat active again without its placements and grants.
+Deactivates a seat. Deactivating takes away every grant that has not ended. The caller needs the same permissions as for [`SuspendAsync`](#suspendasynctseatid-cancellationtoken). A seat may deactivate itself. [`ReactivateAsync`](#reactivateasynctseatid-cancellationtoken) makes the seat active again without its placements and grants.
 
 **Parameters**
 
@@ -2622,9 +2622,9 @@ A role that manages access (see [`TenancyCatalogue.AccessManagingPermissionsOf`]
 - Reactivating a suspended seat gives its grants back.
 - Reactivating a deactivated seat withdraws its placements.
 
-The rules above do not apply to system work in a tenant. An application can turn containment off with [`ApplicationCatalogue.ContainAccessManagingPermissions`](catalogue.md#containaccessmanagingpermissions). A role that manages access then follows the rule for a role that manages none, and a change of a seat's status needs only the permission that its command requires.
+The rules above do not apply to system work in a tenant. An application can turn containment off with [`ApplicationCatalogue.ContainAccessManagingPermissions`](catalogue.md#containaccessmanagingpermissions). A role that manages access then follows the rule for a role that manages none. A change of a seat's status then needs only the permission that its command requires.
 
-A command refuses a change that would leave a tenant without its last administrator. This check runs for every caller, before the seat changes, so a refused command leaves no change for a later save to write. A command refuses a seat of another tenant as not found.
+A command refuses a change that would leave a tenant without its last administrator. This check runs for every caller before the seat changes. A refused command leaves no change for a later save to write. A command refuses a seat of another tenant as not found.
 
 A seat has a kind, one of the catalogue's, set as it is added and never changed. A seat of a kind outside the organization is placed in no unit, so it holds no organization role. While the catalogue narrows such seats ([`ApplicationCatalogue.NarrowOutsideSeats`](catalogue.md#applicationcatalogue)), the reads answer one of them its own seat alone.
 
@@ -3231,7 +3231,7 @@ tove = await seats.ReactivateAsync(tove, cancellationToken);
 public Task<Result<TSeat>> DeactivateAsync(TSeatId seat, CancellationToken cancellationToken)
 ```
 
-Deactivates a seat. Deactivating takes away every grant that has not ended, and the caller needs the same permissions as for [`ISeatService.SuspendAsync`](#suspendasynctseatid-cancellationtoken). A seat may deactivate itself. [`ISeatService.ReactivateAsync`](#reactivateasynctseatid-cancellationtoken) makes the seat active again without its placements and grants.
+Deactivates a seat. Deactivating takes away every grant that has not ended. The caller needs the same permissions as for [`ISeatService.SuspendAsync`](#suspendasynctseatid-cancellationtoken). A seat may deactivate itself. [`ISeatService.ReactivateAsync`](#reactivateasynctseatid-cancellationtoken) makes the seat active again without its placements and grants.
 
 **Parameters**
 

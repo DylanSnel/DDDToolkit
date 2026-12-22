@@ -288,9 +288,9 @@ public sealed partial class ShopSeat
   least as long, and never to itself. A tenant always keeps an administrator. Mark your own permissions that give
   power over other people's access (`ManagesAccess: true`, or `AccessManagingPermissions` in the catalogue), and
   pin the set with a test: a forgotten mark fails open.
-- **Suspend or deactivate.** `seats.ReactivateAsync(seat, ct)` makes both statuses active again. A suspended seat gets
-  its placements and grants back. A deactivated seat keeps its id and identity and loses its placements and grants, so
-  call `seats.PlaceAsync` and `seats.GrantAsync` after it. Use suspending for a pause and deactivating for a person who
+- **Suspend or deactivate.** `seats.ReactivateAsync(seat, ct)` makes a suspended or a deactivated seat active again. A
+  suspended seat gets its placements and grants back. A deactivated seat keeps its id and identity. It loses its
+  placements and grants. After the reactivation, call `seats.PlaceAsync` and `seats.GrantAsync`. Use suspending for a pause and deactivating for a person who
   leaves. `ReactivateAsync` refuses a seat without an identity (a cancelled or declined invitation) with
   `Tenancy.Seat.Identity-Required`. Invite the person again.
 - **Role keys.** Every role has a `Key` (the value object `RoleKey`, such as `site-lead`), unique in the tenant and

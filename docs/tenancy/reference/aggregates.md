@@ -1753,7 +1753,7 @@ Stops an active seat for now. Its placements and grants stay, and give it nothin
 public Result Reactivate(TenancyActor<TSeatId>? by = null)
 ```
 
-Makes a suspended or deactivated seat active again. A suspended seat keeps its placements and grants. A deactivated seat loses its placements and grants. `Reactivate` first withdraws the seat from every unit, as [`Withdraw`](#withdrawtunitid-tenancyactortseatid) does, and raises `OrganizationRoleRevoked` for each grant and `SeatWithdrawn` for each placement.
+Makes a suspended or deactivated seat active again. A suspended seat keeps its placements and grants. A deactivated seat loses its placements and grants. For a deactivated seat, `Reactivate` first withdraws the seat from every unit, as [`Withdraw`](#withdrawtunitid-tenancyactortseatid) does. The withdrawal raises `OrganizationRoleRevoked` for each grant and `SeatWithdrawn` for each placement.
 
 **Parameters**
 
@@ -1767,7 +1767,7 @@ Makes a suspended or deactivated seat active again. A suspended seat keeps its p
 public Result Deactivate(TenancyActor<TSeatId>? by = null)
 ```
 
-Stops an active, suspended or invited seat. Its placements and grants give it nothing, and [`Reactivate`](#reactivatetenancyactortseatid-1) removes them.
+Stops an active, suspended or invited seat. The placements and grants of a deactivated seat give the seat nothing. [`Reactivate`](#reactivatetenancyactortseatid-1) removes the placements and grants.
 
 **Parameters**
 
@@ -2037,7 +2037,7 @@ Whether a seat's grants count. Only the grants of an active seat give permission
 |---|---|
 | `Active = 0` | In use: its grants give it permissions. |
 | `Suspended = 1` | Stopped for now. Its placements and grants stay, and give it nothing until it is reactivated. |
-| `Deactivated = 2` | Stopped, for example because the person left. Reactivating it removes its placements and grants and makes it active. The seat of an invitation that nobody accepted has no identity and cannot be reactivated. |
+| `Deactivated = 2` | Stopped, for example because the person left. Reactivating a deactivated seat removes the seat's placements and grants and makes the seat active. The seat of an invitation that nobody accepted has no identity and cannot be reactivated. |
 | `Invited = 3` | Made by an invitation and not accepted yet. It has no identity, and its placements and grants give nobody anything. Accepting the invitation makes it active. Cancelling the invitation deactivates it. When the invitation runs out, the seat stays invited until somebody cancels the invitation. |
 
 ### `SeatAggregate.AtMostOnePrimary`
