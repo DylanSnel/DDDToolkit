@@ -6339,7 +6339,7 @@ public Task<Result<TTenantDomain>> ChangeJoinPolicyAsync(
     CancellationToken cancellationToken)
 ```
 
-Changes who may join the tenant through a verified domain, and which unit and role a person who joins gets. A policy other than [`JoinPolicy.Closed`](aggregates.md#joinpolicy) also needs [`TenancyPermissions.GrantsManage`](catalogue.md#tenancypermissions) at `unit`. The caller must be able to give the role at `unit` by the rules of `SeatService.GrantAsync`. Under [`JoinPolicy.Open`](aggregates.md#joinpolicy), `JoinService.JoinAsync` gives the role and does not check a caller again. A pending request keeps the unit and the role of the policy at the moment that the person asked. Under [`JoinPolicy.Closed`](aggregates.md#joinpolicy) a pending request stays pending, and `JoinService.ApproveAsync` refuses the request with `Tenancy.Join.Closed`.
+Changes who may join the tenant through a verified domain, and which unit and role a person who joins gets. A policy other than [`JoinPolicy.Closed`](aggregates.md#joinpolicy) also needs [`TenancyPermissions.GrantsManage`](catalogue.md#tenancypermissions) at `unit`. The caller must be able to give the role at `unit` by the rules of `SeatService.GrantAsync`. Under [`JoinPolicy.Open`](aggregates.md#joinpolicy), `JoinService.JoinAsync` gives the role and does not check a caller again. A pending request keeps the unit and the role of the policy at the moment that the person asked. Under [`JoinPolicy.Closed`](aggregates.md#joinpolicy) a pending request stays pending, and `JoinService.ApproveAsync` refuses the request with `Tenancy.Domain.Join-Closed`.
 
 **Parameters**
 
@@ -6651,7 +6651,7 @@ Task<Result<TTenantDomain>> ChangeJoinPolicyAsync(
     CancellationToken cancellationToken)
 ```
 
-Changes who may join the tenant through a verified domain, and which unit and role a person who joins gets. A policy other than [`JoinPolicy.Closed`](aggregates.md#joinpolicy) also needs [`TenancyPermissions.GrantsManage`](catalogue.md#tenancypermissions) at `unit`. The caller must be able to give the role at `unit` by the rules of `SeatService.GrantAsync`. Under [`JoinPolicy.Open`](aggregates.md#joinpolicy), `JoinService.JoinAsync` gives the role and does not check a caller again. A pending request keeps the unit and the role of the policy at the moment that the person asked. Under [`JoinPolicy.Closed`](aggregates.md#joinpolicy) a pending request stays pending, and `JoinService.ApproveAsync` refuses the request with `Tenancy.Join.Closed`.
+Changes who may join the tenant through a verified domain, and which unit and role a person who joins gets. A policy other than [`JoinPolicy.Closed`](aggregates.md#joinpolicy) also needs [`TenancyPermissions.GrantsManage`](catalogue.md#tenancypermissions) at `unit`. The caller must be able to give the role at `unit` by the rules of `SeatService.GrantAsync`. Under [`JoinPolicy.Open`](aggregates.md#joinpolicy), `JoinService.JoinAsync` gives the role and does not check a caller again. A pending request keeps the unit and the role of the policy at the moment that the person asked. Under [`JoinPolicy.Closed`](aggregates.md#joinpolicy) a pending request stays pending, and `JoinService.ApproveAsync` refuses the request with `Tenancy.Domain.Join-Closed`.
 
 **Parameters**
 
@@ -6880,7 +6880,7 @@ Asks to join a tenant, for the signed-in person. `JoinAsync` acts on the [`JoinP
 
 **Remarks**
 
-The refusals of the result: `Tenancy.Seat.Identity-Required` for a caller that is no signed-in person, `Tenancy.Join.Address-Unverified` without an address, `Tenancy.Join.Closed` when nobody can join the tenant through the domain, `Tenancy.Seat.Identity-HasSeat`, `Tenancy.JoinRequest.AlreadyPending`.
+The refusals of the result: `Tenancy.Seat.Identity-Required` for a caller that is no signed-in person, `Tenancy.JoinRequest.Address-Unverified` without an address, `Tenancy.Domain.Join-Closed` when nobody can join the tenant through the domain, `Tenancy.Seat.Identity-HasSeat`, `Tenancy.JoinRequest.AlreadyPending`.
 
 **Example**
 
@@ -6953,7 +6953,7 @@ Approves a pending request. One save makes the seat of the person, places the se
 
 **Remarks**
 
-The refusals of the result: `Tenancy.JoinRequest.NotFound` for a missing request and for a caller without `tenancy.seats.invite` at the unit, `Tenancy.NotPermitted`, `Tenancy.Grant.ExceedsOwn`, `Tenancy.JoinRequest.State`, `Tenancy.Join.Closed` when the tenant closed the policy or removed the domain after the person asked, `Tenancy.Seat.Identity-HasSeat`, `Tenancy.Role.NotFound`, `Tenancy.Role.NotActive`, `Tenancy.Unit.NotActive`.
+The refusals of the result: `Tenancy.JoinRequest.NotFound` for a missing request and for a caller without `tenancy.seats.invite` at the unit, `Tenancy.NotPermitted`, `Tenancy.Grant.ExceedsOwn`, `Tenancy.JoinRequest.State`, `Tenancy.Domain.Join-Closed` when the tenant closed the policy or removed the domain after the person asked, `Tenancy.Seat.Identity-HasSeat`, `Tenancy.Role.NotFound`, `Tenancy.Role.NotActive`, `Tenancy.Unit.NotActive`.
 
 **Example**
 
@@ -7086,7 +7086,7 @@ Asks to join a tenant, for the signed-in person. `JoinAsync` acts on the [`JoinP
 
 **Remarks**
 
-The refusals of the result: `Tenancy.Seat.Identity-Required` for a caller that is no signed-in person, `Tenancy.Join.Address-Unverified` without an address, `Tenancy.Join.Closed` when nobody can join the tenant through the domain, `Tenancy.Seat.Identity-HasSeat`, `Tenancy.JoinRequest.AlreadyPending`.
+The refusals of the result: `Tenancy.Seat.Identity-Required` for a caller that is no signed-in person, `Tenancy.JoinRequest.Address-Unverified` without an address, `Tenancy.Domain.Join-Closed` when nobody can join the tenant through the domain, `Tenancy.Seat.Identity-HasSeat`, `Tenancy.JoinRequest.AlreadyPending`.
 
 **Example**
 
@@ -7159,7 +7159,7 @@ Approves a pending request. One save makes the seat of the person, places the se
 
 **Remarks**
 
-The refusals of the result: `Tenancy.JoinRequest.NotFound` for a missing request and for a caller without `tenancy.seats.invite` at the unit, `Tenancy.NotPermitted`, `Tenancy.Grant.ExceedsOwn`, `Tenancy.JoinRequest.State`, `Tenancy.Join.Closed` when the tenant closed the policy or removed the domain after the person asked, `Tenancy.Seat.Identity-HasSeat`, `Tenancy.Role.NotFound`, `Tenancy.Role.NotActive`, `Tenancy.Unit.NotActive`.
+The refusals of the result: `Tenancy.JoinRequest.NotFound` for a missing request and for a caller without `tenancy.seats.invite` at the unit, `Tenancy.NotPermitted`, `Tenancy.Grant.ExceedsOwn`, `Tenancy.JoinRequest.State`, `Tenancy.Domain.Join-Closed` when the tenant closed the policy or removed the domain after the person asked, `Tenancy.Seat.Identity-HasSeat`, `Tenancy.Role.NotFound`, `Tenancy.Role.NotActive`, `Tenancy.Unit.NotActive`.
 
 **Example**
 

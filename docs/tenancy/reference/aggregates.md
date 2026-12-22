@@ -392,7 +392,7 @@ Makes a new pending join request, with no event raised. `JoinService.JoinAsync` 
 - `domainId`: The verified domain of the address.
 - `unitId`: The unit the seat will be placed in.
 - `role`: The key of the role the seat will get there.
-- `identity`: The verified identity that asks.
+- `identity`: The verified identity of the person who asks.
 - `address`: The verified address of that identity.
 - `at`: When the person asks.
 
@@ -4596,7 +4596,7 @@ A person's request to join a tenant through a verified domain. For example, a pe
 
 `JoinService.JoinAsync` makes the request. Under [`JoinPolicy.OnApproval`](#joinpolicy) the request is pending until a seat that invites people at [`UnitId`](#joinrequest-joinrequestaggregatetjoinrequestid-ttenantid-tunitid-tseatid-ttenantdomainid) approves or declines the request, or the person withdraws the request. Under [`JoinPolicy.Open`](#joinpolicy) the save that adds the request also approves the request. A person has at most one pending request per tenant.
 
-[`UnitId`](#joinrequest-joinrequestaggregatetjoinrequestid-ttenantid-tunitid-tseatid-ttenantdomainid) and [`Role`](#joinrequest-joinrequestaggregatetjoinrequestid-ttenantid-tunitid-tseatid-ttenantdomainid) are the unit and the role that the policy of the domain named when the person asked. A later change of the policy to another unit or role changes no pending request. When the policy is closed by then, `JoinService.ApproveAsync` refuses with `Tenancy.Join.Closed`.
+[`UnitId`](#joinrequest-joinrequestaggregatetjoinrequestid-ttenantid-tunitid-tseatid-ttenantdomainid) and [`Role`](#joinrequest-joinrequestaggregatetjoinrequestid-ttenantid-tunitid-tseatid-ttenantdomainid) are the unit and the role that the policy of the domain named when the person asked. A later change of the policy to another unit or role changes no pending request. When the policy is closed by then, `JoinService.ApproveAsync` refuses with `Tenancy.Domain.Join-Closed`.
 
 A pending request keeps the address, because the seat that approves or declines the request reads the address. `Approve`, `Decline` and `Withdraw` set [`Address`](#joinrequest-joinrequestaggregatetjoinrequestid-ttenantid-tunitid-tseatid-ttenantdomainid) to `null`. The application's join request class declares fields such as the name of the person. The `configure` callback of `JoinService.JoinAsync` sets these fields.
 

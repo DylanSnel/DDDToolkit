@@ -47,8 +47,8 @@ services.AddDDDToolkitLocalization(options => options.AddResource<TenancyFailure
 | `OperatorsOnly = "Tenancy.OperatorsOnly"` | Only an operator of the application lists the tenants (`TenantService.ListAsync`), or sends a request that requires one (`[Operator]`, `TenancyAccess.Operator()`). |
 | `TenantMismatch = "Tenancy.Tenant.Mismatch"` | A request names one tenant with its `[ForTenant]` member and another beside it, as tenant selection reads it. An operator's request and a request marked `[InTenant]` are both refused with it. It carries no field, since the tenant beside the request is no input of the request. |
 | `AddressMismatch = "Tenancy.Invitation.Address-Mismatch"` | The invitation is for another address than the one the application says the accepting identity has. It names neither address. |
-| `JoinClosed = "Tenancy.Join.Closed"` | The tenant gives no seat to a person with the caller's address. No active tenant has the id, the tenant has no verified domain of the address, the policy of the domain is closed, or `JoinAsync` finds the unit or the role of the policy archived. `ApproveAsync` refuses when the tenant closed the policy or removed the domain after the person asked. The code is the same in each case, so the caller cannot tell from the refusal whether the tenant exists. |
-| `JoinAddressUnverified = "Tenancy.Join.Address-Unverified"` | The caller asks to join a tenant without a verified address. |
+| `JoinClosed = "Tenancy.Domain.Join-Closed"` | The tenant gives no seat to a person with the caller's address. No active tenant has the id, the tenant has no verified domain of the address, the policy of the domain is closed, or `JoinAsync` finds the unit or the role of the policy archived. `ApproveAsync` refuses when the tenant closed the policy or removed the domain after the person asked. The code is the same in each case, so the caller cannot tell from the refusal whether the tenant exists. |
+| `JoinAddressUnverified = "Tenancy.JoinRequest.Address-Unverified"` | The caller asks to join a tenant without a verified address. |
 | `UnitNotFound = "Tenancy.Unit.NotFound"` | The unit is not one of the tenant's. |
 | `SeatNotFound = "Tenancy.Seat.NotFound"` | The seat is not one of the tenant's, or belongs to another tenant. |
 | `RoleNotFound = "Tenancy.Role.NotFound"` | The role is not one of the tenant's, or belongs to another tenant. |
@@ -600,7 +600,7 @@ The caller asks to join a tenant without a verified address.
 
 | Member | Summary |
 |---|---|
-| `override string Code { get; }` | The code from \[ErrorCode\]: `Tenancy.Join.Address-Unverified`. |
+| `override string Code { get; }` | The code from \[ErrorCode\]: `Tenancy.JoinRequest.Address-Unverified`. |
 | `override string Message { get; }` | The English message from \[ErrorCode\], filled in with the invariant culture. |
 | `override IReadOnlyDictionary<string, object?> Arguments { get; }` | The properties of the record, by name. |
 
@@ -614,7 +614,7 @@ The tenant gives no seat to a person with the caller's address. No active tenant
 
 | Member | Summary |
 |---|---|
-| `override string Code { get; }` | The code from \[ErrorCode\]: `Tenancy.Join.Closed`. |
+| `override string Code { get; }` | The code from \[ErrorCode\]: `Tenancy.Domain.Join-Closed`. |
 | `override string Message { get; }` | The English message from \[ErrorCode\], filled in with the invariant culture. |
 | `override IReadOnlyDictionary<string, object?> Arguments { get; }` | The properties of the record, by name. |
 

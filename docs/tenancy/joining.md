@@ -16,7 +16,7 @@ of the domain sets what happens when Wren joins:
 
 | `JoinPolicy` | What happens when Wren joins |
 |---|---|
-| `Closed` | `JoinAsync` refuses with `Tenancy.Join.Closed`. A new domain has the policy `Closed`. |
+| `Closed` | `JoinAsync` refuses with `Tenancy.Domain.Join-Closed`. A new domain has the policy `Closed`. |
 | `OnApproval` | `JoinAsync` makes a pending join request. A seat that invites people at the join unit approves or declines the request. |
 | `Open` | `JoinAsync` gives Wren a seat at once. |
 
@@ -146,7 +146,7 @@ public sealed class JoinTenantCommandHandler(IJoinService joining, ICurrentUser 
 
 - **Pass a verified address only.** Tenancy cannot check whether the identity provider verified the address. Read the
   address from the token and never from the request. When your identity provider signs in an account with an unproven
-  address, pass `null` as the address. `JoinAsync` then refuses with `Tenancy.Join.Address-Unverified`.
+  address, pass `null` as the address. `JoinAsync` then refuses with `Tenancy.JoinRequest.Address-Unverified`.
 - On Supabase Auth, do not read `user_metadata.email_verified` to decide whether an address is verified. The person can
   change `user_metadata`. Require a confirmed address in the settings of Supabase Auth instead.
 - `configure` sets your fields on the request. `configureSeat` sets your fields on the new seat, under the policy `Open`.
@@ -174,7 +174,7 @@ var declined = await joining.DeclineAsync(request, reason: "Ask Ada for a seat",
 
 - `ApproveAsync` makes the seat, places it at the unit and grants the role, in one save.
 - `ApproveAsync` needs `tenancy.seats.invite` and `tenancy.grants.manage` at the unit, and the caller must be able to give the role there.
-- `ApproveAsync` refuses with `Tenancy.Join.Closed` when the tenant closed the policy or removed the domain after Wren
+- `ApproveAsync` refuses with `Tenancy.Domain.Join-Closed` when the tenant closed the policy or removed the domain after Wren
   asked. `DeclineAsync` still declines such a request.
 - `DeclineAsync` needs `tenancy.seats.invite` at the unit. The reason has 500 characters at most.
 - `ApproveAsync` and `DeclineAsync` return `Tenancy.JoinRequest.NotFound` for a request that the caller may not decide.
@@ -203,8 +203,8 @@ In a GraphQL field, read the pending requests through `PendingJoinRequestsByTena
 | Refusal code | When |
 |---|---|
 | `Tenancy.Seat.Identity-Required` | The caller is no signed-in person. |
-| `Tenancy.Join.Address-Unverified` | `JoinAsync` got no address. |
-| `Tenancy.Join.Closed` | No active tenant has the id, the tenant did not verify the domain of the address, or the join policy of the domain is `Closed`. `JoinAsync` also returns this refusal when the unit or the role of the policy is archived. |
+| `Tenancy.JoinRequest.Address-Unverified` | `JoinAsync` got no address. |
+| `Tenancy.Domain.Join-Closed` | No active tenant has the id, the tenant did not verify the domain of the address, or the join policy of the domain is `Closed`. `JoinAsync` also returns this refusal when the unit or the role of the policy is archived. |
 | `Tenancy.Seat.Identity-HasSeat` | The person has a seat in the tenant, suspended or deactivated seats included. |
 | `Tenancy.JoinRequest.AlreadyPending` | The person has a pending request in the tenant. |
 | `Tenancy.JoinRequest.NotFound` | The request does not exist, or the caller may not read it. |
