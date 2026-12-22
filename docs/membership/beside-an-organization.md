@@ -180,8 +180,9 @@ written for other places than C# reaches from ([The start-up check](postgres.md#
 
 ### Holders at a place
 
-`IPlacesReached` returns the places of one caller. `HoldersAsync` of the member service returns the people
-who hold a permission at one place, or above it ([Holders of a permission on a resource](permissions-and-roles.md#holders-of-a-permission-on-a-resource)).
+`IPlacesReached` returns the places of one caller. `IHoldersAtPlace` returns the people who hold a permission at one place,
+or above it. `HoldersAsync` of the member service queries `IHoldersAtPlace` for each place of the resource
+([Holders of a permission on a resource](permissions-and-roles.md#holders-of-a-permission-on-a-resource)).
 Register an `IHoldersAtPlace` for each kind of place of your own when you call `HoldersAsync`. In the harbor
 example, a hold on a berth has no end, and the class `PeopleOfTheBerth` returns the active people of a berth:
 
