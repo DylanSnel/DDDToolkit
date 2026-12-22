@@ -218,7 +218,7 @@ public sealed class OutboundIntegrationEventTests : IDisposable
 
     private sealed record ShelfNamedV1(string ShelfId, string Name);
 
-    /// <summary>One method for both events. Private, so the generated registration of this assembly leaves it out.</summary>
+    /// <summary>One CreateAsync publishes both shelf events. The class is private, so the generated registration of this assembly does not register it.</summary>
     private sealed class PublishShelfName
         : IOutboundIntegrationEvent<ShelfCreated, IShelfNameEvent, ShelfNamedV1>,
           IOutboundIntegrationEvent<ShelfRenamed, IShelfNameEvent, ShelfNamedV1>

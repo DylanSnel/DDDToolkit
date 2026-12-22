@@ -4,7 +4,7 @@ using Examples.Webshop.SharedKernel;
 
 namespace Examples.Webshop.Catalog.Domain.Products;
 
-/// <summary>An event that sets the price of a product. Published as <c>ProductPricedV1</c>.</summary>
+/// <summary>An event that sets the price of a product. Catalog publishes the event as <c>ProductPricedV1</c>.</summary>
 public interface IProductPriceEvent : IDomainEvent
 {
     /// <summary>The SKU of the product.</summary>
