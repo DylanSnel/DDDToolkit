@@ -764,8 +764,8 @@ services.AddDDDToolkitEntityFramework(options => options.UseOutbox<ShopTenancyCo
 
 ### TenantSlug on an integration event
 
-`TenantSlug` is in `DylansTechStack.Pro.Tenancy.Abstractions`, so a contracts project that references only that package
-can put the slug on an event:
+`TenantSlug` is in `DylansTechStack.Pro.Tenancy.Abstractions`. A contracts project that references only that package can
+put the slug on an event:
 
 ```csharp
 [IntegrationEvent]
