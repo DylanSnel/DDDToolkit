@@ -7,7 +7,7 @@ sidebar_label: Services
 
 # Tenancy API: Services
 
-The services, one per aggregate: `TenantService`, `OrganizationService`, `SeatService`, `RoleService` and `InvitationService`, with `TenantDomainService` for the tenant domains. Your code takes each one by that name, with no type arguments. The generator writes each one into the project that declares the application's Tenancy classes, as a sealed class that derives from the package's class closed over those classes: `SeatService` derives from `SeatService<…>`. A type nested in the package's class is named through the generated class, such as `SeatService.SeatOverview`. This page names them that way. `InvitationService` is written only where the project declares an invitation class, and `TenantDomainService` only where it declares a tenant domain class. `AddTenancy<TContext>()` registers the first four per scope, `AddTenancyInvitations<TContext>()` registers `InvitationService`, and `AddTenancyDomains<TContext>()` registers `TenantDomainService`.
+The services, one per aggregate: `TenantService`, `OrganizationService`, `SeatService`, `RoleService` and `InvitationService`, with `TenantDomainService` for the tenant domains and `JoinService` for the join requests. Your code takes each one by that name, with no type arguments. The generator writes each one into the project that declares the application's Tenancy classes, as a sealed class that derives from the package's class closed over those classes: `SeatService` derives from `SeatService<…>`. A type nested in the package's class is named through the generated class, such as `SeatService.SeatOverview`. This page names them that way. `InvitationService` is written only where the project declares an invitation class, and `TenantDomainService` only where it declares a tenant domain class. `JoinService` needs a tenant domain class and a join request class. `AddTenancy<TContext>()` registers the first four per scope, `AddTenancyInvitations<TContext>()` registers `InvitationService`, `AddTenancyDomains<TContext>()` registers `TenantDomainService`, and `AddTenancyJoinRequests<TContext>()` registers `JoinService`.
 
 A command that works on an aggregate has two overloads: one takes the domain objects, the other their ids. Both load the aggregate and check the caller's permissions in the same way. A command that creates an aggregate returns it, and a command that changes one returns it as changed. A read returns the application's own classes.
 
@@ -6071,30 +6071,31 @@ public class TenantDomainService<TTenant, TTenantId, TOrganization, TUnit, TUnit
     where TSeatId : struct, ICreatableEntityId<TSeatId>, IEquatable<TSeatId>
     where TRole : RoleAggregate<TRoleId, TTenantId>
     where TRoleId : struct, ICreatableEntityId<TRoleId>, IEquatable<TRoleId>
-    where TTenantDomain : TenantDomainAggregate<TTenantDomainId, TTenantId>
+    where TTenantDomain : TenantDomainAggregate<TTenantDomainId, TTenantId, TUnitId>
     where TTenantDomainId : struct, ICreatableEntityId<TTenantDomainId>, IEquatable<TTenantDomainId>
 ```
 
-The domains of a tenant: adding one with a verification token, checking the TXT record of the token in DNS, switching the sign-in through an identity provider (SSO) on or off, removing one, and the login policy of an address. Your code takes it as `TenantDomainService`, a class the generator writes, closed over your classes and ids, in a project that declares a domain class with [`TenantDomainAggregateAttribute<TTenantDomainId>`](aggregates.md#tenantdomainaggregateattributettenantdomainid). The container makes it per scope.
+The domains of a tenant: adding one with a verification token, checking the TXT record of the token in DNS, switching the sign-in through an identity provider (SSO) on or off, changing who may join through one, removing one, and the login policy of an address. Your code takes it as `TenantDomainService`, a class the generator writes, closed over your classes and ids, in a project that declares a domain class with [`TenantDomainAggregateAttribute<TTenantDomainId>`](aggregates.md#tenantdomainaggregateattributettenantdomainid). The container makes it per scope.
 
 Every method except [`LoginPolicyAsync`](#loginpolicyasyncstring-cancellationtoken) needs [`TenancyPermissions.SettingsManage`](catalogue.md#tenancypermissions) for the whole tenant. System work in the tenant holds it. An operator reads the domains through RLS on Postgres and changes nothing through this service, unless the application runs the service in system work.
 
 | Member | Summary |
 |---|---|
-| [`TenantDomainService(ITenancyRepositories<TTenant, TTenantId, TOrganization, TUnit, TUnitId, TSeat, TSeatId, TRole, TRoleId>, ITenantDomainRepository<TTenantDomain, TTenantDomainId, TTenantId>, TenancyCatalogue, TenancyDomainOptions<TTenantDomainId>, IDomainTxtLookup, TimeProvider)`](#tenantdomainserviceitenancyrepositoriesttenant-ttenantid-torganization-tunit-tunitid-tseat-tseatid-trole-troleid-itenantdomainrepositoryttenantdomain-ttenantdomainid-ttenantid-tenancycatalogue-tenancydomainoptionsttenantdomainid-idomaintxtlookup-timeprovider) | The primary constructor: the type's summary says what it makes. |
+| [`TenantDomainService(ITenancyRepositories<TTenant, TTenantId, TOrganization, TUnit, TUnitId, TSeat, TSeatId, TRole, TRoleId>, ITenantDomainRepository<TTenantDomain, TTenantDomainId, TTenantId, TUnitId>, TenancyCatalogue, TenancyDomainOptions<TTenantDomainId>, IDomainTxtLookup, TimeProvider)`](#tenantdomainserviceitenancyrepositoriesttenant-ttenantid-torganization-tunit-tunitid-tseat-tseatid-trole-troleid-itenantdomainrepositoryttenantdomain-ttenantdomainid-ttenantid-tunitid-tenancycatalogue-tenancydomainoptionsttenantdomainid-idomaintxtlookup-timeprovider) | The primary constructor: the type's summary says what it makes. |
 | [`ListAsync(CancellationToken)`](#listasynccancellationtoken-4) | The domains of the current tenant, ordered by domain name, read for the answer and tracked by nobody. |
 | [`LoginPolicyAsync(string, CancellationToken)`](#loginpolicyasyncstring-cancellationtoken) | The tenant that verified the domain of `address`, with its slug and whether it enforces SSO, or `null` when no tenant verified the domain or the address has no valid domain. |
 | [`AddAsync(string, CancellationToken, TTenantDomainId?, Action<TTenantDomain>?)`](#addasyncstring-cancellationtoken-ttenantdomainid-actionttenantdomain) | Adds an unverified domain to the current tenant, with a new verification token. |
 | [`CheckAsync(TTenantDomainId, CancellationToken)`](#checkasyncttenantdomainid-cancellationtoken) | Looks up the TXT record of the domain's token and stores the result. |
 | [`ChangeSsoAsync(TTenantDomainId, bool, CancellationToken)`](#changessoasyncttenantdomainid-bool-cancellationtoken) | Switches SSO on or off for a domain. |
+| [`ChangeJoinPolicyAsync(TTenantDomainId, JoinPolicy, TUnitId?, RoleKey?, CancellationToken)`](#changejoinpolicyasyncttenantdomainid-joinpolicy-tunitid-rolekey-cancellationtoken) | Changes who may join the tenant through a verified domain, and which unit and role a joiner gets. |
 | [`RemoveAsync(TTenantDomainId, CancellationToken)`](#removeasyncttenantdomainid-cancellationtoken) | Removes a domain from the current tenant. |
 
-#### `TenantDomainService(ITenancyRepositories<TTenant, TTenantId, TOrganization, TUnit, TUnitId, TSeat, TSeatId, TRole, TRoleId>, ITenantDomainRepository<TTenantDomain, TTenantDomainId, TTenantId>, TenancyCatalogue, TenancyDomainOptions<TTenantDomainId>, IDomainTxtLookup, TimeProvider)`
+#### `TenantDomainService(ITenancyRepositories<TTenant, TTenantId, TOrganization, TUnit, TUnitId, TSeat, TSeatId, TRole, TRoleId>, ITenantDomainRepository<TTenantDomain, TTenantDomainId, TTenantId, TUnitId>, TenancyCatalogue, TenancyDomainOptions<TTenantDomainId>, IDomainTxtLookup, TimeProvider)`
 
 ```csharp
 public TenantDomainService(
     ITenancyRepositories<TTenant, TTenantId, TOrganization, TUnit, TUnitId, TSeat, TSeatId, TRole, TRoleId> repositories,
-    ITenantDomainRepository<TTenantDomain, TTenantDomainId, TTenantId> domains,
+    ITenantDomainRepository<TTenantDomain, TTenantDomainId, TTenantId, TUnitId> domains,
     TenancyCatalogue catalogue,
     TenancyDomainOptions<TTenantDomainId> domainOptions,
     IDomainTxtLookup lookup,
@@ -6254,6 +6255,39 @@ The refusals of the result: `Tenancy.NotPermitted`, `Tenancy.Domain.NotFound`, `
 var changed = await domains.ChangeSsoAsync(command.Domain, enforced: true, cancellationToken);
 ```
 
+#### `ChangeJoinPolicyAsync(TTenantDomainId, JoinPolicy, TUnitId?, RoleKey?, CancellationToken)`
+
+```csharp
+public Task<Result<TTenantDomain>> ChangeJoinPolicyAsync(
+    TTenantDomainId domain,
+    JoinPolicy policy,
+    TUnitId? unit,
+    RoleKey? role,
+    CancellationToken cancellationToken)
+```
+
+Changes who may join the tenant through a verified domain, and which unit and role a joiner gets. A policy other than [`JoinPolicy.Closed`](aggregates.md#joinpolicy) also needs [`TenancyPermissions.GrantsManage`](catalogue.md#tenancypermissions) at `unit`, and the caller may give the role there as `SeatService.GrantAsync` asks, because the policy gives the role to people the caller never sees. Pending requests keep the unit and the role they were made with. Closing the policy leaves them pending, and refuses to approve them.
+
+**Parameters**
+
+- `domain`: The domain.
+- `policy`: The policy.
+- `unit`: The unit where a joiner is placed. Not used for a closed policy.
+- `role`: The key of the role a joiner gets there. Not used for a closed policy.
+- `cancellationToken`: Cancels the work.
+
+**Returns**: The domain, changed.
+
+**Remarks**
+
+The refusals of the result: `Tenancy.NotPermitted`, `Tenancy.Domain.NotFound`, `Tenancy.Domain.NotVerified`, `Tenancy.Domain.JoinTarget-Required` without a unit or a role, `Tenancy.Unit.NotFound`, `Tenancy.Unit.NotActive`, `Tenancy.Role.NotFound`, `Tenancy.Role.NotActive`, `Tenancy.Grant.Exceeds-Own`.
+
+**Example**
+
+```csharp
+var changed = await domains.ChangeJoinPolicyAsync(command.Domain, JoinPolicy.OnApproval, north, RoleKey.Create("inspector"), cancellationToken);
+```
+
 #### `RemoveAsync(TTenantDomainId, CancellationToken)`
 
 ```csharp
@@ -6379,7 +6413,7 @@ public interface ITenantDomainService<TTenant, TTenantId, TOrganization, TUnit, 
     where TSeatId : struct, ICreatableEntityId<TSeatId>, IEquatable<TSeatId>
     where TRole : RoleAggregate<TRoleId, TTenantId>
     where TRoleId : struct, ICreatableEntityId<TRoleId>, IEquatable<TRoleId>
-    where TTenantDomain : TenantDomainAggregate<TTenantDomainId, TTenantId>
+    where TTenantDomain : TenantDomainAggregate<TTenantDomainId, TTenantId, TUnitId>
     where TTenantDomainId : struct, ICreatableEntityId<TTenantDomainId>, IEquatable<TTenantDomainId>
 ```
 
@@ -6392,6 +6426,7 @@ The interface of `TenantDomainService`, closed over the same classes. Your code 
 | [`AddAsync(string, CancellationToken, TTenantDomainId?, Action<TTenantDomain>?)`](#addasyncstring-cancellationtoken-ttenantdomainid-actionttenantdomain-1) | Adds an unverified domain to the current tenant, with a new verification token. |
 | [`CheckAsync(TTenantDomainId, CancellationToken)`](#checkasyncttenantdomainid-cancellationtoken-1) | Looks up the TXT record of the domain's token and stores the result. |
 | [`ChangeSsoAsync(TTenantDomainId, bool, CancellationToken)`](#changessoasyncttenantdomainid-bool-cancellationtoken-1) | Switches SSO on or off for a domain. |
+| [`ChangeJoinPolicyAsync(TTenantDomainId, JoinPolicy, TUnitId?, RoleKey?, CancellationToken)`](#changejoinpolicyasyncttenantdomainid-joinpolicy-tunitid-rolekey-cancellationtoken-1) | Changes who may join the tenant through a verified domain, and which unit and role a joiner gets. |
 | [`RemoveAsync(TTenantDomainId, CancellationToken)`](#removeasyncttenantdomainid-cancellationtoken-1) | Removes a domain from the current tenant. |
 
 #### `ListAsync(CancellationToken)`
@@ -6532,6 +6567,39 @@ The refusals of the result: `Tenancy.NotPermitted`, `Tenancy.Domain.NotFound`, `
 var changed = await domains.ChangeSsoAsync(command.Domain, enforced: true, cancellationToken);
 ```
 
+#### `ChangeJoinPolicyAsync(TTenantDomainId, JoinPolicy, TUnitId?, RoleKey?, CancellationToken)`
+
+```csharp
+Task<Result<TTenantDomain>> ChangeJoinPolicyAsync(
+    TTenantDomainId domain,
+    JoinPolicy policy,
+    TUnitId? unit,
+    RoleKey? role,
+    CancellationToken cancellationToken)
+```
+
+Changes who may join the tenant through a verified domain, and which unit and role a joiner gets. A policy other than [`JoinPolicy.Closed`](aggregates.md#joinpolicy) also needs [`TenancyPermissions.GrantsManage`](catalogue.md#tenancypermissions) at `unit`, and the caller may give the role there as `SeatService.GrantAsync` asks, because the policy gives the role to people the caller never sees. Pending requests keep the unit and the role they were made with. Closing the policy leaves them pending, and refuses to approve them.
+
+**Parameters**
+
+- `domain`: The domain.
+- `policy`: The policy.
+- `unit`: The unit where a joiner is placed. Not used for a closed policy.
+- `role`: The key of the role a joiner gets there. Not used for a closed policy.
+- `cancellationToken`: Cancels the work.
+
+**Returns**: The domain, changed.
+
+**Remarks**
+
+The refusals of the result: `Tenancy.NotPermitted`, `Tenancy.Domain.NotFound`, `Tenancy.Domain.NotVerified`, `Tenancy.Domain.JoinTarget-Required` without a unit or a role, `Tenancy.Unit.NotFound`, `Tenancy.Unit.NotActive`, `Tenancy.Role.NotFound`, `Tenancy.Role.NotActive`, `Tenancy.Grant.Exceeds-Own`.
+
+**Example**
+
+```csharp
+var changed = await domains.ChangeJoinPolicyAsync(command.Domain, JoinPolicy.OnApproval, north, RoleKey.Create("inspector"), cancellationToken);
+```
+
 #### `RemoveAsync(TTenantDomainId, CancellationToken)`
 
 ```csharp
@@ -6605,9 +6673,498 @@ The result of a TXT lookup.
 | `NotFound = 1` | At least one resolver answered, and no TXT record has the value. |
 | `LookupFailed = 2` | No resolver answered, so the lookup does not know. |
 
+## Join requests
+
+Namespace `DTS.Tenancy.Services`.
+
+### `JoinService<TTenant, TTenantId, TOrganization, TUnit, TUnitId, TSeat, TSeatId, TRole, TRoleId, TTenantDomain, TTenantDomainId, TJoinRequest, TJoinRequestId>`
+
+```csharp
+public class JoinService<TTenant, TTenantId, TOrganization, TUnit, TUnitId, TSeat, TSeatId, TRole, TRoleId, TTenantDomain, TTenantDomainId, TJoinRequest, TJoinRequestId> : IJoinService<TTenant, TTenantId, TOrganization, TUnit, TUnitId, TSeat, TSeatId, TRole, TRoleId, TTenantDomain, TTenantDomainId, TJoinRequest, TJoinRequestId>
+    where TTenant : TenantAggregate<TTenantId>
+    where TTenantId : struct, ICreatableEntityId<TTenantId>, IEquatable<TTenantId>
+    where TOrganization : OrganizationAggregate<TTenantId, TUnit, TUnitId>
+    where TUnit : OrganizationUnitEntity<TUnitId>
+    where TUnitId : struct, ICreatableEntityId<TUnitId>, IEquatable<TUnitId>
+    where TSeat : SeatAggregate<TSeatId, TTenantId, TUnitId, TRoleId>
+    where TSeatId : struct, ICreatableEntityId<TSeatId>, IEquatable<TSeatId>
+    where TRole : RoleAggregate<TRoleId, TTenantId>
+    where TRoleId : struct, ICreatableEntityId<TRoleId>, IEquatable<TRoleId>
+    where TTenantDomain : TenantDomainAggregate<TTenantDomainId, TTenantId, TUnitId>
+    where TTenantDomainId : struct, ICreatableEntityId<TTenantDomainId>, IEquatable<TTenantDomainId>
+    where TJoinRequest : JoinRequestAggregate<TJoinRequestId, TTenantId, TUnitId, TSeatId, TTenantDomainId>
+    where TJoinRequestId : struct, ICreatableEntityId<TJoinRequestId>, IEquatable<TJoinRequestId>
+```
+
+Joining a tenant through a verified domain: the tenants a person may join, asking to join one, and approving, declining and withdrawing a request. Your code takes it as `JoinService`, a class the generator writes, closed over your classes and ids, in a project that declares a join request class with [`JoinRequestAggregateAttribute<TJoinRequestId>`](aggregates.md#joinrequestaggregateattributetjoinrequestid). The container makes it per scope.
+
+The policy per domain is set with `TenantDomainService.ChangeJoinPolicyAsync`. The person who asks has no seat, so the service takes who that is from the toolkit's current user, and the verified address from the application.
+
+A seat that approves or declines is checked first, with its own permissions at the unit of the request. The writes then run as system work in the tenant for that seat, because adding a seat takes a permission for the whole tenant that somebody who invites people at one unit does not have.
+
+| Member | Summary |
+|---|---|
+| [`JoinService(ITenancyRepositories<TTenant, TTenantId, TOrganization, TUnit, TUnitId, TSeat, TSeatId, TRole, TRoleId>, ITenantDomainRepository<TTenantDomain, TTenantDomainId, TTenantId, TUnitId>, IJoinRequestRepository<TJoinRequest, TJoinRequestId, TTenantId, TUnitId, TSeatId, TTenantDomainId>, TenancyCatalogue, TenancyOptions<TTenantId, TSeatId, TUnitId, TRoleId>, ICurrentUser, TimeProvider)`](#joinserviceitenancyrepositoriesttenant-ttenantid-torganization-tunit-tunitid-tseat-tseatid-trole-troleid-itenantdomainrepositoryttenantdomain-ttenantdomainid-ttenantid-tunitid-ijoinrequestrepositorytjoinrequest-tjoinrequestid-ttenantid-tunitid-tseatid-ttenantdomainid-tenancycatalogue-tenancyoptionsttenantid-tseatid-tunitid-troleid-icurrentuser-timeprovider) | The primary constructor: the type's summary says what it makes. |
+| [`ListJoinableAsync(string?, CancellationToken)`](#listjoinableasyncstring-cancellationtoken) | The tenants that the signed-in person may join through the domain of `verifiedAddress`. |
+| [`ListMineAsync(CancellationToken)`](#listmineasynccancellationtoken) | The requests of the signed-in person in every tenant, newest first, decided and withdrawn ones included. |
+| [`JoinAsync(TTenantId, string?, CancellationToken, Action<TJoinRequest>?, Action<TSeat, TJoinRequest>?, TJoinRequestId?)`](#joinasyncttenantid-string-cancellationtoken-actiontjoinrequest-actiontseat-tjoinrequest-tjoinrequestid) | Asks to join a tenant, for the signed-in person. |
+| [`WithdrawAsync(TJoinRequestId, CancellationToken)`](#withdrawasynctjoinrequestid-cancellationtoken) | Takes a pending request back, for the person who made it. |
+| [`ListPendingAsync(CancellationToken)`](#listpendingasynccancellationtoken) | The pending requests of the current tenant, oldest first. |
+| [`ApproveAsync(TJoinRequestId, CancellationToken, Action<TSeat, TJoinRequest>?)`](#approveasynctjoinrequestid-cancellationtoken-actiontseat-tjoinrequest) | Approves a pending request: makes the seat of the person, places it at the unit of the request as its primary placement and grants it the role of the request there, in one save. |
+| [`DeclineAsync(TJoinRequestId, string?, CancellationToken, Action<TJoinRequest>?)`](#declineasynctjoinrequestid-string-cancellationtoken-actiontjoinrequest) | Declines a pending request. |
+
+#### `JoinService(ITenancyRepositories<TTenant, TTenantId, TOrganization, TUnit, TUnitId, TSeat, TSeatId, TRole, TRoleId>, ITenantDomainRepository<TTenantDomain, TTenantDomainId, TTenantId, TUnitId>, IJoinRequestRepository<TJoinRequest, TJoinRequestId, TTenantId, TUnitId, TSeatId, TTenantDomainId>, TenancyCatalogue, TenancyOptions<TTenantId, TSeatId, TUnitId, TRoleId>, ICurrentUser, TimeProvider)`
+
+```csharp
+public JoinService(
+    ITenancyRepositories<TTenant, TTenantId, TOrganization, TUnit, TUnitId, TSeat, TSeatId, TRole, TRoleId> repositories,
+    ITenantDomainRepository<TTenantDomain, TTenantDomainId, TTenantId, TUnitId> domains,
+    IJoinRequestRepository<TJoinRequest, TJoinRequestId, TTenantId, TUnitId, TSeatId, TTenantDomainId> requests,
+    TenancyCatalogue catalogue,
+    TenancyOptions<TTenantId, TSeatId, TUnitId, TRoleId> options,
+    ICurrentUser user,
+    TimeProvider clock)
+```
+
+The primary constructor: the type's summary says what it makes.
+
+**Parameters**
+
+- `repositories`: Where seats, roles and the rest are loaded, and where the unit of work is saved.
+- `domains`: Where the policy of a domain is read.
+- `requests`: Where join requests are loaded and kept, in that unit of work.
+- `catalogue`: The permissions asked for, and the kind of a new seat.
+- `options`: Which signed-in users may hold a seat.
+- `user`: Who is calling, as the toolkit's current user answers: the signed-in identity that joins.
+- `clock`: What "now" is.
+
+#### `ListJoinableAsync(string?, CancellationToken)`
+
+```csharp
+public Task<IReadOnlyList<JoinableTenant<TTenantId>>> ListJoinableAsync(
+    string? verifiedAddress,
+    CancellationToken cancellationToken)
+```
+
+The tenants that the signed-in person may join through the domain of `verifiedAddress`. A tenant where the person has a seat is left out. One tenant at most verifies a domain, so the list has one entry at most.
+
+**Parameters**
+
+- `verifiedAddress`: The address of the signed-in identity, which the identity provider verified. `null` when there is none, which gives an empty list. Tenancy cannot check the verification, so pass no address that a person typed.
+- `cancellationToken`: Cancels the read.
+
+**Returns**: The tenants, or an empty list for a caller that is no signed-in person.
+
+**Example**
+
+```csharp
+var joinable = await joining.ListJoinableAsync(user.VerifiedEmail, cancellationToken);
+```
+
+#### `ListMineAsync(CancellationToken)`
+
+```csharp
+public Task<IReadOnlyList<TJoinRequest>> ListMineAsync(CancellationToken cancellationToken)
+```
+
+The requests of the signed-in person in every tenant, newest first, decided and withdrawn ones included.
+
+**Parameters**
+
+- `cancellationToken`: Cancels the read.
+
+**Returns**: The requests, or an empty list for a caller that is no signed-in person.
+
+#### `JoinAsync(TTenantId, string?, CancellationToken, Action<TJoinRequest>?, Action<TSeat, TJoinRequest>?, TJoinRequestId?)`
+
+```csharp
+public Task<Result<TJoinRequest>> JoinAsync(
+    TTenantId tenant,
+    string? verifiedAddress,
+    CancellationToken cancellationToken,
+    Action<TJoinRequest>? configure = null,
+    Action<TSeat, TJoinRequest>? configureSeat = null,
+    TJoinRequestId? id = null)
+```
+
+Asks to join a tenant, for the signed-in person. The policy of the verified domain decides what happens:
+
+- [`JoinPolicy.OnApproval`](aggregates.md#joinpolicy) makes a pending request, and raises [`JoinRequested<TTenantId, TJoinRequestId, TTenantDomainId, TUnitId, TSeatId>`](aggregates.md#joinrequestedttenantid-tjoinrequestid-ttenantdomainid-tunitid-tseatid).
+- [`JoinPolicy.Open`](aggregates.md#joinpolicy) makes an approved request with a new seat, placed at the unit and with the role of the policy, in one save.
+
+It runs as system work in the tenant, because the person has no seat there yet.
+
+**Parameters**
+
+- `tenant`: The tenant, from [`IJoinService.ListJoinableAsync`](#listjoinableasyncstring-cancellationtoken-1).
+- `verifiedAddress`: The address of the signed-in identity, which the identity provider verified.
+- `cancellationToken`: Cancels the work.
+- `configure`: Sets the fields the application added to its join request class, such as the name of the person. It runs while the request is pending and still has the address. When it throws, nothing is saved.
+- `configureSeat`: Sets the application's fields on the new seat, under an open policy only. It runs after `configure`.
+- `id`: The id of the request; a new one otherwise.
+
+**Returns**: The request, pending or approved.
+
+**Remarks**
+
+The refusals of the result: `Tenancy.Seat.Identity-Required` for a caller that is no signed-in person, `Tenancy.Join.Address-Unverified` without an address, `Tenancy.Join.Closed` when the tenant takes no members through the domain, `Tenancy.Seat.Identity-HasSeat`, `Tenancy.JoinRequest.Already-Pending`.
+
+**Example**
+
+```csharp
+var joined = await joining.JoinAsync(
+    command.Tenant,
+    user.VerifiedEmail,
+    cancellationToken,
+    configure: request => request.SetName(name),
+    configureSeat: (seat, request) => seat.Rename(request.Name));
+```
+
+#### `WithdrawAsync(TJoinRequestId, CancellationToken)`
+
+```csharp
+public Task<Result<TJoinRequest>> WithdrawAsync(
+    TJoinRequestId request,
+    CancellationToken cancellationToken)
+```
+
+Takes a pending request back, for the person who made it.
+
+**Parameters**
+
+- `request`: The request.
+- `cancellationToken`: Cancels the work.
+
+**Returns**: The request, withdrawn.
+
+**Remarks**
+
+The refusals of the result: `Tenancy.Seat.Identity-Required` for a caller that is no signed-in person, `Tenancy.JoinRequest.NotFound` for a request of somebody else as well, `Tenancy.JoinRequest.State` when it is not pending.
+
+#### `ListPendingAsync(CancellationToken)`
+
+```csharp
+public Task<Result<IReadOnlyList<TJoinRequest>>> ListPendingAsync(CancellationToken cancellationToken)
+```
+
+The pending requests of the current tenant, oldest first. A seat gets the requests at the units where it holds [`TenancyPermissions.SeatsInvite`](catalogue.md#tenancypermissions).
+
+**Parameters**
+
+- `cancellationToken`: Cancels the read.
+
+**Returns**: The pending requests.
+
+**Remarks**
+
+A caller that is neither an active seat nor system work in the tenant gets a refusal, such as `Tenancy.NotSeated` or `Tenancy.Seat.Suspended`.
+
+#### `ApproveAsync(TJoinRequestId, CancellationToken, Action<TSeat, TJoinRequest>?)`
+
+```csharp
+public Task<Result<TJoinRequest>> ApproveAsync(
+    TJoinRequestId request,
+    CancellationToken cancellationToken,
+    Action<TSeat, TJoinRequest>? configureSeat = null)
+```
+
+Approves a pending request: makes the seat of the person, places it at the unit of the request as its primary placement and grants it the role of the request there, in one save. The caller needs [`TenancyPermissions.SeatsInvite`](catalogue.md#tenancypermissions) and [`TenancyPermissions.GrantsManage`](catalogue.md#tenancypermissions) at that unit, and may give the role there as `SeatService.GrantAsync` asks.
+
+**Parameters**
+
+- `request`: The request.
+- `cancellationToken`: Cancels the work.
+- `configureSeat`: Sets the application's fields on the new seat from the request, which still has the address. When it throws, nothing is saved.
+
+**Returns**: The request, with its seat.
+
+**Remarks**
+
+The refusals of the result: `Tenancy.JoinRequest.NotFound` for a caller without `tenancy.seats.invite` at the unit as well, `Tenancy.NotPermitted`, `Tenancy.Grant.Exceeds-Own`, `Tenancy.JoinRequest.State`, `Tenancy.Join.Closed` when the tenant closed the policy or removed the domain since, `Tenancy.Seat.Identity-HasSeat`, `Tenancy.Role.NotFound`, `Tenancy.Role.NotActive`, `Tenancy.Unit.NotActive`.
+
+**Example**
+
+```csharp
+var approved = await joining.ApproveAsync(command.JoinRequest, cancellationToken, (seat, request) => seat.Rename(request.Name));
+```
+
+#### `DeclineAsync(TJoinRequestId, string?, CancellationToken, Action<TJoinRequest>?)`
+
+```csharp
+public Task<Result<TJoinRequest>> DeclineAsync(
+    TJoinRequestId request,
+    string? reason,
+    CancellationToken cancellationToken,
+    Action<TJoinRequest>? configure = null)
+```
+
+Declines a pending request. The caller needs [`TenancyPermissions.SeatsInvite`](catalogue.md#tenancypermissions) at the unit of the request. The person reads the reason in [`IJoinService.ListMineAsync`](#listmineasynccancellationtoken-1) and may ask again.
+
+**Parameters**
+
+- `request`: The request.
+- `reason`: Why, for the person who asked; or `null`.
+- `cancellationToken`: Cancels the work.
+- `configure`: Runs before the request forgets the address, for an event of the application's that tells the person.
+
+**Returns**: The request, declined.
+
+**Remarks**
+
+The refusals of the result: `Tenancy.JoinRequest.NotFound` for a caller without `tenancy.seats.invite` at the unit as well, `Tenancy.JoinRequest.State`, `Tenancy.Name-Invalid` for a reason that is too long.
+
+### `IJoinService<TTenant, TTenantId, TOrganization, TUnit, TUnitId, TSeat, TSeatId, TRole, TRoleId, TTenantDomain, TTenantDomainId, TJoinRequest, TJoinRequestId>`
+
+```csharp
+public interface IJoinService<TTenant, TTenantId, TOrganization, TUnit, TUnitId, TSeat, TSeatId, TRole, TRoleId, TTenantDomain, TTenantDomainId, TJoinRequest, TJoinRequestId>
+    where TTenant : TenantAggregate<TTenantId>
+    where TTenantId : struct, ICreatableEntityId<TTenantId>, IEquatable<TTenantId>
+    where TOrganization : OrganizationAggregate<TTenantId, TUnit, TUnitId>
+    where TUnit : OrganizationUnitEntity<TUnitId>
+    where TUnitId : struct, ICreatableEntityId<TUnitId>, IEquatable<TUnitId>
+    where TSeat : SeatAggregate<TSeatId, TTenantId, TUnitId, TRoleId>
+    where TSeatId : struct, ICreatableEntityId<TSeatId>, IEquatable<TSeatId>
+    where TRole : RoleAggregate<TRoleId, TTenantId>
+    where TRoleId : struct, ICreatableEntityId<TRoleId>, IEquatable<TRoleId>
+    where TTenantDomain : TenantDomainAggregate<TTenantDomainId, TTenantId, TUnitId>
+    where TTenantDomainId : struct, ICreatableEntityId<TTenantDomainId>, IEquatable<TTenantDomainId>
+    where TJoinRequest : JoinRequestAggregate<TJoinRequestId, TTenantId, TUnitId, TSeatId, TTenantDomainId>
+    where TJoinRequestId : struct, ICreatableEntityId<TJoinRequestId>, IEquatable<TJoinRequestId>
+```
+
+The interface of `JoinService`, closed over the same classes. Your code takes it as `IJoinService`, an alias the generator writes, so a handler depends on the interface and a test can pass a fake of the interface. The registration that registers `JoinService` registers the interface to the same instance.
+
+| Member | Summary |
+|---|---|
+| [`ListJoinableAsync(string?, CancellationToken)`](#listjoinableasyncstring-cancellationtoken-1) | The tenants that the signed-in person may join through the domain of `verifiedAddress`. |
+| [`ListMineAsync(CancellationToken)`](#listmineasynccancellationtoken-1) | The requests of the signed-in person in every tenant, newest first, decided and withdrawn ones included. |
+| [`JoinAsync(TTenantId, string?, CancellationToken, Action<TJoinRequest>?, Action<TSeat, TJoinRequest>?, TJoinRequestId?)`](#joinasyncttenantid-string-cancellationtoken-actiontjoinrequest-actiontseat-tjoinrequest-tjoinrequestid-1) | Asks to join a tenant, for the signed-in person. |
+| [`WithdrawAsync(TJoinRequestId, CancellationToken)`](#withdrawasynctjoinrequestid-cancellationtoken-1) | Takes a pending request back, for the person who made it. |
+| [`ListPendingAsync(CancellationToken)`](#listpendingasynccancellationtoken-1) | The pending requests of the current tenant, oldest first. |
+| [`ApproveAsync(TJoinRequestId, CancellationToken, Action<TSeat, TJoinRequest>?)`](#approveasynctjoinrequestid-cancellationtoken-actiontseat-tjoinrequest-1) | Approves a pending request: makes the seat of the person, places it at the unit of the request as its primary placement and grants it the role of the request there, in one save. |
+| [`DeclineAsync(TJoinRequestId, string?, CancellationToken, Action<TJoinRequest>?)`](#declineasynctjoinrequestid-string-cancellationtoken-actiontjoinrequest-1) | Declines a pending request. |
+
+#### `ListJoinableAsync(string?, CancellationToken)`
+
+```csharp
+Task<IReadOnlyList<JoinableTenant<TTenantId>>> ListJoinableAsync(
+    string? verifiedAddress,
+    CancellationToken cancellationToken)
+```
+
+The tenants that the signed-in person may join through the domain of `verifiedAddress`. A tenant where the person has a seat is left out. One tenant at most verifies a domain, so the list has one entry at most.
+
+**Parameters**
+
+- `verifiedAddress`: The address of the signed-in identity, which the identity provider verified. `null` when there is none, which gives an empty list. Tenancy cannot check the verification, so pass no address that a person typed.
+- `cancellationToken`: Cancels the read.
+
+**Returns**: The tenants, or an empty list for a caller that is no signed-in person.
+
+**Example**
+
+```csharp
+var joinable = await joining.ListJoinableAsync(user.VerifiedEmail, cancellationToken);
+```
+
+#### `ListMineAsync(CancellationToken)`
+
+```csharp
+Task<IReadOnlyList<TJoinRequest>> ListMineAsync(CancellationToken cancellationToken)
+```
+
+The requests of the signed-in person in every tenant, newest first, decided and withdrawn ones included.
+
+**Parameters**
+
+- `cancellationToken`: Cancels the read.
+
+**Returns**: The requests, or an empty list for a caller that is no signed-in person.
+
+#### `JoinAsync(TTenantId, string?, CancellationToken, Action<TJoinRequest>?, Action<TSeat, TJoinRequest>?, TJoinRequestId?)`
+
+```csharp
+Task<Result<TJoinRequest>> JoinAsync(
+    TTenantId tenant,
+    string? verifiedAddress,
+    CancellationToken cancellationToken,
+    Action<TJoinRequest>? configure = null,
+    Action<TSeat, TJoinRequest>? configureSeat = null,
+    TJoinRequestId? id = null)
+```
+
+Asks to join a tenant, for the signed-in person. The policy of the verified domain decides what happens:
+
+- [`JoinPolicy.OnApproval`](aggregates.md#joinpolicy) makes a pending request, and raises [`JoinRequested<TTenantId, TJoinRequestId, TTenantDomainId, TUnitId, TSeatId>`](aggregates.md#joinrequestedttenantid-tjoinrequestid-ttenantdomainid-tunitid-tseatid).
+- [`JoinPolicy.Open`](aggregates.md#joinpolicy) makes an approved request with a new seat, placed at the unit and with the role of the policy, in one save.
+
+It runs as system work in the tenant, because the person has no seat there yet.
+
+**Parameters**
+
+- `tenant`: The tenant, from [`ListJoinableAsync`](#listjoinableasyncstring-cancellationtoken-1).
+- `verifiedAddress`: The address of the signed-in identity, which the identity provider verified.
+- `cancellationToken`: Cancels the work.
+- `configure`: Sets the fields the application added to its join request class, such as the name of the person. It runs while the request is pending and still has the address. When it throws, nothing is saved.
+- `configureSeat`: Sets the application's fields on the new seat, under an open policy only. It runs after `configure`.
+- `id`: The id of the request; a new one otherwise.
+
+**Returns**: The request, pending or approved.
+
+**Remarks**
+
+The refusals of the result: `Tenancy.Seat.Identity-Required` for a caller that is no signed-in person, `Tenancy.Join.Address-Unverified` without an address, `Tenancy.Join.Closed` when the tenant takes no members through the domain, `Tenancy.Seat.Identity-HasSeat`, `Tenancy.JoinRequest.Already-Pending`.
+
+**Example**
+
+```csharp
+var joined = await joining.JoinAsync(
+    command.Tenant,
+    user.VerifiedEmail,
+    cancellationToken,
+    configure: request => request.SetName(name),
+    configureSeat: (seat, request) => seat.Rename(request.Name));
+```
+
+#### `WithdrawAsync(TJoinRequestId, CancellationToken)`
+
+```csharp
+Task<Result<TJoinRequest>> WithdrawAsync(
+    TJoinRequestId request,
+    CancellationToken cancellationToken)
+```
+
+Takes a pending request back, for the person who made it.
+
+**Parameters**
+
+- `request`: The request.
+- `cancellationToken`: Cancels the work.
+
+**Returns**: The request, withdrawn.
+
+**Remarks**
+
+The refusals of the result: `Tenancy.Seat.Identity-Required` for a caller that is no signed-in person, `Tenancy.JoinRequest.NotFound` for a request of somebody else as well, `Tenancy.JoinRequest.State` when it is not pending.
+
+#### `ListPendingAsync(CancellationToken)`
+
+```csharp
+Task<Result<IReadOnlyList<TJoinRequest>>> ListPendingAsync(CancellationToken cancellationToken)
+```
+
+The pending requests of the current tenant, oldest first. A seat gets the requests at the units where it holds [`TenancyPermissions.SeatsInvite`](catalogue.md#tenancypermissions).
+
+**Parameters**
+
+- `cancellationToken`: Cancels the read.
+
+**Returns**: The pending requests.
+
+**Remarks**
+
+A caller that is neither an active seat nor system work in the tenant gets a refusal, such as `Tenancy.NotSeated` or `Tenancy.Seat.Suspended`.
+
+#### `ApproveAsync(TJoinRequestId, CancellationToken, Action<TSeat, TJoinRequest>?)`
+
+```csharp
+Task<Result<TJoinRequest>> ApproveAsync(
+    TJoinRequestId request,
+    CancellationToken cancellationToken,
+    Action<TSeat, TJoinRequest>? configureSeat = null)
+```
+
+Approves a pending request: makes the seat of the person, places it at the unit of the request as its primary placement and grants it the role of the request there, in one save. The caller needs [`TenancyPermissions.SeatsInvite`](catalogue.md#tenancypermissions) and [`TenancyPermissions.GrantsManage`](catalogue.md#tenancypermissions) at that unit, and may give the role there as `SeatService.GrantAsync` asks.
+
+**Parameters**
+
+- `request`: The request.
+- `cancellationToken`: Cancels the work.
+- `configureSeat`: Sets the application's fields on the new seat from the request, which still has the address. When it throws, nothing is saved.
+
+**Returns**: The request, with its seat.
+
+**Remarks**
+
+The refusals of the result: `Tenancy.JoinRequest.NotFound` for a caller without `tenancy.seats.invite` at the unit as well, `Tenancy.NotPermitted`, `Tenancy.Grant.Exceeds-Own`, `Tenancy.JoinRequest.State`, `Tenancy.Join.Closed` when the tenant closed the policy or removed the domain since, `Tenancy.Seat.Identity-HasSeat`, `Tenancy.Role.NotFound`, `Tenancy.Role.NotActive`, `Tenancy.Unit.NotActive`.
+
+**Example**
+
+```csharp
+var approved = await joining.ApproveAsync(command.JoinRequest, cancellationToken, (seat, request) => seat.Rename(request.Name));
+```
+
+#### `DeclineAsync(TJoinRequestId, string?, CancellationToken, Action<TJoinRequest>?)`
+
+```csharp
+Task<Result<TJoinRequest>> DeclineAsync(
+    TJoinRequestId request,
+    string? reason,
+    CancellationToken cancellationToken,
+    Action<TJoinRequest>? configure = null)
+```
+
+Declines a pending request. The caller needs [`TenancyPermissions.SeatsInvite`](catalogue.md#tenancypermissions) at the unit of the request. The person reads the reason in [`ListMineAsync`](#listmineasynccancellationtoken-1) and may ask again.
+
+**Parameters**
+
+- `request`: The request.
+- `reason`: Why, for the person who asked; or `null`.
+- `cancellationToken`: Cancels the work.
+- `configure`: Runs before the request forgets the address, for an event of the application's that tells the person.
+
+**Returns**: The request, declined.
+
+**Remarks**
+
+The refusals of the result: `Tenancy.JoinRequest.NotFound` for a caller without `tenancy.seats.invite` at the unit as well, `Tenancy.JoinRequest.State`, `Tenancy.Name-Invalid` for a reason that is too long.
+
+### `JoinableTenant<TTenantId>`
+
+```csharp
+public sealed record JoinableTenant<TTenantId>
+    where TTenantId : struct, IEntityId, IEquatable<TTenantId>
+```
+
+A tenant that a person may join through the verified domain of their address, as `JoinService.ListJoinableAsync` returns it. The person has no seat in the tenant, and these fields are all that they read of it.
+
+**Type parameters**
+
+- `TTenantId`: The id of the tenant.
+
+| Member | Summary |
+|---|---|
+| [`JoinableTenant(TTenantId, string, string, string, JoinPolicy)`](#joinabletenantttenantid-string-string-string-joinpolicy) | The primary constructor: the type's summary says what it makes. |
+| `TTenantId TenantId { get; init; }` | The tenant, which `JoinService.JoinAsync` takes. |
+| `string Name { get; init; }` | What the tenant is called. |
+| `string Slug { get; init; }` | Its slug. |
+| `string Domain { get; init; }` | The verified domain, such as `harborworks.example`. |
+| `JoinPolicy Policy { get; init; }` | [`JoinPolicy.Open`](aggregates.md#joinpolicy) when joining gives a seat at once, [`JoinPolicy.OnApproval`](aggregates.md#joinpolicy) when somebody approves the request first. |
+
+#### `JoinableTenant(TTenantId, string, string, string, JoinPolicy)`
+
+```csharp
+public JoinableTenant(
+    TTenantId TenantId,
+    string Name,
+    string Slug,
+    string Domain,
+    JoinPolicy Policy)
+```
+
+The primary constructor: the type's summary says what it makes.
+
+**Parameters**
+
+- `TenantId`: The tenant, which `JoinService.JoinAsync` takes.
+- `Name`: What the tenant is called.
+- `Slug`: Its slug.
+- `Domain`: The verified domain, such as `harborworks.example`.
+- `Policy`: [`JoinPolicy.Open`](aggregates.md#joinpolicy) when joining gives a seat at once, [`JoinPolicy.OnApproval`](aggregates.md#joinpolicy) when somebody approves the request first.
+
 ## Repositories
 
-Where the services load and save: a repository per aggregate, `ITenancyRepositories` with all four and the reads, and `ITenancyUnitOfWork`, whose `SaveAsync` writes what the command changed. A storage package implements these interfaces and registers them: `DTS.Tenancy.EntityFramework` does, in `AddTenancy`, `AddTenancyInvitations` and `AddTenancyDomains`. Your code takes the services. A command of yours that changes a field of your own on one of the aggregates takes a repository by the name the generator gives it, such as `SeatRepository`, `TenancyRepositories` or, where you declare an invitation class, `InvitationRepository`, and where you declare a tenant domain class, `TenantDomainRepository`. Each name is an alias closed over your classes.
+Where the services load and save: a repository per aggregate, `ITenancyRepositories` with all four and the reads, and `ITenancyUnitOfWork`, whose `SaveAsync` writes what the command changed. A storage package implements these interfaces and registers them: `DTS.Tenancy.EntityFramework` does, in `AddTenancy`, `AddTenancyInvitations`, `AddTenancyDomains` and `AddTenancyJoinRequests`. Your code takes the services. A command of yours that changes a field of your own on one of the aggregates takes a repository by the name the generator gives it, such as `SeatRepository`, `TenancyRepositories` or, where you declare an invitation class, `InvitationRepository`, and where you declare a tenant domain class, `TenantDomainRepository`. A join request class gives `JoinRequestRepository`. Each name is an alias closed over your classes.
 
 Namespace `DTS.Tenancy.Services`.
 
@@ -6962,6 +7519,7 @@ The repository of roles.
 | [`FindAsync(TRoleId, CancellationToken)`](#findasynctroleid-cancellationtoken) | The role, or `null` when it is not in the current caller's tenant. |
 | [`ListAsync(TTenantId, CancellationToken)`](#listasyncttenantid-cancellationtoken) | Every role of the tenant, archived ones included. |
 | [`NameTakenAsync(TTenantId, string, TRoleId?, CancellationToken)`](#nametakenasyncttenantid-string-troleid-cancellationtoken) | Whether another role of the tenant than `except` has the name, ignoring case. |
+| [`FindByKeyAsync(TTenantId, RoleKey, CancellationToken)`](#findbykeyasyncttenantid-rolekey-cancellationtoken) | The role of the tenant with the key, or `null`. |
 | [`KeyTakenAsync(TTenantId, RoleKey, CancellationToken)`](#keytakenasyncttenantid-rolekey-cancellationtoken) | Whether a role of the tenant has the key. |
 | [`HolderCountsAsync(TTenantId, IReadOnlyCollection<TRoleId>, DateTimeOffset, CancellationToken)`](#holdercountsasyncttenantid-ireadonlycollectiontroleid-datetimeoffset-cancellationtoken) | How many active seats of `tenant` hold each role in `roles` at `now`: with a grant of the role at any unit that has started and not ended, each seat once. |
 | [`Add(TRole)`](#addtrole) | Adds a new role to the unit of work. |
@@ -6993,6 +7551,14 @@ Task<bool> NameTakenAsync(
 ```
 
 Whether another role of the tenant than `except` has the name, ignoring case.
+
+#### `FindByKeyAsync(TTenantId, RoleKey, CancellationToken)`
+
+```csharp
+Task<TRole?> FindByKeyAsync(TTenantId tenant, RoleKey key, CancellationToken cancellationToken)
+```
+
+The role of the tenant with the key, or `null`.
 
 #### `KeyTakenAsync(TTenantId, RoleKey, CancellationToken)`
 
@@ -7217,13 +7783,14 @@ The primary constructor: the type's summary says what it makes.
 - `Invitation`: The invitation.
 - `IssuedBy`: The seat that issued it, or that system work issued it for; `null` for none.
 
-### `ITenantDomainRepository<TTenantDomain, TTenantDomainId, TTenantId>`
+### `ITenantDomainRepository<TTenantDomain, TTenantDomainId, TTenantId, TUnitId>`
 
 ```csharp
-public interface ITenantDomainRepository<TTenantDomain, TTenantDomainId, TTenantId>
-    where TTenantDomain : TenantDomainAggregate<TTenantDomainId, TTenantId>
+public interface ITenantDomainRepository<TTenantDomain, TTenantDomainId, TTenantId, TUnitId>
+    where TTenantDomain : TenantDomainAggregate<TTenantDomainId, TTenantId, TUnitId>
     where TTenantDomainId : struct, IEntityId, IEquatable<TTenantDomainId>
     where TTenantId : struct, IEntityId, IEquatable<TTenantId>
+    where TUnitId : struct, IEntityId, IEquatable<TUnitId>
 ```
 
 Loads and keeps the domains of tenants, in the unit of work of [`ITenancyRepositories<TTenant, TTenantId, TOrganization, TUnit, TUnitId, TSeat, TSeatId, TRole, TRoleId>`](#itenancyrepositoriesttenant-ttenantid-torganization-tunit-tunitid-tseat-tseatid-trole-troleid): its `SaveAsync` saves them. The storage package implements it. The two reads across tenants run as system work and return only what their names say.
@@ -7233,6 +7800,7 @@ Loads and keeps the domains of tenants, in the unit of work of [`ITenancyReposit
 - `TTenantDomain`: The application's domain class.
 - `TTenantDomainId`: Its id.
 - `TTenantId`: The id of the tenant.
+- `TUnitId`: The id of a unit.
 
 | Member | Summary |
 |---|---|
@@ -7295,6 +7863,102 @@ void Remove(TTenantDomain domain)
 ```
 
 Removes a domain from the unit of work. The save deletes its row.
+
+### `IJoinRequestRepository<TJoinRequest, TJoinRequestId, TTenantId, TUnitId, TSeatId, TTenantDomainId>`
+
+```csharp
+public interface IJoinRequestRepository<TJoinRequest, TJoinRequestId, TTenantId, TUnitId, TSeatId, TTenantDomainId>
+    where TJoinRequest : JoinRequestAggregate<TJoinRequestId, TTenantId, TUnitId, TSeatId, TTenantDomainId>
+    where TJoinRequestId : struct, IEntityId, IEquatable<TJoinRequestId>
+    where TTenantId : struct, IEntityId, IEquatable<TTenantId>
+    where TUnitId : struct, IEntityId, IEquatable<TUnitId>
+    where TSeatId : struct, IEntityId, IEquatable<TSeatId>
+    where TTenantDomainId : struct, IEntityId, IEquatable<TTenantDomainId>
+```
+
+Loads and keeps join requests, in the unit of work of [`ITenancyRepositories<TTenant, TTenantId, TOrganization, TUnit, TUnitId, TSeat, TSeatId, TRole, TRoleId>`](#itenancyrepositoriesttenant-ttenantid-torganization-tunit-tunitid-tseat-tseatid-trole-troleid): its `SaveAsync` saves them. The storage package implements it.
+
+**Type parameters**
+
+- `TJoinRequest`: The application's join request class.
+- `TJoinRequestId`: Its id.
+- `TTenantId`: The id of the tenant.
+- `TUnitId`: The id of a unit.
+- `TSeatId`: The id of a seat.
+- `TTenantDomainId`: The id of a tenant domain.
+
+| Member | Summary |
+|---|---|
+| [`FindAsync(TJoinRequestId, CancellationToken)`](#findasynctjoinrequestid-cancellationtoken) | The request with `id` in the current tenant, tracked, or `null`. |
+| [`ReadAsync(TJoinRequestId, CancellationToken)`](#readasynctjoinrequestid-cancellationtoken) | The request with `id` in the current tenant, untracked, or `null`. |
+| [`ListPendingAsync(TTenantId, CancellationToken)`](#listpendingasyncttenantid-cancellationtoken) | The pending requests of `tenant`, untracked. |
+| [`HasPendingAsync(TTenantId, Guid, CancellationToken)`](#haspendingasyncttenantid-guid-cancellationtoken) | Whether `identity` has a pending request in `tenant`. |
+| [`ListOfIdentityAsync(Guid, CancellationToken)`](#listofidentityasyncguid-cancellationtoken) | The requests of `identity` in every tenant, untracked. |
+| [`ListJoinableAsync(DomainName, Guid, CancellationToken)`](#listjoinableasyncdomainname-guid-cancellationtoken) | The active tenants that verified `domain` and whose policy for it is not closed, without a tenant where `identity` has a seat. |
+| [`Add(TJoinRequest)`](#addtjoinrequest) | Adds a new request to the unit of work. |
+
+#### `FindAsync(TJoinRequestId, CancellationToken)`
+
+```csharp
+Task<TJoinRequest?> FindAsync(TJoinRequestId id, CancellationToken cancellationToken)
+```
+
+The request with `id` in the current tenant, tracked, or `null`.
+
+#### `ReadAsync(TJoinRequestId, CancellationToken)`
+
+```csharp
+Task<TJoinRequest?> ReadAsync(TJoinRequestId id, CancellationToken cancellationToken)
+```
+
+The request with `id` in the current tenant, untracked, or `null`.
+
+#### `ListPendingAsync(TTenantId, CancellationToken)`
+
+```csharp
+Task<IReadOnlyList<TJoinRequest>> ListPendingAsync(
+    TTenantId tenant,
+    CancellationToken cancellationToken)
+```
+
+The pending requests of `tenant`, untracked.
+
+#### `HasPendingAsync(TTenantId, Guid, CancellationToken)`
+
+```csharp
+Task<bool> HasPendingAsync(TTenantId tenant, Guid identity, CancellationToken cancellationToken)
+```
+
+Whether `identity` has a pending request in `tenant`.
+
+#### `ListOfIdentityAsync(Guid, CancellationToken)`
+
+```csharp
+Task<IReadOnlyList<TJoinRequest>> ListOfIdentityAsync(
+    Guid identity,
+    CancellationToken cancellationToken)
+```
+
+The requests of `identity` in every tenant, untracked. The service passes the identity of the caller only.
+
+#### `ListJoinableAsync(DomainName, Guid, CancellationToken)`
+
+```csharp
+Task<IReadOnlyList<JoinableTenant<TTenantId>>> ListJoinableAsync(
+    DomainName domain,
+    Guid identity,
+    CancellationToken cancellationToken)
+```
+
+The active tenants that verified `domain` and whose policy for it is not closed, without a tenant where `identity` has a seat. It reads across tenants as system work and returns only the fields of [`JoinableTenant<TTenantId>`](#joinabletenantttenantid).
+
+#### `Add(TJoinRequest)`
+
+```csharp
+void Add(TJoinRequest request)
+```
+
+Adds a new request to the unit of work.
 
 ## Registration
 
@@ -7433,6 +8097,7 @@ Registration of Tenancy's storage-agnostic parts. The storage package registers 
 | [`AddTenancyCore(IServiceCollection, Action<TenancyOptions<TTenantId, TSeatId, TUnitId, TRoleId>>?)`](#addtenancycoreiservicecollection-actiontenancyoptionsttenantid-tseatid-tunitid-troleid) | Registers the catalogue, the access manager, tenant selection and the services, everything except the repositories and the seat directory. |
 | [`AddTenancyInvitationsCore(IServiceCollection, Action<TenancyInvitationOptions<TInvitationId>>?)`](#addtenancyinvitationscoreiservicecollection-actiontenancyinvitationoptionstinvitationid) | Registers the invitation service, closed over the application's invitation class, for an application that invites people into a tenant: everything of invitations except their repositories, which the storage package registers; that package calls this itself. |
 | [`AddTenancyDomainsCore(IServiceCollection, Action<TenancyDomainOptions<TTenantDomainId>>?)`](#addtenancydomainscoreiservicecollection-actiontenancydomainoptionsttenantdomainid) | Registers the domain service, closed over the application's domain class, for an application whose tenants verify their sign-in domains: everything of domains except their repository, which the storage package registers. |
+| [`AddTenancyJoinRequestsCore(IServiceCollection)`](#addtenancyjoinrequestscoreiservicecollection) | Registers the join service, closed over the application's join request class, for an application whose tenants let people join through a verified domain: everything of joining except its repository, which the storage package registers. |
 | [`AddTenancyOperatorAccess(IServiceCollection)`](#addtenancyoperatoraccessiservicecollection) | Registers the check of Tenancy's operator cases for the requests of `TRequests`: [`TenancyRequirement.Operator`](access.md#tenancyrequirementoperator) and [`TenancyRequirement.OperatorIn<TTenantId>`](access.md#tenancyrequirementoperatorinttenantid), which a request declares with [`OperatorAttribute`](access.md#operatorattribute). |
 | [`AddTenancyPermissions(IServiceCollection, IEnumerable<Permission>)`](#addtenancypermissionsiservicecollection-ienumerablepermission) | Adds permissions to the catalogue by hand. |
 | [`SyncStarterRoles(IServiceCollection)`](#syncstarterrolesiservicecollection) | Brings every tenant's roles up to the starter roles they were made from, in the background, once the host has started: after its start-up checks, when it runs them, and after every hosted service has started. |
@@ -7517,7 +8182,7 @@ public static IServiceCollection AddTenancyDomainsCore<TTenant, TTenantId, TOrga
     where TSeatId : struct, ICreatableEntityId<TSeatId>, IEquatable<TSeatId>
     where TRole : RoleAggregate<TRoleId, TTenantId>
     where TRoleId : struct, ICreatableEntityId<TRoleId>, IEquatable<TRoleId>
-    where TTenantDomain : TenantDomainAggregate<TTenantDomainId, TTenantId>
+    where TTenantDomain : TenantDomainAggregate<TTenantDomainId, TTenantId, TUnitId>
     where TTenantDomainId : struct, ICreatableEntityId<TTenantDomainId>, IEquatable<TTenantDomainId>
 ```
 
@@ -7531,6 +8196,35 @@ Registers the domain service, closed over the application's domain class, for an
 **Exceptions**
 
 - `InvalidOperationException`: Tenancy itself is not registered yet; or an option is invalid.
+
+#### `AddTenancyJoinRequestsCore(IServiceCollection)`
+
+```csharp
+public static IServiceCollection AddTenancyJoinRequestsCore<TTenant, TTenantId, TOrganization, TUnit, TUnitId, TSeat, TSeatId, TRole, TRoleId, TTenantDomain, TTenantDomainId, TJoinRequest, TJoinRequestId>(this IServiceCollection services)
+    where TTenant : TenantAggregate<TTenantId>
+    where TTenantId : struct, ICreatableEntityId<TTenantId>, IEquatable<TTenantId>
+    where TOrganization : OrganizationAggregate<TTenantId, TUnit, TUnitId>
+    where TUnit : OrganizationUnitEntity<TUnitId>
+    where TUnitId : struct, ICreatableEntityId<TUnitId>, IEquatable<TUnitId>
+    where TSeat : SeatAggregate<TSeatId, TTenantId, TUnitId, TRoleId>
+    where TSeatId : struct, ICreatableEntityId<TSeatId>, IEquatable<TSeatId>
+    where TRole : RoleAggregate<TRoleId, TTenantId>
+    where TRoleId : struct, ICreatableEntityId<TRoleId>, IEquatable<TRoleId>
+    where TTenantDomain : TenantDomainAggregate<TTenantDomainId, TTenantId, TUnitId>
+    where TTenantDomainId : struct, ICreatableEntityId<TTenantDomainId>, IEquatable<TTenantDomainId>
+    where TJoinRequest : JoinRequestAggregate<TJoinRequestId, TTenantId, TUnitId, TSeatId, TTenantDomainId>
+    where TJoinRequestId : struct, ICreatableEntityId<TJoinRequestId>, IEquatable<TJoinRequestId>
+```
+
+Registers the join service, closed over the application's join request class, for an application whose tenants let people join through a verified domain: everything of joining except its repository, which the storage package registers. That package calls this itself. Call it after [`AddTenancyCore<TTenant, TTenantId, TOrganization, TUnit, TUnitId, TSeat, TSeatId, TRole, TRoleId>`](#addtenancycoreiservicecollection-actiontenancyoptionsttenantid-tseatid-tunitid-troleid) and the registration of domains.
+
+**Parameters**
+
+- `services`: The service collection.
+
+**Exceptions**
+
+- `InvalidOperationException`: Tenancy itself or its domains are not registered yet.
 
 #### `AddTenancyOperatorAccess(IServiceCollection)`
 
@@ -7660,6 +8354,7 @@ Registers Tenancy, stored with Entity Framework.
 | [`AddTenancy(IServiceCollection, Action<TenancyOptions<TTenantId, TSeatId, TUnitId, TRoleId>>?)`](#addtenancyiservicecollection-actiontenancyoptionsttenantid-tseatid-tunitid-troleid) | Registers Tenancy over `TContext`, the context whose model calls `AddTenancy`: everything [`TenancyServiceCollectionExtensions.AddTenancyCore<TTenant, TTenantId, TOrganization, TUnit, TUnitId, TSeat, TSeatId, TRole, TRoleId>`](#addtenancycoreiservicecollection-actiontenancyoptionsttenantid-tseatid-tunitid-troleid) registers, the repositories the managers load and save through, the seat directory tenant selection asks, the save interceptor, brought to every context `UseDDDToolkit` wires as Tenancy's part ([`TenancySaveInterceptor.PartName`](entity-framework.md#tenancysaveinterceptor)), the query executor, and what an event log asks: who acted, as Tenancy knows the caller ([`TenancyActedByAccessor`](entity-framework.md#tenancyactedbyaccessor), put around the accessor registered before this call, or around the toolkit's default), and the tenant of each row of the log `AddTenancyEventLogTable` maps. |
 | [`AddTenancyInvitations(IServiceCollection, Action<TenancyInvitationOptions<TInvitationId>>?)`](#addtenancyinvitationsiservicecollection-actiontenancyinvitationoptionstinvitationid) | Registers invitations over `TContext`, the context whose model calls `AddTenancyInvitations`, for an application that invites people into a tenant: the invitation manager, `TInvitationService`, the application's `InvitationService`, and the repositories it loads and keeps invitations through. |
 | [`AddTenancyDomains(IServiceCollection, Action<TenancyDomainOptions<TTenantDomainId>>?)`](#addtenancydomainsiservicecollection-actiontenancydomainoptionsttenantdomainid) | Registers tenant domains over `TContext`, the context whose model calls `AddTenancyDomains`, for an application whose tenants verify their sign-in domains: the domain service, `TTenantDomainService`, the application's `TenantDomainService`, the repository, and the TXT lookup over DNS-over-HTTPS. |
+| [`AddTenancyJoinRequests(IServiceCollection)`](#addtenancyjoinrequestsiservicecollection) | Registers joining a tenant through a verified domain over `TContext`, the context whose model calls `AddTenancyJoinRequests`: the join service, `TJoinService`, the application's `JoinService`, and the repository. |
 | [`AddTenancyAccess(IServiceCollection)`](#addtenancyaccessiservicecollection) | Adds Tenancy's access check to the checks the requests of one module are held to (`AccessChecks<TRequests>`): what decides the cases of [`TenancyRequirement`](access.md#tenancyrequirement) a request of that module declares, before its handler runs. |
 
 #### `AddTenancy(IServiceCollection, Action<TenancyOptions<TTenantId, TSeatId, TUnitId, TRoleId>>?)`
@@ -7774,7 +8469,7 @@ public static IServiceCollection AddTenancyDomains<TTenant, TTenantId, TOrganiza
     where TSeatId : struct, ICreatableEntityId<TSeatId>, IEquatable<TSeatId>
     where TRole : RoleAggregate<TRoleId, TTenantId>
     where TRoleId : struct, ICreatableEntityId<TRoleId>, IEquatable<TRoleId>
-    where TTenantDomain : TenantDomainAggregate<TTenantDomainId, TTenantId>
+    where TTenantDomain : TenantDomainAggregate<TTenantDomainId, TTenantId, TUnitId>
     where TTenantDomainId : struct, ICreatableEntityId<TTenantDomainId>, IEquatable<TTenantDomainId>
     where TTenantDomainService : TenantDomainService<TTenant, TTenantId, TOrganization, TUnit, TUnitId, TSeat, TSeatId, TRole, TRoleId, TTenantDomain, TTenantDomainId>
     where TContext : DbContext
@@ -7798,6 +8493,46 @@ That call is generated into the project that declares Tenancy's classes, closed 
 
 - `ArgumentNullException`: `services` is null.
 - `InvalidOperationException`: Tenancy itself is not registered yet; or an option is invalid.
+
+#### `AddTenancyJoinRequests(IServiceCollection)`
+
+```csharp
+public static IServiceCollection AddTenancyJoinRequests<TTenant, TTenantId, TOrganization, TUnit, TUnitId, TSeat, TSeatId, TRole, TRoleId, TTenantDomain, TTenantDomainId, TJoinRequest, TJoinRequestId, TJoinService, TContext>(this IServiceCollection services)
+    where TTenant : TenantAggregate<TTenantId>
+    where TTenantId : struct, ICreatableEntityId<TTenantId>, IEquatable<TTenantId>
+    where TOrganization : OrganizationAggregate<TTenantId, TUnit, TUnitId>
+    where TUnit : OrganizationUnitEntity<TUnitId>
+    where TUnitId : struct, ICreatableEntityId<TUnitId>, IEquatable<TUnitId>
+    where TSeat : SeatAggregate<TSeatId, TTenantId, TUnitId, TRoleId>
+    where TSeatId : struct, ICreatableEntityId<TSeatId>, IEquatable<TSeatId>
+    where TRole : RoleAggregate<TRoleId, TTenantId>
+    where TRoleId : struct, ICreatableEntityId<TRoleId>, IEquatable<TRoleId>
+    where TTenantDomain : TenantDomainAggregate<TTenantDomainId, TTenantId, TUnitId>
+    where TTenantDomainId : struct, ICreatableEntityId<TTenantDomainId>, IEquatable<TTenantDomainId>
+    where TJoinRequest : JoinRequestAggregate<TJoinRequestId, TTenantId, TUnitId, TSeatId, TTenantDomainId>
+    where TJoinRequestId : struct, ICreatableEntityId<TJoinRequestId>, IEquatable<TJoinRequestId>
+    where TJoinService : JoinService<TTenant, TTenantId, TOrganization, TUnit, TUnitId, TSeat, TSeatId, TRole, TRoleId, TTenantDomain, TTenantDomainId, TJoinRequest, TJoinRequestId>
+    where TContext : DbContext
+```
+
+Registers joining a tenant through a verified domain over `TContext`, the context whose model calls `AddTenancyJoinRequests`: the join service, `TJoinService`, the application's `JoinService`, and the repository. Call it after `AddTenancy` and `AddTenancyDomains`, with the context:
+
+```csharp
+services.AddTenancy<TenancyContext>();
+services.AddTenancyDomains<TenancyContext>();
+services.AddTenancyJoinRequests<TenancyContext>();
+```
+
+That call is generated into the project that declares Tenancy's classes, closed over them. An application without a join request class gets no call.
+
+**Parameters**
+
+- `services`: The service collection.
+
+**Exceptions**
+
+- `ArgumentNullException`: `services` is null.
+- `InvalidOperationException`: Tenancy's domains are not registered yet.
 
 #### `AddTenancyAccess(IServiceCollection)`
 
@@ -7861,6 +8596,7 @@ Registers Tenancy's domain events with the outbox of Tenancy's context.
 | [`AddTenancyDomainEvents(OutboxOptions)`](#addtenancydomaineventsoutboxoptions) | Registers every domain event Tenancy raises, closed over the application's ids, under the name its `[DomainEventName]` gives it (`tenancy.seat-placed` and the like), so the outbox stores and reads them. |
 | [`AddTenancyInvitationEvents(OutboxOptions)`](#addtenancyinvitationeventsoutboxoptions) | Registers the domain events of invitations, closed over the application's ids, under the names their `[DomainEventName]` gives them: `tenancy.invitation-issued`, `tenancy.invitation-accepted` and `tenancy.invitation-cancelled`. |
 | [`AddTenancyTenantDomainEvents(OutboxOptions)`](#addtenancytenantdomaineventsoutboxoptions) | Registers the events of tenant domains with Tenancy's outbox, next to [`AddTenancyDomainEvents<TTenantId, TSeatId, TUnitId, TRoleId>`](#addtenancydomaineventsoutboxoptions) in an application that maps domains: |
+| [`AddTenancyJoinRequestEvents(OutboxOptions)`](#addtenancyjoinrequesteventsoutboxoptions) | Registers the events of join requests with Tenancy's outbox, next to [`AddTenancyDomainEvents<TTenantId, TSeatId, TUnitId, TRoleId>`](#addtenancydomaineventsoutboxoptions) in an application that maps join requests: |
 
 #### `AddTenancyDomainEvents(OutboxOptions)`
 
@@ -7934,9 +8670,10 @@ None of them is among the events the access history keeps: an invitation changes
 #### `AddTenancyTenantDomainEvents(OutboxOptions)`
 
 ```csharp
-public static OutboxOptions AddTenancyTenantDomainEvents<TTenantId, TTenantDomainId, TSeatId>(this OutboxOptions outbox)
+public static OutboxOptions AddTenancyTenantDomainEvents<TTenantId, TTenantDomainId, TUnitId, TSeatId>(this OutboxOptions outbox)
     where TTenantId : struct, IEntityId, IEquatable<TTenantId>
     where TTenantDomainId : struct, IEntityId, IEquatable<TTenantDomainId>
+    where TUnitId : struct, IEntityId, IEquatable<TUnitId>
     where TSeatId : struct, IEntityId, IEquatable<TSeatId>
 ```
 
@@ -7949,6 +8686,35 @@ options.UseOutbox<TenancyContext>(outbox => outbox
 ```
 
 The domain's id is named, since an application may have no domains. Each event is kept off the sinks until the application maps it to an integration event. None of them is among the events the access history keeps, because a domain changes no seat's permissions.
+
+**Parameters**
+
+- `outbox`: The outbox of Tenancy's context.
+
+**Exceptions**
+
+- `ArgumentNullException`: `outbox` is null.
+
+#### `AddTenancyJoinRequestEvents(OutboxOptions)`
+
+```csharp
+public static OutboxOptions AddTenancyJoinRequestEvents<TTenantId, TJoinRequestId, TTenantDomainId, TUnitId, TSeatId>(this OutboxOptions outbox)
+    where TTenantId : struct, IEntityId, IEquatable<TTenantId>
+    where TJoinRequestId : struct, IEntityId, IEquatable<TJoinRequestId>
+    where TTenantDomainId : struct, IEntityId, IEquatable<TTenantDomainId>
+    where TUnitId : struct, IEntityId, IEquatable<TUnitId>
+    where TSeatId : struct, IEntityId, IEquatable<TSeatId>
+```
+
+Registers the events of join requests with Tenancy's outbox, next to [`AddTenancyDomainEvents<TTenantId, TSeatId, TUnitId, TRoleId>`](#addtenancydomaineventsoutboxoptions) in an application that maps join requests:
+
+```csharp
+options.UseOutbox<TenancyContext>(outbox => outbox
+    .AddTenancyDomainEvents()
+    .AddTenancyJoinRequestEvents());
+```
+
+Each event is kept off the sinks until the application maps it to an integration event. None of them is among the events the access history keeps, because the seat, its placement and its grant raise their own events in the same save.
 
 **Parameters**
 

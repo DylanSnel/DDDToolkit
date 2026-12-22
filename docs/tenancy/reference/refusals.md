@@ -47,6 +47,8 @@ services.AddDDDToolkitLocalization(options => options.AddResource<TenancyFailure
 | `OperatorsOnly = "Tenancy.OperatorsOnly"` | Only an operator of the application lists the tenants (`TenantService.ListAsync`), or sends a request that requires one (`[Operator]`, `TenancyAccess.Operator()`). |
 | `TenantMismatch = "Tenancy.Tenant.Mismatch"` | A request names one tenant with its `[ForTenant]` member and another beside it, as tenant selection reads it. An operator's request and a request marked `[InTenant]` are both refused with it. It carries no field, since the tenant beside the request is no input of the request. |
 | `AddressMismatch = "Tenancy.Invitation.Address-Mismatch"` | The invitation is for another address than the one the application says the accepting identity has. It names neither address. |
+| `JoinClosed = "Tenancy.Join.Closed"` | The tenant takes no members through the domain of the caller's address: no active tenant has the id, the tenant verified another domain, or the policy of the domain is closed. It is the one answer for all of them, so it says nothing about which tenants exist. |
+| `JoinAddressUnverified = "Tenancy.Join.Address-Unverified"` | The caller asks to join a tenant without a verified address. |
 | `UnitNotFound = "Tenancy.Unit.NotFound"` | The unit is not one of the tenant's. |
 | `SeatNotFound = "Tenancy.Seat.NotFound"` | The seat is not one of the tenant's, or belongs to another tenant. |
 | `RoleNotFound = "Tenancy.Role.NotFound"` | The role is not one of the tenant's, or belongs to another tenant. |
@@ -54,12 +56,15 @@ services.AddDDDToolkitLocalization(options => options.AddResource<TenancyFailure
 | `GrantNotFound = "Tenancy.Grant.NotFound"` | The seat was never granted the role at the unit, or it was revoked. |
 | `InvitationNotFound = "Tenancy.Invitation.NotFound"` | No invitation has the token, or what was sent is not written as a token is. It is the one answer for both, and for an invitation of another tenant, so it says nothing about which tokens exist. |
 | `DomainNotFound = "Tenancy.Domain.NotFound"` | No tenant domain has the id, or the caller may not manage the domains of its tenant. It is the one answer for both, so it says nothing about the domains of other tenants. |
+| `JoinRequestNotFound = "Tenancy.JoinRequest.NotFound"` | No join request has the id, or the caller may not decide the requests of its unit, or the request is of somebody else. It is the one answer for all of them. |
 | `LastAdmin = "Tenancy.Seat.LastAdmin"` | After the change the tenant, which has an administrator now, would have none. |
 | `SlugTaken = "Tenancy.Tenant.Slug-Taken"` | Another tenant has the slug. Argument: `Slug`. |
 | `DomainTaken = "Tenancy.Domain.Taken"` | The tenant claims the domain already. Argument: `Domain`. |
 | `DomainNotVerified = "Tenancy.Domain.NotVerified"` | The sign-in through an identity provider is switched on for a domain that no check verified. Argument: `Domain`. |
 | `DomainCheckTooSoon = "Tenancy.Domain.Check-TooSoon"` | A domain is checked again before the interval since its last check has passed. Argument: `RetryAfterSeconds`, the whole seconds until a check may run. |
 | `DomainVerifiedElsewhere = "Tenancy.Domain.VerifiedElsewhere"` | Two tenants verify the same domain at the same moment, and the unique index on verified domains refuses the second save. A new check of the second tenant's domain gives `VerifiedElsewhere`. |
+| `JoinRequestAlreadyPending = "Tenancy.JoinRequest.Already-Pending"` | The caller has a pending request to join the tenant already. |
+| `JoinRequestState = "Tenancy.JoinRequest.State"` | A join request is approved, declined or withdrawn, and it is not pending. Arguments: `State` and `Action`. |
 | `IdentityHasSeat = "Tenancy.Seat.Identity-HasSeat"` | The person already has a seat in the tenant. |
 | `RoleNameTaken = "Tenancy.Role.Name-Taken"` | Another role of the tenant has the name, ignoring case. Argument: `Name`. |
 | `RoleKeyTaken = "Tenancy.Role.Key-Taken"` | Another role of the tenant has the key. Argument: `Key`. |
@@ -105,6 +110,7 @@ services.AddDDDToolkitLocalization(options => options.AddResource<TenancyFailure
 | `InvitationLifetime = "Tenancy.Invitation.Lifetime-Invalid"` | An invitation would stay open for less or for longer than an invitation may. Arguments: `Min` and `Max`, in minutes, and `Field`, which is `lifetime`. |
 | `InvitationGrantEndsFirst = "Tenancy.Invitation.Grant-EndsFirst"` | The grant an invitation offers would end before the invitation does, so it could be accepted for a role that is already over. Argument: `Field`, which is `grantUntil`. |
 | `DomainInvalid = "Tenancy.Domain.Invalid"` | A tenant domain is not a well-formed domain of at most 253 characters, such as `example.com`. Argument: `Field`, which is `domain`. |
+| `JoinTargetRequired = "Tenancy.Domain.JoinTarget-Required"` | A join policy other than closed names no unit or no role for the joiner. |
 | `SeatKindUnknown = "Tenancy.Seat.Kind-Unknown"` | A seat or an invitation names a kind of seat the catalogue does not declare. Arguments: `Kind`, the kind named, and `Field`, which is `kind`. |
 | `InvitationKind = "Tenancy.Invitation.Kind-Mismatch"` | An invitation's role does not fit its kind of seat: an invitation for a kind inside the organization names a role, and one for a kind outside it names none. `IssueAsync` takes a kind inside the organization, and `IssueOutsideAsync` a kind outside it. Argument: `Field`, which is `kind`. |
 | `static IReadOnlyCollection<string> Codes { get; }` | Every code, in the order the table lists them. |
@@ -566,6 +572,62 @@ The invitation was accepted already, by somebody else.
 | Member | Summary |
 |---|---|
 | `override string Code { get; }` | The code from \[ErrorCode\]: `Tenancy.Invitation.Used`. |
+| `override string Message { get; }` | The English message from \[ErrorCode\], filled in with the invariant culture. |
+| `override IReadOnlyDictionary<string, object?> Arguments { get; }` | The properties of the record, by name. |
+
+### `TenancyErrors.JoinAddressUnverified`
+
+```csharp
+public sealed record JoinAddressUnverified : NotPermittedError
+```
+
+The caller asks to join a tenant without a verified address.
+
+| Member | Summary |
+|---|---|
+| `override string Code { get; }` | The code from \[ErrorCode\]: `Tenancy.Join.Address-Unverified`. |
+| `override string Message { get; }` | The English message from \[ErrorCode\], filled in with the invariant culture. |
+| `override IReadOnlyDictionary<string, object?> Arguments { get; }` | The properties of the record, by name. |
+
+### `TenancyErrors.JoinClosed`
+
+```csharp
+public sealed record JoinClosed : NotPermittedError
+```
+
+The tenant takes no members through the domain of the caller's address: no active tenant has the id, the tenant verified another domain, or the policy of the domain is closed.
+
+| Member | Summary |
+|---|---|
+| `override string Code { get; }` | The code from \[ErrorCode\]: `Tenancy.Join.Closed`. |
+| `override string Message { get; }` | The English message from \[ErrorCode\], filled in with the invariant culture. |
+| `override IReadOnlyDictionary<string, object?> Arguments { get; }` | The properties of the record, by name. |
+
+### `TenancyErrors.JoinRequestAlreadyPending`
+
+```csharp
+public sealed record JoinRequestAlreadyPending : ConflictError
+```
+
+The caller has a pending request to join the tenant already.
+
+| Member | Summary |
+|---|---|
+| `override string Code { get; }` | The code from \[ErrorCode\]: `Tenancy.JoinRequest.Already-Pending`. |
+| `override string Message { get; }` | The English message from \[ErrorCode\], filled in with the invariant culture. |
+| `override IReadOnlyDictionary<string, object?> Arguments { get; }` | The properties of the record, by name. |
+
+### `TenancyErrors.JoinTargetRequired`
+
+```csharp
+public sealed record JoinTargetRequired : InvalidError
+```
+
+A join policy other than closed names no unit or no role for the joiner.
+
+| Member | Summary |
+|---|---|
+| `override string Code { get; }` | The code from \[ErrorCode\]: `Tenancy.Domain.JoinTarget-Required`. |
 | `override string Message { get; }` | The English message from \[ErrorCode\], filled in with the invariant culture. |
 | `override IReadOnlyDictionary<string, object?> Arguments { get; }` | The properties of the record, by name. |
 

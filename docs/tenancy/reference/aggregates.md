@@ -7,7 +7,7 @@ sidebar_label: Aggregates and entities
 
 # Tenancy API: Aggregates and entities
 
-The templates the application's own classes derive from, in the order of the tree: the tenant, its organization and units, the seat with its placements and grants, the role, the invitation, the tenant domain. Each section opens with the name the application sees, the template in brackets, and the attribute that declares the application's class. Its value objects, invariants and events follow it.
+The templates the application's own classes derive from, in the order of the tree: the tenant, its organization and units, the seat with its placements and grants, the role, the invitation, the tenant domain, the join request. Each section opens with the name the application sees, the template in brackets, and the attribute that declares the application's class. Its value objects, invariants and events follow it.
 
 ## Declaring the classes
 
@@ -110,6 +110,7 @@ seat.Rename("Ada"); // the application's own field: a seat has no name in Tenanc
 | [`NewRole(TRoleId, TTenantId, RoleDraft, TenancyCatalogue, TenancyActor<TSeatId>?)`](#newroletroleid-ttenantid-roledraft-tenancycatalogue-tenancyactortseatid) | A new active role, its permissions expanded from the catalogue, with [`RoleCreated<TTenantId, TRoleId, TSeatId>`](#rolecreatedttenantid-troleid-tseatid) raised. |
 | [`NewInvitation(TInvitationId, TTenantId, string, TUnitId, TSeatId, IReadOnlyCollection<TRoleId>, DateTimeOffset?, DateTimeOffset, DateTimeOffset, SeatKind?, TSeatId?, bool, TenancyActor<TSeatId>?, string?)`](#newinvitationtinvitationid-ttenantid-string-tunitid-tseatid-ireadonlycollectiontroleid-datetimeoffset-datetimeoffset-datetimeoffset-seatkind-tseatid-bool-tenancyactortseatid-string) | A new open invitation, with [`InvitationIssued<TTenantId, TInvitationId, TUnitId, TRoleId, TSeatId>`](#invitationissuedttenantid-tinvitationid-tunitid-troleid-tseatid) raised. |
 | [`NewTenantDomain(TTenantDomainId, TTenantId, ValidDomainName, string, TenancyActor<TSeatId>?)`](#newtenantdomainttenantdomainid-ttenantid-validdomainname-string-tenancyactortseatid) | Makes a new domain of a tenant, unverified, with its token. |
+| [`NewJoinRequest(TJoinRequestId, TTenantId, string, TTenantDomainId, TUnitId, RoleKey, Guid, string, DateTimeOffset)`](#newjoinrequesttjoinrequestid-ttenantid-string-ttenantdomainid-tunitid-rolekey-guid-string-datetimeoffset) | Makes a new pending join request, with no event raised. |
 
 #### `NewTenant(TTenantId, ValidTenantSlug, TenantShape, TenancyActor<TSeatId>?)`
 
@@ -345,19 +346,64 @@ A new open invitation, with [`InvitationIssued<TTenantId, TInvitationId, TUnitId
 #### `NewTenantDomain(TTenantDomainId, TTenantId, ValidDomainName, string, TenancyActor<TSeatId>?)`
 
 ```csharp
-public static TTenantDomain NewTenantDomain<TTenantDomain, TTenantDomainId, TTenantId, TSeatId>(
+public static TTenantDomain NewTenantDomain<TTenantDomain, TTenantDomainId, TTenantId, TUnitId, TSeatId>(
     TTenantDomainId id,
     TTenantId tenantId,
     ValidDomainName domain,
     string token,
     TenancyActor<TSeatId>? by = null)
-    where TTenantDomain : TenantDomainAggregate<TTenantDomainId, TTenantId>
+    where TTenantDomain : TenantDomainAggregate<TTenantDomainId, TTenantId, TUnitId>
     where TTenantDomainId : struct, IEntityId, IEquatable<TTenantDomainId>
     where TTenantId : struct, IEntityId, IEquatable<TTenantId>
+    where TUnitId : struct, IEntityId, IEquatable<TUnitId>
     where TSeatId : struct, IEntityId, IEquatable<TSeatId>
 ```
 
 Makes a new domain of a tenant, unverified, with its token.
+
+#### `NewJoinRequest(TJoinRequestId, TTenantId, string, TTenantDomainId, TUnitId, RoleKey, Guid, string, DateTimeOffset)`
+
+```csharp
+public static TJoinRequest NewJoinRequest<TJoinRequest, TJoinRequestId, TTenantId, TUnitId, TSeatId, TTenantDomainId>(
+    TJoinRequestId id,
+    TTenantId tenantId,
+    string tenantName,
+    TTenantDomainId domainId,
+    TUnitId unitId,
+    RoleKey role,
+    Guid identity,
+    string address,
+    DateTimeOffset at)
+    where TJoinRequest : JoinRequestAggregate<TJoinRequestId, TTenantId, TUnitId, TSeatId, TTenantDomainId>
+    where TJoinRequestId : struct, IEntityId, IEquatable<TJoinRequestId>
+    where TTenantId : struct, IEntityId, IEquatable<TTenantId>
+    where TUnitId : struct, IEntityId, IEquatable<TUnitId>
+    where TSeatId : struct, IEntityId, IEquatable<TSeatId>
+    where TTenantDomainId : struct, IEntityId, IEquatable<TTenantDomainId>
+```
+
+Makes a new pending join request, with no event raised. `JoinService.JoinAsync` either lets it wait, which raises [`JoinRequested<TTenantId, TJoinRequestId, TTenantDomainId, TUnitId, TSeatId>`](#joinrequestedttenantid-tjoinrequestid-ttenantdomainid-tunitid-tseatid), or approves it in the same save.
+
+**Parameters**
+
+- `id`: Its id.
+- `tenantId`: The tenant the person asks to join.
+- `tenantName`: What the tenant is called, for the person, who reads nothing else of the tenant.
+- `domainId`: The verified domain of the address.
+- `unitId`: The unit the seat will be placed in.
+- `role`: The key of the role the seat will get there.
+- `identity`: The verified identity that asks.
+- `address`: The verified address of that identity.
+- `at`: When the person asks.
+
+**Type parameters**
+
+- `TJoinRequest`: The application's join request class.
+- `TJoinRequestId`: The application's join request id.
+- `TTenantId`: The application's tenant id.
+- `TUnitId`: The application's unit id.
+- `TSeatId`: The application's seat id.
+- `TTenantDomainId`: The application's tenant domain id.
 
 ## Tenant
 
@@ -3858,23 +3904,26 @@ The primary constructor: the type's summary says what it makes.
 
 Namespace `DTS.Tenancy`.
 
-### TenantDomain (`TenantDomainAggregate<TTenantDomainId, TTenantId>`)
+### TenantDomain (`TenantDomainAggregate<TTenantDomainId, TTenantId, TUnitId>`)
 
 Declared in the application with `[TenantDomainAggregate<TenantDomainId>]`.
 
 ```csharp
-public abstract class TenantDomainAggregate<TTenantDomainId, TTenantId> : AggregateRoot<TTenantDomainId>
+public abstract class TenantDomainAggregate<TTenantDomainId, TTenantId, TUnitId> : AggregateRoot<TTenantDomainId>
     where TTenantDomainId : struct, IEntityId, IEquatable<TTenantDomainId>
     where TTenantId : struct, IEntityId, IEquatable<TTenantId>
+    where TUnitId : struct, IEntityId, IEquatable<TUnitId>
 ```
 
 A mail domain that a tenant claims, such as `harbor.example`, with the proof that the tenant owns it. The application declares its own class with [`TenantDomainAggregateAttribute<TTenantDomainId>`](#tenantdomainaggregateattributettenantdomainid).
 
-The tenant proves the domain with a DNS TXT record at the domain that holds [`VerificationToken`](#tenantdomain-tenantdomainaggregatettenantdomainid-ttenantid). `TenantDomainService.CheckAsync` looks the record up and sets [`VerifiedAt`](#tenantdomain-tenantdomainaggregatettenantdomainid-ttenantid) when it finds the token. A verified domain stays verified until the tenant removes it.
+The tenant proves the domain with a DNS TXT record at the domain that holds [`VerificationToken`](#tenantdomain-tenantdomainaggregatettenantdomainid-ttenantid-tunitid). `TenantDomainService.CheckAsync` looks the record up and sets [`VerifiedAt`](#tenantdomain-tenantdomainaggregatettenantdomainid-ttenantid-tunitid) when it finds the token. A verified domain stays verified until the tenant removes it.
 
 Several tenants may claim one domain while it is unverified, for example a tenant and its test tenant. One tenant at most verifies it: the check of a second tenant stores [`DomainCheckResult.VerifiedElsewhere`](#domaincheckresult), and a unique index on the verified domains refuses a second verification that is saved at the same moment.
 
-[`IsSsoEnforced`](#tenantdomain-tenantdomainaggregatettenantdomainid-ttenantid) asks for a sign-in through an identity provider, such as Microsoft, for every address on the domain. It can be switched on for a verified domain only. Tenancy stores the setting and reads it in `TenantDomainService.LoginPolicyAsync`. Refusing a password sign-in is the job of the identity provider's hook.
+[`IsSsoEnforced`](#tenantdomain-tenantdomainaggregatettenantdomainid-ttenantid-tunitid) asks for a sign-in through an identity provider, such as Microsoft, for every address on the domain. It can be switched on for a verified domain only. Tenancy stores the setting and reads it in `TenantDomainService.LoginPolicyAsync`. Refusing a password sign-in is the job of the identity provider's hook.
+
+[`JoinPolicy`](#tenantdomain-tenantdomainaggregatettenantdomainid-ttenantid-tunitid) says whether a person with a verified address on the domain may join the tenant, with [`JoinUnitId`](#tenantdomain-tenantdomainaggregatettenantdomainid-ttenantid-tunitid) and [`JoinRole`](#tenantdomain-tenantdomainaggregatettenantdomainid-ttenantid-tunitid) as the unit and the role that person gets. It is [`JoinPolicy.Closed`](#joinpolicy) until the tenant changes it, and only a verified domain has another policy. An application without a join request class ([`JoinRequestAggregateAttribute<TJoinRequestId>`](#joinrequestaggregateattributetjoinrequestid)) leaves it closed.
 
 The tenant, the domain and the token do not change after the domain was added. To claim another domain, the tenant removes this one and adds the other.
 
@@ -3882,6 +3931,7 @@ The tenant, the domain and the token do not change after the domain was added. T
 
 - `TTenantDomainId`: The application's tenant domain id.
 - `TTenantId`: The application's tenant id.
+- `TUnitId`: The application's unit id.
 
 | Member | Summary |
 |---|---|
@@ -3889,15 +3939,19 @@ The tenant, the domain and the token do not change after the domain was added. T
 | [`TenantDomainAggregate()`](#tenantdomainaggregate) | Parameterless constructor for persistence frameworks and serializers. |
 | `TTenantId TenantId { get; }` | The tenant that claims the domain. |
 | `DomainName Domain { get; }` | The domain, lowercase, such as `harbor.example`. |
-| `string VerificationToken { get; }` | The value that a TXT record at [`Domain`](#tenantdomain-tenantdomainaggregatettenantdomainid-ttenantid) holds to prove the claim, such as `dts-verify=3f9c0e7a…`. It is no secret: the person who manages the domain places it in public DNS. |
+| `string VerificationToken { get; }` | The value that a TXT record at [`Domain`](#tenantdomain-tenantdomainaggregatettenantdomainid-ttenantid-tunitid) holds to prove the claim, such as `dts-verify=3f9c0e7a…`. It is no secret: the person who manages the domain places it in public DNS. |
 | `DateTimeOffset? VerifiedAt { get; }` | When a check found the token, or `null` while the domain is unverified. |
 | `DateTimeOffset? LastCheckedAt { get; }` | When the last check ran, or `null` when nobody checked the domain yet. |
 | `DomainCheckResult? LastCheckResult { get; }` | What the last check found, or `null` when nobody checked the domain yet. |
 | `bool IsSsoEnforced { get; }` | Whether every address on the domain signs in through an identity provider. Only a verified domain has it. |
+| `JoinPolicy JoinPolicy { get; }` | Whether a person with a verified address on the domain may join the tenant, and whether somebody approves that first. |
+| `TUnitId? JoinUnitId { get; }` | The unit where a joiner is placed, or `null` while the policy is closed. |
+| `RoleKey? JoinRole { get; }` | The key of the role a joiner gets at [`JoinUnitId`](#tenantdomain-tenantdomainaggregatettenantdomainid-ttenantid-tunitid), or `null` while the policy is closed. It is a key and no id, because the policy is configuration, and a key is the same in every environment. |
 | `bool IsVerified { get; }` | Whether a check found the token. |
 | [`CheckWaitAt(DateTimeOffset, TimeSpan)`](#checkwaitatdatetimeoffset-timespan) | How long a new check of the domain waits at `moment`, when checks are at least `interval` apart. |
 | [`RecordCheck(DomainCheckResult, DateTimeOffset, TenancyActor<TSeatId>?)`](#recordcheckdomaincheckresult-datetimeoffset-tenancyactortseatid) | Stores what a check found. |
 | [`ChangeSso(bool, TenancyActor<TSeatId>?)`](#changessobool-tenancyactortseatid) | Switches the sign-in through an identity provider on or off for the domain. |
+| [`ChangeJoinPolicy(JoinPolicy, TUnitId?, RoleKey?, TenancyActor<TSeatId>?)`](#changejoinpolicyjoinpolicy-tunitid-rolekey-tenancyactortseatid) | Changes who may join the tenant through the domain. |
 | [`GetOwnInvariantViolations()`](#getowninvariantviolations-6) | Runs the rules and `CheckInvariants()` seam of this aggregate, and returns every rule that is broken, without throwing. |
 | [`EnsureOwnInvariants()`](#ensureowninvariants-6) | Runs the rules and `CheckInvariants()` seam of this aggregate, and throws when it finds something broken. |
 | [`GetInvariantViolations()`](#getinvariantviolations-6) | Runs the rules and `CheckInvariants()` seam of this aggregate and of every child entity it holds, and returns every rule that is broken, without throwing. |
@@ -3934,7 +3988,7 @@ public void RecordCheck<TSeatId>(
     where TSeatId : struct, IEntityId, IEquatable<TSeatId>
 ```
 
-Stores what a check found. [`DomainCheckResult.Verified`](#domaincheckresult) sets [`VerifiedAt`](#tenantdomain-tenantdomainaggregatettenantdomainid-ttenantid) and raises [`TenantDomainVerified<TTenantId, TTenantDomainId, TSeatId>`](#tenantdomainverifiedttenantid-ttenantdomainid-tseatid). Any other result changes only the last check. Whether the token is there and whether another tenant verified the domain is the service's to find out.
+Stores what a check found. [`DomainCheckResult.Verified`](#domaincheckresult) sets [`VerifiedAt`](#tenantdomain-tenantdomainaggregatettenantdomainid-ttenantid-tunitid) and raises [`TenantDomainVerified<TTenantId, TTenantDomainId, TSeatId>`](#tenantdomainverifiedttenantid-ttenantdomainid-tseatid). Any other result changes only the last check. Whether the token is there and whether another tenant verified the domain is the service's to find out.
 
 **Parameters**
 
@@ -3969,6 +4023,32 @@ Switches the sign-in through an identity provider on or off for the domain. Aski
 - `TSeatId`: The application's seat id, which the actor is closed over.
 
 **Returns**: A success, or `Tenancy.Domain.NotVerified` to switch it on for an unverified domain.
+
+#### `ChangeJoinPolicy(JoinPolicy, TUnitId?, RoleKey?, TenancyActor<TSeatId>?)`
+
+```csharp
+public Result ChangeJoinPolicy<TSeatId>(
+    JoinPolicy policy,
+    TUnitId? unit,
+    RoleKey? role,
+    TenancyActor<TSeatId>? by = null)
+    where TSeatId : struct, IEntityId, IEquatable<TSeatId>
+```
+
+Changes who may join the tenant through the domain. [`JoinPolicy.Closed`](#joinpolicy) clears the unit and the role, whatever is given for them. Asking for what the domain has already changes nothing and raises no event. Whether the unit and the role exist, and whether the caller may give that role there, is the service's to check.
+
+**Parameters**
+
+- `policy`: The policy.
+- `unit`: The unit where a joiner is placed. Required for a policy other than closed.
+- `role`: The key of the role a joiner gets there. Required for a policy other than closed.
+- `by`: Who makes the change, for the event; `null` when nobody is named.
+
+**Type parameters**
+
+- `TSeatId`: The application's seat id, which the actor is closed over.
+
+**Returns**: A success; or, for a policy other than closed, `Tenancy.Domain.NotVerified` on an unverified domain and `Tenancy.Domain.JoinTarget-Required` without a unit or a role.
 
 #### `GetOwnInvariantViolations()`
 
@@ -4009,7 +4089,7 @@ Runs the rules and `CheckInvariants()` seam of this aggregate and of every child
 public sealed class TenantDomainAggregateAttribute<TTenantDomainId> : Attribute
 ```
 
-Declares the application's tenant domain class, for an application whose tenants prove that they own a mail domain. The generator derives it from [`TenantDomainAggregate<TTenantDomainId, TTenantId>`](#tenantdomain-tenantdomainaggregatettenantdomainid-ttenantid), closed over the id given here and the tenant id of the class declared with [`TenantAggregateAttribute<TTenantId>`](#tenantaggregateattributettenantid):
+Declares the application's tenant domain class, for an application whose tenants prove that they own a mail domain. The generator derives it from [`TenantDomainAggregate<TTenantDomainId, TTenantId, TUnitId>`](#tenantdomain-tenantdomainaggregatettenantdomainid-ttenantid-tunitid), closed over the id given here, the tenant id of the class declared with [`TenantAggregateAttribute<TTenantId>`](#tenantaggregateattributettenantid) and the unit id of the class declared with [`OrganizationUnitAttribute<TUnitId>`](#organizationunitattributetunitid):
 
 ```csharp
 [TenantDomainAggregate<TenantDomainId>]
@@ -4177,10 +4257,24 @@ What the last check of a tenant domain found, as `TenantDomainService.CheckAsync
 | `LookupFailed = 2` | No resolver answered, so the check found out nothing. |
 | `VerifiedElsewhere = 3` | The TXT record holds the token, and another tenant verified the domain first. |
 
+### `JoinPolicy`
+
+```csharp
+public enum JoinPolicy
+```
+
+What a tenant does with a person who has a verified address on one of its verified domains and asks to join, as `TenantDomainService.ChangeJoinPolicyAsync` sets it per domain.
+
+| Member | Summary |
+|---|---|
+| `Closed = 0` | Nobody joins through the domain. This is the policy of a new domain. |
+| `OnApproval = 1` | Joining makes a pending request. A seat that invites people at the join unit approves or declines it. |
+| `Open = 2` | Joining gives a seat at once, placed at the join unit with the join role. |
+
 ### `TenantDomainAggregate.DomainIsValid`
 
 ```csharp
-public sealed class DomainIsValid : IInvariant<TenantDomainAggregate<TTenantDomainId, TTenantId>>
+public sealed class DomainIsValid : IInvariant<TenantDomainAggregate<TTenantDomainId, TTenantId, TUnitId>>
 ```
 
 A tenant domain has a well-formed domain and a verification token.
@@ -4188,12 +4282,12 @@ A tenant domain has a well-formed domain and a verification token.
 | Member | Summary |
 |---|---|
 | `string Code { get; }` | A stable machine-readable identifier for this rule, so a caller can branch on it without matching on text and without the message becoming part of your API. It is also what `DTS.DDD.Analyzers` reads to report two rules on one entity sharing a code. |
-| [`Check(TenantDomainAggregate<TTenantDomainId, TTenantId>)`](#checktenantdomainaggregatettenantdomainid-ttenantid) | Runs the rule. |
+| [`Check(TenantDomainAggregate<TTenantDomainId, TTenantId, TUnitId>)`](#checktenantdomainaggregatettenantdomainid-ttenantid-tunitid) | Runs the rule. |
 
-#### `Check(TenantDomainAggregate<TTenantDomainId, TTenantId>)`
+#### `Check(TenantDomainAggregate<TTenantDomainId, TTenantId, TUnitId>)`
 
 ```csharp
-public InvariantFailure? Check(TenantDomainAggregate<TTenantDomainId, TTenantId> entity)
+public InvariantFailure? Check(TenantDomainAggregate<TTenantDomainId, TTenantId, TUnitId> entity)
 ```
 
 Runs the rule. Returns `null` when it holds, and otherwise what is wrong in the domain's own words, free to name the values that broke it. A string converts to `InvariantFailure`, so a rule with only a message returns the message; one that names values adds them with `InvariantFailure.With` so the message can be translated.
@@ -4204,23 +4298,50 @@ Not an `InvariantViolation` so that holding is free: this runs for every changed
 
 - `entity`: The object to check. Never `null`.
 
-### `TenantDomainAggregate.SsoNeedsVerification`
+### `TenantDomainAggregate.JoiningNeedsATarget`
 
 ```csharp
-public sealed class SsoNeedsVerification : IInvariant<TenantDomainAggregate<TTenantDomainId, TTenantId>>
+public sealed class JoiningNeedsATarget : IInvariant<TenantDomainAggregate<TTenantDomainId, TTenantId, TUnitId>>
 ```
 
-A domain enforces sign-in through an identity provider only when a check verified it.
+People join through a domain only when it names the unit and the role a joiner gets.
 
 | Member | Summary |
 |---|---|
 | `string Code { get; }` | A stable machine-readable identifier for this rule, so a caller can branch on it without matching on text and without the message becoming part of your API. It is also what `DTS.DDD.Analyzers` reads to report two rules on one entity sharing a code. |
-| [`Check(TenantDomainAggregate<TTenantDomainId, TTenantId>)`](#checktenantdomainaggregatettenantdomainid-ttenantid-1) | Runs the rule. |
+| [`Check(TenantDomainAggregate<TTenantDomainId, TTenantId, TUnitId>)`](#checktenantdomainaggregatettenantdomainid-ttenantid-tunitid-1) | Runs the rule. |
 
-#### `Check(TenantDomainAggregate<TTenantDomainId, TTenantId>)`
+#### `Check(TenantDomainAggregate<TTenantDomainId, TTenantId, TUnitId>)`
 
 ```csharp
-public InvariantFailure? Check(TenantDomainAggregate<TTenantDomainId, TTenantId> entity)
+public InvariantFailure? Check(TenantDomainAggregate<TTenantDomainId, TTenantId, TUnitId> entity)
+```
+
+Runs the rule. Returns `null` when it holds, and otherwise what is wrong in the domain's own words, free to name the values that broke it. A string converts to `InvariantFailure`, so a rule with only a message returns the message; one that names values adds them with `InvariantFailure.With` so the message can be translated.
+
+Not an `InvariantViolation` so that holding is free: this runs for every changed entity on every save, and the happy path returns `null` and allocates nothing. The caller pairs the failure with `IInvariant.Code`, so the code lives in one place.
+
+**Parameters**
+
+- `entity`: The object to check. Never `null`.
+
+### `TenantDomainAggregate.SsoAndJoiningNeedVerification`
+
+```csharp
+public sealed class SsoAndJoiningNeedVerification : IInvariant<TenantDomainAggregate<TTenantDomainId, TTenantId, TUnitId>>
+```
+
+A domain enforces sign-in through an identity provider, or lets people join, only when a check verified it.
+
+| Member | Summary |
+|---|---|
+| `string Code { get; }` | A stable machine-readable identifier for this rule, so a caller can branch on it without matching on text and without the message becoming part of your API. It is also what `DTS.DDD.Analyzers` reads to report two rules on one entity sharing a code. |
+| [`Check(TenantDomainAggregate<TTenantDomainId, TTenantId, TUnitId>)`](#checktenantdomainaggregatettenantdomainid-ttenantid-tunitid-2) | Runs the rule. |
+
+#### `Check(TenantDomainAggregate<TTenantDomainId, TTenantId, TUnitId>)`
+
+```csharp
+public InvariantFailure? Check(TenantDomainAggregate<TTenantDomainId, TTenantId, TUnitId> entity)
 ```
 
 Runs the rule. Returns `null` when it holds, and otherwise what is wrong in the domain's own words, free to name the values that broke it. A string converts to `InvariantFailure`, so a rule with only a message returns the message; one that names values adds them with `InvariantFailure.With` so the message can be translated.
@@ -4267,6 +4388,54 @@ The primary constructor: the type's summary says what it makes.
 - `TenantId`: The tenant that claims the domain.
 - `TenantDomainId`: The tenant domain.
 - `Domain`: The domain, such as `harbor.example`.
+- `By`: Who made the change: the actor of the caller whose command raised it, a seat as itself, or the system, an operator or a token the work was begun for ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)). `null` only where the aggregate was changed outside the package's services, with no actor handed to it.
+
+### `TenantDomainJoinPolicyChanged<TTenantId, TTenantDomainId, TUnitId, TSeatId>`
+
+```csharp
+public sealed record TenantDomainJoinPolicyChanged<TTenantId, TTenantDomainId, TUnitId, TSeatId> : DomainEvent
+    where TTenantId : struct, IEntityId, IEquatable<TTenantId>
+    where TTenantDomainId : struct, IEntityId, IEquatable<TTenantDomainId>
+    where TUnitId : struct, IEntityId, IEquatable<TUnitId>
+    where TSeatId : struct, IEntityId, IEquatable<TSeatId>
+```
+
+The tenant changed who may join it through a domain.
+
+| Member | Summary |
+|---|---|
+| [`TenantDomainJoinPolicyChanged(TTenantId, TTenantDomainId, string, JoinPolicy, TUnitId?, string?, TenancyActor<TSeatId>?)`](#tenantdomainjoinpolicychangedttenantid-ttenantdomainid-string-joinpolicy-tunitid-string-tenancyactortseatid) | The primary constructor: the type's summary says what it makes. |
+| `TTenantId TenantId { get; init; }` | The tenant of the domain. |
+| `TTenantDomainId TenantDomainId { get; init; }` | The tenant domain. |
+| `string Domain { get; init; }` | The domain, such as `harbor.example`. |
+| `JoinPolicy Policy { get; init; }` | The policy the domain has now. |
+| `TUnitId? JoinUnitId { get; init; }` | The unit where a joiner is placed, or `null` for a closed policy. |
+| `string? JoinRole { get; init; }` | The key of the role a joiner gets there, or `null` for a closed policy. |
+| `TenancyActor<TSeatId>? By { get; init; }` | Who made the change: the actor of the caller whose command raised it, a seat as itself, or the system, an operator or a token the work was begun for ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)). `null` only where the aggregate was changed outside the package's services, with no actor handed to it. |
+
+#### `TenantDomainJoinPolicyChanged(TTenantId, TTenantDomainId, string, JoinPolicy, TUnitId?, string?, TenancyActor<TSeatId>?)`
+
+```csharp
+public TenantDomainJoinPolicyChanged(
+    TTenantId TenantId,
+    TTenantDomainId TenantDomainId,
+    string Domain,
+    JoinPolicy Policy,
+    TUnitId? JoinUnitId,
+    string? JoinRole,
+    TenancyActor<TSeatId>? By)
+```
+
+The primary constructor: the type's summary says what it makes.
+
+**Parameters**
+
+- `TenantId`: The tenant of the domain.
+- `TenantDomainId`: The tenant domain.
+- `Domain`: The domain, such as `harbor.example`.
+- `Policy`: The policy the domain has now.
+- `JoinUnitId`: The unit where a joiner is placed, or `null` for a closed policy.
+- `JoinRole`: The key of the role a joiner gets there, or `null` for a closed policy.
 - `By`: Who made the change: the actor of the caller whose command raised it, a seat as itself, or the system, an operator or a token the work was begun for ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)). `null` only where the aggregate was changed outside the package's services, with no actor handed to it.
 
 ### `TenantDomainRemoved<TTenantId, TTenantDomainId, TSeatId>`
@@ -4388,6 +4557,346 @@ The primary constructor: the type's summary says what it makes.
 - `TenantDomainId`: The tenant domain.
 - `Domain`: The domain, such as `harbor.example`.
 - `By`: Who made the change: the actor of the caller whose command raised it, a seat as itself, or the system, an operator or a token the work was begun for ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)). `null` only where the aggregate was changed outside the package's services, with no actor handed to it.
+
+## Join request
+
+Namespace `DTS.Tenancy`.
+
+### JoinRequest (`JoinRequestAggregate<TJoinRequestId, TTenantId, TUnitId, TSeatId, TTenantDomainId>`)
+
+Declared in the application with `[JoinRequestAggregate<JoinRequestId>]`.
+
+```csharp
+public abstract class JoinRequestAggregate<TJoinRequestId, TTenantId, TUnitId, TSeatId, TTenantDomainId> : AggregateRoot<TJoinRequestId>
+    where TJoinRequestId : struct, IEntityId, IEquatable<TJoinRequestId>
+    where TTenantId : struct, IEntityId, IEquatable<TTenantId>
+    where TUnitId : struct, IEntityId, IEquatable<TUnitId>
+    where TSeatId : struct, IEntityId, IEquatable<TSeatId>
+    where TTenantDomainId : struct, IEntityId, IEquatable<TTenantDomainId>
+```
+
+A person's request to join a tenant through a verified domain, such as Leo with `leo@harborworks.example` who asks to join Harbor Works. The application declares its own class with [`JoinRequestAggregateAttribute<TJoinRequestId>`](#joinrequestaggregateattributetjoinrequestid).
+
+`JoinService.JoinAsync` makes it. Under [`JoinPolicy.OnApproval`](#joinpolicy) it is pending until a seat that invites people at [`UnitId`](#joinrequest-joinrequestaggregatetjoinrequestid-ttenantid-tunitid-tseatid-ttenantdomainid) approves or declines it, or the person withdraws it. Under [`JoinPolicy.Open`](#joinpolicy) it is approved in the save that makes it. A person has at most one pending request per tenant.
+
+[`UnitId`](#joinrequest-joinrequestaggregatetjoinrequestid-ttenantid-tunitid-tseatid-ttenantdomainid) and [`Role`](#joinrequest-joinrequestaggregatetjoinrequestid-ttenantid-tunitid-tseatid-ttenantdomainid) are the unit and the role that the policy of the domain named when the person asked. A later change of the policy to another unit or role changes no pending request. A policy that is closed by then refuses the approval.
+
+The request keeps the address while it is pending, because whoever decides needs to know who asks. It forgets the address once it is decided or withdrawn. The name and the language of the person are the application's fields, set in the callback of `JoinService.JoinAsync`.
+
+**Type parameters**
+
+- `TJoinRequestId`: The application's join request id.
+- `TTenantId`: The application's tenant id.
+- `TUnitId`: The application's unit id.
+- `TSeatId`: The application's seat id.
+- `TTenantDomainId`: The application's tenant domain id.
+
+| Member | Summary |
+|---|---|
+| `MaxAddressLength = 254` | The longest address: the longest an e-mail address may be. |
+| `MaxTenantNameLength = 200` | The longest name of a tenant, as an organization has it. |
+| `MaxReasonLength = 500` | The longest reason for declining a request. |
+| [`JoinRequestAggregate()`](#joinrequestaggregate) | Parameterless constructor for persistence frameworks and serializers. |
+| `TTenantId TenantId { get; }` | The tenant the person asks to join. |
+| `string TenantName { get; }` | What the tenant was called when the person asked. The person has no seat in the tenant and reads nothing else of it. |
+| `TTenantDomainId TenantDomainId { get; }` | The verified domain of the address. The tenant may have removed the domain since. |
+| `TUnitId UnitId { get; }` | The unit where the seat is placed, as its primary placement. |
+| `RoleKey Role { get; }` | The key of the role the seat gets at [`UnitId`](#joinrequest-joinrequestaggregatetjoinrequestid-ttenantid-tunitid-tseatid-ttenantdomainid). |
+| `Guid IdentityId { get; }` | The verified identity that asks: the subject of the person's token. |
+| `string? Address { get; }` | The verified address of the person while the request is pending; `null` once it is decided or withdrawn. Not marked `[PersonalData]`, because whoever decides the request needs it. |
+| `JoinRequestState State { get; }` | Whether it is pending, approved, declined or withdrawn. |
+| `DateTimeOffset RequestedAt { get; }` | When the person asked. |
+| `DateTimeOffset? DecidedAt { get; }` | When it was approved, declined or withdrawn, or `null` while it is pending. |
+| `TSeatId? DecidedBy { get; }` | The seat that approved or declined it; `null` while it is pending, when the person withdrew it, when the policy was open, and when system work decided it with no seat acting. |
+| `string? DeclineReason { get; }` | Why it was declined, for the person who asked, or `null` when nobody gave a reason. |
+| `TSeatId? SeatId { get; }` | The seat the person got, or `null` while the request is not approved. |
+| [`GetOwnInvariantViolations()`](#getowninvariantviolations-7) | Runs the rules and `CheckInvariants()` seam of this aggregate, and returns every rule that is broken, without throwing. |
+| [`EnsureOwnInvariants()`](#ensureowninvariants-7) | Runs the rules and `CheckInvariants()` seam of this aggregate, and throws when it finds something broken. |
+| [`GetInvariantViolations()`](#getinvariantviolations-7) | Runs the rules and `CheckInvariants()` seam of this aggregate and of every child entity it holds, and returns every rule that is broken, without throwing. |
+| [`EnsureInvariants()`](#ensureinvariants-7) | Runs the rules and `CheckInvariants()` seam of this aggregate and of every child entity it holds, and throws when it finds something broken. |
+
+#### `JoinRequestAggregate()`
+
+```csharp
+protected JoinRequestAggregate()
+```
+
+Parameterless constructor for persistence frameworks and serializers.
+
+#### `GetOwnInvariantViolations()`
+
+```csharp
+public override IReadOnlyList<InvariantViolation> GetOwnInvariantViolations()
+```
+
+Runs the rules and `CheckInvariants()` seam of this aggregate, and returns every rule that is broken, without throwing. A class declared with this parent's template replaces this with its own, which runs these rules and then its own; this one is for a class derived by hand.
+
+#### `EnsureOwnInvariants()`
+
+```csharp
+public override void EnsureOwnInvariants()
+```
+
+Runs the rules and `CheckInvariants()` seam of this aggregate, and throws when it finds something broken. A class declared with this parent's template replaces this with its own, which runs these rules and then its own; this one is for a class derived by hand.
+
+#### `GetInvariantViolations()`
+
+```csharp
+public override IReadOnlyList<InvariantViolation> GetInvariantViolations()
+```
+
+Runs the rules and `CheckInvariants()` seam of this aggregate and of every child entity it holds, and returns every rule that is broken, without throwing. A class declared with this parent's template replaces this with its own, which runs these rules and then its own; this one is for a class derived by hand.
+
+#### `EnsureInvariants()`
+
+```csharp
+public override void EnsureInvariants()
+```
+
+Runs the rules and `CheckInvariants()` seam of this aggregate and of every child entity it holds, and throws when it finds something broken. A class declared with this parent's template replaces this with its own, which runs these rules and then its own; this one is for a class derived by hand.
+
+### `JoinRequestAggregateAttribute<TJoinRequestId>`
+
+```csharp
+[AttributeUsage(AttributeTargets.Class, Inherited = false)]
+public sealed class JoinRequestAggregateAttribute<TJoinRequestId> : Attribute
+```
+
+Declares the application's join request class, for an application whose tenants let people join through a verified domain. The generator derives it from [`JoinRequestAggregate<TJoinRequestId, TTenantId, TUnitId, TSeatId, TTenantDomainId>`](#joinrequest-joinrequestaggregatetjoinrequestid-ttenantid-tunitid-tseatid-ttenantdomainid), closed over the id given here and the tenant, unit, seat and domain ids of the classes declared with the other templates:
+
+```csharp
+[JoinRequestAggregate<JoinRequestId>]
+public sealed partial class ShopJoinRequest;
+```
+
+It needs a domain class ([`TenantDomainAggregateAttribute<TTenantDomainId>`](#tenantdomainaggregateattributettenantdomainid)) in the same module. An application may leave the class out. Without it nobody joins through a domain, and nothing else changes.
+
+**Type parameters**
+
+- `TJoinRequestId`: The application's join request id, a `readonly partial record struct` marked `[EntityId<T>]`. Tenancy makes a new one with its `Create()`, which the generator writes for an id over a `Guid` and an id over anything else declares itself (DDD00067).
+
+### `JoinRequestState`
+
+```csharp
+public enum JoinRequestState
+```
+
+Where a join request stands.
+
+| Member | Summary |
+|---|---|
+| `Pending = 0` | Nobody decided it yet. |
+| `Approved = 1` | The person has a seat: somebody approved the request, or the policy of the domain was open. |
+| `Declined = 2` | Somebody declined it. The person may ask again. |
+| `Withdrawn = 3` | The person took it back. The person may ask again. |
+
+### `JoinRequestAggregate.AddressWhilePending`
+
+```csharp
+public sealed class AddressWhilePending : IInvariant<JoinRequestAggregate<TJoinRequestId, TTenantId, TUnitId, TSeatId, TTenantDomainId>>
+```
+
+A pending request has the address of the person. A request that is over has forgotten it.
+
+| Member | Summary |
+|---|---|
+| `string Code { get; }` | A stable machine-readable identifier for this rule, so a caller can branch on it without matching on text and without the message becoming part of your API. It is also what `DTS.DDD.Analyzers` reads to report two rules on one entity sharing a code. |
+| [`Check(JoinRequestAggregate<TJoinRequestId, TTenantId, TUnitId, TSeatId, TTenantDomainId>)`](#checkjoinrequestaggregatetjoinrequestid-ttenantid-tunitid-tseatid-ttenantdomainid) | Runs the rule. |
+
+#### `Check(JoinRequestAggregate<TJoinRequestId, TTenantId, TUnitId, TSeatId, TTenantDomainId>)`
+
+```csharp
+public InvariantFailure? Check(JoinRequestAggregate<TJoinRequestId, TTenantId, TUnitId, TSeatId, TTenantDomainId> entity)
+```
+
+Runs the rule. Returns `null` when it holds, and otherwise what is wrong in the domain's own words, free to name the values that broke it. A string converts to `InvariantFailure`, so a rule with only a message returns the message; one that names values adds them with `InvariantFailure.With` so the message can be translated.
+
+Not an `InvariantViolation` so that holding is free: this runs for every changed entity on every save, and the happy path returns `null` and allocates nothing. The caller pairs the failure with `IInvariant.Code`, so the code lives in one place.
+
+**Parameters**
+
+- `entity`: The object to check. Never `null`.
+
+### `JoinRequestAggregate.SeatOnceApproved`
+
+```csharp
+public sealed class SeatOnceApproved : IInvariant<JoinRequestAggregate<TJoinRequestId, TTenantId, TUnitId, TSeatId, TTenantDomainId>>
+```
+
+An approved request names the seat the person got, and no other request does.
+
+| Member | Summary |
+|---|---|
+| `string Code { get; }` | A stable machine-readable identifier for this rule, so a caller can branch on it without matching on text and without the message becoming part of your API. It is also what `DTS.DDD.Analyzers` reads to report two rules on one entity sharing a code. |
+| [`Check(JoinRequestAggregate<TJoinRequestId, TTenantId, TUnitId, TSeatId, TTenantDomainId>)`](#checkjoinrequestaggregatetjoinrequestid-ttenantid-tunitid-tseatid-ttenantdomainid-1) | Runs the rule. |
+
+#### `Check(JoinRequestAggregate<TJoinRequestId, TTenantId, TUnitId, TSeatId, TTenantDomainId>)`
+
+```csharp
+public InvariantFailure? Check(JoinRequestAggregate<TJoinRequestId, TTenantId, TUnitId, TSeatId, TTenantDomainId> entity)
+```
+
+Runs the rule. Returns `null` when it holds, and otherwise what is wrong in the domain's own words, free to name the values that broke it. A string converts to `InvariantFailure`, so a rule with only a message returns the message; one that names values adds them with `InvariantFailure.With` so the message can be translated.
+
+Not an `InvariantViolation` so that holding is free: this runs for every changed entity on every save, and the happy path returns `null` and allocates nothing. The caller pairs the failure with `IInvariant.Code`, so the code lives in one place.
+
+**Parameters**
+
+- `entity`: The object to check. Never `null`.
+
+### `JoinRequestApproved<TTenantId, TJoinRequestId, TSeatId>`
+
+```csharp
+public sealed record JoinRequestApproved<TTenantId, TJoinRequestId, TSeatId> : DomainEvent
+    where TTenantId : struct, IEntityId, IEquatable<TTenantId>
+    where TJoinRequestId : struct, IEntityId, IEquatable<TJoinRequestId>
+    where TSeatId : struct, IEntityId, IEquatable<TSeatId>
+```
+
+A person who asked to join a tenant got a seat.
+
+| Member | Summary |
+|---|---|
+| [`JoinRequestApproved(TTenantId, TJoinRequestId, TSeatId, bool, TenancyActor<TSeatId>?)`](#joinrequestapprovedttenantid-tjoinrequestid-tseatid-bool-tenancyactortseatid) | The primary constructor: the type's summary says what it makes. |
+| `TTenantId TenantId { get; init; }` | The tenant. |
+| `TJoinRequestId JoinRequestId { get; init; }` | The join request. |
+| `TSeatId SeatId { get; init; }` | The new seat, placed and granted its role in the same save. |
+| `bool ByPolicy { get; init; }` | Whether the open policy of the domain approved it at once. `false` when a seat or system work did. |
+| `TenancyActor<TSeatId>? By { get; init; }` | Who made the change: the actor of the caller whose command raised it, a seat as itself, or the system, an operator or a token the work was begun for ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)). `null` only where the aggregate was changed outside the package's services, with no actor handed to it. |
+
+#### `JoinRequestApproved(TTenantId, TJoinRequestId, TSeatId, bool, TenancyActor<TSeatId>?)`
+
+```csharp
+public JoinRequestApproved(
+    TTenantId TenantId,
+    TJoinRequestId JoinRequestId,
+    TSeatId SeatId,
+    bool ByPolicy,
+    TenancyActor<TSeatId>? By)
+```
+
+The primary constructor: the type's summary says what it makes.
+
+**Parameters**
+
+- `TenantId`: The tenant.
+- `JoinRequestId`: The join request.
+- `SeatId`: The new seat, placed and granted its role in the same save.
+- `ByPolicy`: Whether the open policy of the domain approved it at once. `false` when a seat or system work did.
+- `By`: Who made the change: the actor of the caller whose command raised it, a seat as itself, or the system, an operator or a token the work was begun for ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)). `null` only where the aggregate was changed outside the package's services, with no actor handed to it.
+
+### `JoinRequestDeclined<TTenantId, TJoinRequestId, TSeatId>`
+
+```csharp
+public sealed record JoinRequestDeclined<TTenantId, TJoinRequestId, TSeatId> : DomainEvent
+    where TTenantId : struct, IEntityId, IEquatable<TTenantId>
+    where TJoinRequestId : struct, IEntityId, IEquatable<TJoinRequestId>
+    where TSeatId : struct, IEntityId, IEquatable<TSeatId>
+```
+
+A pending join request was declined. The reason is on the request.
+
+| Member | Summary |
+|---|---|
+| [`JoinRequestDeclined(TTenantId, TJoinRequestId, TenancyActor<TSeatId>?)`](#joinrequestdeclinedttenantid-tjoinrequestid-tenancyactortseatid) | The primary constructor: the type's summary says what it makes. |
+| `TTenantId TenantId { get; init; }` | The tenant. |
+| `TJoinRequestId JoinRequestId { get; init; }` | The join request. |
+| `TenancyActor<TSeatId>? By { get; init; }` | Who made the change: the actor of the caller whose command raised it, a seat as itself, or the system, an operator or a token the work was begun for ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)). `null` only where the aggregate was changed outside the package's services, with no actor handed to it. |
+
+#### `JoinRequestDeclined(TTenantId, TJoinRequestId, TenancyActor<TSeatId>?)`
+
+```csharp
+public JoinRequestDeclined(
+    TTenantId TenantId,
+    TJoinRequestId JoinRequestId,
+    TenancyActor<TSeatId>? By)
+```
+
+The primary constructor: the type's summary says what it makes.
+
+**Parameters**
+
+- `TenantId`: The tenant.
+- `JoinRequestId`: The join request.
+- `By`: Who made the change: the actor of the caller whose command raised it, a seat as itself, or the system, an operator or a token the work was begun for ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)). `null` only where the aggregate was changed outside the package's services, with no actor handed to it.
+
+### `JoinRequestWithdrawn<TTenantId, TJoinRequestId, TSeatId>`
+
+```csharp
+public sealed record JoinRequestWithdrawn<TTenantId, TJoinRequestId, TSeatId> : DomainEvent
+    where TTenantId : struct, IEntityId, IEquatable<TTenantId>
+    where TJoinRequestId : struct, IEntityId, IEquatable<TJoinRequestId>
+    where TSeatId : struct, IEntityId, IEquatable<TSeatId>
+```
+
+The person who asked to join a tenant took the request back.
+
+| Member | Summary |
+|---|---|
+| [`JoinRequestWithdrawn(TTenantId, TJoinRequestId, TenancyActor<TSeatId>?)`](#joinrequestwithdrawnttenantid-tjoinrequestid-tenancyactortseatid) | The primary constructor: the type's summary says what it makes. |
+| `TTenantId TenantId { get; init; }` | The tenant. |
+| `TJoinRequestId JoinRequestId { get; init; }` | The join request. |
+| `TenancyActor<TSeatId>? By { get; init; }` | Who made the change: the actor of the caller whose command raised it, a seat as itself, or the system, an operator or a token the work was begun for ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)). `null` only where the aggregate was changed outside the package's services, with no actor handed to it. |
+
+#### `JoinRequestWithdrawn(TTenantId, TJoinRequestId, TenancyActor<TSeatId>?)`
+
+```csharp
+public JoinRequestWithdrawn(
+    TTenantId TenantId,
+    TJoinRequestId JoinRequestId,
+    TenancyActor<TSeatId>? By)
+```
+
+The primary constructor: the type's summary says what it makes.
+
+**Parameters**
+
+- `TenantId`: The tenant.
+- `JoinRequestId`: The join request.
+- `By`: Who made the change: the actor of the caller whose command raised it, a seat as itself, or the system, an operator or a token the work was begun for ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)). `null` only where the aggregate was changed outside the package's services, with no actor handed to it.
+
+### `JoinRequested<TTenantId, TJoinRequestId, TTenantDomainId, TUnitId, TSeatId>`
+
+```csharp
+public sealed record JoinRequested<TTenantId, TJoinRequestId, TTenantDomainId, TUnitId, TSeatId> : DomainEvent
+    where TTenantId : struct, IEntityId, IEquatable<TTenantId>
+    where TJoinRequestId : struct, IEntityId, IEquatable<TJoinRequestId>
+    where TTenantDomainId : struct, IEntityId, IEquatable<TTenantDomainId>
+    where TUnitId : struct, IEntityId, IEquatable<TUnitId>
+    where TSeatId : struct, IEntityId, IEquatable<TSeatId>
+```
+
+A person asked to join a tenant through a verified domain, and somebody has to approve the request. A join under [`JoinPolicy.Open`](#joinpolicy) raises only [`JoinRequestApproved<TTenantId, TJoinRequestId, TSeatId>`](#joinrequestapprovedttenantid-tjoinrequestid-tseatid). The event names no person: the request keeps the address while it is pending.
+
+| Member | Summary |
+|---|---|
+| [`JoinRequested(TTenantId, TJoinRequestId, TTenantDomainId, TUnitId, TenancyActor<TSeatId>?)`](#joinrequestedttenantid-tjoinrequestid-ttenantdomainid-tunitid-tenancyactortseatid) | The primary constructor: the type's summary says what it makes. |
+| `TTenantId TenantId { get; init; }` | The tenant. |
+| `TJoinRequestId JoinRequestId { get; init; }` | The join request. |
+| `TTenantDomainId TenantDomainId { get; init; }` | The verified domain of the address. |
+| `TUnitId UnitId { get; init; }` | The unit where a seat that holds `tenancy.seats.invite` approves or declines the request. |
+| `TenancyActor<TSeatId>? By { get; init; }` | Who made the change: system work, because the person who asks has no seat yet ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)). `null` only where the aggregate was changed outside the package's services, with no actor handed to it. |
+
+#### `JoinRequested(TTenantId, TJoinRequestId, TTenantDomainId, TUnitId, TenancyActor<TSeatId>?)`
+
+```csharp
+public JoinRequested(
+    TTenantId TenantId,
+    TJoinRequestId JoinRequestId,
+    TTenantDomainId TenantDomainId,
+    TUnitId UnitId,
+    TenancyActor<TSeatId>? By)
+```
+
+The primary constructor: the type's summary says what it makes.
+
+**Parameters**
+
+- `TenantId`: The tenant.
+- `JoinRequestId`: The join request.
+- `TenantDomainId`: The verified domain of the address.
+- `UnitId`: The unit where a seat that holds `tenancy.seats.invite` approves or declines the request.
+- `By`: Who made the change: system work, because the person who asks has no seat yet ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)). `null` only where the aggregate was changed outside the package's services, with no actor handed to it.
 
 ## Shared value objects
 
