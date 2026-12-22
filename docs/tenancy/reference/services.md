@@ -1117,7 +1117,7 @@ The units the caller reads, by path: for a seat, the units it is placed in and e
 
 **Remarks**
 
-The result refuses a caller who is nobody.
+A caller that is neither an active seat nor system work in the tenant gets a refusal, such as `Tenancy.NotSeated` or `Tenancy.Seat.Suspended`.
 
 **Example**
 
@@ -1152,7 +1152,7 @@ No permission is asked. Tenancy's policies on Postgres let every seat inside the
 
 **Remarks**
 
-The result refuses a caller who is nobody.
+A caller that is neither an active seat nor system work in the tenant gets a refusal, such as `Tenancy.NotSeated` or `Tenancy.Seat.Suspended`.
 
 **Example**
 
@@ -1184,7 +1184,7 @@ What the units among `ids` that are the caller's tenant's are called, by path, w
 
 **Remarks**
 
-The refusals of the result: The caller is nobody, with its own code; or `Tenancy.Ids-TooMany`.
+A caller that is neither an active seat nor system work in the tenant gets a refusal, such as `Tenancy.NotSeated` or `Tenancy.Seat.Suspended`. The other refusal of the result: `Tenancy.Ids-TooMany`.
 
 **Example**
 
@@ -1592,7 +1592,7 @@ The units the caller reads, by path: for a seat, the units it is placed in and e
 
 **Remarks**
 
-The result refuses a caller who is nobody.
+A caller that is neither an active seat nor system work in the tenant gets a refusal, such as `Tenancy.NotSeated` or `Tenancy.Seat.Suspended`.
 
 **Example**
 
@@ -1655,7 +1655,7 @@ What the units among `ids` that are the caller's tenant's are called, by path, w
 
 **Remarks**
 
-The refusals of the result: The caller is nobody, with its own code; or `Tenancy.Ids-TooMany`.
+A caller that is neither an active seat nor system work in the tenant gets a refusal, such as `Tenancy.NotSeated` or `Tenancy.Seat.Suspended`. The other refusal of the result: `Tenancy.Ids-TooMany`.
 
 **Example**
 
@@ -2384,7 +2384,7 @@ The seat is read untracked, as the lists read seats: nothing done to it is saved
 
 **Remarks**
 
-The refusals of the result: The caller is nobody, with its own code; or `Tenancy.Seat.NotFound` for a seat the caller does not read: one of another tenant, one that does not exist, one a read rule of the application's leaves out, or, for a seat outside the organization while the catalogue narrows such seats, any seat but its own and its fellow members' ([`ISeatFellows<TSeatId>`](queries.md#iseatfellowstseatid)), which the answer does not tell apart.
+A caller that is neither an active seat nor system work in the tenant gets a refusal, such as `Tenancy.NotSeated` or `Tenancy.Seat.Suspended`. The other refusal of the result: `Tenancy.Seat.NotFound` for a seat the caller does not read: one of another tenant, one that does not exist, one a read rule of the application's leaves out, or, for a seat outside the organization while the catalogue narrows such seats, any seat but its own and its fellow members' ([`ISeatFellows<TSeatId>`](queries.md#iseatfellowstseatid)), which the answer does not tell apart.
 
 **Example**
 
@@ -2456,7 +2456,7 @@ A seat outside the organization reads its own seat and the seats of its fellow m
 
 **Remarks**
 
-The result refuses a caller who is nobody.
+A caller that is neither an active seat nor system work in the tenant gets a refusal, such as `Tenancy.NotSeated` or `Tenancy.Seat.Suspended`.
 
 **Example**
 
@@ -2491,7 +2491,7 @@ Each seat comes with its placements and grants as [`ListAsync`](#listasynccancel
 
 **Remarks**
 
-The refusals of the result: The caller is nobody, with its own code; or `Tenancy.Ids-TooMany`.
+A caller that is neither an active seat nor system work in the tenant gets a refusal, such as `Tenancy.NotSeated` or `Tenancy.Seat.Suspended`. The other refusal of the result: `Tenancy.Ids-TooMany`.
 
 **Example**
 
@@ -2534,7 +2534,7 @@ It reads the roles, the organization the caller reads with its paths, and the se
 
 **Remarks**
 
-The refusals of the result: The caller is nobody, with its own code; `Tenancy.Role.NotFound`, `Tenancy.Unit.NotFound` for a unit the caller does not read, `Tenancy.Seat.NotFound` for a seat the caller does not read.
+A caller that is neither an active seat nor system work in the tenant gets a refusal, such as `Tenancy.NotSeated` or `Tenancy.Seat.Suspended`. The other refusals of the result: `Tenancy.Role.NotFound`, `Tenancy.Unit.NotFound` for a unit the caller does not read, and `Tenancy.Seat.NotFound` for a seat the caller does not read.
 
 **Example**
 
@@ -4119,7 +4119,7 @@ The tenant's roles, the application's own class, the active ones first, each by 
 
 **Remarks**
 
-The result refuses a caller who is nobody.
+A caller that is neither an active seat nor system work in the tenant gets a refusal, such as `Tenancy.NotSeated` or `Tenancy.Seat.Suspended`.
 
 **Example**
 
@@ -4150,7 +4150,7 @@ The roles among `ids` that are the caller's tenant's, the application's own clas
 
 **Remarks**
 
-The refusals of the result: The caller is nobody, with its own code; or `Tenancy.Ids-TooMany`.
+A caller that is neither an active seat nor system work in the tenant gets a refusal, such as `Tenancy.NotSeated` or `Tenancy.Seat.Suspended`. The other refusal of the result: `Tenancy.Ids-TooMany`.
 
 **Example**
 
@@ -4188,7 +4188,7 @@ One statement for all roles asked, over the grants by role. The count holds the 
 
 **Remarks**
 
-The refusals of the result: The caller is nobody, with its own code; or `Tenancy.Ids-TooMany`.
+A caller that is neither an active seat nor system work in the tenant gets a refusal, such as `Tenancy.NotSeated` or `Tenancy.Seat.Suspended`. The other refusal of the result: `Tenancy.Ids-TooMany`.
 
 **Example**
 
@@ -4650,7 +4650,7 @@ The tenant's roles, the application's own class, the active ones first, each by 
 
 **Remarks**
 
-The result refuses a caller who is nobody.
+A caller that is neither an active seat nor system work in the tenant gets a refusal, such as `Tenancy.NotSeated` or `Tenancy.Seat.Suspended`.
 
 **Example**
 
@@ -4681,7 +4681,7 @@ The roles among `ids` that are the caller's tenant's, the application's own clas
 
 **Remarks**
 
-The refusals of the result: The caller is nobody, with its own code; or `Tenancy.Ids-TooMany`.
+A caller that is neither an active seat nor system work in the tenant gets a refusal, such as `Tenancy.NotSeated` or `Tenancy.Seat.Suspended`. The other refusal of the result: `Tenancy.Ids-TooMany`.
 
 **Example**
 
@@ -5311,7 +5311,7 @@ The tenant's invitations that can still be accepted, the soonest to end first, t
 
 **Remarks**
 
-The result refuses a caller who is nobody.
+A caller that is neither an active seat nor system work in the tenant gets a refusal, such as `Tenancy.NotSeated` or `Tenancy.Seat.Suspended`.
 
 **Example**
 
@@ -5338,7 +5338,7 @@ The tenant's invitations the caller manages, as [`IInvitationService.ListOpenAsy
 
 **Remarks**
 
-The result refuses a caller who is nobody.
+A caller that is neither an active seat nor system work in the tenant gets a refusal, such as `Tenancy.NotSeated` or `Tenancy.Seat.Suspended`.
 
 **Example**
 
@@ -5850,7 +5850,7 @@ The tenant's invitations that can still be accepted, the soonest to end first, t
 
 **Remarks**
 
-The result refuses a caller who is nobody.
+A caller that is neither an active seat nor system work in the tenant gets a refusal, such as `Tenancy.NotSeated` or `Tenancy.Seat.Suspended`.
 
 **Example**
 
@@ -5877,7 +5877,7 @@ The tenant's invitations the caller manages, as [`ListOpenAsync`](#listopenasync
 
 **Remarks**
 
-The result refuses a caller who is nobody.
+A caller that is neither an active seat nor system work in the tenant gets a refusal, such as `Tenancy.NotSeated` or `Tenancy.Seat.Suspended`.
 
 **Example**
 
@@ -6128,7 +6128,7 @@ The domains of the current tenant, ordered by domain name, read for the answer a
 
 **Remarks**
 
-The result refuses a caller who is nobody.
+A caller that is neither an active seat nor system work in the tenant gets a refusal, such as `Tenancy.NotSeated` or `Tenancy.Seat.Suspended`.
 
 **Example**
 
@@ -6410,7 +6410,7 @@ The domains of the current tenant, ordered by domain name, read for the answer a
 
 **Remarks**
 
-The result refuses a caller who is nobody.
+A caller that is neither an active seat nor system work in the tenant gets a refusal, such as `Tenancy.NotSeated` or `Tenancy.Seat.Suspended`.
 
 **Example**
 
