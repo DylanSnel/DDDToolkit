@@ -164,8 +164,8 @@ public sealed class OutboundIntegrationEventTests : IDisposable
     {
         var sink = new RecordingSink();
         using var host = CreateHost(outbox => outbox
-            .PublishWith<ShelfCreated, ShelfNamedV1>("ShelfNamedV1", 1, static _ => new PublishShelfName())
-            .PublishWith<ShelfRenamed, ShelfNamedV1>("ShelfNamedV1", 1, static _ => new PublishShelfName())
+            .PublishWith<ShelfCreated, ShelfNamedV1>(nameof(ShelfNamedV1), 1, static _ => new PublishShelfName())
+            .PublishWith<ShelfRenamed, ShelfNamedV1>(nameof(ShelfNamedV1), 1, static _ => new PublishShelfName())
             .SendTo(sink));
         var shelf = await SaveShelfAsync(host, "Fiction", created => created.Rename("Poetry"));
 
