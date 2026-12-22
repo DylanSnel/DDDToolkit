@@ -3132,7 +3132,7 @@ public enum RoleAudience
 
 What a role is meant for. The audience is fixed when the role is made. `TenancyCatalogue.ExpandFor` refuses a permission that the audience does not allow. An application lists the roles of one audience with `RoleService.ListAsync(audience, cancellationToken)`.
 
-The audience adds no check to a grant. `SeatService.GrantAsync` gives a role of either audience at a unit. An application that refuses a grant of a role for a resource checks `Role.Audience` in its handler.
+`SeatService.GrantAsync` does not check the audience of a role. The method gives a role of either audience at a unit. An application that refuses a grant of a role for a resource checks `Role.Audience` in its handler.
 
 | Member | Summary |
 |---|---|
