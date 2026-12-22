@@ -463,6 +463,20 @@ await notifications.PublishAsync(
 number of unread ones. `MarkReadAsync`, `MarkReadBeforeAsync` and `DismissAsync` change them. Each method takes the
 recipient and finds only the recipient's own notifications.
 
+## Deliveries about a subject
+
+`ICommunicationRepositories.ListDeliveriesAboutAsync(subjectKind, subjectIds, typeKeys)` returns the deliveries of the
+listed notifications about several subjects, each with its notification, oldest first. One statement reads the
+deliveries of all subjects in the list. A DataLoader that shows the mail status of each invitation on a page calls the
+method once for the invitations of the batch.
+
+```csharp
+var rows = await store.ListDeliveriesAboutAsync("invitation", invitationIds, ["invitations.mail"], cancellationToken);
+var newest = rows
+    .GroupBy(row => row.Notification.SubjectId!.Value)
+    .ToDictionary(group => group.Key, group => group.Last().Delivery);
+```
+
 ## The delivery worker
 
 The delivery worker is a hosted service. Every `PollInterval` (10 seconds by default) it reads at most `BatchSize`
