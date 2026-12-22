@@ -83,7 +83,7 @@ Me { Email = r***@harborworks.test }
 ```
 
 The generator picks one attribute per member. The diagram shows the order (purple: the member; green: the attribute
-that applies first):
+that applies first; grey: no attribute applies, and the member prints its `ToString()`):
 
 ```mermaid
 flowchart LR
