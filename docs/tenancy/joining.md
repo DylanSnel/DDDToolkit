@@ -120,7 +120,7 @@ outbox.AddTenancyJoinRequestEvents();
 - The migration also adds `JoinPolicy`, `JoinUnitId` and `JoinRole` to `TenantDomains`, for every application with tenant
   domains. Every existing domain gets the policy `Closed`.
 
-## Joining
+## Asking to join a tenant
 
 Wren has no seat, so the requests for joining need a signed-in caller and no tenant. `ListJoinableAsync` returns the
 tenant that verified the domain of an address. The list is empty when the join policy of the domain is `Closed`, or when

@@ -7,7 +7,7 @@ sidebar_label: Aggregates and entities
 
 # Tenancy API: Aggregates and entities
 
-The templates the application's own classes derive from, in the order of the tree: the tenant, its organization and units, the seat with its placements and grants, the role, the invitation, the tenant domain, the join request. Each section opens with the name the application sees, the template in brackets, and the attribute that declares the application's class. Its value objects, invariants and events follow it.
+The templates that the application's classes derive from, in the order of the tree: the tenant, its organization and units, the seat with its placements and grants, the role, the invitation, the tenant domain, the join request. Each section opens with the name the application sees, the template in brackets, and the attribute that declares the application's class. Its value objects, invariants and events follow it.
 
 ## Declaring the classes
 
@@ -3921,7 +3921,7 @@ The tenant proves the domain with a DNS TXT record at the domain that holds [`Ve
 
 Several tenants may claim one domain while it is unverified, for example a tenant and its test tenant. One tenant at most verifies it: the check of a second tenant stores [`DomainCheckResult.VerifiedElsewhere`](#domaincheckresult), and a unique index on the verified domains refuses a second verification that is saved at the same moment.
 
-[`IsSsoEnforced`](#tenantdomain-tenantdomainaggregatettenantdomainid-ttenantid-tunitid) asks for a sign-in through an identity provider, such as Microsoft, for every address on the domain. It can be switched on for a verified domain only. Tenancy stores the setting and reads it in `TenantDomainService.LoginPolicyAsync`. Refusing a password sign-in is the job of the identity provider's hook.
+[`IsSsoEnforced`](#tenantdomain-tenantdomainaggregatettenantdomainid-ttenantid-tunitid) asks for a sign-in through an identity provider, such as Microsoft, for every address on the domain. It can be switched on for a verified domain only. Tenancy stores the setting and reads it in `TenantDomainService.LoginPolicyAsync`. The hook of the identity provider refuses a password sign-in.
 
 [`JoinPolicy`](#tenantdomain-tenantdomainaggregatettenantdomainid-ttenantid-tunitid) sets whether a person with a verified address on the domain may join the tenant, with [`JoinUnitId`](#tenantdomain-tenantdomainaggregatettenantdomainid-ttenantid-tunitid) and [`JoinRole`](#tenantdomain-tenantdomainaggregatettenantdomainid-ttenantid-tunitid) as the unit and the role that person gets. A new domain has the policy [`JoinPolicy.Closed`](#joinpolicy). Only a verified domain can have another policy. In an application without a join request class ([`JoinRequestAggregateAttribute<TJoinRequestId>`](#joinrequestaggregateattributetjoinrequestid)) every domain keeps the policy `Closed`.
 
@@ -3988,7 +3988,7 @@ public void RecordCheck<TSeatId>(
     where TSeatId : struct, IEntityId, IEquatable<TSeatId>
 ```
 
-Stores what a check found. [`DomainCheckResult.Verified`](#domaincheckresult) sets [`VerifiedAt`](#tenantdomain-tenantdomainaggregatettenantdomainid-ttenantid-tunitid) and raises [`TenantDomainVerified<TTenantId, TTenantDomainId, TSeatId>`](#tenantdomainverifiedttenantid-ttenantdomainid-tseatid). Any other result changes only the last check. Whether the token is there and whether another tenant verified the domain is the service's to find out.
+Stores what a check found. [`DomainCheckResult.Verified`](#domaincheckresult) sets [`VerifiedAt`](#tenantdomain-tenantdomainaggregatettenantdomainid-ttenantid-tunitid) and raises [`TenantDomainVerified<TTenantId, TTenantDomainId, TSeatId>`](#tenantdomainverifiedttenantid-ttenantdomainid-tseatid). Any other result changes only the last check. `TenantDomainService.CheckAsync` looks up the token and checks whether another tenant verified the domain.
 
 **Parameters**
 
