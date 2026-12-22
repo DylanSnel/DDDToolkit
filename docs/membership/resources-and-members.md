@@ -400,7 +400,7 @@ The role service changes the roles a customer makes, `Roles.Custom(...)`
 | `CreateStarterRolesAsync(make)` | makes the starter roles the customer does not have yet, each with your function, and saves them |
 | `FollowStarterRolesAsync(make)` | makes what is missing and makes the rest follow their starter roles, in one save. System work alone. |
 | `RenameAsync(role, name)` | renames a role |
-| `SetDescriptionAsync(role, description)` | sets the description of a role. `null` clears it. |
+| `SetDescriptionAsync(role, description)` | sets the description of a role. `null` clears the description. |
 | `SetPermissionsAsync(role, permissions)` | sets what a role gives |
 | `ArchiveAsync(role)` | archives a role: it gives nothing from then on |
 | `ListAsync()`, `ByIdAsync(roles)` | the roles there are for the caller, archived ones included |
