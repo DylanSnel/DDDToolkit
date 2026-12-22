@@ -82,7 +82,28 @@ public sealed partial record Me(EmailAddress? Email);
 Me { Email = r***@harborworks.test }
 ```
 
+The generator picks one attribute per member. The diagram shows the order (purple: the member; green: the attribute
+that applies first):
+
+```mermaid
+flowchart LR
+    member["<b>Member</b><br/><small>EmailAddress Backup</small>"]
+    own["<b>Attribute on the member</b><br/><small>[Mask(2)]</small>"]
+    parameter["<b>Attribute on the parameter</b><br/><small>positional record</small>"]
+    type["<b>Attribute on the type</b><br/><small>[MaskEmail] on EmailAddress</small>"]
+    plain["<b>No attribute</b><br/><small>prints ToString()</small>"]
+    member --> own -->|none| parameter -->|none| type -->|none| plain
+    classDef strong fill:#5b2ec933,stroke:#5b2ec9,stroke-width:2px
+    classDef good fill:#1f8a5b26,stroke:#1f8a5b
+    classDef muted fill:none,stroke:#9a9ab5,stroke-dasharray:4 3,color:#9a9ab5
+    class member strong
+    class own good
+    class plain muted
+```
+
 - An attribute on the member wins over the attribute on its type. `[Mask(2)] EmailAddress Backup` prints `ad***`.
+- The sample `DTS.DDD.ExampleLibrary` marks its `EmailAddress` with `[MaskEmail]`. The event `UserCreated` of
+  `DTS.DDD.ExampleApi` holds an `EmailAddress?` without an attribute and prints `Email = j***@gmail.com`.
 - `ToString()` of the value object itself prints the full address. `Value` gives the address too.
 - A record that holds a member of a marked type and is not `partial` gets [DDD00005](diagnostics.md#ddd00005).
 - A log message with the value object as an argument, such as `logger.LogInformation("{Email}", email)`, writes the

@@ -3,7 +3,8 @@
   <!--
     A bridge of Ordering into Shipping. The project holds code of Ordering that reads the tables of Shipping through ShippingContext.
     Module.cs declares the module Ordering and [assembly: ModuleBridge("Shipping")]. No project of Ordering or Shipping
-    references this one. The host references it and maps its endpoint only when it runs both modules.
+    references this project. The host references this project. A host that runs both modules maps the endpoint of this
+    project.
   -->
   <PropertyGroup>
     <TargetFramework>net11.0</TargetFramework>
