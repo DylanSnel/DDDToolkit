@@ -8,10 +8,18 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 [commit log](https://github.com/DylansTechStack/DDDToolkit/commits/main) and the
 [git tags](https://github.com/DylansTechStack/DDDToolkit/tags).
 
-## [0.64.0] - Unreleased
+## [0.64.0] - 2026-12-23
 
-DTS Pro 0.64.0 has the new supporting domain Branding, for the colours and the logo slots of a tenant or another
-owner, and the new supporting domain Audit, for the history of a record.
+DTS Pro 0.64.0 comes out with this release. DTS Pro 0.64.0 has these changes:
+
+- Branding is a new supporting domain for the colours and the logo slots of a tenant or another owner.
+- Audit is a new supporting domain for the history of a record.
+- `RoleService.CreateForResourceAsync` makes a role that counts for one resource, such as one project.
+- `ChangePeriodAsync` and `ChangeRolePeriodAsync` of the member service change when a membership or a role counts.
+- Breaking: the table `Roles` has the new column `ResourceId`. An application needs a migration.
+- Breaking: the read function `tenant_roles_with_resource()` replaces `tenant_roles_with_audience()`.
+- Breaking: an administrators' starter role that lists its permissions must list `tenancy.roles.create-for-resource`.
+- Breaking: `StorageService` and `StorageSweep` take `StorageSettings<TStoredFile>`.
 
 ### Added
 
