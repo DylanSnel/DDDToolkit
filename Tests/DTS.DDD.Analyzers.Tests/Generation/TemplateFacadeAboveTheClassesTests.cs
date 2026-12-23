@@ -248,4 +248,22 @@ public partial class TemplateFacadeTests
             .And.NotContain("AccountStore.TemplateAlias").And.NotContain("IAccountByIdLoader.TemplateAlias");
         result.ReportedDiagnostics.Should().BeEmpty();
     }
+
+    [Fact]
+    public void A_line_for_an_interface_outside_the_module_is_DDD00076_and_the_alias_keeps_its_name()
+    {
+        var result = GeneratorTestHost.Create("namespace Shop.Host; public sealed class UsesIt(AccountStore store) { public AccountStore Store => store; }", "UsesIt.cs")
+            .WithReferencedAssembly(AccountsPackageWithStore, "Acme.Billing")
+            .WithReferencedProject("Shop.Billing.Domain", project => project
+                .WithSource(AccountsDomain, "Account.cs")
+                .WithSource(ModuleAttribute("Billing"), "Module.cs"))
+            .WithSource("[assembly: DTS.DDD.Abstractions.Attributes.TemplateFacadeName(\"IAccountStore\", \"BillingStore\")]", "Names.cs")
+            .RunCore();
+
+        result.ShouldCompile();
+        result.HintNames.Should().Contain("AccountStore.TemplateAlias").And.NotContain("BillingStore.TemplateAlias");
+        var reported = result.ReportedDiagnostics.Should().ContainSingle().Which;
+        reported.Id.Should().Be("DDD00076");
+        reported.GetMessage().Should().Contain("Move the line into a project of that module");
+    }
 }
