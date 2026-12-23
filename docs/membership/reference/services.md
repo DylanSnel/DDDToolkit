@@ -460,7 +460,7 @@ Takes the caller off the resource, with every role it holds there. The caller ne
 
 **Exceptions**
 
-- `ErrorException`: The caller's own refusal when it is nobody.
+- `ErrorException`: The application refuses the caller.
 - `ConcurrencyConflictException`: The resource is not at `expectedVersion`, or changed while this was saved.
 
 **Remarks**
@@ -488,7 +488,7 @@ Takes the caller off the resource, as [`LeaveAsync`](#leaveasynctresourceid-canc
 
 **Exceptions**
 
-- `ErrorException`: The caller's own refusal when it is nobody.
+- `ErrorException`: The application refuses the caller.
 - `ConcurrencyConflictException`: The resource is not at `expectedVersion`, or changed while this was saved.
 
 **Remarks**
@@ -656,7 +656,7 @@ The members of a resource the caller sees, read for showing: the owner first, th
 
 **Exceptions**
 
-- `ErrorException`: The caller's own refusal when it is nobody.
+- `ErrorException`: The application refuses the caller.
 
 **Remarks**
 
@@ -681,7 +681,7 @@ The members of a resource, as [`ListAsync`](#listasynctresourceid-cancellationto
 
 **Exceptions**
 
-- `ErrorException`: The caller's own refusal when it is nobody.
+- `ErrorException`: The application refuses the caller.
 
 **Remarks**
 
@@ -707,7 +707,7 @@ The members of each of `resources` the caller sees, in one statement whatever th
 **Exceptions**
 
 - `ArgumentException`: More than [`MostResources`](#memberservicetresource-tresourceid-tmember-tid-tmemberid-troleid) different resources are asked about.
-- `ErrorException`: The caller's own refusal when it is nobody.
+- `ErrorException`: The application refuses the caller.
 
 #### `HoldersAsync(TResourceId, string, CancellationToken)`
 
@@ -730,7 +730,7 @@ A member counts while its membership and its role apply, its kind may hold the p
 
 **Exceptions**
 
-- `ErrorException`: The caller's own refusal when it is nobody.
+- `ErrorException`: The application refuses the caller.
 - `InvalidOperationException`: The resource is reached from above, and nothing registered returns the holders at one of its places.
 
 **Remarks**
@@ -762,7 +762,7 @@ Who holds a permission on a resource, as [`HoldersAsync`](#holdersasynctresource
 
 **Exceptions**
 
-- `ErrorException`: The caller's own refusal when it is nobody.
+- `ErrorException`: The application refuses the caller.
 - `InvalidOperationException`: The resource is reached from above, and nothing registered returns the holders at one of its places.
 
 **Remarks**
@@ -993,7 +993,7 @@ The members of each of `resources` the caller sees, in one query. A resource the
 **Exceptions**
 
 - `ArgumentException`: More than [`MembershipAccessManager.MostResources`](#membershipaccessmanager) different resources are asked about.
-- `ErrorException`: The caller's own refusal when it is nobody.
+- `ErrorException`: The application refuses the caller.
 
 ### `PermissionHolders<TMemberId>`
 
@@ -1842,7 +1842,7 @@ Requires the caller to hold `permission` on `resource`: what a command about one
 
 **Exceptions**
 
-- `ErrorException`: The caller's own refusal when it is nobody.
+- `ErrorException`: The application refuses the caller.
 
 #### `ViaAsync(TResource, string, CancellationToken)`
 
@@ -1865,7 +1865,7 @@ How the caller holds `permission` on a resource it may see, or `null` when it do
 
 **Exceptions**
 
-- `ErrorException`: The caller's own refusal when it is nobody.
+- `ErrorException`: The application refuses the caller.
 
 #### `PermissionsOnAsync(IReadOnlyCollection<TResource>, IReadOnlyCollection<string>, CancellationToken)`
 
@@ -1971,7 +1971,7 @@ Requires the caller to hold `permission` on the resource `resource` names: what 
 
 **Exceptions**
 
-- `ErrorException`: The caller's own refusal when it is nobody.
+- `ErrorException`: The application refuses the caller.
 
 #### `HoldEachAsync(MembershipAccessManager<TResource>, IReadOnlyCollection<TResourceId>, string, CancellationToken)`
 
@@ -2033,7 +2033,7 @@ Requires the caller to hold `permission` on each of the resources in `resources`
 
 **Exceptions**
 
-- `ErrorException`: The caller's own refusal when it is nobody.
+- `ErrorException`: The application refuses the caller.
 
 #### `ViaAsync(MembershipAccessManager<TResource>, TResourceId, string, CancellationToken)`
 
@@ -2065,7 +2065,7 @@ How the caller holds `permission` on the resource `resource` names, or `null` wh
 
 **Exceptions**
 
-- `ErrorException`: The caller's own refusal when it is nobody.
+- `ErrorException`: The application refuses the caller.
 
 #### `PermissionsOnAsync(MembershipAccessManager<TResource>, IReadOnlyCollection<TResourceId>, IReadOnlyCollection<string>, CancellationToken)`
 
