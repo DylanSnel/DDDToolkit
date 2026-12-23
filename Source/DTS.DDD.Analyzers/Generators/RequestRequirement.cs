@@ -334,8 +334,8 @@ internal sealed record RequestRequirement(
 
     /// <summary>
     /// What a request or a class it derives from states: the attributes of <see cref="StatedOn"/>, and <c>[OwnOnly]</c>
-    /// where a member that the class declares carries <c>[Own]</c> and the class does not carry <c>[OwnOnly]</c>. A class
-    /// that is no request of a module gets no line, so its <c>[Own]</c> states nothing.
+    /// where a member that the class declares carries <c>[Own]</c> and the class does not carry <c>[OwnOnly]</c>.
+    /// <see cref="StatedBy"/> adds no <c>[OwnOnly]</c> for a class that implements no interface marked <c>[AccessRequests]</c>.
     /// </summary>
     private static List<Stated> StatedBy(INamedTypeSymbol type, CancellationToken cancellationToken)
     {
