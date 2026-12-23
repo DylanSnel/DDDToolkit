@@ -21,6 +21,15 @@ DTS Pro 0.64.0 has the new supporting domain Branding, for the colours and the l
 - The page `docs/storage/overview.md` describes `AddStorage<TStoredFile>` of DTS Pro, for two modules in one host that
   store files.
 
+### Fixed
+
+- `[assembly: TemplateFacadeName]` in any project of a module names the alias of a package's interface in that project and
+  in every project above it. Before, a line in the domain project had no effect on the host when the application project
+  also had a generated class, and the host reported DDD00075.
+- `[assembly: TemplateFacadeName]` in an application project names an interface of a package that only the application project
+  references, such as `IStoredFileByIdDataLoader`. Before, the line reported DDD00076 in the application project and in the
+  domain project.
+
 ## [0.63.0] - 2026-12-23
 
 DTS Pro 0.63.0 comes out with this release. DTS Pro 0.63.0 has these changes:

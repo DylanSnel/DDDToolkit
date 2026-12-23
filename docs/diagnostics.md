@@ -2967,6 +2967,16 @@ Every project above it then takes Customers' managers as `CustomersSeatService` 
 `SeatService`. Any name that a class can have works, `CustomersSeats` too, as long as no namespace or type of yours
 in the global namespace has it. The message only suggests a name.
 
+The application project of a module can reference a package that the domain project does not, such as a package of
+DataLoaders. The lines for the classes and the interfaces of that package go in the application project. For example,
+a module for inspections names the DataLoader of its stored files there:
+
+```csharp
+// Harbor.Inspections.Application
+[assembly: TemplateFacadeName("StoredFileByIdDataLoader", "InspectionFileByIdDataLoader")]
+[assembly: TemplateFacadeName("IStoredFileByIdDataLoader", "IInspectionFileByIdDataLoader")]
+```
+
 If two packages' classes share a name in one project, the line names the one it means with its namespace:
 `[assembly: TemplateFacadeName("Acme.Billing.UseCases", "BillingUseCases")]`. A type, a namespace or an alias of
 the name that you keep in the global namespace yourself is your own way of naming the classes. DDD00075 does not

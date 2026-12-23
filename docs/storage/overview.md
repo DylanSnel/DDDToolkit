@@ -175,6 +175,17 @@ services.AddStorage<InspectionFile>(options =>
 });
 ```
 
+The host references both modules, so the host sees two classes with the name `StorageService`. The build reports
+[DDD00075](../diagnostics.md#ddd00075) for each name that both modules have. One module gives its classes other names:
+
+**Inspections/Domain/Module.cs**
+
+```csharp
+[assembly: TemplateFacadeName("StorageService", "InspectionStorage")]
+[assembly: TemplateFacadeName("IStorageService", "IInspectionStorage")]
+[assembly: TemplateFacadeName("StorageSweep", "InspectionSweep")]
+```
+
 - `StorageService` and `StorageSweep` of a class use the kinds and the settings of that class.
 - A class without its own call uses the settings of `AddStorage(options => ...)`. When two modules both call this overload,
   the last call sets the kinds and the settings for both modules.

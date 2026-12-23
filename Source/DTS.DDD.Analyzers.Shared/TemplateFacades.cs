@@ -120,7 +120,7 @@ namespace DTS.DDD.Analyzers.Common;
 /// leading <c>I</c>. An alias holds in its own project only, so it is written into the project that declares the classes,
 /// closed over them as a class is, and into every project above it that sees the classes the generator wrote there
 /// (<see cref="AliasesAbove"/>), closed over the types those were closed over. A name given with
-/// <c>[assembly: TemplateFacadeName]</c> in the project that declares the classes holds in all of them. What is in the
+/// <c>[assembly: TemplateFacadeName]</c> in a project of the module holds in that project and in every project above it. What is in the
 /// way of an alias is judged in each project as for a class; two modules' aliases of one name are DDD00075 where a
 /// project sees both modules' classes, at its project file, and neither is written there.
 /// </para>
@@ -166,12 +166,20 @@ internal static class TemplateFacades
             ? new List<(Closing Closing, FacadeOutcome? Outcome)>()
             : Own(declared.IsDefault ? ImmutableArray<EntityDefinition>.Empty : declared, compilation, asked, names, outcomes, cancellationToken, standingBack, rootNamespace);
 
-        // A line that names a class of a package this project declares none of the classes of names nothing here: the
-        // class is written where they are.
+        // An alias holds in its own project only: a project above the classes gets its own, from the classes it sees.
         var anchored = new HashSet<INamedTypeSymbol>(own.Select(static each => each.Closing.Type), SymbolEqualityComparer.Default);
+        var interfaces = asked.Where(type => type.TypeKind == TypeKind.Interface && !anchored.Contains(type)).ToList();
+        var namedAbove = new HashSet<INamedTypeSymbol>(SymbolEqualityComparer.Default);
+        if (interfaces.Count > 0)
+        {
+            outcomes.AddRange(AliasesAbove(interfaces, declared.IsDefault ? ImmutableArray<EntityDefinition>.Empty : declared, compilation, names, namedAbove, projectFile, cancellationToken));
+        }
+
+        // A line that names a class of a package this project declares none of the classes of names nothing here: the
+        // class is written where they are. A line that names an alias of the project's module names it here and above.
         foreach (var pair in names)
         {
-            if (!anchored.Contains(pair.Key))
+            if (!anchored.Contains(pair.Key) && !namedAbove.Contains(pair.Key))
             {
                 outcomes.Add(NamesNothing(pair.Value, "this project declares no class with the templates of " + pair.Key.Name + ", so it gets no class of it to name; the line goes in the project that declares them, where the class is written"));
             }
@@ -240,13 +248,6 @@ internal static class TemplateFacades
             {
                 outcomes.Add(MetInReferences(pair.Key, pair.Value, projectFile));
             }
-        }
-
-        // An alias holds in its own project only: a project above the classes gets its own, from the classes it sees.
-        var interfaces = asked.Where(type => type.TypeKind == TypeKind.Interface && !anchored.Contains(type)).ToList();
-        if (interfaces.Count > 0)
-        {
-            outcomes.AddRange(AliasesAbove(interfaces, declared.IsDefault ? ImmutableArray<EntityDefinition>.Empty : declared, compilation, projectFile, cancellationToken));
         }
 
         return outcomes.Count == 0
@@ -569,19 +570,35 @@ internal static class TemplateFacades
     /// are DDD00075 at the project file, and neither is written: no line of this project is wrong. Two projects of one
     /// module whose classes are closed over the same classes give one alias.
     /// </para>
+    /// <para>
+    /// A line in any project of the module names the alias, <see cref="LineOf"/>. A module's application project references
+    /// a package of DataLoaders that its domain project does not, so the line that names the interface of a DataLoader goes
+    /// in the application project.
+    /// </para>
     /// </summary>
-    private static IEnumerable<FacadeOutcome> AliasesAbove(
+    /// <param name="interfaces">The packages' interfaces that this project gets no alias of from its own classes.</param>
+    /// <param name="declared">The classes this project declares with a template.</param>
+    /// <param name="compilation">The project.</param>
+    /// <param name="names">The lines of this project, by the package's type.</param>
+    /// <param name="named">Gets each interface whose alias a line of this project named.</param>
+    /// <param name="projectFile">The project file, where DDD00075 goes.</param>
+    /// <param name="cancellationToken">Stops the work.</param>
+    private static List<FacadeOutcome> AliasesAbove(
         List<INamedTypeSymbol> interfaces,
         ImmutableArray<EntityDefinition> declared,
         Compilation compilation,
+        Dictionary<INamedTypeSymbol, GivenName> names,
+        HashSet<INamedTypeSymbol> named,
         LocationInfo? projectFile,
         CancellationToken cancellationToken)
     {
         var given = ClosingsInReferences(compilation, cancellationToken);
         if (given.Count == 0)
         {
-            yield break;
+            return [];
         }
+
+        var outcomes = new List<FacadeOutcome>();
 
         var found = new List<(INamedTypeSymbol Type, string Name, IAssemblySymbol Assembly, GivenName? Line, string Closed, string[] Shown)>();
         foreach (var type in interfaces)
@@ -620,7 +637,12 @@ internal static class TemplateFacades
                     continue;
                 }
 
-                var line = LinesByAssembly.GetValue(assembly, LinesOf).FirstOrDefault(each => Names(type, each.Facade) && IsAName(each.Name));
+                var line = LineOf(type, assembly, compilation, names);
+                if (line is { In: null })
+                {
+                    named.Add(type);
+                }
+
                 var qualifier = type.ContainingNamespace is { IsGlobalNamespace: false } scope ? "global::" + scope.ToDisplayString() + "." : "global::";
                 found.Add((type, line?.Name ?? DefaultNameOf(type), assembly, line, qualifier + type.Name + "<" + string.Join(", ", texts) + ">", shown));
             }
@@ -628,18 +650,18 @@ internal static class TemplateFacades
 
         if (found.Count == 0)
         {
-            yield break;
+            return outcomes;
         }
 
         var taken = AliasesIn(compilation, cancellationToken);
         var none = new Dictionary<string, List<INamedTypeSymbol>>(StringComparer.Ordinal);
-        foreach (var named in found.GroupBy(static each => each.Name).OrderBy(static group => group.Key, StringComparer.Ordinal))
+        foreach (var met in found.GroupBy(static each => each.Name).OrderBy(static group => group.Key, StringComparer.Ordinal))
         {
-            var name = named.Key;
+            var name = met.Key;
 
             // The domain project and the application project of one module can both have classes the generator wrote,
             // closed over the same classes. Their aliases are the same closed type, so this project writes it once.
-            var all = named.GroupBy(static each => each.Closed, StringComparer.Ordinal).Select(static same => same.First()).ToList();
+            var all = met.GroupBy(static each => each.Closed, StringComparer.Ordinal).Select(static same => same.First()).ToList();
             if (taken.Contains(name) || TakenInTheGlobalNamespace(name, compilation, none) is not null)
             {
                 continue;
@@ -648,7 +670,7 @@ internal static class TemplateFacades
             if (all.Count > 1)
             {
                 var first = all.OrderBy(static each => each.Assembly.Name, StringComparer.Ordinal).First();
-                yield return new FacadeOutcome(
+                outcomes.Add(new FacadeOutcome(
                     name,
                     File: null,
                     DiagnosticInfo.Create(
@@ -662,14 +684,14 @@ internal static class TemplateFacades
                             ? "another name in " + line.Written
                             : NameLine(DefaultNameOf(first.Type), DDDOptions.Default.ResolveModuleName(ModuleBoundary.ModuleOf(first.Assembly), first.Assembly.Name) + DefaultNameOf(first.Type))
                               + " in '" + first.Assembly.Name + "'",
-                        "alias"));
+                        "alias")));
                 continue;
             }
 
             var (type, _, assembly, given2, closed, shown) = all[0];
             if (OwnTypeNamed(name, compilation, cancellationToken) is { } mine)
             {
-                yield return new FacadeOutcome(
+                outcomes.Add(new FacadeOutcome(
                     name,
                     File: null,
                     DiagnosticInfo.Create(
@@ -680,11 +702,11 @@ internal static class TemplateFacades
                         "this project declares '" + mine.ToDisplayString() + "', which an alias of that name would hide in every file that imports '"
                         + mine.ContainingNamespace.ToDisplayString() + "' with a using; name the alias otherwise, with "
                         + (given2 is { } line ? "another name in " + line.Written : NameLine(DefaultNameOf(type), "...") + " in '" + assembly.Name + "'")
-                        + ", or rename '" + mine.Name + "'"));
+                        + ", or rename '" + mine.Name + "'")));
                 continue;
             }
 
-            yield return new FacadeOutcome(
+            outcomes.Add(new FacadeOutcome(
                 name,
                 new FacadeFile(
                     HintName: name + AliasSuffix,
@@ -698,8 +720,35 @@ internal static class TemplateFacades
                 {
                     IsAlias = true,
                 },
-                Diagnostic: null);
+                Diagnostic: null));
         }
+
+        return outcomes;
+    }
+
+    /// <summary>
+    /// The line that names the alias of an interface closed over the classes of an assembly: a line of this project when
+    /// the assembly is of its module, then a line of the assembly, then one of another project of the same module.
+    /// </summary>
+    private static GivenName? LineOf(INamedTypeSymbol type, IAssemblySymbol assembly, Compilation compilation, Dictionary<INamedTypeSymbol, GivenName> names)
+    {
+        var module = ModuleBoundary.ModuleOf(assembly);
+        if (module is not null && module == ModuleBoundary.ModuleOf(compilation.Assembly) && names.TryGetValue(type, out var here))
+        {
+            return here;
+        }
+
+        return LineIn(assembly)
+            ?? (module is null
+                ? null
+                : compilation.SourceModule.ReferencedAssemblySymbols
+                    .Where(other => ModuleBoundary.ModuleOf(other) == module)
+                    .OrderBy(static other => other.Name, StringComparer.Ordinal)
+                    .Select(LineIn)
+                    .FirstOrDefault(static line => line is not null));
+
+        GivenName? LineIn(IAssemblySymbol project)
+            => LinesByAssembly.GetValue(project, LinesOf).FirstOrDefault(each => Names(type, each.Facade) && IsAName(each.Name));
     }
 
     /// <summary>"'Customers.Domain' declares for the module Customers": whose classes an alias above them is closed over.</summary>
