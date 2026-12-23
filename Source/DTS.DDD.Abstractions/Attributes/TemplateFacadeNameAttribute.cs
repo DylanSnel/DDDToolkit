@@ -23,12 +23,15 @@ namespace DTS.DDD.Abstractions.Attributes;
 /// that reads better in your code is just as welcome.
 /// </para>
 /// <para>
-/// <b>Where.</b> In the project that declares the classes, where the class is written; the projects above it see the
-/// name through the reference, and a line there has nothing to name. A module whose classes are split over two
-/// projects may say it in either: the project that writes the class reads the line in the projects of its module it
-/// takes classes from. A line for the alias of an interface works in every project of the module. A line that names no class the project gets, a class it names a second time, a name no class
-/// can have, or a name a namespace or a type the project sees in the global namespace has already, the module's root
-/// namespace say, changes nothing, and is a warning, DDD00076, at the line.
+/// <b>Where.</b> A line for a class goes in the project that declares the classes, because the generator writes the class
+/// there. The projects above take the name through the reference. A module can split its classes over two projects. The
+/// project that writes the class then reads the line in either project. A line for the alias of an interface, in any project
+/// of the module, names the alias in that project and in every project above it.
+/// </para>
+/// <para>
+/// The compiler reports DDD00076 at a line that changes nothing. Such a line names no class that the project gets, or names a
+/// class that an earlier line names already. A line also changes nothing when no class can have the name, or when a namespace
+/// or a type in the global namespace has the name, for example the root namespace of the module.
 /// </para>
 /// </summary>
 /// <param name="facade">

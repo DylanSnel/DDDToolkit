@@ -195,7 +195,7 @@ public partial class TemplateFacadeTests
         result.ReportedDiagnostics.Should().BeEmpty();
     }
 
-    /// <summary>The lines that name the alias of the loader's interface, in the application project of Billing.</summary>
+    /// <summary>The lines in the application project of Billing that name the loader class and the alias of the loader's interface.</summary>
     private const string LoaderNames =
         "using DTS.DDD.Abstractions.Attributes;\n\n"
         + "[assembly: TemplateFacadeName(\"AccountByIdLoader\", \"BillingAccountLoader\")]\n"

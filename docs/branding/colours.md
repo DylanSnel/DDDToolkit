@@ -98,9 +98,8 @@ public sealed class ChangeBrandColorsHandler(TenancyAccessManager tenancy, IBran
 - `IBrandingByOwnerDataLoader` reads the branding of each tenant in a list in one query.
 
 With Tenancy and row level security (RLS), add two `[RowAccess]` rules. The first rule lets every seat read the branding
-of its tenant. The second rule lets a seat with `TenancyPermissions.SettingsManage` create and change
-the row. The Tenancy sample of the DTS Pro
-repository (`Examples/Tenancy`) has both rules, `SeatsReadTheBrandingOfTheirTenant` and
+of its tenant. The second rule lets a seat with `TenancyPermissions.SettingsManage` create and change the row. The Tenancy
+sample of the DTS Pro repository (`Examples/Tenancy`) has both rules, `SeatsReadTheBrandingOfTheirTenant` and
 `SettingsManagersChangeTheBranding`.
 
 ## The event
