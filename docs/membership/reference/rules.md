@@ -43,7 +43,8 @@ Three things are said apart from each other, and any of the one goes with any of
 | `Roles Roles { get; }` | Where the roles a member holds come from, and the roles declared in code. |
 | [`ReachFromAbove`](#reachfromabove) | Whether a resource is reached from above as well as through its members. |
 | `IReadOnlyList<ResourcePermission> Permissions { get; }` | The permissions on the resource, each once, as they are declared: every permission asked about on a resource of this kind. |
-| `IReadOnlyList<string> OwnerPermissions { get; }` | The permissions the owner holds by owning the resource, those marked `Owner`, in the order they are declared. The owner holds no role, so this is all it holds by owning it. |
+| `bool OwnersByRole { get; }` | Whether the resource is marked [`OwnersByRoleAttribute`](resource-and-members.md#ownersbyroleattribute). The owners of a marked resource are the members that hold the owner role. The resource has no owner column, and nobody holds a permission by owning the resource. |
+| `IReadOnlyList<string> OwnerPermissions { get; }` | The permissions the owner holds by owning the resource, those marked `Owner`, in the order they are declared. The owner holds no role, so this is all it holds by owning it. Empty for a resource whose owners hold a role ([`OwnersByRole`](#membershiprules)). |
 | `string? EveryMemberPermission { get; }` | The permission every member holds by being one, whatever roles it holds, or `null`: usually the one that sees the resource. Without one a resource is still seen by its members, and by its owner, and that is all membership alone gives. Where a resource is reached from above ([`ReachFromAbove`](#reachfromabove)) it is the permission that sees it from there as well. |
 | `RolePermissions RolePermissions { get; }` | Which permissions a member's role can give on the resource, wherever the roles come from. |
 | [`ManagesMembersPermission`](#managesmemberspermission) | The permission that manages the members of a resource, the one marked `ManagesMembers`, or `null`. |
@@ -900,6 +901,8 @@ Whether the resource's owner holds the permission by owning it: the member its `
 
 The owner holds nothing through a role: what an owner may do is exactly the permissions said here with `Owner = true`. So a request that requires such a permission on the resource lets the owner through already, and `[OrOwn]` beside it says nothing more (DDD00096).
 
+On a resource marked [`OwnersByRoleAttribute`](resource-and-members.md#ownersbyroleattribute) nobody holds a permission by owning, so this setting has no effect there. An owner holds what the owner role gives.
+
 #### `EveryMember`
 
 ```csharp
@@ -941,6 +944,8 @@ public bool NamesOwner { get; set; }
 Whether this is the permission that names the owner: the one the resource's member service requires to hand the resource to another owner. `false` unless said; one permission of a resource at most.
 
 `NamesOwner = true`: the member service requires it on the resource to name an owner, and a resource that marks no permission so lets only system work name one there. Whatever writes the database's policies pins the owner column as well, and a change of a resource leaves its owner as it was unless the caller holds this permission on it. The owner holds what it holds by owning, so whoever may write that column could make itself everything.
+
+On a resource marked [`OwnersByRoleAttribute`](resource-and-members.md#ownersbyroleattribute) the member service requires it to change the owners. A caller that holds the permission marked `ManagesMembers` may change them as well.
 
 #### `FromAbove`
 

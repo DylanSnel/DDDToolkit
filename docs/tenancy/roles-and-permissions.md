@@ -80,6 +80,8 @@ public static class OrderingPermissions
 
 - A permission that is checked at more than one level carries each level. Put each setting on one of the levels. At
   every level the permission is in the catalogue under its module, so a role of the organization can hold it.
+- A permission with only the level `[AtTenant]` gets `Permission.TenantWide` in the catalogue. A role for one resource
+  cannot hold the permission ([The audience of a role](#the-audience-of-a-role)).
 - `Implies` lists the permissions that come with this one. Implication goes one step. A permission that another
   permission implies cannot imply anything itself.
 - `Retired = true` makes the permission grant nothing. No role can receive it again, and no stored grant breaks.
@@ -185,6 +187,67 @@ has a key, so the access SQL runs on every database, also on one that is several
 the access SQL must see every row of `Roles`. That role is a superuser, a `BYPASSRLS` role, or the table's owner
 while the table does not force RLS on its owner. Any other role fills only the rows that its policies show. On
 another database than Postgres, fill the empty keys in your own migration.
+
+## The audience of a role
+
+A role is given at a unit, or on one resource such as a workshop. `Role.Audience` holds the audience of the
+role: `Organization` for a grant at a unit, `Resource` for a member of one resource. The audience is set when the role is
+made and never changes. An application lists the roles of one audience on the screen where they are given.
+
+| | `RoleAudience.Organization` | `RoleAudience.Resource` |
+|---|---|---|
+| Meant for | a grant at a unit | a member of one resource |
+| In Harbor Works | Area manager, given to Rhea at North | Workshop lead, given to Leo on the workshop Crane shed |
+| May hold | every permission of the catalogue | every permission except those of Tenancy (`tenancy.*`) and those with `Permission.TenantWide` |
+| Default | yes, also for roles stored before 0.63.0 | no |
+
+The diagram shows where each role is given. Purple is a role, green is the place where the role is meant to be given,
+and red is a permission that a role for a resource does not hold.
+
+```mermaid
+flowchart LR
+    area["<b>Area manager</b><br/><small>Organization</small>"] --> north["<b>North</b><br/><small>a unit</small>"]
+    lead["<b>Workshop lead</b><br/><small>Resource</small>"] --> shed["<b>Crane shed</b><br/><small>a workshop</small>"]
+    lead -.- seats["<b>tenancy.seats.manage</b><br/><small>refused</small>"]
+    classDef strong fill:#5b2ec933,stroke:#5b2ec9,stroke-width:2px
+    classDef good fill:#1f8a5b26,stroke:#1f8a5b
+    classDef bad fill:#c93c3c24,stroke:#c93c3c
+    class area,lead strong
+    class north,shed good
+    class seats bad
+```
+
+A starter role declares its audience, and every copy gets that audience. `WorkshopMembership.LeadRole` is the constant with
+the key `workshop-lead`:
+
+```csharp
+new StarterRole(WorkshopMembership.LeadRole, "Workshop lead", "Leads a workshop",
+    [ProjectPermissionNames.WorkshopsView, ProjectPermissionNames.WorkshopsStaff],
+    Audience: RoleAudience.Resource)
+```
+
+A handler makes a role for a resource, and lists the roles that a member can get:
+
+```csharp
+var role = await roles.CreateAsync("Planner", "Plans the repairs", permissions, cancellationToken, audience: RoleAudience.Resource);
+var forWorkshops = await roles.ListAsync(RoleAudience.Resource, cancellationToken);
+```
+
+- `CreateAsync` and `SetPermissionsAsync` refuse a permission that a role for a resource does not hold, with
+  `Tenancy.Role.Permission-NotForResource`. `catalogue.IsFor(audience, permission)` returns whether a role may hold a
+  permission. A role screen calls `IsFor` to fill its list of permissions.
+- A starter role that administers has the audience `Organization`. The catalogue refuses another audience at start-up.
+- A role follows its starter role only while both have the same audience. Give a starter role a new key when its audience
+  changes.
+- `SeatService.GrantAsync` gives a role of either audience at a unit. An application that refuses a grant of a role for a
+  resource checks `role.Audience` in its handler.
+- On Postgres, the trigger `tenancy_role_audience_is_fixed` refuses a statement that changes the column
+  `Audience`.
+- A member class of Membership can hold the tenant's roles on a resource
+  ([Resource roles and tenant roles](../membership/beside-an-organization.md#resource-roles-and-tenant-roles)).
+
+DTS Pro 0.63.0 needs an EF Core migration for the column `Audience`. The migration gives every stored role
+the audience `Organization`. Export the access file after that migration.
 
 ## The administrators' starter role
 
@@ -487,10 +550,14 @@ new grant, or the refusal.
   `AccessManagingPermissions`:
 
 ```csharp
-// The sample's host marks two of its Projects module's permissions
+// The sample's host marks four of its Projects module's permissions
 public static ApplicationCatalogue Application { get; } = new(
     StarterRoles: [/* ... */],
-    AccessManagingPermissions: [ProjectPermissionNames.ChangeOwner, ProjectPermissionNames.ManageCrew]);
+    AccessManagingPermissions:
+    [
+        ProjectPermissionNames.ChangeOwner, ProjectPermissionNames.ManageCrew,
+        ProjectPermissionNames.GuestsManage, ProjectPermissionNames.WorkshopsStaff,
+    ]);
 
 // A permission of your own, marked where it is declared
 new Permission("widgets.assign", "Widgets", "Hand widgets to people", ManagesAccess: true);
@@ -525,6 +592,8 @@ public async Task The_permissions_that_manage_access_are_exactly_these()
         "tenancy.roles.manage",
         "projects.owner.change",
         "projects.crew.manage",
+        "projects.guests.manage",
+        "projects.workshops.staff",
     ]);
 }
 ```

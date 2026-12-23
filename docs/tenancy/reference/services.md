@@ -3782,7 +3782,7 @@ The interface of `RoleService`, closed over the same classes. Your code takes it
 
 | Member | Summary |
 |---|---|
-| [`CreateAsync(string, string, IReadOnlyCollection<string>, CancellationToken, TRoleId?, RoleKey?)`](#createasyncstring-string-ireadonlycollectionstring-cancellationtoken-troleid-rolekey) | Makes a role by hand; it comes from no starter role. |
+| [`CreateAsync(string, string, IReadOnlyCollection<string>, CancellationToken, TRoleId?, RoleKey?, RoleAudience)`](#createasyncstring-string-ireadonlycollectionstring-cancellationtoken-troleid-rolekey-roleaudience) | Makes a role by hand; it comes from no starter role. |
 | [`RenameAsync(TRoleId, string, CancellationToken)`](#renameasynctroleid-string-cancellationtoken) | Renames a role. |
 | [`RenameAsync(TRole, string, CancellationToken)`](#renameasynctrole-string-cancellationtoken) | Renames a role, as [`RenameAsync`](#renameasynctroleid-string-cancellationtoken) does with its id. |
 | [`SetDescriptionAsync(TRoleId, string, CancellationToken)`](#setdescriptionasynctroleid-string-cancellationtoken) | Sets the description of a role. |
@@ -3795,11 +3795,12 @@ The interface of `RoleService`, closed over the same classes. Your code takes it
 | [`ReactivateAsync(TRole, CancellationToken)`](#reactivateasynctrole-cancellationtoken) | Reactivates an archived role, as [`ReactivateAsync`](#reactivateasynctroleid-cancellationtoken) does with its id. |
 | [`FollowStarterRolesAsync(CancellationToken)`](#followstarterrolesasynccancellationtoken) | Every active role of the caller's tenant that was made from a starter role follows that starter role, as the catalogue the application runs with builds it now ([`RoleAggregate.FollowStarterRole<TSeatId>`](aggregates.md#followstarterroletenancycatalogue-tenancyactortseatid)): a permission the starter role gained since is added, a permission it lost is taken out, and what the tenant changed itself stays. |
 | [`ListAsync(CancellationToken)`](#listasynccancellationtoken-2) | The tenant's roles, the application's own class, the active ones first, each by name. |
+| [`ListAsync(RoleAudience, CancellationToken)`](#listasyncroleaudience-cancellationtoken) | The tenant's roles with the audience `audience`, the active ones first, each by name. |
 | [`ByIdAsync(IReadOnlyCollection<TRoleId>, CancellationToken)`](#byidasyncireadonlycollectiontroleid-cancellationtoken) | The roles among `ids` that are the caller's tenant's, the application's own class, the active ones first, each by name. |
 | [`HolderCountsAsync(IReadOnlyCollection<TRoleId>, CancellationToken)`](#holdercountsasyncireadonlycollectiontroleid-cancellationtoken) | How many seats hold each role in `ids`: the active seats with a grant of the role that applies now, at any unit, each seat once. |
 | [`ManagesAccess(TRole)`](#managesaccesstrole) | Whether a role manages access: whether the catalogue marks one of its live permissions as managing access, which an archived role never does. |
 
-#### `CreateAsync(string, string, IReadOnlyCollection<string>, CancellationToken, TRoleId?, RoleKey?)`
+#### `CreateAsync(string, string, IReadOnlyCollection<string>, CancellationToken, TRoleId?, RoleKey?, RoleAudience)`
 
 ```csharp
 Task<Result<TRole>> CreateAsync(
@@ -3808,7 +3809,8 @@ Task<Result<TRole>> CreateAsync(
     IReadOnlyCollection<string> permissions,
     CancellationToken cancellationToken,
     TRoleId? id = null,
-    RoleKey? key = null)
+    RoleKey? key = null,
+    RoleAudience audience = Organization)
 ```
 
 Makes a role by hand; it comes from no starter role.
@@ -3821,12 +3823,13 @@ Makes a role by hand; it comes from no starter role.
 - `cancellationToken`: Cancels the work.
 - `id`: Its id, for imports and seeding; a new one otherwise. An id that is already a role's is a mistake in the import, which the save reports.
 - `key`: Its key ([`RoleKey`](aggregates.md#rolekey)), for an import of configuration from another environment. Without a key the role gets the key of its name, with `-2`, `-3` and so on added when another role of the tenant has that key.
+- `audience`: What the role is meant for ([`RoleAudience`](aggregates.md#roleaudience)). The audience never changes after the role is made.
 
 **Returns**: The new role.
 
 **Remarks**
 
-The refusals of the result: `Tenancy.NotPermitted` without [`TenancyPermissions.RolesManage`](catalogue.md#tenancypermissions) for the whole tenant, `Tenancy.Role.Name-Taken`, `Tenancy.Role.Key-Taken` and `Tenancy.Role.Key-Invalid` for a given key, `Tenancy.Name-Invalid`, `Tenancy.Role.Permission-Unknown`.
+The refusals of the result: `Tenancy.NotPermitted` without [`TenancyPermissions.RolesManage`](catalogue.md#tenancypermissions) for the whole tenant, `Tenancy.Role.Name-Taken`, `Tenancy.Role.Key-Taken` and `Tenancy.Role.Key-Invalid` for a given key, `Tenancy.Name-Invalid`, `Tenancy.Role.Permission-Unknown`, and `Tenancy.Role.Permission-NotForResource` for a role with the audience [`RoleAudience.Resource`](aggregates.md#roleaudience).
 
 **Example**
 
@@ -3965,7 +3968,7 @@ Sets the permissions a role grants, for every seat that holds it. While containm
 
 **Remarks**
 
-The refusals of the result: `Tenancy.NotPermitted` without [`TenancyPermissions.RolesManage`](catalogue.md#tenancypermissions) for the whole tenant, `Tenancy.Role.NotFound`, `Tenancy.Role.Archived`, `Tenancy.Role.Permission-Unknown`, `Tenancy.Grant.ExceedsOwn` when a seat that is not an administrator adds or takes out a permission that manages access while containment is on, naming [`TenancyPermissions.AdministratorPermission`](catalogue.md#tenancypermissions), and `Tenancy.Seat.LastAdmin` when the last administrators' role would lose the administrator permission.
+The refusals of the result: `Tenancy.NotPermitted` without [`TenancyPermissions.RolesManage`](catalogue.md#tenancypermissions) for the whole tenant, `Tenancy.Role.NotFound`, `Tenancy.Role.Archived`, `Tenancy.Role.Permission-Unknown`, `Tenancy.Role.Permission-NotForResource` for a role with the audience [`RoleAudience.Resource`](aggregates.md#roleaudience), `Tenancy.Grant.ExceedsOwn` when a seat that is not an administrator adds or takes out a permission that manages access while containment is on, naming [`TenancyPermissions.AdministratorPermission`](catalogue.md#tenancypermissions), and `Tenancy.Seat.LastAdmin` when the last administrators' role would lose the administrator permission.
 
 **Example**
 
@@ -3994,7 +3997,7 @@ Sets the permissions a role grants, as [`SetPermissionsAsync`](#setpermissionsas
 
 **Remarks**
 
-The refusals of the result: `Tenancy.NotPermitted` without [`TenancyPermissions.RolesManage`](catalogue.md#tenancypermissions) for the whole tenant, `Tenancy.Role.NotFound`, `Tenancy.Role.Archived`, `Tenancy.Role.Permission-Unknown`, `Tenancy.Grant.ExceedsOwn` when a seat that is not an administrator adds or takes out a permission that manages access while containment is on, naming [`TenancyPermissions.AdministratorPermission`](catalogue.md#tenancypermissions), and `Tenancy.Seat.LastAdmin` when the last administrators' role would lose the administrator permission.
+The refusals of the result: `Tenancy.NotPermitted` without [`TenancyPermissions.RolesManage`](catalogue.md#tenancypermissions) for the whole tenant, `Tenancy.Role.NotFound`, `Tenancy.Role.Archived`, `Tenancy.Role.Permission-Unknown`, `Tenancy.Role.Permission-NotForResource` for a role with the audience [`RoleAudience.Resource`](aggregates.md#roleaudience), `Tenancy.Grant.ExceedsOwn` when a seat that is not an administrator adds or takes out a permission that manages access while containment is on, naming [`TenancyPermissions.AdministratorPermission`](catalogue.md#tenancypermissions), and `Tenancy.Seat.LastAdmin` when the last administrators' role would lose the administrator permission.
 
 **Example**
 
@@ -4165,6 +4168,35 @@ A caller that is neither an active seat nor system work in the tenant gets a ref
 var active = (await roles.ListAsync(cancellationToken)).Where(role => role.Status == RoleStatus.Active);
 ```
 
+#### `ListAsync(RoleAudience, CancellationToken)`
+
+```csharp
+Task<Result<IReadOnlyList<TRole>>> ListAsync(
+    RoleAudience audience,
+    CancellationToken cancellationToken)
+```
+
+The tenant's roles with the audience `audience`, the active ones first, each by name. The refusals are those of [`ListAsync`](#listasynccancellationtoken-2).
+
+**Parameters**
+
+- `audience`: The audience of the roles to list.
+- `cancellationToken`: Cancels the read.
+
+**Returns**: The roles, archived ones included.
+
+**Exceptions**
+
+- `InvalidOperationException`: The caller is system work outside any tenant.
+
+**Example**
+
+The roles to choose from for a member of a workshop:
+
+```csharp
+var workshopRoles = await roles.ListAsync(RoleAudience.Resource, cancellationToken);
+```
+
 #### `ByIdAsync(IReadOnlyCollection<TRoleId>, CancellationToken)`
 
 ```csharp
@@ -4293,7 +4325,7 @@ The reads answer roles as the application's own class, whole, and read the roles
 |---|---|
 | `MostIds = 200` | How many ids one question by id takes. |
 | [`RoleService(ITenancyRepositories<TTenant, TTenantId, TOrganization, TUnit, TUnitId, TSeat, TSeatId, TRole, TRoleId>, TenancyCatalogue, TimeProvider)`](#roleserviceitenancyrepositoriesttenant-ttenantid-torganization-tunit-tunitid-tseat-tseatid-trole-troleid-tenancycatalogue-timeprovider) | The primary constructor. The summary of the type describes what the constructor makes. |
-| [`CreateAsync(string, string, IReadOnlyCollection<string>, CancellationToken, TRoleId?, RoleKey?)`](#createasyncstring-string-ireadonlycollectionstring-cancellationtoken-troleid-rolekey-1) | Makes a role by hand; it comes from no starter role. |
+| [`CreateAsync(string, string, IReadOnlyCollection<string>, CancellationToken, TRoleId?, RoleKey?, RoleAudience)`](#createasyncstring-string-ireadonlycollectionstring-cancellationtoken-troleid-rolekey-roleaudience-1) | Makes a role by hand; it comes from no starter role. |
 | [`RenameAsync(TRoleId, string, CancellationToken)`](#renameasynctroleid-string-cancellationtoken-1) | Renames a role. |
 | [`RenameAsync(TRole, string, CancellationToken)`](#renameasynctrole-string-cancellationtoken-1) | Renames a role, as [`IRoleService.RenameAsync`](#renameasynctroleid-string-cancellationtoken) does with its id. |
 | [`SetDescriptionAsync(TRoleId, string, CancellationToken)`](#setdescriptionasynctroleid-string-cancellationtoken-1) | Sets the description of a role. |
@@ -4306,6 +4338,7 @@ The reads answer roles as the application's own class, whole, and read the roles
 | [`ReactivateAsync(TRole, CancellationToken)`](#reactivateasynctrole-cancellationtoken-1) | Reactivates an archived role, as [`IRoleService.ReactivateAsync`](#reactivateasynctroleid-cancellationtoken) does with its id. |
 | [`FollowStarterRolesAsync(CancellationToken)`](#followstarterrolesasynccancellationtoken-1) | Every active role of the caller's tenant that was made from a starter role follows that starter role, as the catalogue the application runs with builds it now ([`RoleAggregate.FollowStarterRole<TSeatId>`](aggregates.md#followstarterroletenancycatalogue-tenancyactortseatid)): a permission the starter role gained since is added, a permission it lost is taken out, and what the tenant changed itself stays. |
 | [`ListAsync(CancellationToken)`](#listasynccancellationtoken-3) | The tenant's roles, the application's own class, the active ones first, each by name. |
+| [`ListAsync(RoleAudience, CancellationToken)`](#listasyncroleaudience-cancellationtoken-1) | The tenant's roles with the audience `audience`, the active ones first, each by name. |
 | [`ByIdAsync(IReadOnlyCollection<TRoleId>, CancellationToken)`](#byidasyncireadonlycollectiontroleid-cancellationtoken-1) | The roles among `ids` that are the caller's tenant's, the application's own class, the active ones first, each by name. |
 | [`HolderCountsAsync(IReadOnlyCollection<TRoleId>, CancellationToken)`](#holdercountsasyncireadonlycollectiontroleid-cancellationtoken-1) | How many seats hold each role in `ids`: the active seats with a grant of the role that applies now, at any unit, each seat once. |
 | [`ManagesAccess(TRole)`](#managesaccesstrole-1) | Whether a role manages access: whether the catalogue marks one of its live permissions as managing access, which an archived role never does. |
@@ -4327,7 +4360,7 @@ The primary constructor. The summary of the type describes what the constructor 
 - `catalogue`: The permissions a role may hold.
 - `clock`: What "now" is.
 
-#### `CreateAsync(string, string, IReadOnlyCollection<string>, CancellationToken, TRoleId?, RoleKey?)`
+#### `CreateAsync(string, string, IReadOnlyCollection<string>, CancellationToken, TRoleId?, RoleKey?, RoleAudience)`
 
 ```csharp
 public Task<Result<TRole>> CreateAsync(
@@ -4336,7 +4369,8 @@ public Task<Result<TRole>> CreateAsync(
     IReadOnlyCollection<string> permissions,
     CancellationToken cancellationToken,
     TRoleId? id = null,
-    RoleKey? key = null)
+    RoleKey? key = null,
+    RoleAudience audience = Organization)
 ```
 
 Makes a role by hand; it comes from no starter role.
@@ -4349,12 +4383,13 @@ Makes a role by hand; it comes from no starter role.
 - `cancellationToken`: Cancels the work.
 - `id`: Its id, for imports and seeding; a new one otherwise. An id that is already a role's is a mistake in the import, which the save reports.
 - `key`: Its key ([`RoleKey`](aggregates.md#rolekey)), for an import of configuration from another environment. Without a key the role gets the key of its name, with `-2`, `-3` and so on added when another role of the tenant has that key.
+- `audience`: What the role is meant for ([`RoleAudience`](aggregates.md#roleaudience)). The audience never changes after the role is made.
 
 **Returns**: The new role.
 
 **Remarks**
 
-The refusals of the result: `Tenancy.NotPermitted` without [`TenancyPermissions.RolesManage`](catalogue.md#tenancypermissions) for the whole tenant, `Tenancy.Role.Name-Taken`, `Tenancy.Role.Key-Taken` and `Tenancy.Role.Key-Invalid` for a given key, `Tenancy.Name-Invalid`, `Tenancy.Role.Permission-Unknown`.
+The refusals of the result: `Tenancy.NotPermitted` without [`TenancyPermissions.RolesManage`](catalogue.md#tenancypermissions) for the whole tenant, `Tenancy.Role.Name-Taken`, `Tenancy.Role.Key-Taken` and `Tenancy.Role.Key-Invalid` for a given key, `Tenancy.Name-Invalid`, `Tenancy.Role.Permission-Unknown`, and `Tenancy.Role.Permission-NotForResource` for a role with the audience [`RoleAudience.Resource`](aggregates.md#roleaudience).
 
 **Example**
 
@@ -4496,7 +4531,7 @@ Sets the permissions a role grants, for every seat that holds it. While containm
 
 **Remarks**
 
-The refusals of the result: `Tenancy.NotPermitted` without [`TenancyPermissions.RolesManage`](catalogue.md#tenancypermissions) for the whole tenant, `Tenancy.Role.NotFound`, `Tenancy.Role.Archived`, `Tenancy.Role.Permission-Unknown`, `Tenancy.Grant.ExceedsOwn` when a seat that is not an administrator adds or takes out a permission that manages access while containment is on, naming [`TenancyPermissions.AdministratorPermission`](catalogue.md#tenancypermissions), and `Tenancy.Seat.LastAdmin` when the last administrators' role would lose the administrator permission.
+The refusals of the result: `Tenancy.NotPermitted` without [`TenancyPermissions.RolesManage`](catalogue.md#tenancypermissions) for the whole tenant, `Tenancy.Role.NotFound`, `Tenancy.Role.Archived`, `Tenancy.Role.Permission-Unknown`, `Tenancy.Role.Permission-NotForResource` for a role with the audience [`RoleAudience.Resource`](aggregates.md#roleaudience), `Tenancy.Grant.ExceedsOwn` when a seat that is not an administrator adds or takes out a permission that manages access while containment is on, naming [`TenancyPermissions.AdministratorPermission`](catalogue.md#tenancypermissions), and `Tenancy.Seat.LastAdmin` when the last administrators' role would lose the administrator permission.
 
 **Example**
 
@@ -4525,7 +4560,7 @@ Sets the permissions a role grants, as [`IRoleService.SetPermissionsAsync`](#set
 
 **Remarks**
 
-The refusals of the result: `Tenancy.NotPermitted` without [`TenancyPermissions.RolesManage`](catalogue.md#tenancypermissions) for the whole tenant, `Tenancy.Role.NotFound`, `Tenancy.Role.Archived`, `Tenancy.Role.Permission-Unknown`, `Tenancy.Grant.ExceedsOwn` when a seat that is not an administrator adds or takes out a permission that manages access while containment is on, naming [`TenancyPermissions.AdministratorPermission`](catalogue.md#tenancypermissions), and `Tenancy.Seat.LastAdmin` when the last administrators' role would lose the administrator permission.
+The refusals of the result: `Tenancy.NotPermitted` without [`TenancyPermissions.RolesManage`](catalogue.md#tenancypermissions) for the whole tenant, `Tenancy.Role.NotFound`, `Tenancy.Role.Archived`, `Tenancy.Role.Permission-Unknown`, `Tenancy.Role.Permission-NotForResource` for a role with the audience [`RoleAudience.Resource`](aggregates.md#roleaudience), `Tenancy.Grant.ExceedsOwn` when a seat that is not an administrator adds or takes out a permission that manages access while containment is on, naming [`TenancyPermissions.AdministratorPermission`](catalogue.md#tenancypermissions), and `Tenancy.Seat.LastAdmin` when the last administrators' role would lose the administrator permission.
 
 **Example**
 
@@ -4696,6 +4731,35 @@ A caller that is neither an active seat nor system work in the tenant gets a ref
 var active = (await roles.ListAsync(cancellationToken)).Where(role => role.Status == RoleStatus.Active);
 ```
 
+#### `ListAsync(RoleAudience, CancellationToken)`
+
+```csharp
+public Task<Result<IReadOnlyList<TRole>>> ListAsync(
+    RoleAudience audience,
+    CancellationToken cancellationToken)
+```
+
+The tenant's roles with the audience `audience`, the active ones first, each by name. The refusals are those of [`IRoleService.ListAsync`](#listasynccancellationtoken-2).
+
+**Parameters**
+
+- `audience`: The audience of the roles to list.
+- `cancellationToken`: Cancels the read.
+
+**Returns**: The roles, archived ones included.
+
+**Exceptions**
+
+- `InvalidOperationException`: The caller is system work outside any tenant.
+
+**Example**
+
+The roles to choose from for a member of a workshop:
+
+```csharp
+var workshopRoles = await roles.ListAsync(RoleAudience.Resource, cancellationToken);
+```
+
 #### `ByIdAsync(IReadOnlyCollection<TRoleId>, CancellationToken)`
 
 ```csharp
@@ -4804,7 +4868,7 @@ What following the starter roles did in one tenant ([`RoleService.FollowStarterR
 | [`StarterRolesFollowed(IReadOnlyList<TRoleId>, IReadOnlyList<TRoleId>, IReadOnlyList<TRoleId>)`](#starterrolesfollowedireadonlylisttroleid-ireadonlylisttroleid-ireadonlylisttroleid) | The primary constructor. The summary of the type describes what the constructor makes. |
 | `IReadOnlyList<TRoleId> Changed { get; init; }` | The roles whose permissions changed, each with a [`RoleFollowedItsStarterRole<TTenantId, TRoleId, TSeatId>`](aggregates.md#rolefolloweditsstarterrolettenantid-troleid-tseatid) raised. |
 | `IReadOnlyList<TRoleId> KeptForAnAdministrator { get; init; }` | The roles left as they were, permissions and record, because following their starter role would take the administrator permission from the tenant's last administrators. Each follows at a later run, once the tenant has an administrator through another role. |
-| `IReadOnlyList<TRoleId> WithoutTheirStarterRole { get; init; }` | The roles made from a starter role the catalogue no longer has. They keep their permissions, and follow the starter role again if the application declares it again under the same permission. |
+| `IReadOnlyList<TRoleId> WithoutTheirStarterRole { get; init; }` | The roles made from a starter role the catalogue no longer has, or now declares with another audience. These roles keep their permissions. A role follows its starter role again when the catalogue declares a starter role with the same key and the same audience again. |
 
 #### `StarterRolesFollowed(IReadOnlyList<TRoleId>, IReadOnlyList<TRoleId>, IReadOnlyList<TRoleId>)`
 
@@ -4821,7 +4885,7 @@ The primary constructor. The summary of the type describes what the constructor 
 
 - `Changed`: The roles whose permissions changed, each with a [`RoleFollowedItsStarterRole<TTenantId, TRoleId, TSeatId>`](aggregates.md#rolefolloweditsstarterrolettenantid-troleid-tseatid) raised.
 - `KeptForAnAdministrator`: The roles left as they were, permissions and record, because following their starter role would take the administrator permission from the tenant's last administrators. Each follows at a later run, once the tenant has an administrator through another role.
-- `WithoutTheirStarterRole`: The roles made from a starter role the catalogue no longer has. They keep their permissions, and follow the starter role again if the application declares it again under the same permission.
+- `WithoutTheirStarterRole`: The roles made from a starter role the catalogue no longer has, or now declares with another audience. These roles keep their permissions. A role follows its starter role again when the catalogue declares a starter role with the same key and the same audience again.
 
 ## Invitations
 
@@ -6356,7 +6420,7 @@ Changes who may join the tenant through a verified domain, and which unit and ro
 
 **Remarks**
 
-The refusals of the result: `Tenancy.NotPermitted`, `Tenancy.Domain.NotFound`, `Tenancy.Domain.NotVerified`, `Tenancy.Domain.JoinTarget-Required` without a unit or a role, `Tenancy.Unit.NotFound`, `Tenancy.Unit.NotActive`, `Tenancy.Role.NotFound`, `Tenancy.Role.NotActive`, `Tenancy.Grant.ExceedsOwn`.
+The refusals of the result: `Tenancy.NotPermitted`, `Tenancy.Domain.NotFound`, `Tenancy.Domain.NotVerified`, `Tenancy.Domain.JoinTarget-Required` without a unit or a role, `Tenancy.Unit.NotFound`, `Tenancy.Unit.NotActive`, `Tenancy.Role.NotFound`, `Tenancy.Role.NotActive`, `Tenancy.Role.NotForUnit` for a role with the audience [`RoleAudience.Resource`](aggregates.md#roleaudience), `Tenancy.Grant.ExceedsOwn`.
 
 **Example**
 
@@ -6668,7 +6732,7 @@ Changes who may join the tenant through a verified domain, and which unit and ro
 
 **Remarks**
 
-The refusals of the result: `Tenancy.NotPermitted`, `Tenancy.Domain.NotFound`, `Tenancy.Domain.NotVerified`, `Tenancy.Domain.JoinTarget-Required` without a unit or a role, `Tenancy.Unit.NotFound`, `Tenancy.Unit.NotActive`, `Tenancy.Role.NotFound`, `Tenancy.Role.NotActive`, `Tenancy.Grant.ExceedsOwn`.
+The refusals of the result: `Tenancy.NotPermitted`, `Tenancy.Domain.NotFound`, `Tenancy.Domain.NotVerified`, `Tenancy.Domain.JoinTarget-Required` without a unit or a role, `Tenancy.Unit.NotFound`, `Tenancy.Unit.NotActive`, `Tenancy.Role.NotFound`, `Tenancy.Role.NotActive`, `Tenancy.Role.NotForUnit` for a role with the audience [`RoleAudience.Resource`](aggregates.md#roleaudience), `Tenancy.Grant.ExceedsOwn`.
 
 **Example**
 

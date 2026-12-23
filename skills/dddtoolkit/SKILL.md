@@ -685,12 +685,23 @@ composed over several: [references/graphql.md](references/graphql.md). The mista
 - Members and custom roles change only through the services that Membership's generator writes. The services are in
   the global namespace and take the names of the member class and the role class:
   - `BoardMemberService`: `OpenAsync`, `AddAsync`, `GiveRoleAsync`, `TakeRoleAsync`, `RemoveAsync`, `LeaveAsync`,
-    `NameOwnerAsync`, `ListAsync`.
+    `NameOwnerAsync`, `ListAsync`, `HoldersAsync`, and `ChangeOwnersAsync` for a resource with several owners.
   - `BoardRoleService`: `CreateStarterRolesAsync`, `RenameAsync`, `SetDescriptionAsync`,
     `SetPermissionsAsync`, `ArchiveAsync`, `ListAsync`.
 - Every method of these services returns `Result<T>` or `Result`, except `ListAsync` of the role service. A handler
   returns what the service returns. The resource has no method that changes members. A guard goes in its
   `partial void OnChangingMembers()`, and events go in `OnMemberAdded` and the other hooks.
+- A resource with several owners is marked `[OwnersByRole]` and has no `[Owner]` property. The members with the owner role
+  are the owners. Register an `IOwnerRole<TResource, TRoleId>` that returns the role. Open the resource with
+  `OpenAsync(resource, owners, ct)`. The last owner stays (`Membership.Owner.Last`). The hook is `OnOwnersChanged(changed)`.
+- `members.HoldersAsync(resource, permission, ct)` returns who holds a permission on a resource: `Members`, `FromAbove`
+  and `ToNotify` (the members, or the people from above when no member holds it). Call `HoldersAsync` from system work
+  to choose who gets a notification. `HoldersAsync` is no access check.
+- With Tenancy, the generated class returns the holders at a unit. For a place of the application, such as a berth,
+  register an `IHoldersAtPlace<TResourceId, TPlaceId, TMemberId>`. `HoldersAsync` throws an `InvalidOperationException`
+  for a place of the application without this registration.
+- `services.AddBoardMembersDataLoader()` of `DylansTechStack.Pro.Membership.DataLoaders` registers
+  `IMembersDataLoader<BoardId, BoardMember>` for a GraphQL field that shows members. Do not write that loader by hand.
 - `RenameAsync` of a role service takes a name only. `SetDescriptionAsync` sets the description. The role class has
   the hooks `OnRenamed()`, `OnDescriptionSet()`, `OnPermissionsSet(set)` and `OnArchived()`. `RoleService` of Tenancy
   has the same two methods. A new name raises `RoleRenamed`. A new description raises `RoleDescriptionChanged`
