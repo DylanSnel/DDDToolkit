@@ -49,7 +49,7 @@ Run in Windows PowerShell, from this folder:
 ## VS Code link
 
 The VS Code link uses the extension [GitHub Pull Requests][extension] (`github.vscode-pull-request-github`). The link
-takes three steps:
+takes four steps:
 
 1. The pull request links to
    `https://dylanstechstack.github.io/DDDToolkit/open-in-vs-code/?repo=<owner>/<name>&pr=<number>`. The source of
