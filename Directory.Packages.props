@@ -264,6 +264,11 @@
     -->
     <PackageVersion Include="MessagePack" Version="2.5.307" />
     <!--
+      GHSA-r5w3-c3gf-w53h names YamlDotNet before 18.1.2. The AppHosts and their tests get it through Aspire.Hosting 13.6.5,
+      which asks for 18.1.0.
+    -->
+    <PackageVersion Include="YamlDotNet" Version="18.1.2" />
+    <!--
       GHSA-jhxf-6qff-p2jg names Microsoft.Bcl.Cryptography before 10.0.16. Microsoft.IdentityModel.Tokens 8.19.2
       asks for 10.0.2.
     -->
