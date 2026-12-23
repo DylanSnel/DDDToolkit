@@ -676,7 +676,7 @@ Nothing makes a user up. Outside any scope there is none, which every reader tre
 | `static ITenancyUser? Ambient { get; }` | The user [`Begin`](#beginitenancyuser) made current for this flow of work, or `null` outside any. |
 | [`Begin(ITenancyUser)`](#beginitenancyuser) | Makes `user` the Tenancy user for everything that runs until the result is disposed, and then the one before it again. |
 | [`BeginNone()`](#beginnone) | Makes nobody the Tenancy user for everything that runs until the result is disposed, and then the one before it again: what runs inside acts in no tenant, whatever the flow of work around it began, as it would outside any scope. |
-| [`BeginNobody(string)`](#beginnobodystring) | Makes nobody the Tenancy user until the result is disposed, with `refusal` as the reason. |
+| [`BeginNobody(string)`](#beginnobodystring) | Makes nobody the Tenancy user until the result is disposed, with `refusal` as the refusal code. |
 | [`Current()`](#current) | The current user with the application's ids; nobody, refused as not seated, outside any scope. |
 | [`CurrentTenantOrNull()`](#currenttenantornull) | The tenant the current user acts in, boxed, for a seat or system work in a tenant; `null` for nobody and for system work outside any tenant, which a tenant filter then matches with nothing. |
 
@@ -706,7 +706,7 @@ Makes nobody the Tenancy user for everything that runs until the result is dispo
 public static IDisposable BeginNobody(string refusal)
 ```
 
-Makes nobody the Tenancy user until the result is disposed, with `refusal` as the reason. Code that has no id types, such as the middleware `UseTenantSelection`, uses this method. [`Current<TTenantId, TSeatId>`](#current) returns [`TenancyUser.Nobody`](#nobodystring) with the same reason.
+Makes nobody the Tenancy user until the result is disposed, with `refusal` as the refusal code. Code that has no id types, such as the middleware `UseTenantSelection`, uses this method. [`Current<TTenantId, TSeatId>`](#current) returns [`TenancyUser.Nobody`](#nobodystring) with the same refusal code.
 
 **Parameters**
 
