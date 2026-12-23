@@ -15,6 +15,8 @@ changes:
 
 - A role of Tenancy has an `Audience`. `RoleAudience.Organization` is for a grant at a unit, and
   `RoleAudience.Resource` is for a member of one resource.
+- A permission with only the level `[AtTenant]` gets `Permission.TenantWide`. A role for a resource
+  cannot hold such a permission.
 - `[OwnersByRole]` marks a resource of Membership whose owners are the members with one role. The application
   registers an `IOwnerRole<TResource, TRoleId>` that returns this role.
 - `HoldersAsync` of the member service returns who holds a permission on a resource.

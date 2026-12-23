@@ -1508,7 +1508,7 @@ public static class BoardPermissions
 
 **Remarks**
 
-Tenancy's generator puts it into the catalogue, under the module the project declares, with what `PermissionLevelAttribute` says of it, so an organization's role can hold it. With `[AtUnit]` beside it, a permission asked both ways, for the whole tenant and at a unit, says so.
+Tenancy's generator puts it into the catalogue, under the module the project declares, with what `PermissionLevelAttribute` says of it, so an organization's role can hold it. With `[AtUnit]` beside it, a permission asked both ways, for the whole tenant and at a unit, says so. A permission with only this level gets [`Permission.TenantWide`](catalogue.md#permission), so a role with [`RoleAudience.Resource`](aggregates.md#roleaudience) cannot hold the permission.
 
 ### `AtUnitAttribute`
 

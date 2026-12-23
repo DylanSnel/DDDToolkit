@@ -80,6 +80,8 @@ public static class OrderingPermissions
 
 - A permission that is checked at more than one level carries each level. Put each setting on one of the levels. At
   every level the permission is in the catalogue under its module, so a role of the organization can hold it.
+- A permission with only the level `[AtTenant]` gets `Permission.TenantWide` in the catalogue. A role for one resource
+  cannot hold the permission ([The audience of a role](#the-audience-of-a-role)).
 - `Implies` lists the permissions that come with this one. Implication goes one step. A permission that another
   permission implies cannot imply anything itself.
 - `Retired = true` makes the permission grant nothing. No role can receive it again, and no stored grant breaks.
@@ -196,7 +198,7 @@ made and never changes. An application lists the roles of one audience on the sc
 |---|---|---|
 | Meant for | a grant at a unit | a member of one resource |
 | In Harbor Works | Area manager, given to Rhea at North | Workshop lead, given to Leo on the workshop Crane shed |
-| May hold | every permission of the catalogue | every permission except those of Tenancy (`tenancy.*`) and those marked `[AtTenant]` |
+| May hold | every permission of the catalogue | every permission except those of Tenancy (`tenancy.*`) and those with `Permission.TenantWide` |
 | Default | yes, also for roles stored before 0.62.0 | no |
 
 The diagram shows where each role is given. Purple is a role, green is the place where the role is meant to be given,

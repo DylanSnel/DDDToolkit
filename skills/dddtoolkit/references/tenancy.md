@@ -310,7 +310,8 @@ public sealed partial class ShopSeat
   `tenancy.policies-in-place` refuses a database written the other way round.
 - **A role has an audience, fixed when the role is made.** `RoleAudience.Organization` (the default) is for a grant at a
   unit. `RoleAudience.Resource` is for a member of one resource, such as a workshop lead. A role for a resource holds no
-  permission of Tenancy and none marked `[AtTenant]` (`Tenancy.Role.Permission-NotForResource`). Set the audience with
+  permission of Tenancy and no permission with `Permission.TenantWide`. The generator sets `TenantWide` for a permission
+  with only the level `[AtTenant]`. The refusal is `Tenancy.Role.Permission-NotForResource`. Set the audience with
   `Audience: RoleAudience.Resource` on the `StarterRole` or `roles.CreateAsync(..., audience:)`. List the roles of one
   audience with `roles.ListAsync(RoleAudience.Resource, ct)`. `catalogue.IsFor(audience, permission)` returns
   whether a role with that audience may hold the permission. A role screen calls `IsFor` to build its list of
