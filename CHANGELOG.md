@@ -30,10 +30,19 @@ DTS Pro 0.65.0 has the new supporting domain Features, for the parts of an appli
   map it. The child entity is now an owned type. Remove `OwnsMany` and `OwnsOne` without other configuration from
   `OnModelCreating`. Declare a `DbSet` or call `Entity<T>()` for a child entity that keeps its own entity type.
 
-## [0.64.0] - Unreleased
+## [0.64.0] - 2026-12-23
 
-DTS Pro 0.64.0 has the new supporting domain Branding, for the colours and the logo slots of a tenant or another
-owner, and the new supporting domain Audit, for the history of a record.
+DTS Pro 0.64.0 comes out with this release. DTS Pro 0.64.0 has these changes:
+
+- Branding is a new supporting domain for the colours and the logo slots of a tenant or another owner.
+- Audit is a new supporting domain for the history of a record.
+- `RoleService.CreateForResourceAsync` makes a role for one resource, such as one project.
+- `ChangePeriodAsync` and `ChangeRolePeriodAsync` of the member service change the start and the end of a member and of a role
+  of the member.
+- Breaking: the table `Roles` has the new column `ResourceId`. An application needs a migration.
+- Breaking: the read function `tenant_roles_with_resource()` replaces `tenant_roles_with_audience()`.
+- Breaking: an administrators' starter role that lists its permissions must list `tenancy.roles.create-for-resource`.
+- Breaking: `StorageService` and `StorageSweep` take `StorageSettings<TStoredFile>`.
 
 ### Added
 
@@ -41,6 +50,9 @@ owner, and the new supporting domain Audit, for the history of a record.
 - The page `docs/branding/colours.md` describes the template `[BrandingAggregate]`, `IBrandingService` and the errors.
 - The page `docs/branding/mail-colours-and-logos.md` describes `MailPalette` and `BrandImageSlots`.
 - The agent skill has the section Branding.
+- The section "A role for one resource" in `docs/tenancy/roles-and-permissions.md` describes
+  `RoleService.CreateForResourceAsync`, `ListForResourceAsync` and `OpenToEveryResourceAsync` of DTS Pro.
+- The agent skill describes these three methods and `Role.ResourceId`.
 - The page `docs/storage/overview.md` describes `AddStorage<TStoredFile>` of DTS Pro, for two modules in one host that
   store files.
 - `KeepRows(row => row.RecordedAt, keepFor)` on an `EntityTypeBuilder` marks a table that only grows. The scripts of
@@ -52,7 +64,7 @@ owner, and the new supporting domain Audit, for the history of a record.
   for a rule on a child entity or on an abstract class.
 - The pages below `audit/` describe Audit, a new supporting domain of DTS Pro.
 - The Membership docs and the agent skill describe `ChangePeriodAsync` and `ChangeRolePeriodAsync` of the member service, which
-  change when a membership or a role counts.
+  change the start and the end of a member and of a role of the member.
 - The Membership docs and the agent skill describe `AddAsync` and `GiveRoleAsync` with a `MemberPeriod`.
 
 ### Fixed
