@@ -12,6 +12,8 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 
 DTS Pro 0.62.0 comes out with this release. DTS Pro 0.62.0 adds `[RecordsWhoChanged<TSeatId>]`, the actor kind
 `integration` and the package `DylansTechStack.Pro.Tenancy.HotChocolate`.
+In DTS Pro 0.62.0, a request that needs a seat fails with the server error `Tenancy.Seat.Lookup-Failed` when the seat
+lookup throws. A request that needs no seat runs as nobody.
 
 ### Changed
 
@@ -29,14 +31,6 @@ DTS Pro 0.62.0 comes out with this release. DTS Pro 0.62.0 adds `[RecordsWhoChan
   `Actor`, with a diagram, in "Who changed a row".
 - The agent skill describes `[RecordsWhoChanged<SeatId>]`, `BeginIntegrationIn` and `AddTenancyRecordedTypes`.
 - The diagnostics page describes DDD10005 of DTS Pro.
-
-## [0.61.1] - 2026-12-23
-
-DTS Pro 0.61.1 comes out with this release. In DTS Pro 0.61.1, a request whose seat lookup threw gets the server error
-`Tenancy.Seat.Lookup-Failed`. The packages of the core have no code changes.
-
-### Changed
-
 - The section "Passing the tenant to Postgres" of the page "Row level security on Postgres" describes a seat lookup that
   throws.
 - The agent skill describes the code `Tenancy.Seat.Lookup-Failed`.
