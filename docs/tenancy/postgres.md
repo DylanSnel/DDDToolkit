@@ -229,8 +229,15 @@ app.UseTenantSelection();   // DTS.Tenancy.AspNetCore: the Tenant header, or ano
 ```
 
 `UseTenantSelection` takes the caller from the Supabase access token (`GetSupabaseUser`). It begins that caller and the
-seat for the rest of the request, and refuses nothing: a request that needs a seat refuses a caller without one. A
-lookup that throws is logged, and the request runs as nobody. Shortened, the middleware does this:
+seat for the rest of the request. The middleware refuses no request. The access check refuses a caller without
+a seat when the request needs a seat.
+
+The lookup of the seat can throw, for example because Postgres has no free connection. The middleware then logs the
+exception and runs the request as nobody. A request that needs a seat fails with `Tenancy.Seat.Lookup-Failed`. This code
+has the kind Unexpected. The client gets a server error. The client can send the request again. A request that needs no
+seat, such as the list of the caller's seats, runs.
+
+The middleware does this, without the handling of a lookup that throws:
 
 ```csharp
 app.Use(async (context, next) =>

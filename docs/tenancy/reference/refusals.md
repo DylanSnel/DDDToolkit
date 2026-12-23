@@ -35,6 +35,7 @@ services.AddDDDToolkitLocalization(options => options.AddResource<TenancyFailure
 | Member | Summary |
 |---|---|
 | `NotSeated = "Tenancy.NotSeated"` | The caller has no seat in the tenant it named. |
+| `SeatLookupFailed = "Tenancy.Seat.Lookup-Failed"` | The lookup of the caller's seat threw, for example because the database refused the connection. The Tenancy user is nobody for the rest of the request. A new request looks the seat up again. |
 | `TenantRequired = "Tenancy.Tenant.Required"` | The caller named no tenant. It carries no field: the tenant is named beside the command, not in it. |
 | `SeatSuspended = "Tenancy.Seat.Suspended"` | The caller's seat in the tenant is suspended. |
 | `TenantInactive = "Tenancy.Tenant.Inactive"` | The tenant the caller named is not active. |
@@ -987,6 +988,20 @@ public SeatKindUnknown(object? Kind)
 ```
 
 The primary constructor. The summary of the type describes what the constructor makes.
+
+### `TenancyErrors.SeatLookupFailed`
+
+```csharp
+public sealed record SeatLookupFailed : UnexpectedError
+```
+
+The lookup of the caller's seat threw, for example because the database refused the connection. The Tenancy user is nobody for the rest of the request. A new request looks the seat up again.
+
+| Member | Summary |
+|---|---|
+| `override string Code { get; }` | The code from \[ErrorCode\]: `Tenancy.Seat.Lookup-Failed`. |
+| `override string Message { get; }` | The English message from \[ErrorCode\], filled in with the invariant culture. |
+| `override IReadOnlyDictionary<string, object?> Arguments { get; }` | The properties of the record, by name. |
 
 ### `TenancyErrors.SeatOutsideOrganization`
 
