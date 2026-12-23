@@ -21,8 +21,9 @@ every other colour stays the default.
 - **Logo slots.** `BrandImageSlots` holds which logo replaces a missing logo.
 
 Branding stores no files. The application stores its logos, for example with one image slot of
-[Storage](../storage/overview.md) per logo. Branding also has no permissions of its own. The request of the application says
-who may change the colours, with the access attributes of DTS. Branding references no other supporting domain.
+[Storage](../storage/overview.md) per logo. Branding also has no permissions of its own. The application puts
+an access attribute on its request, such as `[RequiresPermission(TenancyPermissions.SettingsManage)]`, and the access check
+refuses a caller without the permission. Branding references no other supporting domain.
 
 ## The packages
 
@@ -35,8 +36,8 @@ who may change the colours, with the access attributes of DTS. Branding referenc
 
 ## How the pieces connect
 
-The diagram shows the classes of Branding and what the application adds. Purple: the branding of an owner; green: the
-parts of the application; grey: the files, which Branding does not store.
+The diagram shows the classes of Branding with the example of Harbor Works. Purple: the branding of an owner; grey: the
+files, which Branding does not store.
 
 ```mermaid
 classDiagram
@@ -59,10 +60,8 @@ classDiagram
     MailPalette ..> TenantBranding : takes three colours
     BrandImageSlots ..> StoredFile : picks the logo
     classDef strong fill:#5b2ec933,stroke:#5b2ec9,stroke-width:2px
-    classDef good fill:#1f8a5b26,stroke:#1f8a5b
     classDef muted fill:none,stroke:#9a9ab5,stroke-dasharray:4 3,color:#9a9ab5
     cssClass "TenantBranding" strong
-    cssClass "HarborColor" good
     cssClass "StoredFile" muted
 ```
 
@@ -150,7 +149,8 @@ public sealed class ChangeBrandColorsHandler(TenancyAccessManager tenancy, IBran
 - `IBrandingByOwnerDataLoader` reads the branding of each tenant in a list with one statement.
 
 With Tenancy and row level security (RLS), add two `[RowAccess]` rules. The first rule lets every seat read the branding
-of its tenant. The second rule lets a seat with the permission create and change the row. The Tenancy sample has both
+of its tenant. The second rule lets a seat with `TenancyPermissions.SettingsManage` create and change
+the row. The Tenancy sample has both
 rules in `SeatsReadTheBrandingOfTheirTenant` and `SettingsManagersChangeTheBranding`.
 
 ## The event
@@ -162,7 +162,28 @@ integration event that maps this event.
 ## The colours of a mail
 
 A mail client computes no CSS variable and no `color-mix`, so every colour of a mail is a `#rrggbb`. The application
-declares a palette with its default colours and calls `With` with the colours of the owner:
+declares a palette with its default colours, `HarborMail.Default` in this example:
+
+**Application/HarborMail.cs**
+
+```csharp
+public static class HarborMail
+{
+    public static readonly MailPalette Default = new(
+        Band: HexColor.Create("#1b1b2f"),
+        BandInk: HexColor.White,
+        Accent: HexColor.Create("#1f6feb"),
+        OnAccent: HexColor.White,
+        AccentSoft: HexColor.Create("#4c8bf0"),
+        Text: HexColor.Create("#1b1b2f"),
+        TextSoft: HexColor.Create("#5a5a6e"));
+}
+```
+
+`With` returns this palette with the colours of the owner. The code that makes the mail calls `With` with the branding of
+the tenant:
+
+**Application/InvitationMail.cs**
 
 ```csharp
 var palette = HarborMail.Default.With(
@@ -181,16 +202,31 @@ A colour that is `null` keeps the default of the palette.
 
 ## Logos that replace a missing logo
 
-The application declares its logo slots as an enum, with the order of the replacements:
+The application declares its logo slots as an enum. A mark is the small square version of the logo.
+`FallBack(slot, replacements)` lists the slots that replace an empty slot, in order. Harbor Works has a light and a dark
+version of its logo and its mark:
+
+**Domain/HarborImages.cs**
 
 ```csharp
-public static readonly BrandImageSlots<HarborImage> Images = BrandImageSlots<HarborImage>.None
-    .FallBack(HarborImage.LogoDark, HarborImage.Logo)
-    .FallBack(HarborImage.MarkDark, HarborImage.Mark, HarborImage.LogoDark, HarborImage.Logo);
+public enum HarborImage
+{
+    Logo,
+    LogoDark,
+    Mark,
+    MarkDark,
+}
+
+public static class HarborImages
+{
+    public static readonly BrandImageSlots<HarborImage> Slots = BrandImageSlots<HarborImage>.None
+        .FallBack(HarborImage.LogoDark, HarborImage.Logo)
+        .FallBack(HarborImage.MarkDark, HarborImage.Mark, HarborImage.LogoDark, HarborImage.Logo);
+}
 ```
 
-`Images.ResolveOrNull(HarborImage.LogoDark, filled)` returns `Logo` when Harbor Works uploaded only the light logo. It
-returns `null` when the slot and all its replacements are empty. `filled` holds the slots with a stored file. The
+`HarborImages.Slots.ResolveOrNull(HarborImage.LogoDark, filled)` returns `Logo` when Harbor Works uploaded only
+the light logo. The method returns `null` when the slot and all its replacements are empty. `filled` holds the slots with a stored file. The
 replacements of a replacement do not count, so name every slot in the list.
 
 ## The errors

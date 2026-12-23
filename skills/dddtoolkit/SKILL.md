@@ -598,8 +598,8 @@ services.AddBrandingDataLoaders();                        // IBrandingByOwnerDat
   a branding without colours for an owner without a row.
 - A slot without a colour keeps the default of the user interface. Do not store the default colours.
 - `HexColor` has `ContrastWith`, `InkFor` and `Mix`. `MailPalette.With(primary, accent, text)` gives the colours of a mail.
-- `BrandImageSlots<TImageSlot>` says which logo replaces a missing logo. The application stores the files, for example with
-  Storage.
+- `BrandImageSlots<TImageSlot>` holds the order of the logos that replace a missing logo. `ResolveOrNull` returns the first
+  filled slot. The application stores the files, for example with Storage.
 - A contracts project references `DylansTechStack.Pro.Branding.Abstractions` for `HexColor` and `BrandColor<TColorSlot>`.
 - Do not write a colour type, a contrast calculation or a table of colours by hand. Full page: `branding/overview`.
 
