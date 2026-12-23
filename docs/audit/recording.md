@@ -55,8 +55,8 @@ public sealed partial class ProjectMember
   `Access`, `Configuration` and `Security`.
 - A value object gives one change per part that differs, such as `Planning.To`.
 - A list of values gives one change per element that was added or removed.
-- A child entity is part of the entry of its root, with a path such as `Members.Role`. `ItemId` holds the id of the
-  child. `Item` holds the value of the property with `NamesItem`, here the seat of the member.
+- A child entity is part of the entry of its root, with a path such as `Members.Role`. `ItemId` is the id of the
+  child. `Item` is the value of the property with `NamesItem`, here the seat of the member.
 - `[Mask]`, `[MaskEmail]`, `[Secret]` and `[PersonalData]` give a change with `Hidden = true` and no value.
 - `[AuditScope]` marks the id of the record above, such as the project of a visit. One query then reads the entries of all
   visits of the project.
@@ -83,6 +83,9 @@ AuditedProperties.Of(context.Model).Should().OnlyContain(found => labels.Contain
 ```
 
 ## Record an action without a change
+
+An export of a project changes no value, so the save has nothing to compare. `IAuditLog<TContext>.Record` adds an entry
+for such an action. The `AuditSubject` names the type and the id of the record:
 
 ```csharp
 audit.Record(new AuditSubject("Project", project.Id.Value), "project.exported", AuditCategory.Security);

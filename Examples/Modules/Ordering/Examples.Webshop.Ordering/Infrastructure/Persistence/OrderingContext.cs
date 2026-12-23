@@ -2,6 +2,7 @@ using DTS.DDD.EntityFramework;
 using DTS.DDD.EntityFramework.Conventions;
 using DTS.DDD.EntityFramework.Inbox;
 using DTS.DDD.EntityFramework.Outbox;
+using DTS.DDD.EntityFramework.Storage;
 using Examples.Webshop.Ordering.Converters;
 using DTS.DDD.EntityFramework.Supabase;
 using Microsoft.EntityFrameworkCore;
@@ -43,12 +44,19 @@ public sealed class OrderingContext(DbContextOptions<OrderingContext> options) :
 
     public DbSet<CatalogPrice> CatalogPrices => Set<CatalogPrice>();
 
+    public DbSet<CatalogPriceChange> CatalogPriceChanges => Set<CatalogPriceChange>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.HasDefaultSchema(Schema);
 
         // The read model is a plain class, so it is the one type here the conventions cannot key.
         modelBuilder.Entity<CatalogPrice>().HasKey(price => price.Sku);
+
+        // A table that only grows. On Supabase, triggers refuse an UPDATE, a TRUNCATE, and a DELETE of a row of the
+        // last two years.
+        modelBuilder.Entity<CatalogPriceChange>().KeepRows(change => change.PricedAt, keepFor: TimeSpan.FromDays(730));
+        modelBuilder.Entity<CatalogPriceChange>().HasIndex(change => change.Sku);
 
         // Where row level security is on, every query of a customer's is filtered on who placed the order,
         // by the rules in Domain/Aggregates/Orders/Access.

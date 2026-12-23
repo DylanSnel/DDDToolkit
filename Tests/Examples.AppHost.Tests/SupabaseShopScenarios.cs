@@ -90,6 +90,26 @@ public abstract class SupabaseShopScenarios<TAppHost>(ShopFixture<TAppHost> shop
     }
 
     [Fact]
+    public async Task Earlier_prices_are_for_signed_in_customers()
+    {
+        _shop.SkipUnlessStarted();
+        var alice = await _customers.SignInAsync("alice", Cancellation);
+
+        // An order for coffee is accepted only after Ordering has recorded its price.
+        await PlaceAsync(alice);
+
+        using (var asAlice = await SendAsync(HttpMethod.Get, "/prices/COFFEE-1KG/history", alice))
+        {
+            (await asAlice.Content.ReadFromJsonAsync<JsonElement>(Cancellation)).GetArrayLength().Should().BePositive();
+        }
+
+        using (var asGuest = await SendAsync(HttpMethod.Get, "/prices/COFFEE-1KG/history", token: null))
+        {
+            (await asGuest.Content.ReadFromJsonAsync<JsonElement>(Cancellation)).GetArrayLength().Should().Be(0, "the policy shows a guest no earlier price");
+        }
+    }
+
+    [Fact]
     public async Task A_customers_order_goes_through_checkout_like_anyone_elses()
     {
         _shop.SkipUnlessStarted();

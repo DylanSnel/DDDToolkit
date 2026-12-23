@@ -580,9 +580,9 @@ shares a bucket sets its own prefix. Do not write a table of files, a key scheme
 
 ## History of records
 
-An application that shows who changed what uses Audit of DTS Pro (`DylansTechStack.Pro.Audit`). `[Audited]` on the
-aggregate root and on each property to keep records the old and the new value in the save. `[AuditScope]` marks the id of
-the record above. `services.AddAudit<ProjectsContext>()` goes in each module with an outbox, and `Keep<TEvent>()` keeps a
+An application that shows who changed what uses Audit of DTS Pro (`DylansTechStack.Pro.Audit`). Put `[Audited]` on
+the aggregate root and on each property that the audit keeps. The save records the old and the new value of each such
+property. `[AuditScope]` marks the id of the record above. `services.AddAudit<ProjectsContext>()` goes in each module with an outbox, and `Keep<TEvent>()` keeps a
 domain event. One module has the table: `AddTenantAuditEntries<AuditEntry, TenantId>(Database, keepFor)` in its context,
 `AddAuditStore<AuditContext, AuditEntry>()` and `AddAuditTenancy<AuditEntry, TenantId, SeatId>()` in its registration, and two
 `[RowAccess<AuditEntry>]` rules. A handler checks the permission on the record and reads through `IAuditReader<AuditEntry>`

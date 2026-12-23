@@ -45,7 +45,7 @@ services.AddModuleIntegrationEvents<AuditContext>(events => events
 
 ## Protect the table on Postgres
 
-The access files of the context hold the triggers. The application writes the
+The access files of the context contain the triggers. The application writes the
 [row access rules](../row-level-security.md) for its entry class:
 
 ```csharp
@@ -93,7 +93,7 @@ The handler checks the permission on the record before it reads the history, bec
 3. the id of the aggregate root, when the root is the tenant
 4. the tenant that the caller works in
 
-The overload with the entry class also keeps `IAuditReader` to the current tenant.
+The overload with the entry class also limits `IAuditReader` to the entries of the current tenant.
 
 `KeepAccessEvents()` keeps the 26 events of Tenancy that change who may do what, with the category `Access`:
 

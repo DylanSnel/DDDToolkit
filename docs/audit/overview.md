@@ -17,7 +17,8 @@ the history on the record, for example "Ada changed the planned end of the proje
 - **Actions without a change.** `IAuditLog<TContext>.Record(...)` adds an entry for an export or a download.
 - **One table.** One module stores the entries of every module. Other modules have no table for the audit.
 - **Protection.** On Postgres, triggers refuse an `UPDATE`, a `TRUNCATE`, and a `DELETE` of an entry within the
-  retention. The triggers also hold for the owner of the table and for a superuser.
+  retention. The triggers also refuse these statements for the owner of the table and for a
+  superuser.
 - **Hidden values.** A property marked as sensitive gives an entry without the value.
 
 Audit has no permissions. The access attributes on a request of the application set who may read a history. Audit
@@ -29,16 +30,6 @@ These changes give no entry:
 - a change by hand-written SQL
 - a change of an aggregate root without `[Audited]`, or with an id that is not over a `Guid`. A marked root with
   another kind of id fails the save with an `InvalidOperationException`.
-
-## The packages
-
-| Package | What it holds |
-|---|---|
-| `DylansTechStack.Pro.Audit.Abstractions` | `[Audited]`, `[AuditScope]` and `AuditCategory`, for a domain project. |
-| `DylansTechStack.Pro.Audit` | `AuditEntry`, `AuditChange`, `AuditValue`, the integration event `AuditRecordedV1`, `IAuditReader<TEntry>` and `IAuditLog<TContext>`. |
-| `DylansTechStack.Pro.Audit.EntityFramework` | `AddAudit`, which records changes, and `AddAuditStore`, which stores and reads them and deletes expired entries. |
-| `DylansTechStack.Pro.Audit.Tenancy` | The tenant on every entry, the reader for the current tenant, and `KeepAccessEvents()`. |
-| `DylansTechStack.Pro.Audit.DataLoaders` | A GreenDonut DataLoader for a page of the history of a record. |
 
 ## How the pieces connect
 
@@ -84,6 +75,16 @@ classDiagram
 - **`IAuditLog<TContext>`** adds an entry for an action that changes no property, such as an export.
 - **`IAuditReader<TEntry>`** reads the history of a record or the overview of a tenant.
 
+## The packages
+
+| Package | Contents |
+|---|---|
+| `DylansTechStack.Pro.Audit.Abstractions` | `[Audited]`, `[AuditScope]` and `AuditCategory`, for a domain project. |
+| `DylansTechStack.Pro.Audit` | `AuditEntry`, `AuditChange`, `AuditValue`, the integration event `AuditRecordedV1`, `IAuditReader<TEntry>` and `IAuditLog<TContext>`. |
+| `DylansTechStack.Pro.Audit.EntityFramework` | `AddAudit`, which records changes, and `AddAuditStore`, which stores and reads them and deletes expired entries. |
+| `DylansTechStack.Pro.Audit.Tenancy` | The tenant on every entry, the reader for the current tenant, and `KeepAccessEvents()`. |
+| `DylansTechStack.Pro.Audit.DataLoaders` | A GreenDonut DataLoader for a page of the history of a record. |
+
 ## How a change becomes an entry
 
 The diagram shows a change of a project. Purple: the table with the entries; green: the outbox and the integration
@@ -103,12 +104,14 @@ flowchart LR
 
 - An interceptor writes the entries to the [outbox](../event-delivery.md) of the module, in the transaction of the
   change. A transaction that rolls back leaves no entry.
-- The processor of the outbox delivers the event. The history is behind the change until that delivery.
+- The processor of the outbox delivers the event. The history shows the change only after that
+  delivery.
 - The handler of the module Audit skips an entry that the table has already, so a second delivery adds nothing.
-- The outbox row holds the values too. Set `KeepOutboxFor` with `AddDomainEventRetention<TContext>()`, so
+- The outbox row has the values too. Set `KeepOutboxFor` with `AddDomainEventRetention<TContext>()`, so
   [retention](../integration-events.md#keeping-the-tables-small) deletes the delivered rows.
 
 ## Pages about Audit
 
 - [Recording changes](recording.md) covers `[Audited]`, the values and the actions without a change.
-- [Storing and reading entries](storing-and-reading.md) covers the registration, the table, RLS, the reader and Tenancy.
+- [Storing and reading entries](storing-and-reading.md) covers the registration, the table, row level security
+  (RLS), the reader and Tenancy.

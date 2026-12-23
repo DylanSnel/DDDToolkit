@@ -16,8 +16,8 @@ public static class KeptRowsExtensions
     /// <para>
     /// <c>DTS.DDD.EntityFramework.Postgres</c> reads the mark and writes the table's guard into every script of policies
     /// and every Supabase access file of the context. The triggers refuse every <c>UPDATE</c>, a <c>TRUNCATE</c>, and
-    /// every <c>DELETE</c> of a row younger than <paramref name="keepFor"/>. The triggers hold for every role, also for the
-    /// owner of the table.
+    /// every <c>DELETE</c> of a row younger than <paramref name="keepFor"/>. The triggers refuse these statements for
+    /// every role, also for the owner of the table.
     /// </para>
     /// <para>
     /// The mark needs no migration. A provider without that package, such as SQLite, has no guard.
