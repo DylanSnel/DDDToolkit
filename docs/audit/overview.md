@@ -13,7 +13,8 @@ Quay wall from 1 February to 1 March". The same entries give an overview of a te
 ## Scope of Audit
 
 - **Changes of values.** A save compares the old and the new value of each property with `[Audited]`.
-- **Domain events.** `Keep<TEvent>()` keeps an event with values that no column holds, such as `VisitReopened(Reason)`.
+- **Domain events.** `Keep<TEvent>()` keeps an event with values that no column holds, such as
+  `InspectionReopened(Reason)`.
 - **Actions without a change.** `IAuditLog<TContext>.Record(...)` adds an entry for an export or a download.
 - **One table.** One module stores the entries of every module. Other modules have no table for the audit.
 - **Protection.** On Postgres, triggers refuse an `UPDATE`, a `TRUNCATE`, and a `DELETE` of an entry within the
