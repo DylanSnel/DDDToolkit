@@ -415,8 +415,8 @@ guest on HQ refit as its client contact.
 
 ## Workshops and their leads
 
-A workshop is a place at a unit where seats repair equipment. It is the second resource with members in the Projects
-module, and it differs from a project in two ways:
+A workshop is a place at a unit where seats repair equipment. A workshop is the second resource with members in
+the Projects module. A workshop differs from a project in two ways:
 
 | | Project | Workshop |
 |---|---|---|
@@ -443,10 +443,10 @@ flowchart LR
     class vic muted
 ```
 
-- `WorkshopLead` implements `IOwnerRole<Workshop, RoleId>`. It returns the tenant's copy of the starter role with the
-  key `workshop-lead`. The tenant can rename its copy, and the copy keeps the key.
+- `WorkshopLead` implements `IOwnerRole<Workshop, RoleId>`. `WorkshopLead` returns the tenant's copy of the starter role
+  with the key `workshop-lead`. The tenant can rename its copy, and the copy keeps the key.
 - `POST /workshops` opens a workshop. The body names the unit and the first leads. Without leads, the caller becomes
-  the lead. Rhea may open one, because Area manager holds `projects.workshops.open`.
+  the lead. Rhea may open a workshop, because Area manager holds `projects.workshops.open`.
 - `GET /workshops` lists the workshops that the caller sees, by name and then by id. `size` and `after` select a page of at
   most 200 workshops.
 - `PUT /workshops/{id}/leads` adds and removes leads in one change. A removed lead still works in the workshop.

@@ -710,7 +710,7 @@ public sealed record OwnersChanged<TMemberId, TRoleId>
     where TRoleId : struct, IEntityId, IEquatable<TRoleId>
 ```
 
-What a change of the owners did to a resource marked [`OwnersByRoleAttribute`](#ownersbyroleattribute). The resource's hook `OnOwnersChanged` gets it, for the events the resource raises.
+What a change of the owners did to a resource marked [`OwnersByRoleAttribute`](#ownersbyroleattribute). The hook `OnOwnersChanged` of the resource gets this record. The resource raises its events from the record.
 
 **Type parameters**
 
