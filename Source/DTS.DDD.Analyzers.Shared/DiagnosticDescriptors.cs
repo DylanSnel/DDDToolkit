@@ -342,7 +342,7 @@ internal static class DiagnosticDescriptors
         category: Access,
         DiagnosticSeverity.Error,
         isEnabledByDefault: true,
-        description: "An aggregate is read and changed as a whole. A rule on one of its entities could hide some of an order's lines and not the order, and Entity Framework would load half an aggregate whose invariants then check half the data. So rules are written for the root, and the export gives every table of the aggregate's entities a policy that follows the root. A line is visible when its order is visible. A rule may also guard a mapped class outside every aggregate, such as the entry of a log.");
+        description: "An aggregate is read and changed as a whole. A rule on an entity can hide some lines of an order and show the order. Entity Framework then loads part of an aggregate, and its invariants check part of the data. Write the rule for the root. The export gives each table of the aggregate's entities a policy that follows the root. A line is visible when its order is visible. A rule may also guard a mapped class outside every aggregate, such as the entry of a log.");
 
     public static readonly DiagnosticDescriptor RowAccessRuleReadsEntities = Create(
         id: "DDD00041",

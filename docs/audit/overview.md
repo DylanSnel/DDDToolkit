@@ -6,9 +6,9 @@ slug: /audit
 
 # Audit
 
-Audit is a supporting domain of DTS Pro for the history of records. An entry says who changed which value and when. A
-screen shows the history on the record, for example "Ada changed the planned end of the project Quay wall from 1 February to
-1 March". The same entries give an overview of a tenant.
+Audit is a supporting domain of DTS Pro for the history of records. An entry has the actor, the changed values and the
+time of the change. A screen shows the history on the record, for example "Ada changed the planned end of the project
+Quay wall from 1 February to 1 March". The same entries give an overview of a tenant.
 
 ## Scope of Audit
 
