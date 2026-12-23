@@ -1183,7 +1183,7 @@ public interface IOwnPlaceWork<TResourceId, TMemberId>
     where TMemberId : struct, IEntityId, IEquatable<TMemberId>
 ```
 
-Begins system work in the scope of the resource for the save of a change to the caller's place on the resource. The caller can take a role from itself or leave the resource. The caller can change the period of its membership or of one of its roles. An owner can hand the resource to another owner. After such a change the caller can lack the permission that row level security (RLS) checks on every row that the save writes. The member service begins this work only after the access check passed, and only when the unit of work holds no other change.
+Begins system work in the scope of the resource for the save of a change to the caller's place on the resource. The caller can take a role from itself or leave the resource. The caller can change the period of its membership or of one of its roles. An owner can hand the resource to another owner. After such a change the caller can lack the permission that the save needs. The member service begins this work only after the access check passed, and only when the unit of work holds no other change.
 
 The registration is optional. Without an [`IOwnPlaceWork<TResourceId, TMemberId>`](#iownplaceworktresourceid-tmemberid) the member service calls `access.BeginSystem(scope)` of the core's `AccessManager`. For rules that name no scope the member service calls `access.BeginSystemBypassingRowAccess()`. When the members are seats, DTS Pro registers an [`IOwnPlaceWork<TResourceId, TMemberId>`](#iownplaceworktresourceid-tmemberid) that begins the system work in the caller's organization. The rows that the save writes record the caller's seat in `Created` and `Changed`.
 
