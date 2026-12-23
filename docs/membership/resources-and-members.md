@@ -239,10 +239,12 @@ partial class Document : global::DTS.Membership.IMembershipResource<global::Fili
     partial void OnMemberRemoved(global::Filing.UserId member);
     partial void OnRoleGiven(global::Filing.UserId member, global::DTS.Membership.MemberRole<global::Filing.UserId, global::DTS.Membership.NamedRole> role);
     partial void OnRoleTaken(global::Filing.UserId member, global::DTS.Membership.MemberRole<global::Filing.UserId, global::DTS.Membership.NamedRole> role);
+    partial void OnMemberPeriodChanged(global::Filing.DocumentShare member);
+    partial void OnRolePeriodChanged(global::Filing.UserId member, global::DTS.Membership.MemberRole<global::Filing.UserId, global::DTS.Membership.NamedRole> role);
     partial void OnOwnerNamed(global::DTS.Membership.OwnerNamed<global::Filing.UserId, global::DTS.Membership.NamedRole> named);
 
     // The member service's way to the list, written as explicit members of the interface: AddMember, GiveRole,
-    // TakeRole, RemoveMember and NameOwner. Each calls OnChangingMembers, then Members, then the hook of the change.
+    // TakeRole, ChangeMemberPeriod, ChangeRolePeriod, RemoveMember and NameOwner. Each calls OnChangingMembers, then Members, then the hook of the change.
 }
 ```
 
@@ -312,6 +314,9 @@ The generator writes two services for a resource, into the project of the member
 | `OpenAsync(resource)` | checks that the owner may be a member, then adds the new resource and saves it | nothing more than the request's check |
 | `AddAsync(resource, member, role, until)` | adds a member from now, with a role for the same period where one is given | the permission marked `ManagesMembers` |
 | `GiveRoleAsync(resource, member, role, until)` | gives a member a role from now | the permission marked `ManagesMembers` |
+| `AddAsync(resource, member, role, period)`, `GiveRoleAsync(resource, member, role, period)` | the same for a `MemberPeriod`, which can start later | the permission marked `ManagesMembers` |
+| `ChangePeriodAsync(resource, member, from, until)` | changes when a membership counts. `from: null` keeps the start, and `until: null` removes the end | the permission marked `ManagesMembers` |
+| `ChangeRolePeriodAsync(resource, member, role, from, until)` | changes when a role of a member counts, with the same meaning of `null` | the permission marked `ManagesMembers` |
 | `TakeRoleAsync(resource, member, role)` | takes a role from a member | the permission marked `ManagesMembers` |
 | `RemoveAsync(resource, member)` | takes a member off, with its roles | the permission marked `ManagesMembers` |
 | `LeaveAsync(resource)` | takes the caller off, with its roles | to see the resource, and to be a member that is not the owner |
@@ -349,6 +354,8 @@ The hooks are `partial` methods that the generator declares on the resource. Imp
 | `OnMemberAdded(member)` | after a member was added, before the save, with your member row |
 | `OnMemberRemoved(memberId)` | after a member was taken off |
 | `OnRoleGiven(memberId, role)`, `OnRoleTaken(memberId, role)` | after a role was given or taken |
+| `OnMemberPeriodChanged(member)` | after the period of a membership changed, with your member row |
+| `OnRolePeriodChanged(memberId, role)` | after the period of a role changed, with the new period |
 | `OnOwnerNamed(named)` | after another owner was named, with every change it made |
 | `OnOwnersChanged(changed)` | after owners were added or removed, on a resource marked `[OwnersByRole]`, instead of `OnOwnerNamed` |
 
@@ -383,17 +390,62 @@ changes them. A seat keeps its kind, so the copy stays right.
 | `Membership.Role.Permission-NotForSet` | A role lists permissions that a kind of its set may not hold. The `Field` argument is `permissions`. |
 | `Membership.Member.Kind-Missing` | A member row has no kind. A resource saved without `OpenAsync`, or a list changed another way, reports it from the invariant `KindIsGiven`. |
 
+### Changing a period
+
+Leo is a member of the board of North Coast until 1 March, and holds the role Editor for the same period. Rhea manages
+the board and extends the membership of Leo to 1 June:
+
+```csharp
+var board = await members.ChangePeriodAsync(command.Board, command.Seat, from: null, until: command.Until, cancellationToken);
+```
+
+The diagram shows Leo's row on the member list before and after the call. Purple is the call, green are the periods that
+count, and grey is the period that `ChangePeriodAsync` leaves as it is.
+
+```mermaid
+flowchart LR
+    subgraph before["Before"]
+        member1["<b>Membership</b><br/><small>until 1 March</small>"]
+        role1["<b>Editor</b><br/><small>until 1 March</small>"]
+    end
+    subgraph after["After"]
+        member2["<b>Membership</b><br/><small>until 1 June</small>"]
+        role2["<b>Editor</b><br/><small>until 1 March</small>"]
+    end
+    before --> change["<b>ChangePeriodAsync</b><br/><small>until 1 June</small>"] --> after
+    classDef strong fill:#5b2ec933,stroke:#5b2ec9,stroke-width:2px
+    classDef good fill:#1f8a5b26,stroke:#1f8a5b
+    classDef muted fill:none,stroke:#9a9ab5,stroke-dasharray:4 3,color:#9a9ab5
+    class change strong
+    class member1,role1,member2 good
+    class role2 muted
+```
+
+After 1 March Leo is still a member, without the role Editor. `ChangeRolePeriodAsync` extends the role as well:
+
+```csharp
+var board = await members.ChangeRolePeriodAsync(command.Board, command.Seat, command.Role, from: null, until: command.Until, cancellationToken);
+```
+
 ### The caller's own place
 
-A member that takes a role from itself, takes itself off, leaves, or hands on a resource it owns can lose the right
-that the save needs. Where the database checks every row, the save would then be refused. So the member service saves
-such a change as the resource's own work, in the module's scope, for the caller, when both hold:
+A member can make these changes to its place on a resource:
 
-- the request in hand is the one whose check read this resource;
+- take a role from itself;
+- change the period of its membership or of one of its roles;
+- take itself off with `RemoveAsync`, or leave with `LeaveAsync`;
+- hand on a resource that the member owns.
+
+After such a change the member can lack the permission that the save needs. Row level security (RLS) checks that
+permission on every row that the save writes, so RLS would refuse the save. The member service therefore saves such a
+change as system work in the scope of the resource, for the caller, when both of these conditions hold:
+
+- the access check of the current request read this resource;
 - the unit of work holds no change besides the resource and its members.
 
-Otherwise it saves as the caller, and the database judges every row. With Tenancy, the join begins that work for the
-caller's seat, so the history names who left ([System work](checks-and-saves.md#system-work)).
+In every other case the member service saves as the caller, and RLS checks every row. When the members are seats, DTS Pro
+begins the system work for the caller's seat, so the rows record that seat in `Created` and `Changed`
+([System work](checks-and-saves.md#system-work)).
 
 ### The role service
 
@@ -435,6 +487,11 @@ refusal.
 - **A period ends after it starts.** A period that ends at or before its start is refused
   (`Membership.Period-Invalid`).
 - **A member holds each role once, for a period of its own.** A role counts only while the membership counts.
+- **A period can change until it has ended.** `ChangePeriodAsync` changes the membership and leaves the periods of the
+  roles as they are. `ChangeRolePeriodAsync` changes one role. Both methods refuse a membership
+  that has ended, with `Membership.Member.NotFound`. `ChangeRolePeriodAsync` refuses a role that has ended, with
+  `Membership.Role.NotHeld`. `ChangePeriodAsync` refuses the membership of the `[Owner]`, with
+  `Membership.Owner.Protected`. See [Changing a period](#changing-a-period).
 - **Every member row has a kind.** `Add` and `NameOwner` take the member's kind. `Members.Open(now)` puts the owner on
   the list without a kind, and the member service gives it one with `GiveOwnerKind(kind)` before the save. The invariant
   `KindIsGiven` reports a row without a kind (`Membership.Member.Kind-Missing`).
@@ -538,7 +595,8 @@ flowchart LR
 - **An owner holds what the owner role gives.** Nobody holds a permission by owning the resource, so the setting `Owner`
   of a permission has no effect there.
 - **At least one owner stays.** `ChangeOwnersAsync`, `TakeRoleAsync`, `RemoveAsync` and `LeaveAsync` refuse to take the
-  last owner, with `Membership.Owner.Last`. Another owner counts only when its membership and its owner role have no end.
+  last owner, with `Membership.Owner.Last`. `ChangePeriodAsync` and `ChangeRolePeriodAsync` refuse an end or a later start
+  of the last owner with the same code. Another owner counts only when its membership and its owner role have no end.
 - **A new owner is a member from now on, with no end.** A member that becomes an owner keeps its other roles.
 - **A removed owner stays a member** with its other roles. Call `RemoveAsync` to take the member off the list.
 - **`GiveRoleAsync` and `AddAsync` with the owner role** make an owner as well. These two methods call the hooks `OnRoleGiven` and

@@ -151,6 +151,7 @@ not reach. It refuses nobody for seeing nothing.
 | `MoveProjectToUnit` | `projects.edit` on the project and `projects.open` at the new unit, with a marker on each (`AccessRequirement.All`). | The new unit is active. |
 | `CloseProject`, `ReopenProject` | `projects.close` on the project. | |
 | `AddCrewMember`, `GiveCrewRole` | `projects.crew.manage` on the project. | The crew manager checks that a new member's seat is active, and that a role is one of the tenant's project roles in use. An end that has passed is `Membership.Period-Invalid`. |
+| `ChangeCrewRolePeriodCommand` | `projects.crew.manage` on the project. | The member holds the role (`Membership.Role.NotHeld`), and the end is after the start (`Membership.Period-Invalid`). |
 | `TakeCrewRole`, `RemoveCrewMember` | `projects.crew.manage` on the project. | When a seat changes its own place on the crew, the crew manager saves the change as the module's work. |
 | `AddGuest`, `RemoveGuest` | `projects.guests.manage` on the project. | The crew manager takes the set from the seat's kind and asks that set's permission again. A team role for a guest is `Membership.Role.NotInSet`. |
 | `ChangeProjectOwner` | `projects.owner.change` on the project. | The new owner's seat is active. The old owner stays on the crew in the project role that `FormerOwnerRole` names, or leaves the crew. |
@@ -338,6 +339,7 @@ flowchart LR
 |---|---|---|
 | `POST /projects/{id}/crew` | `{ seatId, roleId?, until? }` | `AddCrewMember`. A named role is given for the same period. |
 | `POST /projects/{id}/crew/{seatId}/roles` | `{ roleId, until? }` | `GiveCrewRole` |
+| `PUT /projects/{id}/crew/{seatId}/roles/{roleId}/period` | `{ from?, until? }` | `ChangeCrewRolePeriodCommand`. Without `from` the role keeps its start, and without `until` the role has no end. |
 | `DELETE /projects/{id}/crew/{seatId}/roles/{roleId}` | | `TakeCrewRole`. The member stays on the crew. |
 | `DELETE /projects/{id}/crew/{seatId}` | | `RemoveCrewMember`, with every role the member holds there. |
 | `POST /projects/{id}/guests` | `{ seatId, roleId?, until? }` | `AddGuest`. The seat is a guest's, and a named role is one of the guests' roles. |

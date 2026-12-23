@@ -29,6 +29,9 @@ owner, and the new supporting domain Audit, for the history of a record.
   version the generator reported DDD00040, with the severity Error, for such a rule. The generator still reports DDD00040
   for a rule on a child entity or on an abstract class.
 - The pages below `audit/` describe Audit, a new supporting domain of DTS Pro.
+- The Membership docs and the agent skill describe `ChangePeriodAsync` and `ChangeRolePeriodAsync` of the member service, which
+  change when a membership or a role counts.
+- The Membership docs and the agent skill describe `AddAsync` and `GiveRoleAsync` with a `MemberPeriod`.
 
 ### Fixed
 

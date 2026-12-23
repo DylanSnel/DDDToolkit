@@ -727,8 +727,11 @@ composed over several: [references/graphql.md](references/graphql.md). The mista
   added to a starter role, or a module's new permissions, reach the tenants provisioned afterwards alone.
 - Members and custom roles change only through the services that Membership's generator writes. The services are in
   the global namespace and take the names of the member class and the role class:
-  - `BoardMemberService`: `OpenAsync`, `AddAsync`, `GiveRoleAsync`, `TakeRoleAsync`, `RemoveAsync`, `LeaveAsync`,
-    `NameOwnerAsync`, `ListAsync`, `HoldersAsync`, and `ChangeOwnersAsync` for a resource with several owners.
+  - `BoardMemberService`: `OpenAsync`, `AddAsync`, `GiveRoleAsync`, `TakeRoleAsync`, `ChangePeriodAsync`,
+    `ChangeRolePeriodAsync`, `RemoveAsync`, `LeaveAsync`, `NameOwnerAsync`, `ListAsync`,
+    `HoldersAsync`, and `ChangeOwnersAsync` for a resource with several owners.
+  - `AddAsync` and `GiveRoleAsync` take an end or a `MemberPeriod`, which can start later. In `ChangePeriodAsync` and
+    `ChangeRolePeriodAsync`, `from: null` keeps the start and `until: null` removes the end.
   - `BoardRoleService`: `CreateStarterRolesAsync`, `RenameAsync`, `SetDescriptionAsync`,
     `SetPermissionsAsync`, `ArchiveAsync`, `ListAsync`.
 - Every method of these services returns `Result<T>` or `Result`, except `ListAsync` of the role service. A handler

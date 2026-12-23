@@ -309,6 +309,8 @@ Whether a member or a role may go on the list at all cannot be told from the lis
 | [`Add(TMemberId, MemberKind, TRoleId, MemberPeriod, DateTimeOffset, TMemberId?)`](#addtmemberid-memberkind-troleid-memberperiod-datetimeoffset-tmemberid) | Adds a member for `period` and gives it `role` for the same period, in one change. |
 | [`GiveRole(TMemberId, TRoleId, MemberPeriod, DateTimeOffset, TMemberId?)`](#giveroletmemberid-troleid-memberperiod-datetimeoffset-tmemberid) | Gives a member a role for `period`, next to whatever roles it holds already. |
 | [`TakeRole(TMemberId, TRoleId)`](#takeroletmemberid-troleid) | Takes a role from a member, who stays a member with whatever else it holds. |
+| [`ChangePeriod(TMemberId, DateTimeOffset?, DateTimeOffset?, DateTimeOffset)`](#changeperiodtmemberid-datetimeoffset-datetimeoffset-datetimeoffset) | Changes when a membership counts. |
+| [`ChangeRolePeriod(TMemberId, TRoleId, DateTimeOffset?, DateTimeOffset?, DateTimeOffset)`](#changeroleperiodtmemberid-troleid-datetimeoffset-datetimeoffset-datetimeoffset) | Changes when a role that a member holds counts. |
 | [`Remove(TMemberId)`](#removetmemberid) | Takes a member off the list, with every role it holds. |
 | [`NameOwner(TMemberId, MemberKind, FormerOwner<TRoleId>, DateTimeOffset)`](#nameownertmemberid-memberkind-formerownertroleid-datetimeoffset) | Names another owner: a member from now on and with no end, added when not a member yet, holding no role. |
 | [`ChangeOwners(IReadOnlyList<(TMemberId Member, MemberKind Kind)>, IReadOnlyCollection<TMemberId>, TRoleId, DateTimeOffset, TMemberId?)`](#changeownersireadonlylisttmemberid-member-memberkind-kind-ireadonlycollectiontmemberid-troleid-datetimeoffset-tmemberid) | Adds and removes owners of a resource marked [`OwnersByRoleAttribute`](#ownersbyroleattribute), in one change. |
@@ -464,6 +466,50 @@ Takes a role from a member, who stays a member with whatever else it holds. Any 
 - `role`: The role to take.
 
 **Returns**: The role as the member held it, or [`MembershipErrors.MemberNotFound`](refusals.md#membershiperrorsmembernotfound) or [`MembershipErrors.RoleNotHeld`](refusals.md#membershiperrorsrolenotheld).
+
+#### `ChangePeriod(TMemberId, DateTimeOffset?, DateTimeOffset?, DateTimeOffset)`
+
+```csharp
+public Result<TMember> ChangePeriod(
+    TMemberId member,
+    DateTimeOffset? starts,
+    DateTimeOffset? ends,
+    DateTimeOffset now)
+```
+
+Changes when a membership counts. The roles of the member keep their periods. A role counts only while the membership does.
+
+**Parameters**
+
+- `member`: The member.
+- `starts`: When the membership starts, or `null` to keep its start.
+- `ends`: When the membership ends, or `null` for no end.
+- `now`: When the period changes. A membership that ended before this moment cannot change.
+
+**Returns**: The membership, or [`MembershipErrors.MemberNotFound`](refusals.md#membershiperrorsmembernotfound), [`MembershipErrors.InvalidPeriod`](refusals.md#membershiperrorsinvalidperiod), or [`MembershipErrors.OwnerProtected`](refusals.md#membershiperrorsownerprotected) for the owner, whose membership has no end.
+
+#### `ChangeRolePeriod(TMemberId, TRoleId, DateTimeOffset?, DateTimeOffset?, DateTimeOffset)`
+
+```csharp
+public Result<MemberRole<TMemberId, TRoleId>> ChangeRolePeriod(
+    TMemberId member,
+    TRoleId role,
+    DateTimeOffset? starts,
+    DateTimeOffset? ends,
+    DateTimeOffset now)
+```
+
+Changes when a role that a member holds counts.
+
+**Parameters**
+
+- `member`: The member.
+- `role`: The role.
+- `starts`: When the role starts, or `null` to keep its start.
+- `ends`: When the role ends, or `null` for no end.
+- `now`: When the period changes. A membership or a role that ended before this moment cannot change.
+
+**Returns**: The role as the member holds it now, or [`MembershipErrors.MemberNotFound`](refusals.md#membershiperrorsmembernotfound), [`MembershipErrors.RoleNotHeld`](refusals.md#membershiperrorsrolenotheld) or [`MembershipErrors.InvalidPeriod`](refusals.md#membershiperrorsinvalidperiod).
 
 #### `Remove(TMemberId)`
 
