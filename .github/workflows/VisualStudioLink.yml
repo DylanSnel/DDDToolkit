@@ -3,8 +3,9 @@
 # link goes to a page of the DTS docs site. That page forwards to dts-vs://open, which
 # tools/OpenInVisualStudio/Install-OpenInVisualStudio.ps1 in DylansTechStack/DDDToolkit registers on Windows.
 #
-# The run also starts when someone edits the body or pushes to the branch. A push to the branch adds the link when no
-# run started for the `opened` event. A body with the marker on a line of its own keeps its text.
+# The workflow also runs when someone edits the body or pushes to the branch. The run for a push adds the link to a body
+# without the marker, for example when GitHub started no run for the `opened` event. A body with the marker on a line of
+# its own keeps its text.
 # An edit with the GITHUB_TOKEN starts no new run.
 name: Visual Studio link
 
