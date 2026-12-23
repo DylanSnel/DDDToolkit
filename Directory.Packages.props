@@ -264,8 +264,8 @@
     -->
     <PackageVersion Include="MessagePack" Version="2.5.307" />
     <!--
-      GHSA-r5w3-c3gf-w53h names YamlDotNet before 18.1.2. The AppHosts and their tests get it through Aspire.Hosting 13.6.5,
-      which asks for 18.1.0.
+      GHSA-r5w3-c3gf-w53h names YamlDotNet before 18.1.2. The AppHosts and their tests get YamlDotNet through
+      Aspire.Hosting 13.6.5, which depends on YamlDotNet 18.1.0.
     -->
     <PackageVersion Include="YamlDotNet" Version="18.1.2" />
     <!--
