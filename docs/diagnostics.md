@@ -4658,10 +4658,10 @@ Tenancy's generator writes the properties `Created` and `Changed` into a class m
 - is not `partial`;
 - has type parameters, or is nested in a type that has them;
 - is nested in a type that is not `partial`;
-- derives from a class that is marked as well. Mark the class at the root of the hierarchy alone;
+- derives from a class that is also marked;
 - has a member called `Created` or `Changed` already, or inherits one.
 
-The generator writes nothing into the class it reports.
+The generator writes nothing into the class it reports. In a hierarchy, mark the root class alone.
 
 ## DDD11001
 

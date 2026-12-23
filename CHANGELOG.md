@@ -10,7 +10,7 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 
 ## [0.62.0] - 2026-12-23
 
-DTS Pro releases 0.62.0 on this release. DTS Pro 0.62.0 adds `[RecordsWhoChanged<TSeatId>]`, the actor kind
+DTS Pro 0.62.0 comes out with this release. DTS Pro 0.62.0 adds `[RecordsWhoChanged<TSeatId>]`, the actor kind
 `integration` and the package `DylansTechStack.Pro.Tenancy.HotChocolate`.
 
 ### Changed
