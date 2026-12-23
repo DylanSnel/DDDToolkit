@@ -8,6 +8,16 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 [commit log](https://github.com/DylansTechStack/DDDToolkit/commits/main) and the
 [git tags](https://github.com/DylansTechStack/DDDToolkit/tags).
 
+## [0.64.0] - Unreleased
+
+DTS Pro 0.64.0 has the new supporting domain Branding, for the colours and the logo slots of a tenant or another owner.
+
+### Added
+
+- The page `docs/branding/overview.md` describes the packages of Branding, the template `[BrandingAggregate]`,
+  `IBrandingService`, `MailPalette`, `BrandImageSlots` and the errors.
+- The agent skill has the section Branding.
+
 ## [0.63.0] - 2026-12-23
 
 DTS Pro 0.63.0 comes out with this release. DTS Pro 0.63.0 has these changes:

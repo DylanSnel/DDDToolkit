@@ -101,6 +101,13 @@ const sidebars = {
         },
         {
           type: 'category',
+          label: 'Branding',
+          collapsed: false,
+          link: { type: 'doc', id: 'branding/overview' },
+          items: [{ type: 'doc', id: 'branding/overview', label: 'Overview' }],
+        },
+        {
+          type: 'category',
           label: 'Membership',
           collapsed: false,
           link: { type: 'doc', id: 'membership/overview' },

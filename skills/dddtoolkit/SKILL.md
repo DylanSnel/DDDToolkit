@@ -578,6 +578,31 @@ The package `DylansTechStack.Pro.Storage.DataLoaders` gives `StoredFileByIdDataL
 shares a bucket sets its own prefix. Do not write a table of files, a key scheme or an image check by hand. Full page:
 `storage/overview`.
 
+## Branding
+
+An application that lets a tenant change its colours uses Branding of DTS Pro (`DylansTechStack.Pro.Branding`).
+
+```csharp
+public enum HarborColor { Primary, Accent, Text }
+
+[BrandingAggregate<TenantId, HarborColor>]
+public sealed partial class TenantBranding;
+
+modelBuilder.AddBranding(Database);                       // the table Branding, one row per owner
+modelBuilder.Entity<TenantBranding>().ScopeToTenant(branding => branding.Id);
+services.AddBrandingEntityFramework<HarborContext>();     // IBrandingService
+services.AddBrandingDataLoaders();                        // IBrandingByOwnerDataLoader
+```
+
+- `IBrandingService.ChangeColorsAsync(owner, light, dark)` replaces the colours of both themes. `GetAsync(owner)` returns
+  a branding without colours for an owner without a row.
+- A slot without a colour keeps the default of the user interface. Do not store the default colours.
+- `HexColor` has `ContrastWith`, `InkFor` and `Mix`. `MailPalette.With(primary, accent, text)` gives the colours of a mail.
+- `BrandImageSlots<TImageSlot>` says which logo replaces a missing logo. The application stores the files, for example with
+  Storage.
+- A contracts project references `DylansTechStack.Pro.Branding.Abstractions` for `HexColor` and `BrandColor<TColorSlot>`.
+- Do not write a colour type, a contrast calculation or a table of colours by hand. Full page: `branding/overview`.
+
 ## Sign-in for a web app (BFF)
 
 A web app that must hold no token signs in through the API. `DylansTechStack.DDD.AspNetCore.Bff` keeps the tokens on
@@ -776,6 +801,7 @@ this skill:
 | The activity and the duration of each request (`DtsTelemetry`), OpenTelemetry in a host | `telemetry` |
 | Files through `IObjectStorage` and Supabase Storage | `supabase-storage` |
 | A table of files with kinds, slots, usage and clean-up (DTS Pro Storage) | `storage/overview` |
+| The colours and the logos of a tenant (DTS Pro Branding) | `branding/overview` |
 | A web app that signs in through the API and holds no token (`AddBff`, `AddSupabaseBff`, `UseBff`, `MapSupabaseBff`) | `bff` |
 | BFF sessions in a Postgres table (`AddBffSessions`, `AddBffEntityFrameworkStore<TContext>`, `AddBffKeys`, `PersistKeysToBffTable<TContext>`) | `bff-session-store` |
 | Validation rules for value objects without FluentValidation (`Rules<T>`) | `validation-rules` |
