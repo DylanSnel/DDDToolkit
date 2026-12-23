@@ -857,19 +857,19 @@ public record DomainName : SingleValueObject<string>, IValidatable<ValidDomainNa
 
 Namespace `DTS.Tenancy`.
 
-The mail domain of a tenant domain, such as `harbor.example`: at most 253 characters, lowercase letters, digits, dots and dashes, ending in a dot and a top-level domain of two or more letters.
+The mail domain of a tenant domain, such as `harbor.example`. A domain has at most 253 characters, which are lowercase letters, digits, dots and hyphens. The domain ends in a dot and a top-level domain of two or more letters.
 
-[`Create`](#createstring) trims and lowercases what it is given, so `" Harbor.Example "` and `harbor.example` are the same domain. [`OfAddress`](#ofaddressstring) takes the part of an address after the `@`. The generator adds `ValidDomainName`, the twin that is valid by construction.
+[`Create`](#createstring) trims the value and makes it lowercase, so `" Harbor.Example "` and `harbor.example` give the same domain. [`OfAddress`](#ofaddressstring) takes the part of an address after the last `@`. The generator writes `ValidDomainName`, the twin that is always valid.
 
 | Member | Summary |
 |---|---|
-| `MaxLength = 253` | The longest domain: 253 characters, the limit of a DNS name. |
-| `Pattern = "^[a-z0-9.-]+\\.[a-z]{2,}$"` | What a domain looks like: lowercase letters, digits, dots and hyphens, and a top-level domain of two letters or more. |
+| `MaxLength = 253` | The most characters a domain can have. The limit of a DNS name is 253 characters. |
+| `Pattern = "^[a-z0-9.-]+\\.[a-z]{2,}$"` | The regular expression that a domain matches. The top-level domain has two or more letters. |
 | [`DomainName(string)`](#domainnamestring) | *No documentation.* |
 | [`DomainName()`](#domainname-1) | *No documentation.* |
 | `bool IsWellFormed { get; }` | Whether the domain follows [`Pattern`](#domainname) and is at most [`MaxLength`](#domainname) characters. |
-| [`Create(string)`](#createstring) | A domain from what a person typed: trimmed and lowercased, and not yet checked. |
-| [`OfAddress(string?)`](#ofaddressstring) | The domain of an e-mail address: the part after its last `@`, trimmed and lowercased. |
+| [`Create(string)`](#createstring) | Makes a domain from the text that a person typed. |
+| [`OfAddress(string?)`](#ofaddressstring) | Returns the domain of an email address, which is the part after the last `@`, trimmed and in lowercase. |
 | [`Validate(ValidationErrorBuilder)`](#validatevalidationerrorbuilder) | The rules, as a list of reasons. |
 | [`ToValid()`](#tovalid) | The always-valid twin. |
 | [`implicit operator string(DomainName)`](#implicit-operator-stringdomainname) | The value. |
@@ -897,7 +897,7 @@ protected DomainName()
 public static DomainName Create(string value)
 ```
 
-A domain from what a person typed: trimmed and lowercased, and not yet checked.
+Makes a domain from the text that a person typed. The method trims the text, makes it lowercase and does not validate it.
 
 **Parameters**
 
@@ -909,7 +909,7 @@ A domain from what a person typed: trimmed and lowercased, and not yet checked.
 public static DomainName? OfAddress(string? address)
 ```
 
-The domain of an e-mail address: the part after its last `@`, trimmed and lowercased. `null` for an address without an `@` or with nothing after it.
+Returns the domain of an email address, which is the part after the last `@`, trimmed and in lowercase. The method returns `null` for an address without an `@`, or with nothing after the `@`.
 
 **Parameters**
 

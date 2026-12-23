@@ -794,7 +794,9 @@ public sealed record TenantOpenedV1(TenantId Tenant, TenantSlug Slug);
 - The package carries `[assembly: SharedKernel]` ([A shared kernel](../modules.md#a-shared-kernel)). The generated
   `Add{Module}Converters()` and `Add{Module}GraphQlRuntimeBindings()` of each module that references the package
   register `TenantSlug`. A module that keeps a copy of the slug in its own table needs no converter by hand.
-- `DomainName`, the mail domain of a [tenant domain](domains.md), is in the same package and works the same way.
+- `DomainName`, the mail domain of a [tenant domain](domains.md), is in the same package. The generated
+  `Add{Module}Converters()` and `Add{Module}GraphQlRuntimeBindings()` register `DomainName` as they register
+  `TenantSlug`. The JSON of an event holds the domain as a string, such as `"harborworks.example"`.
 
 ### The kind of a unit
 

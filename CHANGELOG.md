@@ -15,6 +15,7 @@ DTS Pro 0.65.0 comes out with this release. DTS Pro 0.65.0 has these changes:
 - Breaking: `DomainName` is in the package `DylansTechStack.Pro.Tenancy.Abstractions`, and a GraphQL field of the type
   `DomainName` is a `String`.
 - Breaking: the events of a tenant domain, `IDomainTxtLookup` and `JoinableTenant` have a `DomainName` in place of a string.
+- Breaking: `TenantDomainJoinPolicyChanged.JoinRole` is a `RoleKey`.
 - Breaking: `JoinableTenant.Slug` and `LoginPolicy.TenantSlug` are a `TenantSlug`.
 
 ### Changed
