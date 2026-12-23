@@ -1231,6 +1231,7 @@ Where the database keeps the rights and shows a seat only its own ([`TenancyData
 | `IQueryable<PlacementRow<TSeatId, TUnitId>> Placements { get; }` | Where seats are placed. |
 | `IQueryable<SeatRow<TTenantId, TSeatId>> Seats { get; }` | The seats. |
 | [`SeatsHoldingPermissionAt(string, TUnitId)`](#seatsholdingpermissionatstring-tunitid) | The seats that hold `permission` at `unit` now, as the storage itself answers the calling seat, or `null` when it has no answer of its own and the question is worked out over the rows above. |
+| [`GrantsWithPermissionAt(string, TUnitId)`](#grantswithpermissionatstring-tunitid) | The grants that give `permission` at `unit` now, as the storage reads them for the calling seat. |
 | [`HoldsAtTenantAsync(TTenantId, TSeatId, string, DateTimeOffset, CancellationToken)`](#holdsattenantasyncttenantid-tseatid-string-datetimeoffset-cancellationtoken) | Whether `seat` holds `permission` at the root unit of `tenant` at `moment`, read by the storage with a query it keeps, or `null` when it has no such query and the question is worked out over the rows above. |
 | [`HoldsAtAsync(TTenantId, TSeatId, string, TUnitId, DateTimeOffset, CancellationToken)`](#holdsatasyncttenantid-tseatid-string-tunitid-datetimeoffset-cancellationtoken) | Whether `seat` holds `permission` at `unit` or at a unit above it at `moment`, read by the storage with a query it keeps, or `null` when it has no such query and the question is worked out over the rows above. |
 | [`HasUnitAsync(TTenantId, TUnitId, CancellationToken)`](#hasunitasyncttenantid-tunitid-cancellationtoken) | Whether `unit` is a unit of `tenant`, read by the storage with a query it keeps, or `null` when it has no such query and the question is worked out over [`ITenancyReadSource.Units`](queries.md#itenancyreadsourcettenantid-tseatid-tunitid-troleid). |
@@ -1281,6 +1282,25 @@ The seats that hold `permission` at `unit` now, as the storage itself answers th
 **Remarks**
 
 Answered by the database's function where it keeps the rights and the context's model maps the function's row, as `AddTenancy`, `AddTenancyReadModel` and `AddTenancyReadFunctions` do; `null` anywhere else.
+
+#### `GrantsWithPermissionAt(string, TUnitId)`
+
+```csharp
+public IQueryable<PermissionGrant<TSeatId, TUnitId, TRoleId>>? GrantsWithPermissionAt(
+    string permission,
+    TUnitId unit)
+```
+
+The grants that give `permission` at `unit` now, as the storage reads them for the calling seat. The value is `null` when the storage has no such query. The query then reads the rows above. The storage returns the grants that [`ITenancyQueries.GrantsWithPermissionAt`](queries.md#grantswithpermissionatstring-tunitid) describes.
+
+**Parameters**
+
+- `permission`: A live permission of the catalogue.
+- `unit`: The unit.
+
+**Remarks**
+
+Read with the function [`TenancyFunctionNames.GrantsWithPermissionAt`](#tenancyfunctionnames) under the same conditions as [`SeatsHoldingPermissionAt`](#seatsholdingpermissionatstring-tunitid). The value is `null` in every other case.
 
 #### `HoldsAtTenantAsync(TTenantId, TSeatId, string, DateTimeOffset, CancellationToken)`
 
@@ -1438,6 +1458,7 @@ The next three answer a seat what it may learn of other seats' rights, the one a
 | `PermissionsAUnitMoveChanges = "permissions_a_unit_move_changes"` | The rights a move of a unit changes, as rows of `"UnitId"`, `"Permission"`, `"EndsAt"`, `"Parent"` and `"OfCurrentSeat"`: its parameters are the unit's parent and the parent it would get. Answered to a seat that manages units at both: its own rights, and another seat's only where it reaches one parent and not the other, which is where the move changes it. |
 | `SeatsHoldingPermissionAt = "seats_holding_permission_at"` | The seats that hold a permission at a unit, as rows of `"SeatId"`: its parameters are the permission and the unit. A seat is answered each holder whose grant there it may read: itself, and any other seat at a unit where it manages grants, seats or units, or anywhere when it manages roles for the whole tenant. |
 | `PermissionHolders = "permission_holders"` | The active seats that hold permissions at a unit, as rows of `"Permission"` and `"SeatId"`: its parameters are the array of permissions and the unit. It answers every seat of the caller's tenant, whatever grants the caller reads, but only for the permissions of `ApplicationCatalogue.HoldersShown`, which the export writes into it. A seat outside the organization gets no row while the catalogue narrows such seats. |
+| `GrantsWithPermissionAt = "grants_with_permission_at"` | The grants that give a permission at a unit, as rows of `"SeatId"`, `"UnitId"` and `"RoleId"`. The parameters are the permission and the unit. For a permission of `ApplicationCatalogue.HoldersShown` the function returns every such grant of the caller's tenant, except to a seat outside the organization while the catalogue narrows such seats. For another permission the function returns the grants that the seat may read, as [`SeatsHoldingPermissionAt`](#tenancyfunctionnames) does. |
 | `SeatToAdmit = "seat_to_admit"` | One seat of the caller's tenant, as a row of `"Kind"`, `"InOrganization"` and `"Active"`: its parameter is the seat's id. One row, or none for a seat of another tenant and an id no seat has. A calling seat is answered an active seat alone, and scoped system work a seat of its tenant whatever its status. It answers past what the caller reads of the seats, so a module admits a seat as a member that the caller cannot list, and it answers the one id asked, so nobody lists the seats through it. |
 | `SeatHoldsPermission = "seat_holds_permission"` | Whether a seat holds a permission at a unit at a moment, as a `boolean`: its parameters are the seat's id, the permission, the unit's id and the moment. A null unit asks for a grant at the root. A calling seat is answered about itself alone, and scoped system work about any seat of its tenant. The repositories and the questions ask it for the access check where the database keeps the rights. |
 | `UnitsNamed = "units_named"` | What units of the caller's tenant are called, as rows of `"Id"`, `"Name"`, `"Path"` and `"Depth"`: its parameter is the array of the units asked about. The name and path of each of those that is the tenant's, and nothing more of it, whatever the seat reads of the organization: a seat on a project at a unit it is not placed under, or one an application's restrictive rule keeps out of the units, still reads what that unit is called. |
@@ -1568,6 +1589,37 @@ The properties behind [`Columns`](#tenancyattribution), in the same order, of an
 ## History
 
 Namespace `DTS.Tenancy.EntityFramework`.
+
+### `TenancyAccessEvents`
+
+```csharp
+public static class TenancyAccessEvents
+```
+
+The domain events of Tenancy that change who may do what. The event log keeps them with `AddTenancyEventLog`, and the audit keeps them with `KeepAccessEvents` of `DTS.Audit.Tenancy`.
+
+| Member | Summary |
+|---|---|
+| [`Of()`](#of) | Lists the classes of the events, closed over the application's ids. |
+
+#### `Of()`
+
+```csharp
+public static IReadOnlyList<Type> Of<TTenantId, TSeatId, TUnitId, TRoleId>()
+    where TTenantId : struct, IEntityId, IEquatable<TTenantId>
+    where TSeatId : struct, IEntityId, IEquatable<TSeatId>
+    where TUnitId : struct, IEntityId, IEquatable<TUnitId>
+    where TRoleId : struct, IEntityId, IEquatable<TRoleId>
+```
+
+Lists the classes of the events, closed over the application's ids. The events that rename an organization, a unit or a role, and the event for a new description of a role, are not in the list. Those events change nobody's access.
+
+**Type parameters**
+
+- `TTenantId`: The application's tenant id.
+- `TSeatId`: The application's seat id.
+- `TUnitId`: The application's unit id.
+- `TRoleId`: The application's role id.
 
 ### `TenancyEventLogExtensions`
 
