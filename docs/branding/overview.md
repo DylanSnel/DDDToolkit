@@ -11,12 +11,12 @@ the table `Branding`, with the colours that the owner set for the light and the 
 the default colour of the application. For example, Harbor Works sets the primary colour of the light theme to `#7a1f3d`, and
 every other colour stays the default.
 
-## What it covers
+## Scope of Branding
 
 - **Theme colours.** The application declares an enum with the colours that an owner can change. The service checks and
   stores them.
-- **Contrast.** `HexColor` calculates the contrast ratio of WCAG 2 between two colours. A screen can show a warning with
-  this ratio. The service refuses no colour for its contrast.
+- **Contrast.** `HexColor` calculates the contrast ratio of the Web Content Accessibility Guidelines 2 (WCAG 2) between
+  two colours. The guidelines ask for 4.5 to 1 for normal text. A screen can show a warning with this ratio. The service refuses no colour for its contrast.
 - **Mail colours.** `MailPalette` calculates the seven colours of a mail from three colours of the owner.
 - **Logo slots.** `BrandImageSlots` holds which logo replaces a missing logo.
 
