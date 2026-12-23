@@ -26,15 +26,6 @@ Branding stores no files. The application stores its logos, for example with one
 on its request, such as `[RequiresPermission(TenancyPermissions.SettingsManage)]`. The access check refuses a caller without
 the permission. Branding references no other supporting domain.
 
-## The packages
-
-| Package | What it holds |
-|---|---|
-| `DylansTechStack.Pro.Branding.Abstractions` | `HexColor`, `BrandColor<TColorSlot>`, `MailPalette` and `BrandImageSlots<TImageSlot>`. A contracts project can reference this package. |
-| `DylansTechStack.Pro.Branding` | The template `[BrandingAggregate<TOwnerId, TColorSlot>]`, `IBrandingService`, the event and the errors. |
-| `DylansTechStack.Pro.Branding.EntityFramework` | The table `Branding`, the repository and the registration of the service. |
-| `DylansTechStack.Pro.Branding.DataLoaders` | A GreenDonut DataLoader that reads the branding of several owners in one query. |
-
 ## How the pieces connect
 
 The diagram shows the classes of Branding with the example of Harbor Works. Purple: the branding of an owner; grey: the
@@ -72,6 +63,15 @@ classDiagram
 - **`IBrandingService`** reads the branding of Harbor Works and sets its primary colour to `#7a1f3d`.
 - **`MailPalette`** gives the band at the top of a mail of Harbor Works the colour `#7a1f3d`.
 - **`BrandImageSlots`** gives the light logo of Harbor Works to a screen that asks for the empty slot of the dark logo.
+
+## The packages
+
+| Package | What it holds |
+|---|---|
+| `DylansTechStack.Pro.Branding.Abstractions` | `HexColor`, `BrandColor<TColorSlot>`, `MailPalette` and `BrandImageSlots<TImageSlot>`. A contracts project can reference this package. |
+| `DylansTechStack.Pro.Branding` | The template `[BrandingAggregate<TOwnerId, TColorSlot>]`, `IBrandingService`, the event and the errors. |
+| `DylansTechStack.Pro.Branding.EntityFramework` | The table `Branding`, the repository and the registration of the service. |
+| `DylansTechStack.Pro.Branding.DataLoaders` | A GreenDonut DataLoader that reads the branding of several owners in one query. |
 
 ## Detailed pages
 
