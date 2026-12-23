@@ -169,6 +169,7 @@ The reference lists every member of `TenantDomainService` ([Tenant domains](refe
 | `Tenancy.Domain.NotFound` | The domain is not one of the current tenant's. |
 | `Tenancy.Domain.NotVerified` | SSO is turned on, or the join policy is opened, for an unverified domain. |
 | `Tenancy.Domain.JoinTarget-Required` | A join policy other than `Closed` has no unit or no role. |
+| `Tenancy.Role.NotForUnit` | The role of the join policy has the audience `RoleAudience.Resource`. |
 | `Tenancy.Domain.Check-TooSoon` | The domain was checked less than `CheckInterval` ago. |
 | `Tenancy.Domain.VerifiedElsewhere` | The save of a verification found the domain verified at another tenant. |
 

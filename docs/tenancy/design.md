@@ -106,4 +106,5 @@ says starter role too, in C# and in SQL. Upgrading loses no row:
    `tenant_roles_with_starter_roles()`, which returns `"FromStarterRole"`. The access file drops the old functions. It
    does not drop the old triggers, so the migration in step 2 does.
 
-The sample's migration `StarterRolesRenamed` does all of this.
+The sample's migration `StarterRolesRenamed` does all of this. Since 0.63.0 the read function is
+`tenant_roles_with_audience()`.

@@ -172,7 +172,7 @@ A ready-made role the application offers. A tenant is given a copy of every star
 | Member | Summary |
 |---|---|
 | `MaxKeyLength = 64` | The longest permission: what a storage keeps the starter role a role was made from in. |
-| [`StarterRole(string, string, string, IReadOnlyList<string>, TenantShape?, bool, bool, int)`](#starterrolestring-string-string-ireadonlyliststring-tenantshape-bool-bool-int) | The primary constructor. The summary of the type describes what the constructor makes. |
+| [`StarterRole(string, string, string, IReadOnlyList<string>, TenantShape?, bool, bool, int, RoleAudience)`](#starterrolestring-string-string-ireadonlyliststring-tenantshape-bool-bool-int-roleaudience) | The primary constructor. The summary of the type describes what the constructor makes. |
 | `string Key { get; init; }` | The starter role's key, unique in the catalogue, at most [`MaxKeyLength`](#starterrole) characters. |
 | `string Name { get; init; }` | The name of the role made from it. |
 | `string Description { get; init; }` | The description of the role made from it. |
@@ -181,8 +181,9 @@ A ready-made role the application offers. A tenant is given a copy of every star
 | [`Administers`](#administers) | Whether this is the administrators' starter role of the shapes it is seeded for: the first administrator is granted it. |
 | `bool SeedOnProvision { get; init; }` | Whether a newly provisioned tenant gets a copy. |
 | `int Order { get; init; }` | Where it is listed; lower first. |
+| `RoleAudience Audience { get; init; }` | The audience of the role that is made from this starter role ([`RoleAudience`](aggregates.md#roleaudience)). A starter role with [`RoleAudience.Resource`](aggregates.md#roleaudience) lists no permission of Tenancy and none that is asked for the whole tenant, and it does not administer. The audience of a role is fixed, so a role that a tenant has already keeps its audience and stops following a starter role whose audience the application changes. Give the starter role a new key in that case. |
 
-#### `StarterRole(string, string, string, IReadOnlyList<string>, TenantShape?, bool, bool, int)`
+#### `StarterRole(string, string, string, IReadOnlyList<string>, TenantShape?, bool, bool, int, RoleAudience)`
 
 ```csharp
 public StarterRole(
@@ -193,7 +194,8 @@ public StarterRole(
     TenantShape? SeededFor = null,
     bool Administers = false,
     bool SeedOnProvision = true,
-    int Order = 100)
+    int Order = 100,
+    RoleAudience Audience = Organization)
 ```
 
 The primary constructor. The summary of the type describes what the constructor makes.
@@ -212,6 +214,7 @@ The primary constructor. The summary of the type describes what the constructor 
   An application that marks no starter role as administering gets [`TenancyStarterRoles.DefaultAdministrators`](#defaultadministrators), which lists no permissions, for every shape. One that marks a starter role marks one for every shape: a single one with no `SeededFor`, or one for each shape, with that shape as its `SeededFor`.
 - `SeedOnProvision`: Whether a newly provisioned tenant gets a copy.
 - `Order`: Where it is listed; lower first.
+- `Audience`: The audience of the role that is made from this starter role ([`RoleAudience`](aggregates.md#roleaudience)). A starter role with [`RoleAudience.Resource`](aggregates.md#roleaudience) lists no permission of Tenancy and none that is asked for the whole tenant, and it does not administer. The audience of a role is fixed, so a role that a tenant has already keeps its audience and stops following a starter role whose audience the application changes. Give the starter role a new key in that case.
 
 #### `Administers`
 
@@ -260,6 +263,8 @@ Some permissions manage access: they give power over other people's access, and 
 | [`ManagesAccess(string)`](#managesaccessstring) | Whether `permission` manages access: it is declared, not retired, and marked, where it is declared or by the application. |
 | [`AccessManagingPermissionsOf(RoleFacts)`](#accessmanagingpermissionsofrolefacts) | The permissions of a role that manage access, each once, in ordinal order: none for an archived role, which grants nothing, and none that are not live. |
 | [`Expand(IEnumerable<string>)`](#expandienumerablestring) | The permissions a role made of `permissions` grants: trimmed, with the live permissions each one implies added, distinct, in ordinal order. |
+| [`IsFor(RoleAudience, string)`](#isforroleaudience-string) | Whether a role with the audience `audience` may hold `permission`. |
+| [`ExpandFor(RoleAudience, IEnumerable<string>)`](#expandforroleaudience-ienumerablestring) | The permissions a role with the audience `audience` made of `permissions` grants, as [`Expand`](#expandienumerablestring) returns them. |
 | [`StarterRolesFor(TenantShape)`](#starterrolesfortenantshape) | The starter roles a newly provisioned tenant of `shape` gets a copy of, in their order: those seeded on provision whose [`StarterRole.SeededFor`](#starterrole) is that shape or every shape. |
 | [`AdministratorStarterRoleFor(TenantShape)`](#administratorstarterrolefortenantshape) | The starter role the first administrator of a tenant of `shape` is granted: the application's, or [`TenancyStarterRoles.DefaultAdministrators`](#defaultadministrators) when it declares none. |
 | [`RequireAskable(string)`](#requireaskablestring) | Checks a permission that code is about to ask about. |
@@ -368,6 +373,36 @@ The permissions a role made of `permissions` grants: trimmed, with the live perm
 - `permissions`: The permissions asked for.
 
 **Returns**: The permissions, or `Tenancy.Role.Permission-Unknown` with the offending permissions in `Permissions` for a permission the catalogue does not know or has retired.
+
+#### `IsFor(RoleAudience, string)`
+
+```csharp
+public bool IsFor(RoleAudience audience, string permission)
+```
+
+Whether a role with the audience `audience` may hold `permission`. A role with [`RoleAudience.Resource`](aggregates.md#roleaudience) holds no permission of Tenancy and none that is asked for the whole tenant ([`Permission.TenantWide`](#permission)). A role with [`RoleAudience.Organization`](aggregates.md#roleaudience) may hold every permission. A role screen calls this method to build its list of permissions.
+
+**Parameters**
+
+- `audience`: The audience of the role.
+- `permission`: The permission.
+
+#### `ExpandFor(RoleAudience, IEnumerable<string>)`
+
+```csharp
+public Result<IReadOnlyList<string>> ExpandFor(
+    RoleAudience audience,
+    IEnumerable<string> permissions)
+```
+
+The permissions a role with the audience `audience` made of `permissions` grants, as [`Expand`](#expandienumerablestring) returns them.
+
+**Parameters**
+
+- `audience`: The audience of the role.
+- `permissions`: The permissions asked for.
+
+**Returns**: The permissions, `Tenancy.Role.Permission-Unknown`, or `Tenancy.Role.Permission-NotForResource` with the offending permissions in `Permissions` for a permission that a role with this audience does not hold.
 
 #### `StarterRolesFor(TenantShape)`
 

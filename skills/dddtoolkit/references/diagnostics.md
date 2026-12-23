@@ -442,10 +442,15 @@ with a request of the module's before publishing.
 Warning, on the aggregate a `[Member<TId, TMemberId, TRoleId, TResource>]` class names as its resource
 (`DTS.Membership`). The package's generator writes a private `Members` property on that
 aggregate, a `MemberList<TMember, TId, TMemberId, TRoleId>`, and could not: the message lists what it could
-not tell. It needs exactly one of each on the aggregate: a get-only `partial` collection of the member class
-(`IReadOnlyList<T>`, `IReadOnlyCollection<T>` or `IEnumerable<T>`); the one property of `TMemberId` marked
-`[Owner]`; and `TId` must have a `Create()`, which the generator writes for an
-`[EntityId<Guid>]` and an id over a `long` declares itself. A member id that
+not tell. The aggregate needs:
+
+- One get-only `partial` collection of the member class (`IReadOnlyList<T>`, `IReadOnlyCollection<T>` or
+  `IEnumerable<T>`).
+- One property of `TMemberId` marked `[Owner]`. A class marked `[OwnersByRole]` has no `[Owner]` property. A class with
+  both attributes gets DDD00059.
+- A `Create()` on `TId`. The generator writes it for an `[EntityId<Guid>]`. An id over a `long` declares it itself.
+
+A member id that
 another generator writes, the id of an `[AggregateRoot<Guid>]`, cannot be seen by it: declare that id with
 `[EntityId<Guid>]` yourself. Add what is missing,
 for example `[Owner] public UserId OwnerId { get; private set; }`. If the

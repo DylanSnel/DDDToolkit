@@ -8,7 +8,34 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 [commit log](https://github.com/DylansTechStack/DDDToolkit/commits/main) and the
 [git tags](https://github.com/DylansTechStack/DDDToolkit/tags).
 
-## [Unreleased]
+## [0.63.0] - 2026-12-23
+
+DTS Pro 0.63.0 comes out with this release. DTS Pro 0.63.0 has these changes:
+
+- A role of Tenancy has an `Audience`. `RoleAudience.Organization` is for a grant at a unit, and
+  `RoleAudience.Resource` is for a member of one resource.
+- A permission with only the level `[AtTenant]` gets `Permission.TenantWide`. A role for a resource
+  cannot hold such a permission.
+- `[OwnersByRole]` marks a resource of Membership whose owners are the members with one role. The application
+  registers an `IOwnerRole<TResource, TRoleId>` that returns this role.
+- `HoldersAsync` of the member service returns who holds a permission on a resource.
+- `IHoldersAtPlace<TResourceId, TPlaceId, TMemberId>` returns the holders at a place of the application.
+- `Add{Resource}MembersDataLoader()` registers the DataLoader for the members of a resource.
+- Breaking: the table `Roles` has the new column `Audience`. An application needs a migration.
+- Breaking: the read function `tenant_roles_with_audience()` replaces `tenant_roles_with_starter_roles()`.
+- Breaking: `IMemberRepository` has a fourth type parameter, `TRoleId`.
+- Breaking: `IMemberRepository` has the new methods `RolesWithAsync` and `HoldersFromAboveAsync`.
+- Breaking: `MemberMapping.Owner` can be `null`.
+
+### Added
+
+- The Tenancy docs describe the audience of a role (`Role.Audience`).
+- The Membership docs describe a resource with several owners (`[OwnersByRole]`).
+- The Membership docs describe the holders of a permission on a resource (`HoldersAsync`).
+- The Membership docs describe the DataLoader for the members of a resource.
+- The docs of the Tenancy sample describe workshops, a resource with several leads.
+- The agent skill covers `RoleAudience`, `[OwnersByRole]`, `HoldersAsync`, `IHoldersAtPlace` and
+  `Add{Resource}MembersDataLoader()`.
 
 ### Added
 
@@ -28,8 +55,8 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
   module.
 - DDD00085 also reports an inherited `[Own]` or `[OrOwn]` that no class of the request reads when the request takes the
   default of its module. Before this version such a request got the default alone, without a diagnostic.
-- `[InTenant]` or `[SignedIn]` beside `[Own]` alone is the warning DDD00084 where the caller's own already requires it.
-  Before this version such a request was the error DDD00085.
+- `[InTenant]` or `[SignedIn]` beside `[Own]` alone reports the diagnostic DDD00084, with the severity Warning, where
+  the caller's own already requires it. Before this version such a request reported DDD00085, with the severity Error.
 
 ## [0.62.0] - 2026-12-23
 

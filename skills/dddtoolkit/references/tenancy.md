@@ -309,6 +309,15 @@ public sealed partial class ShopSeat
   never from the request. The setting is on the part marked `[TenancyCatalogue]`, so the host and the
   export read one value. On Postgres export and apply the access files after changing it:
   `tenancy.policies-in-place` refuses a database written the other way round.
+- **A role has an audience, fixed when the role is made.** `RoleAudience.Organization` (the default) is for a grant at a
+  unit. `RoleAudience.Resource` is for a member of one resource, such as a workshop lead. A role for a resource holds no
+  permission of Tenancy and no permission with `Permission.TenantWide`. The generator sets `TenantWide` for a permission
+  with only the level `[AtTenant]`. The refusal is `Tenancy.Role.Permission-NotForResource`. Set the audience with
+  `Audience: RoleAudience.Resource` on the `StarterRole` or `roles.CreateAsync(..., audience:)`. List the roles of one
+  audience with `roles.ListAsync(RoleAudience.Resource, ct)`. `catalogue.IsFor(audience, permission)` returns
+  whether a role with that audience may hold the permission. A role screen calls `IsFor` to build its list of
+  permissions. `SeatService.GrantAsync` gives a role of either audience at a unit. A handler that refuses a role for a
+  resource checks `role.Audience`. The column `Roles.Audience` needs an EF Core migration.
 - **Starter roles after provisioning.** A tenant's roles start as copies of the catalogue's starter roles, and
   are the tenant's own to rename and to give other permissions. `builder.Services.SyncStarterRoles()` in the host,
   beside `RunStartupChecks()` and not a check, since it changes roles, makes every role made from a starter role
@@ -380,7 +389,8 @@ public sealed partial class ShopSeat
   `[JoinRequestAggregate<JoinRequestId>] partial class JoinRequest`, and call `modelBuilder.AddTenancyJoinRequests(database:
   Database)`, `services.AddTenancyJoinRequests<TContext>()` and `outbox.AddTenancyJoinRequestEvents()`, each after its call for
   the domains. `domains.ChangeJoinPolicyAsync(domain, JoinPolicy.OnApproval, unit, RoleKey.Create("observer"), ct)` sets who
-  may join, and the unit and the role that a person who joins gets. A request of a person without a seat declares
+  may join, and the unit and the role that a person who joins gets. The method refuses a role with
+  `RoleAudience.Resource` (`Tenancy.Role.NotForUnit`). A request of a person without a seat declares
   `[SignedIn]`, and its handler calls `IJoinService`: `ListJoinableAsync(address, ct)`, `JoinAsync(tenant, address, ct, configure, configureSeat)`, `ListMineAsync(ct)` and `WithdrawAsync(request, ct)`. A
   seat with `tenancy.seats.invite` at the unit uses `ListPendingAsync(ct)` and `DeclineAsync(request, reason, ct, configure)`.
   `ApproveAsync(request, ct, configureSeat)` also needs `tenancy.grants.manage` at the unit, and the caller must be able to

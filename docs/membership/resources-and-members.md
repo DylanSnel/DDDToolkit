@@ -21,6 +21,7 @@ beside Tenancy.
 | `DylansTechStack.Pro.Membership` | The templates, the member list, the services' base classes and the generator that writes the list and the services, the rules, the access manager (`MembershipAccessManager<TResource>`) and the requirements. It has no database code. |
 | `DylansTechStack.Pro.Membership.Abstractions` | Membership's markers for domain classes: `[At]`, on each property that says where a resource hangs, one per kind of place, nullable where a place may be empty, in the namespace `DTS.Membership`. No Entity Framework. `DTS.Membership` references it. |
 | `DylansTechStack.Pro.Membership.EntityFramework` | The mapping by convention, with `HasMembers()` and `IsCustomRole()` for names of your own, the registrations, the stores the services load and save through, and `WhereIHold` for your own queries, on any provider. Its generator writes the [join with Tenancy](beside-an-organization.md#with-tenancy). |
+| `DylansTechStack.Pro.Membership.DataLoaders` | The GreenDonut DataLoader that reads the members of several resources in one query ([Members in GraphQL](#members-in-graphql)). |
 | `DylansTechStack.Pro.Membership.Postgres` | The functions your row access rules call, the lock on the member rows, and a start-up check ([On Postgres](postgres.md)). |
 
 - **Membership needs no dispatcher and no Tenancy.** Members are your users unless the rules say
@@ -251,7 +252,8 @@ partial class Document : global::DTS.Membership.IMembershipResource<global::Fili
   generator guesses nothing:
   - the get-only `partial` collection of the member class, typed `IReadOnlyList<T>`, `IReadOnlyCollection<T>` or
     `IEnumerable<T>`;
-  - the `[Owner]` property, of the member id's type.
+  - the `[Owner]` property, of the member id's type. A class marked `[OwnersByRole]` has none
+    ([Several owners](#several-owners)).
 - **The list passes the resource's name to every error it returns**, as the argument `Resource`.
 - **A new member row gets its id in code**, from `DocumentShareId.Create()`. The generator writes `Create()` for an
   `[EntityId<Guid>]`. An id over any other type declares its own `Create()`.
@@ -314,6 +316,9 @@ The generator writes two services for a resource, into the project of the member
 | `RemoveAsync(resource, member)` | takes a member off, with its roles | the permission marked `ManagesMembers` |
 | `LeaveAsync(resource)` | takes the caller off, with its roles | to see the resource, and to be a member that is not the owner |
 | `NameOwnerAsync(resource, owner, formerOwner)` | names another owner ([Rules of the member list](#rules-of-the-member-list)) | the permission marked `NamesOwner` |
+| `OpenAsync(resource, owners)` | adds a new resource with its first owners ([Several owners](#several-owners)) | nothing more than the request's check |
+| `ChangeOwnersAsync(resource, add, remove)` | adds and removes owners in one change ([Several owners](#several-owners)) | the permission marked `NamesOwner` or the one marked `ManagesMembers` |
+| `HoldersAsync(resource, permission)` | who holds a permission on the resource ([Holders of a permission on a resource](permissions-and-roles.md#holders-of-a-permission-on-a-resource)) | to see the resource |
 | `ListAsync(resource)` | the members of a resource the caller sees, the owner first, then by start | to see the resource |
 | `ListAsync(resources)` | the same for at most 200 resources, in one statement | nothing: a resource the caller does not see is left out |
 
@@ -345,6 +350,7 @@ The hooks are `partial` methods that the generator declares on the resource. Imp
 | `OnMemberRemoved(memberId)` | after a member was taken off |
 | `OnRoleGiven(memberId, role)`, `OnRoleTaken(memberId, role)` | after a role was given or taken |
 | `OnOwnerNamed(named)` | after another owner was named, with every change it made |
+| `OnOwnersChanged(changed)` | after owners were added or removed, on a resource marked `[OwnersByRole]`, instead of `OnOwnerNamed` |
 
 Raise your own domain events from the hooks. The package raises none.
 
@@ -432,7 +438,7 @@ refusal.
 - **Every member row has a kind.** `Add` and `NameOwner` take the member's kind. `Members.Open(now)` puts the owner on
   the list without a kind, and the member service gives it one with `GiveOwnerKind(kind)` before the save. The invariant
   `KindIsGiven` reports a row without a kind (`Membership.Member.Kind-Missing`).
-- **A resource has one owner.** `Members.Open(now)` puts the owner on the list, with no end and no role. The owner
+- **A resource with an `[Owner]` property has one owner.** `Members.Open(now)` puts the owner on the list, with no end and no role. The owner
   cannot be removed and cannot get a role (`Membership.Owner.Protected`) until somebody else is named owner.
 - **`NameOwnerAsync(resource, owner, formerOwner)` names a new owner.** The new owner is a member from now on, with no
   end and no role. The call adds the member if needed, drops the member's roles, lifts its end and moves its start to
@@ -457,6 +463,140 @@ refusal.
   [`OneMembershipPerMember()`](reference/resource-and-members.md#onemembershippermember) and `OwnerStays()`.
 - **For a screen of members**, the member service's `ListAsync` returns the owner first, then the other members by
   start ([tutorial step 6](tutorial.md#step-6-open-a-board-get-it-list-them)).
+
+## Several owners
+
+A resource with a property marked `[Owner]` has one owner. Mark the class `[OwnersByRole]` when a resource can have several
+owners. The owners are then the members that hold one role, the owner role. In Harbor Works, Leo and Juno both lead
+the workshop Crane shed at North Coast, so both hold the role Workshop lead on it.
+
+The aggregate has no owner property, and its constructor puts nobody on the list:
+
+```csharp
+[Member<WorkshopMemberId, SeatId, RoleId, Workshop>]
+public sealed partial class WorkshopMember;
+
+[OwnersByRole]
+[AggregateRoot<WorkshopId>]
+public sealed partial class Workshop
+{
+    public partial IReadOnlyList<WorkshopMember> Staff { get; }
+
+    // Runs after ChangeOwnersAsync changed the owners
+    partial void OnOwnersChanged(OwnersChanged<SeatId, RoleId> changed)
+        => RaiseDomainEvent(new WorkshopLeadsChanged(Id, changed.Added, changed.Removed));
+}
+```
+
+The application registers an `IOwnerRole<Workshop, RoleId>`, which returns the owner role. In this example the owner
+role is the copy that the tenant has of the starter role with the key `WorkshopMembership.LeadRole`:
+
+```csharp
+public sealed class WorkshopLead(IRoleService roles) : IOwnerRole<Workshop, RoleId>
+{
+    public async ValueTask<RoleId?> FindAsync(Workshop resource, CancellationToken cancellationToken)
+        => (await roles.ListAsync(RoleAudience.Resource, cancellationToken)).Value
+            .FirstOrDefault(role => role.FromStarterRole == WorkshopMembership.LeadRole)?.Id;
+}
+
+services.AddScoped<IOwnerRole<Workshop, RoleId>, WorkshopLead>();
+```
+
+One handler opens the workshop with its first owners. Another handler changes the owners later. `OpenAsync` and
+`ChangeOwnersAsync` return a `Result<Workshop>`. Each handler returns the result of its call:
+
+```csharp
+var opened = await members.OpenAsync(
+    new Workshop(WorkshopId.Create(), tenant, command.Name, command.Unit), command.Leads, cancellationToken);
+var changed = await members.ChangeOwnersAsync(command.Workshop, add: [vic], remove: [leo], cancellationToken);
+```
+
+The diagram shows the staff of Crane shed before and after the call above. Purple is the call, green are the
+owners, and grey are the members without the owner role.
+
+```mermaid
+flowchart LR
+    subgraph before["Before"]
+        leo1["<b>Leo</b><br/><small>owner</small>"]
+        juno1["<b>Juno</b><br/><small>owner</small>"]
+        vic1["<b>Vic</b><br/><small>member</small>"]
+    end
+    subgraph after["After"]
+        leo2["<b>Leo</b><br/><small>member</small>"]
+        juno2["<b>Juno</b><br/><small>owner</small>"]
+        vic2["<b>Vic</b><br/><small>owner</small>"]
+    end
+    before --> change["<b>ChangeOwnersAsync</b><br/><small>add Vic, remove Leo</small>"] --> after
+    classDef strong fill:#5b2ec933,stroke:#5b2ec9,stroke-width:2px
+    classDef good fill:#1f8a5b26,stroke:#1f8a5b
+    classDef muted fill:none,stroke:#9a9ab5,stroke-dasharray:4 3,color:#9a9ab5
+    class change strong
+    class leo1,juno1,juno2,vic2 good
+    class vic1,leo2 muted
+```
+
+- **An owner holds what the owner role gives.** Nobody holds a permission by owning the resource, so the setting `Owner`
+  of a permission has no effect there.
+- **At least one owner stays.** `ChangeOwnersAsync`, `TakeRoleAsync`, `RemoveAsync` and `LeaveAsync` refuse to take the
+  last owner, with `Membership.Owner.Last`. Another owner counts only when its membership and its owner role have no end.
+- **A new owner is a member from now on, with no end.** A member that becomes an owner keeps its other roles.
+- **A removed owner stays a member** with its other roles. Call `RemoveAsync` to take the member off the list.
+- **`GiveRoleAsync` and `AddAsync` with the owner role** make an owner as well. These two methods call the hooks `OnRoleGiven` and
+  `OnMemberAdded`.
+- **An owner is inside the organization.** Another kind of seat is refused with `Membership.Owner.OutsideOrganization`.
+- **The owner role can be missing.** `FindAsync` returns `null` for a tenant without the role. `OpenAsync` then adds the
+  first owners as members without a role, and `ChangeOwnersAsync` refuses with `Membership.Owner.Role-Missing`.
+- **One change cannot add and remove the same member** (`Membership.Owner.AddedAndRemoved`).
+- **`NameOwnerAsync` and `OpenAsync(resource)`** are for a resource with an `[Owner]` property.
+- A class with both `[Owner]` and `[OwnersByRole]` gets the diagnostic [DDD00059](../diagnostics.md#ddd00059).
+
+## Members in GraphQL
+
+A GraphQL field that shows the members of a resource reads them through a DataLoader. A list of 20 boards with their
+members then sends one query for the members. Reference `DylansTechStack.Pro.Membership.DataLoaders` in the application
+project of the module. The generator writes one registration for each member class.
+
+The diagram shows a list of three boards. Purple is the DataLoader, and green is the one query that it sends. Grey are
+the GraphQL fields that load members.
+
+```mermaid
+flowchart LR
+    crane["<b>Crane schedule</b><br/><small>members</small>"] --> loader["<b>IMembersDataLoader</b><br/><small>collects three board ids</small>"]
+    quay["<b>Quay plan</b><br/><small>members</small>"] --> loader
+    tide["<b>Tide table</b><br/><small>members</small>"] --> loader
+    loader --> query["<b>ListAsync(resources)</b><br/><small>one query</small>"]
+    classDef strong fill:#5b2ec933,stroke:#5b2ec9,stroke-width:2px
+    classDef good fill:#1f8a5b26,stroke:#1f8a5b
+    classDef muted fill:none,stroke:#9a9ab5,stroke-dasharray:4 3,color:#9a9ab5
+    class loader strong
+    class query good
+    class crane,quay,tide muted
+```
+
+The module registers the DataLoader in its application project:
+
+```csharp
+services.AddBoardMembersDataLoader();
+```
+
+The query handler takes the interface, with the resource's id and the member class:
+
+```csharp
+[InTenant]
+public sealed record ListBoardMembersQuery(BoardId Board) : IResultQuery<IReadOnlyList<BoardMember>>, IBoardsRequest;
+
+public sealed class ListBoardMembersHandler(IMembersDataLoader<BoardId, BoardMember> members)
+    : IResultQueryHandler<ListBoardMembersQuery, IReadOnlyList<BoardMember>>
+{
+    public async ValueTask<Result<IReadOnlyList<BoardMember>>> Handle(ListBoardMembersQuery query, CancellationToken cancellationToken)
+        => await members.LoadRequiredAsync(query.Board, cancellationToken);
+}
+```
+
+- The DataLoader reads through `ListAsync(resources)` of the member service, in one query for every 200 resources. Each
+  batch runs in a service scope of its own.
+- A board that the caller does not see gets `Membership.Resource.NotFound`.
+- The members come in the order of `ListAsync`. For a resource with an `[Owner]` property, the owner is first.
 
 ## Several kinds of resource
 

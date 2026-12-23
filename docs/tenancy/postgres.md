@@ -694,7 +694,7 @@ public async Task<List<string>> VisibleProjectsAsync(CancellationToken cancellat
 | `current_permissions()` | The rights the caller may read. For a seat, its own rights. For system work in a tenant, the rights of that tenant. | `"TenantId"`, `"SeatId"`, `"UnitId"`, `"RoleId"`, `"Permission"`, `"StartsAt"`, `"EndsAt"` |
 | `tenant_unit_paths()` | The closure of the tenant's tree. | `"TenantId"`, `"AncestorId"`, `"DescendantId"`, `"Distance"` |
 | `tenant_units()` | The tenant's units. | `"Id"`, `"TenantId"`, `"ParentId"`, `"Status"` |
-| `tenant_roles_with_starter_roles()` | The tenant's roles, with the permissions as an array of text. | `"Id"`, `"TenantId"`, `"FromStarterRole"`, `"Status"`, `"Permissions"` |
+| `tenant_roles_with_audience()` | The tenant's roles, with the permissions as an array of text. | `"Id"`, `"TenantId"`, `"Audience"`, `"FromStarterRole"`, `"Status"`, `"Permissions"` |
 | `tenant_placements()` | Where the tenant's seats are placed. | `"SeatId"`, `"UnitId"`, `"IsPrimary"`, `"TenantId"` |
 | `tenant_seats_with_kinds()` | The seats the caller may read. That is every seat, or only the seats that a [read rule of yours](#default-read-policies-for-seats-and-invitations) lets through. | `"Id"`, `"TenantId"`, `"Status"`, `"Kind"`, `"InOrganization"` |
 
@@ -702,6 +702,10 @@ public async Task<List<string>> VisibleProjectsAsync(CancellationToken cancellat
   other columns, so the function with the kinds has a new name. An access file drops `tenant_seats()` once no policy
   calls it. A rule that names the function by hand names the new one, through
   `TenancyFunctionNames.TenantSeats`.
+- **`tenant_roles_with_audience()` replaces `tenant_roles_with_starter_roles()`.** Postgres cannot
+  replace a function with one that returns other columns, so the function with the column `"Audience"` has a new name.
+  A module that calls `AddTenancyReadFunctions` gets a changed model snapshot, so add an EF Core migration to that
+  module. The `Up` of that migration is empty.
 - **They run as their caller.** The functions have no `SECURITY DEFINER` and no condition of their own, so the
   [policies](#what-the-policies-check) decide which rows come back. Signed-in users and the scoped system role may
   run them, and `anon` may not. Postgres inlines them into the calling query and plans them over Tenancy's tables

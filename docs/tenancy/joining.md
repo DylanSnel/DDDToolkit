@@ -42,6 +42,8 @@ var changed = await domains.ChangeJoinPolicyAsync(
 - Under the policy `Closed`, `ChangeJoinPolicyAsync` clears the unit and the role.
 - `ChangeJoinPolicyAsync` refuses an unverified domain with `Tenancy.Domain.NotVerified`, and a policy without a unit or a
   role with `Tenancy.Domain.JoinTarget-Required`.
+- The role must have the audience `RoleAudience.Organization`. `ChangeJoinPolicyAsync` refuses a role for a resource
+  with `Tenancy.Role.NotForUnit` ([The audience of a role](roles-and-permissions.md#the-audience-of-a-role)).
 
 ## States of a join request
 

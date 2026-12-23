@@ -286,6 +286,7 @@ Each method returns a failed `Result<T>` with a [`MembershipErrors`](refusals.md
 - A member is on the list once, for a period. A membership that has ended is over for good: the member comes back with a new one, without the roles of the old. One that still runs, or is still to start, is the member's one membership: a second is refused, whenever it would start.
 - A member holds each role at most once, each for a period of its own. A role counts only while the membership does, so none is given to a member whose membership has ended.
 - There is one owner, always a member, with no end, and holding no role: the owner holds what it holds by owning the resource, the permissions marked `Owner`. The owner cannot be removed, nor be given a role, until somebody else is named owner; the owner before then becomes what the call says, a member in a role or nobody on the list ([`FormerOwner`](#formerowner)).
+- A resource marked [`OwnersByRoleAttribute`](#ownersbyroleattribute) has no property with its owner. The owners of the resource are the members that hold the owner role, and at least one of them stays ([`ChangeOwners`](#changeownersireadonlylisttmemberid-member-memberkind-kind-ireadonlycollectiontmemberid-troleid-datetimeoffset-tmemberid), [`RequireOwnerBesides`](#requireownerbesidestmemberid-troleid-datetimeoffset)).
 
 Two of the rules are about the whole list, which only the aggregate has, so they are checks here ([`OneMembershipPerMember`](#onemembershippermember), [`OwnerStays`](#ownerstays)) for two invariants of the aggregate to call. The third, one hold per role, a member checks by itself.
 
@@ -301,6 +302,7 @@ Whether a member or a role may go on the list at all cannot be told from the lis
 | Member | Summary |
 |---|---|
 | [`MemberList(List<TMember>, TMemberId, string)`](#memberlistlisttmember-tmemberid-string) | The member list of one resource, over the collection its aggregate keeps. |
+| [`MemberList(List<TMember>, string)`](#memberlistlisttmember-string) | The member list of one resource marked [`OwnersByRoleAttribute`](#ownersbyroleattribute), over the collection its aggregate keeps. |
 | [`Open(DateTimeOffset)`](#opendatetimeoffset) | Opens the list of a new resource: puts its owner on it, from `now` on and with no end, holding no role, since the owner holds what it holds by owning the resource. |
 | [`GiveOwnerKind(MemberKind)`](#giveownerkindmemberkind) | Gives the owner's row of a new resource its kind of seat, once. |
 | [`Add(TMemberId, MemberKind, MemberPeriod, DateTimeOffset, TMemberId?)`](#addtmemberid-memberkind-memberperiod-datetimeoffset-tmemberid) | Adds a member for `period`, with no role yet: what else it may do comes with the roles it is given ([`GiveRole`](#giveroletmemberid-troleid-memberperiod-datetimeoffset-tmemberid)). |
@@ -309,6 +311,8 @@ Whether a member or a role may go on the list at all cannot be told from the lis
 | [`TakeRole(TMemberId, TRoleId)`](#takeroletmemberid-troleid) | Takes a role from a member, who stays a member with whatever else it holds. |
 | [`Remove(TMemberId)`](#removetmemberid) | Takes a member off the list, with every role it holds. |
 | [`NameOwner(TMemberId, MemberKind, FormerOwner<TRoleId>, DateTimeOffset)`](#nameownertmemberid-memberkind-formerownertroleid-datetimeoffset) | Names another owner: a member from now on and with no end, added when not a member yet, holding no role. |
+| [`ChangeOwners(IReadOnlyList<(TMemberId Member, MemberKind Kind)>, IReadOnlyCollection<TMemberId>, TRoleId, DateTimeOffset, TMemberId?)`](#changeownersireadonlylisttmemberid-member-memberkind-kind-ireadonlycollectiontmemberid-troleid-datetimeoffset-tmemberid) | Adds and removes owners of a resource marked [`OwnersByRoleAttribute`](#ownersbyroleattribute), in one change. |
+| [`RequireOwnerBesides(TMemberId, TRoleId, DateTimeOffset)`](#requireownerbesidestmemberid-troleid-datetimeoffset) | Requires an owner to stay when `member` loses the owner role or leaves the list. |
 | [`OneMembershipPerMember()`](#onemembershippermember) | The rule that a member is on the list once, checked after the fact: for an invariant of the aggregate to call, under the code [`MembershipRefusals.AlreadyMember`](refusals.md#membershiprefusals). |
 | [`OwnerStays()`](#ownerstays) | The rule that the owner is a member with no end, holding no role, checked after the fact: for an invariant of the aggregate to call, under the code [`MembershipRefusals.OwnerProtected`](refusals.md#membershiprefusals). |
 
@@ -322,9 +326,22 @@ The member list of one resource, over the collection its aggregate keeps.
 
 **Parameters**
 
-- `members`: The aggregate's own member collection: the field behind its generated read-only property.
+- `members`: The field behind the aggregate's generated read-only member property.
 - `owner`: The resource's owner, as the aggregate keeps it now.
 - `resource`: The resource's name ([`IMembershipResource.MembershipName`](#imembershipresource)), such as `documents`. Every error of the list carries it as the argument `Resource`.
+
+#### `MemberList(List<TMember>, string)`
+
+```csharp
+public MemberList(List<TMember> members, string resource)
+```
+
+The member list of one resource marked [`OwnersByRoleAttribute`](#ownersbyroleattribute), over the collection its aggregate keeps.
+
+**Parameters**
+
+- `members`: The field behind the aggregate's generated read-only member property.
+- `resource`: The resource's name ([`IMembershipResource.MembershipName`](#imembershipresource)).
 
 #### `Open(DateTimeOffset)`
 
@@ -484,6 +501,45 @@ The list does not keep who the owner is: the aggregate does, and keeps the answe
 - `now`: When the owner is named.
 
 **Returns**: What happened, for the aggregate to keep its owner by and raise its events from, or [`MembershipErrors.AlreadyOwner`](refusals.md#membershiperrorsalreadyowner).
+
+#### `ChangeOwners(IReadOnlyList<(TMemberId Member, MemberKind Kind)>, IReadOnlyCollection<TMemberId>, TRoleId, DateTimeOffset, TMemberId?)`
+
+```csharp
+public Result<OwnersChanged<TMemberId, TRoleId>> ChangeOwners(
+    IReadOnlyList<(TMemberId Member, MemberKind Kind)> added,
+    IReadOnlyCollection<TMemberId> removed,
+    TRoleId ownerRole,
+    DateTimeOffset now,
+    TMemberId? by = null)
+```
+
+Adds and removes owners of a resource marked [`OwnersByRoleAttribute`](#ownersbyroleattribute), in one change. A member in `added` gets `ownerRole` from now on and with no end. An added member joins the list when that member is not on the list yet, and its membership loses its end, because an owner's membership does not run out. A member in `removed` loses the owner role and stays a member with its other roles. An owner that is added again and a removed member that is no owner change nothing.
+
+**Parameters**
+
+- `added`: The members to make an owner, each with its kind of seat. The member service has checked them.
+- `removed`: The members to take the owner role from.
+- `ownerRole`: The role that makes a member an owner.
+- `now`: When the owners change.
+- `by`: Who changes them, or `null` for system work.
+
+**Returns**: What changed, or [`MembershipErrors.OwnerAddedAndRemoved`](refusals.md#membershiperrorsowneraddedandremoved) for a member in both lists, or [`MembershipErrors.LastOwner`](refusals.md#membershiperrorslastowner) for a change after which no member holds the owner role with no end.
+
+#### `RequireOwnerBesides(TMemberId, TRoleId, DateTimeOffset)`
+
+```csharp
+public Result RequireOwnerBesides(TMemberId member, TRoleId ownerRole, DateTimeOffset now)
+```
+
+Requires an owner to stay when `member` loses the owner role or leaves the list. A member that is no owner now passes. For an owner, another member has to hold `ownerRole` now, in a membership and a role with no end.
+
+**Parameters**
+
+- `member`: The member that is to lose the role or to leave.
+- `ownerRole`: The role that makes a member an owner.
+- `now`: The moment of the change.
+
+**Returns**: A success, or [`MembershipErrors.LastOwner`](refusals.md#membershiperrorslastowner).
 
 #### `OneMembershipPerMember()`
 
@@ -645,6 +701,48 @@ The primary constructor. The summary of the type describes what the constructor 
 - `StartMoved`: The later moment the new owner's membership was to start at, moved to now, or `null`.
 - `PreviousRole`: The role the owner before holds from now on, as a member, or `null` when it left the list (`PreviousLeft`).
 - `PreviousLeft`: Whether the owner before was taken off the list.
+
+### `OwnersChanged<TMemberId, TRoleId>`
+
+```csharp
+public sealed record OwnersChanged<TMemberId, TRoleId>
+    where TMemberId : struct, IEntityId, IEquatable<TMemberId>
+    where TRoleId : struct, IEntityId, IEquatable<TRoleId>
+```
+
+What a change of the owners did to a resource marked [`OwnersByRoleAttribute`](#ownersbyroleattribute). The hook `OnOwnersChanged` of the resource gets this record. The resource raises its events from the record.
+
+**Type parameters**
+
+- `TMemberId`: What a member is known by.
+- `TRoleId`: What a role is known by.
+
+| Member | Summary |
+|---|---|
+| [`OwnersChanged(TRoleId, IReadOnlyList<TMemberId>, IReadOnlyList<TMemberId>, IReadOnlyList<TMemberId>)`](#ownerschangedtroleid-ireadonlylisttmemberid-ireadonlylisttmemberid-ireadonlylisttmemberid) | The primary constructor. The summary of the type describes what the constructor makes. |
+| `TRoleId OwnerRole { get; init; }` | The role that makes a member an owner. |
+| `IReadOnlyList<TMemberId> Added { get; init; }` | The members that became an owner. A member that was an owner already is left out. |
+| `IReadOnlyList<TMemberId> Joined { get; init; }` | Those of `Added` that were no member before the change. |
+| `IReadOnlyList<TMemberId> Removed { get; init; }` | The members that stopped being an owner. A removed owner stays a member with its other roles. |
+
+#### `OwnersChanged(TRoleId, IReadOnlyList<TMemberId>, IReadOnlyList<TMemberId>, IReadOnlyList<TMemberId>)`
+
+```csharp
+public OwnersChanged(
+    TRoleId OwnerRole,
+    IReadOnlyList<TMemberId> Added,
+    IReadOnlyList<TMemberId> Joined,
+    IReadOnlyList<TMemberId> Removed)
+```
+
+The primary constructor. The summary of the type describes what the constructor makes.
+
+**Parameters**
+
+- `OwnerRole`: The role that makes a member an owner.
+- `Added`: The members that became an owner. A member that was an owner already is left out.
+- `Joined`: Those of `Added` that were no member before the change.
+- `Removed`: The members that stopped being an owner. A removed owner stays a member with its other roles.
 
 ## Periods and roles held
 
@@ -989,6 +1087,30 @@ The request states who may act on the owner's own, with the attributes for the c
 The property is of a type the caller has an own of: a `Guid`, the caller's verified identity; Tenancy's seat id; or a kind of the application's own that its `IOwnedByCurrentUser` says the caller's own of. It may be nullable, and a row whose owner is null is nobody's: nobody comes through as its owner. One per aggregate root, on the root itself, and never on an entity inside it, which a request does not name by its own id; on another type, or twice, it is DDD00087, and on a type nothing could say the caller's own of DDD00088.
 
 The check reads that one column of that one row, as the caller, so row level security still decides whether the row is there for the caller at all: a row it does not see is not found. Several owners of one aggregate are members, which Membership keeps.
+
+### `OwnersByRoleAttribute`
+
+```csharp
+[AttributeUsage(AttributeTargets.Class, Inherited = false)]
+public sealed class OwnersByRoleAttribute : Attribute
+```
+
+Namespace `DTS.Membership`.
+
+Marks a resource whose owners are the members that hold one role, the owner role. A resource marked `[OwnersByRole]` has no property marked `[Owner]`, and it can have several owners.
+
+```csharp
+[OwnersByRole]
+[AggregateRoot<WorkshopId>]
+public sealed partial class Workshop
+{
+    public partial IReadOnlyList<WorkshopMember> Staff { get; }
+}
+```
+
+The application registers an `IOwnerRole<Workshop, RoleId>`, which returns the owner role of a workshop. An owner holds what the owner role gives and nothing besides, so the permissions marked `Owner` have no holder by ownership on this resource.
+
+`OpenAsync(resource, owners)` of the member service opens the resource with its first owners, and `ChangeOwnersAsync` adds and removes owners in one change. The member service refuses a change that leaves the resource without an owner, with `Membership.Owner.Last`.
 
 ### `AtAttribute`
 

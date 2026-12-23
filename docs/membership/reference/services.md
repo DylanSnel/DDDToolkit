@@ -16,7 +16,7 @@ Namespace `DTS.Membership.Services`.
 ### `MemberService<TResource, TResourceId, TMember, TId, TMemberId, TRoleId>`
 
 ```csharp
-public class MemberService<TResource, TResourceId, TMember, TId, TMemberId, TRoleId>
+public class MemberService<TResource, TResourceId, TMember, TId, TMemberId, TRoleId> : IMemberLists<TResourceId, TMember>
     where TResource : AggregateRoot<TResourceId>, IMembershipResource, IMembershipResource<TMember, TMemberId, TRoleId>
     where TResourceId : struct, IEntityId, IEquatable<TResourceId>
     where TMember : MemberEntity<TId, TMemberId, TRoleId>
@@ -39,7 +39,7 @@ Each change takes the resource, or its id. Both do the same: the service loads t
 
 **What the service checks before a change, in order.** The service checks the permission of the caller first. Rules with [`MemberSource.Resolved`](rules.md#resolveddatabasefunction) refuse a caller whom `ICurrentMember.Require` of the application refuses. The application chooses the refusal code. A resource the caller may not see gives `Membership.Resource.NotFound`. A missing permission gives `Membership.NotPermitted`, which names the permission. A change of the members needs the permission the rules mark `ManagesMembers`. Naming an owner needs the permission marked `NamesOwner`. Only system work makes the change on a resource whose rules mark no permission with `ManagesMembers` or `NamesOwner`. When the access check already checked the current request for that permission on that resource, the service uses the result of that check and runs no second check. Then the service checks that the role is in use and may go to a member. Where the application registered an [`IMemberDirectory<TResourceId, TMemberId>`](#imemberdirectorytresourceid-tmemberid), the service also checks that the member is active. Then the guard `OnChangingMembers()` of the resource and the rules of the member list run. The save is last.
 
-**The caller's own place.** A caller that takes a role from itself, takes itself off, leaves, or hands on the resource it owns can lose the very right the save needs, where a database checks every row. Such a save runs as the resource's own work in its scope, for the caller ([`IOwnPlaceWork<TResourceId, TMemberId>`](#iownplaceworktresourceid-tmemberid)), when the request in hand is the one whose check read the resource and the unit of work holds nothing but the resource. Otherwise every save runs as the caller.
+**The caller's own place.** A caller that takes a role from itself, takes itself off, leaves, or hands on the resource it owns can lose the permission that the save needs, where a database checks every row. The save of a change to the caller's own place runs as system work in the resource's scope, for the caller ([`IOwnPlaceWork<TResourceId, TMemberId>`](#iownplaceworktresourceid-tmemberid)), when the request in hand is the one whose check read the resource and the unit of work holds nothing but the resource. Otherwise every save runs as the caller.
 
 **What stays yours.** The resource, its fields and its constructor, which opens its member list. The hooks the generator declares on it: the guard, `OnChangingMembers()`, and the events, `OnMemberAdded`, `OnMemberRemoved`, `OnRoleGiven`, `OnRoleTaken` and `OnOwnerNamed`. A rule of your own, such as that nobody gives a role for longer than they hold the permission, asked with the access manager before the call.
 
@@ -55,9 +55,10 @@ Each change takes the resource, or its id. Both do the same: the service loads t
 | Member | Summary |
 |---|---|
 | `MostResources = 200` | The most resources one list of several is asked about. |
-| [`MemberService(MembershipAccessManager<TResource>, IMemberRepository<TResource, TResourceId, TMemberId>, ICurrentUser, TimeProvider, IMemberRoles<TResourceId, TRoleId>?, IMemberDirectory<TResourceId, TMemberId>?, IMemberRolePolicy<TResourceId, TRoleId>?, IOwnPlaceWork<TResourceId, TMemberId>?, IMemberKinds<TResourceId, TMemberId>?)`](#memberservicemembershipaccessmanagertresource-imemberrepositorytresource-tresourceid-tmemberid-icurrentuser-timeprovider-imemberrolestresourceid-troleid-imemberdirectorytresourceid-tmemberid-imemberrolepolicytresourceid-troleid-iownplaceworktresourceid-tmemberid-imemberkindstresourceid-tmemberid) | The member service of one kind of resource. |
+| [`MemberService(MembershipAccessManager<TResource>, IMemberRepository<TResource, TResourceId, TMemberId, TRoleId>, ICurrentUser, TimeProvider, IMemberRoles<TResourceId, TRoleId>?, IMemberDirectory<TResourceId, TMemberId>?, IMemberRolePolicy<TResourceId, TRoleId>?, IOwnPlaceWork<TResourceId, TMemberId>?, IMemberKinds<TResourceId, TMemberId>?, IOwnerRole<TResource, TRoleId>?)`](#memberservicemembershipaccessmanagertresource-imemberrepositorytresource-tresourceid-tmemberid-troleid-icurrentuser-timeprovider-imemberrolestresourceid-troleid-imemberdirectorytresourceid-tmemberid-imemberrolepolicytresourceid-troleid-iownplaceworktresourceid-tmemberid-imemberkindstresourceid-tmemberid-iownerroletresource-troleid) | The member service of one kind of resource. |
 | `MembershipRules Rules { get; }` | The rules of the resource, with the codes it refuses under. |
-| [`OpenAsync(TResource, CancellationToken)`](#openasynctresource-cancellationtoken) | Opens a new resource: the owner its constructor put on its member list is admitted, and the resource is added and saved. |
+| [`OpenAsync(TResource, CancellationToken)`](#openasynctresource-cancellationtoken) | Opens a new resource. |
+| [`OpenAsync(TResource, IReadOnlyCollection<TMemberId>, CancellationToken)`](#openasynctresource-ireadonlycollectiontmemberid-cancellationtoken) | Opens a new resource marked [`OwnersByRoleAttribute`](resource-and-members.md#ownersbyroleattribute) with its first owners. |
 | [`AddAsync(TResourceId, TMemberId, TRoleId?, DateTimeOffset?, CancellationToken, long?)`](#addasynctresourceid-tmemberid-troleid-datetimeoffset-cancellationtoken-long) | Adds a member, from now until `until` or for good, with `role` for the same period where one is given. |
 | [`AddAsync(TResource, TMemberId, TRoleId?, DateTimeOffset?, CancellationToken, long?)`](#addasynctresource-tmemberid-troleid-datetimeoffset-cancellationtoken-long) | Adds a member, as [`AddAsync`](#addasynctresourceid-tmemberid-troleid-datetimeoffset-cancellationtoken-long) does with the resource's id. |
 | [`GiveRoleAsync(TResourceId, TMemberId, TRoleId, DateTimeOffset?, CancellationToken, long?)`](#giveroleasynctresourceid-tmemberid-troleid-datetimeoffset-cancellationtoken-long) | Gives a member a role, from now until `until` or for good, next to whatever roles it holds. |
@@ -68,25 +69,30 @@ Each change takes the resource, or its id. Both do the same: the service loads t
 | [`RemoveAsync(TResource, TMemberId, CancellationToken, long?)`](#removeasynctresource-tmemberid-cancellationtoken-long) | Takes a member off the resource, as [`RemoveAsync`](#removeasynctresourceid-tmemberid-cancellationtoken-long) does with the resource's id. |
 | [`LeaveAsync(TResourceId, CancellationToken, long?)`](#leaveasynctresourceid-cancellationtoken-long) | Takes the caller off the resource, with every role it holds there. |
 | [`LeaveAsync(TResource, CancellationToken, long?)`](#leaveasynctresource-cancellationtoken-long) | Takes the caller off the resource, as [`LeaveAsync`](#leaveasynctresourceid-cancellationtoken-long) does with the resource's id. |
-| [`NameOwnerAsync(TResourceId, TMemberId, FormerOwner<TRoleId>, CancellationToken, long?)`](#nameownerasynctresourceid-tmemberid-formerownertroleid-cancellationtoken-long) | Names another owner: a member from now on and with no end, added when not a member yet, holding no role. |
+| [`NameOwnerAsync(TResourceId, TMemberId, FormerOwner<TRoleId>, CancellationToken, long?)`](#nameownerasynctresourceid-tmemberid-formerownertroleid-cancellationtoken-long) | Names another owner. |
 | [`NameOwnerAsync(TResource, TMemberId, FormerOwner<TRoleId>, CancellationToken, long?)`](#nameownerasynctresource-tmemberid-formerownertroleid-cancellationtoken-long) | Names another owner, as [`NameOwnerAsync`](#nameownerasynctresourceid-tmemberid-formerownertroleid-cancellationtoken-long) does with the resource's id. |
+| [`ChangeOwnersAsync(TResourceId, IReadOnlyCollection<TMemberId>, IReadOnlyCollection<TMemberId>, CancellationToken, long?)`](#changeownersasynctresourceid-ireadonlycollectiontmemberid-ireadonlycollectiontmemberid-cancellationtoken-long) | Adds and removes owners of a resource marked [`OwnersByRoleAttribute`](resource-and-members.md#ownersbyroleattribute), in one change. |
+| [`ChangeOwnersAsync(TResource, IReadOnlyCollection<TMemberId>, IReadOnlyCollection<TMemberId>, CancellationToken, long?)`](#changeownersasynctresource-ireadonlycollectiontmemberid-ireadonlycollectiontmemberid-cancellationtoken-long) | Changes the owners, as [`ChangeOwnersAsync`](#changeownersasynctresourceid-ireadonlycollectiontmemberid-ireadonlycollectiontmemberid-cancellationtoken-long) does with the resource's id. |
 | [`ListAsync(TResourceId, CancellationToken)`](#listasynctresourceid-cancellationtoken) | The members of a resource the caller sees, read for showing: the owner first, then by when each membership starts, then by member, and each member's roles by when each starts, then by role. |
 | [`ListAsync(TResource, CancellationToken)`](#listasynctresource-cancellationtoken) | The members of a resource, as [`ListAsync`](#listasynctresourceid-cancellationtoken) answers them with the resource's id. |
 | [`ListAsync(IReadOnlyCollection<TResourceId>, CancellationToken)`](#listasyncireadonlycollectiontresourceid-cancellationtoken) | The members of each of `resources` the caller sees, in one statement whatever their number, each list in the order [`ListAsync`](#listasynctresourceid-cancellationtoken) answers in. |
+| [`HoldersAsync(TResourceId, string, CancellationToken)`](#holdersasynctresourceid-string-cancellationtoken) | Who holds `permission` now on a resource that the caller sees. |
+| [`HoldersAsync(TResource, string, CancellationToken)`](#holdersasynctresource-string-cancellationtoken) | Who holds a permission on a resource, as [`HoldersAsync`](#holdersasynctresourceid-string-cancellationtoken) returns it for the resource's id. |
 
-#### `MemberService(MembershipAccessManager<TResource>, IMemberRepository<TResource, TResourceId, TMemberId>, ICurrentUser, TimeProvider, IMemberRoles<TResourceId, TRoleId>?, IMemberDirectory<TResourceId, TMemberId>?, IMemberRolePolicy<TResourceId, TRoleId>?, IOwnPlaceWork<TResourceId, TMemberId>?, IMemberKinds<TResourceId, TMemberId>?)`
+#### `MemberService(MembershipAccessManager<TResource>, IMemberRepository<TResource, TResourceId, TMemberId, TRoleId>, ICurrentUser, TimeProvider, IMemberRoles<TResourceId, TRoleId>?, IMemberDirectory<TResourceId, TMemberId>?, IMemberRolePolicy<TResourceId, TRoleId>?, IOwnPlaceWork<TResourceId, TMemberId>?, IMemberKinds<TResourceId, TMemberId>?, IOwnerRole<TResource, TRoleId>?)`
 
 ```csharp
 public MemberService(
     MembershipAccessManager<TResource> access,
-    IMemberRepository<TResource, TResourceId, TMemberId> repository,
+    IMemberRepository<TResource, TResourceId, TMemberId, TRoleId> repository,
     ICurrentUser user,
     TimeProvider clock,
     IMemberRoles<TResourceId, TRoleId>? roles = null,
     IMemberDirectory<TResourceId, TMemberId>? directory = null,
     IMemberRolePolicy<TResourceId, TRoleId>? policy = null,
     IOwnPlaceWork<TResourceId, TMemberId>? ownPlace = null,
-    IMemberKinds<TResourceId, TMemberId>? kinds = null)
+    IMemberKinds<TResourceId, TMemberId>? kinds = null,
+    IOwnerRole<TResource, TRoleId>? ownerRole = null)
 ```
 
 The member service of one kind of resource. The container makes it; the generated class has the same constructor.
@@ -102,6 +108,11 @@ The member service of one kind of resource. The container makes it; the generate
 - `policy`: Which roles may go to a member, or `null` when every one may.
 - `ownPlace`: How the save of a change to the caller's own place begins, or `null` for system work in the resource's scope.
 - `kinds`: The kind of seat of a member, or `null` where every member is [`MemberKind.Member`](rules.md#memberkind).
+- `ownerRole`: The role that makes a member an owner, for a resource marked [`OwnersByRoleAttribute`](resource-and-members.md#ownersbyroleattribute). Other resources do not use it.
+
+**Exceptions**
+
+- `InvalidOperationException`: The resource is marked [`OwnersByRoleAttribute`](resource-and-members.md#ownersbyroleattribute) and `ownerRole` is missing.
 
 #### `OpenAsync(TResource, CancellationToken)`
 
@@ -109,7 +120,7 @@ The member service of one kind of resource. The container makes it; the generate
 public Task<Result<TResource>> OpenAsync(TResource resource, CancellationToken cancellationToken)
 ```
 
-Opens a new resource: the owner its constructor put on its member list is admitted, and the resource is added and saved. Who may open one is the request's to say: there is no resource yet to hold a permission on.
+Opens a new resource. The member service checks the owner that the resource's constructor put on the member list, and saves the resource. The access check of the request refuses a caller who may not open a resource. No resource exists yet to hold a permission on. A resource marked [`OwnersByRoleAttribute`](resource-and-members.md#ownersbyroleattribute) opens with [`OpenAsync`](#openasynctresource-ireadonlycollectiontmemberid-cancellationtoken).
 
 **Parameters**
 
@@ -126,6 +137,42 @@ Fails with [`MembershipErrors.MemberNotActive`](refusals.md#membershiperrorsmemb
 
 ```csharp
 var board = await members.OpenAsync(new Board(BoardId.Create(), command.Name, owner, clock.GetUtcNow()), cancellationToken);
+```
+
+#### `OpenAsync(TResource, IReadOnlyCollection<TMemberId>, CancellationToken)`
+
+```csharp
+public Task<Result<TResource>> OpenAsync(
+    TResource resource,
+    IReadOnlyCollection<TMemberId> owners,
+    CancellationToken cancellationToken)
+```
+
+Opens a new resource marked [`OwnersByRoleAttribute`](resource-and-members.md#ownersbyroleattribute) with its first owners. Each owner joins the member list with the owner role, from now on and with no end. Where the resource has no owner role ([`IOwnerRole<in TResource, TRoleId>`](#iownerrolein-tresource-troleid)), each owner joins without a role. The access check of the request, for example `[AtUnit]`, sets who may open a resource and who may name another person as its owner. No resource exists yet to hold a permission on.
+
+**Parameters**
+
+- `resource`: The resource, just made, with nobody on its member list.
+- `owners`: The first owners, at least one. The caller does not have to be one of them.
+- `cancellationToken`: Cancels the work.
+
+**Returns**: The resource, saved.
+
+**Exceptions**
+
+- `ArgumentException`: `owners` is empty.
+- `InvalidOperationException`: The resource is not marked [`OwnersByRoleAttribute`](resource-and-members.md#ownersbyroleattribute), or it has members already.
+
+**Remarks**
+
+The caller may hold no permission on the new resource, for example when it names somebody else as the owner. The save therefore runs as system work in the resource's scope, for the caller, when the unit of work holds nothing but the resource. With other changes in the unit of work the save runs as the caller.
+
+Fails with [`MembershipErrors.MemberNotActive`](refusals.md#membershiperrorsmembernotactive), [`MembershipErrors.OwnerOutsideOrganization`](refusals.md#membershiperrorsowneroutsideorganization) and [`MembershipErrors.KindInNoSet`](refusals.md#membershiperrorskindinnoset) for an owner, and with [`MembershipErrors.RoleNotForMembers`](refusals.md#membershiperrorsrolenotformembers) and [`MembershipErrors.RoleNotInSet`](refusals.md#membershiperrorsrolenotinset) for the owner role. The resource's guard throws what it refuses.
+
+**Example**
+
+```csharp
+var opened = await members.OpenAsync(workshop, command.Leads, cancellationToken);
 ```
 
 #### `AddAsync(TResourceId, TMemberId, TRoleId?, DateTimeOffset?, CancellationToken, long?)`
@@ -283,7 +330,7 @@ public Task<Result<TResource>> TakeRoleAsync(
     long? expectedVersion = null)
 ```
 
-Takes a role from a member, who stays a member with whatever else it holds. Any role can be taken, one that is no longer in use too. A role the caller takes from itself is saved as the resource's own work (see the class).
+Takes a role from a member, who stays a member with whatever else it holds. Any role can be taken, one that is no longer in use too. A role the caller takes from itself is saved as system work in the scope of the resource ([`IOwnPlaceWork<TResourceId, TMemberId>`](#iownplaceworktresourceid-tmemberid)).
 
 **Parameters**
 
@@ -301,7 +348,7 @@ Takes a role from a member, who stays a member with whatever else it holds. Any 
 
 **Remarks**
 
-Fails with [`MembershipErrors.NotFound`](refusals.md#membershiperrorsnotfound), [`MembershipErrors.NotPermitted`](refusals.md#membershiperrorsnotpermitted) without the permission that manages the members of the member's role set, [`MembershipErrors.MemberNotFound`](refusals.md#membershiperrorsmembernotfound) and [`MembershipErrors.RoleNotHeld`](refusals.md#membershiperrorsrolenotheld). The resource's guard throws what it refuses.
+Fails with [`MembershipErrors.NotFound`](refusals.md#membershiperrorsnotfound), [`MembershipErrors.NotPermitted`](refusals.md#membershiperrorsnotpermitted) without the permission that manages the members of the member's role set, [`MembershipErrors.MemberNotFound`](refusals.md#membershiperrorsmembernotfound), [`MembershipErrors.RoleNotHeld`](refusals.md#membershiperrorsrolenotheld) and [`MembershipErrors.LastOwner`](refusals.md#membershiperrorslastowner). The resource's guard throws what it refuses.
 
 #### `TakeRoleAsync(TResource, TMemberId, TRoleId, CancellationToken, long?)`
 
@@ -332,7 +379,7 @@ Takes a role from a member, as [`TakeRoleAsync`](#takeroleasynctresourceid-tmemb
 
 **Remarks**
 
-Fails with [`MembershipErrors.NotFound`](refusals.md#membershiperrorsnotfound), [`MembershipErrors.NotPermitted`](refusals.md#membershiperrorsnotpermitted) without the permission that manages the members of the member's role set, [`MembershipErrors.MemberNotFound`](refusals.md#membershiperrorsmembernotfound) and [`MembershipErrors.RoleNotHeld`](refusals.md#membershiperrorsrolenotheld). The resource's guard throws what it refuses.
+Fails with [`MembershipErrors.NotFound`](refusals.md#membershiperrorsnotfound), [`MembershipErrors.NotPermitted`](refusals.md#membershiperrorsnotpermitted) without the permission that manages the members of the member's role set, [`MembershipErrors.MemberNotFound`](refusals.md#membershiperrorsmembernotfound), [`MembershipErrors.RoleNotHeld`](refusals.md#membershiperrorsrolenotheld) and [`MembershipErrors.LastOwner`](refusals.md#membershiperrorslastowner). The resource's guard throws what it refuses.
 
 #### `RemoveAsync(TResourceId, TMemberId, CancellationToken, long?)`
 
@@ -344,7 +391,7 @@ public Task<Result<TResource>> RemoveAsync(
     long? expectedVersion = null)
 ```
 
-Takes a member off the resource, with every role it holds. The owner stays until somebody else is named owner. A caller that takes itself off is saved as the resource's own work (see the class).
+Takes a member off the resource, with every role it holds. The owner stays until somebody else is named owner. A caller that takes itself off is saved as system work in the scope of the resource ([`IOwnPlaceWork<TResourceId, TMemberId>`](#iownplaceworktresourceid-tmemberid)).
 
 **Parameters**
 
@@ -361,7 +408,7 @@ Takes a member off the resource, with every role it holds. The owner stays until
 
 **Remarks**
 
-Fails with [`MembershipErrors.NotFound`](refusals.md#membershiperrorsnotfound), [`MembershipErrors.NotPermitted`](refusals.md#membershiperrorsnotpermitted) without the permission that manages the members of the member's role set, [`MembershipErrors.MemberNotFound`](refusals.md#membershiperrorsmembernotfound) and [`MembershipErrors.OwnerProtected`](refusals.md#membershiperrorsownerprotected). The resource's guard throws what it refuses.
+Fails with [`MembershipErrors.NotFound`](refusals.md#membershiperrorsnotfound), [`MembershipErrors.NotPermitted`](refusals.md#membershiperrorsnotpermitted) without the permission that manages the members of the member's role set, [`MembershipErrors.MemberNotFound`](refusals.md#membershiperrorsmembernotfound), [`MembershipErrors.OwnerProtected`](refusals.md#membershiperrorsownerprotected) and [`MembershipErrors.LastOwner`](refusals.md#membershiperrorslastowner). The resource's guard throws what it refuses.
 
 #### `RemoveAsync(TResource, TMemberId, CancellationToken, long?)`
 
@@ -390,7 +437,7 @@ Takes a member off the resource, as [`RemoveAsync`](#removeasynctresourceid-tmem
 
 **Remarks**
 
-Fails with [`MembershipErrors.NotFound`](refusals.md#membershiperrorsnotfound), [`MembershipErrors.NotPermitted`](refusals.md#membershiperrorsnotpermitted) without the permission that manages the members of the member's role set, [`MembershipErrors.MemberNotFound`](refusals.md#membershiperrorsmembernotfound) and [`MembershipErrors.OwnerProtected`](refusals.md#membershiperrorsownerprotected). The resource's guard throws what it refuses.
+Fails with [`MembershipErrors.NotFound`](refusals.md#membershiperrorsnotfound), [`MembershipErrors.NotPermitted`](refusals.md#membershiperrorsnotpermitted) without the permission that manages the members of the member's role set, [`MembershipErrors.MemberNotFound`](refusals.md#membershiperrorsmembernotfound), [`MembershipErrors.OwnerProtected`](refusals.md#membershiperrorsownerprotected) and [`MembershipErrors.LastOwner`](refusals.md#membershiperrorslastowner). The resource's guard throws what it refuses.
 
 #### `LeaveAsync(TResourceId, CancellationToken, long?)`
 
@@ -401,7 +448,7 @@ public Task<Result<TResource>> LeaveAsync(
     long? expectedVersion = null)
 ```
 
-Takes the caller off the resource, with every role it holds there. It needs no permission: the caller sees the resource, is a member of it and is not its owner. Saved as the resource's own work (see the class).
+Takes the caller off the resource, with every role it holds there. The caller needs no permission. The caller sees the resource, is a member of the resource and does not own the resource. The change is saved as system work in the scope of the resource ([`IOwnPlaceWork<TResourceId, TMemberId>`](#iownplaceworktresourceid-tmemberid)).
 
 **Parameters**
 
@@ -413,12 +460,12 @@ Takes the caller off the resource, with every role it holds there. It needs no p
 
 **Exceptions**
 
-- `ErrorException`: The caller's own refusal when it is nobody.
+- `ErrorException`: The application refuses the caller.
 - `ConcurrencyConflictException`: The resource is not at `expectedVersion`, or changed while this was saved.
 
 **Remarks**
 
-Fails with [`MembershipErrors.NotFound`](refusals.md#membershiperrorsnotfound) for a resource the caller does not see, [`MembershipErrors.MemberNotFound`](refusals.md#membershiperrorsmembernotfound) for a caller that is no member, and [`MembershipErrors.OwnerProtected`](refusals.md#membershiperrorsownerprotected) for the owner. The resource's guard throws what it refuses.
+Fails with [`MembershipErrors.NotFound`](refusals.md#membershiperrorsnotfound) for a resource the caller does not see, [`MembershipErrors.MemberNotFound`](refusals.md#membershiperrorsmembernotfound) for a caller that is no member, and [`MembershipErrors.OwnerProtected`](refusals.md#membershiperrorsownerprotected) for the owner, or [`MembershipErrors.LastOwner`](refusals.md#membershiperrorslastowner) for the last owner of a resource marked [`OwnersByRoleAttribute`](resource-and-members.md#ownersbyroleattribute). The resource's guard throws what it refuses.
 
 #### `LeaveAsync(TResource, CancellationToken, long?)`
 
@@ -441,12 +488,12 @@ Takes the caller off the resource, as [`LeaveAsync`](#leaveasynctresourceid-canc
 
 **Exceptions**
 
-- `ErrorException`: The caller's own refusal when it is nobody.
+- `ErrorException`: The application refuses the caller.
 - `ConcurrencyConflictException`: The resource is not at `expectedVersion`, or changed while this was saved.
 
 **Remarks**
 
-Fails with [`MembershipErrors.NotFound`](refusals.md#membershiperrorsnotfound) for a resource the caller does not see, [`MembershipErrors.MemberNotFound`](refusals.md#membershiperrorsmembernotfound) for a caller that is no member, and [`MembershipErrors.OwnerProtected`](refusals.md#membershiperrorsownerprotected) for the owner. The resource's guard throws what it refuses.
+Fails with [`MembershipErrors.NotFound`](refusals.md#membershiperrorsnotfound) for a resource the caller does not see, [`MembershipErrors.MemberNotFound`](refusals.md#membershiperrorsmembernotfound) for a caller that is no member, and [`MembershipErrors.OwnerProtected`](refusals.md#membershiperrorsownerprotected) for the owner, or [`MembershipErrors.LastOwner`](refusals.md#membershiperrorslastowner) for the last owner of a resource marked [`OwnersByRoleAttribute`](resource-and-members.md#ownersbyroleattribute). The resource's guard throws what it refuses.
 
 #### `NameOwnerAsync(TResourceId, TMemberId, FormerOwner<TRoleId>, CancellationToken, long?)`
 
@@ -459,7 +506,7 @@ public Task<Result<TResource>> NameOwnerAsync(
     long? expectedVersion = null)
 ```
 
-Names another owner: a member from now on and with no end, added when not a member yet, holding no role. The owner before becomes what `formerOwner` says: a member in a role, or nobody on the list. The resource's `OnOwnerNamed` hook hears everything that changed. An owner that hands on its own resource is saved as the resource's own work (see the class).
+Names another owner. The new owner is a member from now on and with no end, and holds no role. The member service adds the new owner to the list when the new owner is no member yet. `formerOwner` sets whether the owner before stays on the list as a member with a role or leaves the list. The resource's `OnOwnerNamed` hook gets the change. An owner that hands on its own resource is saved as system work in the scope of the resource ([`IOwnPlaceWork<TResourceId, TMemberId>`](#iownplaceworktresourceid-tmemberid)).
 
 **Parameters**
 
@@ -510,6 +557,86 @@ Names another owner, as [`NameOwnerAsync`](#nameownerasynctresourceid-tmemberid-
 
 Fails with [`MembershipErrors.NotFound`](refusals.md#membershiperrorsnotfound), [`MembershipErrors.NotPermitted`](refusals.md#membershiperrorsnotpermitted) without the permission that names the owner, [`MembershipErrors.MemberNotActive`](refusals.md#membershiperrorsmembernotactive) for the new owner, [`MembershipErrors.OwnerOutsideOrganization`](refusals.md#membershiperrorsowneroutsideorganization) and [`MembershipErrors.KindInNoSet`](refusals.md#membershiperrorskindinnoset) for the new owner's kind, [`MembershipErrors.RoleNotForMembers`](refusals.md#membershiperrorsrolenotformembers) and [`MembershipErrors.RoleNotInSet`](refusals.md#membershiperrorsrolenotinset) for the role the owner before stays in, and [`MembershipErrors.AlreadyOwner`](refusals.md#membershiperrorsalreadyowner). The resource's guard throws what it refuses.
 
+#### `ChangeOwnersAsync(TResourceId, IReadOnlyCollection<TMemberId>, IReadOnlyCollection<TMemberId>, CancellationToken, long?)`
+
+```csharp
+public Task<Result<TResource>> ChangeOwnersAsync(
+    TResourceId resource,
+    IReadOnlyCollection<TMemberId> add,
+    IReadOnlyCollection<TMemberId> remove,
+    CancellationToken cancellationToken,
+    long? expectedVersion = null)
+```
+
+Adds and removes owners of a resource marked [`OwnersByRoleAttribute`](resource-and-members.md#ownersbyroleattribute), in one change. A member in `add` gets the owner role from now on and with no end, and joins the resource when that member is not on the list yet. The membership of an added member loses its end date. A member in `remove` loses the owner role and stays a member with its other roles. An owner that is added again and a removed member that is no owner change nothing. The resource's `OnOwnersChanged` hook gets the change. An owner that removes itself is saved as system work in the scope of the resource ([`IOwnPlaceWork<TResourceId, TMemberId>`](#iownplaceworktresourceid-tmemberid)).
+
+**Parameters**
+
+- `resource`: The resource.
+- `add`: The members to make an owner.
+- `remove`: The members to take the owner role from.
+- `cancellationToken`: Cancels the work.
+- `expectedVersion`: The version of the resource the caller last read, or `null`.
+
+**Returns**: The resource, with its owners changed.
+
+**Exceptions**
+
+- `InvalidOperationException`: The resource is not marked [`OwnersByRoleAttribute`](resource-and-members.md#ownersbyroleattribute).
+- `ConcurrencyConflictException`: The resource is not at `expectedVersion`, or changed while this was saved.
+
+**Remarks**
+
+The caller needs the permission marked `NamesOwner` or the permission that manages the members of the first role set, because [`GiveRoleAsync`](#giveroleasynctresourceid-tmemberid-troleid-datetimeoffset-cancellationtoken-long) with the owner role makes an owner as well.
+
+Fails with [`MembershipErrors.NotFound`](refusals.md#membershiperrorsnotfound), [`MembershipErrors.NotPermitted`](refusals.md#membershiperrorsnotpermitted), [`MembershipErrors.OwnerRoleMissing`](refusals.md#membershiperrorsownerrolemissing) where the resource has no owner role, [`MembershipErrors.MemberNotActive`](refusals.md#membershiperrorsmembernotactive), [`MembershipErrors.OwnerOutsideOrganization`](refusals.md#membershiperrorsowneroutsideorganization) and [`MembershipErrors.KindInNoSet`](refusals.md#membershiperrorskindinnoset) for a new owner, [`MembershipErrors.RoleNotForMembers`](refusals.md#membershiperrorsrolenotformembers) and [`MembershipErrors.RoleNotInSet`](refusals.md#membershiperrorsrolenotinset) for the owner role, [`MembershipErrors.OwnerAddedAndRemoved`](refusals.md#membershiperrorsowneraddedandremoved) and [`MembershipErrors.LastOwner`](refusals.md#membershiperrorslastowner). The resource's guard throws what it refuses.
+
+**Example**
+
+```csharp
+var workshop = await members.ChangeOwnersAsync(command.Workshop, add: [vic], remove: [leo], cancellationToken);
+```
+
+#### `ChangeOwnersAsync(TResource, IReadOnlyCollection<TMemberId>, IReadOnlyCollection<TMemberId>, CancellationToken, long?)`
+
+```csharp
+public Task<Result<TResource>> ChangeOwnersAsync(
+    TResource resource,
+    IReadOnlyCollection<TMemberId> add,
+    IReadOnlyCollection<TMemberId> remove,
+    CancellationToken cancellationToken,
+    long? expectedVersion = null)
+```
+
+Changes the owners, as [`ChangeOwnersAsync`](#changeownersasynctresourceid-ireadonlycollectiontmemberid-ireadonlycollectiontmemberid-cancellationtoken-long) does with the resource's id.
+
+**Parameters**
+
+- `resource`: The resource.
+- `add`: The members to make an owner.
+- `remove`: The members to take the owner role from.
+- `cancellationToken`: Cancels the work.
+- `expectedVersion`: The version of the resource the caller last read, or `null`.
+
+**Returns**: The resource, with its owners changed.
+
+**Exceptions**
+
+- `InvalidOperationException`: The resource is not marked [`OwnersByRoleAttribute`](resource-and-members.md#ownersbyroleattribute).
+- `ConcurrencyConflictException`: The resource is not at `expectedVersion`, or changed while this was saved.
+
+**Remarks**
+
+The caller needs the permission marked `NamesOwner` or the permission that manages the members of the first role set, because [`GiveRoleAsync`](#giveroleasynctresourceid-tmemberid-troleid-datetimeoffset-cancellationtoken-long) with the owner role makes an owner as well.
+
+Fails with [`MembershipErrors.NotFound`](refusals.md#membershiperrorsnotfound), [`MembershipErrors.NotPermitted`](refusals.md#membershiperrorsnotpermitted), [`MembershipErrors.OwnerRoleMissing`](refusals.md#membershiperrorsownerrolemissing) where the resource has no owner role, [`MembershipErrors.MemberNotActive`](refusals.md#membershiperrorsmembernotactive), [`MembershipErrors.OwnerOutsideOrganization`](refusals.md#membershiperrorsowneroutsideorganization) and [`MembershipErrors.KindInNoSet`](refusals.md#membershiperrorskindinnoset) for a new owner, [`MembershipErrors.RoleNotForMembers`](refusals.md#membershiperrorsrolenotformembers) and [`MembershipErrors.RoleNotInSet`](refusals.md#membershiperrorsrolenotinset) for the owner role, [`MembershipErrors.OwnerAddedAndRemoved`](refusals.md#membershiperrorsowneraddedandremoved) and [`MembershipErrors.LastOwner`](refusals.md#membershiperrorslastowner). The resource's guard throws what it refuses.
+
+**Example**
+
+```csharp
+var workshop = await members.ChangeOwnersAsync(command.Workshop, add: [vic], remove: [leo], cancellationToken);
+```
+
 #### `ListAsync(TResourceId, CancellationToken)`
 
 ```csharp
@@ -529,7 +656,7 @@ The members of a resource the caller sees, read for showing: the owner first, th
 
 **Exceptions**
 
-- `ErrorException`: The caller's own refusal when it is nobody.
+- `ErrorException`: The application refuses the caller.
 
 **Remarks**
 
@@ -554,7 +681,7 @@ The members of a resource, as [`ListAsync`](#listasynctresourceid-cancellationto
 
 **Exceptions**
 
-- `ErrorException`: The caller's own refusal when it is nobody.
+- `ErrorException`: The application refuses the caller.
 
 **Remarks**
 
@@ -580,15 +707,82 @@ The members of each of `resources` the caller sees, in one statement whatever th
 **Exceptions**
 
 - `ArgumentException`: More than [`MostResources`](#memberservicetresource-tresourceid-tmember-tid-tmemberid-troleid) different resources are asked about.
-- `ErrorException`: The caller's own refusal when it is nobody.
+- `ErrorException`: The application refuses the caller.
 
-### `IMemberRepository<TResource, TResourceId, TMemberId>`
+#### `HoldersAsync(TResourceId, string, CancellationToken)`
 
 ```csharp
-public interface IMemberRepository<TResource, TResourceId, TMemberId>
+public Task<Result<PermissionHolders<TMemberId>>> HoldersAsync(
+    TResourceId resource,
+    string permission,
+    CancellationToken cancellationToken)
+```
+
+Who holds `permission` now on a resource that the caller sees. The result has the members who hold the permission on the resource, and the people who hold the permission from above. The member service reads the holders on each call. Use [`PermissionHolders.ToNotify`](#permissionholderstmemberid) to choose whom to send a notification about work that needs the permission.
+
+A member counts while its membership and its role apply, its kind may hold the permission, and [`IMemberDirectory<TResourceId, TMemberId>`](#imemberdirectorytresourceid-tmemberid) admits the member. A caller that may not read who holds what above the resource gets fewer people in [`PermissionHolders.FromAbove`](#permissionholderstmemberid), or none. System work gets all of these people, so send notifications from system work.
+
+**Parameters**
+
+- `resource`: The resource.
+- `permission`: A permission. A permission nobody can hold on the resource has no holders.
+- `cancellationToken`: Cancels the queries.
+
+**Exceptions**
+
+- `ErrorException`: The application refuses the caller.
+- `InvalidOperationException`: The resource is reached from above, and nothing registered returns the holders at one of its places.
+
+**Remarks**
+
+Fails with [`MembershipErrors.NotFound`](refusals.md#membershiperrorsnotfound) for a resource the caller does not see.
+
+**Example**
+
+```csharp
+var holders = await members.HoldersAsync(change.BoardId, BoardPermissions.Approve, cancellationToken);
+```
+
+#### `HoldersAsync(TResource, string, CancellationToken)`
+
+```csharp
+public Task<Result<PermissionHolders<TMemberId>>> HoldersAsync(
+    TResource resource,
+    string permission,
+    CancellationToken cancellationToken)
+```
+
+Who holds a permission on a resource, as [`HoldersAsync`](#holdersasynctresourceid-string-cancellationtoken) returns it for the resource's id.
+
+**Parameters**
+
+- `resource`: The resource.
+- `permission`: A permission. A permission nobody can hold on the resource has no holders.
+- `cancellationToken`: Cancels the queries.
+
+**Exceptions**
+
+- `ErrorException`: The application refuses the caller.
+- `InvalidOperationException`: The resource is reached from above, and nothing registered returns the holders at one of its places.
+
+**Remarks**
+
+Fails with [`MembershipErrors.NotFound`](refusals.md#membershiperrorsnotfound) for a resource the caller does not see.
+
+**Example**
+
+```csharp
+var holders = await members.HoldersAsync(change.BoardId, BoardPermissions.Approve, cancellationToken);
+```
+
+### `IMemberRepository<TResource, TResourceId, TMemberId, TRoleId>`
+
+```csharp
+public interface IMemberRepository<TResource, TResourceId, TMemberId, TRoleId>
     where TResource : class, IEntity<TResourceId>
     where TResourceId : struct, IEntityId, IEquatable<TResourceId>
     where TMemberId : struct, IEntityId, IEquatable<TMemberId>
+    where TRoleId : struct, IEntityId, IEquatable<TRoleId>
 ```
 
 Where the member service of one kind of resource loads, adds and saves the resource: the unit of work of the scope. A storage package implements it and registers it with the resource; an application never takes it.
@@ -598,12 +792,15 @@ Where the member service of one kind of resource loads, adds and saves the resou
 - `TResource`: The resource's aggregate.
 - `TResourceId`: The resource's id.
 - `TMemberId`: What a member is known by.
+- `TRoleId`: What a role is known by.
 
 | Member | Summary |
 |---|---|
 | `TMemberId? CurrentMember { get; }` | Who the current caller is as a member of the resource, as its rules say, or `null` for a caller that is nobody's member, system work among them: who a change is recorded as made by. |
 | [`FindAsync(TResourceId, long?, CancellationToken)`](#findasynctresourceid-long-cancellationtoken) | The resource with its members, tracked by the unit of work for a change and its save; or `null` when it is not there for the caller. |
 | [`ReadAsync(IReadOnlyCollection<TResourceId>, MemberReach<TResource>, CancellationToken)`](#readasyncireadonlycollectiontresourceid-memberreachtresource-cancellationtoken) | The resources of `resources` within `reach`, each with its members, read for showing: the unit of work does not track them. |
+| [`RolesWithAsync(string, CancellationToken)`](#roleswithasyncstring-cancellationtoken) | The roles in use that give `permission` to a member of the resource: from the rules, from the rows of the resource's role class, or from the application for roles kept elsewhere. |
+| [`HoldersFromAboveAsync(TResource, string, CancellationToken)`](#holdersfromaboveasynctresource-string-cancellationtoken) | The people who hold `permission` at a place of `resource`, or above that place, each once and in no order. |
 | [`Add(TResource)`](#addtresource) | Adds a new resource to the unit of work. |
 | [`ChangedBesides(IReadOnlySet<object>)`](#changedbesidesireadonlysetobject) | What the unit of work would write besides `parts`: the name of each kind of thing it holds a change to that is none of them, or none. |
 | [`SaveAsync(CancellationToken)`](#saveasynccancellationtoken) | Saves everything the unit of work holds, with the domain events raised, in one transaction. |
@@ -645,6 +842,42 @@ The resources of `resources` within `reach`, each with its members, read for sho
 - `resources`: The resources asked about.
 - `reach`: The resources the caller sees, as the resource's access manager made it.
 - `cancellationToken`: Cancels the query.
+
+#### `RolesWithAsync(string, CancellationToken)`
+
+```csharp
+Task<IReadOnlyCollection<TRoleId>> RolesWithAsync(
+    string permission,
+    CancellationToken cancellationToken)
+```
+
+The roles in use that give `permission` to a member of the resource: from the rules, from the rows of the resource's role class, or from the application for roles kept elsewhere.
+
+**Parameters**
+
+- `permission`: A permission.
+- `cancellationToken`: Cancels the query.
+
+#### `HoldersFromAboveAsync(TResource, string, CancellationToken)`
+
+```csharp
+Task<IReadOnlyCollection<TMemberId>> HoldersFromAboveAsync(
+    TResource resource,
+    string permission,
+    CancellationToken cancellationToken)
+```
+
+The people who hold `permission` at a place of `resource`, or above that place, each once and in no order. The list is empty for a resource whose rules are not reached from above.
+
+**Parameters**
+
+- `resource`: The resource, as it was read.
+- `permission`: A permission.
+- `cancellationToken`: Cancels the query.
+
+**Exceptions**
+
+- `InvalidOperationException`: Nothing registered returns the holders at a place of the resource.
 
 #### `Add(TResource)`
 
@@ -721,6 +954,79 @@ Begins the resource's own work in `scope`, for `member`, the caller.
 - `scope`: The scope of the resource's own work, one its rules name; `null` for rules that name none, whose own work is the application's, past every row access rule.
 
 **Returns**: What ends the work when disposed.
+
+### `IMemberLists<TResourceId, TMember>`
+
+```csharp
+public interface IMemberLists<TResourceId, TMember>
+    where TResourceId : struct, IEntityId, IEquatable<TResourceId>
+    where TMember : class
+```
+
+The part of the member service that lists the members of several resources at once. The members' DataLoader reads through this interface. The generated member service implements the interface, and `Add{Resource}Membership` registers the member service as this interface.
+
+**Type parameters**
+
+- `TResourceId`: The resource's id.
+- `TMember`: The application's member class.
+
+| Member | Summary |
+|---|---|
+| `MembershipRules Rules { get; }` | The rules of the resource, with the name its refusals carry. |
+| [`ListAsync(IReadOnlyCollection<TResourceId>, CancellationToken)`](#listasyncireadonlycollectiontresourceid-cancellationtoken-1) | The members of each of `resources` the caller sees, in one query. |
+
+#### `ListAsync(IReadOnlyCollection<TResourceId>, CancellationToken)`
+
+```csharp
+Task<IReadOnlyDictionary<TResourceId, IReadOnlyList<TMember>>> ListAsync(
+    IReadOnlyCollection<TResourceId> resources,
+    CancellationToken cancellationToken)
+```
+
+The members of each of `resources` the caller sees, in one query. A resource the caller does not see is left out.
+
+**Parameters**
+
+- `resources`: The resources, at most [`MembershipAccessManager.MostResources`](#membershipaccessmanager) different ones.
+- `cancellationToken`: Cancels the query.
+
+**Exceptions**
+
+- `ArgumentException`: More than [`MembershipAccessManager.MostResources`](#membershipaccessmanager) different resources are asked about.
+- `ErrorException`: The application refuses the caller.
+
+### `PermissionHolders<TMemberId>`
+
+```csharp
+public sealed record PermissionHolders<TMemberId>
+    where TMemberId : struct, IEntityId, IEquatable<TMemberId>
+```
+
+Who holds one permission on one resource at the moment of the question, as [`MemberService.HoldersAsync`](#holdersasynctresourceid-string-cancellationtoken) returns it: the members of the resource, and the people who hold the permission from above.
+
+**Type parameters**
+
+- `TMemberId`: What a member is known by.
+
+| Member | Summary |
+|---|---|
+| [`PermissionHolders(IReadOnlyList<TMemberId>, IReadOnlyList<TMemberId>)`](#permissionholdersireadonlylisttmemberid-ireadonlylisttmemberid) | The primary constructor. The summary of the type describes what the constructor makes. |
+| `IReadOnlyList<TMemberId> Members { get; init; }` | The members who hold the permission by owning the resource, by their membership or through a role on it, in the order of the member list. |
+| `IReadOnlyList<TMemberId> FromAbove { get; init; }` | The people who hold the permission at a place of the resource, or above that place, each once. A member of the resource who also holds the permission from above is in both lists. |
+| `IReadOnlyList<TMemberId> ToNotify { get; }` | Who to notify about work that needs the permission: [`Members`](#permissionholderstmemberid), or [`FromAbove`](#permissionholderstmemberid) when no member holds the permission. The list is empty when nobody holds the permission. |
+
+#### `PermissionHolders(IReadOnlyList<TMemberId>, IReadOnlyList<TMemberId>)`
+
+```csharp
+public PermissionHolders(IReadOnlyList<TMemberId> Members, IReadOnlyList<TMemberId> FromAbove)
+```
+
+The primary constructor. The summary of the type describes what the constructor makes.
+
+**Parameters**
+
+- `Members`: The members who hold the permission by owning the resource, by their membership or through a role on it, in the order of the member list.
+- `FromAbove`: The people who hold the permission at a place of the resource, or above that place, each once. A member of the resource who also holds the permission from above is in both lists.
 
 ## Role service
 
@@ -1335,6 +1641,47 @@ Whether `role` may be given to a member of the resource.
 - `role`: A role that exists.
 - `cancellationToken`: Cancels the lookup.
 
+### `IOwnerRole<in TResource, TRoleId>`
+
+```csharp
+public interface IOwnerRole<in TResource, TRoleId>
+    where TResource : class
+    where TRoleId : struct, IEntityId, IEquatable<TRoleId>
+```
+
+Returns the role that makes a member an owner of a resource marked [`OwnersByRoleAttribute`](resource-and-members.md#ownersbyroleattribute). The application registers one `IOwnerRole` per scope for each resource marked `[OwnersByRole]`. The container cannot make the member service without an `IOwnerRole`. The example returns the copy of a starter role, which the application's `IRoleService` reads.
+
+```csharp
+public sealed class WorkshopLead(IRoleService roles) : IOwnerRole<Workshop, RoleId>
+{
+    public async ValueTask<RoleId?> FindAsync(Workshop resource, CancellationToken cancellationToken)
+        => (await roles.ListAsync(RoleAudience.Resource, cancellationToken)).Value
+            .FirstOrDefault(role => role.FromStarterRole == WorkshopMembership.LeadRole)?.Id;
+}
+```
+
+**Type parameters**
+
+- `TResource`: The resource's aggregate.
+- `TRoleId`: What a role is known by.
+
+| Member | Summary |
+|---|---|
+| [`FindAsync(TResource, CancellationToken)`](#findasynctresource-cancellationtoken) | The owner role of `resource`, or `null` where the resource has no owner role, for example in an organization that has no role made from the starter role. |
+
+#### `FindAsync(TResource, CancellationToken)`
+
+```csharp
+ValueTask<TRoleId?> FindAsync(TResource resource, CancellationToken cancellationToken)
+```
+
+The owner role of `resource`, or `null` where the resource has no owner role, for example in an organization that has no role made from the starter role. A resource without an owner role has no owners. The first members of a resource without an owner role join without a role, and the member service protects no last owner.
+
+**Parameters**
+
+- `resource`: The resource. A new resource is not saved yet.
+- `cancellationToken`: Cancels the lookup.
+
 ## Access manager
 
 Namespace `DTS.Membership.Access`.
@@ -1495,7 +1842,7 @@ Requires the caller to hold `permission` on `resource`: what a command about one
 
 **Exceptions**
 
-- `ErrorException`: The caller's own refusal when it is nobody.
+- `ErrorException`: The application refuses the caller.
 
 #### `ViaAsync(TResource, string, CancellationToken)`
 
@@ -1518,7 +1865,7 @@ How the caller holds `permission` on a resource it may see, or `null` when it do
 
 **Exceptions**
 
-- `ErrorException`: The caller's own refusal when it is nobody.
+- `ErrorException`: The application refuses the caller.
 
 #### `PermissionsOnAsync(IReadOnlyCollection<TResource>, IReadOnlyCollection<string>, CancellationToken)`
 
@@ -1624,7 +1971,7 @@ Requires the caller to hold `permission` on the resource `resource` names: what 
 
 **Exceptions**
 
-- `ErrorException`: The caller's own refusal when it is nobody.
+- `ErrorException`: The application refuses the caller.
 
 #### `HoldEachAsync(MembershipAccessManager<TResource>, IReadOnlyCollection<TResourceId>, string, CancellationToken)`
 
@@ -1686,7 +2033,7 @@ Requires the caller to hold `permission` on each of the resources in `resources`
 
 **Exceptions**
 
-- `ErrorException`: The caller's own refusal when it is nobody.
+- `ErrorException`: The application refuses the caller.
 
 #### `ViaAsync(MembershipAccessManager<TResource>, TResourceId, string, CancellationToken)`
 
@@ -1718,7 +2065,7 @@ How the caller holds `permission` on the resource `resource` names, or `null` wh
 
 **Exceptions**
 
-- `ErrorException`: The caller's own refusal when it is nobody.
+- `ErrorException`: The application refuses the caller.
 
 #### `PermissionsOnAsync(MembershipAccessManager<TResource>, IReadOnlyCollection<TResourceId>, IReadOnlyCollection<string>, CancellationToken)`
 
