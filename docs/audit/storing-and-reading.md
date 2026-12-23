@@ -31,7 +31,7 @@ public sealed class AuditContext(DbContextOptions<AuditContext> options) : DbCon
 ```
 
 `AddAuditStore` registers the handler, the reader and the background service. `AddAuditTenancy` sets the tenant of each
-entry. `Around` runs the handler as system work with the scope `audit`:
+entry. `Around` runs the handler as system work with the scope `AuditWork.SystemScope`, which is `audit`:
 
 **Audit.Infrastructure/AuditInfrastructure.cs**
 
@@ -39,7 +39,7 @@ entry. `Around` runs the handler as system work with the scope `audit`:
 services.AddAuditStore<AuditContext, AuditEntry>();
 services.AddAuditTenancy<AuditEntry, TenantId, SeatId>();
 services.AddModuleIntegrationEvents<AuditContext>(events => events
-    .Around((provider, _, _) => provider.GetRequiredService<AccessManager>().BeginSystem("audit")));
+    .Around((provider, _, _) => provider.GetRequiredService<AccessManager>().BeginSystem(AuditWork.SystemScope)));
 ```
 
 - `keepFor` is the retention. The application chooses it. Without `keepFor` the table keeps every entry.
@@ -59,7 +59,7 @@ system work:
 
 ```csharp
 [RowAccess<AuditEntry>(RowOperations.Read, To = [RowAccessRoles.User])]
-public static partial class MembersReadTheAuditOfTheirTenant
+public static partial class SeatsReadTheAuditOfTheirTenant
 {
     public static bool Allows(AuditEntry entry, IRowUser user) => entry.TenantId == user.CurrentTenant<TenantId>();
 }
@@ -67,12 +67,16 @@ public static partial class MembersReadTheAuditOfTheirTenant
 [RowAccess<AuditEntry>(RowOperations.Read | RowOperations.Create | RowOperations.Remove, To = [RowAccessRoles.SystemIn])]
 public static partial class AuditWorkStoresAndExpiresEntries
 {
-    public static bool Allows(AuditEntry entry, IRowUser user) => true;
+    public static bool Allows(AuditEntry entry, IRowUser user) => user.FindClaim("scope") == AuditWork.SystemScope;
 }
 ```
 
-With these two rules, a signed-in caller reads the entries of the current tenant and adds or deletes none. System work in
-a scope stores the entries and deletes the expired ones.
+The first rule names seats, because the caller needs a seat in the tenant. The word member stands for a person on a
+resource, such as a project.
+
+With these two rules, a signed-in caller reads the entries of the current tenant and adds or deletes none. System work
+with the scope `audit` stores the entries and deletes the expired ones. The policy refuses system work in every other
+scope, such as `projects`.
 
 ## Read the history
 
