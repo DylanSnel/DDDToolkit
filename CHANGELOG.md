@@ -10,7 +10,7 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 
 ## [0.61.1] - 2026-12-23
 
-DTS Pro releases 0.61.1 on this release. In DTS Pro 0.61.1, a request whose seat lookup threw gets the server error
+DTS Pro 0.61.1 comes out with this release. In DTS Pro 0.61.1, a request whose seat lookup threw gets the server error
 `Tenancy.Seat.Lookup-Failed`. The packages of the core have no code changes.
 
 ### Changed

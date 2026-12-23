@@ -233,9 +233,9 @@ seat for the rest of the request. The middleware refuses no request. The access 
 a seat when the request needs a seat.
 
 The lookup of the seat can throw, for example because Postgres has no free connection. The middleware then logs the
-exception and runs the request as nobody. A request that needs a seat fails with `Tenancy.Seat.Lookup-Failed`. This error
-has the kind Unexpected, so the client gets a server error and can try again. A request that needs no seat, such as the
-list of the caller's seats, runs.
+exception and runs the request as nobody. A request that needs a seat fails with `Tenancy.Seat.Lookup-Failed`. This code
+has the kind Unexpected. The client gets a server error. The client can send the request again. A request that needs no
+seat, such as the list of the caller's seats, runs.
 
 The middleware does this, without the handling of a lookup that throws:
 
