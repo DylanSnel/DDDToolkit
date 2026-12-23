@@ -390,12 +390,49 @@ changes them. A seat keeps its kind, so the copy stays right.
 | `Membership.Role.Permission-NotForSet` | A role lists permissions that a kind of its set may not hold. The `Field` argument is `permissions`. |
 | `Membership.Member.Kind-Missing` | A member row has no kind. A resource saved without `OpenAsync`, or a list changed another way, reports it from the invariant `KindIsGiven`. |
 
+### Changing a period
+
+Leo is a member of the board of North Coast until 1 March, and he has the role Editor for the same period. The board
+manager extends his membership to 1 June:
+
+```csharp
+var board = await members.ChangePeriodAsync(command.Board, command.Seat, from: null, until: command.Until, cancellationToken);
+```
+
+The diagram shows Leo's row on the member list before and after the call. Purple is the call, green are the periods that
+count, and grey is the period that `ChangePeriodAsync` leaves as it is.
+
+```mermaid
+flowchart LR
+    subgraph before["Before"]
+        member1["<b>Membership</b><br/><small>until 1 March</small>"]
+        role1["<b>Editor</b><br/><small>until 1 March</small>"]
+    end
+    subgraph after["After"]
+        member2["<b>Membership</b><br/><small>until 1 June</small>"]
+        role2["<b>Editor</b><br/><small>until 1 March</small>"]
+    end
+    before --> change["<b>ChangePeriodAsync</b><br/><small>until 1 June</small>"] --> after
+    classDef strong fill:#5b2ec933,stroke:#5b2ec9,stroke-width:2px
+    classDef good fill:#1f8a5b26,stroke:#1f8a5b
+    classDef muted fill:none,stroke:#9a9ab5,stroke-dasharray:4 3,color:#9a9ab5
+    class change strong
+    class member1,role1,member2 good
+    class role2 muted
+```
+
+After 1 March Leo is still a member, without the role Editor. `ChangeRolePeriodAsync` extends the role as well:
+
+```csharp
+var board = await members.ChangeRolePeriodAsync(command.Board, command.Seat, command.Role, from: null, until: command.Until, cancellationToken);
+```
+
 ### The caller's own place
 
-A member can take a role from itself, change the period of its membership or of one of its roles, leave, or hand on a
-resource it owns. After such a change the member can lack the permission that the save needs. Where the database checks
-every row, the save would then be refused. So the member service saves such a change as the resource's own work, in the
-module's scope, for the caller, when both hold:
+A member can take a role from itself, change the period of its membership or of one of its roles, take itself off with
+`RemoveAsync`, leave with `LeaveAsync`, or hand on a resource that the member owns. After such a change the member can
+lack the permission that the save needs. A database that checks every row would then refuse the save. So the member
+service saves such a change as system work in the module's scope, for the caller, when both of these conditions hold:
 
 - the request in hand is the one whose check read this resource;
 - the unit of work holds no change besides the resource and its members.
@@ -447,7 +484,7 @@ refusal.
   roles as they are. `ChangeRolePeriodAsync` changes one role. Both methods refuse a membership
   that has ended, with `Membership.Member.NotFound`. `ChangeRolePeriodAsync` refuses a role that has ended, with
   `Membership.Role.NotHeld`. `ChangePeriodAsync` refuses the membership of the `[Owner]`, with
-  `Membership.Owner.Protected`.
+  `Membership.Owner.Protected`. See [Changing a period](#changing-a-period).
 - **Every member row has a kind.** `Add` and `NameOwner` take the member's kind. `Members.Open(now)` puts the owner on
   the list without a kind, and the member service gives it one with `GiveOwnerKind(kind)` before the save. The invariant
   `KindIsGiven` reports a row without a kind (`Membership.Member.Kind-Missing`).

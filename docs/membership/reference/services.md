@@ -210,7 +210,7 @@ Adds a member, from now until `until` or for good, with `role` for the same peri
 
 **Exceptions**
 
-- `ConcurrencyConflictException`: The resource is not at `expectedVersion`, or changed while this was saved.
+- `ConcurrencyConflictException`: The resource is not at `expectedVersion`, or the resource changed while the method saved the change.
 
 **Remarks**
 
@@ -274,7 +274,7 @@ Adds a member, as [`AddAsync`](#addasynctresourceid-tmemberid-troleid-datetimeof
 
 **Exceptions**
 
-- `ConcurrencyConflictException`: The resource is not at `expectedVersion`, or changed while this was saved.
+- `ConcurrencyConflictException`: The resource is not at `expectedVersion`, or the resource changed while the method saved the change.
 
 **Remarks**
 
@@ -338,7 +338,7 @@ Gives a member a role, from now until `until` or for good, next to whatever role
 
 **Exceptions**
 
-- `ConcurrencyConflictException`: The resource is not at `expectedVersion`, or changed while this was saved.
+- `ConcurrencyConflictException`: The resource is not at `expectedVersion`, or the resource changed while the method saved the change.
 
 **Remarks**
 
@@ -396,7 +396,7 @@ Gives a member a role, as [`GiveRoleAsync`](#giveroleasynctresourceid-tmemberid-
 
 **Exceptions**
 
-- `ConcurrencyConflictException`: The resource is not at `expectedVersion`, or changed while this was saved.
+- `ConcurrencyConflictException`: The resource is not at `expectedVersion`, or the resource changed while the method saved the change.
 
 **Remarks**
 
@@ -454,7 +454,7 @@ Changes when a membership counts. The roles of the member keep their periods, an
 
 **Exceptions**
 
-- `ConcurrencyConflictException`: The resource is not at `expectedVersion`, or changed while this was saved.
+- `ConcurrencyConflictException`: The resource is not at `expectedVersion`, or the resource changed while the method saved the change.
 
 **Remarks**
 
@@ -463,7 +463,7 @@ Fails with [`MembershipErrors.NotFound`](refusals.md#membershiperrorsnotfound), 
 **Example**
 
 ```csharp
-var workshop = await members.ChangePeriodAsync(command.Workshop, leo, from: null, until: command.Until, cancellationToken);
+var board = await members.ChangePeriodAsync(command.Board, command.Seat, from: null, until: command.Until, cancellationToken);
 ```
 
 #### `ChangePeriodAsync(TResource, TMemberId, DateTimeOffset?, DateTimeOffset?, CancellationToken, long?)`
@@ -493,7 +493,7 @@ Changes when a membership counts, as [`ChangePeriodAsync`](#changeperiodasynctre
 
 **Exceptions**
 
-- `ConcurrencyConflictException`: The resource is not at `expectedVersion`, or changed while this was saved.
+- `ConcurrencyConflictException`: The resource is not at `expectedVersion`, or the resource changed while the method saved the change.
 
 **Remarks**
 
@@ -502,7 +502,7 @@ Fails with [`MembershipErrors.NotFound`](refusals.md#membershiperrorsnotfound), 
 **Example**
 
 ```csharp
-var workshop = await members.ChangePeriodAsync(command.Workshop, leo, from: null, until: command.Until, cancellationToken);
+var board = await members.ChangePeriodAsync(command.Board, command.Seat, from: null, until: command.Until, cancellationToken);
 ```
 
 #### `ChangeRolePeriodAsync(TResourceId, TMemberId, TRoleId, DateTimeOffset?, DateTimeOffset?, CancellationToken, long?)`
@@ -534,7 +534,7 @@ Changes when a role that a member holds counts. The role counts only while the m
 
 **Exceptions**
 
-- `ConcurrencyConflictException`: The resource is not at `expectedVersion`, or changed while this was saved.
+- `ConcurrencyConflictException`: The resource is not at `expectedVersion`, or the resource changed while the method saved the change.
 
 **Remarks**
 
@@ -569,7 +569,7 @@ Changes when a role counts, as [`ChangeRolePeriodAsync`](#changeroleperiodasynct
 
 **Exceptions**
 
-- `ConcurrencyConflictException`: The resource is not at `expectedVersion`, or changed while this was saved.
+- `ConcurrencyConflictException`: The resource is not at `expectedVersion`, or the resource changed while the method saved the change.
 
 **Remarks**
 
@@ -600,7 +600,7 @@ Takes a role from a member, who stays a member with whatever else it holds. Any 
 
 **Exceptions**
 
-- `ConcurrencyConflictException`: The resource is not at `expectedVersion`, or changed while this was saved.
+- `ConcurrencyConflictException`: The resource is not at `expectedVersion`, or the resource changed while the method saved the change.
 
 **Remarks**
 
@@ -631,7 +631,7 @@ Takes a role from a member, as [`TakeRoleAsync`](#takeroleasynctresourceid-tmemb
 
 **Exceptions**
 
-- `ConcurrencyConflictException`: The resource is not at `expectedVersion`, or changed while this was saved.
+- `ConcurrencyConflictException`: The resource is not at `expectedVersion`, or the resource changed while the method saved the change.
 
 **Remarks**
 
@@ -660,7 +660,7 @@ Takes a member off the resource, with every role it holds. The owner stays until
 
 **Exceptions**
 
-- `ConcurrencyConflictException`: The resource is not at `expectedVersion`, or changed while this was saved.
+- `ConcurrencyConflictException`: The resource is not at `expectedVersion`, or the resource changed while the method saved the change.
 
 **Remarks**
 
@@ -689,7 +689,7 @@ Takes a member off the resource, as [`RemoveAsync`](#removeasynctresourceid-tmem
 
 **Exceptions**
 
-- `ConcurrencyConflictException`: The resource is not at `expectedVersion`, or changed while this was saved.
+- `ConcurrencyConflictException`: The resource is not at `expectedVersion`, or the resource changed while the method saved the change.
 
 **Remarks**
 
@@ -717,7 +717,7 @@ Takes the caller off the resource, with every role it holds there. The caller ne
 **Exceptions**
 
 - `ErrorException`: The application refuses the caller.
-- `ConcurrencyConflictException`: The resource is not at `expectedVersion`, or changed while this was saved.
+- `ConcurrencyConflictException`: The resource is not at `expectedVersion`, or the resource changed while the method saved the change.
 
 **Remarks**
 
@@ -745,7 +745,7 @@ Takes the caller off the resource, as [`LeaveAsync`](#leaveasynctresourceid-canc
 **Exceptions**
 
 - `ErrorException`: The application refuses the caller.
-- `ConcurrencyConflictException`: The resource is not at `expectedVersion`, or changed while this was saved.
+- `ConcurrencyConflictException`: The resource is not at `expectedVersion`, or the resource changed while the method saved the change.
 
 **Remarks**
 
@@ -776,7 +776,7 @@ Names another owner. The new owner is a member from now on and with no end, and 
 
 **Exceptions**
 
-- `ConcurrencyConflictException`: The resource is not at `expectedVersion`, or changed while this was saved.
+- `ConcurrencyConflictException`: The resource is not at `expectedVersion`, or the resource changed while the method saved the change.
 
 **Remarks**
 
@@ -807,7 +807,7 @@ Names another owner, as [`NameOwnerAsync`](#nameownerasynctresourceid-tmemberid-
 
 **Exceptions**
 
-- `ConcurrencyConflictException`: The resource is not at `expectedVersion`, or changed while this was saved.
+- `ConcurrencyConflictException`: The resource is not at `expectedVersion`, or the resource changed while the method saved the change.
 
 **Remarks**
 
@@ -839,7 +839,7 @@ Adds and removes owners of a resource marked [`OwnersByRoleAttribute`](resource-
 **Exceptions**
 
 - `InvalidOperationException`: The resource is not marked [`OwnersByRoleAttribute`](resource-and-members.md#ownersbyroleattribute).
-- `ConcurrencyConflictException`: The resource is not at `expectedVersion`, or changed while this was saved.
+- `ConcurrencyConflictException`: The resource is not at `expectedVersion`, or the resource changed while the method saved the change.
 
 **Remarks**
 
@@ -879,7 +879,7 @@ Changes the owners, as [`ChangeOwnersAsync`](#changeownersasynctresourceid-iread
 **Exceptions**
 
 - `InvalidOperationException`: The resource is not marked [`OwnersByRoleAttribute`](resource-and-members.md#ownersbyroleattribute).
-- `ConcurrencyConflictException`: The resource is not at `expectedVersion`, or changed while this was saved.
+- `ConcurrencyConflictException`: The resource is not at `expectedVersion`, or the resource changed while the method saved the change.
 
 **Remarks**
 
