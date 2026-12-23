@@ -135,6 +135,7 @@
   </Folder>
   <Folder Name="/Tests/EntityFramework/">
     <Project Path="Tests/DTS.DDD.EntityFramework.Providers.Tests/DTS.DDD.EntityFramework.Providers.Tests.csproj" />
+    <Project Path="Tests/DTS.DDD.EntityFramework.Tests.Convoy.Domain/DTS.DDD.EntityFramework.Tests.Convoy.Domain.csproj" />
     <Project Path="Tests/DTS.DDD.EntityFramework.Tests/DTS.DDD.EntityFramework.Tests.csproj" />
   </Folder>
   <Folder Name="/Tests/Examples/">

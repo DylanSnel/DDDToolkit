@@ -19,6 +19,7 @@ public static class ModelConfigurationBuilderExtensions
     /// </code>
     /// The conventions:
     /// <list type="bullet">
+    ///   <item><see cref="ChildEntityConvention"/>: a child entity is an owned type of its aggregate, also when its domain project references no Entity Framework. A child entity that the context configures as an entity type stays one.</item>
     ///   <item><see cref="AggregateRootVersionConvention"/>: <c>Version</c> of every aggregate root becomes a concurrency token.</item>
     ///   <item><see cref="ReadOnlyCollectionConvention"/>: generated <c>IReadOnlyList&lt;T&gt;</c> properties of primitives and value-converted ids are mapped as primitive collections, with the element converter applied.</item>
     ///   <item><see cref="InternalMemberConvention"/>: members marked <c>[Internal]</c> are never mapped.</item>
@@ -36,6 +37,7 @@ public static class ModelConfigurationBuilderExtensions
         ArgumentNullException.ThrowIfNull(configurationBuilder);
 
         configurationBuilder.Conventions.Add(static _ => new InternalMemberConvention());
+        configurationBuilder.Conventions.Add(static _ => new ChildEntityConvention());
         configurationBuilder.Conventions.Add(static _ => new ReadOnlyCollectionConvention());
         configurationBuilder.Conventions.Add(static _ => new MarkerConvention());
         configurationBuilder.Conventions.Add(static _ => new AggregateRootVersionConvention());

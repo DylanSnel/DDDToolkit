@@ -36,6 +36,7 @@
   <ItemGroup>
     <ProjectReference Include="..\..\Examples\DTS.DDD.ExampleLibrary\DTS.DDD.ExampleLibrary.csproj" />
     <ProjectReference Include="..\..\Examples\DTS.DDD.ExampleApi\DTS.DDD.ExampleApi.csproj" />
+    <ProjectReference Include="..\DTS.DDD.EntityFramework.Tests.Convoy.Domain\DTS.DDD.EntityFramework.Tests.Convoy.Domain.csproj" />
     <ProjectReference Include="..\..\Source\DTS.DDD.EntityFramework\DTS.DDD.EntityFramework.csproj" />
     <ProjectReference Include="..\..\Source\DTS.DDD.Messaging.Postgres\DTS.DDD.Messaging.Postgres.csproj" />
     <ProjectReference Include="..\..\Source\DTS.DDD.EntityFramework.Postgres\DTS.DDD.EntityFramework.Postgres.csproj" />

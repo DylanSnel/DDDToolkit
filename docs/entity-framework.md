@@ -1062,6 +1062,7 @@ Both lines are needed:
 | `AggregateRootVersionConvention` | Makes `Version` on every aggregate root a concurrency token |
 | `KeyPartConvention` | Puts `[KeyPart]` properties into the primary key ahead of `Id`, and into the foreign key of every owned type below ([Composite keys](composite-keys.md)) |
 | `EnumNameConvention` | Stores an enum as the name of its value, such as `Placed`, in a text column with the length of the longest name. An enum marked `[StoredAsNumber]` or `[Flags]` stays a number. A property with a converter or a column type of its own keeps it. |
+| `ChildEntityConvention` | Maps a class marked `[Entity<TId>]` as an owned type, also when its project references no Entity Framework ([A domain project without Entity Framework](#a-domain-project-without-entity-framework)) |
 | `ChildTableNameConvention` | Names the table of an owned collection after the aggregate and the navigation, such as `OrderLines` for `Order.Lines`. A table named with `ToTable` keeps that name. |
 | `IndexRefusalConvention` | Checks, when the model is built, every index that names its refusal with `RefusesAs`. The index must be unique, and every property that its message names in braces must be one the entity maps. |
 
@@ -1087,7 +1088,7 @@ A module that is split into projects by layer ([A module in layers](modules.md#a
 Framework out of its domain and contracts projects. The generator writes Entity Framework's parts only into a project
 that references Entity Framework. So those projects get no nested converters, no `[Owned]` and no `[BackingField]` on
 the field behind a generated collection. The infrastructure project, which holds the context, does that mapping
-instead. `[ComplexType]` on a `[ValueObject]` record is an attribute of the framework, so the core generator writes it
+instead. Its call to `AddDDDToolkitConventions()` maps the child entities. `[ComplexType]` on a `[ValueObject]` record is an attribute of the framework, so the core generator writes it
 in every project.
 
 The diagram shows which code in the infrastructure project maps each part of the domain. Purple: the infrastructure
@@ -1104,7 +1105,7 @@ flowchart LR
     subgraph infrastructure ["Ordering.Infrastructure, with Entity Framework"]
         direction TB
         i1["<b>AddOrderingConverters()</b><br/><small>a SingleValueConverter for each id</small>"]
-        i2["<b>OrderingContext.OnModelCreating</b><br/><small>OwnsMany for the lines, by hand</small>"]
+        i2["<b>AddDDDToolkitConventions()</b><br/><small>maps the lines as owned types</small>"]
         i3["<b>AddOrderingIntegrationEvents()</b><br/><small>names OrderPlaced</small>"]
     end
     d1 --> i1
@@ -1123,15 +1124,9 @@ public sealed class OrderingContext(DbContextOptions<OrderingContext> options) :
 {
     public DbSet<Order> Orders => Set<Order>();
 
-    protected override void OnModelCreating(ModelBuilder modelBuilder)
-        => modelBuilder.Entity<Order>(order =>
-        {
-            // The domain project marks nothing for Entity Framework, so the context maps the order lines
-            order.OwnsMany(row => row.Lines);
-        });
-
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
     {
+        // Maps the order lines as an owned collection of the order
         configurationBuilder.AddDDDToolkitConventions();
 
         // Generated into this project: a converter for every id and single value object of the module
@@ -1149,9 +1144,9 @@ services.AddDDDToolkitEntityFramework(options => options.UseOutbox<OrderingConte
 - **Identifiers and single value objects.** The infrastructure project's generated `Add{Module}Converters()`
   registers them, with `SingleValueConverter<T, TValue>`. So the context calls that one method, whichever of the
   module's projects declares the ids ([Identifiers](identifiers.md#an-identifier-stored-by-another-project)).
-- **Child entities and value objects.** They carry no Entity Framework attributes, so the context maps them in
-  `OnModelCreating`: `OwnsMany` or `OwnsOne` for a child entity, `ComplexProperty` for a value object. Without that
-  mapping, a child entity with its own id is mapped as a separate entity type, and the model changes.
+- **Child entities.** `ChildEntityConvention` maps a class marked `[Entity<TId>]` as an owned type of its aggregate, with the
+  same tables as `OwnsMany` and `OwnsOne` by hand. A child entity with a `DbSet`, or one that `OnModelCreating` configures
+  with `Entity<T>()` or `HasMany`, keeps its own entity type.
 - **A generated read-only collection of ids or primitives.** Its backing field must be named. The read-only collection
   convention finds the `List<T>` behind the property through `[BackingField]`. Without the attribute the convention
   leaves the collection unmapped, so the context maps it with `HasField`. A collection of child entities is a

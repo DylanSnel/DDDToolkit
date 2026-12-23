@@ -285,6 +285,17 @@ is. An `InvalidError` with failures is one error with the first failure, and eve
 { "message": "There is no stock with SKU tea.", "extensions": { "code": "Stock.Item.Unknown", "kind": "NOT_FOUND", "arguments": {} } }
 ```
 
+A paged field returns HotChocolate's `PageConnection<T>`, because HotChocolate's generator writes the connection type only
+for a resolver that returns the connection itself. `ToConnectionAsync()` in `DTS.DDD.HotChocolate.Paging` takes the
+`Result<Page<T>>` of the request. A page becomes the connection. An error becomes the same coded GraphQL error:
+
+```csharp
+[UseConnection(IncludeTotalCount = true)]
+public static async Task<PageConnection<Reservation>> GetReservationsAsync(
+    [Parent] Warehouse warehouse, PagingArguments paging, ISender sender, CancellationToken cancellationToken)
+    => await sender.Send(new ListReservationsQuery(warehouse.Id, paging), cancellationToken).ToConnectionAsync();
+```
+
 A `[NodeResolver]` may return a `Result<T>` as well. `node(id:)` and `nodes(ids:)` answer the value of a success. A
 failure is `null` with the same coded error. A `NotFoundError` for an id that does not exist is `null` with the code,
 and an `UnexpectedError` is `null` with the kind `UNEXPECTED`:
