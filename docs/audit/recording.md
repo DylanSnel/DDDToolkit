@@ -10,7 +10,8 @@ A module records the changes of its aggregates with `[Audited]` in the domain an
 
 ## Register a module
 
-Each module that records its changes has an [outbox](../event-delivery.md) and calls `AddAudit` after `UseOutbox`:
+Each module that records its changes has an [outbox](../event-delivery.md) and calls `AddAudit` after `UseOutbox`.
+`Keep<TEvent>()` also makes an entry of a domain event, here `ProjectReopened`:
 
 **Projects.Infrastructure/ProjectsInfrastructure.cs**
 
@@ -20,6 +21,15 @@ services.AddAudit<ProjectsContext>(audit => audit.Keep<ProjectReopened>());
 ```
 
 ## Mark what the audit keeps
+
+`[Audited]` on a property tells the save to record the old and the new value, for example the name of a project. The
+aggregate root needs `[Audited]` too. These attributes add to it:
+
+- `[Audited(NamesItem = true)]` marks the property that names a child entity, such as the seat of a project member.
+- `[Mask]` on a property leaves the value out of the entry, for example a phone number.
+- `[OfTenant]` marks the tenant of the record.
+
+The project below has all of them:
 
 **Domain/Project.cs**
 
@@ -53,7 +63,7 @@ public sealed partial class ProjectMember
   `InvalidOperationException`.
 - `[Audited(Category = AuditCategory.Configuration)]` on the class sets the category. The categories are `Record`,
   `Access`, `Configuration` and `Security`.
-- A value object gives one change per part that differs, such as `Planning.To`.
+- A value object gives one change per part that differs. A new end date of `Planning` gives a change of `Planning.To`.
 - A list of values gives one change per element that was added or removed.
 - A child entity is part of the entry of its root, with a path such as `Members.Role`. `ItemId` is the id of the
   child. `Item` is the value of the property with `NamesItem`, here the seat of the member.
@@ -63,7 +73,7 @@ public sealed partial class ProjectMember
 
 ## Values for a screen
 
-`AuditValue` has the value as text and a `Kind`. The screen formats the value for the language of the reader.
+A screen shows a date in another way than an amount. `AuditValue` has the value as text and a `Kind`. The screen formats the value for the language of the reader.
 
 | `Kind` | Value | What the screen does |
 |---|---|---|
@@ -75,8 +85,8 @@ public sealed partial class ProjectMember
 | `Choice` | `InProgress` | Shows the label of the enum value. |
 | `Reference` | the id, with `ReferenceType` `Seat` | Looks up the name. |
 
-The application has a label for each path. `AuditedProperties.Of(context.Model)` lists the paths, so a test finds a
-property without a label:
+The application has a label for each path. `AuditedProperties.Of(context.Model)` lists the paths. In this test,
+`labels` is the dictionary of the application with a label per path, and a property without a label fails the test:
 
 ```csharp
 AuditedProperties.Of(context.Model).Should().OnlyContain(found => labels.ContainsKey(found.Subject + "." + found.Property));

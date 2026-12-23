@@ -5,8 +5,10 @@ using Examples.Webshop.SharedKernel;
 
 namespace Examples.Webshop.Ordering.Application.CatalogPrices;
 
-/// <summary>Adds a product to Ordering's price list, or updates its price, when Catalog lists or reprices it, and
-/// adds a <see cref="CatalogPriceChange"/>.</summary>
+/// <summary>
+/// Adds a product to Ordering's price list when Catalog lists it, and updates its price when Catalog reprices it. Adds a
+/// <see cref="CatalogPriceChange"/> for each price.
+/// </summary>
 /// <remarks>
 /// A broker can deliver two prices of one product in the wrong order. <c>Reprice</c> compares
 /// <see cref="IntegrationEventMessage.OccurredAt"/>, so the newest price stays. The handler calls no

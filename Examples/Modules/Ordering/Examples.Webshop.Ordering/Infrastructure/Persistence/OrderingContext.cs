@@ -53,8 +53,8 @@ public sealed class OrderingContext(DbContextOptions<OrderingContext> options) :
         // The read model is a plain class, so it is the one type here the conventions cannot key.
         modelBuilder.Entity<CatalogPrice>().HasKey(price => price.Sku);
 
-        // A table that only grows. On Supabase, triggers refuse an UPDATE, a TRUNCATE, and a DELETE of a row of the
-        // last two years.
+        // KeepRows marks CatalogPriceChanges as a table that only grows. On Supabase, triggers refuse an UPDATE, a
+        // TRUNCATE, and a DELETE of a row of the last two years.
         modelBuilder.Entity<CatalogPriceChange>().KeepRows(change => change.PricedAt, keepFor: TimeSpan.FromDays(730));
         modelBuilder.Entity<CatalogPriceChange>().HasIndex(change => change.Sku);
 

@@ -41,7 +41,7 @@ public static class KeptRowsExtensions
         ArgumentNullException.ThrowIfNull(recordedAt);
         var keepForSeconds = KeptRows.SecondsOf(keepFor, nameof(keepFor));
 
-        // Plain values, so a migration snapshot can write them down. A table that keeps every row has no period.
+        // The annotations have plain values, so a migration snapshot can write them down. A table that keeps every row has no period.
         builder.HasAnnotation(KeptRows.AppendOnlyAnnotation, true);
         builder.HasAnnotation(KeptRows.RecordedAtAnnotation, recordedAt.GetMemberAccess().Name);
         if (keepForSeconds is { } seconds)

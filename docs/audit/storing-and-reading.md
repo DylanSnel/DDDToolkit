@@ -10,7 +10,9 @@ service deletes the expired entries. [Audit](overview.md) has the overview of th
 
 ## Register the store
 
-One module stores the entries. The application declares the entry class:
+The module Audit of the application stores the entries. The application declares the entry class `AuditEntry` over
+`TenantAuditEntry<TenantId>`, which adds the tenant to the entry. `AddTenantAuditEntries` maps the table, and
+`AddDomainEventInbox` maps the [inbox](../integration-events.md) that receives the entries of the other modules:
 
 **Audit.Infrastructure/AuditContext.cs**
 
@@ -27,6 +29,9 @@ public sealed class AuditContext(DbContextOptions<AuditContext> options) : DbCon
     }
 }
 ```
+
+`AddAuditStore` registers the handler, the reader and the background service. `AddAuditTenancy` sets the tenant of each
+entry. `Around` runs the handler as system work with the scope `audit`:
 
 **Audit.Infrastructure/AuditInfrastructure.cs**
 
@@ -46,7 +51,8 @@ services.AddModuleIntegrationEvents<AuditContext>(events => events
 ## Protect the table on Postgres
 
 The access files of the context contain the triggers. The application writes the
-[row access rules](../row-level-security.md) for its entry class:
+[row access rules](../row-level-security.md) for its entry class. One rule is for signed-in callers, and one rule is for
+system work:
 
 ```csharp
 [RowAccess<AuditEntry>(RowOperations.Read, To = [RowAccessRoles.User])]
@@ -67,7 +73,8 @@ a scope stores the entries and deletes the expired ones.
 
 ## Read the history
 
-`IAuditReader<TEntry>` reads the newest entry first, one page at a time:
+`IAuditReader<TEntry>` reads the newest entry first, one page at a time. The `AuditFilter` selects the entries, here those
+of one project. The `AuditPageRequest` has the size of the page and the cursor of the previous page:
 
 ```csharp
 var page = await audit.ListAsync(

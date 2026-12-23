@@ -253,10 +253,10 @@ locals and other objects: store the value as a property of the aggregate, or rea
 
 ## DDD00040
 
-Error. The rule is on an entity of an aggregate, or on an abstract class. Put the rule on the root. The export
-gives the tables of the root's entities a policy that follows the root. For a supporting domain's abstract parent, put the rule on the
-application's class declared with the parent's template. A mapped class outside every aggregate, such as the entry
-of a log, may have a rule.
+Error. The rule is on an entity of an aggregate, or on an abstract class. Put the rule on the root. The export gives
+the tables of the root's entities a policy that follows the root. For a supporting domain's abstract parent, put the
+rule on the application's class declared with the parent's template. A mapped class outside every aggregate, such as
+the entry of a log, may have a rule.
 
 ## DDD00041
 

@@ -6,8 +6,8 @@ slug: /audit
 
 # Audit
 
-Audit is a supporting domain of DTS Pro for the history of records: who changed which value, and when. A screen shows
-the history on the record, for example "Ada changed the planned end of the project Quay wall from 1 February to
+Audit is a supporting domain of DTS Pro for the history of records. An entry says who changed which value and when. A
+screen shows the history on the record, for example "Ada changed the planned end of the project Quay wall from 1 February to
 1 March". The same entries give an overview of a tenant.
 
 ## Scope of Audit
@@ -17,8 +17,7 @@ the history on the record, for example "Ada changed the planned end of the proje
 - **Actions without a change.** `IAuditLog<TContext>.Record(...)` adds an entry for an export or a download.
 - **One table.** One module stores the entries of every module. Other modules have no table for the audit.
 - **Protection.** On Postgres, triggers refuse an `UPDATE`, a `TRUNCATE`, and a `DELETE` of an entry within the
-  retention. The triggers also refuse these statements for the owner of the table and for a
-  superuser.
+  retention. The triggers also refuse these statements for the owner of the table and for a superuser.
 - **Hidden values.** A property marked as sensitive gives an entry without the value.
 
 Audit has no permissions. The access attributes on a request of the application set who may read a history. Audit
@@ -28,13 +27,12 @@ These changes give no entry:
 
 - a change by `ExecuteUpdate` or `ExecuteDelete`
 - a change by hand-written SQL
-- a change of an aggregate root without `[Audited]`, or with an id that is not over a `Guid`. A marked root with
-  another kind of id fails the save with an `InvalidOperationException`.
+- a change of an aggregate root without `[Audited]`, or with an id whose value is not a `Guid`, such as an `int`
+  id. A marked root with such an id fails the save with an `InvalidOperationException`.
 
 ## How the pieces connect
 
-The diagram shows the classes of Audit. Purple: the stored entry; green: the interfaces that the application
-calls.
+The diagram shows the classes of Audit. Purple: the stored entry; green: the interfaces that the application calls.
 
 ```mermaid
 classDiagram

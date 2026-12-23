@@ -87,7 +87,7 @@ public static class EventLogModelBuilderExtensions
             // What a reader pages by and retention deletes by: the newest first, the oldest gone.
             builder.HasIndex(entry => entry.RecordedAt);
 
-            // The mark the guard and the privileges are written from.
+            // The Postgres export writes the guard and the privileges from this mark.
             builder.KeepRows(entry => entry.RecordedAt, keepFor);
 
             configure?.Invoke(builder);
