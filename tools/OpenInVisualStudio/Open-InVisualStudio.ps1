@@ -1,8 +1,11 @@
-# Opens a branch of a GitHub repository in Visual Studio, in a clone that already exists on this PC.
-# Windows starts this script for a link of the form dts-vs://open?repo=<owner>/<name>&branch=<branch>.
+# Opens a branch of a GitHub repository in Visual Studio, or a pull request in VS Code, in a clone that already exists
+# on this PC. Windows starts this script for two forms of link:
+# - dts-vs://open?repo=<owner>/<name>&branch=<branch> opens the branch in Visual Studio.
+# - dts-vs://code?repo=<owner>/<name>&pr=<number> opens the clone in VS Code and then the pull request, through the
+#   extension GitHub Pull Requests.
 # Install-OpenInVisualStudio.ps1 registers the scheme dts-vs for the current Windows user.
 #
-# The script:
+# For a Visual Studio link the script:
 # 1. finds the clone below the folders in roots.txt whose remote origin is https://github.com/<owner>/<name>.
 #    With more than one such clone, the clone in the folder <owner>\<name> wins, then a clone in a folder <name>,
 #    then any other clone.
@@ -52,18 +55,28 @@ if (-not $Link.StartsWith('dts-vs://', [StringComparison]::OrdinalIgnoreCase)) {
     Stop-WithMessage "The link does not start with dts-vs://: $Link"
 }
 
+$action = ($Link.Substring('dts-vs://'.Length) -split '[/?]', 2)[0].ToLowerInvariant()
+if ($action -notin 'open', 'code') { Stop-WithMessage "The link has no known action (open or code): $Link" }
+
 $query = Read-Query $Link
 $repository = $query['repo']
 $branch = $query['branch']
+$pullRequest = $query['pr']
 
 # The pattern allows the characters of a GitHub owner and repository name only.
 if ($repository -notmatch '^[A-Za-z0-9-]+/[A-Za-z0-9._-]+$') { Stop-WithMessage "The repository '$repository' is not valid." }
-# A branch name with only these characters and no leading '-' cannot become an option of git.
-if ($branch -notmatch '^[A-Za-z0-9._][A-Za-z0-9._/-]*$' -or $branch.Contains('..')) {
-    Stop-WithMessage "The branch '$branch' is not valid."
+if ($action -eq 'code') {
+    if ($pullRequest -notmatch '^[1-9][0-9]{0,8}$') {
+        Stop-WithMessage "The pull request number '$pullRequest' is not valid."
+    }
+    Write-Host "Open pull request $pullRequest of $repository in VS Code" -ForegroundColor Cyan
+} else {
+    # A branch name with only these characters and no leading '-' cannot become an option of git.
+    if ($branch -notmatch '^[A-Za-z0-9._][A-Za-z0-9._/-]*$' -or $branch.Contains('..')) {
+        Stop-WithMessage "The branch '$branch' is not valid."
+    }
+    Write-Host "Open $repository on branch $branch" -ForegroundColor Cyan
 }
-
-Write-Host "Open $repository on branch $branch" -ForegroundColor Cyan
 
 $settingsFolder = $PSScriptRoot
 $rootsFile = Join-Path $settingsFolder 'roots.txt'
@@ -102,6 +115,34 @@ foreach ($root in $roots) {
 $clone = ($found | Sort-Object Rank, Root, Path | Select-Object -First 1).Path
 if (-not $clone) { Stop-WithMessage "No clone of $repository found below: $($roots -join ', ')." }
 Write-Host "Clone: $clone"
+
+if ($action -eq 'code') {
+    # The extension checks out a pull request only in a folder that a VS Code window has open. The script opens the
+    # clone first, so the extension does not depend on the folders that VS Code has opened before.
+    $code = (Get-Command code -ErrorAction SilentlyContinue).Source
+    if (-not $code -and $env:LOCALAPPDATA) { $code = Join-Path $env:LOCALAPPDATA 'Programs\Microsoft VS Code\bin\code.cmd' }
+    if (-not $code -or -not (Test-Path $code)) { Stop-WithMessage 'VS Code was not found. Install VS Code or add code to PATH.' }
+    # A VS Code that is not running needs time to start and to load the repository before it takes the link.
+    $running = [bool](Get-Process Code -ErrorAction SilentlyContinue)
+    $wait = if ($running) { 3 } else { 15 }
+    $uri = [Uri]::EscapeDataString("https://github.com/$repository/pull/$pullRequest")
+    $checkoutLink = "vscode://github.vscode-pull-request-github/checkout-pull-request?uri=$uri"
+    # The checkout link only checks out the branch. The webview link opens the description, the comments and the
+    # files of the pull request in an editor tab.
+    $webviewLink = "vscode://github.vscode-pull-request-github/open-pull-request-webview?uri=$uri"
+    Write-Host "Start $code $clone"
+    Write-Host "Wait $wait seconds, then open $checkoutLink"
+    Write-Host "Wait 2 seconds, then open $webviewLink"
+    if (-not $WhatIf) {
+        & $code $clone
+        Start-Sleep -Seconds $wait
+        Start-Process $checkoutLink
+        Start-Sleep -Seconds 2
+        Start-Process $webviewLink
+        Start-Sleep -Seconds 2
+    }
+    exit 0
+}
 
 $current = "$(& git -C $clone branch --show-current)".Trim()
 $changes = & git -C $clone status --porcelain --untracked-files=no
