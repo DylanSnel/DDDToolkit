@@ -1548,7 +1548,7 @@ A query reads them through the class, as `project.Changed.By.Seat`. The names he
 | `ChangedByIdentity = "ChangedByIdentity"` | The verified identity of the operator, or the id of the connection, that the row was last changed for. |
 | `ChangedByScope = "ChangedByScope"` | The scope of the work that changed the row last. Null for a seat. |
 | `KindLength = 32` | The longest kind a column holds. |
-| `ScopeLength = 256` | The longest scope a column holds. |
+| `ScopeLength = 256` | The maximum length of the scope columns. |
 | `static IReadOnlyList<string> Columns { get; }` | The ten columns, in one order for everything that reads them by position: who wrote the row first as seat, kind, identity, scope and time, then who changed it last as the same five. |
 | [`PropertiesOf(IReadOnlyEntityType)`](#propertiesofireadonlyentitytype) | The properties behind [`Columns`](#tenancyattribution), in the same order, of an entity type whose rows keep who changed them ([`TenancyModel.RecordsWhoChanged`](#recordswhochangedireadonlyentitytype)). |
 

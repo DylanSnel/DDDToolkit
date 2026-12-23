@@ -1447,6 +1447,7 @@ Checks one changed row against the current Tenancy user.
 
 - `ArgumentNullException`: `entryTenant` is null.
 - `ErrorException`: The check refuses the row. The refusal codes are:
+
   - `Tenancy.Tenant.Other`: the row belongs to another tenant than the caller's, or the caller is system work outside any tenant.
   - `Tenancy.NotSeated`: the current Tenancy user is nobody, for a reason other than a failed seat lookup.
   - `Tenancy.Seat.Lookup-Failed`: the lookup of the caller's seat threw.
