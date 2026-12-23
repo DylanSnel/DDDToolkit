@@ -320,8 +320,10 @@ public sealed partial class ShopSeat
   resource checks `role.Audience`. The column `Roles.Audience` needs an EF Core migration.
 - **A role can be for one resource.** `roles.CreateForResourceAsync(workshop.Id.Value, name, description, permissions, ct)`
   makes a role with the audience `Resource` and the id in `Role.ResourceId`. The method requires
-  `tenancy.roles.create-for-resource` or `tenancy.roles.manage`, for the whole tenant. The handler checks that the resource
-  exists. The member service refuses the role on another resource, with `Membership.Role.NotForMembers`. `GrantAsync`
+  `tenancy.roles.create-for-resource` or `tenancy.roles.manage`, for the whole tenant. The method does not check that the
+  resource exists. No member can hold a role for an id that no resource has, because the member service gives the role only to
+  members of that resource. A handler that can read the resource checks before the call that the resource exists in the
+  caller's tenant. The member service refuses the role on another resource, with `Membership.Role.NotForMembers`. `GrantAsync`
   refuses the role at a unit, with `Tenancy.Role.ForOneResource`. `roles.ListForResourceAsync(id, ct)` lists the roles that a
   member of the resource can hold. `roles.OpenToEveryResourceAsync(role, ct)` opens the role to every resource, requires
   `tenancy.roles.manage`, and cannot be undone. The column `Roles.ResourceId` needs an EF Core migration (0.64.0).
