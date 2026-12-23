@@ -928,17 +928,17 @@ public interface IHoldersAtPlace<TResourceId, TPlaceId, TMemberId>
     where TMemberId : struct, IEntityId, IEquatable<TMemberId>
 ```
 
-Who holds a permission at one place, or above it, for one kind of resource that is reached from above ([`MembershipRules.ReachFromAbove`](rules.md#reachfromabove)). [`IPlacesReached<TResourceId, TPlaceId>`](#iplacesreachedtresourceid-tplaceid) returns the places of one caller, and this port returns the people of one place. `HoldersAsync` of the member service calls this port. The access check does not use it. An application registers this port for each kind of place that has an [`IPlacesReached<TResourceId, TPlaceId>`](#iplacesreachedtresourceid-tplaceid), when it calls `HoldersAsync`.
+Who holds a permission at one place, or above it, for one kind of resource that is reached from above ([`MembershipRules.ReachFromAbove`](rules.md#reachfromabove)). [`IPlacesReached<TResourceId, TPlaceId>`](#iplacesreachedtresourceid-tplaceid) returns the places of one caller, and this port returns the people of one place. `HoldersAsync` of the member service calls this port. The access check does not use it. An application registers this port for each kind of place that has an [`IPlacesReached<TResourceId, TPlaceId>`](#iplacesreachedtresourceid-tplaceid), when it calls `HoldersAsync`. This example is for a board that lies at a berth of the harbor. A person can have a hold on the berth, or on a place above the berth.
 
 ```csharp
-public IQueryable<PorterId> HoldersAt(DbContext context, CurrentUserSnapshot user, string permission, BayId place)
-    => from path in context.Set<BayPath>()
-       where path.BayId == place
-       join hold in context.Set<BayHold>() on path.AboveId equals hold.BayId
-       where hold.Key == permission
-       join porter in context.Set<Porter>() on hold.PorterId equals porter.Id
-       where porter.Active
-       select porter.Id;
+public IQueryable<UserId> HoldersAt(DbContext context, CurrentUserSnapshot user, string permission, BerthId place)
+    => from path in context.Set<BerthPath>()
+       where path.BerthId == place
+       join hold in context.Set<BerthHold>() on path.AboveId equals hold.BerthId
+       where hold.Permission == permission
+       join person in context.Set<Person>() on hold.UserId equals person.Id
+       where person.Active
+       select person.Id;
 ```
 
 **Type parameters**
