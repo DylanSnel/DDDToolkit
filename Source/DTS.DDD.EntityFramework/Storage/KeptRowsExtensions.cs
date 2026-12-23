@@ -11,7 +11,7 @@ public static class KeptRowsExtensions
     /// <summary>
     /// Marks the table of <typeparamref name="TEntity"/> as a table that only grows.
     /// <code>
-    /// modelBuilder.Entity&lt;AuditEntry&gt;().KeepRows(entry =&gt; entry.OccurredAt, TimeSpan.FromDays(365));
+    /// modelBuilder.Entity&lt;CatalogPriceChange&gt;().KeepRows(change =&gt; change.PricedAt, TimeSpan.FromDays(730));
     /// </code>
     /// <para>
     /// <c>DTS.DDD.EntityFramework.Postgres</c> reads the mark and writes the table's guard into every script of policies

@@ -86,7 +86,7 @@ public sealed class LogEntryRowAccessPostgresTests(ExplicitCurrentUserPostgres p
         services.AddLogging();
         services.AddDDDToolkitEntityFramework(_ => { });
         services.AddPostgresRowLevelSecurity();
-        services.AddDbContext<DepotLogContext>((provider, options) => options.UseNpgsql(database).UseDDDToolkit(provider).UsePostgresRowLevelSecurity(provider));
+        services.AddDbContext<DepotLogContext>((provider, options) => options.UseNpgsql(database).UseDDDToolkit(provider));
         return services.BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true });
     }
 
