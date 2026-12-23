@@ -172,7 +172,7 @@ Fails with [`MembershipErrors.MemberNotActive`](refusals.md#membershiperrorsmemb
 **Example**
 
 ```csharp
-var workshop = await members.OpenAsync(new Workshop(WorkshopId.Create(), tenant, command.Name, command.Unit), command.Leads, cancellationToken);
+var workshop = await members.OpenAsync(new Workshop(WorkshopId.Create(), command.Name, command.Unit), command.Leads, cancellationToken);
 ```
 
 #### `AddAsync(TResourceId, TMemberId, TRoleId?, DateTimeOffset?, CancellationToken, long?)`
