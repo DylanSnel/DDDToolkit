@@ -160,25 +160,24 @@ services.AddKvkCompanyRegister(options => options.ApiKey = configuration["Kvk:Ap
 - Read the terms of use of the KVK before you store or show the data. The terms ask for the date of the lookup.
 
 The diagram shows the client of Harbor Works after `FillFromRegisterAsync` and after a new address. Purple: the client; green:
-values from the register; grey: a value that a person typed.
+the values that the register or a person gives.
 
 ```mermaid
 flowchart LR
     kvk["<b>KVK register</b><br/><small>Eastport Authority</small>"]:::good
     filled["<b>Client</b><br/><small>Register: Name, KvkNumber,<br/>AddressLine, City</small>"]:::strong
     changed["<b>Client</b><br/><small>Register: Name, KvkNumber, City</small>"]:::strong
-    typed["<b>Quay 2</b><br/><small>typed by Ada</small>"]:::muted
+    typed["<b>Quay 2</b><br/><small>typed by Ada</small>"]:::good
     kvk -- "FillFromRegisterAsync" --> filled -- "ChangeBillingAddressAsync" --> changed
     typed --> changed
     classDef strong fill:#5b2ec933,stroke:#5b2ec9,stroke-width:2px
     classDef good fill:#1f8a5b26,stroke:#1f8a5b
-    classDef muted fill:none,stroke:#9a9ab5,stroke-dasharray:4 3,color:#9a9ab5
 ```
 
 | Call | Effect |
 |---|---|
 | `ICompanyRegister.SearchAsync(text)` | Returns companies and branches for a part of the name or for a KVK number. |
-| `CreateAsync` with `Company` on the `ClientDraft` | Reads the chosen entry again and lists the values of the client that are equal to it. A register that does not answer refuses no client. |
+| `CreateAsync` with `Company` on the `ClientDraft` | Reads the chosen entry again and lists the values of the client that are equal to it. When the register does not respond, `CreateAsync` still creates the client. |
 | `FillFromRegisterAsync(client, reference)` | Takes the name, the KVK number and the address over. A value that the register does not have stays. |
 | `CompareWithRegisterAsync(client, reference)` | Lists the values of the client that are equal to the entry. Call it after a person chose a company in the form of an existing client and saved the values. |
 
@@ -230,6 +229,8 @@ request read their clients in one query.
 The application writes the [row access rules](../row-level-security.md) of its client class and its note class. The rule of
 the client also covers the tables of its contacts and locations.
 
+**Infrastructure/Access/SeatsWithTheViewPermissionSeeTheClients.cs**
+
 ```csharp
 [RowAccess<Client>(RowOperations.Read, To = [RowAccessRoles.User])]
 public static partial class SeatsWithTheViewPermissionSeeTheClients
@@ -276,7 +277,7 @@ The outbox sends none of these events to another module until the application ma
 | `Clients.Parent.Cycle` | The parent is the client itself or a client below it. |
 | `Clients.Registration.Person` | The client is a person and has registration numbers. |
 | `Clients.Register.Company-NotFound` | The register has no company or branch with the number. |
-| `Clients.Register.Unavailable` | The register gave no answer or refused the request. |
+| `Clients.Register.Unavailable` | The register did not respond or refused the request. |
 | `Clients.Contact.NotActive` | A contact that is not active would get a marker or a location. |
 | `Clients.Contact.Role-Unknown` | The role is not in the list of `AddContactRoles`. |
 

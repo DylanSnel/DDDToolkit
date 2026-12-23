@@ -7,7 +7,7 @@ namespace DTS.DDD.Abstractions.Access;
 /// public static bool Allows(Ticket ticket, IRowUser user) =&gt; user.TicketsIWatch().Contains(ticket.Id);
 /// </code>
 /// The generator writes that as <c>"Id" = ANY (ARRAY(SELECT "desk".tickets_i_watch()))</c>, which Postgres
-/// answers once per statement, before it reads the table, and with the column's index. A rule checks with
+/// runs once per statement, before it reads the table. Postgres then uses the index of the column. A rule checks with
 /// <see cref="Any"/> whether the set holds a value at all.
 /// </summary>
 /// <remarks>

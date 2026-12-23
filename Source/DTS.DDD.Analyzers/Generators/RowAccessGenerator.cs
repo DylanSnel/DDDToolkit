@@ -1388,8 +1388,8 @@ public sealed class RowAccessGenerator : IIncrementalGenerator
                 return method.Name == "Call" ? SqlCall(invocation) : SqlRaw(invocation);
             }
 
-            // The set of a question that a generator writes in this compilation has no symbol yet, so this goes before the
-            // collections of the row.
+            // A set that a generator writes in this compilation has no symbol yet. The check for AccessSet<T>.Any()
+            // therefore runs before the check for Any on a collection of the row.
             if (invocation is { ArgumentList.Arguments.Count: 0, Expression: MemberAccessExpressionSyntax { Name.Identifier.ValueText: "Any" } filled }
                 && Unwrapped(filled.Expression) is InvocationExpressionSyntax answer
                 && SetOf(answer) is { } anyOf)
@@ -1422,7 +1422,7 @@ public sealed class RowAccessGenerator : IIncrementalGenerator
 
             if (SetOf(invocation) is not null)
             {
-                // A set is asked with Contains or Any, and nothing else.
+                // A rule can call only Contains and Any on a set.
                 return Fail(invocation);
             }
 
