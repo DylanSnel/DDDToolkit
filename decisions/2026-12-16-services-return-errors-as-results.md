@@ -24,7 +24,9 @@ turn the exception into an error with `Errors.FromRefusal`.
 
 ## Consequences
 
-- The change is breaking in 0.23.0 (exception removed), 0.33.0 (form of the codes) and 0.41.0 and 0.42.0 (services of
-  Tenancy and Membership).
+- 0.23.0 removes `RefusalException`. This is a breaking change.
+- 0.33.0 changes the form of the error codes to `Context.Type.Error`. This is a breaking change.
+- 0.41.0 and 0.42.0 change the services of Tenancy and Membership, which now return `Result<T>`. This is a breaking
+  change.
 - A caller has to read the result. Diagnostic `DDD00111` reports a result that is dropped.
 - Open: the errors of a mutation as a GraphQL union. The proposal is in `proposals/union-results`.

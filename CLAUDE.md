@@ -35,8 +35,8 @@ heading "Security check", with each item checked or with the reason why it does 
 ## Architecture decisions
 
 - `decisions/` holds one file per architecture decision (ADR), with the reason and the rejected options.
-- Read the decisions that touch your change before you write a design. A change that goes against a decision waits
-  for the owner.
+- Read the decisions that touch your change before you write a design. Ask the owner
+  before you build a change that goes against a decision.
 - Write an ADR when the owner made the decision, a serious alternative existed, and the decision covers more than one
   module or needs a migration or a breaking release to undo. Copy `decisions/template.md`.
 - Name the file after the date of the decision and its title, such as

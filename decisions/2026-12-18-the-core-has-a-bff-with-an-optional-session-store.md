@@ -13,7 +13,9 @@ domain rules, and applications use different identity providers.
 
 ## Decision
 
-- `DTS.DDD.AspNetCore.Bff` holds the cookie, the refresh, the CSRF check and the `Origin` check of a websocket.
+- `DTS.DDD.AspNetCore.Bff` holds the cookie, the refresh and the `Origin` check of a websocket.
+- The package also holds the check against cross-site request forgery (CSRF). An example of CSRF is a form on another
+  site that posts to the API with the cookie of the browser.
 - `IBffTokenProvider` connects the identity provider and uses the terms of OpenID Connect.
   `DTS.DDD.Auth.Supabase.AspNetCore` implements `IBffTokenProvider` for Supabase Auth.
 - The session store is optional. Without a store, the tokens are in an encrypted cookie.
