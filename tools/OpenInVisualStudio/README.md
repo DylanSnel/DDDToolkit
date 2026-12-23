@@ -58,13 +58,14 @@ takes two steps:
    `vscode://github.vscode-pull-request-github/checkout-pull-request?uri=https://github.com/<owner>/<name>/pull/<number>`.
    The browser asks once whether it may open VS Code.
 
-The extension asks whether to check out the pull request. After a yes, the extension checks out the branch and shows
-the pull request in the sidebar. VS Code needs:
+The extension shows a dialog that offers to check out the pull request. When you confirm, the extension checks out
+the branch and shows the pull request in the sidebar. VS Code needs:
 
 - The extension, signed in with a GitHub account that can read the repository.
-- A clone of the repository that VS Code knows. The extension takes the folder that VS Code has open with that
-  repository. Without such a folder, the extension asks VS Code's Git for a folder where VS Code saw the repository
-  before, and opens that folder. When VS Code knows no folder, the extension offers to clone the repository.
+- A clone of the repository that VS Code has opened before. The extension uses the folder that VS Code has open with
+  that repository. Without such a folder, the extension looks up the folders of the repository in the Git extension of
+  VS Code and opens the first one. When the Git extension has no such folder, the extension offers to clone the
+  repository.
 
 The VS Code link needs no install script. The scheme `vscode` comes with VS Code.
 
