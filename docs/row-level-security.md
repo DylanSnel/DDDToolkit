@@ -1281,8 +1281,8 @@ flowchart LR
     classDef muted fill:none,stroke:#9a9ab5,stroke-dasharray:4 3,color:#9a9ab5
 ```
 
-A rule on an entity of an aggregate or on an abstract class is the diagnostic
-[DDD00040](diagnostics.md#ddd00040), with the severity Error.
+The generator reports [DDD00040](diagnostics.md#ddd00040), with the severity Error, for a rule on an entity of an
+aggregate or on an abstract class.
 
 ### Access functions
 
