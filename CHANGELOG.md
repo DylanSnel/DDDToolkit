@@ -8,8 +8,6 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 [commit log](https://github.com/DylansTechStack/DDDToolkit/commits/main) and the
 [git tags](https://github.com/DylansTechStack/DDDToolkit/tags).
 
-<<<<<<< HEAD
-=======
 ## [0.62.0] - 2026-12-23
 
 DTS Pro 0.62.0 comes out with this release. DTS Pro 0.62.0 adds `[RecordsWhoChanged<TSeatId>]`, the actor kind
@@ -36,7 +34,6 @@ In DTS Pro 0.62.0, a request whose seat lookup threw gets the server error `Tena
   throws.
 - The agent skill describes the code `Tenancy.Seat.Lookup-Failed`.
 
->>>>>>> origin/main
 ## [0.61.0] - 2026-12-23
 
 ### Added
