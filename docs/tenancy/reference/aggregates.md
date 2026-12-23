@@ -2744,7 +2744,7 @@ Every method that changes the role takes who makes the change, `by`, and puts it
 | `string Name { get; }` | The role's name, unique in its tenant. |
 | `RoleKey Key { get; }` | The role's key, such as `site-lead`: unique in its tenant, the same in every environment, and fixed when the role is made. Configuration that moves between environments refers to a role by its key, because the id exists in one database only. A rename leaves the key as it is. |
 | `RoleAudience Audience { get; }` | What the role is meant for: a unit, or one resource such as a workshop. The audience is fixed when the role is made. |
-| `Guid? ResourceId { get; }` | The id of the one resource that the role is for, such as a workshop, or `null` for a role that a member of every resource can hold. `RoleService.CreateForResourceAsync` sets the id. [`OpenToEveryResource<TSeatId>`](#opentoeveryresourcetenancyactortseatid) clears the id. The role cannot get a `ResourceId` again. Only a role with [`RoleAudience.Resource`](#roleaudience) has this id. |
+| `Guid? ResourceId { get; }` | The id of the one resource that the role is for, such as a workshop, or `null` for a role without that limit. `RoleService.CreateForResourceAsync` sets the id. [`OpenToEveryResource<TSeatId>`](#opentoeveryresourcetenancyactortseatid) clears the id. The role cannot get a `ResourceId` again. Only a role with [`RoleAudience.Resource`](#roleaudience) has this id. |
 | `string Description { get; }` | What the role is for. |
 | `string? FromStarterRole { get; }` | The key of the starter role the role was copied from, or `null` for a role made by hand. Set when it is made. |
 | `RoleStatus Status { get; }` | Whether the role is in use. An archived role grants nothing. |
@@ -2753,7 +2753,7 @@ Every method that changes the role takes who makes the change, `by`, and puts it
 | `RoleFacts Facts { get; }` | This role's status and permissions as a snapshot, for a seat's rules. |
 | [`Rename(string, TenancyActor<TSeatId>?)`](#renamestring-tenancyactortseatid-1) | Renames the role and raises [`RoleRenamed<TTenantId, TRoleId, TSeatId>`](#rolerenamedttenantid-troleid-tseatid). |
 | [`SetDescription(string, TenancyActor<TSeatId>?)`](#setdescriptionstring-tenancyactortseatid) | Sets the description of the role and raises [`RoleDescriptionChanged<TTenantId, TRoleId, TSeatId>`](#roledescriptionchangedttenantid-troleid-tseatid). |
-| [`OpenToEveryResource(TenancyActor<TSeatId>?)`](#opentoeveryresourcetenancyactortseatid) | Opens a role for one resource to every resource. |
+| [`OpenToEveryResource(TenancyActor<TSeatId>?)`](#opentoeveryresourcetenancyactortseatid) | Opens a role for one resource to every resource of its kind. |
 | [`SetPermissions(IReadOnlyCollection<string>, TenancyCatalogue, TenancyActor<TSeatId>?)`](#setpermissionsireadonlycollectionstring-tenancycatalogue-tenancyactortseatid) | Sets the permissions the role grants. |
 | [`FollowStarterRole(TenancyCatalogue, TenancyActor<TSeatId>?)`](#followstarterroletenancycatalogue-tenancyactortseatid) | Follows the starter role the role was made from, as `catalogue` builds it now. |
 | [`Archive(TenancyActor<TSeatId>?)`](#archivetenancyactortseatid) | Archives the role. |
@@ -2819,7 +2819,7 @@ public Result OpenToEveryResource<TSeatId>(TenancyActor<TSeatId>? by = null)
     where TSeatId : struct, IEntityId, IEquatable<TSeatId>
 ```
 
-Opens a role for one resource to every resource. The method clears [`ResourceId`](#role-roleaggregatetroleid-ttenantid) and raises [`RoleOpenedToEveryResource<TTenantId, TRoleId, TSeatId>`](#roleopenedtoeveryresourcettenantid-troleid-tseatid). A role cannot go back to one resource, because members of other resources can hold the role by then. A role without a [`ResourceId`](#role-roleaggregatetroleid-ttenantid) does not change.
+Opens a role for one resource to every resource of its kind. The method clears [`ResourceId`](#role-roleaggregatetroleid-ttenantid) and raises [`RoleOpenedToEveryResource<TTenantId, TRoleId, TSeatId>`](#roleopenedtoeveryresourcettenantid-troleid-tseatid). A role cannot go back to one resource, because members of other resources can hold the role by then. A role without a [`ResourceId`](#role-roleaggregatetroleid-ttenantid) does not change.
 
 **Parameters**
 
@@ -2998,7 +2998,7 @@ What a new role is made from.
 | `string? FromStarterRole { get; init; }` | The key of the starter role it was copied from, or `null` for a role made by hand. |
 | `RoleKey? Key { get; init; }` | The role's key, unique in its tenant ([`RoleKey`](#rolekey)). `null` gives the key from `FromStarterRole`, or else from `Name`, with [`RoleKey.FromText`](#fromtextstring). The services make the key unique before they make the role. |
 | `RoleAudience Audience { get; init; }` | What the role is meant for ([`RoleAudience`](#roleaudience)). The audience never changes after the role is made. |
-| `Guid? ResourceId { get; init; }` | The id of the one resource that the role is for, such as a workshop, or `null` for a role that a member of every resource can hold. Only a role with [`RoleAudience.Resource`](#roleaudience) has this id. |
+| `Guid? ResourceId { get; init; }` | The id of the one resource that the role is for, such as a workshop, or `null` for a role without that limit. Only a role with [`RoleAudience.Resource`](#roleaudience) has this id. |
 
 #### `RoleDraft(string, string, IReadOnlyCollection<string>, string?, RoleKey?, RoleAudience, Guid?)`
 
@@ -3023,7 +3023,7 @@ The primary constructor. The summary of the type describes what the constructor 
 - `FromStarterRole`: The key of the starter role it was copied from, or `null` for a role made by hand.
 - `Key`: The role's key, unique in its tenant ([`RoleKey`](#rolekey)). `null` gives the key from `FromStarterRole`, or else from `Name`, with [`RoleKey.FromText`](#fromtextstring). The services make the key unique before they make the role.
 - `Audience`: What the role is meant for ([`RoleAudience`](#roleaudience)). The audience never changes after the role is made.
-- `ResourceId`: The id of the one resource that the role is for, such as a workshop, or `null` for a role that a member of every resource can hold. Only a role with [`RoleAudience.Resource`](#roleaudience) has this id.
+- `ResourceId`: The id of the one resource that the role is for, such as a workshop, or `null` for a role without that limit. Only a role with [`RoleAudience.Resource`](#roleaudience) has this id.
 
 ### `RoleFacts`
 
@@ -3202,7 +3202,7 @@ public enum RoleAudience
 
 What a role is meant for. The audience is fixed when the role is made. `TenancyCatalogue.ExpandFor` refuses a permission that the audience does not allow. An application lists the roles of one audience with `RoleService.ListAsync(audience, cancellationToken)`.
 
-`SeatService.GrantAsync` does not check the audience of a role. The method accepts a role of either audience at a unit. `SeatService.GrantAsync` refuses a role for one resource (`Role.ResourceId`) with `Tenancy.Role.ForOneResource`. An application that refuses a grant of a role for a resource checks `Role.Audience` in its handler.
+`SeatService.GrantAsync` does not check the audience of a role. The method gives a role of either audience at a unit, and refuses only a role that is for one resource (`Role.ResourceId`). An application that refuses a grant of a role for a resource checks `Role.Audience` in its handler.
 
 | Member | Summary |
 |---|---|
@@ -3434,7 +3434,7 @@ public sealed record RoleOpenedToEveryResource<TTenantId, TRoleId, TSeatId> : Do
     where TSeatId : struct, IEntityId, IEquatable<TSeatId>
 ```
 
-A role for one resource, such as a workshop, can now be given on every resource.
+A role for one resource, such as a workshop, can now be given on every resource of that kind.
 
 | Member | Summary |
 |---|---|
@@ -3442,7 +3442,7 @@ A role for one resource, such as a workshop, can now be given on every resource.
 | `TTenantId TenantId { get; init; }` | The tenant the role belongs to. |
 | `TRoleId RoleId { get; init; }` | The role. |
 | `Guid ResourceId { get; init; }` | The id of the resource that the role was for until this change. |
-| `TenancyActor<TSeatId>? By { get; init; }` | The actor that made the change ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)). The actor is a seat, system work, an operator, a token or an integration. The value is `null` only when code changed the role outside the services of the package and gave no actor. |
+| `TenancyActor<TSeatId>? By { get; init; }` | Who made the change: the actor of the caller whose command raised it, a seat as itself, or the system, an operator, a token or an integration the work was begun for ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)). `null` only where the aggregate was changed outside the package's services, with no actor handed to it. |
 
 #### `RoleOpenedToEveryResource(TTenantId, TRoleId, Guid, TenancyActor<TSeatId>?)`
 
@@ -3461,7 +3461,7 @@ The primary constructor. The summary of the type describes what the constructor 
 - `TenantId`: The tenant the role belongs to.
 - `RoleId`: The role.
 - `ResourceId`: The id of the resource that the role was for until this change.
-- `By`: The actor that made the change ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)). The actor is a seat, system work, an operator, a token or an integration. The value is `null` only when code changed the role outside the services of the package and gave no actor.
+- `By`: Who made the change: the actor of the caller whose command raised it, a seat as itself, or the system, an operator, a token or an integration the work was begun for ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)). `null` only where the aggregate was changed outside the package's services, with no actor handed to it.
 
 ### `RolePermissionsChanged<TTenantId, TRoleId, TSeatId>`
 

@@ -3784,8 +3784,8 @@ The interface of `RoleService`, closed over the same classes. Your code takes it
 |---|---|
 | [`CreateAsync(string, string, IReadOnlyCollection<string>, CancellationToken, TRoleId?, RoleKey?, RoleAudience)`](#createasyncstring-string-ireadonlycollectionstring-cancellationtoken-troleid-rolekey-roleaudience) | Makes a role by hand; it comes from no starter role. |
 | [`CreateForResourceAsync(Guid, string, string, IReadOnlyCollection<string>, CancellationToken, TRoleId?, RoleKey?)`](#createforresourceasyncguid-string-string-ireadonlycollectionstring-cancellationtoken-troleid-rolekey) | Makes a role for one resource, such as a workshop. |
-| [`OpenToEveryResourceAsync(TRoleId, CancellationToken)`](#opentoeveryresourceasynctroleid-cancellationtoken) | Opens a role for one resource to every resource. |
-| [`OpenToEveryResourceAsync(TRole, CancellationToken)`](#opentoeveryresourceasynctrole-cancellationtoken) | Opens a role for one resource to every resource. |
+| [`OpenToEveryResourceAsync(TRoleId, CancellationToken)`](#opentoeveryresourceasynctroleid-cancellationtoken) | Opens a role for one resource to every resource of its kind. |
+| [`OpenToEveryResourceAsync(TRole, CancellationToken)`](#opentoeveryresourceasynctrole-cancellationtoken) | Opens a role for one resource to every resource of its kind. |
 | [`RenameAsync(TRoleId, string, CancellationToken)`](#renameasynctroleid-string-cancellationtoken) | Renames a role. |
 | [`RenameAsync(TRole, string, CancellationToken)`](#renameasynctrole-string-cancellationtoken) | Renames a role, as [`RenameAsync`](#renameasynctroleid-string-cancellationtoken) does with its id. |
 | [`SetDescriptionAsync(TRoleId, string, CancellationToken)`](#setdescriptionasynctroleid-string-cancellationtoken) | Sets the description of a role. |
@@ -3854,17 +3854,17 @@ Task<Result<TRole>> CreateForResourceAsync(
     RoleKey? key = null)
 ```
 
-Makes a role for one resource, such as a workshop. The role has the audience [`RoleAudience.Resource`](aggregates.md#roleaudience) and keeps the id in `Role.ResourceId`. The member service of Membership gives the role to members of that resource and refuses the role for every other resource. `SeatService.GrantAsync` refuses the role at a unit.
+Makes a role for one resource, such as a workshop. The role has the audience [`RoleAudience.Resource`](aggregates.md#roleaudience) and keeps the id in `Role.ResourceId`. The member service of Membership gives the role to members of that resource and refuses it for every other resource. `SeatService.GrantAsync` refuses the role at a unit.
 
 **Parameters**
 
-- `resource`: The value of the resource's id. Tenancy stores no table of resources, and the service does not check that the resource exists. No member can hold a role for an id that no resource has, because the member service gives the role only to members of that resource. An application can check before the call that the resource exists in the caller's tenant.
-- `name`: The name of the role, unique in the tenant, ignoring case.
+- `resource`: The value of the resource's id. Tenancy stores no table of resources. The application checks before the call that the resource exists in the caller's tenant.
+- `name`: Its name, unique in the tenant, ignoring case.
 - `description`: What the role is for.
-- `permissions`: The permissions of the role. The service adds the permissions that these permissions imply.
+- `permissions`: The permissions it grants. The service adds the permissions they imply.
 - `cancellationToken`: Cancels the work.
-- `id`: The id of the role, for imports and seeding. Without an id the role gets a new id.
-- `key`: The key of the role ([`RoleKey`](aggregates.md#rolekey)). Without a key the role gets the key of its name.
+- `id`: Its id, for imports and seeding. Without an id the role gets a new one.
+- `key`: Its key ([`RoleKey`](aggregates.md#rolekey)). Without a key the role gets the key of its name.
 
 **Returns**: The new role.
 
@@ -3884,7 +3884,7 @@ var keyHolder = await roles.CreateForResourceAsync(workshop.Id.Value, "Key holde
 Task<Result<TRole>> OpenToEveryResourceAsync(TRoleId role, CancellationToken cancellationToken)
 ```
 
-Opens a role for one resource to every resource. The members that hold the role keep the role. A role cannot go back to one resource. A role that is not for one resource does not change.
+Opens a role for one resource to every resource of its kind. The members that hold the role keep it. A role cannot go back to one resource. A role that is not for one resource does not change.
 
 **Parameters**
 
@@ -3903,7 +3903,7 @@ The refusals of the result: `Tenancy.NotPermitted` without [`TenancyPermissions.
 Task<Result<TRole>> OpenToEveryResourceAsync(TRole role, CancellationToken cancellationToken)
 ```
 
-Opens a role for one resource to every resource. The members that hold the role keep the role. A role cannot go back to one resource. A role that is not for one resource does not change.
+Opens a role for one resource to every resource of its kind. The members that hold the role keep it. A role cannot go back to one resource. A role that is not for one resource does not change.
 
 **Parameters**
 
@@ -4415,7 +4415,7 @@ The tenant's roles: making them, renaming them, changing their permissions and a
 
 Each change of a role takes the role, or its id. Both check the same: the service loads the role itself and asks the caller's rights over what it loaded, never over the state of a role it was handed. Each returns the role as it changed it, the one the unit of work keeps.
 
-Each change needs [`TenancyPermissions.RolesManage`](catalogue.md#tenancypermissions) for the whole tenant. A caller with [`TenancyPermissions.ResourceRolesCreate`](catalogue.md#tenancypermissions) for the whole tenant may call [`CreateForResourceAsync`](#createforresourceasyncguid-string-string-ireadonlycollectionstring-cancellationtoken-troleid-rolekey-1) too. [`FollowStarterRolesAsync`](#followstarterrolesasynccancellationtoken-1) gives the roles the changes of their starter roles. The method refuses every caller except system work. A holder of [`TenancyPermissions.RolesManage`](catalogue.md#tenancypermissions) may put any live permission into any role, also a permission that the holder does not hold. That is on purpose: it is the administrator's permission, and an administrator can give themselves anything already. One exception: an administrator alone, holding it at the root with no end, changes which permissions that manage access a role holds, by adding one, taking one out or archiving a role that holds one. A role that gains one gives it to every seat that holds the role, seats that gave themselves the role included, and a role that loses one takes it from every holder at once, so someone holding the permission for a week neither gives lasting power over access that way nor takes away what it could not revoke grant by grant. A change of a role's permissions reaches every seat that holds the role at the next save. Whether a change leaves the tenant an administrator is decided before the role changes, so a refused command leaves nothing for a later save to write.
+Each change needs [`TenancyPermissions.RolesManage`](catalogue.md#tenancypermissions) for the whole tenant. A caller with [`TenancyPermissions.ResourceRolesCreate`](catalogue.md#tenancypermissions) for the whole tenant may call [`CreateForResourceAsync`](#createforresourceasyncguid-string-string-ireadonlycollectionstring-cancellationtoken-troleid-rolekey-1) too. Following the starter roles the roles were made from, once the application changed them, is system work's alone ([`FollowStarterRolesAsync`](#followstarterrolesasynccancellationtoken-1)). A holder of that permission may put any live permission into any role, permissions it does not hold included. That is on purpose: it is the administrator's permission, and an administrator can give themselves anything already. One exception: an administrator alone, holding it at the root with no end, changes which permissions that manage access a role holds, by adding one, taking one out or archiving a role that holds one. A role that gains one gives it to every seat that holds the role, seats that gave themselves the role included, and a role that loses one takes it from every holder at once, so someone holding the permission for a week neither gives lasting power over access that way nor takes away what it could not revoke grant by grant. A change of a role's permissions reaches every seat that holds the role at the next save. Whether a change leaves the tenant an administrator is decided before the role changes, so a refused command leaves nothing for a later save to write.
 
 That exception is containment, and goes when the application turns containment off ([`ApplicationCatalogue.ContainAccessManagingPermissions`](catalogue.md#containaccessmanagingpermissions)): then the role permission for the whole tenant is all any change of a role takes. The administrator a tenant keeps stays either way.
 
@@ -4427,8 +4427,8 @@ The reads answer roles as the application's own class, whole, and read the roles
 | [`RoleService(ITenancyRepositories<TTenant, TTenantId, TOrganization, TUnit, TUnitId, TSeat, TSeatId, TRole, TRoleId>, TenancyCatalogue, TimeProvider)`](#roleserviceitenancyrepositoriesttenant-ttenantid-torganization-tunit-tunitid-tseat-tseatid-trole-troleid-tenancycatalogue-timeprovider) | The primary constructor. The summary of the type describes what the constructor makes. |
 | [`CreateAsync(string, string, IReadOnlyCollection<string>, CancellationToken, TRoleId?, RoleKey?, RoleAudience)`](#createasyncstring-string-ireadonlycollectionstring-cancellationtoken-troleid-rolekey-roleaudience-1) | Makes a role by hand; it comes from no starter role. |
 | [`CreateForResourceAsync(Guid, string, string, IReadOnlyCollection<string>, CancellationToken, TRoleId?, RoleKey?)`](#createforresourceasyncguid-string-string-ireadonlycollectionstring-cancellationtoken-troleid-rolekey-1) | Makes a role for one resource, such as a workshop. |
-| [`OpenToEveryResourceAsync(TRoleId, CancellationToken)`](#opentoeveryresourceasynctroleid-cancellationtoken-1) | Opens a role for one resource to every resource. |
-| [`OpenToEveryResourceAsync(TRole, CancellationToken)`](#opentoeveryresourceasynctrole-cancellationtoken-1) | Opens a role for one resource to every resource. |
+| [`OpenToEveryResourceAsync(TRoleId, CancellationToken)`](#opentoeveryresourceasynctroleid-cancellationtoken-1) | Opens a role for one resource to every resource of its kind. |
+| [`OpenToEveryResourceAsync(TRole, CancellationToken)`](#opentoeveryresourceasynctrole-cancellationtoken-1) | Opens a role for one resource to every resource of its kind. |
 | [`RenameAsync(TRoleId, string, CancellationToken)`](#renameasynctroleid-string-cancellationtoken-1) | Renames a role. |
 | [`RenameAsync(TRole, string, CancellationToken)`](#renameasynctrole-string-cancellationtoken-1) | Renames a role, as [`IRoleService.RenameAsync`](#renameasynctroleid-string-cancellationtoken) does with its id. |
 | [`SetDescriptionAsync(TRoleId, string, CancellationToken)`](#setdescriptionasynctroleid-string-cancellationtoken-1) | Sets the description of a role. |
@@ -4514,17 +4514,17 @@ public Task<Result<TRole>> CreateForResourceAsync(
     RoleKey? key = null)
 ```
 
-Makes a role for one resource, such as a workshop. The role has the audience [`RoleAudience.Resource`](aggregates.md#roleaudience) and keeps the id in `Role.ResourceId`. The member service of Membership gives the role to members of that resource and refuses the role for every other resource. `SeatService.GrantAsync` refuses the role at a unit.
+Makes a role for one resource, such as a workshop. The role has the audience [`RoleAudience.Resource`](aggregates.md#roleaudience) and keeps the id in `Role.ResourceId`. The member service of Membership gives the role to members of that resource and refuses it for every other resource. `SeatService.GrantAsync` refuses the role at a unit.
 
 **Parameters**
 
-- `resource`: The value of the resource's id. Tenancy stores no table of resources, and the service does not check that the resource exists. No member can hold a role for an id that no resource has, because the member service gives the role only to members of that resource. An application can check before the call that the resource exists in the caller's tenant.
-- `name`: The name of the role, unique in the tenant, ignoring case.
+- `resource`: The value of the resource's id. Tenancy stores no table of resources. The application checks before the call that the resource exists in the caller's tenant.
+- `name`: Its name, unique in the tenant, ignoring case.
 - `description`: What the role is for.
-- `permissions`: The permissions of the role. The service adds the permissions that these permissions imply.
+- `permissions`: The permissions it grants. The service adds the permissions they imply.
 - `cancellationToken`: Cancels the work.
-- `id`: The id of the role, for imports and seeding. Without an id the role gets a new id.
-- `key`: The key of the role ([`RoleKey`](aggregates.md#rolekey)). Without a key the role gets the key of its name.
+- `id`: Its id, for imports and seeding. Without an id the role gets a new one.
+- `key`: Its key ([`RoleKey`](aggregates.md#rolekey)). Without a key the role gets the key of its name.
 
 **Returns**: The new role.
 
@@ -4546,7 +4546,7 @@ public Task<Result<TRole>> OpenToEveryResourceAsync(
     CancellationToken cancellationToken)
 ```
 
-Opens a role for one resource to every resource. The members that hold the role keep the role. A role cannot go back to one resource. A role that is not for one resource does not change.
+Opens a role for one resource to every resource of its kind. The members that hold the role keep it. A role cannot go back to one resource. A role that is not for one resource does not change.
 
 **Parameters**
 
@@ -4565,7 +4565,7 @@ The refusals of the result: `Tenancy.NotPermitted` without [`TenancyPermissions.
 public Task<Result<TRole>> OpenToEveryResourceAsync(TRole role, CancellationToken cancellationToken)
 ```
 
-Opens a role for one resource to every resource. The members that hold the role keep the role. A role cannot go back to one resource. A role that is not for one resource does not change.
+Opens a role for one resource to every resource of its kind. The members that hold the role keep it. A role cannot go back to one resource. A role that is not for one resource does not change.
 
 **Parameters**
 
