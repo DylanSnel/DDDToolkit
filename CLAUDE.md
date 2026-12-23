@@ -32,6 +32,19 @@ heading "Security check", with each item checked or with the reason why it does 
 - `tools/OpenInVisualStudio/README.md` explains the pages, the scheme `dts-vs`, the install on Windows and what VS Code
   needs.
 
+## Architecture decisions
+
+- `decisions/` holds one file per architecture decision (ADR), with the reason and the rejected options.
+- Read the decisions that touch your change before you write a design. Ask the owner
+  before you build a change that goes against a decision.
+- Write an ADR when the owner made the decision, a serious alternative existed, and the decision covers more than one
+  module or needs a migration or a breaking release to undo. Copy `decisions/template.md`.
+- Name the file after the date of the decision and its title, such as
+  `2026-12-16-services-return-errors-as-results.md`.
+- Add the ADR in the pull request that builds the decision.
+- Do not rewrite an accepted ADR. Write a new one and set the status of the old one to `Superseded by <link>`.
+- This repository is public. An ADR names no client application and links to no private page.
+
 ## Writing rules: plain prose
 
 These rules hold for everything written in this repository: docs, code comments, commit messages, PR titles and
