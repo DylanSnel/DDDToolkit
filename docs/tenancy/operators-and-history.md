@@ -171,9 +171,9 @@ flowchart LR
 **On Postgres** a trigger checks the ten columns on every write:
 
 - A signed-in user can write only the kind `seat` and the user's own seat, with no identity and no scope.
-- The scoped system role writes the kind `seat` only for the seat in the setting `tenancy.request_seat`. The member
-  service fills this setting for the save of a request of that seat, for example when Rhea opens a project for Leo.
-  The trigger refuses every other seat.
+- The scoped system role writes the kind `seat` only for the seat in the setting `tenancy.request_seat`. DTS
+  Pro fills this setting when the member service saves a request of that seat as system work, for example when Rhea
+  hands the board Crane schedule to Leo. The trigger refuses every other seat.
 - Neither role changes the `Created…` columns.
 - An update that changes only the version column passes, and leaves the `Changed…` columns as they are.
 - The trigger does not check a role that no caller uses, such as the tables' owner in a migration.
