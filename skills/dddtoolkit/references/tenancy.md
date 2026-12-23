@@ -326,7 +326,7 @@ public sealed partial class ShopSeat
   caller's tenant. The member service refuses the role on another resource, with `Membership.Role.NotForMembers`. `GrantAsync`
   refuses the role at a unit, with `Tenancy.Role.ForOneResource`. `roles.ListForResourceAsync(id, ct)` lists the roles that a
   member of the resource can hold. `roles.OpenToEveryResourceAsync(role, ct)` opens the role to every resource, requires
-  `tenancy.roles.manage`, and cannot be undone. The column `Roles.ResourceId` needs an EF Core migration (0.64.0).
+  `tenancy.roles.manage`, and cannot be undone. The column `Roles.ResourceId` needs an EF Core migration (0.65.0).
 - **Starter roles after provisioning.** A tenant's roles start as copies of the catalogue's starter roles, and
   are the tenant's own to rename and to give other permissions. `builder.Services.SyncStarterRoles()` in the host,
   beside `RunStartupChecks()` and not a check, since it changes roles, makes every role made from a starter role

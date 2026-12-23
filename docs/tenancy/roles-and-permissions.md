@@ -300,7 +300,7 @@ await roles.OpenToEveryResourceAsync(role, cancellationToken);
 - On Postgres, the trigger `tenancy_role_resource_is_fixed` refuses a statement that sets `ResourceId` to another id. The
   policies of the grants refuse a role with a `ResourceId`.
 
-DTS Pro 0.64.0 needs an EF Core migration for the column `ResourceId`. Every stored role gets the value `null`. Export the
+DTS Pro 0.65.0 needs an EF Core migration for the column `ResourceId`. Every stored role gets the value `null`. Export the
 access file after that migration. An administrators' starter role that lists its permissions must list
 `tenancy.roles.create-for-resource`, or the host does not start.
 

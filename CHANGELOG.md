@@ -8,9 +8,29 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 [commit log](https://github.com/DylansTechStack/DDDToolkit/commits/main) and the
 [git tags](https://github.com/DylansTechStack/DDDToolkit/tags).
 
+## [0.65.0] - Unreleased
+
+DTS Pro 0.65.0 comes out with this release. DTS Pro has no version 0.64.0, so DTS Pro 0.65.0 also has the changes that 0.64.0 of
+this changelog lists for DTS Pro.
+
+### Added
+
+- `AddDDDToolkitConventions()` has the new convention `ChildEntityConvention`. The convention maps a class marked
+  `[Entity<TId>]` as an owned type of its aggregate, also when the domain project references no Entity Framework.
+- The Tenancy docs and the agent skill describe `GrantsWithPermissionAt` of DTS Pro. The query returns the seat, the unit and
+  the role of each grant that gives a permission at a unit.
+- `ToConnection()` and `ToConnectionAsync()` in `DTS.DDD.HotChocolate.Paging` turn a `Result<Page<T>>` into the
+  `PageConnection<T>` of a GraphQL field. A failed result becomes a GraphQL error with the code of its error.
+
+### Changed
+
+- Breaking: a child entity of a domain project without Entity Framework was a separate entity type when the context did not
+  map it. The child entity is now an owned type. Remove `OwnsMany` and `OwnsOne` without other configuration from
+  `OnModelCreating`. Declare a `DbSet` or call `Entity<T>()` for a child entity that keeps its own entity type.
+
 ## [0.64.0] - 2026-12-23
 
-DTS Pro 0.64.0 comes out with this release. DTS Pro 0.64.0 has these changes:
+DTS Pro has no version 0.64.0. DTS Pro 0.65.0 has these changes:
 
 - Branding is a new supporting domain for the colours and the logo slots of a tenant or another owner.
 - Audit is a new supporting domain for the history of a record.
