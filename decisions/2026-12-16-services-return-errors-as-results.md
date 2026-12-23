@@ -1,4 +1,4 @@
-# Services return errors as Result<T>
+# Services return errors as results
 
 - Date: 2026-12-16
 - Status: Accepted
@@ -9,7 +9,7 @@
 
 The toolkit had two ways to refuse a request. Access checks and supporting domains threw a `RefusalException`, and
 handlers returned a `Result<T>` with an `[ErrorCode]` record. Code that called a service had to catch the exception and
-turn it into an error with `Errors.FromRefusal`.
+turn the exception into an error with `Errors.FromRefusal`.
 
 ## Decision
 

@@ -18,7 +18,7 @@ have breaking changes that the packages have to handle.
 
 ## Alternatives
 
-- .NET 11 only. This was the plan of 2026-11-22. An application on .NET 10 LTS could then not take a new release.
+- .NET 11 only, the plan of 2026-11-22. An application on .NET 10 LTS could then not take a new release.
 
 ## Consequences
 

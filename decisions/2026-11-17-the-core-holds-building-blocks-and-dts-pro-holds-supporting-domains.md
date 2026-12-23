@@ -1,4 +1,4 @@
-# The core makes no choices for an application
+# The core holds building blocks and DTS Pro holds supporting domains
 
 - Date: 2026-11-17
 - Status: Accepted
@@ -7,13 +7,13 @@
 
 ## Context
 
-Supporting domains, such as Tenancy, and fixed choices about the application and API layer need a place. An application
-that wants only aggregates and value objects should not get those choices.
+The owner planned supporting domains, such as Tenancy, and packages with fixed choices for the application and API
+layer. An application that uses only aggregates and value objects should not get those choices.
 
 ## Decision
 
-- DTS.DDD, this repository, holds the building blocks and their infrastructure. It is open source under the MIT licence.
-- DTS Pro is a separate product with a commercial licence. It holds the supporting domains and the fixed choices.
+- DTS.DDD, this repository, holds the building blocks and their infrastructure, under the MIT licence.
+- DTS Pro is a separate product with a commercial licence. DTS Pro holds the supporting domains and the fixed choices.
 - DTS Pro references the core. The core references no supporting domain.
 - A mechanism that a supporting domain needs goes into the core, for every module.
 

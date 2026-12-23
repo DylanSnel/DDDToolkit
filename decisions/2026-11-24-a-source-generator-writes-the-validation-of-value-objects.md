@@ -19,7 +19,7 @@ valid value took 230 ns and allocated 736 bytes. The failures had to be mapped t
 
 ## Alternatives
 
-- Keep FluentValidation, with the measured cost above.
+- Keep FluentValidation. A valid value costs 230 ns and 736 bytes.
 - Rules as attributes. An attribute cannot hold a condition such as "a postal code is required when the country is the
   Netherlands".
 - Other validation generators. None of the packages that were compared gives a code with arguments.
