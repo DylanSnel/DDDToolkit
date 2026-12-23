@@ -891,14 +891,14 @@ public sealed class RoleRow<TTenantId, TRoleId>
     where TRoleId : struct, IEntityId, IEquatable<TRoleId>
 ```
 
-A tenant's role, as a row to read: its audience, its resource, its starter role, its status and the permissions it grants, never its name.
+A role of a tenant, as a row to read. The row has the audience, the resource, the starter role, the status and the permissions of the role. The row does not have the name of the role.
 
 | Member | Summary |
 |---|---|
 | `TRoleId Id { get; set; }` | The role's id. |
 | `TTenantId TenantId { get; set; }` | The role's tenant. |
 | `RoleAudience Audience { get; set; }` | What the role is meant for: a unit, or one resource such as a workshop. |
-| `Guid? ResourceId { get; set; }` | The id of the one resource that the role is for, or `null` for a role without that limit. |
+| `Guid? ResourceId { get; set; }` | The id of the one resource that the role is for, or `null` for a role that a member of every resource can hold. |
 | `string? FromStarterRole { get; set; }` | The key of the starter role it was copied from, or `null`. |
 | `RoleStatus Status { get; set; }` | Whether the role is in use. |
 | `IReadOnlyList<string> Permissions { get; set; }` | The permissions it grants. |
