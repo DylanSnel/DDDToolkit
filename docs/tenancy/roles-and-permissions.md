@@ -757,6 +757,9 @@ var me = holders.Single().CallerHolds;     // false for Leo
 - On Postgres the function `permission_holders` runs as its owner, because the policies show a seat only its own
   rights. The export writes the list of `HoldersShown` into the function, so a change of the list needs a new
   export.
+- `db.Tenancy().GrantsWithPermissionAt(permission, unit)` returns the grant of each holder at a unit: the seat, the unit of
+  the grant and the role. A module calls the query on its own `DbContext`, for example to list who sees a project through a
+  grant at North. The query follows the same list `HoldersShown`.
 - `RoleService.HolderCountsAsync` counts the active holders per role. It counts the grants the caller reads.
 
 ### What grants managers can do

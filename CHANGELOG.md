@@ -19,6 +19,8 @@ DTS Pro 0.65.0 has the new supporting domain Features, for the parts of an appli
 - The agent skill has the section Features.
 - `AddDDDToolkitConventions()` has the new convention `ChildEntityConvention`. The convention maps a class marked
   `[Entity<TId>]` as an owned type of its aggregate, also when the domain project references no Entity Framework.
+- The Tenancy docs and the agent skill describe `GrantsWithPermissionAt` of DTS Pro. The query returns the seat, the unit and
+  the role of each grant that gives a permission at a unit.
 - `ToConnection()` and `ToConnectionAsync()` in `DTS.DDD.HotChocolate.Paging` turn a `Result<Page<T>>` into the
   `PageConnection<T>` of a GraphQL field. A failed result becomes a GraphQL error with the code of its error.
 
