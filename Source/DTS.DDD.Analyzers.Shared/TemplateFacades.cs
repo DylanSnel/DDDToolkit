@@ -113,16 +113,24 @@ namespace DTS.DDD.Analyzers.Common;
 /// other module sees it there. What is in the way of it is judged in that namespace, as in the global one for the others.
 /// </para>
 /// <para>
-/// <b>An interface.</b> No class can stand for an interface the package's storage implements: the container hands out
-/// the package's interface, closed over the classes, and a class of the application's would be another service. So a
-/// package's interface, Tenancy's <c>ITenancyRepositories&lt;...&gt;</c>, gets a global alias,
-/// <c>global using TenancyRepositories = global::...ITenancyRepositories&lt;...&gt;;</c>, named as the interface is without its
-/// leading <c>I</c>. A global alias works only in the project that compiles it, so it is written into the project that declares the classes,
-/// closed over them as a class is, and into every project above it that sees the classes the generator wrote there
-/// (<see cref="AliasesAbove"/>), closed over the types those were closed over. A name given with
+/// <b>An interface.</b> The storage of a package implements the interface of the package, and the container returns that
+/// interface closed over the classes. A generated class would be another service. The generator therefore writes a global
+/// alias for the interface. For Tenancy's <c>ITenancyRepositories&lt;...&gt;</c> it writes
+/// <c>global using TenancyRepositories = global::...ITenancyRepositories&lt;...&gt;;</c>. The name of the alias is the name of the
+/// interface without its leading <c>I</c>.
+/// </para>
+/// <para>
+/// A global alias works only in the project that compiles the alias. The generator writes the alias into the project that
+/// declares the classes and closes the alias over those classes. The generator also writes an alias into every project above
+/// that sees the generated classes (<see cref="AliasesAbove"/>). That alias has the type arguments of the generated classes.
+/// </para>
+/// <para>
 /// <c>[assembly: TemplateFacadeName]</c> in a project of the module names the alias in that project and in every project above it.
-/// What is in the way of an alias is judged in each project as for a class; two modules' aliases of one name are DDD00075 where a
-/// project sees both modules' classes, at its project file, and neither is written there.
+/// </para>
+/// <para>
+/// The generator checks each project for a type or an alias that blocks the name of the alias, as it does for a class. A project
+/// that sees the classes of two modules with aliases of the same name reports DDD00075 at its project file. The generator
+/// writes neither alias into that project.
 /// </para>
 /// </summary>
 internal static class TemplateFacades
@@ -559,17 +567,18 @@ internal static class TemplateFacades
     }
 
     /// <summary>
-    /// The aliases of a package's interfaces in a project above the classes: one for each module whose classes the
-    /// generator wrote into a project this one references, closed over the types those classes were closed over, and
-    /// named as the project that declares the classes names it. An interface over a template the module has no class of,
-    /// such as an invitation it leaves out, gets nothing, and nothing is said. A project that declares a class of one of
-    /// the interface's templates gets its own alias, and none from here.
+    /// The aliases of a package's interfaces in a project above the classes. The project gets one alias for each module whose
+    /// generated classes it sees through a reference. The alias has the type arguments of those classes. An interface over a
+    /// template that the module has no class of, such as an invitation, gets no alias and no diagnostic. A project that
+    /// declares a class of one of the interface's templates gets the alias of <see cref="Own"/> and none from here.
     /// <para>
-    /// What the application keeps of the name stays its own without a word, as in the project that declares the classes:
-    /// a type or a namespace of the name in the global namespace, or an alias of it at the top of one of its files. A type
-    /// of the name it declares in a namespace keeps the alias out, DDD00065 on that type. Two modules' aliases of one name
-    /// are DDD00075 at the project file, and neither is written: no line of this project is wrong. Two projects of one
-    /// module whose classes are closed over the same classes give one alias.
+    /// The generator writes no alias and reports nothing when the application uses the name already. Such a use is a type or a
+    /// namespace in the global namespace, or an alias at the top of a file. A type of the name in another namespace of the
+    /// project also blocks the alias, and the generator reports DDD00065 on that type.
+    /// </para>
+    /// <para>
+    /// The generator reports DDD00075 at the project file for two modules whose aliases have one name, and writes neither alias.
+    /// Two projects of one module whose classes are closed over the same classes give one alias.
     /// </para>
     /// <para>
     /// A line in any project of the module names the alias, <see cref="LineOf"/>. A module's application project references
@@ -660,8 +669,8 @@ internal static class TemplateFacades
         {
             var name = met.Key;
 
-            // The domain project and the application project of one module can both have classes the generator wrote,
-            // closed over the same classes. Their aliases are the same closed type, so this project writes it once.
+            // The domain project and the application project of one module can both have generated classes with the same
+            // type arguments. The aliases of those projects are the same closed type, so this project writes one alias.
             var all = met.GroupBy(static each => each.Closed, StringComparer.Ordinal).Select(static same => same.First()).ToList();
             if (taken.Contains(name) || TakenInTheGlobalNamespace(name, compilation, none) is not null)
             {
