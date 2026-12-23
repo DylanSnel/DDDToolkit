@@ -196,7 +196,7 @@ public sealed class RowAccessGenerator : IIncrementalGenerator
             return RowAccessDefinition.Nothing(type);
         }
 
-        if (!IsAggregateRoot(aggregate))
+        if (!CanBeGuarded(aggregate))
         {
             diagnostics.Add(DiagnosticInfo.Create(DiagnosticDescriptors.RowAccessRuleNotOnAggregateRoot, LocationInfo.From(syntax.Identifier), symbol.Name, aggregate.Name));
         }
@@ -325,13 +325,13 @@ public sealed class RowAccessGenerator : IIncrementalGenerator
     }
 
     /// <summary>
-    /// Whether the rule is about an aggregate root the export can find a table for. A package's parent is
-    /// declared a root, but it is abstract and never mapped: the export only knows the application's classes,
-    /// and a rule about the parent would be left out of it without a word. The rule belongs on the class
-    /// declared with the parent's template.
+    /// Whether the export can write policies for the class: an aggregate root, or a class outside every aggregate, such as
+    /// the entry of a log. A package's parent is declared a root, but it is abstract and never mapped: the export only
+    /// knows the application's classes, and a rule about the parent would be left out of it without a word. The rule
+    /// belongs on the class declared with the parent's template.
     /// </summary>
-    private static bool IsAggregateRoot(INamedTypeSymbol type)
-        => EntityDeclarations.IsAggregateRoot(type) && !EntityDeclarations.IsBase(type);
+    private static bool CanBeGuarded(INamedTypeSymbol type)
+        => type is { TypeKind: TypeKind.Class, IsAbstract: false } && !EntityDeclarations.IsBase(type) && !EntityDeclarations.IsEntity(type);
 
     /// <summary>What <c>RowOperations.Change</c> is, the one operation a column rule goes with.</summary>
     private const int ChangeOperation = 4;

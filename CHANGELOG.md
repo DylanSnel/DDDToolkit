@@ -10,6 +10,16 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 
 ## [Unreleased]
 
+### Added
+
+- `KeepRows(row => row.RecordedAt, keepFor)` on an `EntityTypeBuilder` marks a table that only grows. The scripts of
+  policies of Postgres then hold the triggers that also guard the event log. The triggers refuse an `UPDATE`, a
+  `TRUNCATE`, and a `DELETE` of a row younger than `keepFor`.
+- `RowsKeptFor()` on an entity type returns the `keepFor` of the table.
+- `[RowAccess<T>]` accepts a class that belongs to no aggregate and has a table, such as the entry of a log. Before this
+  version such a rule was the error DDD00040. DDD00040 still reports a rule on a child entity or on an abstract class.
+- The page `audit/overview` describes Audit, a new supporting domain of DTS Pro.
+
 ### Changed
 
 - `[Own]` on a member that a request declares states `[OwnOnly]`. `[OwnOnly]` on the request is optional.

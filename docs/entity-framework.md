@@ -1594,6 +1594,15 @@ finds it shorter, or finds a log that is kept forever, fails before it deletes a
 guard reads the database's clock, and retention reads the application's clock. So retention waits one minute longer
 than `keepFor`, whatever the window says. Keep the two clocks within one minute of each other.
 
+**A table of your own that only grows.** `KeepRows` gives another table the same guard:
+
+```csharp
+modelBuilder.Entity<Reading>().KeepRows(reading => reading.RecordedAt, keepFor: TimeSpan.FromDays(365));
+```
+
+The first argument is the property that the age of a row is counted from. Retention of the toolkit does not delete the
+rows of this table. Your own job deletes the expired rows.
+
 ## Supabase
 
 The Supabase CLI applies migrations from SQL files in `supabase/migrations`, and does not run Entity Framework

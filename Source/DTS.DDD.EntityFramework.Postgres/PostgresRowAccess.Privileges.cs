@@ -177,7 +177,7 @@ public static partial class PostgresRowAccess
             if (kind == ToolkitTableKind.Kept && (key.Count == 0 || recordedAt is null))
             {
                 throw new InvalidOperationException(
-                    $"{entity.DisplayName()} is marked as a table that only grows, but it has no primary key or names no property a row's age is counted from. Map it with modelBuilder.AddEventLog(Database).");
+                    $"{entity.DisplayName()} is marked as a table that only grows, but it has no primary key or names no property a row's age is counted from. Map an event log with modelBuilder.AddEventLog(Database), and give a table of your own a primary key next to KeepRows(...).");
             }
 
             tables.Add(new ToolkitTable(kind.Value, table, key, recordedAt, KeptRows.KeepForSecondsOf(entity)));
