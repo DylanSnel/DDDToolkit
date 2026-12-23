@@ -943,7 +943,7 @@ public IQueryable<PorterId> HoldersAt(DbContext context, CurrentUserSnapshot use
 
 **Type parameters**
 
-- `TResourceId`: The id of the kind of resource that has a place, such as a unit.
+- `TResourceId`: The id of the resource, for example `BoardId` for a board at a unit.
 - `TPlaceId`: What a place is known by.
 - `TMemberId`: What a member of the resource is known by.
 
@@ -1003,7 +1003,7 @@ What is above what is the application's to know: the package compares where a re
 
 **Type parameters**
 
-- `TResourceId`: The id of the kind of resource that has a place, such as a unit.
+- `TResourceId`: The id of the resource, for example `BoardId` for a board at a unit.
 - `TPlaceId`: What a place is known by: what the resource's row stores where it sits.
 
 | Member | Summary |
