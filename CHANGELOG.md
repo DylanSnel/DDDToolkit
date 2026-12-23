@@ -8,15 +8,24 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 [commit log](https://github.com/DylansTechStack/DDDToolkit/commits/main) and the
 [git tags](https://github.com/DylansTechStack/DDDToolkit/tags).
 
-## [0.60.1] - 2026-12-23
+## [0.61.1] - 2026-12-23
 
-DTS Pro releases 0.60.1 on this release. In DTS Pro 0.60.1, a request whose seat lookup threw gets the server error
+DTS Pro releases 0.61.1 on this release. In DTS Pro 0.61.1, a request whose seat lookup threw gets the server error
 `Tenancy.Seat.Lookup-Failed`. The packages of the core have no code changes.
 
 ### Changed
 
 - The Tenancy docs describe a seat lookup that throws in "Row level security on Postgres".
 - The agent skill describes the code `Tenancy.Seat.Lookup-Failed`.
+
+## [0.61.0] - 2026-12-23
+
+### Added
+
+- The Tenancy docs have a page on joining through a verified domain (`docs/tenancy/joining.md`). The page describes the
+  join policy of a tenant domain, `JoinService` and the join requests of DTS Pro.
+- The skill page `references/tenancy.md` and the API reference of Tenancy describe `ChangeJoinPolicyAsync`, `JoinService`
+  and `JoinRequestAggregate` of DTS Pro.
 
 ## [0.60.0] - 2026-12-22
 

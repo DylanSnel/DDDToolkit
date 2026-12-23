@@ -7,7 +7,7 @@ sidebar_label: Entity Framework
 
 # Tenancy API: Entity Framework
 
-The public API of `DTS.Tenancy.EntityFramework`, by folder, with the marker `[OfTenant]` from `DTS.Tenancy.Abstractions`. `db.Tenancy()` is with the queries, under [Queries](queries.md#queries). The services a host registers, `AddTenancy`, `AddTenancyInvitations`, `AddTenancyDomains` and `AddTenancyAccess`, are with the services, under [Registration](services.md#registration).
+The public API of `DTS.Tenancy.EntityFramework`, by folder, with the marker `[OfTenant]` from `DTS.Tenancy.Abstractions`. `db.Tenancy()` is with the queries, under [Queries](queries.md#queries). The services a host registers, `AddTenancy`, `AddTenancyInvitations`, `AddTenancyDomains`, `AddTenancyJoinRequests` and `AddTenancyAccess`, are with the services, under [Registration](services.md#registration).
 
 ## Mapping
 
@@ -114,7 +114,7 @@ The convention is named by its assembly-qualified name, because the marker's ass
 
 | Member | Summary |
 |---|---|
-| [`ModelConventionAttribute(string)`](#modelconventionattributestring) | The primary constructor: the type's summary says what it makes. |
+| [`ModelConventionAttribute(string)`](#modelconventionattributestring) | The primary constructor. The summary of the type describes what the constructor makes. |
 | `string Convention { get; }` | The convention's assembly-qualified name. |
 
 #### `ModelConventionAttribute(string)`
@@ -123,7 +123,7 @@ The convention is named by its assembly-qualified name, because the marker's ass
 public ModelConventionAttribute(string convention)
 ```
 
-The primary constructor: the type's summary says what it makes.
+The primary constructor. The summary of the type describes what the constructor makes.
 
 **Parameters**
 
@@ -148,6 +148,7 @@ Maps Tenancy into an Entity Framework model: its tables into the context the app
 | [`AddTenancy(ModelBuilder, TenancyTableNames?, DatabaseFacade?)`](#addtenancymodelbuilder-tenancytablenames-databasefacade) | Maps Tenancy's tables, closed over the application's classes and ids, into the context's default schema: the tenants, organizations with their units, seats with their placements and grants, roles, the stored rights, the closure of each organization's tree and the tenants' access revisions, plus the read model's views over them. |
 | [`AddTenancyInvitations(ModelBuilder, TenancyTableNames?)`](#addtenancyinvitationsmodelbuilder-tenancytablenames) | Maps invitations into the context that maps Tenancy's tables, for an application that invites people into a tenant: the invitations, closed over the application's invitation class, and next to them the digests of their tokens, in a table of its own. |
 | [`AddTenancyDomains(ModelBuilder, TenancyTableNames?, DatabaseFacade?)`](#addtenancydomainsmodelbuilder-tenancytablenames-databasefacade) | Maps the tenants' domains, for an application that declares a domain class with `[TenantDomainAggregate<TTenantDomainId>]`. |
+| [`AddTenancyJoinRequests(ModelBuilder, TenancyTableNames?, DatabaseFacade?)`](#addtenancyjoinrequestsmodelbuilder-tenancytablenames-databasefacade) | Maps the requests to join a tenant through a verified domain, for an application that declares a join request class with `[JoinRequestAggregate<TJoinRequestId>]`. |
 | [`AddTenancyReadModel(ModelBuilder, string?, TenancyTableNames?)`](#addtenancyreadmodelmodelbuilder-string-tenancytablenames) | Maps Tenancy's read model into a context that is not Tenancy's own, so its queries can ask Tenancy inside them: `db.Tenancy().UnitsWhereIHold(permission)` becomes a subquery of the module's own query, one statement and one round trip. |
 | [`AddTenancyReadFunctions(ModelBuilder, string?)`](#addtenancyreadfunctionsmodelbuilder-string) | Maps Tenancy's read model into a context that is not Tenancy's own as Tenancy's read functions, which a package for one database writes into it (`DTS.Tenancy.Postgres` does): the six rows the access questions read, each from the function of its name ([`TenancyFunctionNames`](#tenancyfunctionnames)) in `schema`, under the column names that function answers. |
 | [`ScopeToTenant(EntityTypeBuilder<TEntity>, Expression<Func<TEntity, TTenantId>>)`](#scopetotenantentitytypebuildertentity-expressionfunctentity-ttenantid) | Keeps an entity of any module to the current Tenancy user's tenant. |
@@ -229,7 +230,7 @@ Both tables get the tenant filter and the save check, as Tenancy's others do. Th
 **Parameters**
 
 - `modelBuilder`: The model being built.
-- `tables`: The names of the tables, the same as `AddTenancy` was given; [`TenancyTableNames.Default`](#tenancytablenames) when not given.
+- `tables`: The names of the tables. Pass the names that `AddTenancy` got. The default is [`TenancyTableNames.Default`](#tenancytablenames).
 
 **Type parameters**
 
@@ -247,13 +248,14 @@ Both tables get the tenant filter and the save check, as Tenancy's others do. Th
 #### `AddTenancyDomains(ModelBuilder, TenancyTableNames?, DatabaseFacade?)`
 
 ```csharp
-public static ModelBuilder AddTenancyDomains<TTenantDomain, TTenantDomainId, TTenantId>(
+public static ModelBuilder AddTenancyDomains<TTenantDomain, TTenantDomainId, TTenantId, TUnitId>(
     this ModelBuilder modelBuilder,
     TenancyTableNames? tables = null,
     DatabaseFacade? database = null)
-    where TTenantDomain : TenantDomainAggregate<TTenantDomainId, TTenantId>
+    where TTenantDomain : TenantDomainAggregate<TTenantDomainId, TTenantId, TUnitId>
     where TTenantDomainId : struct, IEntityId, IEquatable<TTenantDomainId>
     where TTenantId : struct, IEntityId, IEquatable<TTenantId>
+    where TUnitId : struct, IEntityId, IEquatable<TUnitId>
 ```
 
 Maps the tenants' domains, for an application that declares a domain class with `[TenantDomainAggregate<TTenantDomainId>]`. Call it after [`AddTenancy<TTenant, TTenantId, TOrganization, TUnit, TUnitId, TSeat, TSeatId, TRole, TRoleId>`](#addtenancymodelbuilder-tenancytablenames-databasefacade), in the same model, with the same table names, and add the migration that makes the table.
@@ -265,18 +267,64 @@ modelBuilder.AddTenancyDomains<TenantDomain, TenantDomainId>(database: Database)
 **Parameters**
 
 - `modelBuilder`: The model being built.
-- `tables`: The names of the tables, the same as `AddTenancy` was given; [`TenancyTableNames.Default`](#tenancytablenames) when not given.
-- `database`: The context's database. Given, the model gets the unique index on verified domains and the two check constraints, in the SQL of the provider. Without it, only the aggregate keeps those rules.
+- `tables`: The names of the tables. Pass the names that `AddTenancy` got. The default is [`TenancyTableNames.Default`](#tenancytablenames).
+- `database`: The context's database. With `database`, the model gets the unique index on verified domains and the three check constraints in the SQL of the provider. Without `database`, only the aggregate checks those rules.
 
 **Type parameters**
 
 - `TTenantDomain`: The application's domain class.
 - `TTenantDomainId`: The application's domain id.
 - `TTenantId`: The application's tenant id.
+- `TUnitId`: The application's unit id.
 
 **Exceptions**
 
 - `ArgumentNullException`: `modelBuilder` is null.
+
+#### `AddTenancyJoinRequests(ModelBuilder, TenancyTableNames?, DatabaseFacade?)`
+
+```csharp
+public static ModelBuilder AddTenancyJoinRequests<TJoinRequest, TJoinRequestId, TTenantId, TUnitId, TSeatId, TRoleId, TTenantDomainId>(
+    this ModelBuilder modelBuilder,
+    TenancyTableNames? tables = null,
+    DatabaseFacade? database = null)
+    where TJoinRequest : JoinRequestAggregate<TJoinRequestId, TTenantId, TUnitId, TSeatId, TTenantDomainId>
+    where TJoinRequestId : struct, IEntityId, IEquatable<TJoinRequestId>
+    where TTenantId : struct, IEntityId, IEquatable<TTenantId>
+    where TUnitId : struct, IEntityId, IEquatable<TUnitId>
+    where TSeatId : struct, IEntityId, IEquatable<TSeatId>
+    where TRoleId : struct, IEntityId, IEquatable<TRoleId>
+    where TTenantDomainId : struct, IEntityId, IEquatable<TTenantDomainId>
+```
+
+Maps the requests to join a tenant through a verified domain, for an application that declares a join request class with `[JoinRequestAggregate<TJoinRequestId>]`. Call this method after [`AddTenancy<TTenant, TTenantId, TOrganization, TUnit, TUnitId, TSeat, TSeatId, TRole, TRoleId>`](#addtenancymodelbuilder-tenancytablenames-databasefacade) and `AddTenancyDomains`, in the same model, with the same table names, and add the migration that makes the table.
+
+```csharp
+modelBuilder.AddTenancyJoinRequests(database: Database);
+```
+
+The generator writes this call into the project that declares the Tenancy classes, closed over those classes.
+
+**Parameters**
+
+- `modelBuilder`: The model being built.
+- `tables`: The names of the tables. Pass the names that `AddTenancy` got. The default is [`TenancyTableNames.Default`](#tenancytablenames).
+- `database`: The context's database. With `database`, the model gets the unique index on pending requests in the SQL of the provider. Without `database`, only the service refuses a second pending request.
+
+**Type parameters**
+
+- `TJoinRequest`: The application's join request class.
+- `TJoinRequestId`: The application's join request id.
+- `TTenantId`: The application's tenant id.
+- `TUnitId`: The application's unit id.
+- `TSeatId`: The application's seat id.
+- `TRoleId`: The application's role id.
+- `TTenantDomainId`: The application's domain id.
+
+**Exceptions**
+
+- `ArgumentNullException`: `modelBuilder` is null.
+- `InvalidOperationException`: The model has no seat class yet, because [`AddTenancy<TTenant, TTenantId, TOrganization, TUnit, TUnitId, TSeat, TSeatId, TRole, TRoleId>`](#addtenancymodelbuilder-tenancytablenames-databasefacade) was not called before.
 
 #### `AddTenancyReadModel(ModelBuilder, string?, TenancyTableNames?)`
 
@@ -420,7 +468,7 @@ The tables are named here, and the two indexes `AddTenancy` names itself ([`Root
 
 | Member | Summary |
 |---|---|
-| [`TenancyTableNames(string, string, string, string, string, string, string, string, string, string, string, string, string, string)`](#tenancytablenamesstring-string-string-string-string-string-string-string-string-string-string-string-string-string) | The primary constructor: the type's summary says what it makes. |
+| [`TenancyTableNames(string, string, string, string, string, string, string, string, string, string, string, string, string, string, string)`](#tenancytablenamesstring-string-string-string-string-string-string-string-string-string-string-string-string-string-string) | The primary constructor. The summary of the type describes what the constructor makes. |
 | `string Tenants { get; init; }` | The tenants. |
 | `string Organizations { get; init; }` | Each tenant's organization. |
 | `string Units { get; init; }` | The organizations' units. |
@@ -435,15 +483,18 @@ The tables are named here, and the two indexes `AddTenancy` names itself ([`Root
 | `string InvitationDigests { get; init; }` | The digests of the invitations' tokens, kept apart from the invitations. |
 | `string TenantDomains { get; init; }` | The tenants' domains, in a context that maps them with `AddTenancyDomains`. |
 | `string RolePermissions { get; init; }` | The live permissions of each role, one row per role and permission. |
+| `string JoinRequests { get; init; }` | The requests to join a tenant, in a context that maps them with `AddTenancyJoinRequests`. |
 | `static TenancyTableNames Default { get; }` | The names every call uses when it is given none. |
 | `string? RootIndex { get; init; }` | The unique index that keeps a tenant's organization to a single root, which `AddTenancy` makes when it is given the context's database. Named after the units' table when not given: `IX_OrganizationUnits_TenantId_WhereRoot`. It is on the same column as the plain index on a unit's tenant, so it has a name of its own, which a naming convention leaves as it is. |
 | `string? PrimaryIndex { get; init; }` | The unique index that keeps a seat to a single primary placement, made with [`RootIndex`](#tenancytablenames). Named after the placements' table when not given: `IX_SeatPlacements_SeatId_WherePrimary`. |
 | `string? VerifiedDomainIndex { get; init; }` | The unique index that allows one verified row per domain, which `AddTenancyDomains` makes when it is given the context's database. Named after the domains' table when not given: `IX_TenantDomains_Domain_WhereVerified`. |
 | `string? SsoNeedsVerificationCheck { get; init; }` | The check constraint that allows SSO only on a verified domain. Named after the domains' table when not given: `CK_TenantDomains_SsoNeedsVerification`. |
 | `string? LastCheckCheck { get; init; }` | The check constraint that keeps the time and the result of a domain's last check both set or both empty. Named after the domains' table when not given: `CK_TenantDomains_LastCheck`. |
-| [`SnakeCase`](#snakecase) | The same tables, the three indexes and the two check constraints, in snake\_case, for a context that names its columns that way with a naming convention, such as `UseSnakeCaseNamingConvention()`. |
+| `string? JoinTargetCheck { get; init; }` | The check constraint that keeps the unit and the role of a domain's join policy both empty, or both set on a verified domain. When not given, the name follows the domains' table, for example `CK_TenantDomains_JoinTarget`. |
+| `string? PendingJoinRequestIndex { get; init; }` | The name of the unique index that allows a person one pending request per tenant. `AddTenancyJoinRequests` makes the index when the caller passes the context's database. Without a name, the index is named after the table of the requests, for example `IX_JoinRequests_TenantId_IdentityId_WherePending`. |
+| [`SnakeCase`](#snakecase) | The names of the tables, the four indexes and the three check constraints in snake\_case, for a context whose columns get snake\_case names from a naming convention, such as `UseSnakeCaseNamingConvention()`. |
 
-#### `TenancyTableNames(string, string, string, string, string, string, string, string, string, string, string, string, string, string)`
+#### `TenancyTableNames(string, string, string, string, string, string, string, string, string, string, string, string, string, string, string)`
 
 ```csharp
 public TenancyTableNames(
@@ -460,10 +511,11 @@ public TenancyTableNames(
     string Invitations = "Invitations",
     string InvitationDigests = "InvitationDigests",
     string TenantDomains = "TenantDomains",
-    string RolePermissions = "RolePermissions")
+    string RolePermissions = "RolePermissions",
+    string JoinRequests = "JoinRequests")
 ```
 
-The primary constructor: the type's summary says what it makes.
+The primary constructor. The summary of the type describes what the constructor makes.
 
 **Parameters**
 
@@ -481,6 +533,7 @@ The primary constructor: the type's summary says what it makes.
 - `InvitationDigests`: The digests of the invitations' tokens, kept apart from the invitations.
 - `TenantDomains`: The tenants' domains, in a context that maps them with `AddTenancyDomains`.
 - `RolePermissions`: The live permissions of each role, one row per role and permission.
+- `JoinRequests`: The requests to join a tenant, in a context that maps them with `AddTenancyJoinRequests`.
 
 #### `SnakeCase`
 
@@ -488,7 +541,7 @@ The primary constructor: the type's summary says what it makes.
 public static TenancyTableNames SnakeCase { get; }
 ```
 
-The same tables, the three indexes and the two check constraints, in snake\_case, for a context that names its columns that way with a naming convention, such as `UseSnakeCaseNamingConvention()`. A convention renames only what was left to it, and `AddTenancy` gives these their names, so they are named here:
+The names of the tables, the four indexes and the three check constraints in snake\_case, for a context whose columns get snake\_case names from a naming convention, such as `UseSnakeCaseNamingConvention()`. A naming convention renames only the names that the model leaves open. `AddTenancy` sets the names of these tables, indexes and check constraints, so `SnakeCase` lists them:
 
 ```csharp
 modelBuilder.AddTenancy(TenancyTableNames.SnakeCase, Database);
@@ -686,6 +739,7 @@ Tenancy's own tables, as [TenancyModel.TableOf](#tableofientitytype) names them.
 | `Invitation = 10` | The invitations into a tenant, in a model that maps them with `AddTenancyInvitations`. |
 | `InvitationDigest = 11` | The digests of the invitations' tokens, kept apart from the invitations. |
 | `TenantDomain = 12` | The domains of a tenant, in a model that maps them with `AddTenancyDomains`. |
+| `JoinRequest = 13` | The requests to join a tenant, in a model that maps them with `AddTenancyJoinRequests`. |
 
 ### `InOrganizationAttribute`
 
@@ -902,7 +956,7 @@ It is in Tenancy's abstractions, beside the markers, so the Contracts project th
 
 | Member | Summary |
 |---|---|
-| [`SeatKind(string, bool, bool)`](#seatkindstring-bool-bool) | The primary constructor: the type's summary says what it makes. |
+| [`SeatKind(string, bool, bool)`](#seatkindstring-bool-bool) | The primary constructor. The summary of the type describes what the constructor makes. |
 | `string Name { get; init; }` | The kind as a seat stores it, such as `employee`: lowercase letters, digits and dashes, starting with a letter, at most [`SeatKinds.MaxLength`](#seatkinds) characters. |
 | `bool InOrganization { get; init; }` | Whether a seat of this kind is inside the organization. Such a seat is placed in units and holds organization roles. A seat outside it has neither. |
 | `bool IsDefault { get; init; }` | Whether a seat added without a kind gets this one. Exactly one kind inside the organization is the default. |
@@ -914,7 +968,7 @@ It is in Tenancy's abstractions, beside the markers, so the Contracts project th
 public SeatKind(string Name, bool InOrganization, bool IsDefault)
 ```
 
-The primary constructor: the type's summary says what it makes.
+The primary constructor. The summary of the type describes what the constructor makes.
 
 **Parameters**
 
@@ -1355,6 +1409,7 @@ The next three answer a seat what it may learn of other seats' rights, the one a
 | `InvitationOfDigest = "invitation_of_digest"` | The invitation a token's digest is for, in whatever tenant, as a row of `"TenantId"`, `"InvitationId"` and `"IssuedBy"`: its parameter is the digest. Written only where the context maps invitations. Answered to Tenancy's own system work, begun in no tenant, and to nobody else: it is the one way a digest is read at all, and it answers ids for a digest somebody already has, never a digest. |
 | `LoginPolicy = "login_policy"` | The tenant that verified a domain, with its slug and whether it enforces SSO for the domain, or no row. It returns a row only for an active tenant. An access token hook of the application may call it too. |
 | `DomainVerifiedElsewhere = "domain_verified_elsewhere"` | Whether a tenant other than the given one verified a domain. |
+| `JoinableTenants = "joinable_tenants"` | The active tenants that verified a domain and let people join through it, as rows of `"TenantId"`, `"Name"`, `"Slug"`, `"Domain"` and `"IsOpen"`, which is true when nobody has to approve. The parameters of the function are the domain and the verified identity of a person. A tenant where the person has a seat gets no row. Only system work of Tenancy that was begun in no tenant may execute the function. |
 
 ## Attribution
 
@@ -1372,7 +1427,7 @@ Tells a record that keeps who acted, an event log for one, what Tenancy knows of
 
 | Member | Summary |
 |---|---|
-| [`TenancyActedByAccessor(IActedByAccessor)`](#tenancyactedbyaccessoriactedbyaccessor) | The primary constructor: the type's summary says what it makes. |
+| [`TenancyActedByAccessor(IActedByAccessor)`](#tenancyactedbyaccessoriactedbyaccessor) | The primary constructor. The summary of the type describes what the constructor makes. |
 | [`Current`](#current) | Who is acting now. |
 
 #### `TenancyActedByAccessor(IActedByAccessor)`
@@ -1381,7 +1436,7 @@ Tells a record that keeps who acted, an event log for one, what Tenancy knows of
 public TenancyActedByAccessor(IActedByAccessor inner)
 ```
 
-The primary constructor: the type's summary says what it makes.
+The primary constructor. The summary of the type describes what the constructor makes.
 
 **Parameters**
 

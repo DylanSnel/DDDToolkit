@@ -7,7 +7,7 @@ sidebar_label: Aggregates and entities
 
 # Tenancy API: Aggregates and entities
 
-The templates the application's own classes derive from, in the order of the tree: the tenant, its organization and units, the seat with its placements and grants, the role, the invitation, the tenant domain. Each section opens with the name the application sees, the template in brackets, and the attribute that declares the application's class. Its value objects, invariants and events follow it.
+The templates that the application's classes derive from, in the order of the tree: the tenant, its organization and units, the seat with its placements and grants, the role, the invitation, the tenant domain, the join request. Each section opens with the name the application sees, the template in brackets, and the attribute that declares the application's class. The value objects, invariants and events of the class follow the opening.
 
 ## Declaring the classes
 
@@ -110,6 +110,7 @@ seat.Rename("Ada"); // the application's own field: a seat has no name in Tenanc
 | [`NewRole(TRoleId, TTenantId, RoleDraft, TenancyCatalogue, TenancyActor<TSeatId>?)`](#newroletroleid-ttenantid-roledraft-tenancycatalogue-tenancyactortseatid) | A new active role, its permissions expanded from the catalogue, with [`RoleCreated<TTenantId, TRoleId, TSeatId>`](#rolecreatedttenantid-troleid-tseatid) raised. |
 | [`NewInvitation(TInvitationId, TTenantId, string, TUnitId, TSeatId, IReadOnlyCollection<TRoleId>, DateTimeOffset?, DateTimeOffset, DateTimeOffset, SeatKind?, TSeatId?, bool, TenancyActor<TSeatId>?, string?)`](#newinvitationtinvitationid-ttenantid-string-tunitid-tseatid-ireadonlycollectiontroleid-datetimeoffset-datetimeoffset-datetimeoffset-seatkind-tseatid-bool-tenancyactortseatid-string) | A new open invitation, with [`InvitationIssued<TTenantId, TInvitationId, TUnitId, TRoleId, TSeatId>`](#invitationissuedttenantid-tinvitationid-tunitid-troleid-tseatid) raised. |
 | [`NewTenantDomain(TTenantDomainId, TTenantId, ValidDomainName, string, TenancyActor<TSeatId>?)`](#newtenantdomainttenantdomainid-ttenantid-validdomainname-string-tenancyactortseatid) | Makes a new domain of a tenant, unverified, with its token. |
+| [`NewJoinRequest(TJoinRequestId, TTenantId, string, TTenantDomainId, TUnitId, RoleKey, Guid, string, DateTimeOffset)`](#newjoinrequesttjoinrequestid-ttenantid-string-ttenantdomainid-tunitid-rolekey-guid-string-datetimeoffset) | Makes a new pending join request, with no event raised. |
 
 #### `NewTenant(TTenantId, ValidTenantSlug, TenantShape, TenancyActor<TSeatId>?)`
 
@@ -345,19 +346,64 @@ A new open invitation, with [`InvitationIssued<TTenantId, TInvitationId, TUnitId
 #### `NewTenantDomain(TTenantDomainId, TTenantId, ValidDomainName, string, TenancyActor<TSeatId>?)`
 
 ```csharp
-public static TTenantDomain NewTenantDomain<TTenantDomain, TTenantDomainId, TTenantId, TSeatId>(
+public static TTenantDomain NewTenantDomain<TTenantDomain, TTenantDomainId, TTenantId, TUnitId, TSeatId>(
     TTenantDomainId id,
     TTenantId tenantId,
     ValidDomainName domain,
     string token,
     TenancyActor<TSeatId>? by = null)
-    where TTenantDomain : TenantDomainAggregate<TTenantDomainId, TTenantId>
+    where TTenantDomain : TenantDomainAggregate<TTenantDomainId, TTenantId, TUnitId>
     where TTenantDomainId : struct, IEntityId, IEquatable<TTenantDomainId>
     where TTenantId : struct, IEntityId, IEquatable<TTenantId>
+    where TUnitId : struct, IEntityId, IEquatable<TUnitId>
     where TSeatId : struct, IEntityId, IEquatable<TSeatId>
 ```
 
 Makes a new domain of a tenant, unverified, with its token.
+
+#### `NewJoinRequest(TJoinRequestId, TTenantId, string, TTenantDomainId, TUnitId, RoleKey, Guid, string, DateTimeOffset)`
+
+```csharp
+public static TJoinRequest NewJoinRequest<TJoinRequest, TJoinRequestId, TTenantId, TUnitId, TSeatId, TTenantDomainId>(
+    TJoinRequestId id,
+    TTenantId tenantId,
+    string tenantName,
+    TTenantDomainId domainId,
+    TUnitId unitId,
+    RoleKey role,
+    Guid identity,
+    string address,
+    DateTimeOffset at)
+    where TJoinRequest : JoinRequestAggregate<TJoinRequestId, TTenantId, TUnitId, TSeatId, TTenantDomainId>
+    where TJoinRequestId : struct, IEntityId, IEquatable<TJoinRequestId>
+    where TTenantId : struct, IEntityId, IEquatable<TTenantId>
+    where TUnitId : struct, IEntityId, IEquatable<TUnitId>
+    where TSeatId : struct, IEntityId, IEquatable<TSeatId>
+    where TTenantDomainId : struct, IEntityId, IEquatable<TTenantDomainId>
+```
+
+Makes a new pending join request, with no event raised. `JoinService.JoinAsync` keeps the request pending, which raises [`JoinRequested<TTenantId, TJoinRequestId, TTenantDomainId, TUnitId, TSeatId>`](#joinrequestedttenantid-tjoinrequestid-ttenantdomainid-tunitid-tseatid), or approves the request in the same save.
+
+**Parameters**
+
+- `id`: The id of the new join request.
+- `tenantId`: The tenant the person asks to join.
+- `tenantName`: The name of the tenant when the person asks. The person has no seat in the tenant and reads no other field of the tenant.
+- `domainId`: The verified domain of the address.
+- `unitId`: The unit the seat will be placed in.
+- `role`: The key of the role the seat will get there.
+- `identity`: The verified identity of the person who asks.
+- `address`: The verified address of that identity.
+- `at`: When the person asks.
+
+**Type parameters**
+
+- `TJoinRequest`: The application's join request class.
+- `TJoinRequestId`: The application's join request id.
+- `TTenantId`: The application's tenant id.
+- `TUnitId`: The application's unit id.
+- `TSeatId`: The application's seat id.
+- `TTenantDomainId`: The application's tenant domain id.
 
 ## Tenant
 
@@ -398,10 +444,10 @@ Every method that changes the tenant takes who makes the change, `by`, and puts 
 | [`Reactivate(TenancyActor<TSeatId>?)`](#reactivatetenancyactortseatid) | Puts a suspended tenant back in use. |
 | [`Close(string, TenancyActor<TSeatId>?)`](#closestring-tenancyactortseatid) | Stops an active or suspended tenant for good. |
 | [`ChangeShape(TenantShape, TenancyActor<TSeatId>?)`](#changeshapetenantshape-tenancyactortseatid) | Changes a flat tenant into a hierarchical one. |
-| [`GetOwnInvariantViolations()`](#getowninvariantviolations) | Runs the rules and `CheckInvariants()` seam of this aggregate, and returns every rule that is broken, without throwing. |
-| [`EnsureOwnInvariants()`](#ensureowninvariants) | Runs the rules and `CheckInvariants()` seam of this aggregate, and throws when it finds something broken. |
-| [`GetInvariantViolations()`](#getinvariantviolations) | Runs the rules and `CheckInvariants()` seam of this aggregate and of every child entity it holds, and returns every rule that is broken, without throwing. |
-| [`EnsureInvariants()`](#ensureinvariants) | Runs the rules and `CheckInvariants()` seam of this aggregate and of every child entity it holds, and throws when it finds something broken. |
+| [`GetOwnInvariantViolations()`](#getowninvariantviolations) | Runs the rules and `CheckInvariants()` of this aggregate, and returns every broken rule without throwing. |
+| [`EnsureOwnInvariants()`](#ensureowninvariants) | Runs the rules and `CheckInvariants()` of this aggregate, and throws when a rule is broken. |
+| [`GetInvariantViolations()`](#getinvariantviolations) | Runs the rules and `CheckInvariants()` of this aggregate and of every child entity, and returns every broken rule without throwing. |
+| [`EnsureInvariants()`](#ensureinvariants) | Runs the rules and `CheckInvariants()` of this aggregate and of every child entity, and throws when a rule is broken. |
 
 #### `TenantAggregate()`
 
@@ -515,7 +561,7 @@ Changes a flat tenant into a hierarchical one. The way back is refused: the unit
 public override IReadOnlyList<InvariantViolation> GetOwnInvariantViolations()
 ```
 
-Runs the rules and `CheckInvariants()` seam of this aggregate, and returns every rule that is broken, without throwing. A class declared with this parent's template replaces this with its own, which runs these rules and then its own; this one is for a class derived by hand.
+Runs the rules and `CheckInvariants()` of this aggregate, and returns every broken rule without throwing. A class declared with this template gets a generated override of the method. The override runs these rules and then the rules of the class. The base method serves a class that derives from the template by hand.
 
 #### `EnsureOwnInvariants()`
 
@@ -523,7 +569,7 @@ Runs the rules and `CheckInvariants()` seam of this aggregate, and returns every
 public override void EnsureOwnInvariants()
 ```
 
-Runs the rules and `CheckInvariants()` seam of this aggregate, and throws when it finds something broken. A class declared with this parent's template replaces this with its own, which runs these rules and then its own; this one is for a class derived by hand.
+Runs the rules and `CheckInvariants()` of this aggregate, and throws when a rule is broken. A class declared with this template gets a generated override of the method. The override runs these rules and then the rules of the class. The base method serves a class that derives from the template by hand.
 
 #### `GetInvariantViolations()`
 
@@ -531,7 +577,7 @@ Runs the rules and `CheckInvariants()` seam of this aggregate, and throws when i
 public override IReadOnlyList<InvariantViolation> GetInvariantViolations()
 ```
 
-Runs the rules and `CheckInvariants()` seam of this aggregate and of every child entity it holds, and returns every rule that is broken, without throwing. A class declared with this parent's template replaces this with its own, which runs these rules and then its own; this one is for a class derived by hand.
+Runs the rules and `CheckInvariants()` of this aggregate and of every child entity, and returns every broken rule without throwing. A class declared with this template gets a generated override of the method. The override runs these rules and then the rules of the class. The base method serves a class that derives from the template by hand.
 
 #### `EnsureInvariants()`
 
@@ -539,7 +585,7 @@ Runs the rules and `CheckInvariants()` seam of this aggregate and of every child
 public override void EnsureInvariants()
 ```
 
-Runs the rules and `CheckInvariants()` seam of this aggregate and of every child entity it holds, and throws when it finds something broken. A class declared with this parent's template replaces this with its own, which runs these rules and then its own; this one is for a class derived by hand.
+Runs the rules and `CheckInvariants()` of this aggregate and of every child entity, and throws when a rule is broken. A class declared with this template gets a generated override of the method. The override runs these rules and then the rules of the class. The base method serves a class that derives from the template by hand.
 
 ### `TenantAggregateAttribute<TTenantId>`
 
@@ -557,7 +603,7 @@ public sealed partial class ShopTenant;
 
 **Type parameters**
 
-- `TTenantId`: The application's tenant id, a `readonly partial record struct` marked `[EntityId<T>]`. Tenancy makes a new one with its `Create()`, which the generator writes for an id over a `Guid` and an id over anything else declares itself (DDD00067).
+- `TTenantId`: The application's tenant id, a `readonly partial record struct` marked `[EntityId<T>]`. Tenancy makes a new id with `Create()`. The generator writes `Create()` for an id over a `Guid`. An id over another type declares `Create()` itself (DDD00067).
 
 ### `TenantShape`
 
@@ -597,7 +643,7 @@ A suspended or closed tenant says why.
 
 | Member | Summary |
 |---|---|
-| `string Code { get; }` | A stable machine-readable identifier for this rule, so a caller can branch on it without matching on text and without the message becoming part of your API. It is also what `DTS.DDD.Analyzers` reads to report two rules on one entity sharing a code. |
+| `string Code { get; }` | A stable machine-readable identifier for this rule. A caller can branch on the code without matching on the message, so the message is no part of your API. `DTS.DDD.Analyzers` reads the code to report two rules on one entity that share a code. |
 | [`Check(TenantAggregate<TTenantId>)`](#checktenantaggregatettenantid) | Runs the rule. |
 
 #### `Check(TenantAggregate<TTenantId>)`
@@ -606,9 +652,9 @@ A suspended or closed tenant says why.
 public InvariantFailure? Check(TenantAggregate<TTenantId> entity)
 ```
 
-Runs the rule. Returns `null` when it holds, and otherwise what is wrong in the domain's own words, free to name the values that broke it. A string converts to `InvariantFailure`, so a rule with only a message returns the message; one that names values adds them with `InvariantFailure.With` so the message can be translated.
+Runs the rule. `Check` returns `null` when the rule holds. Otherwise `Check` returns an `InvariantFailure` that says what is wrong and can name the values that broke the rule. A string converts to `InvariantFailure`. A rule that names values adds the values with `InvariantFailure.With`, so the message can be translated.
 
-Not an `InvariantViolation` so that holding is free: this runs for every changed entity on every save, and the happy path returns `null` and allocates nothing. The caller pairs the failure with `IInvariant.Code`, so the code lives in one place.
+`Check` returns no `InvariantViolation`, because `Check` runs for every changed entity on every save. When the rule holds, `Check` returns `null` and allocates nothing. The caller pairs the failure with `IInvariant.Code`, so the code is written in one place.
 
 **Parameters**
 
@@ -624,7 +670,7 @@ The slug follows the pattern. A slug is only ever set from a valid one, so this 
 
 | Member | Summary |
 |---|---|
-| `string Code { get; }` | A stable machine-readable identifier for this rule, so a caller can branch on it without matching on text and without the message becoming part of your API. It is also what `DTS.DDD.Analyzers` reads to report two rules on one entity sharing a code. |
+| `string Code { get; }` | A stable machine-readable identifier for this rule. A caller can branch on the code without matching on the message, so the message is no part of your API. `DTS.DDD.Analyzers` reads the code to report two rules on one entity that share a code. |
 | [`Check(TenantAggregate<TTenantId>)`](#checktenantaggregatettenantid-1) | Runs the rule. |
 
 #### `Check(TenantAggregate<TTenantId>)`
@@ -633,9 +679,9 @@ The slug follows the pattern. A slug is only ever set from a valid one, so this 
 public InvariantFailure? Check(TenantAggregate<TTenantId> entity)
 ```
 
-Runs the rule. Returns `null` when it holds, and otherwise what is wrong in the domain's own words, free to name the values that broke it. A string converts to `InvariantFailure`, so a rule with only a message returns the message; one that names values adds them with `InvariantFailure.With` so the message can be translated.
+Runs the rule. `Check` returns `null` when the rule holds. Otherwise `Check` returns an `InvariantFailure` that says what is wrong and can name the values that broke the rule. A string converts to `InvariantFailure`. A rule that names values adds the values with `InvariantFailure.With`, so the message can be translated.
 
-Not an `InvariantViolation` so that holding is free: this runs for every changed entity on every save, and the happy path returns `null` and allocates nothing. The caller pairs the failure with `IInvariant.Code`, so the code lives in one place.
+`Check` returns no `InvariantViolation`, because `Check` runs for every changed entity on every save. When the rule holds, `Check` returns `null` and allocates nothing. The caller pairs the failure with `IInvariant.Code`, so the code is written in one place.
 
 **Parameters**
 
@@ -674,7 +720,7 @@ A tenant became active.
 
 | Member | Summary |
 |---|---|
-| [`TenantActivated(TTenantId, TenancyActor<TSeatId>?)`](#tenantactivatedttenantid-tenancyactortseatid) | The primary constructor: the type's summary says what it makes. |
+| [`TenantActivated(TTenantId, TenancyActor<TSeatId>?)`](#tenantactivatedttenantid-tenancyactortseatid) | The primary constructor. The summary of the type describes what the constructor makes. |
 | `TTenantId TenantId { get; init; }` | The tenant activated. |
 | `TenancyActor<TSeatId>? By { get; init; }` | Who made the change: the actor of the caller whose command raised it, a seat as itself, or the system, an operator or a token the work was begun for ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)). `null` only where the aggregate was changed outside the package's services, with no actor handed to it. |
 
@@ -684,7 +730,7 @@ A tenant became active.
 public TenantActivated(TTenantId TenantId, TenancyActor<TSeatId>? By)
 ```
 
-The primary constructor: the type's summary says what it makes.
+The primary constructor. The summary of the type describes what the constructor makes.
 
 **Parameters**
 
@@ -703,7 +749,7 @@ A tenant was closed, for good.
 
 | Member | Summary |
 |---|---|
-| [`TenantClosed(TTenantId, string, TenancyActor<TSeatId>?)`](#tenantclosedttenantid-string-tenancyactortseatid) | The primary constructor: the type's summary says what it makes. |
+| [`TenantClosed(TTenantId, string, TenancyActor<TSeatId>?)`](#tenantclosedttenantid-string-tenancyactortseatid) | The primary constructor. The summary of the type describes what the constructor makes. |
 | `TTenantId TenantId { get; init; }` | The tenant closed. |
 | `string Reason { get; init; }` | Why it was closed, as the command gave it. |
 | `TenancyActor<TSeatId>? By { get; init; }` | Who made the change: the actor of the caller whose command raised it, a seat as itself, or the system, an operator or a token the work was begun for ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)). `null` only where the aggregate was changed outside the package's services, with no actor handed to it. |
@@ -714,7 +760,7 @@ A tenant was closed, for good.
 public TenantClosed(TTenantId TenantId, string Reason, TenancyActor<TSeatId>? By)
 ```
 
-The primary constructor: the type's summary says what it makes.
+The primary constructor. The summary of the type describes what the constructor makes.
 
 **Parameters**
 
@@ -734,7 +780,7 @@ A tenant was provisioned: it exists, and is not active yet.
 
 | Member | Summary |
 |---|---|
-| [`TenantProvisioned(TTenantId, string, TenantShape, TenancyActor<TSeatId>?)`](#tenantprovisionedttenantid-string-tenantshape-tenancyactortseatid) | The primary constructor: the type's summary says what it makes. |
+| [`TenantProvisioned(TTenantId, string, TenantShape, TenancyActor<TSeatId>?)`](#tenantprovisionedttenantid-string-tenantshape-tenancyactortseatid) | The primary constructor. The summary of the type describes what the constructor makes. |
 | `TTenantId TenantId { get; init; }` | The tenant provisioned. |
 | `string Slug { get; init; }` | The slug it is known by. |
 | `TenantShape Shape { get; init; }` | Its shape: [`TenantShape.Flat`](#tenantshape), the root alone, or [`TenantShape.Hierarchical`](#tenantshape), a tree of units below it. |
@@ -750,7 +796,7 @@ public TenantProvisioned(
     TenancyActor<TSeatId>? By)
 ```
 
-The primary constructor: the type's summary says what it makes.
+The primary constructor. The summary of the type describes what the constructor makes.
 
 **Parameters**
 
@@ -771,7 +817,7 @@ A suspended tenant became active again.
 
 | Member | Summary |
 |---|---|
-| [`TenantReactivated(TTenantId, TenancyActor<TSeatId>?)`](#tenantreactivatedttenantid-tenancyactortseatid) | The primary constructor: the type's summary says what it makes. |
+| [`TenantReactivated(TTenantId, TenancyActor<TSeatId>?)`](#tenantreactivatedttenantid-tenancyactortseatid) | The primary constructor. The summary of the type describes what the constructor makes. |
 | `TTenantId TenantId { get; init; }` | The tenant reactivated. |
 | `TenancyActor<TSeatId>? By { get; init; }` | Who made the change: the actor of the caller whose command raised it, a seat as itself, or the system, an operator or a token the work was begun for ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)). `null` only where the aggregate was changed outside the package's services, with no actor handed to it. |
 
@@ -781,7 +827,7 @@ A suspended tenant became active again.
 public TenantReactivated(TTenantId TenantId, TenancyActor<TSeatId>? By)
 ```
 
-The primary constructor: the type's summary says what it makes.
+The primary constructor. The summary of the type describes what the constructor makes.
 
 **Parameters**
 
@@ -800,7 +846,7 @@ A tenant's shape changed, which only ever goes from flat to hierarchical.
 
 | Member | Summary |
 |---|---|
-| [`TenantShapeChanged(TTenantId, TenantShape, TenantShape, TenancyActor<TSeatId>?)`](#tenantshapechangedttenantid-tenantshape-tenantshape-tenancyactortseatid) | The primary constructor: the type's summary says what it makes. |
+| [`TenantShapeChanged(TTenantId, TenantShape, TenantShape, TenancyActor<TSeatId>?)`](#tenantshapechangedttenantid-tenantshape-tenantshape-tenancyactortseatid) | The primary constructor. The summary of the type describes what the constructor makes. |
 | `TTenantId TenantId { get; init; }` | The tenant. |
 | `TenantShape From { get; init; }` | The shape it had. |
 | `TenantShape To { get; init; }` | The shape it has now. |
@@ -816,7 +862,7 @@ public TenantShapeChanged(
     TenancyActor<TSeatId>? By)
 ```
 
-The primary constructor: the type's summary says what it makes.
+The primary constructor. The summary of the type describes what the constructor makes.
 
 **Parameters**
 
@@ -837,7 +883,7 @@ A tenant was suspended.
 
 | Member | Summary |
 |---|---|
-| [`TenantSuspended(TTenantId, string, TenancyActor<TSeatId>?)`](#tenantsuspendedttenantid-string-tenancyactortseatid) | The primary constructor: the type's summary says what it makes. |
+| [`TenantSuspended(TTenantId, string, TenancyActor<TSeatId>?)`](#tenantsuspendedttenantid-string-tenancyactortseatid) | The primary constructor. The summary of the type describes what the constructor makes. |
 | `TTenantId TenantId { get; init; }` | The tenant suspended. |
 | `string Reason { get; init; }` | Why it was suspended, as the command gave it. |
 | `TenancyActor<TSeatId>? By { get; init; }` | Who made the change: the actor of the caller whose command raised it, a seat as itself, or the system, an operator or a token the work was begun for ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)). `null` only where the aggregate was changed outside the package's services, with no actor handed to it. |
@@ -848,7 +894,7 @@ A tenant was suspended.
 public TenantSuspended(TTenantId TenantId, string Reason, TenancyActor<TSeatId>? By)
 ```
 
-The primary constructor: the type's summary says what it makes.
+The primary constructor. The summary of the type describes what the constructor makes.
 
 **Parameters**
 
@@ -905,10 +951,10 @@ Every method that changes the organization takes who makes the change, `by`, and
 | [`AncestorsOf(TUnitId)`](#ancestorsoftunitid) | A unit and the units above it, the unit itself first and the root last. |
 | [`SubtreeOf(TUnitId)`](#subtreeoftunitid) | A unit and every unit below it, the unit itself first, archived ones included. |
 | [`HeightOf(TUnitId)`](#heightoftunitid) | How many levels a unit and the units below it span: 1 for a unit with nothing below it. |
-| [`GetOwnInvariantViolations()`](#getowninvariantviolations-1) | Runs the rules and `CheckInvariants()` seam of this aggregate, and returns every rule that is broken, without throwing. |
-| [`EnsureOwnInvariants()`](#ensureowninvariants-1) | Runs the rules and `CheckInvariants()` seam of this aggregate, and throws when it finds something broken. |
-| [`GetInvariantViolations()`](#getinvariantviolations-1) | Runs the rules and `CheckInvariants()` seam of this aggregate and of every child entity it holds, and returns every rule that is broken, without throwing. |
-| [`EnsureInvariants()`](#ensureinvariants-1) | Runs the rules and `CheckInvariants()` seam of this aggregate and of every child entity it holds, and throws when it finds something broken. |
+| [`GetOwnInvariantViolations()`](#getowninvariantviolations-1) | Runs the rules and `CheckInvariants()` of this aggregate, and returns every broken rule without throwing. |
+| [`EnsureOwnInvariants()`](#ensureowninvariants-1) | Runs the rules and `CheckInvariants()` of this aggregate, and throws when a rule is broken. |
+| [`GetInvariantViolations()`](#getinvariantviolations-1) | Runs the rules and `CheckInvariants()` of this aggregate and of every child entity, and returns every broken rule without throwing. |
+| [`EnsureInvariants()`](#ensureinvariants-1) | Runs the rules and `CheckInvariants()` of this aggregate and of every child entity, and throws when a rule is broken. |
 
 #### `OrganizationAggregate()`
 
@@ -1136,7 +1182,7 @@ How many levels a unit and the units below it span: 1 for a unit with nothing be
 public override IReadOnlyList<InvariantViolation> GetOwnInvariantViolations()
 ```
 
-Runs the rules and `CheckInvariants()` seam of this aggregate, and returns every rule that is broken, without throwing. A class declared with this parent's template replaces this with its own, which runs these rules and then its own; this one is for a class derived by hand.
+Runs the rules and `CheckInvariants()` of this aggregate, and returns every broken rule without throwing. A class declared with this template gets a generated override of the method. The override runs these rules and then the rules of the class. The base method serves a class that derives from the template by hand.
 
 #### `EnsureOwnInvariants()`
 
@@ -1144,7 +1190,7 @@ Runs the rules and `CheckInvariants()` seam of this aggregate, and returns every
 public override void EnsureOwnInvariants()
 ```
 
-Runs the rules and `CheckInvariants()` seam of this aggregate, and throws when it finds something broken. A class declared with this parent's template replaces this with its own, which runs these rules and then its own; this one is for a class derived by hand.
+Runs the rules and `CheckInvariants()` of this aggregate, and throws when a rule is broken. A class declared with this template gets a generated override of the method. The override runs these rules and then the rules of the class. The base method serves a class that derives from the template by hand.
 
 #### `GetInvariantViolations()`
 
@@ -1152,7 +1198,7 @@ Runs the rules and `CheckInvariants()` seam of this aggregate, and throws when i
 public override IReadOnlyList<InvariantViolation> GetInvariantViolations()
 ```
 
-Runs the rules and `CheckInvariants()` seam of this aggregate and of every child entity it holds, and returns every rule that is broken, without throwing. A class declared with this parent's template replaces this with its own, which runs these rules and then its own; this one is for a class derived by hand.
+Runs the rules and `CheckInvariants()` of this aggregate and of every child entity, and returns every broken rule without throwing. A class declared with this template gets a generated override of the method. The override runs these rules and then the rules of the class. The base method serves a class that derives from the template by hand.
 
 #### `EnsureInvariants()`
 
@@ -1160,7 +1206,7 @@ Runs the rules and `CheckInvariants()` seam of this aggregate and of every child
 public override void EnsureInvariants()
 ```
 
-Runs the rules and `CheckInvariants()` seam of this aggregate and of every child entity it holds, and throws when it finds something broken. A class declared with this parent's template replaces this with its own, which runs these rules and then its own; this one is for a class derived by hand.
+Runs the rules and `CheckInvariants()` of this aggregate and of every child entity, and throws when a rule is broken. A class declared with this template gets a generated override of the method. The override runs these rules and then the rules of the class. The base method serves a class that derives from the template by hand.
 
 ### `OrganizationAggregateAttribute<TTenantId>`
 
@@ -1207,10 +1253,10 @@ It has no kind. Nothing about access reads what kind of unit a unit is, so Tenan
 | `string Name { get; }` | The unit's name. |
 | `UnitStatus Status { get; }` | Whether the unit is in use. |
 | `bool IsRoot { get; }` | Whether this is the organization's root. |
-| [`GetOwnInvariantViolations()`](#getowninvariantviolations-2) | Runs the rules and `CheckInvariants()` seam of this entity, and returns every rule that is broken, without throwing. |
-| [`EnsureOwnInvariants()`](#ensureowninvariants-2) | Runs the rules and `CheckInvariants()` seam of this entity, and throws when it finds something broken. |
-| [`GetInvariantViolations()`](#getinvariantviolations-2) | Runs the rules and `CheckInvariants()` seam of this entity and of every child entity it holds, and returns every rule that is broken, without throwing. |
-| [`EnsureInvariants()`](#ensureinvariants-2) | Runs the rules and `CheckInvariants()` seam of this entity and of every child entity it holds, and throws when it finds something broken. |
+| [`GetOwnInvariantViolations()`](#getowninvariantviolations-2) | Runs the rules and `CheckInvariants()` of this entity, and returns every broken rule without throwing. |
+| [`EnsureOwnInvariants()`](#ensureowninvariants-2) | Runs the rules and `CheckInvariants()` of this entity, and throws when a rule is broken. |
+| [`GetInvariantViolations()`](#getinvariantviolations-2) | Runs the rules and `CheckInvariants()` of this entity and of every child entity, and returns every broken rule without throwing. |
+| [`EnsureInvariants()`](#ensureinvariants-2) | Runs the rules and `CheckInvariants()` of this entity and of every child entity, and throws when a rule is broken. |
 
 #### `OrganizationUnitEntity()`
 
@@ -1226,7 +1272,7 @@ Parameterless constructor for persistence frameworks and serializers.
 public override IReadOnlyList<InvariantViolation> GetOwnInvariantViolations()
 ```
 
-Runs the rules and `CheckInvariants()` seam of this entity, and returns every rule that is broken, without throwing. A class declared with this parent's template replaces this with its own, which runs these rules and then its own; this one is for a class derived by hand.
+Runs the rules and `CheckInvariants()` of this entity, and returns every broken rule without throwing. A class declared with this template gets a generated override of the method. The override runs these rules and then the rules of the class. The base method serves a class that derives from the template by hand.
 
 #### `EnsureOwnInvariants()`
 
@@ -1234,7 +1280,7 @@ Runs the rules and `CheckInvariants()` seam of this entity, and returns every ru
 public override void EnsureOwnInvariants()
 ```
 
-Runs the rules and `CheckInvariants()` seam of this entity, and throws when it finds something broken. A class declared with this parent's template replaces this with its own, which runs these rules and then its own; this one is for a class derived by hand.
+Runs the rules and `CheckInvariants()` of this entity, and throws when a rule is broken. A class declared with this template gets a generated override of the method. The override runs these rules and then the rules of the class. The base method serves a class that derives from the template by hand.
 
 #### `GetInvariantViolations()`
 
@@ -1242,7 +1288,7 @@ Runs the rules and `CheckInvariants()` seam of this entity, and throws when it f
 public override IReadOnlyList<InvariantViolation> GetInvariantViolations()
 ```
 
-Runs the rules and `CheckInvariants()` seam of this entity and of every child entity it holds, and returns every rule that is broken, without throwing. A class declared with this parent's template replaces this with its own, which runs these rules and then its own; this one is for a class derived by hand.
+Runs the rules and `CheckInvariants()` of this entity and of every child entity, and returns every broken rule without throwing. A class declared with this template gets a generated override of the method. The override runs these rules and then the rules of the class. The base method serves a class that derives from the template by hand.
 
 #### `EnsureInvariants()`
 
@@ -1250,7 +1296,7 @@ Runs the rules and `CheckInvariants()` seam of this entity and of every child en
 public override void EnsureInvariants()
 ```
 
-Runs the rules and `CheckInvariants()` seam of this entity and of every child entity it holds, and throws when it finds something broken. A class declared with this parent's template replaces this with its own, which runs these rules and then its own; this one is for a class derived by hand.
+Runs the rules and `CheckInvariants()` of this entity and of every child entity, and throws when a rule is broken. A class declared with this template gets a generated override of the method. The override runs these rules and then the rules of the class. The base method serves a class that derives from the template by hand.
 
 ### `OrganizationUnitAttribute<TUnitId>`
 
@@ -1268,7 +1314,7 @@ public sealed partial class ShopUnit;
 
 **Type parameters**
 
-- `TUnitId`: The application's unit id, a `readonly partial record struct` marked `[EntityId<T>]`. Tenancy makes a new one with its `Create()`, which the generator writes for an id over a `Guid` and an id over anything else declares itself (DDD00067).
+- `TUnitId`: The application's unit id, a `readonly partial record struct` marked `[EntityId<T>]`. Tenancy makes a new id with `Create()`. The generator writes `Create()` for an id over a `Guid`. An id over another type declares `Create()` itself (DDD00067).
 
 ### `UnitStatus`
 
@@ -1293,7 +1339,7 @@ No unit is deeper than [`OrganizationAggregate.MaxDepth`](#organization-organiza
 
 | Member | Summary |
 |---|---|
-| `string Code { get; }` | A stable machine-readable identifier for this rule, so a caller can branch on it without matching on text and without the message becoming part of your API. It is also what `DTS.DDD.Analyzers` reads to report two rules on one entity sharing a code. |
+| `string Code { get; }` | A stable machine-readable identifier for this rule. A caller can branch on the code without matching on the message, so the message is no part of your API. `DTS.DDD.Analyzers` reads the code to report two rules on one entity that share a code. |
 | [`Check(OrganizationAggregate<TTenantId, TUnit, TUnitId>)`](#checkorganizationaggregatettenantid-tunit-tunitid) | Runs the rule. |
 
 #### `Check(OrganizationAggregate<TTenantId, TUnit, TUnitId>)`
@@ -1302,9 +1348,9 @@ No unit is deeper than [`OrganizationAggregate.MaxDepth`](#organization-organiza
 public InvariantFailure? Check(OrganizationAggregate<TTenantId, TUnit, TUnitId> entity)
 ```
 
-Runs the rule. Returns `null` when it holds, and otherwise what is wrong in the domain's own words, free to name the values that broke it. A string converts to `InvariantFailure`, so a rule with only a message returns the message; one that names values adds them with `InvariantFailure.With` so the message can be translated.
+Runs the rule. `Check` returns `null` when the rule holds. Otherwise `Check` returns an `InvariantFailure` that says what is wrong and can name the values that broke the rule. A string converts to `InvariantFailure`. A rule that names values adds the values with `InvariantFailure.With`, so the message can be translated.
 
-Not an `InvariantViolation` so that holding is free: this runs for every changed entity on every save, and the happy path returns `null` and allocates nothing. The caller pairs the failure with `IInvariant.Code`, so the code lives in one place.
+`Check` returns no `InvariantViolation`, because `Check` runs for every changed entity on every save. When the rule holds, `Check` returns `null` and allocates nothing. The caller pairs the failure with `IInvariant.Code`, so the code is written in one place.
 
 **Parameters**
 
@@ -1320,7 +1366,7 @@ An organization has exactly one root.
 
 | Member | Summary |
 |---|---|
-| `string Code { get; }` | A stable machine-readable identifier for this rule, so a caller can branch on it without matching on text and without the message becoming part of your API. It is also what `DTS.DDD.Analyzers` reads to report two rules on one entity sharing a code. |
+| `string Code { get; }` | A stable machine-readable identifier for this rule. A caller can branch on the code without matching on the message, so the message is no part of your API. `DTS.DDD.Analyzers` reads the code to report two rules on one entity that share a code. |
 | [`Check(OrganizationAggregate<TTenantId, TUnit, TUnitId>)`](#checkorganizationaggregatettenantid-tunit-tunitid-1) | Runs the rule. |
 
 #### `Check(OrganizationAggregate<TTenantId, TUnit, TUnitId>)`
@@ -1329,9 +1375,9 @@ An organization has exactly one root.
 public InvariantFailure? Check(OrganizationAggregate<TTenantId, TUnit, TUnitId> entity)
 ```
 
-Runs the rule. Returns `null` when it holds, and otherwise what is wrong in the domain's own words, free to name the values that broke it. A string converts to `InvariantFailure`, so a rule with only a message returns the message; one that names values adds them with `InvariantFailure.With` so the message can be translated.
+Runs the rule. `Check` returns `null` when the rule holds. Otherwise `Check` returns an `InvariantFailure` that says what is wrong and can name the values that broke the rule. A string converts to `InvariantFailure`. A rule that names values adds the values with `InvariantFailure.With`, so the message can be translated.
 
-Not an `InvariantViolation` so that holding is free: this runs for every changed entity on every save, and the happy path returns `null` and allocates nothing. The caller pairs the failure with `IInvariant.Code`, so the code lives in one place.
+`Check` returns no `InvariantViolation`, because `Check` runs for every changed entity on every save. When the rule holds, `Check` returns `null` and allocates nothing. The caller pairs the failure with `IInvariant.Code`, so the code is written in one place.
 
 **Parameters**
 
@@ -1347,7 +1393,7 @@ The organization has a name of 1 to [`OrganizationAggregate.MaxNameLength`](#org
 
 | Member | Summary |
 |---|---|
-| `string Code { get; }` | A stable machine-readable identifier for this rule, so a caller can branch on it without matching on text and without the message becoming part of your API. It is also what `DTS.DDD.Analyzers` reads to report two rules on one entity sharing a code. |
+| `string Code { get; }` | A stable machine-readable identifier for this rule. A caller can branch on the code without matching on the message, so the message is no part of your API. `DTS.DDD.Analyzers` reads the code to report two rules on one entity that share a code. |
 | [`Check(OrganizationAggregate<TTenantId, TUnit, TUnitId>)`](#checkorganizationaggregatettenantid-tunit-tunitid-2) | Runs the rule. |
 
 #### `Check(OrganizationAggregate<TTenantId, TUnit, TUnitId>)`
@@ -1356,9 +1402,9 @@ The organization has a name of 1 to [`OrganizationAggregate.MaxNameLength`](#org
 public InvariantFailure? Check(OrganizationAggregate<TTenantId, TUnit, TUnitId> entity)
 ```
 
-Runs the rule. Returns `null` when it holds, and otherwise what is wrong in the domain's own words, free to name the values that broke it. A string converts to `InvariantFailure`, so a rule with only a message returns the message; one that names values adds them with `InvariantFailure.With` so the message can be translated.
+Runs the rule. `Check` returns `null` when the rule holds. Otherwise `Check` returns an `InvariantFailure` that says what is wrong and can name the values that broke the rule. A string converts to `InvariantFailure`. A rule that names values adds the values with `InvariantFailure.With`, so the message can be translated.
 
-Not an `InvariantViolation` so that holding is free: this runs for every changed entity on every save, and the happy path returns `null` and allocates nothing. The caller pairs the failure with `IInvariant.Code`, so the code lives in one place.
+`Check` returns no `InvariantViolation`, because `Check` runs for every changed entity on every save. When the rule holds, `Check` returns `null` and allocates nothing. The caller pairs the failure with `IInvariant.Code`, so the code is written in one place.
 
 **Parameters**
 
@@ -1374,7 +1420,7 @@ No unit is above itself.
 
 | Member | Summary |
 |---|---|
-| `string Code { get; }` | A stable machine-readable identifier for this rule, so a caller can branch on it without matching on text and without the message becoming part of your API. It is also what `DTS.DDD.Analyzers` reads to report two rules on one entity sharing a code. |
+| `string Code { get; }` | A stable machine-readable identifier for this rule. A caller can branch on the code without matching on the message, so the message is no part of your API. `DTS.DDD.Analyzers` reads the code to report two rules on one entity that share a code. |
 | [`Check(OrganizationAggregate<TTenantId, TUnit, TUnitId>)`](#checkorganizationaggregatettenantid-tunit-tunitid-3) | Runs the rule. |
 
 #### `Check(OrganizationAggregate<TTenantId, TUnit, TUnitId>)`
@@ -1383,9 +1429,9 @@ No unit is above itself.
 public InvariantFailure? Check(OrganizationAggregate<TTenantId, TUnit, TUnitId> entity)
 ```
 
-Runs the rule. Returns `null` when it holds, and otherwise what is wrong in the domain's own words, free to name the values that broke it. A string converts to `InvariantFailure`, so a rule with only a message returns the message; one that names values adds them with `InvariantFailure.With` so the message can be translated.
+Runs the rule. `Check` returns `null` when the rule holds. Otherwise `Check` returns an `InvariantFailure` that says what is wrong and can name the values that broke the rule. A string converts to `InvariantFailure`. A rule that names values adds the values with `InvariantFailure.With`, so the message can be translated.
 
-Not an `InvariantViolation` so that holding is free: this runs for every changed entity on every save, and the happy path returns `null` and allocates nothing. The caller pairs the failure with `IInvariant.Code`, so the code lives in one place.
+`Check` returns no `InvariantViolation`, because `Check` runs for every changed entity on every save. When the rule holds, `Check` returns `null` and allocates nothing. The caller pairs the failure with `IInvariant.Code`, so the code is written in one place.
 
 **Parameters**
 
@@ -1401,7 +1447,7 @@ Every unit's parent is a unit of the organization.
 
 | Member | Summary |
 |---|---|
-| `string Code { get; }` | A stable machine-readable identifier for this rule, so a caller can branch on it without matching on text and without the message becoming part of your API. It is also what `DTS.DDD.Analyzers` reads to report two rules on one entity sharing a code. |
+| `string Code { get; }` | A stable machine-readable identifier for this rule. A caller can branch on the code without matching on the message, so the message is no part of your API. `DTS.DDD.Analyzers` reads the code to report two rules on one entity that share a code. |
 | [`Check(OrganizationAggregate<TTenantId, TUnit, TUnitId>)`](#checkorganizationaggregatettenantid-tunit-tunitid-4) | Runs the rule. |
 
 #### `Check(OrganizationAggregate<TTenantId, TUnit, TUnitId>)`
@@ -1410,9 +1456,9 @@ Every unit's parent is a unit of the organization.
 public InvariantFailure? Check(OrganizationAggregate<TTenantId, TUnit, TUnitId> entity)
 ```
 
-Runs the rule. Returns `null` when it holds, and otherwise what is wrong in the domain's own words, free to name the values that broke it. A string converts to `InvariantFailure`, so a rule with only a message returns the message; one that names values adds them with `InvariantFailure.With` so the message can be translated.
+Runs the rule. `Check` returns `null` when the rule holds. Otherwise `Check` returns an `InvariantFailure` that says what is wrong and can name the values that broke the rule. A string converts to `InvariantFailure`. A rule that names values adds the values with `InvariantFailure.With`, so the message can be translated.
 
-Not an `InvariantViolation` so that holding is free: this runs for every changed entity on every save, and the happy path returns `null` and allocates nothing. The caller pairs the failure with `IInvariant.Code`, so the code lives in one place.
+`Check` returns no `InvariantViolation`, because `Check` runs for every changed entity on every save. When the rule holds, `Check` returns `null` and allocates nothing. The caller pairs the failure with `IInvariant.Code`, so the code is written in one place.
 
 **Parameters**
 
@@ -1428,7 +1474,7 @@ A unit has a name of 1 to [`OrganizationUnitEntity.MaxNameLength`](#organization
 
 | Member | Summary |
 |---|---|
-| `string Code { get; }` | A stable machine-readable identifier for this rule, so a caller can branch on it without matching on text and without the message becoming part of your API. It is also what `DTS.DDD.Analyzers` reads to report two rules on one entity sharing a code. |
+| `string Code { get; }` | A stable machine-readable identifier for this rule. A caller can branch on the code without matching on the message, so the message is no part of your API. `DTS.DDD.Analyzers` reads the code to report two rules on one entity that share a code. |
 | [`Check(OrganizationUnitEntity<TUnitId>)`](#checkorganizationunitentitytunitid) | Runs the rule. |
 
 #### `Check(OrganizationUnitEntity<TUnitId>)`
@@ -1437,9 +1483,9 @@ A unit has a name of 1 to [`OrganizationUnitEntity.MaxNameLength`](#organization
 public InvariantFailure? Check(OrganizationUnitEntity<TUnitId> entity)
 ```
 
-Runs the rule. Returns `null` when it holds, and otherwise what is wrong in the domain's own words, free to name the values that broke it. A string converts to `InvariantFailure`, so a rule with only a message returns the message; one that names values adds them with `InvariantFailure.With` so the message can be translated.
+Runs the rule. `Check` returns `null` when the rule holds. Otherwise `Check` returns an `InvariantFailure` that says what is wrong and can name the values that broke the rule. A string converts to `InvariantFailure`. A rule that names values adds the values with `InvariantFailure.With`, so the message can be translated.
 
-Not an `InvariantViolation` so that holding is free: this runs for every changed entity on every save, and the happy path returns `null` and allocates nothing. The caller pairs the failure with `IInvariant.Code`, so the code lives in one place.
+`Check` returns no `InvariantViolation`, because `Check` runs for every changed entity on every save. When the rule holds, `Check` returns `null` and allocates nothing. The caller pairs the failure with `IInvariant.Code`, so the code is written in one place.
 
 **Parameters**
 
@@ -1457,7 +1503,7 @@ The organization's name changed.
 
 | Member | Summary |
 |---|---|
-| [`OrganizationRenamed(TTenantId, TenancyActor<TSeatId>?)`](#organizationrenamedttenantid-tenancyactortseatid) | The primary constructor: the type's summary says what it makes. |
+| [`OrganizationRenamed(TTenantId, TenancyActor<TSeatId>?)`](#organizationrenamedttenantid-tenancyactortseatid) | The primary constructor. The summary of the type describes what the constructor makes. |
 | `TTenantId TenantId { get; init; }` | The tenant whose organization it is. |
 | `TenancyActor<TSeatId>? By { get; init; }` | Who made the change: the actor of the caller whose command raised it, a seat as itself, or the system, an operator or a token the work was begun for ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)). `null` only where the aggregate was changed outside the package's services, with no actor handed to it. |
 
@@ -1467,7 +1513,7 @@ The organization's name changed.
 public OrganizationRenamed(TTenantId TenantId, TenancyActor<TSeatId>? By)
 ```
 
-The primary constructor: the type's summary says what it makes.
+The primary constructor. The summary of the type describes what the constructor makes.
 
 **Parameters**
 
@@ -1487,7 +1533,7 @@ A unit was added: the root when the organization was made, or a unit below an ex
 
 | Member | Summary |
 |---|---|
-| [`OrganizationUnitAdded(TTenantId, TUnitId, TUnitId?, TenancyActor<TSeatId>?)`](#organizationunitaddedttenantid-tunitid-tunitid-tenancyactortseatid) | The primary constructor: the type's summary says what it makes. |
+| [`OrganizationUnitAdded(TTenantId, TUnitId, TUnitId?, TenancyActor<TSeatId>?)`](#organizationunitaddedttenantid-tunitid-tunitid-tenancyactortseatid) | The primary constructor. The summary of the type describes what the constructor makes. |
 | `TTenantId TenantId { get; init; }` | The tenant. |
 | `TUnitId UnitId { get; init; }` | The unit added. |
 | `TUnitId? ParentId { get; init; }` | The unit it was added below, or `null` for the root. |
@@ -1503,7 +1549,7 @@ public OrganizationUnitAdded(
     TenancyActor<TSeatId>? By)
 ```
 
-The primary constructor: the type's summary says what it makes.
+The primary constructor. The summary of the type describes what the constructor makes.
 
 **Parameters**
 
@@ -1525,7 +1571,7 @@ A unit was archived.
 
 | Member | Summary |
 |---|---|
-| [`OrganizationUnitArchived(TTenantId, TUnitId, TenancyActor<TSeatId>?)`](#organizationunitarchivedttenantid-tunitid-tenancyactortseatid) | The primary constructor: the type's summary says what it makes. |
+| [`OrganizationUnitArchived(TTenantId, TUnitId, TenancyActor<TSeatId>?)`](#organizationunitarchivedttenantid-tunitid-tenancyactortseatid) | The primary constructor. The summary of the type describes what the constructor makes. |
 | `TTenantId TenantId { get; init; }` | The tenant. |
 | `TUnitId UnitId { get; init; }` | The unit archived. |
 | `TenancyActor<TSeatId>? By { get; init; }` | Who made the change: the actor of the caller whose command raised it, a seat as itself, or the system, an operator or a token the work was begun for ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)). `null` only where the aggregate was changed outside the package's services, with no actor handed to it. |
@@ -1536,7 +1582,7 @@ A unit was archived.
 public OrganizationUnitArchived(TTenantId TenantId, TUnitId UnitId, TenancyActor<TSeatId>? By)
 ```
 
-The primary constructor: the type's summary says what it makes.
+The primary constructor. The summary of the type describes what the constructor makes.
 
 **Parameters**
 
@@ -1557,7 +1603,7 @@ A unit, and everything below it, moved under another parent.
 
 | Member | Summary |
 |---|---|
-| [`OrganizationUnitMoved(TTenantId, TUnitId, TUnitId, TUnitId, TenancyActor<TSeatId>?)`](#organizationunitmovedttenantid-tunitid-tunitid-tunitid-tenancyactortseatid) | The primary constructor: the type's summary says what it makes. |
+| [`OrganizationUnitMoved(TTenantId, TUnitId, TUnitId, TUnitId, TenancyActor<TSeatId>?)`](#organizationunitmovedttenantid-tunitid-tunitid-tunitid-tenancyactortseatid) | The primary constructor. The summary of the type describes what the constructor makes. |
 | `TTenantId TenantId { get; init; }` | The tenant. |
 | `TUnitId UnitId { get; init; }` | The unit that moved, with everything below it. |
 | `TUnitId FromParentId { get; init; }` | The parent it hung under before. |
@@ -1575,7 +1621,7 @@ public OrganizationUnitMoved(
     TenancyActor<TSeatId>? By)
 ```
 
-The primary constructor: the type's summary says what it makes.
+The primary constructor. The summary of the type describes what the constructor makes.
 
 **Parameters**
 
@@ -1598,7 +1644,7 @@ An archived unit was reactivated. New units, placements and grants go to it agai
 
 | Member | Summary |
 |---|---|
-| [`OrganizationUnitReactivated(TTenantId, TUnitId, TenancyActor<TSeatId>?)`](#organizationunitreactivatedttenantid-tunitid-tenancyactortseatid) | The primary constructor: the type's summary says what it makes. |
+| [`OrganizationUnitReactivated(TTenantId, TUnitId, TenancyActor<TSeatId>?)`](#organizationunitreactivatedttenantid-tunitid-tenancyactortseatid) | The primary constructor. The summary of the type describes what the constructor makes. |
 | `TTenantId TenantId { get; init; }` | The tenant. |
 | `TUnitId UnitId { get; init; }` | The unit reactivated. |
 | `TenancyActor<TSeatId>? By { get; init; }` | Who made the change: the actor of the caller whose command raised it, a seat as itself, or the system, an operator or a token the work was begun for ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)). `null` only where the aggregate was changed outside the package's services, with no actor handed to it. |
@@ -1609,7 +1655,7 @@ An archived unit was reactivated. New units, placements and grants go to it agai
 public OrganizationUnitReactivated(TTenantId TenantId, TUnitId UnitId, TenancyActor<TSeatId>? By)
 ```
 
-The primary constructor: the type's summary says what it makes.
+The primary constructor. The summary of the type describes what the constructor makes.
 
 **Parameters**
 
@@ -1630,7 +1676,7 @@ A unit's name changed.
 
 | Member | Summary |
 |---|---|
-| [`OrganizationUnitRenamed(TTenantId, TUnitId, TenancyActor<TSeatId>?)`](#organizationunitrenamedttenantid-tunitid-tenancyactortseatid) | The primary constructor: the type's summary says what it makes. |
+| [`OrganizationUnitRenamed(TTenantId, TUnitId, TenancyActor<TSeatId>?)`](#organizationunitrenamedttenantid-tunitid-tenancyactortseatid) | The primary constructor. The summary of the type describes what the constructor makes. |
 | `TTenantId TenantId { get; init; }` | The tenant. |
 | `TUnitId UnitId { get; init; }` | The unit renamed. |
 | `TenancyActor<TSeatId>? By { get; init; }` | Who made the change: the actor of the caller whose command raised it, a seat as itself, or the system, an operator or a token the work was begun for ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)). `null` only where the aggregate was changed outside the package's services, with no actor handed to it. |
@@ -1641,7 +1687,7 @@ A unit's name changed.
 public OrganizationUnitRenamed(TTenantId TenantId, TUnitId UnitId, TenancyActor<TSeatId>? By)
 ```
 
-The primary constructor: the type's summary says what it makes.
+The primary constructor. The summary of the type describes what the constructor makes.
 
 **Parameters**
 
@@ -1706,10 +1752,10 @@ Every method that changes the seat takes who makes the change, `by`, and puts it
 | [`Revoke(TUnitId, TRoleId, TenancyActor<TSeatId>?)`](#revoketunitid-troleid-tenancyactortseatid) | Revokes a role the seat holds at a unit. |
 | [`ChangeGrantEnd(TUnitId, TRoleId, DateTimeOffset?, string?, TenancyActor<TSeatId>?)`](#changegrantendtunitid-troleid-datetimeoffset-string-tenancyactortseatid) | Changes the end of a role the seat holds at a unit, and its reason. |
 | [`IsAdministratorAt(TUnitId, Func<TRoleId, RoleFacts?>, DateTimeOffset)`](#isadministratorattunitid-functroleid-rolefacts-datetimeoffset) | Whether this seat, as it is in memory, is an administrator of its tenant: it is active, placed at the root, and holds there, with no end date and applying now, an active role that grants [`TenancyPermissions.AdministratorPermission`](catalogue.md#tenancypermissions). |
-| [`GetOwnInvariantViolations()`](#getowninvariantviolations-3) | Runs the rules and `CheckInvariants()` seam of this aggregate, and returns every rule that is broken, without throwing. |
-| [`EnsureOwnInvariants()`](#ensureowninvariants-3) | Runs the rules and `CheckInvariants()` seam of this aggregate, and throws when it finds something broken. |
-| [`GetInvariantViolations()`](#getinvariantviolations-3) | Runs the rules and `CheckInvariants()` seam of this aggregate and of every child entity it holds, and returns every rule that is broken, without throwing. |
-| [`EnsureInvariants()`](#ensureinvariants-3) | Runs the rules and `CheckInvariants()` seam of this aggregate and of every child entity it holds, and throws when it finds something broken. |
+| [`GetOwnInvariantViolations()`](#getowninvariantviolations-3) | Runs the rules and `CheckInvariants()` of this aggregate, and returns every broken rule without throwing. |
+| [`EnsureOwnInvariants()`](#ensureowninvariants-3) | Runs the rules and `CheckInvariants()` of this aggregate, and throws when a rule is broken. |
+| [`GetInvariantViolations()`](#getinvariantviolations-3) | Runs the rules and `CheckInvariants()` of this aggregate and of every child entity, and returns every broken rule without throwing. |
+| [`EnsureInvariants()`](#ensureinvariants-3) | Runs the rules and `CheckInvariants()` of this aggregate and of every child entity, and throws when a rule is broken. |
 
 #### `SeatAggregate()`
 
@@ -1916,7 +1962,7 @@ Whether this seat, as it is in memory, is an administrator of its tenant: it is 
 public override IReadOnlyList<InvariantViolation> GetOwnInvariantViolations()
 ```
 
-Runs the rules and `CheckInvariants()` seam of this aggregate, and returns every rule that is broken, without throwing. A class declared with this parent's template replaces this with its own, which runs these rules and then its own; this one is for a class derived by hand.
+Runs the rules and `CheckInvariants()` of this aggregate, and returns every broken rule without throwing. A class declared with this template gets a generated override of the method. The override runs these rules and then the rules of the class. The base method serves a class that derives from the template by hand.
 
 #### `EnsureOwnInvariants()`
 
@@ -1924,7 +1970,7 @@ Runs the rules and `CheckInvariants()` seam of this aggregate, and returns every
 public override void EnsureOwnInvariants()
 ```
 
-Runs the rules and `CheckInvariants()` seam of this aggregate, and throws when it finds something broken. A class declared with this parent's template replaces this with its own, which runs these rules and then its own; this one is for a class derived by hand.
+Runs the rules and `CheckInvariants()` of this aggregate, and throws when a rule is broken. A class declared with this template gets a generated override of the method. The override runs these rules and then the rules of the class. The base method serves a class that derives from the template by hand.
 
 #### `GetInvariantViolations()`
 
@@ -1932,7 +1978,7 @@ Runs the rules and `CheckInvariants()` seam of this aggregate, and throws when i
 public override IReadOnlyList<InvariantViolation> GetInvariantViolations()
 ```
 
-Runs the rules and `CheckInvariants()` seam of this aggregate and of every child entity it holds, and returns every rule that is broken, without throwing. A class declared with this parent's template replaces this with its own, which runs these rules and then its own; this one is for a class derived by hand.
+Runs the rules and `CheckInvariants()` of this aggregate and of every child entity, and returns every broken rule without throwing. A class declared with this template gets a generated override of the method. The override runs these rules and then the rules of the class. The base method serves a class that derives from the template by hand.
 
 #### `EnsureInvariants()`
 
@@ -1940,7 +1986,7 @@ Runs the rules and `CheckInvariants()` seam of this aggregate and of every child
 public override void EnsureInvariants()
 ```
 
-Runs the rules and `CheckInvariants()` seam of this aggregate and of every child entity it holds, and throws when it finds something broken. A class declared with this parent's template replaces this with its own, which runs these rules and then its own; this one is for a class derived by hand.
+Runs the rules and `CheckInvariants()` of this aggregate and of every child entity, and throws when a rule is broken. A class declared with this template gets a generated override of the method. The override runs these rules and then the rules of the class. The base method serves a class that derives from the template by hand.
 
 ### `SeatAggregateAttribute<TSeatId>`
 
@@ -1958,7 +2004,7 @@ public sealed partial class ShopSeat;
 
 **Type parameters**
 
-- `TSeatId`: The application's seat id, a `readonly partial record struct` marked `[EntityId<T>]`. Tenancy makes a new one with its `Create()`, which the generator writes for an id over a `Guid` and an id over anything else declares itself (DDD00067).
+- `TSeatId`: The application's seat id, a `readonly partial record struct` marked `[EntityId<T>]`. Tenancy makes a new id with `Create()`. The generator writes `Create()` for an id over a `Guid`. An id over another type declares `Create()` itself (DDD00067).
 
 ### `Placement<TSeatId, TUnitId, TRoleId>`
 
@@ -2052,7 +2098,7 @@ A seat has at most one primary placement.
 
 | Member | Summary |
 |---|---|
-| `string Code { get; }` | A stable machine-readable identifier for this rule, so a caller can branch on it without matching on text and without the message becoming part of your API. It is also what `DTS.DDD.Analyzers` reads to report two rules on one entity sharing a code. |
+| `string Code { get; }` | A stable machine-readable identifier for this rule. A caller can branch on the code without matching on the message, so the message is no part of your API. `DTS.DDD.Analyzers` reads the code to report two rules on one entity that share a code. |
 | [`Check(SeatAggregate<TSeatId, TTenantId, TUnitId, TRoleId>)`](#checkseataggregatetseatid-ttenantid-tunitid-troleid) | Runs the rule. |
 
 #### `Check(SeatAggregate<TSeatId, TTenantId, TUnitId, TRoleId>)`
@@ -2061,9 +2107,9 @@ A seat has at most one primary placement.
 public InvariantFailure? Check(SeatAggregate<TSeatId, TTenantId, TUnitId, TRoleId> entity)
 ```
 
-Runs the rule. Returns `null` when it holds, and otherwise what is wrong in the domain's own words, free to name the values that broke it. A string converts to `InvariantFailure`, so a rule with only a message returns the message; one that names values adds them with `InvariantFailure.With` so the message can be translated.
+Runs the rule. `Check` returns `null` when the rule holds. Otherwise `Check` returns an `InvariantFailure` that says what is wrong and can name the values that broke the rule. A string converts to `InvariantFailure`. A rule that names values adds the values with `InvariantFailure.With`, so the message can be translated.
 
-Not an `InvariantViolation` so that holding is free: this runs for every changed entity on every save, and the happy path returns `null` and allocates nothing. The caller pairs the failure with `IInvariant.Code`, so the code lives in one place.
+`Check` returns no `InvariantViolation`, because `Check` runs for every changed entity on every save. When the rule holds, `Check` returns `null` and allocates nothing. The caller pairs the failure with `IInvariant.Code`, so the code is written in one place.
 
 **Parameters**
 
@@ -2079,7 +2125,7 @@ Every grant with an end has it later than its start.
 
 | Member | Summary |
 |---|---|
-| `string Code { get; }` | A stable machine-readable identifier for this rule, so a caller can branch on it without matching on text and without the message becoming part of your API. It is also what `DTS.DDD.Analyzers` reads to report two rules on one entity sharing a code. |
+| `string Code { get; }` | A stable machine-readable identifier for this rule. A caller can branch on the code without matching on the message, so the message is no part of your API. `DTS.DDD.Analyzers` reads the code to report two rules on one entity that share a code. |
 | [`Check(SeatAggregate<TSeatId, TTenantId, TUnitId, TRoleId>)`](#checkseataggregatetseatid-ttenantid-tunitid-troleid-1) | Runs the rule. |
 
 #### `Check(SeatAggregate<TSeatId, TTenantId, TUnitId, TRoleId>)`
@@ -2088,9 +2134,9 @@ Every grant with an end has it later than its start.
 public InvariantFailure? Check(SeatAggregate<TSeatId, TTenantId, TUnitId, TRoleId> entity)
 ```
 
-Runs the rule. Returns `null` when it holds, and otherwise what is wrong in the domain's own words, free to name the values that broke it. A string converts to `InvariantFailure`, so a rule with only a message returns the message; one that names values adds them with `InvariantFailure.With` so the message can be translated.
+Runs the rule. `Check` returns `null` when the rule holds. Otherwise `Check` returns an `InvariantFailure` that says what is wrong and can name the values that broke the rule. A string converts to `InvariantFailure`. A rule that names values adds the values with `InvariantFailure.With`, so the message can be translated.
 
-Not an `InvariantViolation` so that holding is free: this runs for every changed entity on every save, and the happy path returns `null` and allocates nothing. The caller pairs the failure with `IInvariant.Code`, so the code lives in one place.
+`Check` returns no `InvariantViolation`, because `Check` runs for every changed entity on every save. When the rule holds, `Check` returns `null` and allocates nothing. The caller pairs the failure with `IInvariant.Code`, so the code is written in one place.
 
 **Parameters**
 
@@ -2106,7 +2152,7 @@ An invited seat has no identity yet. An active or suspended seat belongs to a ve
 
 | Member | Summary |
 |---|---|
-| `string Code { get; }` | A stable machine-readable identifier for this rule, so a caller can branch on it without matching on text and without the message becoming part of your API. It is also what `DTS.DDD.Analyzers` reads to report two rules on one entity sharing a code. |
+| `string Code { get; }` | A stable machine-readable identifier for this rule. A caller can branch on the code without matching on the message, so the message is no part of your API. `DTS.DDD.Analyzers` reads the code to report two rules on one entity that share a code. |
 | [`Check(SeatAggregate<TSeatId, TTenantId, TUnitId, TRoleId>)`](#checkseataggregatetseatid-ttenantid-tunitid-troleid-2) | Runs the rule. |
 
 #### `Check(SeatAggregate<TSeatId, TTenantId, TUnitId, TRoleId>)`
@@ -2115,9 +2161,9 @@ An invited seat has no identity yet. An active or suspended seat belongs to a ve
 public InvariantFailure? Check(SeatAggregate<TSeatId, TTenantId, TUnitId, TRoleId> entity)
 ```
 
-Runs the rule. Returns `null` when it holds, and otherwise what is wrong in the domain's own words, free to name the values that broke it. A string converts to `InvariantFailure`, so a rule with only a message returns the message; one that names values adds them with `InvariantFailure.With` so the message can be translated.
+Runs the rule. `Check` returns `null` when the rule holds. Otherwise `Check` returns an `InvariantFailure` that says what is wrong and can name the values that broke the rule. A string converts to `InvariantFailure`. A rule that names values adds the values with `InvariantFailure.With`, so the message can be translated.
 
-Not an `InvariantViolation` so that holding is free: this runs for every changed entity on every save, and the happy path returns `null` and allocates nothing. The caller pairs the failure with `IInvariant.Code`, so the code lives in one place.
+`Check` returns no `InvariantViolation`, because `Check` runs for every changed entity on every save. When the rule holds, `Check` returns `null` and allocates nothing. The caller pairs the failure with `IInvariant.Code`, so the code is written in one place.
 
 **Parameters**
 
@@ -2133,7 +2179,7 @@ A placement holds a role at most once.
 
 | Member | Summary |
 |---|---|
-| `string Code { get; }` | A stable machine-readable identifier for this rule, so a caller can branch on it without matching on text and without the message becoming part of your API. It is also what `DTS.DDD.Analyzers` reads to report two rules on one entity sharing a code. |
+| `string Code { get; }` | A stable machine-readable identifier for this rule. A caller can branch on the code without matching on the message, so the message is no part of your API. `DTS.DDD.Analyzers` reads the code to report two rules on one entity that share a code. |
 | [`Check(SeatAggregate<TSeatId, TTenantId, TUnitId, TRoleId>)`](#checkseataggregatetseatid-ttenantid-tunitid-troleid-3) | Runs the rule. |
 
 #### `Check(SeatAggregate<TSeatId, TTenantId, TUnitId, TRoleId>)`
@@ -2142,9 +2188,9 @@ A placement holds a role at most once.
 public InvariantFailure? Check(SeatAggregate<TSeatId, TTenantId, TUnitId, TRoleId> entity)
 ```
 
-Runs the rule. Returns `null` when it holds, and otherwise what is wrong in the domain's own words, free to name the values that broke it. A string converts to `InvariantFailure`, so a rule with only a message returns the message; one that names values adds them with `InvariantFailure.With` so the message can be translated.
+Runs the rule. `Check` returns `null` when the rule holds. Otherwise `Check` returns an `InvariantFailure` that says what is wrong and can name the values that broke the rule. A string converts to `InvariantFailure`. A rule that names values adds the values with `InvariantFailure.With`, so the message can be translated.
 
-Not an `InvariantViolation` so that holding is free: this runs for every changed entity on every save, and the happy path returns `null` and allocates nothing. The caller pairs the failure with `IInvariant.Code`, so the code lives in one place.
+`Check` returns no `InvariantViolation`, because `Check` runs for every changed entity on every save. When the rule holds, `Check` returns `null` and allocates nothing. The caller pairs the failure with `IInvariant.Code`, so the code is written in one place.
 
 **Parameters**
 
@@ -2160,7 +2206,7 @@ A seat is placed in a unit at most once.
 
 | Member | Summary |
 |---|---|
-| `string Code { get; }` | A stable machine-readable identifier for this rule, so a caller can branch on it without matching on text and without the message becoming part of your API. It is also what `DTS.DDD.Analyzers` reads to report two rules on one entity sharing a code. |
+| `string Code { get; }` | A stable machine-readable identifier for this rule. A caller can branch on the code without matching on the message, so the message is no part of your API. `DTS.DDD.Analyzers` reads the code to report two rules on one entity that share a code. |
 | [`Check(SeatAggregate<TSeatId, TTenantId, TUnitId, TRoleId>)`](#checkseataggregatetseatid-ttenantid-tunitid-troleid-4) | Runs the rule. |
 
 #### `Check(SeatAggregate<TSeatId, TTenantId, TUnitId, TRoleId>)`
@@ -2169,9 +2215,9 @@ A seat is placed in a unit at most once.
 public InvariantFailure? Check(SeatAggregate<TSeatId, TTenantId, TUnitId, TRoleId> entity)
 ```
 
-Runs the rule. Returns `null` when it holds, and otherwise what is wrong in the domain's own words, free to name the values that broke it. A string converts to `InvariantFailure`, so a rule with only a message returns the message; one that names values adds them with `InvariantFailure.With` so the message can be translated.
+Runs the rule. `Check` returns `null` when the rule holds. Otherwise `Check` returns an `InvariantFailure` that says what is wrong and can name the values that broke the rule. A string converts to `InvariantFailure`. A rule that names values adds the values with `InvariantFailure.With`, so the message can be translated.
 
-Not an `InvariantViolation` so that holding is free: this runs for every changed entity on every save, and the happy path returns `null` and allocates nothing. The caller pairs the failure with `IInvariant.Code`, so the code lives in one place.
+`Check` returns no `InvariantViolation`, because `Check` runs for every changed entity on every save. When the rule holds, `Check` returns `null` and allocates nothing. The caller pairs the failure with `IInvariant.Code`, so the code is written in one place.
 
 **Parameters**
 
@@ -2187,7 +2233,7 @@ A seat of a kind outside the organization has no placement.
 
 | Member | Summary |
 |---|---|
-| `string Code { get; }` | A stable machine-readable identifier for this rule, so a caller can branch on it without matching on text and without the message becoming part of your API. It is also what `DTS.DDD.Analyzers` reads to report two rules on one entity sharing a code. |
+| `string Code { get; }` | A stable machine-readable identifier for this rule. A caller can branch on the code without matching on the message, so the message is no part of your API. `DTS.DDD.Analyzers` reads the code to report two rules on one entity that share a code. |
 | [`Check(SeatAggregate<TSeatId, TTenantId, TUnitId, TRoleId>)`](#checkseataggregatetseatid-ttenantid-tunitid-troleid-5) | Runs the rule. |
 
 #### `Check(SeatAggregate<TSeatId, TTenantId, TUnitId, TRoleId>)`
@@ -2196,9 +2242,9 @@ A seat of a kind outside the organization has no placement.
 public InvariantFailure? Check(SeatAggregate<TSeatId, TTenantId, TUnitId, TRoleId> entity)
 ```
 
-Runs the rule. Returns `null` when it holds, and otherwise what is wrong in the domain's own words, free to name the values that broke it. A string converts to `InvariantFailure`, so a rule with only a message returns the message; one that names values adds them with `InvariantFailure.With` so the message can be translated.
+Runs the rule. `Check` returns `null` when the rule holds. Otherwise `Check` returns an `InvariantFailure` that says what is wrong and can name the values that broke the rule. A string converts to `InvariantFailure`. A rule that names values adds the values with `InvariantFailure.With`, so the message can be translated.
 
-Not an `InvariantViolation` so that holding is free: this runs for every changed entity on every save, and the happy path returns `null` and allocates nothing. The caller pairs the failure with `IInvariant.Code`, so the code lives in one place.
+`Check` returns no `InvariantViolation`, because `Check` runs for every changed entity on every save. When the rule holds, `Check` returns `null` and allocates nothing. The caller pairs the failure with `IInvariant.Code`, so the code is written in one place.
 
 **Parameters**
 
@@ -2254,7 +2300,7 @@ The end or the reason of a seat's grant of a role at a unit changed.
 
 | Member | Summary |
 |---|---|
-| [`OrganizationRoleGrantEndChanged(TTenantId, TSeatId, TUnitId, TRoleId, DateTimeOffset?, DateTimeOffset?, TenancyActor<TSeatId>?)`](#organizationrolegrantendchangedttenantid-tseatid-tunitid-troleid-datetimeoffset-datetimeoffset-tenancyactortseatid) | The primary constructor: the type's summary says what it makes. |
+| [`OrganizationRoleGrantEndChanged(TTenantId, TSeatId, TUnitId, TRoleId, DateTimeOffset?, DateTimeOffset?, TenancyActor<TSeatId>?)`](#organizationrolegrantendchangedttenantid-tseatid-tunitid-troleid-datetimeoffset-datetimeoffset-tenancyactortseatid) | The primary constructor. The summary of the type describes what the constructor makes. |
 | `TTenantId TenantId { get; init; }` | The tenant. |
 | `TSeatId SeatId { get; init; }` | The seat that holds the role. |
 | `TUnitId UnitId { get; init; }` | The unit it holds the role at. |
@@ -2276,7 +2322,7 @@ public OrganizationRoleGrantEndChanged(
     TenancyActor<TSeatId>? By)
 ```
 
-The primary constructor: the type's summary says what it makes.
+The primary constructor. The summary of the type describes what the constructor makes.
 
 **Parameters**
 
@@ -2302,7 +2348,7 @@ A seat was granted a role at a unit where it is placed, for a period.
 
 | Member | Summary |
 |---|---|
-| [`OrganizationRoleGranted(TTenantId, TSeatId, TUnitId, TRoleId, DateTimeOffset, DateTimeOffset?, TSeatId?, TenancyActor<TSeatId>?)`](#organizationrolegrantedttenantid-tseatid-tunitid-troleid-datetimeoffset-datetimeoffset-tseatid-tenancyactortseatid) | The primary constructor: the type's summary says what it makes. |
+| [`OrganizationRoleGranted(TTenantId, TSeatId, TUnitId, TRoleId, DateTimeOffset, DateTimeOffset?, TSeatId?, TenancyActor<TSeatId>?)`](#organizationrolegrantedttenantid-tseatid-tunitid-troleid-datetimeoffset-datetimeoffset-tseatid-tenancyactortseatid) | The primary constructor. The summary of the type describes what the constructor makes. |
 | `TTenantId TenantId { get; init; }` | The tenant. |
 | `TSeatId SeatId { get; init; }` | The seat that holds the role from now on. |
 | `TUnitId UnitId { get; init; }` | The unit it holds the role at. |
@@ -2326,7 +2372,7 @@ public OrganizationRoleGranted(
     TenancyActor<TSeatId>? By)
 ```
 
-The primary constructor: the type's summary says what it makes.
+The primary constructor. The summary of the type describes what the constructor makes.
 
 **Parameters**
 
@@ -2353,7 +2399,7 @@ A role a seat held at a unit was revoked, on its own or because the placement wa
 
 | Member | Summary |
 |---|---|
-| [`OrganizationRoleRevoked(TTenantId, TSeatId, TUnitId, TRoleId, TenancyActor<TSeatId>?)`](#organizationrolerevokedttenantid-tseatid-tunitid-troleid-tenancyactortseatid) | The primary constructor: the type's summary says what it makes. |
+| [`OrganizationRoleRevoked(TTenantId, TSeatId, TUnitId, TRoleId, TenancyActor<TSeatId>?)`](#organizationrolerevokedttenantid-tseatid-tunitid-troleid-tenancyactortseatid) | The primary constructor. The summary of the type describes what the constructor makes. |
 | `TTenantId TenantId { get; init; }` | The tenant. |
 | `TSeatId SeatId { get; init; }` | The seat that held the role. |
 | `TUnitId UnitId { get; init; }` | The unit it held the role at. |
@@ -2371,7 +2417,7 @@ public OrganizationRoleRevoked(
     TenancyActor<TSeatId>? By)
 ```
 
-The primary constructor: the type's summary says what it makes.
+The primary constructor. The summary of the type describes what the constructor makes.
 
 **Parameters**
 
@@ -2394,7 +2440,7 @@ A seat's primary placement is now the one in this unit.
 
 | Member | Summary |
 |---|---|
-| [`PrimaryPlacementChanged(TTenantId, TSeatId, TUnitId, TenancyActor<TSeatId>?)`](#primaryplacementchangedttenantid-tseatid-tunitid-tenancyactortseatid) | The primary constructor: the type's summary says what it makes. |
+| [`PrimaryPlacementChanged(TTenantId, TSeatId, TUnitId, TenancyActor<TSeatId>?)`](#primaryplacementchangedttenantid-tseatid-tunitid-tenancyactortseatid) | The primary constructor. The summary of the type describes what the constructor makes. |
 | `TTenantId TenantId { get; init; }` | The tenant. |
 | `TSeatId SeatId { get; init; }` | The seat. |
 | `TUnitId UnitId { get; init; }` | The unit of its primary placement from now on. |
@@ -2410,7 +2456,7 @@ public PrimaryPlacementChanged(
     TenancyActor<TSeatId>? By)
 ```
 
-The primary constructor: the type's summary says what it makes.
+The primary constructor. The summary of the type describes what the constructor makes.
 
 **Parameters**
 
@@ -2431,7 +2477,7 @@ A seat was added to a tenant.
 
 | Member | Summary |
 |---|---|
-| [`SeatAdded(TTenantId, TSeatId, Guid, string, TenancyActor<TSeatId>?)`](#seataddedttenantid-tseatid-guid-string-tenancyactortseatid) | The primary constructor: the type's summary says what it makes. |
+| [`SeatAdded(TTenantId, TSeatId, Guid, string, TenancyActor<TSeatId>?)`](#seataddedttenantid-tseatid-guid-string-tenancyactortseatid) | The primary constructor. The summary of the type describes what the constructor makes. |
 | `TTenantId TenantId { get; init; }` | The tenant the seat was added to. |
 | `TSeatId SeatId { get; init; }` | The seat added. |
 | `Guid Identity { get; init; }` | The verified identity the seat belongs to: the subject of its token, such as the Supabase user id. One person has one identity across all tenants, so a module can key its own data on it. |
@@ -2449,7 +2495,7 @@ public SeatAdded(
     TenancyActor<TSeatId>? By)
 ```
 
-The primary constructor: the type's summary says what it makes.
+The primary constructor. The summary of the type describes what the constructor makes.
 
 **Parameters**
 
@@ -2471,7 +2517,7 @@ A seat was deactivated.
 
 | Member | Summary |
 |---|---|
-| [`SeatDeactivated(TTenantId, TSeatId, TenancyActor<TSeatId>?)`](#seatdeactivatedttenantid-tseatid-tenancyactortseatid) | The primary constructor: the type's summary says what it makes. |
+| [`SeatDeactivated(TTenantId, TSeatId, TenancyActor<TSeatId>?)`](#seatdeactivatedttenantid-tseatid-tenancyactortseatid) | The primary constructor. The summary of the type describes what the constructor makes. |
 | `TTenantId TenantId { get; init; }` | The tenant. |
 | `TSeatId SeatId { get; init; }` | The seat deactivated. |
 | `TenancyActor<TSeatId>? By { get; init; }` | Who made the change: the actor of the caller whose command raised it, a seat as itself, or the system, an operator or a token the work was begun for ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)). `null` only where the aggregate was changed outside the package's services, with no actor handed to it. |
@@ -2482,7 +2528,7 @@ A seat was deactivated.
 public SeatDeactivated(TTenantId TenantId, TSeatId SeatId, TenancyActor<TSeatId>? By)
 ```
 
-The primary constructor: the type's summary says what it makes.
+The primary constructor. The summary of the type describes what the constructor makes.
 
 **Parameters**
 
@@ -2502,7 +2548,7 @@ An invitation made a seat for the person who will accept it. The seat has no ide
 
 | Member | Summary |
 |---|---|
-| [`SeatInvited(TTenantId, TSeatId, string, TenancyActor<TSeatId>?)`](#seatinvitedttenantid-tseatid-string-tenancyactortseatid) | The primary constructor: the type's summary says what it makes. |
+| [`SeatInvited(TTenantId, TSeatId, string, TenancyActor<TSeatId>?)`](#seatinvitedttenantid-tseatid-string-tenancyactortseatid) | The primary constructor. The summary of the type describes what the constructor makes. |
 | `TTenantId TenantId { get; init; }` | The tenant. |
 | `TSeatId SeatId { get; init; }` | The invited seat. |
 | `string Kind { get; init; }` | The seat's kind, as it stores it: one of the catalogue's kinds, which the seat keeps. |
@@ -2514,7 +2560,7 @@ An invitation made a seat for the person who will accept it. The seat has no ide
 public SeatInvited(TTenantId TenantId, TSeatId SeatId, string Kind, TenancyActor<TSeatId>? By)
 ```
 
-The primary constructor: the type's summary says what it makes.
+The primary constructor. The summary of the type describes what the constructor makes.
 
 **Parameters**
 
@@ -2536,7 +2582,7 @@ A seat was placed in a unit.
 
 | Member | Summary |
 |---|---|
-| [`SeatPlaced(TTenantId, TSeatId, TUnitId, bool, TenancyActor<TSeatId>?)`](#seatplacedttenantid-tseatid-tunitid-bool-tenancyactortseatid) | The primary constructor: the type's summary says what it makes. |
+| [`SeatPlaced(TTenantId, TSeatId, TUnitId, bool, TenancyActor<TSeatId>?)`](#seatplacedttenantid-tseatid-tunitid-bool-tenancyactortseatid) | The primary constructor. The summary of the type describes what the constructor makes. |
 | `TTenantId TenantId { get; init; }` | The tenant. |
 | `TSeatId SeatId { get; init; }` | The seat placed. |
 | `TUnitId UnitId { get; init; }` | The unit it was placed in. |
@@ -2554,7 +2600,7 @@ public SeatPlaced(
     TenancyActor<TSeatId>? By)
 ```
 
-The primary constructor: the type's summary says what it makes.
+The primary constructor. The summary of the type describes what the constructor makes.
 
 **Parameters**
 
@@ -2576,7 +2622,7 @@ A suspended or deactivated seat became active again. For a deactivated seat, `Or
 
 | Member | Summary |
 |---|---|
-| [`SeatReactivated(TTenantId, TSeatId, TenancyActor<TSeatId>?)`](#seatreactivatedttenantid-tseatid-tenancyactortseatid) | The primary constructor: the type's summary says what it makes. |
+| [`SeatReactivated(TTenantId, TSeatId, TenancyActor<TSeatId>?)`](#seatreactivatedttenantid-tseatid-tenancyactortseatid) | The primary constructor. The summary of the type describes what the constructor makes. |
 | `TTenantId TenantId { get; init; }` | The tenant. |
 | `TSeatId SeatId { get; init; }` | The seat reactivated. |
 | `TenancyActor<TSeatId>? By { get; init; }` | Who made the change: the actor of the caller whose command raised it, a seat as itself, or the system, an operator or a token the work was begun for ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)). `null` only where the aggregate was changed outside the package's services, with no actor handed to it. |
@@ -2587,7 +2633,7 @@ A suspended or deactivated seat became active again. For a deactivated seat, `Or
 public SeatReactivated(TTenantId TenantId, TSeatId SeatId, TenancyActor<TSeatId>? By)
 ```
 
-The primary constructor: the type's summary says what it makes.
+The primary constructor. The summary of the type describes what the constructor makes.
 
 **Parameters**
 
@@ -2607,7 +2653,7 @@ A seat was suspended.
 
 | Member | Summary |
 |---|---|
-| [`SeatSuspended(TTenantId, TSeatId, TenancyActor<TSeatId>?)`](#seatsuspendedttenantid-tseatid-tenancyactortseatid) | The primary constructor: the type's summary says what it makes. |
+| [`SeatSuspended(TTenantId, TSeatId, TenancyActor<TSeatId>?)`](#seatsuspendedttenantid-tseatid-tenancyactortseatid) | The primary constructor. The summary of the type describes what the constructor makes. |
 | `TTenantId TenantId { get; init; }` | The tenant. |
 | `TSeatId SeatId { get; init; }` | The seat suspended. |
 | `TenancyActor<TSeatId>? By { get; init; }` | Who made the change: the actor of the caller whose command raised it, a seat as itself, or the system, an operator or a token the work was begun for ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)). `null` only where the aggregate was changed outside the package's services, with no actor handed to it. |
@@ -2618,7 +2664,7 @@ A seat was suspended.
 public SeatSuspended(TTenantId TenantId, TSeatId SeatId, TenancyActor<TSeatId>? By)
 ```
 
-The primary constructor: the type's summary says what it makes.
+The primary constructor. The summary of the type describes what the constructor makes.
 
 **Parameters**
 
@@ -2639,7 +2685,7 @@ A seat's placement in a unit was withdrawn, after every role it held there was r
 
 | Member | Summary |
 |---|---|
-| [`SeatWithdrawn(TTenantId, TSeatId, TUnitId, TenancyActor<TSeatId>?)`](#seatwithdrawnttenantid-tseatid-tunitid-tenancyactortseatid) | The primary constructor: the type's summary says what it makes. |
+| [`SeatWithdrawn(TTenantId, TSeatId, TUnitId, TenancyActor<TSeatId>?)`](#seatwithdrawnttenantid-tseatid-tunitid-tenancyactortseatid) | The primary constructor. The summary of the type describes what the constructor makes. |
 | `TTenantId TenantId { get; init; }` | The tenant. |
 | `TSeatId SeatId { get; init; }` | The seat. |
 | `TUnitId UnitId { get; init; }` | The unit its placement was withdrawn from. |
@@ -2651,7 +2697,7 @@ A seat's placement in a unit was withdrawn, after every role it held there was r
 public SeatWithdrawn(TTenantId TenantId, TSeatId SeatId, TUnitId UnitId, TenancyActor<TSeatId>? By)
 ```
 
-The primary constructor: the type's summary says what it makes.
+The primary constructor. The summary of the type describes what the constructor makes.
 
 **Parameters**
 
@@ -2710,10 +2756,10 @@ Every method that changes the role takes who makes the change, `by`, and puts it
 | [`Archive(TenancyActor<TSeatId>?)`](#archivetenancyactortseatid) | Archives the role. |
 | [`Reactivate(TenancyActor<TSeatId>?)`](#reactivatetenancyactortseatid-2) | Reactivates an archived role. |
 | [`Holds(string)`](#holdsstring) | Whether the role holds `permission`, live or not. |
-| [`GetOwnInvariantViolations()`](#getowninvariantviolations-4) | Runs the rules and `CheckInvariants()` seam of this aggregate, and returns every rule that is broken, without throwing. |
-| [`EnsureOwnInvariants()`](#ensureowninvariants-4) | Runs the rules and `CheckInvariants()` seam of this aggregate, and throws when it finds something broken. |
-| [`GetInvariantViolations()`](#getinvariantviolations-4) | Runs the rules and `CheckInvariants()` seam of this aggregate and of every child entity it holds, and returns every rule that is broken, without throwing. |
-| [`EnsureInvariants()`](#ensureinvariants-4) | Runs the rules and `CheckInvariants()` seam of this aggregate and of every child entity it holds, and throws when it finds something broken. |
+| [`GetOwnInvariantViolations()`](#getowninvariantviolations-4) | Runs the rules and `CheckInvariants()` of this aggregate, and returns every broken rule without throwing. |
+| [`EnsureOwnInvariants()`](#ensureowninvariants-4) | Runs the rules and `CheckInvariants()` of this aggregate, and throws when a rule is broken. |
+| [`GetInvariantViolations()`](#getinvariantviolations-4) | Runs the rules and `CheckInvariants()` of this aggregate and of every child entity, and returns every broken rule without throwing. |
+| [`EnsureInvariants()`](#ensureinvariants-4) | Runs the rules and `CheckInvariants()` of this aggregate and of every child entity, and throws when a rule is broken. |
 
 #### `RoleAggregate()`
 
@@ -2869,7 +2915,7 @@ Whether the role holds `permission`, live or not. Whether it grants it is anothe
 public override IReadOnlyList<InvariantViolation> GetOwnInvariantViolations()
 ```
 
-Runs the rules and `CheckInvariants()` seam of this aggregate, and returns every rule that is broken, without throwing. A class declared with this parent's template replaces this with its own, which runs these rules and then its own; this one is for a class derived by hand.
+Runs the rules and `CheckInvariants()` of this aggregate, and returns every broken rule without throwing. A class declared with this template gets a generated override of the method. The override runs these rules and then the rules of the class. The base method serves a class that derives from the template by hand.
 
 #### `EnsureOwnInvariants()`
 
@@ -2877,7 +2923,7 @@ Runs the rules and `CheckInvariants()` seam of this aggregate, and returns every
 public override void EnsureOwnInvariants()
 ```
 
-Runs the rules and `CheckInvariants()` seam of this aggregate, and throws when it finds something broken. A class declared with this parent's template replaces this with its own, which runs these rules and then its own; this one is for a class derived by hand.
+Runs the rules and `CheckInvariants()` of this aggregate, and throws when a rule is broken. A class declared with this template gets a generated override of the method. The override runs these rules and then the rules of the class. The base method serves a class that derives from the template by hand.
 
 #### `GetInvariantViolations()`
 
@@ -2885,7 +2931,7 @@ Runs the rules and `CheckInvariants()` seam of this aggregate, and throws when i
 public override IReadOnlyList<InvariantViolation> GetInvariantViolations()
 ```
 
-Runs the rules and `CheckInvariants()` seam of this aggregate and of every child entity it holds, and returns every rule that is broken, without throwing. A class declared with this parent's template replaces this with its own, which runs these rules and then its own; this one is for a class derived by hand.
+Runs the rules and `CheckInvariants()` of this aggregate and of every child entity, and returns every broken rule without throwing. A class declared with this template gets a generated override of the method. The override runs these rules and then the rules of the class. The base method serves a class that derives from the template by hand.
 
 #### `EnsureInvariants()`
 
@@ -2893,7 +2939,7 @@ Runs the rules and `CheckInvariants()` seam of this aggregate and of every child
 public override void EnsureInvariants()
 ```
 
-Runs the rules and `CheckInvariants()` seam of this aggregate and of every child entity it holds, and throws when it finds something broken. A class declared with this parent's template replaces this with its own, which runs these rules and then its own; this one is for a class derived by hand.
+Runs the rules and `CheckInvariants()` of this aggregate and of every child entity, and throws when a rule is broken. A class declared with this template gets a generated override of the method. The override runs these rules and then the rules of the class. The base method serves a class that derives from the template by hand.
 
 ### `RoleAggregateAttribute<TRoleId>`
 
@@ -2911,7 +2957,7 @@ public sealed partial class ShopRole;
 
 **Type parameters**
 
-- `TRoleId`: The application's role id, a `readonly partial record struct` marked `[EntityId<T>]`. Tenancy makes a new one with its `Create()`, which the generator writes for an id over a `Guid` and an id over anything else declares itself (DDD00067).
+- `TRoleId`: The application's role id, a `readonly partial record struct` marked `[EntityId<T>]`. Tenancy makes a new id with `Create()`. The generator writes `Create()` for an id over a `Guid`. An id over another type declares `Create()` itself (DDD00067).
 
 ### `RoleDraft`
 
@@ -2923,7 +2969,7 @@ What a new role is made from.
 
 | Member | Summary |
 |---|---|
-| [`RoleDraft(string, string, IReadOnlyCollection<string>, string?, RoleKey?)`](#roledraftstring-string-ireadonlycollectionstring-string-rolekey) | The primary constructor: the type's summary says what it makes. |
+| [`RoleDraft(string, string, IReadOnlyCollection<string>, string?, RoleKey?)`](#roledraftstring-string-ireadonlycollectionstring-string-rolekey) | The primary constructor. The summary of the type describes what the constructor makes. |
 | `string Name { get; init; }` | The role's name, 1 to 120 characters, unique in its tenant. |
 | `string Description { get; init; }` | What the role is for, at most 1000 characters. |
 | `IReadOnlyCollection<string> Permissions { get; init; }` | The permissions it grants; the permissions they imply are added. |
@@ -2941,7 +2987,7 @@ public RoleDraft(
     RoleKey? Key = null)
 ```
 
-The primary constructor: the type's summary says what it makes.
+The primary constructor. The summary of the type describes what the constructor makes.
 
 **Parameters**
 
@@ -2961,7 +3007,7 @@ The two things about a role that the seat's rules depend on: whether the role is
 
 | Member | Summary |
 |---|---|
-| [`RoleFacts(bool, IReadOnlyCollection<string>)`](#rolefactsbool-ireadonlycollectionstring) | The primary constructor: the type's summary says what it makes. |
+| [`RoleFacts(bool, IReadOnlyCollection<string>)`](#rolefactsbool-ireadonlycollectionstring) | The primary constructor. The summary of the type describes what the constructor makes. |
 | `bool IsActive { get; init; }` | Whether the role is active; an archived role grants nothing. |
 | `IReadOnlyCollection<string> Permissions { get; init; }` | The role's permissions, expanded. |
 
@@ -2971,7 +3017,7 @@ The two things about a role that the seat's rules depend on: whether the role is
 public RoleFacts(bool IsActive, IReadOnlyCollection<string> Permissions)
 ```
 
-The primary constructor: the type's summary says what it makes.
+The primary constructor. The summary of the type describes what the constructor makes.
 
 **Parameters**
 
@@ -3143,7 +3189,7 @@ A role has a name of 1 to [`RoleAggregate.MaxNameLength`](#role-roleaggregatetro
 
 | Member | Summary |
 |---|---|
-| `string Code { get; }` | A stable machine-readable identifier for this rule, so a caller can branch on it without matching on text and without the message becoming part of your API. It is also what `DTS.DDD.Analyzers` reads to report two rules on one entity sharing a code. |
+| `string Code { get; }` | A stable machine-readable identifier for this rule. A caller can branch on the code without matching on the message, so the message is no part of your API. `DTS.DDD.Analyzers` reads the code to report two rules on one entity that share a code. |
 | [`Check(RoleAggregate<TRoleId, TTenantId>)`](#checkroleaggregatetroleid-ttenantid) | Runs the rule. |
 
 #### `Check(RoleAggregate<TRoleId, TTenantId>)`
@@ -3152,9 +3198,9 @@ A role has a name of 1 to [`RoleAggregate.MaxNameLength`](#role-roleaggregatetro
 public InvariantFailure? Check(RoleAggregate<TRoleId, TTenantId> entity)
 ```
 
-Runs the rule. Returns `null` when it holds, and otherwise what is wrong in the domain's own words, free to name the values that broke it. A string converts to `InvariantFailure`, so a rule with only a message returns the message; one that names values adds them with `InvariantFailure.With` so the message can be translated.
+Runs the rule. `Check` returns `null` when the rule holds. Otherwise `Check` returns an `InvariantFailure` that says what is wrong and can name the values that broke the rule. A string converts to `InvariantFailure`. A rule that names values adds the values with `InvariantFailure.With`, so the message can be translated.
 
-Not an `InvariantViolation` so that holding is free: this runs for every changed entity on every save, and the happy path returns `null` and allocates nothing. The caller pairs the failure with `IInvariant.Code`, so the code lives in one place.
+`Check` returns no `InvariantViolation`, because `Check` runs for every changed entity on every save. When the rule holds, `Check` returns `null` and allocates nothing. The caller pairs the failure with `IInvariant.Code`, so the code is written in one place.
 
 **Parameters**
 
@@ -3170,7 +3216,7 @@ A role's permissions are distinct, not blank, and in ordinal order.
 
 | Member | Summary |
 |---|---|
-| `string Code { get; }` | A stable machine-readable identifier for this rule, so a caller can branch on it without matching on text and without the message becoming part of your API. It is also what `DTS.DDD.Analyzers` reads to report two rules on one entity sharing a code. |
+| `string Code { get; }` | A stable machine-readable identifier for this rule. A caller can branch on the code without matching on the message, so the message is no part of your API. `DTS.DDD.Analyzers` reads the code to report two rules on one entity that share a code. |
 | [`Check(RoleAggregate<TRoleId, TTenantId>)`](#checkroleaggregatetroleid-ttenantid-1) | Runs the rule. |
 
 #### `Check(RoleAggregate<TRoleId, TTenantId>)`
@@ -3179,9 +3225,9 @@ A role's permissions are distinct, not blank, and in ordinal order.
 public InvariantFailure? Check(RoleAggregate<TRoleId, TTenantId> entity)
 ```
 
-Runs the rule. Returns `null` when it holds, and otherwise what is wrong in the domain's own words, free to name the values that broke it. A string converts to `InvariantFailure`, so a rule with only a message returns the message; one that names values adds them with `InvariantFailure.With` so the message can be translated.
+Runs the rule. `Check` returns `null` when the rule holds. Otherwise `Check` returns an `InvariantFailure` that says what is wrong and can name the values that broke the rule. A string converts to `InvariantFailure`. A rule that names values adds the values with `InvariantFailure.With`, so the message can be translated.
 
-Not an `InvariantViolation` so that holding is free: this runs for every changed entity on every save, and the happy path returns `null` and allocates nothing. The caller pairs the failure with `IInvariant.Code`, so the code lives in one place.
+`Check` returns no `InvariantViolation`, because `Check` runs for every changed entity on every save. When the rule holds, `Check` returns `null` and allocates nothing. The caller pairs the failure with `IInvariant.Code`, so the code is written in one place.
 
 **Parameters**
 
@@ -3200,7 +3246,7 @@ A role was archived, and grants nothing from now on.
 
 | Member | Summary |
 |---|---|
-| [`RoleArchived(TTenantId, TRoleId, TenancyActor<TSeatId>?)`](#rolearchivedttenantid-troleid-tenancyactortseatid) | The primary constructor: the type's summary says what it makes. |
+| [`RoleArchived(TTenantId, TRoleId, TenancyActor<TSeatId>?)`](#rolearchivedttenantid-troleid-tenancyactortseatid) | The primary constructor. The summary of the type describes what the constructor makes. |
 | `TTenantId TenantId { get; init; }` | The tenant the role belongs to. |
 | `TRoleId RoleId { get; init; }` | The role archived. |
 | `TenancyActor<TSeatId>? By { get; init; }` | Who made the change: the actor of the caller whose command raised it, a seat as itself, or the system, an operator or a token the work was begun for ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)). `null` only where the aggregate was changed outside the package's services, with no actor handed to it. |
@@ -3211,7 +3257,7 @@ A role was archived, and grants nothing from now on.
 public RoleArchived(TTenantId TenantId, TRoleId RoleId, TenancyActor<TSeatId>? By)
 ```
 
-The primary constructor: the type's summary says what it makes.
+The primary constructor. The summary of the type describes what the constructor makes.
 
 **Parameters**
 
@@ -3232,7 +3278,7 @@ A role was created, by hand or copied from a starter role.
 
 | Member | Summary |
 |---|---|
-| [`RoleCreated(TTenantId, TRoleId, string?, TenancyActor<TSeatId>?)`](#rolecreatedttenantid-troleid-string-tenancyactortseatid) | The primary constructor: the type's summary says what it makes. |
+| [`RoleCreated(TTenantId, TRoleId, string?, TenancyActor<TSeatId>?)`](#rolecreatedttenantid-troleid-string-tenancyactortseatid) | The primary constructor. The summary of the type describes what the constructor makes. |
 | `TTenantId TenantId { get; init; }` | The tenant the role belongs to. |
 | `TRoleId RoleId { get; init; }` | The role created. |
 | `string? FromStarterRole { get; init; }` | The permission of the catalogue's starter role it was copied from, or `null` for a role made by hand. |
@@ -3248,7 +3294,7 @@ public RoleCreated(
     TenancyActor<TSeatId>? By)
 ```
 
-The primary constructor: the type's summary says what it makes.
+The primary constructor. The summary of the type describes what the constructor makes.
 
 **Parameters**
 
@@ -3270,7 +3316,7 @@ A role's description changed.
 
 | Member | Summary |
 |---|---|
-| [`RoleDescriptionChanged(TTenantId, TRoleId, TenancyActor<TSeatId>?)`](#roledescriptionchangedttenantid-troleid-tenancyactortseatid) | The primary constructor: the type's summary says what it makes. |
+| [`RoleDescriptionChanged(TTenantId, TRoleId, TenancyActor<TSeatId>?)`](#roledescriptionchangedttenantid-troleid-tenancyactortseatid) | The primary constructor. The summary of the type describes what the constructor makes. |
 | `TTenantId TenantId { get; init; }` | The tenant the role belongs to. |
 | `TRoleId RoleId { get; init; }` | The role with the new description. |
 | `TenancyActor<TSeatId>? By { get; init; }` | The [`TenancyActor<TSeatId>`](access.md#tenancyactortseatid) of the caller that made the change. The caller is a seat, an operator, system work or a token. The value is `null` when code outside the package's services changed the aggregate and passed no actor. |
@@ -3281,7 +3327,7 @@ A role's description changed.
 public RoleDescriptionChanged(TTenantId TenantId, TRoleId RoleId, TenancyActor<TSeatId>? By)
 ```
 
-The primary constructor: the type's summary says what it makes.
+The primary constructor. The summary of the type describes what the constructor makes.
 
 **Parameters**
 
@@ -3302,7 +3348,7 @@ A role made from a starter role followed it, because the starter role changed si
 
 | Member | Summary |
 |---|---|
-| [`RoleFollowedItsStarterRole(TTenantId, TRoleId, string, IReadOnlyList<string>, IReadOnlyList<string>, IReadOnlyList<string>, TenancyActor<TSeatId>?)`](#rolefolloweditsstarterrolettenantid-troleid-string-ireadonlyliststring-ireadonlyliststring-ireadonlyliststring-tenancyactortseatid) | The primary constructor: the type's summary says what it makes. |
+| [`RoleFollowedItsStarterRole(TTenantId, TRoleId, string, IReadOnlyList<string>, IReadOnlyList<string>, IReadOnlyList<string>, TenancyActor<TSeatId>?)`](#rolefolloweditsstarterrolettenantid-troleid-string-ireadonlyliststring-ireadonlyliststring-ireadonlyliststring-tenancyactortseatid) | The primary constructor. The summary of the type describes what the constructor makes. |
 | `TTenantId TenantId { get; init; }` | The tenant the role belongs to. |
 | `TRoleId RoleId { get; init; }` | The role. |
 | `string StarterRole { get; init; }` | The key of the starter role the role was made from, and followed. |
@@ -3324,7 +3370,7 @@ public RoleFollowedItsStarterRole(
     TenancyActor<TSeatId>? By)
 ```
 
-The primary constructor: the type's summary says what it makes.
+The primary constructor. The summary of the type describes what the constructor makes.
 
 **Parameters**
 
@@ -3349,7 +3395,7 @@ The permissions a role grants changed: every seat that holds the role gained `Ad
 
 | Member | Summary |
 |---|---|
-| [`RolePermissionsChanged(TTenantId, TRoleId, IReadOnlyList<string>, IReadOnlyList<string>, TenancyActor<TSeatId>?)`](#rolepermissionschangedttenantid-troleid-ireadonlyliststring-ireadonlyliststring-tenancyactortseatid) | The primary constructor: the type's summary says what it makes. |
+| [`RolePermissionsChanged(TTenantId, TRoleId, IReadOnlyList<string>, IReadOnlyList<string>, TenancyActor<TSeatId>?)`](#rolepermissionschangedttenantid-troleid-ireadonlyliststring-ireadonlyliststring-tenancyactortseatid) | The primary constructor. The summary of the type describes what the constructor makes. |
 | `TTenantId TenantId { get; init; }` | The tenant the role belongs to. |
 | `TRoleId RoleId { get; init; }` | The role. |
 | `IReadOnlyList<string> Added { get; init; }` | The permissions the role grants from now on and did not before, the permissions they imply included, in ordinal order. |
@@ -3367,7 +3413,7 @@ public RolePermissionsChanged(
     TenancyActor<TSeatId>? By)
 ```
 
-The primary constructor: the type's summary says what it makes.
+The primary constructor. The summary of the type describes what the constructor makes.
 
 **Parameters**
 
@@ -3390,7 +3436,7 @@ An archived role was reactivated. It grants its permissions again wherever it is
 
 | Member | Summary |
 |---|---|
-| [`RoleReactivated(TTenantId, TRoleId, TenancyActor<TSeatId>?)`](#rolereactivatedttenantid-troleid-tenancyactortseatid) | The primary constructor: the type's summary says what it makes. |
+| [`RoleReactivated(TTenantId, TRoleId, TenancyActor<TSeatId>?)`](#rolereactivatedttenantid-troleid-tenancyactortseatid) | The primary constructor. The summary of the type describes what the constructor makes. |
 | `TTenantId TenantId { get; init; }` | The tenant the role belongs to. |
 | `TRoleId RoleId { get; init; }` | The role reactivated. |
 | `TenancyActor<TSeatId>? By { get; init; }` | Who made the change: the actor of the caller whose command raised it, a seat as itself, or the system, an operator or a token the work was begun for ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)). `null` only where the aggregate was changed outside the package's services, with no actor handed to it. |
@@ -3401,7 +3447,7 @@ An archived role was reactivated. It grants its permissions again wherever it is
 public RoleReactivated(TTenantId TenantId, TRoleId RoleId, TenancyActor<TSeatId>? By)
 ```
 
-The primary constructor: the type's summary says what it makes.
+The primary constructor. The summary of the type describes what the constructor makes.
 
 **Parameters**
 
@@ -3422,7 +3468,7 @@ A role's name changed.
 
 | Member | Summary |
 |---|---|
-| [`RoleRenamed(TTenantId, TRoleId, TenancyActor<TSeatId>?)`](#rolerenamedttenantid-troleid-tenancyactortseatid) | The primary constructor: the type's summary says what it makes. |
+| [`RoleRenamed(TTenantId, TRoleId, TenancyActor<TSeatId>?)`](#rolerenamedttenantid-troleid-tenancyactortseatid) | The primary constructor. The summary of the type describes what the constructor makes. |
 | `TTenantId TenantId { get; init; }` | The tenant the role belongs to. |
 | `TRoleId RoleId { get; init; }` | The renamed role. |
 | `TenancyActor<TSeatId>? By { get; init; }` | Who made the change: the actor of the caller whose command raised it, a seat as itself, or the system, an operator or a token the work was begun for ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)). `null` only where the aggregate was changed outside the package's services, with no actor handed to it. |
@@ -3433,7 +3479,7 @@ A role's name changed.
 public RoleRenamed(TTenantId TenantId, TRoleId RoleId, TenancyActor<TSeatId>? By)
 ```
 
-The primary constructor: the type's summary says what it makes.
+The primary constructor. The summary of the type describes what the constructor makes.
 
 **Parameters**
 
@@ -3500,10 +3546,10 @@ The tenant, the kind, the unit, the seat, the end of the invitation and its issu
 | [`IsOpenAt(DateTimeOffset)`](#isopenatdatetimeoffset) | Whether the invitation can be accepted at `moment`: it is open and its time has not run out. |
 | [`IsFor(string?)`](#isforstring) | Whether the invitation is for `address`: the same address, whatever the case of its letters and the space around it. |
 | [`Cancel(DateTimeOffset, TenancyActor<TSeatId>?)`](#canceldatetimeoffset-tenancyactortseatid) | Cancels an open invitation, one whose time ran out included: it can no longer be accepted, and forgets the address it was for. |
-| [`GetOwnInvariantViolations()`](#getowninvariantviolations-5) | Runs the rules and `CheckInvariants()` seam of this aggregate, and returns every rule that is broken, without throwing. |
-| [`EnsureOwnInvariants()`](#ensureowninvariants-5) | Runs the rules and `CheckInvariants()` seam of this aggregate, and throws when it finds something broken. |
-| [`GetInvariantViolations()`](#getinvariantviolations-5) | Runs the rules and `CheckInvariants()` seam of this aggregate and of every child entity it holds, and returns every rule that is broken, without throwing. |
-| [`EnsureInvariants()`](#ensureinvariants-5) | Runs the rules and `CheckInvariants()` seam of this aggregate and of every child entity it holds, and throws when it finds something broken. |
+| [`GetOwnInvariantViolations()`](#getowninvariantviolations-5) | Runs the rules and `CheckInvariants()` of this aggregate, and returns every broken rule without throwing. |
+| [`EnsureOwnInvariants()`](#ensureowninvariants-5) | Runs the rules and `CheckInvariants()` of this aggregate, and throws when a rule is broken. |
+| [`GetInvariantViolations()`](#getinvariantviolations-5) | Runs the rules and `CheckInvariants()` of this aggregate and of every child entity, and returns every broken rule without throwing. |
+| [`EnsureInvariants()`](#ensureinvariants-5) | Runs the rules and `CheckInvariants()` of this aggregate and of every child entity, and throws when a rule is broken. |
 
 #### `InvitationAggregate()`
 
@@ -3573,7 +3619,7 @@ Cancels an open invitation, one whose time ran out included: it can no longer be
 public override IReadOnlyList<InvariantViolation> GetOwnInvariantViolations()
 ```
 
-Runs the rules and `CheckInvariants()` seam of this aggregate, and returns every rule that is broken, without throwing. A class declared with this parent's template replaces this with its own, which runs these rules and then its own; this one is for a class derived by hand.
+Runs the rules and `CheckInvariants()` of this aggregate, and returns every broken rule without throwing. A class declared with this template gets a generated override of the method. The override runs these rules and then the rules of the class. The base method serves a class that derives from the template by hand.
 
 #### `EnsureOwnInvariants()`
 
@@ -3581,7 +3627,7 @@ Runs the rules and `CheckInvariants()` seam of this aggregate, and returns every
 public override void EnsureOwnInvariants()
 ```
 
-Runs the rules and `CheckInvariants()` seam of this aggregate, and throws when it finds something broken. A class declared with this parent's template replaces this with its own, which runs these rules and then its own; this one is for a class derived by hand.
+Runs the rules and `CheckInvariants()` of this aggregate, and throws when a rule is broken. A class declared with this template gets a generated override of the method. The override runs these rules and then the rules of the class. The base method serves a class that derives from the template by hand.
 
 #### `GetInvariantViolations()`
 
@@ -3589,7 +3635,7 @@ Runs the rules and `CheckInvariants()` seam of this aggregate, and throws when i
 public override IReadOnlyList<InvariantViolation> GetInvariantViolations()
 ```
 
-Runs the rules and `CheckInvariants()` seam of this aggregate and of every child entity it holds, and returns every rule that is broken, without throwing. A class declared with this parent's template replaces this with its own, which runs these rules and then its own; this one is for a class derived by hand.
+Runs the rules and `CheckInvariants()` of this aggregate and of every child entity, and returns every broken rule without throwing. A class declared with this template gets a generated override of the method. The override runs these rules and then the rules of the class. The base method serves a class that derives from the template by hand.
 
 #### `EnsureInvariants()`
 
@@ -3597,7 +3643,7 @@ Runs the rules and `CheckInvariants()` seam of this aggregate and of every child
 public override void EnsureInvariants()
 ```
 
-Runs the rules and `CheckInvariants()` seam of this aggregate and of every child entity it holds, and throws when it finds something broken. A class declared with this parent's template replaces this with its own, which runs these rules and then its own; this one is for a class derived by hand.
+Runs the rules and `CheckInvariants()` of this aggregate and of every child entity, and throws when a rule is broken. A class declared with this template gets a generated override of the method. The override runs these rules and then the rules of the class. The base method serves a class that derives from the template by hand.
 
 ### `InvitationAggregateAttribute<TInvitationId>`
 
@@ -3617,7 +3663,7 @@ It is the one class of Tenancy's an application may leave out: without it there 
 
 **Type parameters**
 
-- `TInvitationId`: The application's invitation id, a `readonly partial record struct` marked `[EntityId<T>]`. Tenancy makes a new one with its `Create()`, which the generator writes for an id over a `Guid` and an id over anything else declares itself (DDD00067).
+- `TInvitationId`: The application's invitation id, a `readonly partial record struct` marked `[EntityId<T>]`. Tenancy makes a new id with `Create()`. The generator writes `Create()` for an id over a `Guid`. An id over another type declares `Create()` itself (DDD00067).
 
 ### `InvitationPreviewState`
 
@@ -3661,7 +3707,7 @@ An open invitation is for one valid address; one that is over has forgotten it.
 
 | Member | Summary |
 |---|---|
-| `string Code { get; }` | A stable machine-readable identifier for this rule, so a caller can branch on it without matching on text and without the message becoming part of your API. It is also what `DTS.DDD.Analyzers` reads to report two rules on one entity sharing a code. |
+| `string Code { get; }` | A stable machine-readable identifier for this rule. A caller can branch on the code without matching on the message, so the message is no part of your API. `DTS.DDD.Analyzers` reads the code to report two rules on one entity that share a code. |
 | [`Check(InvitationAggregate<TInvitationId, TTenantId, TUnitId, TRoleId, TSeatId>)`](#checkinvitationaggregatetinvitationid-ttenantid-tunitid-troleid-tseatid) | Runs the rule. |
 
 #### `Check(InvitationAggregate<TInvitationId, TTenantId, TUnitId, TRoleId, TSeatId>)`
@@ -3670,9 +3716,9 @@ An open invitation is for one valid address; one that is over has forgotten it.
 public InvariantFailure? Check(InvitationAggregate<TInvitationId, TTenantId, TUnitId, TRoleId, TSeatId> entity)
 ```
 
-Runs the rule. Returns `null` when it holds, and otherwise what is wrong in the domain's own words, free to name the values that broke it. A string converts to `InvariantFailure`, so a rule with only a message returns the message; one that names values adds them with `InvariantFailure.With` so the message can be translated.
+Runs the rule. `Check` returns `null` when the rule holds. Otherwise `Check` returns an `InvariantFailure` that says what is wrong and can name the values that broke the rule. A string converts to `InvariantFailure`. A rule that names values adds the values with `InvariantFailure.With`, so the message can be translated.
 
-Not an `InvariantViolation` so that holding is free: this runs for every changed entity on every save, and the happy path returns `null` and allocates nothing. The caller pairs the failure with `IInvariant.Code`, so the code lives in one place.
+`Check` returns no `InvariantViolation`, because `Check` runs for every changed entity on every save. When the rule holds, `Check` returns `null` and allocates nothing. The caller pairs the failure with `IInvariant.Code`, so the code is written in one place.
 
 **Parameters**
 
@@ -3688,7 +3734,7 @@ An open or accepted invitation has its seat. Only an invitation that was cancell
 
 | Member | Summary |
 |---|---|
-| `string Code { get; }` | A stable machine-readable identifier for this rule, so a caller can branch on it without matching on text and without the message becoming part of your API. It is also what `DTS.DDD.Analyzers` reads to report two rules on one entity sharing a code. |
+| `string Code { get; }` | A stable machine-readable identifier for this rule. A caller can branch on the code without matching on the message, so the message is no part of your API. `DTS.DDD.Analyzers` reads the code to report two rules on one entity that share a code. |
 | [`Check(InvitationAggregate<TInvitationId, TTenantId, TUnitId, TRoleId, TSeatId>)`](#checkinvitationaggregatetinvitationid-ttenantid-tunitid-troleid-tseatid-1) | Runs the rule. |
 
 #### `Check(InvitationAggregate<TInvitationId, TTenantId, TUnitId, TRoleId, TSeatId>)`
@@ -3697,9 +3743,9 @@ An open or accepted invitation has its seat. Only an invitation that was cancell
 public InvariantFailure? Check(InvitationAggregate<TInvitationId, TTenantId, TUnitId, TRoleId, TSeatId> entity)
 ```
 
-Runs the rule. Returns `null` when it holds, and otherwise what is wrong in the domain's own words, free to name the values that broke it. A string converts to `InvariantFailure`, so a rule with only a message returns the message; one that names values adds them with `InvariantFailure.With` so the message can be translated.
+Runs the rule. `Check` returns `null` when the rule holds. Otherwise `Check` returns an `InvariantFailure` that says what is wrong and can name the values that broke the rule. A string converts to `InvariantFailure`. A rule that names values adds the values with `InvariantFailure.With`, so the message can be translated.
 
-Not an `InvariantViolation` so that holding is free: this runs for every changed entity on every save, and the happy path returns `null` and allocates nothing. The caller pairs the failure with `IInvariant.Code`, so the code lives in one place.
+`Check` returns no `InvariantViolation`, because `Check` runs for every changed entity on every save. When the rule holds, `Check` returns `null` and allocates nothing. The caller pairs the failure with `IInvariant.Code`, so the code is written in one place.
 
 **Parameters**
 
@@ -3718,7 +3764,7 @@ A person accepted an invitation. The same save raises the events of the seat, su
 
 | Member | Summary |
 |---|---|
-| [`InvitationAccepted(TTenantId, TInvitationId, TSeatId, TenancyActor<TSeatId>?)`](#invitationacceptedttenantid-tinvitationid-tseatid-tenancyactortseatid) | The primary constructor: the type's summary says what it makes. |
+| [`InvitationAccepted(TTenantId, TInvitationId, TSeatId, TenancyActor<TSeatId>?)`](#invitationacceptedttenantid-tinvitationid-tseatid-tenancyactortseatid) | The primary constructor. The summary of the type describes what the constructor makes. |
 | `TTenantId TenantId { get; init; }` | The tenant. |
 | `TInvitationId InvitationId { get; init; }` | The invitation. |
 | `TSeatId SeatId { get; init; }` | The seat of the person who accepted. `SeatId` names the seat that the invitation made, or the deactivated seat that the person got back. |
@@ -3734,7 +3780,7 @@ public InvitationAccepted(
     TenancyActor<TSeatId>? By)
 ```
 
-The primary constructor: the type's summary says what it makes.
+The primary constructor. The summary of the type describes what the constructor makes.
 
 **Parameters**
 
@@ -3756,7 +3802,7 @@ An open invitation was cancelled, and can no longer be accepted.
 
 | Member | Summary |
 |---|---|
-| [`InvitationCancelled(TTenantId, TInvitationId, TenancyActor<TSeatId>?)`](#invitationcancelledttenantid-tinvitationid-tenancyactortseatid) | The primary constructor: the type's summary says what it makes. |
+| [`InvitationCancelled(TTenantId, TInvitationId, TenancyActor<TSeatId>?)`](#invitationcancelledttenantid-tinvitationid-tenancyactortseatid) | The primary constructor. The summary of the type describes what the constructor makes. |
 | `TTenantId TenantId { get; init; }` | The tenant the invitation was into. |
 | `TInvitationId InvitationId { get; init; }` | The invitation. |
 | `TenancyActor<TSeatId>? By { get; init; }` | Who made the change: the actor of the caller whose command raised it, a seat as itself, or the system, an operator or a token the work was begun for ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)). `null` only where the aggregate was changed outside the package's services, with no actor handed to it. |
@@ -3770,7 +3816,7 @@ public InvitationCancelled(
     TenancyActor<TSeatId>? By)
 ```
 
-The primary constructor: the type's summary says what it makes.
+The primary constructor. The summary of the type describes what the constructor makes.
 
 **Parameters**
 
@@ -3791,7 +3837,7 @@ An open invitation was declined with its token, and can no longer be accepted.
 
 | Member | Summary |
 |---|---|
-| [`InvitationDeclined(TTenantId, TInvitationId, TenancyActor<TSeatId>?)`](#invitationdeclinedttenantid-tinvitationid-tenancyactortseatid) | The primary constructor: the type's summary says what it makes. |
+| [`InvitationDeclined(TTenantId, TInvitationId, TenancyActor<TSeatId>?)`](#invitationdeclinedttenantid-tinvitationid-tenancyactortseatid) | The primary constructor. The summary of the type describes what the constructor makes. |
 | `TTenantId TenantId { get; init; }` | The tenant the invitation was into. |
 | `TInvitationId InvitationId { get; init; }` | The invitation. |
 | `TenancyActor<TSeatId>? By { get; init; }` | Who made the change: the actor of the caller whose command raised it, a seat as itself, or the system, an operator or a token the work was begun for ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)). `null` only where the aggregate was changed outside the package's services, with no actor handed to it. |
@@ -3802,7 +3848,7 @@ An open invitation was declined with its token, and can no longer be accepted.
 public InvitationDeclined(TTenantId TenantId, TInvitationId InvitationId, TenancyActor<TSeatId>? By)
 ```
 
-The primary constructor: the type's summary says what it makes.
+The primary constructor. The summary of the type describes what the constructor makes.
 
 **Parameters**
 
@@ -3825,7 +3871,7 @@ An invitation was issued, with the invited seat it made: placed in a unit with r
 
 | Member | Summary |
 |---|---|
-| [`InvitationIssued(TTenantId, TInvitationId, string, TUnitId, TSeatId?, IReadOnlyList<TRoleId>, DateTimeOffset?, DateTimeOffset, TSeatId?, string?, TenancyActor<TSeatId>?)`](#invitationissuedttenantid-tinvitationid-string-tunitid-tseatid-ireadonlylisttroleid-datetimeoffset-datetimeoffset-tseatid-string-tenancyactortseatid) | The primary constructor: the type's summary says what it makes. |
+| [`InvitationIssued(TTenantId, TInvitationId, string, TUnitId, TSeatId?, IReadOnlyList<TRoleId>, DateTimeOffset?, DateTimeOffset, TSeatId?, string?, TenancyActor<TSeatId>?)`](#invitationissuedttenantid-tinvitationid-string-tunitid-tseatid-ireadonlylisttroleid-datetimeoffset-datetimeoffset-tseatid-string-tenancyactortseatid) | The primary constructor. The summary of the type describes what the constructor makes. |
 | `TTenantId TenantId { get; init; }` | The tenant the invitation is into. |
 | `TInvitationId InvitationId { get; init; }` | The invitation. |
 | `string Kind { get; init; }` | The kind of the seat it would make. |
@@ -3855,7 +3901,7 @@ public InvitationIssued(
     TenancyActor<TSeatId>? By)
 ```
 
-The primary constructor: the type's summary says what it makes.
+The primary constructor. The summary of the type describes what the constructor makes.
 
 **Parameters**
 
@@ -3875,23 +3921,26 @@ The primary constructor: the type's summary says what it makes.
 
 Namespace `DTS.Tenancy`.
 
-### TenantDomain (`TenantDomainAggregate<TTenantDomainId, TTenantId>`)
+### TenantDomain (`TenantDomainAggregate<TTenantDomainId, TTenantId, TUnitId>`)
 
 Declared in the application with `[TenantDomainAggregate<TenantDomainId>]`.
 
 ```csharp
-public abstract class TenantDomainAggregate<TTenantDomainId, TTenantId> : AggregateRoot<TTenantDomainId>
+public abstract class TenantDomainAggregate<TTenantDomainId, TTenantId, TUnitId> : AggregateRoot<TTenantDomainId>
     where TTenantDomainId : struct, IEntityId, IEquatable<TTenantDomainId>
     where TTenantId : struct, IEntityId, IEquatable<TTenantId>
+    where TUnitId : struct, IEntityId, IEquatable<TUnitId>
 ```
 
 A mail domain that a tenant claims, such as `harbor.example`, with the proof that the tenant owns it. The application declares its own class with [`TenantDomainAggregateAttribute<TTenantDomainId>`](#tenantdomainaggregateattributettenantdomainid).
 
-The tenant proves the domain with a DNS TXT record at the domain that holds [`VerificationToken`](#tenantdomain-tenantdomainaggregatettenantdomainid-ttenantid). `TenantDomainService.CheckAsync` looks the record up and sets [`VerifiedAt`](#tenantdomain-tenantdomainaggregatettenantdomainid-ttenantid) when it finds the token. A verified domain stays verified until the tenant removes it.
+The tenant proves the domain with a DNS TXT record at the domain that holds [`VerificationToken`](#tenantdomain-tenantdomainaggregatettenantdomainid-ttenantid-tunitid). `TenantDomainService.CheckAsync` looks the record up and sets [`VerifiedAt`](#tenantdomain-tenantdomainaggregatettenantdomainid-ttenantid-tunitid) when it finds the token. A verified domain stays verified until the tenant removes it.
 
 Several tenants may claim one domain while it is unverified, for example a tenant and its test tenant. One tenant at most verifies it: the check of a second tenant stores [`DomainCheckResult.VerifiedElsewhere`](#domaincheckresult), and a unique index on the verified domains refuses a second verification that is saved at the same moment.
 
-[`IsSsoEnforced`](#tenantdomain-tenantdomainaggregatettenantdomainid-ttenantid) asks for a sign-in through an identity provider, such as Microsoft, for every address on the domain. It can be switched on for a verified domain only. Tenancy stores the setting and reads it in `TenantDomainService.LoginPolicyAsync`. Refusing a password sign-in is the job of the identity provider's hook.
+When [`IsSsoEnforced`](#tenantdomain-tenantdomainaggregatettenantdomainid-ttenantid-tunitid) is `true`, every address on the domain signs in through an identity provider, such as Microsoft. `ChangeSso` turns the setting on for a verified domain only. Tenancy stores the setting and reads it in `TenantDomainService.LoginPolicyAsync`. The hook of the identity provider refuses a password sign-in.
+
+[`JoinPolicy`](#tenantdomain-tenantdomainaggregatettenantdomainid-ttenantid-tunitid) sets whether a person with a verified address on the domain may join the tenant, with [`JoinUnitId`](#tenantdomain-tenantdomainaggregatettenantdomainid-ttenantid-tunitid) and [`JoinRole`](#tenantdomain-tenantdomainaggregatettenantdomainid-ttenantid-tunitid) as the unit and the role that person gets. A new domain has the policy [`JoinPolicy.Closed`](#joinpolicy). Only a verified domain can have another policy. In an application without a join request class ([`JoinRequestAggregateAttribute<TJoinRequestId>`](#joinrequestaggregateattributetjoinrequestid)) every domain keeps the policy `Closed`.
 
 The tenant, the domain and the token do not change after the domain was added. To claim another domain, the tenant removes this one and adds the other.
 
@@ -3899,6 +3948,7 @@ The tenant, the domain and the token do not change after the domain was added. T
 
 - `TTenantDomainId`: The application's tenant domain id.
 - `TTenantId`: The application's tenant id.
+- `TUnitId`: The application's unit id.
 
 | Member | Summary |
 |---|---|
@@ -3906,19 +3956,23 @@ The tenant, the domain and the token do not change after the domain was added. T
 | [`TenantDomainAggregate()`](#tenantdomainaggregate) | Parameterless constructor for persistence frameworks and serializers. |
 | `TTenantId TenantId { get; }` | The tenant that claims the domain. |
 | `DomainName Domain { get; }` | The domain, lowercase, such as `harbor.example`. |
-| `string VerificationToken { get; }` | The value that a TXT record at [`Domain`](#tenantdomain-tenantdomainaggregatettenantdomainid-ttenantid) holds to prove the claim, such as `dts-verify=3f9c0e7a…`. It is no secret: the person who manages the domain places it in public DNS. |
+| `string VerificationToken { get; }` | The value that a TXT record at [`Domain`](#tenantdomain-tenantdomainaggregatettenantdomainid-ttenantid-tunitid) holds to prove the claim, such as `dts-verify=3f9c0e7a…`. The token is no secret. The person who manages the domain places the token in public DNS. |
 | `DateTimeOffset? VerifiedAt { get; }` | When a check found the token, or `null` while the domain is unverified. |
 | `DateTimeOffset? LastCheckedAt { get; }` | When the last check ran, or `null` when nobody checked the domain yet. |
 | `DomainCheckResult? LastCheckResult { get; }` | What the last check found, or `null` when nobody checked the domain yet. |
 | `bool IsSsoEnforced { get; }` | Whether every address on the domain signs in through an identity provider. Only a verified domain has it. |
+| `JoinPolicy JoinPolicy { get; }` | Whether a person with a verified address on the domain may join the tenant, and whether a seat approves the join request first. |
+| `TUnitId? JoinUnitId { get; }` | The unit where a person who joins is placed, or `null` while the policy is closed. |
+| `RoleKey? JoinRole { get; }` | The key of the role a person who joins gets at [`JoinUnitId`](#tenantdomain-tenantdomainaggregatettenantdomainid-ttenantid-tunitid), or `null` while the policy is closed. The domain stores the [`RoleKey`](#rolekey), because a key is the same in every environment. |
 | `bool IsVerified { get; }` | Whether a check found the token. |
 | [`CheckWaitAt(DateTimeOffset, TimeSpan)`](#checkwaitatdatetimeoffset-timespan) | How long a new check of the domain waits at `moment`, when checks are at least `interval` apart. |
 | [`RecordCheck(DomainCheckResult, DateTimeOffset, TenancyActor<TSeatId>?)`](#recordcheckdomaincheckresult-datetimeoffset-tenancyactortseatid) | Stores what a check found. |
 | [`ChangeSso(bool, TenancyActor<TSeatId>?)`](#changessobool-tenancyactortseatid) | Switches the sign-in through an identity provider on or off for the domain. |
-| [`GetOwnInvariantViolations()`](#getowninvariantviolations-6) | Runs the rules and `CheckInvariants()` seam of this aggregate, and returns every rule that is broken, without throwing. |
-| [`EnsureOwnInvariants()`](#ensureowninvariants-6) | Runs the rules and `CheckInvariants()` seam of this aggregate, and throws when it finds something broken. |
-| [`GetInvariantViolations()`](#getinvariantviolations-6) | Runs the rules and `CheckInvariants()` seam of this aggregate and of every child entity it holds, and returns every rule that is broken, without throwing. |
-| [`EnsureInvariants()`](#ensureinvariants-6) | Runs the rules and `CheckInvariants()` seam of this aggregate and of every child entity it holds, and throws when it finds something broken. |
+| [`ChangeJoinPolicy(JoinPolicy, TUnitId?, RoleKey?, TenancyActor<TSeatId>?)`](#changejoinpolicyjoinpolicy-tunitid-rolekey-tenancyactortseatid) | Changes who may join the tenant through the domain. |
+| [`GetOwnInvariantViolations()`](#getowninvariantviolations-6) | Runs the rules and `CheckInvariants()` of this aggregate, and returns every broken rule without throwing. |
+| [`EnsureOwnInvariants()`](#ensureowninvariants-6) | Runs the rules and `CheckInvariants()` of this aggregate, and throws when a rule is broken. |
+| [`GetInvariantViolations()`](#getinvariantviolations-6) | Runs the rules and `CheckInvariants()` of this aggregate and of every child entity, and returns every broken rule without throwing. |
+| [`EnsureInvariants()`](#ensureinvariants-6) | Runs the rules and `CheckInvariants()` of this aggregate and of every child entity, and throws when a rule is broken. |
 
 #### `TenantDomainAggregate()`
 
@@ -3951,7 +4005,7 @@ public void RecordCheck<TSeatId>(
     where TSeatId : struct, IEntityId, IEquatable<TSeatId>
 ```
 
-Stores what a check found. [`DomainCheckResult.Verified`](#domaincheckresult) sets [`VerifiedAt`](#tenantdomain-tenantdomainaggregatettenantdomainid-ttenantid) and raises [`TenantDomainVerified<TTenantId, TTenantDomainId, TSeatId>`](#tenantdomainverifiedttenantid-ttenantdomainid-tseatid). Any other result changes only the last check. Whether the token is there and whether another tenant verified the domain is the service's to find out.
+Stores what a check found. [`DomainCheckResult.Verified`](#domaincheckresult) sets [`VerifiedAt`](#tenantdomain-tenantdomainaggregatettenantdomainid-ttenantid-tunitid) and raises [`TenantDomainVerified<TTenantId, TTenantDomainId, TSeatId>`](#tenantdomainverifiedttenantid-ttenantdomainid-tseatid). Any other result changes only the last check. `TenantDomainService.CheckAsync` looks up the token and checks whether another tenant verified the domain.
 
 **Parameters**
 
@@ -3974,7 +4028,7 @@ public Result ChangeSso<TSeatId>(bool enforced, TenancyActor<TSeatId>? by = null
     where TSeatId : struct, IEntityId, IEquatable<TSeatId>
 ```
 
-Switches the sign-in through an identity provider on or off for the domain. Asking for the setting it has already changes nothing and raises no event.
+Switches the sign-in through an identity provider on or off for the domain. When the domain already has the setting, the method changes nothing and raises no event.
 
 **Parameters**
 
@@ -3987,13 +4041,39 @@ Switches the sign-in through an identity provider on or off for the domain. Aski
 
 **Returns**: A success, or `Tenancy.Domain.NotVerified` to switch it on for an unverified domain.
 
+#### `ChangeJoinPolicy(JoinPolicy, TUnitId?, RoleKey?, TenancyActor<TSeatId>?)`
+
+```csharp
+public Result ChangeJoinPolicy<TSeatId>(
+    JoinPolicy policy,
+    TUnitId? unit,
+    RoleKey? role,
+    TenancyActor<TSeatId>? by = null)
+    where TSeatId : struct, IEntityId, IEquatable<TSeatId>
+```
+
+Changes who may join the tenant through the domain. Under the policy [`JoinPolicy.Closed`](#joinpolicy), `ChangeJoinPolicy` clears the unit and the role and ignores the values that the caller passes. When the policy, the unit and the role equal the values of the domain, `ChangeJoinPolicy` changes nothing and raises no event. `TenantDomainService.ChangeJoinPolicyAsync` checks that the unit and the role exist and that the caller may give the role there.
+
+**Parameters**
+
+- `policy`: The policy.
+- `unit`: The unit where a person who joins is placed. Required for a policy other than closed.
+- `role`: The key of the role a person who joins gets there. Required for a policy other than closed.
+- `by`: Who makes the change, for the event, or `null`.
+
+**Type parameters**
+
+- `TSeatId`: The application's seat id, which the actor is closed over.
+
+**Returns**: A success. For a policy other than closed, `Tenancy.Domain.NotVerified` on an unverified domain and `Tenancy.Domain.JoinTarget-Required` without a unit or a role.
+
 #### `GetOwnInvariantViolations()`
 
 ```csharp
 public override IReadOnlyList<InvariantViolation> GetOwnInvariantViolations()
 ```
 
-Runs the rules and `CheckInvariants()` seam of this aggregate, and returns every rule that is broken, without throwing. A class declared with this parent's template replaces this with its own, which runs these rules and then its own; this one is for a class derived by hand.
+Runs the rules and `CheckInvariants()` of this aggregate, and returns every broken rule without throwing. A class declared with this template gets a generated override of the method. The override runs these rules and then the rules of the class. The base method serves a class that derives from the template by hand.
 
 #### `EnsureOwnInvariants()`
 
@@ -4001,7 +4081,7 @@ Runs the rules and `CheckInvariants()` seam of this aggregate, and returns every
 public override void EnsureOwnInvariants()
 ```
 
-Runs the rules and `CheckInvariants()` seam of this aggregate, and throws when it finds something broken. A class declared with this parent's template replaces this with its own, which runs these rules and then its own; this one is for a class derived by hand.
+Runs the rules and `CheckInvariants()` of this aggregate, and throws when a rule is broken. A class declared with this template gets a generated override of the method. The override runs these rules and then the rules of the class. The base method serves a class that derives from the template by hand.
 
 #### `GetInvariantViolations()`
 
@@ -4009,7 +4089,7 @@ Runs the rules and `CheckInvariants()` seam of this aggregate, and throws when i
 public override IReadOnlyList<InvariantViolation> GetInvariantViolations()
 ```
 
-Runs the rules and `CheckInvariants()` seam of this aggregate and of every child entity it holds, and returns every rule that is broken, without throwing. A class declared with this parent's template replaces this with its own, which runs these rules and then its own; this one is for a class derived by hand.
+Runs the rules and `CheckInvariants()` of this aggregate and of every child entity, and returns every broken rule without throwing. A class declared with this template gets a generated override of the method. The override runs these rules and then the rules of the class. The base method serves a class that derives from the template by hand.
 
 #### `EnsureInvariants()`
 
@@ -4017,7 +4097,7 @@ Runs the rules and `CheckInvariants()` seam of this aggregate and of every child
 public override void EnsureInvariants()
 ```
 
-Runs the rules and `CheckInvariants()` seam of this aggregate and of every child entity it holds, and throws when it finds something broken. A class declared with this parent's template replaces this with its own, which runs these rules and then its own; this one is for a class derived by hand.
+Runs the rules and `CheckInvariants()` of this aggregate and of every child entity, and throws when a rule is broken. A class declared with this template gets a generated override of the method. The override runs these rules and then the rules of the class. The base method serves a class that derives from the template by hand.
 
 ### `TenantDomainAggregateAttribute<TTenantDomainId>`
 
@@ -4026,7 +4106,7 @@ Runs the rules and `CheckInvariants()` seam of this aggregate and of every child
 public sealed class TenantDomainAggregateAttribute<TTenantDomainId> : Attribute
 ```
 
-Declares the application's tenant domain class, for an application whose tenants prove that they own a mail domain. The generator derives it from [`TenantDomainAggregate<TTenantDomainId, TTenantId>`](#tenantdomain-tenantdomainaggregatettenantdomainid-ttenantid), closed over the id given here and the tenant id of the class declared with [`TenantAggregateAttribute<TTenantId>`](#tenantaggregateattributettenantid):
+Declares the application's tenant domain class, for an application whose tenants prove that they own a mail domain. The generator derives the class from [`TenantDomainAggregate<TTenantDomainId, TTenantId, TUnitId>`](#tenantdomain-tenantdomainaggregatettenantdomainid-ttenantid-tunitid), closed over the id given here, the tenant id of the class declared with [`TenantAggregateAttribute<TTenantId>`](#tenantaggregateattributettenantid) and the unit id of the class declared with [`OrganizationUnitAttribute<TUnitId>`](#organizationunitattributetunitid):
 
 ```csharp
 [TenantDomainAggregate<TenantDomainId>]
@@ -4037,7 +4117,7 @@ An application may leave the class out. Without it there are no tenant domains, 
 
 **Type parameters**
 
-- `TTenantDomainId`: The application's tenant domain id, a `readonly partial record struct` marked `[EntityId<T>]`. Tenancy makes a new one with its `Create()`, which the generator writes for an id over a `Guid` and an id over anything else declares itself (DDD00067).
+- `TTenantDomainId`: The application's tenant domain id, a `readonly partial record struct` marked `[EntityId<T>]`. Tenancy makes a new id with `Create()`. The generator writes `Create()` for an id over a `Guid`. An id over another type declares `Create()` itself (DDD00067).
 
 ### `DomainName`
 
@@ -4194,55 +4274,96 @@ What the last check of a tenant domain found, as `TenantDomainService.CheckAsync
 | `LookupFailed = 2` | No resolver answered, so the check found out nothing. |
 | `VerifiedElsewhere = 3` | The TXT record holds the token, and another tenant verified the domain first. |
 
+### `JoinPolicy`
+
+```csharp
+public enum JoinPolicy
+```
+
+What a tenant does with a person who has a verified address on one of its verified domains and asks to join, as `TenantDomainService.ChangeJoinPolicyAsync` sets it per domain.
+
+| Member | Summary |
+|---|---|
+| `Closed = 0` | Nobody joins through the domain. A new domain has the policy `Closed`. |
+| `OnApproval = 1` | `JoinAsync` makes a pending request. A seat that invites people at the join unit approves or declines the request. |
+| `Open = 2` | `JoinAsync` gives a seat at once, placed at the join unit with the join role. |
+
 ### `TenantDomainAggregate.DomainIsValid`
 
 ```csharp
-public sealed class DomainIsValid : IInvariant<TenantDomainAggregate<TTenantDomainId, TTenantId>>
+public sealed class DomainIsValid : IInvariant<TenantDomainAggregate<TTenantDomainId, TTenantId, TUnitId>>
 ```
 
 A tenant domain has a well-formed domain and a verification token.
 
 | Member | Summary |
 |---|---|
-| `string Code { get; }` | A stable machine-readable identifier for this rule, so a caller can branch on it without matching on text and without the message becoming part of your API. It is also what `DTS.DDD.Analyzers` reads to report two rules on one entity sharing a code. |
-| [`Check(TenantDomainAggregate<TTenantDomainId, TTenantId>)`](#checktenantdomainaggregatettenantdomainid-ttenantid) | Runs the rule. |
+| `string Code { get; }` | A stable machine-readable identifier for this rule. A caller can branch on the code without matching on the message, so the message is no part of your API. `DTS.DDD.Analyzers` reads the code to report two rules on one entity that share a code. |
+| [`Check(TenantDomainAggregate<TTenantDomainId, TTenantId, TUnitId>)`](#checktenantdomainaggregatettenantdomainid-ttenantid-tunitid) | Runs the rule. |
 
-#### `Check(TenantDomainAggregate<TTenantDomainId, TTenantId>)`
+#### `Check(TenantDomainAggregate<TTenantDomainId, TTenantId, TUnitId>)`
 
 ```csharp
-public InvariantFailure? Check(TenantDomainAggregate<TTenantDomainId, TTenantId> entity)
+public InvariantFailure? Check(TenantDomainAggregate<TTenantDomainId, TTenantId, TUnitId> entity)
 ```
 
-Runs the rule. Returns `null` when it holds, and otherwise what is wrong in the domain's own words, free to name the values that broke it. A string converts to `InvariantFailure`, so a rule with only a message returns the message; one that names values adds them with `InvariantFailure.With` so the message can be translated.
+Runs the rule. `Check` returns `null` when the rule holds. Otherwise `Check` returns an `InvariantFailure` that says what is wrong and can name the values that broke the rule. A string converts to `InvariantFailure`. A rule that names values adds the values with `InvariantFailure.With`, so the message can be translated.
 
-Not an `InvariantViolation` so that holding is free: this runs for every changed entity on every save, and the happy path returns `null` and allocates nothing. The caller pairs the failure with `IInvariant.Code`, so the code lives in one place.
+`Check` returns no `InvariantViolation`, because `Check` runs for every changed entity on every save. When the rule holds, `Check` returns `null` and allocates nothing. The caller pairs the failure with `IInvariant.Code`, so the code is written in one place.
 
 **Parameters**
 
 - `entity`: The object to check. Never `null`.
 
-### `TenantDomainAggregate.SsoNeedsVerification`
+### `TenantDomainAggregate.JoiningNeedsATarget`
 
 ```csharp
-public sealed class SsoNeedsVerification : IInvariant<TenantDomainAggregate<TTenantDomainId, TTenantId>>
+public sealed class JoiningNeedsATarget : IInvariant<TenantDomainAggregate<TTenantDomainId, TTenantId, TUnitId>>
 ```
 
-A domain enforces sign-in through an identity provider only when a check verified it.
+A domain with a join policy other than `Closed` names the unit and the role that a person who joins gets.
 
 | Member | Summary |
 |---|---|
-| `string Code { get; }` | A stable machine-readable identifier for this rule, so a caller can branch on it without matching on text and without the message becoming part of your API. It is also what `DTS.DDD.Analyzers` reads to report two rules on one entity sharing a code. |
-| [`Check(TenantDomainAggregate<TTenantDomainId, TTenantId>)`](#checktenantdomainaggregatettenantdomainid-ttenantid-1) | Runs the rule. |
+| `string Code { get; }` | A stable machine-readable identifier for this rule. A caller can branch on the code without matching on the message, so the message is no part of your API. `DTS.DDD.Analyzers` reads the code to report two rules on one entity that share a code. |
+| [`Check(TenantDomainAggregate<TTenantDomainId, TTenantId, TUnitId>)`](#checktenantdomainaggregatettenantdomainid-ttenantid-tunitid-1) | Runs the rule. |
 
-#### `Check(TenantDomainAggregate<TTenantDomainId, TTenantId>)`
+#### `Check(TenantDomainAggregate<TTenantDomainId, TTenantId, TUnitId>)`
 
 ```csharp
-public InvariantFailure? Check(TenantDomainAggregate<TTenantDomainId, TTenantId> entity)
+public InvariantFailure? Check(TenantDomainAggregate<TTenantDomainId, TTenantId, TUnitId> entity)
 ```
 
-Runs the rule. Returns `null` when it holds, and otherwise what is wrong in the domain's own words, free to name the values that broke it. A string converts to `InvariantFailure`, so a rule with only a message returns the message; one that names values adds them with `InvariantFailure.With` so the message can be translated.
+Runs the rule. `Check` returns `null` when the rule holds. Otherwise `Check` returns an `InvariantFailure` that says what is wrong and can name the values that broke the rule. A string converts to `InvariantFailure`. A rule that names values adds the values with `InvariantFailure.With`, so the message can be translated.
 
-Not an `InvariantViolation` so that holding is free: this runs for every changed entity on every save, and the happy path returns `null` and allocates nothing. The caller pairs the failure with `IInvariant.Code`, so the code lives in one place.
+`Check` returns no `InvariantViolation`, because `Check` runs for every changed entity on every save. When the rule holds, `Check` returns `null` and allocates nothing. The caller pairs the failure with `IInvariant.Code`, so the code is written in one place.
+
+**Parameters**
+
+- `entity`: The object to check. Never `null`.
+
+### `TenantDomainAggregate.SsoAndJoiningNeedVerification`
+
+```csharp
+public sealed class SsoAndJoiningNeedVerification : IInvariant<TenantDomainAggregate<TTenantDomainId, TTenantId, TUnitId>>
+```
+
+A domain enforces sign-in through an identity provider, or lets people join, only when a check verified it.
+
+| Member | Summary |
+|---|---|
+| `string Code { get; }` | A stable machine-readable identifier for this rule. A caller can branch on the code without matching on the message, so the message is no part of your API. `DTS.DDD.Analyzers` reads the code to report two rules on one entity that share a code. |
+| [`Check(TenantDomainAggregate<TTenantDomainId, TTenantId, TUnitId>)`](#checktenantdomainaggregatettenantdomainid-ttenantid-tunitid-2) | Runs the rule. |
+
+#### `Check(TenantDomainAggregate<TTenantDomainId, TTenantId, TUnitId>)`
+
+```csharp
+public InvariantFailure? Check(TenantDomainAggregate<TTenantDomainId, TTenantId, TUnitId> entity)
+```
+
+Runs the rule. `Check` returns `null` when the rule holds. Otherwise `Check` returns an `InvariantFailure` that says what is wrong and can name the values that broke the rule. A string converts to `InvariantFailure`. A rule that names values adds the values with `InvariantFailure.With`, so the message can be translated.
+
+`Check` returns no `InvariantViolation`, because `Check` runs for every changed entity on every save. When the rule holds, `Check` returns `null` and allocates nothing. The caller pairs the failure with `IInvariant.Code`, so the code is written in one place.
 
 **Parameters**
 
@@ -4261,7 +4382,7 @@ A tenant claimed a mail domain. The domain is unverified.
 
 | Member | Summary |
 |---|---|
-| [`TenantDomainAdded(TTenantId, TTenantDomainId, string, TenancyActor<TSeatId>?)`](#tenantdomainaddedttenantid-ttenantdomainid-string-tenancyactortseatid) | The primary constructor: the type's summary says what it makes. |
+| [`TenantDomainAdded(TTenantId, TTenantDomainId, string, TenancyActor<TSeatId>?)`](#tenantdomainaddedttenantid-ttenantdomainid-string-tenancyactortseatid) | The primary constructor. The summary of the type describes what the constructor makes. |
 | `TTenantId TenantId { get; init; }` | The tenant that claims the domain. |
 | `TTenantDomainId TenantDomainId { get; init; }` | The tenant domain. |
 | `string Domain { get; init; }` | The domain, such as `harbor.example`. |
@@ -4277,7 +4398,7 @@ public TenantDomainAdded(
     TenancyActor<TSeatId>? By)
 ```
 
-The primary constructor: the type's summary says what it makes.
+The primary constructor. The summary of the type describes what the constructor makes.
 
 **Parameters**
 
@@ -4285,6 +4406,54 @@ The primary constructor: the type's summary says what it makes.
 - `TenantDomainId`: The tenant domain.
 - `Domain`: The domain, such as `harbor.example`.
 - `By`: Who made the change: the actor of the caller whose command raised it, a seat as itself, or the system, an operator or a token the work was begun for ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)). `null` only where the aggregate was changed outside the package's services, with no actor handed to it.
+
+### `TenantDomainJoinPolicyChanged<TTenantId, TTenantDomainId, TUnitId, TSeatId>`
+
+```csharp
+public sealed record TenantDomainJoinPolicyChanged<TTenantId, TTenantDomainId, TUnitId, TSeatId> : DomainEvent
+    where TTenantId : struct, IEntityId, IEquatable<TTenantId>
+    where TTenantDomainId : struct, IEntityId, IEquatable<TTenantDomainId>
+    where TUnitId : struct, IEntityId, IEquatable<TUnitId>
+    where TSeatId : struct, IEntityId, IEquatable<TSeatId>
+```
+
+The tenant changed who may join the tenant through a domain.
+
+| Member | Summary |
+|---|---|
+| [`TenantDomainJoinPolicyChanged(TTenantId, TTenantDomainId, string, JoinPolicy, TUnitId?, string?, TenancyActor<TSeatId>?)`](#tenantdomainjoinpolicychangedttenantid-ttenantdomainid-string-joinpolicy-tunitid-string-tenancyactortseatid) | The primary constructor. The summary of the type describes what the constructor makes. |
+| `TTenantId TenantId { get; init; }` | The tenant of the domain. |
+| `TTenantDomainId TenantDomainId { get; init; }` | The tenant domain. |
+| `string Domain { get; init; }` | The domain, such as `harbor.example`. |
+| `JoinPolicy Policy { get; init; }` | The policy the domain has now. |
+| `TUnitId? JoinUnitId { get; init; }` | The unit where a person who joins is placed, or `null` for a closed policy. |
+| `string? JoinRole { get; init; }` | The key of the role that a person who joins gets at the unit, or `null` for a closed policy. |
+| `TenancyActor<TSeatId>? By { get; init; }` | The actor who made the change ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)): a seat, system work, an operator or a token. `null` only when code outside the package's services changed the aggregate without an actor. |
+
+#### `TenantDomainJoinPolicyChanged(TTenantId, TTenantDomainId, string, JoinPolicy, TUnitId?, string?, TenancyActor<TSeatId>?)`
+
+```csharp
+public TenantDomainJoinPolicyChanged(
+    TTenantId TenantId,
+    TTenantDomainId TenantDomainId,
+    string Domain,
+    JoinPolicy Policy,
+    TUnitId? JoinUnitId,
+    string? JoinRole,
+    TenancyActor<TSeatId>? By)
+```
+
+The primary constructor. The summary of the type describes what the constructor makes.
+
+**Parameters**
+
+- `TenantId`: The tenant of the domain.
+- `TenantDomainId`: The tenant domain.
+- `Domain`: The domain, such as `harbor.example`.
+- `Policy`: The policy the domain has now.
+- `JoinUnitId`: The unit where a person who joins is placed, or `null` for a closed policy.
+- `JoinRole`: The key of the role that a person who joins gets at the unit, or `null` for a closed policy.
+- `By`: The actor who made the change ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)): a seat, system work, an operator or a token. `null` only when code outside the package's services changed the aggregate without an actor.
 
 ### `TenantDomainRemoved<TTenantId, TTenantDomainId, TSeatId>`
 
@@ -4299,7 +4468,7 @@ A tenant removed a mail domain. The row is deleted in the same save.
 
 | Member | Summary |
 |---|---|
-| [`TenantDomainRemoved(TTenantId, TTenantDomainId, string, bool, TenancyActor<TSeatId>?)`](#tenantdomainremovedttenantid-ttenantdomainid-string-bool-tenancyactortseatid) | The primary constructor: the type's summary says what it makes. |
+| [`TenantDomainRemoved(TTenantId, TTenantDomainId, string, bool, TenancyActor<TSeatId>?)`](#tenantdomainremovedttenantid-ttenantdomainid-string-bool-tenancyactortseatid) | The primary constructor. The summary of the type describes what the constructor makes. |
 | `TTenantId TenantId { get; init; }` | The tenant that claimed the domain. |
 | `TTenantDomainId TenantDomainId { get; init; }` | The tenant domain. |
 | `string Domain { get; init; }` | The domain, such as `harbor.example`. |
@@ -4317,7 +4486,7 @@ public TenantDomainRemoved(
     TenancyActor<TSeatId>? By)
 ```
 
-The primary constructor: the type's summary says what it makes.
+The primary constructor. The summary of the type describes what the constructor makes.
 
 **Parameters**
 
@@ -4340,7 +4509,7 @@ The sign-in through an identity provider was switched on or off for a tenant dom
 
 | Member | Summary |
 |---|---|
-| [`TenantDomainSsoChanged(TTenantId, TTenantDomainId, string, bool, TenancyActor<TSeatId>?)`](#tenantdomainssochangedttenantid-ttenantdomainid-string-bool-tenancyactortseatid) | The primary constructor: the type's summary says what it makes. |
+| [`TenantDomainSsoChanged(TTenantId, TTenantDomainId, string, bool, TenancyActor<TSeatId>?)`](#tenantdomainssochangedttenantid-ttenantdomainid-string-bool-tenancyactortseatid) | The primary constructor. The summary of the type describes what the constructor makes. |
 | `TTenantId TenantId { get; init; }` | The tenant of the domain. |
 | `TTenantDomainId TenantDomainId { get; init; }` | The tenant domain. |
 | `string Domain { get; init; }` | The domain, such as `harbor.example`. |
@@ -4358,7 +4527,7 @@ public TenantDomainSsoChanged(
     TenancyActor<TSeatId>? By)
 ```
 
-The primary constructor: the type's summary says what it makes.
+The primary constructor. The summary of the type describes what the constructor makes.
 
 **Parameters**
 
@@ -4381,7 +4550,7 @@ A check found the verification token of a tenant domain in DNS. The domain is ve
 
 | Member | Summary |
 |---|---|
-| [`TenantDomainVerified(TTenantId, TTenantDomainId, string, TenancyActor<TSeatId>?)`](#tenantdomainverifiedttenantid-ttenantdomainid-string-tenancyactortseatid) | The primary constructor: the type's summary says what it makes. |
+| [`TenantDomainVerified(TTenantId, TTenantDomainId, string, TenancyActor<TSeatId>?)`](#tenantdomainverifiedttenantid-ttenantdomainid-string-tenancyactortseatid) | The primary constructor. The summary of the type describes what the constructor makes. |
 | `TTenantId TenantId { get; init; }` | The tenant that verified the domain. |
 | `TTenantDomainId TenantDomainId { get; init; }` | The tenant domain. |
 | `string Domain { get; init; }` | The domain, such as `harbor.example`. |
@@ -4397,7 +4566,7 @@ public TenantDomainVerified(
     TenancyActor<TSeatId>? By)
 ```
 
-The primary constructor: the type's summary says what it makes.
+The primary constructor. The summary of the type describes what the constructor makes.
 
 **Parameters**
 
@@ -4405,6 +4574,346 @@ The primary constructor: the type's summary says what it makes.
 - `TenantDomainId`: The tenant domain.
 - `Domain`: The domain, such as `harbor.example`.
 - `By`: Who made the change: the actor of the caller whose command raised it, a seat as itself, or the system, an operator or a token the work was begun for ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)). `null` only where the aggregate was changed outside the package's services, with no actor handed to it.
+
+## Join request
+
+Namespace `DTS.Tenancy`.
+
+### JoinRequest (`JoinRequestAggregate<TJoinRequestId, TTenantId, TUnitId, TSeatId, TTenantDomainId>`)
+
+Declared in the application with `[JoinRequestAggregate<JoinRequestId>]`.
+
+```csharp
+public abstract class JoinRequestAggregate<TJoinRequestId, TTenantId, TUnitId, TSeatId, TTenantDomainId> : AggregateRoot<TJoinRequestId>
+    where TJoinRequestId : struct, IEntityId, IEquatable<TJoinRequestId>
+    where TTenantId : struct, IEntityId, IEquatable<TTenantId>
+    where TUnitId : struct, IEntityId, IEquatable<TUnitId>
+    where TSeatId : struct, IEntityId, IEquatable<TSeatId>
+    where TTenantDomainId : struct, IEntityId, IEquatable<TTenantDomainId>
+```
+
+A person's request to join a tenant through a verified domain. For example, a person who signs in with an address on `harborworks.example` asks to join Harbor Works. The application declares its own class with [`JoinRequestAggregateAttribute<TJoinRequestId>`](#joinrequestaggregateattributetjoinrequestid).
+
+`JoinService.JoinAsync` makes the request. Under [`JoinPolicy.OnApproval`](#joinpolicy) the request is pending until a seat that invites people at [`UnitId`](#joinrequest-joinrequestaggregatetjoinrequestid-ttenantid-tunitid-tseatid-ttenantdomainid) approves or declines the request, or the person withdraws the request. Under [`JoinPolicy.Open`](#joinpolicy) the save that adds the request also approves the request. A person has at most one pending request per tenant.
+
+[`UnitId`](#joinrequest-joinrequestaggregatetjoinrequestid-ttenantid-tunitid-tseatid-ttenantdomainid) and [`Role`](#joinrequest-joinrequestaggregatetjoinrequestid-ttenantid-tunitid-tseatid-ttenantdomainid) are the unit and the role that the policy of the domain named when the person asked. A later change of the policy to another unit or role changes no pending request. When the policy is closed by then, `JoinService.ApproveAsync` refuses with `Tenancy.Domain.Join-Closed`.
+
+A pending request keeps the address, because the seat that approves or declines the request reads the address. `Approve`, `Decline` and `Withdraw` set [`Address`](#joinrequest-joinrequestaggregatetjoinrequestid-ttenantid-tunitid-tseatid-ttenantdomainid) to `null`. The application's join request class declares fields such as the name of the person. The `configure` callback of `JoinService.JoinAsync` sets these fields.
+
+**Type parameters**
+
+- `TJoinRequestId`: The application's join request id.
+- `TTenantId`: The application's tenant id.
+- `TUnitId`: The application's unit id.
+- `TSeatId`: The application's seat id.
+- `TTenantDomainId`: The application's tenant domain id.
+
+| Member | Summary |
+|---|---|
+| `MaxAddressLength = 254` | The number of characters that an address has at most. |
+| `MaxTenantNameLength = 200` | The number of characters that the name of a tenant has at most, the same limit as the name of an organization. |
+| `MaxReasonLength = 500` | The number of characters that a decline reason has at most. |
+| [`JoinRequestAggregate()`](#joinrequestaggregate) | Parameterless constructor for persistence frameworks and serializers. |
+| `TTenantId TenantId { get; }` | The tenant the person asks to join. |
+| `string TenantName { get; }` | The name of the tenant when the person asked. The person has no seat in the tenant and reads no other field of the tenant. |
+| `TTenantDomainId TenantDomainId { get; }` | The verified domain of the address. The tenant may have removed the domain since. |
+| `TUnitId UnitId { get; }` | The unit where the seat is placed, as its primary placement. |
+| `RoleKey Role { get; }` | The key of the role the seat gets at [`UnitId`](#joinrequest-joinrequestaggregatetjoinrequestid-ttenantid-tunitid-tseatid-ttenantdomainid). |
+| `Guid IdentityId { get; }` | The verified identity of the person who asks, from the subject of the token. |
+| `string? Address { get; }` | The verified address of the person while the request is pending. `null` after somebody approved, declined or withdrew the request. The property has no `[PersonalData]`, because the seat that approves the request needs the address. |
+| `JoinRequestState State { get; }` | Whether the request is pending, approved, declined or withdrawn. |
+| `DateTimeOffset RequestedAt { get; }` | When the person asked. |
+| `DateTimeOffset? DecidedAt { get; }` | When the request was approved, declined or withdrawn, or `null` while the request is pending. |
+| `TSeatId? DecidedBy { get; }` | The seat that approved or declined the request. `null` while the request is pending, after the person withdrew the request, under the policy [`JoinPolicy.Open`](#joinpolicy), and after system work without an acting seat. |
+| `string? DeclineReason { get; }` | Why the request was declined, for the person who asked, or `null` when nobody gave a reason. |
+| `TSeatId? SeatId { get; }` | The seat the person got, or `null` while the request is not approved. |
+| [`GetOwnInvariantViolations()`](#getowninvariantviolations-7) | Runs the rules and `CheckInvariants()` of this aggregate, and returns every broken rule without throwing. |
+| [`EnsureOwnInvariants()`](#ensureowninvariants-7) | Runs the rules and `CheckInvariants()` of this aggregate, and throws when a rule is broken. |
+| [`GetInvariantViolations()`](#getinvariantviolations-7) | Runs the rules and `CheckInvariants()` of this aggregate and of every child entity, and returns every broken rule without throwing. |
+| [`EnsureInvariants()`](#ensureinvariants-7) | Runs the rules and `CheckInvariants()` of this aggregate and of every child entity, and throws when a rule is broken. |
+
+#### `JoinRequestAggregate()`
+
+```csharp
+protected JoinRequestAggregate()
+```
+
+Parameterless constructor for persistence frameworks and serializers.
+
+#### `GetOwnInvariantViolations()`
+
+```csharp
+public override IReadOnlyList<InvariantViolation> GetOwnInvariantViolations()
+```
+
+Runs the rules and `CheckInvariants()` of this aggregate, and returns every broken rule without throwing. A class declared with this template gets a generated override of the method. The override runs these rules and then the rules of the class. The base method serves a class that derives from the template by hand.
+
+#### `EnsureOwnInvariants()`
+
+```csharp
+public override void EnsureOwnInvariants()
+```
+
+Runs the rules and `CheckInvariants()` of this aggregate, and throws when a rule is broken. A class declared with this template gets a generated override of the method. The override runs these rules and then the rules of the class. The base method serves a class that derives from the template by hand.
+
+#### `GetInvariantViolations()`
+
+```csharp
+public override IReadOnlyList<InvariantViolation> GetInvariantViolations()
+```
+
+Runs the rules and `CheckInvariants()` of this aggregate and of every child entity, and returns every broken rule without throwing. A class declared with this template gets a generated override of the method. The override runs these rules and then the rules of the class. The base method serves a class that derives from the template by hand.
+
+#### `EnsureInvariants()`
+
+```csharp
+public override void EnsureInvariants()
+```
+
+Runs the rules and `CheckInvariants()` of this aggregate and of every child entity, and throws when a rule is broken. A class declared with this template gets a generated override of the method. The override runs these rules and then the rules of the class. The base method serves a class that derives from the template by hand.
+
+### `JoinRequestAggregateAttribute<TJoinRequestId>`
+
+```csharp
+[AttributeUsage(AttributeTargets.Class, Inherited = false)]
+public sealed class JoinRequestAggregateAttribute<TJoinRequestId> : Attribute
+```
+
+Declares the application's join request class, for an application whose tenants let people join through a verified domain. The generator derives the class from [`JoinRequestAggregate<TJoinRequestId, TTenantId, TUnitId, TSeatId, TTenantDomainId>`](#joinrequest-joinrequestaggregatetjoinrequestid-ttenantid-tunitid-tseatid-ttenantdomainid), closed over the id given here and the tenant, unit, seat and domain ids of the classes declared with the other templates:
+
+```csharp
+[JoinRequestAggregate<JoinRequestId>]
+public sealed partial class ShopJoinRequest;
+```
+
+The join request class needs a domain class ([`TenantDomainAggregateAttribute<TTenantDomainId>`](#tenantdomainaggregateattributettenantdomainid)) in the same module. An application may leave the class out. Without the class nobody joins through a domain, and nothing else changes.
+
+**Type parameters**
+
+- `TJoinRequestId`: The application's join request id, a `readonly partial record struct` marked `[EntityId<T>]`. Tenancy makes a new id with `Create()`. The generator writes `Create()` for an id over a `Guid`. An id over another type declares `Create()` itself (DDD00067).
+
+### `JoinRequestState`
+
+```csharp
+public enum JoinRequestState
+```
+
+The state of a join request.
+
+| Member | Summary |
+|---|---|
+| `Pending = 0` | Nobody approved or declined the request yet. |
+| `Approved = 1` | The person has a seat. Somebody approved the request, or the policy of the domain was open. |
+| `Declined = 2` | A seat or system work declined the request. The person may ask again. |
+| `Withdrawn = 3` | The person withdrew the request. The person may ask again. |
+
+### `JoinRequestAggregate.AddressWhilePending`
+
+```csharp
+public sealed class AddressWhilePending : IInvariant<JoinRequestAggregate<TJoinRequestId, TTenantId, TUnitId, TSeatId, TTenantDomainId>>
+```
+
+A pending request has the address of the person. `Approve`, `Decline` and `Withdraw` set the address to `null`.
+
+| Member | Summary |
+|---|---|
+| `string Code { get; }` | A stable machine-readable identifier for this rule. A caller can branch on the code without matching on the message, so the message is no part of your API. `DTS.DDD.Analyzers` reads the code to report two rules on one entity that share a code. |
+| [`Check(JoinRequestAggregate<TJoinRequestId, TTenantId, TUnitId, TSeatId, TTenantDomainId>)`](#checkjoinrequestaggregatetjoinrequestid-ttenantid-tunitid-tseatid-ttenantdomainid) | Runs the rule. |
+
+#### `Check(JoinRequestAggregate<TJoinRequestId, TTenantId, TUnitId, TSeatId, TTenantDomainId>)`
+
+```csharp
+public InvariantFailure? Check(JoinRequestAggregate<TJoinRequestId, TTenantId, TUnitId, TSeatId, TTenantDomainId> entity)
+```
+
+Runs the rule. `Check` returns `null` when the rule holds. Otherwise `Check` returns an `InvariantFailure` that says what is wrong and can name the values that broke the rule. A string converts to `InvariantFailure`. A rule that names values adds the values with `InvariantFailure.With`, so the message can be translated.
+
+`Check` returns no `InvariantViolation`, because `Check` runs for every changed entity on every save. When the rule holds, `Check` returns `null` and allocates nothing. The caller pairs the failure with `IInvariant.Code`, so the code is written in one place.
+
+**Parameters**
+
+- `entity`: The object to check. Never `null`.
+
+### `JoinRequestAggregate.SeatOnceApproved`
+
+```csharp
+public sealed class SeatOnceApproved : IInvariant<JoinRequestAggregate<TJoinRequestId, TTenantId, TUnitId, TSeatId, TTenantDomainId>>
+```
+
+An approved request names the seat that the person got. A pending, declined or withdrawn request names no seat.
+
+| Member | Summary |
+|---|---|
+| `string Code { get; }` | A stable machine-readable identifier for this rule. A caller can branch on the code without matching on the message, so the message is no part of your API. `DTS.DDD.Analyzers` reads the code to report two rules on one entity that share a code. |
+| [`Check(JoinRequestAggregate<TJoinRequestId, TTenantId, TUnitId, TSeatId, TTenantDomainId>)`](#checkjoinrequestaggregatetjoinrequestid-ttenantid-tunitid-tseatid-ttenantdomainid-1) | Runs the rule. |
+
+#### `Check(JoinRequestAggregate<TJoinRequestId, TTenantId, TUnitId, TSeatId, TTenantDomainId>)`
+
+```csharp
+public InvariantFailure? Check(JoinRequestAggregate<TJoinRequestId, TTenantId, TUnitId, TSeatId, TTenantDomainId> entity)
+```
+
+Runs the rule. `Check` returns `null` when the rule holds. Otherwise `Check` returns an `InvariantFailure` that says what is wrong and can name the values that broke the rule. A string converts to `InvariantFailure`. A rule that names values adds the values with `InvariantFailure.With`, so the message can be translated.
+
+`Check` returns no `InvariantViolation`, because `Check` runs for every changed entity on every save. When the rule holds, `Check` returns `null` and allocates nothing. The caller pairs the failure with `IInvariant.Code`, so the code is written in one place.
+
+**Parameters**
+
+- `entity`: The object to check. Never `null`.
+
+### `JoinRequestApproved<TTenantId, TJoinRequestId, TSeatId>`
+
+```csharp
+public sealed record JoinRequestApproved<TTenantId, TJoinRequestId, TSeatId> : DomainEvent
+    where TTenantId : struct, IEntityId, IEquatable<TTenantId>
+    where TJoinRequestId : struct, IEntityId, IEquatable<TJoinRequestId>
+    where TSeatId : struct, IEntityId, IEquatable<TSeatId>
+```
+
+A person who asked to join a tenant got a seat.
+
+| Member | Summary |
+|---|---|
+| [`JoinRequestApproved(TTenantId, TJoinRequestId, TSeatId, bool, TenancyActor<TSeatId>?)`](#joinrequestapprovedttenantid-tjoinrequestid-tseatid-bool-tenancyactortseatid) | The primary constructor. The summary of the type describes what the constructor makes. |
+| `TTenantId TenantId { get; init; }` | The tenant. |
+| `TJoinRequestId JoinRequestId { get; init; }` | The join request. |
+| `TSeatId SeatId { get; init; }` | The new seat, placed and granted its role in the same save. |
+| `bool ByPolicy { get; init; }` | `true` when `JoinAsync` approved the request at once, because the policy of the domain is `Open`. `false` when a seat or system work approved the request. |
+| `TenancyActor<TSeatId>? By { get; init; }` | The actor who made the change ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)): a seat, system work, an operator or a token. `null` only when code outside the package's services changed the aggregate without an actor. |
+
+#### `JoinRequestApproved(TTenantId, TJoinRequestId, TSeatId, bool, TenancyActor<TSeatId>?)`
+
+```csharp
+public JoinRequestApproved(
+    TTenantId TenantId,
+    TJoinRequestId JoinRequestId,
+    TSeatId SeatId,
+    bool ByPolicy,
+    TenancyActor<TSeatId>? By)
+```
+
+The primary constructor. The summary of the type describes what the constructor makes.
+
+**Parameters**
+
+- `TenantId`: The tenant.
+- `JoinRequestId`: The join request.
+- `SeatId`: The new seat, placed and granted its role in the same save.
+- `ByPolicy`: `true` when `JoinAsync` approved the request at once, because the policy of the domain is `Open`. `false` when a seat or system work approved the request.
+- `By`: The actor who made the change ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)): a seat, system work, an operator or a token. `null` only when code outside the package's services changed the aggregate without an actor.
+
+### `JoinRequestDeclined<TTenantId, TJoinRequestId, TSeatId>`
+
+```csharp
+public sealed record JoinRequestDeclined<TTenantId, TJoinRequestId, TSeatId> : DomainEvent
+    where TTenantId : struct, IEntityId, IEquatable<TTenantId>
+    where TJoinRequestId : struct, IEntityId, IEquatable<TJoinRequestId>
+    where TSeatId : struct, IEntityId, IEquatable<TSeatId>
+```
+
+A pending join request was declined. The reason is on the request.
+
+| Member | Summary |
+|---|---|
+| [`JoinRequestDeclined(TTenantId, TJoinRequestId, TenancyActor<TSeatId>?)`](#joinrequestdeclinedttenantid-tjoinrequestid-tenancyactortseatid) | The primary constructor. The summary of the type describes what the constructor makes. |
+| `TTenantId TenantId { get; init; }` | The tenant. |
+| `TJoinRequestId JoinRequestId { get; init; }` | The join request. |
+| `TenancyActor<TSeatId>? By { get; init; }` | The actor who made the change ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)): a seat, system work, an operator or a token. `null` only when code outside the package's services changed the aggregate without an actor. |
+
+#### `JoinRequestDeclined(TTenantId, TJoinRequestId, TenancyActor<TSeatId>?)`
+
+```csharp
+public JoinRequestDeclined(
+    TTenantId TenantId,
+    TJoinRequestId JoinRequestId,
+    TenancyActor<TSeatId>? By)
+```
+
+The primary constructor. The summary of the type describes what the constructor makes.
+
+**Parameters**
+
+- `TenantId`: The tenant.
+- `JoinRequestId`: The join request.
+- `By`: The actor who made the change ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)): a seat, system work, an operator or a token. `null` only when code outside the package's services changed the aggregate without an actor.
+
+### `JoinRequestWithdrawn<TTenantId, TJoinRequestId, TSeatId>`
+
+```csharp
+public sealed record JoinRequestWithdrawn<TTenantId, TJoinRequestId, TSeatId> : DomainEvent
+    where TTenantId : struct, IEntityId, IEquatable<TTenantId>
+    where TJoinRequestId : struct, IEntityId, IEquatable<TJoinRequestId>
+    where TSeatId : struct, IEntityId, IEquatable<TSeatId>
+```
+
+The person who asked to join a tenant took the request back.
+
+| Member | Summary |
+|---|---|
+| [`JoinRequestWithdrawn(TTenantId, TJoinRequestId, TenancyActor<TSeatId>?)`](#joinrequestwithdrawnttenantid-tjoinrequestid-tenancyactortseatid) | The primary constructor. The summary of the type describes what the constructor makes. |
+| `TTenantId TenantId { get; init; }` | The tenant. |
+| `TJoinRequestId JoinRequestId { get; init; }` | The join request. |
+| `TenancyActor<TSeatId>? By { get; init; }` | The actor who made the change ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)): a seat, system work, an operator or a token. `null` only when code outside the package's services changed the aggregate without an actor. |
+
+#### `JoinRequestWithdrawn(TTenantId, TJoinRequestId, TenancyActor<TSeatId>?)`
+
+```csharp
+public JoinRequestWithdrawn(
+    TTenantId TenantId,
+    TJoinRequestId JoinRequestId,
+    TenancyActor<TSeatId>? By)
+```
+
+The primary constructor. The summary of the type describes what the constructor makes.
+
+**Parameters**
+
+- `TenantId`: The tenant.
+- `JoinRequestId`: The join request.
+- `By`: The actor who made the change ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)): a seat, system work, an operator or a token. `null` only when code outside the package's services changed the aggregate without an actor.
+
+### `JoinRequested<TTenantId, TJoinRequestId, TTenantDomainId, TUnitId, TSeatId>`
+
+```csharp
+public sealed record JoinRequested<TTenantId, TJoinRequestId, TTenantDomainId, TUnitId, TSeatId> : DomainEvent
+    where TTenantId : struct, IEntityId, IEquatable<TTenantId>
+    where TJoinRequestId : struct, IEntityId, IEquatable<TJoinRequestId>
+    where TTenantDomainId : struct, IEntityId, IEquatable<TTenantDomainId>
+    where TUnitId : struct, IEntityId, IEquatable<TUnitId>
+    where TSeatId : struct, IEntityId, IEquatable<TSeatId>
+```
+
+A person asked to join a tenant through a verified domain, and somebody has to approve the request. Under [`JoinPolicy.Open`](#joinpolicy), `JoinAsync` raises only [`JoinRequestApproved<TTenantId, TJoinRequestId, TSeatId>`](#joinrequestapprovedttenantid-tjoinrequestid-tseatid). The event names no person. A pending request keeps the address.
+
+| Member | Summary |
+|---|---|
+| [`JoinRequested(TTenantId, TJoinRequestId, TTenantDomainId, TUnitId, TenancyActor<TSeatId>?)`](#joinrequestedttenantid-tjoinrequestid-ttenantdomainid-tunitid-tenancyactortseatid) | The primary constructor. The summary of the type describes what the constructor makes. |
+| `TTenantId TenantId { get; init; }` | The tenant. |
+| `TJoinRequestId JoinRequestId { get; init; }` | The join request. |
+| `TTenantDomainId TenantDomainId { get; init; }` | The verified domain of the address. |
+| `TUnitId UnitId { get; init; }` | The unit where a seat that holds `tenancy.seats.invite` approves or declines the request. |
+| `TenancyActor<TSeatId>? By { get; init; }` | The actor is system work, because the person who asks has no seat yet ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)). `null` only when code outside the package's services changed the aggregate without an actor. |
+
+#### `JoinRequested(TTenantId, TJoinRequestId, TTenantDomainId, TUnitId, TenancyActor<TSeatId>?)`
+
+```csharp
+public JoinRequested(
+    TTenantId TenantId,
+    TJoinRequestId JoinRequestId,
+    TTenantDomainId TenantDomainId,
+    TUnitId UnitId,
+    TenancyActor<TSeatId>? By)
+```
+
+The primary constructor. The summary of the type describes what the constructor makes.
+
+**Parameters**
+
+- `TenantId`: The tenant.
+- `JoinRequestId`: The join request.
+- `TenantDomainId`: The verified domain of the address.
+- `UnitId`: The unit where a seat that holds `tenancy.seats.invite` approves or declines the request.
+- `By`: The actor is system work, because the person who asks has no seat yet ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)). `null` only when code outside the package's services changed the aggregate without an actor.
 
 ## Shared value objects
 

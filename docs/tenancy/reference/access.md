@@ -872,7 +872,7 @@ The token roles of the application's operators, as Tenancy was registered with t
 
 | Member | Summary |
 |---|---|
-| [`TenancyOperatorTokenRoles(IEnumerable<string>)`](#tenancyoperatortokenrolesienumerablestring) | The primary constructor: the type's summary says what it makes. |
+| [`TenancyOperatorTokenRoles(IEnumerable<string>)`](#tenancyoperatortokenrolesienumerablestring) | The primary constructor. The summary of the type describes what the constructor makes. |
 | `IReadOnlyList<string> TokenRoles { get; }` | The operators' token roles, each once, in ordinal order. Empty for an application without operators. |
 
 #### `TenancyOperatorTokenRoles(IEnumerable<string>)`
@@ -881,7 +881,7 @@ The token roles of the application's operators, as Tenancy was registered with t
 public TenancyOperatorTokenRoles(IEnumerable<string> tokenRoles)
 ```
 
-The primary constructor: the type's summary says what it makes.
+The primary constructor. The summary of the type describes what the constructor makes.
 
 **Parameters**
 
@@ -1032,7 +1032,7 @@ Every domain event of Tenancy's carries one as `By`, the actor of the caller who
 
 | Member | Summary |
 |---|---|
-| [`TenancyActor(TenancyActorKind, TSeatId?, Guid?, string?)`](#tenancyactortenancyactorkind-tseatid-guid-string) | The primary constructor: the type's summary says what it makes. |
+| [`TenancyActor(TenancyActorKind, TSeatId?, Guid?, string?)`](#tenancyactortenancyactorkind-tseatid-guid-string) | The primary constructor. The summary of the type describes what the constructor makes. |
 | `TenancyActorKind Kind { get; init; }` | What kind of actor it is. |
 | `TSeatId? Seat { get; init; }` | The seat: a seat's own, the seat a token stands for, or, for the application's own work, the seat it is done for, which is not who acted. |
 | `Guid? Operator { get; init; }` | An operator's verified identity. |
@@ -1053,7 +1053,7 @@ public TenancyActor(
     string? Scope = null)
 ```
 
-The primary constructor: the type's summary says what it makes.
+The primary constructor. The summary of the type describes what the constructor makes.
 
 **Parameters**
 
@@ -1278,7 +1278,7 @@ An operator of the application, a user whose token carries one of `operators`, h
 
 | Member | Summary |
 |---|---|
-| [`TenantSelection(ISeatDirectory<TTenantId, TSeatId>, TenantSelectionOptions?, TenancyOperatorTokenRoles?)`](#tenantselectioniseatdirectoryttenantid-tseatid-tenantselectionoptions-tenancyoperatortokenroles) | The primary constructor: the type's summary says what it makes. |
+| [`TenantSelection(ISeatDirectory<TTenantId, TSeatId>, TenantSelectionOptions?, TenancyOperatorTokenRoles?)`](#tenantselectioniseatdirectoryttenantid-tseatid-tenantselectionoptions-tenancyoperatortokenroles) | The primary constructor. The summary of the type describes what the constructor makes. |
 | [`ResolveAsync(CurrentUserSnapshot, string?, CancellationToken)`](#resolveasynccurrentusersnapshot-string-cancellationtoken-1) | The Tenancy user for `user` in the tenant `tenantSlug` names. |
 | [`SeatsOfAsync(CurrentUserSnapshot, CancellationToken)`](#seatsofasynccurrentusersnapshot-cancellationtoken) | Every seat `user` has, in every tenant and in any status, for a tenant picker: the application's own seats, whole, each beside its tenant ([`SeatInTenant<TSeat>`](#seatintenanttseat)), so a picker shows a seat by the name the application keeps on its seat class, say, as every other answer about the seat does. |
 
@@ -1291,7 +1291,7 @@ public TenantSelection(
     TenancyOperatorTokenRoles? operators = null)
 ```
 
-The primary constructor: the type's summary says what it makes.
+The primary constructor. The summary of the type describes what the constructor makes.
 
 **Parameters**
 
@@ -1380,7 +1380,7 @@ The seat was read for the picker and is tracked by nobody: nothing done to it is
 
 | Member | Summary |
 |---|---|
-| [`SeatInTenant(TSeat, string, string, TenantStatus)`](#seatintenanttseat-string-string-tenantstatus) | The primary constructor: the type's summary says what it makes. |
+| [`SeatInTenant(TSeat, string, string, TenantStatus)`](#seatintenanttseat-string-string-tenantstatus) | The primary constructor. The summary of the type describes what the constructor makes. |
 | `TSeat Seat { get; init; }` | The seat, the application's own class. |
 | `string Slug { get; init; }` | The slug its tenant is selected by. |
 | `string OrganizationName { get; init; }` | Its tenant's name. |
@@ -1392,7 +1392,7 @@ The seat was read for the picker and is tracked by nobody: nothing done to it is
 public SeatInTenant(TSeat Seat, string Slug, string OrganizationName, TenantStatus TenantStatus)
 ```
 
-The primary constructor: the type's summary says what it makes.
+The primary constructor. The summary of the type describes what the constructor makes.
 
 **Parameters**
 
@@ -1417,7 +1417,7 @@ A person's seat in one tenant, as the directory finds it for their verified iden
 
 | Member | Summary |
 |---|---|
-| [`SeatOfUser(TTenantId, string, string, TenantStatus, TSeatId, SeatStatus, string, bool)`](#seatofuserttenantid-string-string-tenantstatus-tseatid-seatstatus-string-bool) | The primary constructor: the type's summary says what it makes. |
+| [`SeatOfUser(TTenantId, string, string, TenantStatus, TSeatId, SeatStatus, string, bool)`](#seatofuserttenantid-string-string-tenantstatus-tseatid-seatstatus-string-bool) | The primary constructor. The summary of the type describes what the constructor makes. |
 | `TTenantId Tenant { get; init; }` | The tenant's id. |
 | `string Slug { get; init; }` | The slug the tenant is selected by. |
 | `string OrganizationName { get; init; }` | The tenant's name. |
@@ -1441,7 +1441,7 @@ public SeatOfUser(
     bool InOrganization = true)
 ```
 
-The primary constructor: the type's summary says what it makes.
+The primary constructor. The summary of the type describes what the constructor makes.
 
 **Parameters**
 
@@ -1932,7 +1932,7 @@ The member is the id of the class that the type argument names. On another type 
 
 | Member | Summary |
 |---|---|
-| [`AtUnitOfAttribute(string)`](#atunitofattributestring) | The primary constructor: the type's summary says what it makes. |
+| [`AtUnitOfAttribute(string)`](#atunitofattributestring) | The primary constructor. The summary of the type describes what the constructor makes. |
 | `string Permission { get; }` | The permission that the caller holds at the aggregate's unit. |
 
 #### `AtUnitOfAttribute(string)`
@@ -1941,7 +1941,7 @@ The member is the id of the class that the type argument names. On another type 
 public AtUnitOfAttribute(string permission)
 ```
 
-The primary constructor: the type's summary says what it makes.
+The primary constructor. The summary of the type describes what the constructor makes.
 
 **Parameters**
 

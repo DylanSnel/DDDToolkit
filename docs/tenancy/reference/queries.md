@@ -477,7 +477,7 @@ A unit and a permission the caller holds there now: one answer of [`ITenancyQuer
 
 | Member | Summary |
 |---|---|
-| [`UnitPermission(TUnitId, string)`](#unitpermissiontunitid-string) | The primary constructor: the type's summary says what it makes. |
+| [`UnitPermission(TUnitId, string)`](#unitpermissiontunitid-string) | The primary constructor. The summary of the type describes what the constructor makes. |
 | `TUnitId Unit { get; init; }` | The unit. |
 | `string Permission { get; init; }` | The permission held there. |
 
@@ -487,7 +487,7 @@ A unit and a permission the caller holds there now: one answer of [`ITenancyQuer
 public UnitPermission(TUnitId Unit, string Permission)
 ```
 
-The primary constructor: the type's summary says what it makes.
+The primary constructor. The summary of the type describes what the constructor makes.
 
 **Parameters**
 
@@ -507,7 +507,7 @@ One of the tenant's active roles and a permission it grants: one answer of [`ITe
 
 | Member | Summary |
 |---|---|
-| [`RoleWithPermission(TRoleId, string)`](#rolewithpermissiontroleid-string) | The primary constructor: the type's summary says what it makes. |
+| [`RoleWithPermission(TRoleId, string)`](#rolewithpermissiontroleid-string) | The primary constructor. The summary of the type describes what the constructor makes. |
 | `TRoleId Role { get; init; }` | The role. |
 | `string Permission { get; init; }` | The permission it grants. |
 
@@ -517,7 +517,7 @@ One of the tenant's active roles and a permission it grants: one answer of [`ITe
 public RoleWithPermission(TRoleId Role, string Permission)
 ```
 
-The primary constructor: the type's summary says what it makes.
+The primary constructor. The summary of the type describes what the constructor makes.
 
 **Parameters**
 
@@ -537,7 +537,7 @@ A right a move of a unit would change: where it is held, the permission, until w
 
 | Member | Summary |
 |---|---|
-| [`MoveReach(TUnitId, string, DateTimeOffset?, TUnitId, bool)`](#movereachtunitid-string-datetimeoffset-tunitid-bool) | The primary constructor: the type's summary says what it makes. |
+| [`MoveReach(TUnitId, string, DateTimeOffset?, TUnitId, bool)`](#movereachtunitid-string-datetimeoffset-tunitid-bool) | The primary constructor. The summary of the type describes what the constructor makes. |
 | `TUnitId UnitId { get; init; }` | The unit the right is held at: a parent, or a unit above one. |
 | `string Permission { get; init; }` | The permission. |
 | `DateTimeOffset? EndsAt { get; init; }` | The first moment the right no longer applies, or `null` when it has no end. |
@@ -555,7 +555,7 @@ public MoveReach(
     bool OfCurrentSeat)
 ```
 
-The primary constructor: the type's summary says what it makes.
+The primary constructor. The summary of the type describes what the constructor makes.
 
 **Parameters**
 
@@ -578,7 +578,7 @@ What a unit is called, and nothing more: its name, its path from the root and ho
 
 | Member | Summary |
 |---|---|
-| [`NamedUnit(TUnitId, string, string, int)`](#namedunittunitid-string-string-int) | The primary constructor: the type's summary says what it makes. |
+| [`NamedUnit(TUnitId, string, string, int)`](#namedunittunitid-string-string-int) | The primary constructor. The summary of the type describes what the constructor makes. |
 | `TUnitId Id { get; init; }` | The unit. |
 | `string Name { get; init; }` | The unit's name. |
 | `string Path { get; init; }` | The names of the unit and the units above it, the root first, joined with `" / "`. |
@@ -590,7 +590,7 @@ What a unit is called, and nothing more: its name, its path from the root and ho
 public NamedUnit(TUnitId Id, string Name, string Path, int Depth)
 ```
 
-The primary constructor: the type's summary says what it makes.
+The primary constructor. The summary of the type describes what the constructor makes.
 
 **Parameters**
 
@@ -951,7 +951,7 @@ An active seat of the caller's tenant, as a module reads it to admit the seat as
 
 | Member | Summary |
 |---|---|
-| [`SeatToAdmit(string, bool)`](#seattoadmitstring-bool) | The primary constructor: the type's summary says what it makes. |
+| [`SeatToAdmit(string, bool)`](#seattoadmitstring-bool) | The primary constructor. The summary of the type describes what the constructor makes. |
 | `string Kind { get; init; }` | The seat's kind, as the seat stores it. |
 | `bool InOrganization { get; init; }` | Whether the seat's kind is inside the organization. |
 
@@ -961,7 +961,7 @@ An active seat of the caller's tenant, as a module reads it to admit the seat as
 public SeatToAdmit(string Kind, bool InOrganization)
 ```
 
-The primary constructor: the type's summary says what it makes.
+The primary constructor. The summary of the type describes what the constructor makes.
 
 **Parameters**
 
@@ -1060,7 +1060,7 @@ One role a seat holds at one unit, for a period: what [`TenancyProjection.Rights
 
 | Member | Summary |
 |---|---|
-| [`GrantFact(TUnitId, TRoleId, DateTimeOffset, DateTimeOffset?)`](#grantfacttunitid-troleid-datetimeoffset-datetimeoffset) | The primary constructor: the type's summary says what it makes. |
+| [`GrantFact(TUnitId, TRoleId, DateTimeOffset, DateTimeOffset?)`](#grantfacttunitid-troleid-datetimeoffset-datetimeoffset) | The primary constructor. The summary of the type describes what the constructor makes. |
 | `TUnitId UnitId { get; init; }` | The unit of the placement the grant belongs to. |
 | `TRoleId RoleId { get; init; }` | The role granted. |
 | `DateTimeOffset StartsAt { get; init; }` | The first moment the grant applies. |
@@ -1072,7 +1072,7 @@ One role a seat holds at one unit, for a period: what [`TenancyProjection.Rights
 public GrantFact(TUnitId UnitId, TRoleId RoleId, DateTimeOffset StartsAt, DateTimeOffset? EndsAt)
 ```
 
-The primary constructor: the type's summary says what it makes.
+The primary constructor. The summary of the type describes what the constructor makes.
 
 **Parameters**
 
@@ -1399,7 +1399,7 @@ The function of another package that answers the fellow members of one resource 
 
 | Member | Summary |
 |---|---|
-| [`SeatFellowsFunction(string)`](#seatfellowsfunctionstring) | The primary constructor: the type's summary says what it makes. |
+| [`SeatFellowsFunction(string)`](#seatfellowsfunctionstring) | The primary constructor. The summary of the type describes what the constructor makes. |
 | `string Name { get; init; }` | The function's name, without its schema. |
 
 #### `SeatFellowsFunction(string)`
@@ -1408,7 +1408,7 @@ The function of another package that answers the fellow members of one resource 
 public SeatFellowsFunction(string Name)
 ```
 
-The primary constructor: the type's summary says what it makes.
+The primary constructor. The summary of the type describes what the constructor makes.
 
 **Parameters**
 

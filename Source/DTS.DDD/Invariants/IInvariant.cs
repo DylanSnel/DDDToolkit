@@ -32,21 +32,21 @@ namespace DTS.DDD.Invariants;
 public interface IInvariant<in TEntity>
 {
     /// <summary>
-    /// A stable machine-readable identifier for this rule, so a caller can branch on it without
-    /// matching on text and without the message becoming part of your API. It is also what
-    /// <c>DTS.DDD.Analyzers</c> reads to report two rules on one entity sharing a code.
+    /// A stable machine-readable identifier for this rule. A caller can branch on the code without matching on the message, so
+    /// the message is no part of your API. <c>DTS.DDD.Analyzers</c> reads the code to report two rules on one entity that
+    /// share a code.
     /// </summary>
     string Code { get; }
 
     /// <summary>
-    /// Runs the rule. Returns <see langword="null"/> when it holds, and otherwise what is wrong in the
-    /// domain's own words, free to name the values that broke it. A string converts to
-    /// <see cref="InvariantFailure"/>, so a rule with only a message returns the message; one that names
-    /// values adds them with <see cref="InvariantFailure.With"/> so the message can be translated.
+    /// Runs the rule. <c>Check</c> returns <see langword="null"/> when the rule holds. Otherwise <c>Check</c> returns an
+    /// <see cref="InvariantFailure"/> that says what is wrong and can name the values that broke the rule. A string converts to
+    /// <see cref="InvariantFailure"/>. A rule that names values adds the values with <see cref="InvariantFailure.With"/>, so the
+    /// message can be translated.
     /// <para>
-    /// Not an <see cref="InvariantViolation"/> so that holding is free: this runs for every changed
-    /// entity on every save, and the happy path returns <see langword="null"/> and allocates nothing. The
-    /// caller pairs the failure with <see cref="Code"/>, so the code lives in one place.
+    /// <c>Check</c> returns no <see cref="InvariantViolation"/>, because <c>Check</c> runs for every changed entity on every
+    /// save. When the rule holds, <c>Check</c> returns <see langword="null"/> and allocates nothing. The caller pairs the
+    /// failure with <see cref="Code"/>, so the code is written in one place.
     /// </para>
     /// </summary>
     /// <param name="entity">The object to check. Never <see langword="null"/>.</param>
