@@ -8,6 +8,14 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 [commit log](https://github.com/DylansTechStack/DDDToolkit/commits/main) and the
 [git tags](https://github.com/DylansTechStack/DDDToolkit/tags).
 
+## [0.65.0] - Unreleased
+
+### Added
+
+- `AccessSet<T>.Any()` in a row access rule asks whether a set holds a value. For example,
+  `user.Holds<ProjectId>("clients.view").Any()` allows a caller that holds the permission on at least one project. The
+  generator writes `EXISTS (SELECT 1 FROM ...)`, which Postgres runs once per statement.
+
 ## [0.64.0] - Unreleased
 
 DTS Pro 0.64.0 has the new supporting domain Branding, for the colours and the logo slots of a tenant or another

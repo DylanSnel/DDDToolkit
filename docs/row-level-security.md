@@ -1441,7 +1441,7 @@ The function is `projects.has_role(uuid, text)`. A contract publishes a function
 An access function that checks one row runs once for every row that a query looks at. For the question "which of
 these may the caller see", the other direction is cheaper. The function runs once per statement and returns the set
 of ids it allows. Postgres then finds those rows through the index on the id. A set-shaped access function returns an
-`AccessSet<T>`, and a rule checks the set with `Contains`:
+`AccessSet<T>`. A rule checks with `Contains` whether an id is in the set, and with `Any` whether the set holds an id at all:
 
 ```csharp
 [AccessFunction<Ticket>("tickets_i_watch", Shape = AccessFunctionShape.Set)]
@@ -1775,6 +1775,21 @@ A rule checks the set as it checks any set, with `Contains`, once per statement.
 the rule's SQL by the id's full name and the set. The export writes the policy with the function that a contribution
 declares for that set and that id. The Membership package declares this for the two functions it writes for each
 resource, so a host only lists its contribution.
+
+A rule can also ask whether the set holds a resource at all, with `Any()`. Use `Any()` when the access does not depend
+on the row. In this rule, a seat with `clients.view` on at least one project reads every client of its tenant:
+
+```csharp
+[RowAccess<Client>(RowOperations.Read)]
+public static partial class ProjectMembersReadTheClients
+{
+    public static bool Allows(Client client, IRowUser user) => user.Holds<ProjectId>("clients.view").Any();
+}
+```
+
+The generator writes `EXISTS (SELECT 1 FROM ...)`, which Postgres runs once per statement. A role on a project gives a
+permission of another module only when the rules of the project allow it with
+[`OtherPermissions`](membership/reference/rules.md#otherpermissions).
 
 - **The function's name is set in one place, or nowhere.** The functions take their names from the resource's
   rules. A database that already has its own names keeps them in the rules, under `functions:`, and nothing else
