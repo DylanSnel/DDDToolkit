@@ -33,7 +33,8 @@ changes:
 - The Membership docs describe the holders of a permission on a resource (`HoldersAsync`).
 - The Membership docs describe the DataLoader for the members of a resource.
 - The docs of the Tenancy sample describe workshops, a resource with several leads.
-- The agent skill covers `RoleAudience`, `[OwnersByRole]`, `HoldersAsync` and `Add{Resource}MembersDataLoader()`.
+- The agent skill covers `RoleAudience`, `[OwnersByRole]`, `HoldersAsync`, `IHoldersAtPlace` and
+  `Add{Resource}MembersDataLoader()`.
 
 ## [0.61.1] - 2026-12-23
 

@@ -697,6 +697,9 @@ composed over several: [references/graphql.md](references/graphql.md). The mista
 - `members.HoldersAsync(resource, permission, ct)` returns who holds a permission on a resource: `Members`, `FromAbove`
   and `ToNotify` (the members, or the people from above when no member holds it). Call `HoldersAsync` from system work
   to choose who gets a notification. `HoldersAsync` is no access check.
+- With Tenancy, the generated class returns the holders at a unit. For a place of the application, such as a berth,
+  register an `IHoldersAtPlace<TResourceId, TPlaceId, TMemberId>`. `HoldersAsync` throws an `InvalidOperationException`
+  for a place of the application without this registration.
 - `services.AddBoardMembersDataLoader()` of `DylansTechStack.Pro.Membership.DataLoaders` registers
   `IMembersDataLoader<BoardId, BoardMember>` for a GraphQL field that shows members. Do not write that loader by hand.
 - `RenameAsync` of a role service takes a name only. `SetDescriptionAsync` sets the description. The role class has
