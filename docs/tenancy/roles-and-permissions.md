@@ -287,8 +287,8 @@ await roles.OpenToEveryResourceAsync(role, cancellationToken);
 - `CreateForResourceAsync` requires `tenancy.roles.create-for-resource` or `tenancy.roles.manage`, for the whole tenant. The
   permission `tenancy.roles.create-for-resource` allows no other change of a role.
 - Tenancy stores no table of the application's resources, so `CreateForResourceAsync` does not check that the resource exists.
-  A role for an id that no resource has goes to no member. A handler that can read the resource checks the resource before the
-  call.
+  No member can hold a role for an id that no resource has, because the member service gives the role only to members of that
+  resource. A handler that can read the resource checks before the call that the resource exists in the caller's tenant.
 - `ListForResourceAsync` returns the roles for this resource and the roles for every resource. Archived roles are in the list
   too.
 - `OpenToEveryResourceAsync` requires `tenancy.roles.manage`. The method sets `ResourceId` to `null`, and the members keep the
