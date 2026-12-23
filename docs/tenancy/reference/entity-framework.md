@@ -802,7 +802,7 @@ Tenancy's Entity Framework package maps both through `AddDDDToolkitConventions()
 
 - The class is kept to a tenant, with [`OfTenantAttribute`](#oftenantattribute) or `ScopeToTenant`, because the save reads the actor from the Tenancy user. The first save throws an `InvalidOperationException` when a marked class is not kept to a tenant.
 - In a hierarchy stored in one table, mark the class at the root.
-- The save sets `Created` and `Changed`. Read them after the save, because a new aggregate has no value in them before its first save.
+- The save sets `Created` and `Changed`. Read `Created` and `Changed` after the save, because a new aggregate has no value in them before its first save.
 - `Created` never changes after the first save. `Changed` stays as it is when a save changes only the `Version` of the aggregate, because a row of one of its entities in another table changed.
 - When you mark a class that already has a table, add a migration for the new columns.
 

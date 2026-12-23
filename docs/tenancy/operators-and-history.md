@@ -111,14 +111,16 @@ public sealed partial class Project
 }
 ```
 
-- `Recorded<SeatId>` has the moment, `At`, and the actor, `By`. The actor has a `Kind`, and next to it a `Seat`, an
-  `Identity` or a `Scope`.
+- `Recorded<SeatId>` has the moment, `At`, and the actor, `By`. The actor has a `Kind`. The kind
+  `seat` has a `Seat`. The kinds `operator` and `integration` have an `Identity` and a `Scope`. The kinds `system` and
+  `token` have a `Scope`.
 - The attribute is in `DTS.Tenancy.Abstractions`, so a Domain project needs no Entity Framework. The type argument is
   your seat id, because a module in another assembly references the seat id and cannot reference your seat class.
 - `modelBuilder.AddDDDToolkitConventions()` maps both properties to ten columns of the row
   ([`TenancyAttribution`](reference/entity-framework.md#tenancyattribution)). The context has no line for them.
 - Every save fills the properties from the Tenancy user and the clock of the host. No method of the aggregate sets
-  them. Read them after the save, because a new aggregate has no value in them before.
+  `Created` or `Changed`. Read `Created` and `Changed` after the save, because a new aggregate has no value in them
+  before its first save.
 
 The diagram shows one save of Leo. Purple is the marked aggregate. Green is Leo's seat, the interceptor of the save
 and the value that the save writes. Grey is the value that a later save leaves as it is:
@@ -143,7 +145,7 @@ flowchart LR
 | A connection with another system (`access.BeginIntegrationIn`) | `integration` | | the id of the connection | the scope of the work |
 
 - The columns are named after the property: `CreatedAt`, `CreatedByKind`, `CreatedBySeat`, `CreatedByIdentity` and
-  `CreatedByScope`, and the same five for `Changed`. They hold ids and never a [name](names-and-languages.md#names).
+  `CreatedByScope`, and the same five for `Changed`. The columns hold ids and never a [name](names-and-languages.md#names).
 - A query filters and sorts on them, for example
   `db.Projects.Where(project => project.Created.By.Seat == seat).OrderByDescending(project => project.Changed.At)`.
 - `Created` never changes after the first save.

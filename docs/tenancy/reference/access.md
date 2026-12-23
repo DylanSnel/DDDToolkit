@@ -1230,7 +1230,7 @@ public sealed record RecordedActor<TSeatId>
     where TSeatId : struct, IEntityId, IEquatable<TSeatId>
 ```
 
-Who wrote a row, as the columns of the row keep it. They hold ids and a scope, and never a name or an address.
+Who wrote a row, as the columns of the row keep it. The columns hold ids and a scope. The columns never hold a name or an address.
 
 | Kind | What it is named by |
 |---|---|
