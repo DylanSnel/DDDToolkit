@@ -438,13 +438,14 @@ A member can make these changes to its place on a resource:
 
 After such a change the member can lack the permission that the save needs. Row level security (RLS) checks that
 permission on every row that the save writes, so RLS would refuse the save. The member service therefore saves such a
-change as system work in the module's scope, for the caller, when both of these conditions hold:
+change as system work in the scope of the resource, for the caller, when both of these conditions hold:
 
-- the request in hand is the one whose check read this resource;
+- the access check of the current request read this resource;
 - the unit of work holds no change besides the resource and its members.
 
-In every other case the member service saves as the caller, and RLS checks every row. With Tenancy, the join begins the
-system work for the caller's seat, so the history names who left ([System work](checks-and-saves.md#system-work)).
+In every other case the member service saves as the caller, and RLS checks every row. When the members are seats, DTS Pro
+begins the system work for the caller's seat, so the rows record that seat in `Created` and `Changed`
+([System work](checks-and-saves.md#system-work)).
 
 ### The role service
 
