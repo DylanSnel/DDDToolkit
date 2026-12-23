@@ -14,7 +14,7 @@ DTS Pro 0.65.0 comes out with this release and has the new supporting domain Cli
 
 ### Added
 
-- `AccessSet<T>.Any()` in a row access rule asks whether a set holds a value. For example,
+- In a row access rule, `AccessSet<T>.Any()` returns `true` when the set holds at least one value. For example,
   `user.Holds<ProjectId>("clients.view").Any()` allows a caller that holds the permission on at least one project. The
   generator writes `EXISTS (SELECT 1 FROM ...)`, which Postgres runs once per statement.
 - The pages below `clients/` and the agent skill describe Clients, a new supporting domain of DTS Pro.

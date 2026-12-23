@@ -25,7 +25,8 @@ The client has the contact Wren Holt and the location Pier 12.
 - **Log.** A note, a phone call or a meeting is a row in the log of a client. The package has no method that changes or
   deletes a row. The log is optional.
 
-A client is never deleted. `DeactivateAsync` sets `IsActive` to `false`, and the work of the client keeps its reference.
+A client is never deleted. `DeactivateAsync` sets `IsActive` to `false`. A record of another module, such as a project,
+keeps the id of the client.
 
 Clients has no permissions. The application puts an access attribute on its request, such as
 `[RequiresPermission("clients.manage")]`. The access check refuses a caller without the permission. `DTS.Clients.Tenancy`

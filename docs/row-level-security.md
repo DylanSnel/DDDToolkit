@@ -1441,7 +1441,7 @@ The function is `projects.has_role(uuid, text)`. A contract publishes a function
 An access function that checks one row runs once for every row that a query looks at. For the question "which of
 these may the caller see", the other direction is cheaper. The function runs once per statement and returns the set
 of ids it allows. Postgres then finds those rows through the index on the id. A set-shaped access function returns an
-`AccessSet<T>`. A rule checks with `Contains` whether an id is in the set, and with `Any` whether the set holds an id at all:
+`AccessSet<T>`. A rule checks with `Contains` whether an id is in the set, and with `Any` whether the set holds at least one id:
 
 ```csharp
 [AccessFunction<Ticket>("tickets_i_watch", Shape = AccessFunctionShape.Set)]
@@ -1776,7 +1776,7 @@ the rule's SQL by the id's full name and the set. The export writes the policy w
 declares for that set and that id. The Membership package declares this for the two functions it writes for each
 resource, so a host only lists its contribution.
 
-A rule can also ask whether the set holds a resource at all, with `Any()`. Use `Any()` when the access does not depend
+`Any()` in a rule is `true` when the set holds at least one id. Use `Any()` when the access does not depend
 on the row. In this rule, a seat with `clients.view` on at least one project reads every client of its tenant:
 
 ```csharp

@@ -647,7 +647,7 @@ outbox.AddClientsDomainEvents().AddClientNoteDomainEvents();
 ```
 
 - One module of the application owns the classes, the requests, the permissions and the `[RowAccess]` rules. Another module
-  stores the client id and keeps a copy of the name from an integration event. It does not call `IClientService`.
+  stores the client id and keeps a copy of the name from an integration event. The other module does not call `IClientService`.
 - `IClientService` has a method per change, such as `CreateAsync(new ClientDraft(name), ct, parent, configure)`,
   `ChangeParentAsync` and `AddContactAsync`. `FindOrCreateAsync(name, ct)` returns one client for two calls at the same moment.
 - An organization can have an organization above it, on any number of levels. The service refuses a cycle with
@@ -815,8 +815,8 @@ composed over several: [references/graphql.md](references/graphql.md). The mista
 - Without a `ManagesMembers` permission, only system work changes the members, in the service and on Postgres.
 - A row rule takes `IRowUser`, not `ICurrentUser`, and asks a resource with members by its id, which is all a module's
   contracts publish of it: `user.Sees<ProjectId>().Contains(row.ProjectId)`, `user.Holds<ProjectId>(permission)` and
-  `user.FellowMembers<ProjectId, SeatId>()`. `user.Holds<ProjectId>(permission).Any()` asks whether the caller holds
-  the permission on at least one project, for a row that belongs to no project. No rule names the SQL function: the Membership contribution says which of
+  `user.FellowMembers<ProjectId, SeatId>()`. `user.Holds<ProjectId>(permission).Any()` is `true` when the caller holds
+  the permission on at least one project. Use it for a row that belongs to no project. No rule names the SQL function: the Membership contribution says which of
   its functions answers. Tenancy's questions are asked of the user too, without type arguments where the module declares
   the classes or has the `[assembly: TenancyIds<...>]` line: `user.UnitsWhereIHold(permission)`, `user.CurrentSeatId()`.
 - Tenancy's and Membership's SQL on Postgres comes with referencing their Postgres packages, from what the

@@ -159,7 +159,7 @@ public static partial class WatchersReadTheTicketsTheyWatch
     public static bool Allows(Ticket ticket, IRowUser user) => TicketsIWatch.Ids(user).Contains(ticket.Id);
 }
 
-/// <summary>A caller who watches at least one ticket reads every ticket, asked of the set with <c>Any</c>.</summary>
+/// <summary>A caller who watches at least one ticket reads every ticket. The rule calls <c>Any</c> on the set.</summary>
 [RowAccess<Ticket>(RowOperations.Read)]
 public static partial class WatchersOfAnyTicketReadEveryTicket
 {

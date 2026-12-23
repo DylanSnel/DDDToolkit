@@ -156,8 +156,8 @@ services.AddKvkCompanyRegister(options => options.ApiKey = configuration["Kvk:Ap
 - `Address` selects the environment of the KVK. The default is the live register. `https://api.kvk.nl/test/api/v2/zoeken` is
   the test environment.
 - `Timeout` is 5 seconds and `MaxResults` is 8 companies by default.
-- The register sends the text that a person types to the KVK. The log holds no text and no number of a search.
-- Read the terms of use of the KVK before you store or show the data. The terms ask for the date of the lookup.
+- The register sends the text that a person types to the KVK. The register writes no search text and no KVK number to the application log.
+- Read the terms of use of the KVK before you store or show the data. The terms require the date of the lookup.
 
 The diagram shows the client of Harbor Works after `FillFromRegisterAsync` and after a new address. Purple: the client; green:
 the values that the register or a person gives.
