@@ -14,13 +14,21 @@
 <body>
 <!--
   GitHub removes links with a scheme other than http and https from a pull request. A pull request therefore links to
-  this page with ?repo=<owner>/<name>&pr=<number>. The page forwards to the checkout-pull-request link of the VS Code
-  extension GitHub Pull Requests (github.vscode-pull-request-github).
+  this page with ?repo=<owner>/<name>&pr=<number>. The page forwards to dts-vs://code with the same values.
+  tools/OpenInVisualStudio/Open-InVisualStudio.ps1 opens the clone in VS Code. Then the script opens the links
+  checkout-pull-request and open-pull-request-webview of the VS Code extension GitHub Pull Requests
+  (github.vscode-pull-request-github). The link with the id "direct" in the
+  paragraph with the id "direct-line" opens the checkout-pull-request link. A PC without the scheme dts-vs uses that link.
 -->
 <h1>Open in VS Code</h1>
 <p id="what"></p>
 <p><a class="button" id="open" href="#">Open in VS Code</a></p>
-<p>The browser asks once whether it may open VS Code. VS Code needs the extension
+<p>The browser asks once whether it may open the link. The link starts <code>Open-InVisualStudio.ps1</code>.
+<code>tools/OpenInVisualStudio/Install-OpenInVisualStudio.ps1</code> in DylansTechStack/DDDToolkit registers that script
+for the scheme <code>dts-vs</code>. That script finds the clone, opens the clone in VS Code and then opens the pull request.</p>
+<p id="direct-line">Without the scheme <code>dts-vs</code>, use <a id="direct" href="#">the link of the extension</a>. The
+extension then needs a folder of the repository that VS Code has opened before.</p>
+<p>VS Code needs the extension
 <a href="https://marketplace.visualstudio.com/items?itemName=GitHub.vscode-pull-request-github">GitHub Pull Requests</a>,
 signed in to GitHub. The extension shows a dialog to check out the branch and then shows the pull request.</p>
 <script>
@@ -32,14 +40,17 @@ signed in to GitHub. The extension shows a dialog to check out the branch and th
   const valid = /^[A-Za-z0-9-]+\/[A-Za-z0-9._-]+$/.test(repo) && /^[1-9][0-9]{0,8}$/.test(pr);
   if (valid) {
     const pullRequest = 'https://github.com/' + repo + '/pull/' + pr;
-    const link = 'vscode://github.vscode-pull-request-github/checkout-pull-request?uri=' + encodeURIComponent(pullRequest);
+    const link = 'dts-vs://code?repo=' + encodeURIComponent(repo) + '&pr=' + pr;
     what.textContent = 'Pull request ' + pr + ' of ' + repo + '.';
     button.href = link;
+    document.getElementById('direct').href =
+      'vscode://github.vscode-pull-request-github/checkout-pull-request?uri=' + encodeURIComponent(pullRequest);
     location.href = link;
   } else {
     what.textContent = 'The link has no valid repo and pull request number.';
     what.className = 'error';
     button.remove();
+    document.getElementById('direct-line').remove();
   }
 </script>
 </body>
