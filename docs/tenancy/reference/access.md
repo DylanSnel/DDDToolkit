@@ -116,7 +116,7 @@ public IDisposable BeginSystem()
 
 Begins system work outside any tenant in Tenancy's own scope, `tenancy`. It is for provisioning a tenant, when no tenant exists yet, so there is no tenant to begin in and no seat whose rights could do it. Of Tenancy's managers, only provisioning accepts it. The work reads nothing inside a tenant, and is recorded as the system in Tenancy's scope. It ends when the result is disposed.
 
-**Returns**: The work, which ends when it is disposed. The user before it is current again then.
+**Returns**: The work. Dispose the result to end the work. The Tenancy user from before the call is then the current user again.
 
 **Remarks**
 
@@ -148,7 +148,7 @@ Begins system work outside any tenant in `scope`, such as a module's import that
 
 - `scope`: The scope of the work, such as the module's name: lower case letters, digits, `_` and `-`.
 
-**Returns**: The work, which ends when it is disposed. The user before it is current again then.
+**Returns**: The work. Dispose the result to end the work. The Tenancy user from before the call is then the current user again.
 
 **Exceptions**
 
@@ -187,7 +187,7 @@ Take the tenant, and what the work changes, from the current tenant or from your
 - `actingSeat`: The seat of the person who asked for the work. It is only recorded in the history, and adds no rights.
 - `scope`: The scope of the work: Tenancy's own, which writes Tenancy's tables, unless a module's own work passes its name. Lower case letters, digits, `_` and `-`.
 
-**Returns**: The work, which ends when it is disposed. The user before it is current again then.
+**Returns**: The work. Dispose the result to end the work. The Tenancy user from before the call is then the current user again.
 
 **Exceptions**
 
@@ -223,7 +223,7 @@ Begins system work inside one tenant that answers a link carrying a token a seat
 - `seat`: The seat the token stands for.
 - `scope`: The scope of the work, the module's name: lower case letters, digits, `_` and `-`.
 
-**Returns**: The work, which ends when it is disposed. The user before it is current again then.
+**Returns**: The work. Dispose the result to end the work. The Tenancy user from before the call is then the current user again.
 
 **Exceptions**
 
@@ -259,7 +259,7 @@ Begins system work inside one tenant for a connection to another system, such as
 - `connection`: The id of the connection. The application chooses this id and uses it to look up the name of the other system.
 - `scope`: The scope of the work, such as `integrations`: lower case letters, digits, `_` and `-`.
 
-**Returns**: The work, which ends when it is disposed. The user before it is current again then.
+**Returns**: The work. Dispose the result to end the work. The Tenancy user from before the call is then the current user again.
 
 **Exceptions**
 
