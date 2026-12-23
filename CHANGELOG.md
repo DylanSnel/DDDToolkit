@@ -30,6 +30,17 @@ DTS Pro releases 0.62.0 on this release. DTS Pro 0.62.0 adds `[RecordsWhoChanged
 - The agent skill describes `[RecordsWhoChanged<SeatId>]`, `BeginIntegrationIn` and `AddTenancyRecordedTypes`.
 - The diagnostics page describes DDD10005 of DTS Pro.
 
+## [0.61.1] - 2026-12-23
+
+DTS Pro 0.61.1 comes out with this release. In DTS Pro 0.61.1, a request whose seat lookup threw gets the server error
+`Tenancy.Seat.Lookup-Failed`. The packages of the core have no code changes.
+
+### Changed
+
+- The section "Passing the tenant to Postgres" of the page "Row level security on Postgres" describes a seat lookup that
+  throws.
+- The agent skill describes the code `Tenancy.Seat.Lookup-Failed`.
+
 ## [0.61.0] - 2026-12-23
 
 ### Added

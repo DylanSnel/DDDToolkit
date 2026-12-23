@@ -2356,7 +2356,10 @@ The seat is read as the lists read seats, untracked, and not loaded as a command
 
 **Remarks**
 
-The refusals of the result: `Tenancy.NotSeated` for every caller that is not a seat: nobody, whatever it was refused for, and system work, which has no seat of its own to show.
+The refusals of the result:
+
+- `Tenancy.Seat.Lookup-Failed`: the lookup of the caller's seat threw.
+- `Tenancy.NotSeated`: the caller is nobody for any other reason, or the caller is system work. System work has no seat to show.
 
 **Example**
 
