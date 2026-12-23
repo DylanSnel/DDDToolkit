@@ -7,8 +7,8 @@
 
 ## Context
 
-A value object declared its rules with FluentValidation, through the package `DTS.DDD.FluentValidation`. Validating one
-valid value took 230 ns and allocated 736 bytes. The failures had to be mapped to `ValidationError`.
+A value object declared its rules with FluentValidation, through the package `DTS.DDD.FluentValidation`. Validating
+one valid value took 230 ns and allocated 736 bytes. The failures had to be mapped to `ValidationError`.
 
 ## Decision
 
@@ -26,6 +26,6 @@ valid value took 230 ns and allocated 736 bytes. The failures had to be mapped t
 
 ## Consequences
 
-- Validating a valid value takes 16 ns, and the validation allocates nothing. See [Performance](../docs/performance.md).
+- Validating a valid value takes 16 ns. The validation allocates nothing. See [Performance](../docs/performance.md).
 - The rule set is fixed. A diagnostic reports a call that the generator does not know.
 - Open: the removal of `DTS.DDD.FluentValidation`. The package is still in the repository.

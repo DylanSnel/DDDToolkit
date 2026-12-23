@@ -7,8 +7,8 @@
 
 ## Context
 
-.NET 11 is available, and .NET 10 is the version with long-term support (LTS). Entity Framework Core 11 and Npgsql 11
-have breaking changes that the packages have to handle.
+.NET 11 is available. .NET 10 is the version with long-term support (LTS). Entity Framework Core 11 and Npgsql 11 have
+breaking changes that the packages have to handle.
 
 ## Decision
 

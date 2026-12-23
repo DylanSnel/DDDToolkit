@@ -9,7 +9,7 @@
 
 A web app that keeps its tokens in the browser gives a script on the page access to those tokens. A backend for
 frontend (BFF) keeps the tokens on the server and gives the browser one `HttpOnly` cookie. The endpoints hold no
-domain rules, and applications use different identity providers.
+domain rules. Applications use different identity providers.
 
 ## Decision
 
