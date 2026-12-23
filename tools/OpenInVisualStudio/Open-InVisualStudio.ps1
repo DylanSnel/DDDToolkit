@@ -126,13 +126,19 @@ if ($action -eq 'code') {
     $running = [bool](Get-Process Code -ErrorAction SilentlyContinue)
     $wait = if ($running) { 3 } else { 15 }
     $uri = [Uri]::EscapeDataString("https://github.com/$repository/pull/$pullRequest")
-    $pullRequestLink = "vscode://github.vscode-pull-request-github/checkout-pull-request?uri=$uri"
+    $checkoutLink = "vscode://github.vscode-pull-request-github/checkout-pull-request?uri=$uri"
+    # The checkout link only checks out the branch. The webview link opens the description, the comments and the
+    # files of the pull request in an editor tab.
+    $webviewLink = "vscode://github.vscode-pull-request-github/open-pull-request-webview?uri=$uri"
     Write-Host "Start $code $clone"
-    Write-Host "Wait $wait seconds, then open $pullRequestLink"
+    Write-Host "Wait $wait seconds, then open $checkoutLink"
+    Write-Host "Wait 2 seconds, then open $webviewLink"
     if (-not $WhatIf) {
         & $code $clone
         Start-Sleep -Seconds $wait
-        Start-Process $pullRequestLink
+        Start-Process $checkoutLink
+        Start-Sleep -Seconds 2
+        Start-Process $webviewLink
         Start-Sleep -Seconds 2
     }
     exit 0

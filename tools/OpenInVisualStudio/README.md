@@ -59,6 +59,8 @@ takes three steps:
 3. `Open-InVisualStudio.ps1` finds the clone in the same way as for Visual Studio and runs `code <clone>`. The script
    waits 3 seconds when VS Code runs, and 15 seconds when VS Code has to start. Then the script opens
    `vscode://github.vscode-pull-request-github/checkout-pull-request?uri=https://github.com/<owner>/<name>/pull/<number>`.
+4. The script waits 2 seconds and opens the link `open-pull-request-webview` of the extension with the same `uri`.
+   That link opens the description, the comments and the files of the pull request in an editor tab.
 
 The extension shows a dialog that offers to check out the pull request. When you confirm, the extension checks out
 the branch and shows the pull request in the sidebar. VS Code needs the extension, signed in with a GitHub account
