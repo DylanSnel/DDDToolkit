@@ -8,6 +8,16 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 [commit log](https://github.com/DylansTechStack/DDDToolkit/commits/main) and the
 [git tags](https://github.com/DylansTechStack/DDDToolkit/tags).
 
+## [0.65.0] - Unreleased
+
+DTS Pro 0.65.0 has the new supporting domain Features, for the parts of an application that a tenant can have or miss.
+
+### Added
+
+- The page `docs/features/overview.md` describes the catalogue, the packages, `[RequiresFeature]`, the copy per module and
+  the order of the rules.
+- The agent skill has the section Features.
+
 ## [0.64.0] - Unreleased
 
 DTS Pro 0.64.0 has the new supporting domain Branding, for the colours and the logo slots of a tenant or another

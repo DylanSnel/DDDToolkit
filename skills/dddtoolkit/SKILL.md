@@ -581,6 +581,41 @@ One of the modules renames its classes with `[assembly: TemplateFacadeName("Stor
 Do not write a table of files, a key scheme or an image check by hand. Full page:
 `storage/overview`.
 
+## Features
+
+An application with parts that a tenant can have or miss uses Features of DTS Pro (`DylansTechStack.Pro.Features`).
+
+```csharp
+public static class ProjectFeatures
+{
+    public const string Phasing = "phasing";
+
+    [Features]
+    public static IReadOnlyList<Feature> All { get; } = [new(Phasing, "Phasing", Availability.Included) { PerResource = true }];
+}
+
+[RequiresFeature(ProjectFeatures.Phasing), OnResource(ProjectPermissions.ManagePhases)]   // commands only
+public sealed record SetUpPhasingCommand(ProjectId Project) : IResultCommand<Project>, IProjectsRequest;
+
+services.AddFeatures(options => options.AddFrom(typeof(ProjectFeatures)));
+services.AddFeatureCopy<IProjectsRequest, ProjectsContext>();   // modelBuilder.AddFeatureCopy() maps FeatureCopies
+services.AddFeatureAccess<IProjectsRequest>();                  // the check of [RequiresFeature]
+```
+
+- One module owns the tables. It declares `[FeatureControlAggregate<TId>]`, `[FeatureSwitchAggregate<TId>]`,
+  `[FeatureRuleAggregate<TId>]`, `[FeatureLabelAggregate<TId>]` and `[LabelAssignmentAggregate<TId>]`, calls
+  `modelBuilder.AddFeatures(scope: nameof(FeatureSwitch.TenantId))`, `services.AddFeaturesEntityFramework<TContext>()`
+  and `services.AddFeaturesTenancy()`, and changes the rows with `FeatureService`. Its outbox registration calls
+  `outbox.AddFeaturesDomainEvents()`, because the events of the package are generic.
+- Every other module keeps a copy. The owner publishes `IFeatureFactsReader.ReadTenantAsync` and `ReadRulesAsync` in
+  integration events, and the handlers call `IFeatureCopy<TRequests>.SetTenantAsync` and `SetRulesAsync`. Never read the
+  tables of Features from another module.
+- A handler takes `IFeatures<TRequests>` for `IsActiveAsync`, `ListAsync` and `FindAsync`.
+- A feature is active when it is released (enforced rule, override, label rule, rule for everyone, catalogue) and an
+  operator locked it on, or no lock is set and the tenant has the feature with its switch on.
+- `FeatureSet` holds the features of one resource, such as a project.
+- Do not write a table of flags or an `if` on a tenant id by hand. Full page: `features/overview`.
+
 ## Branding
 
 An application that lets a tenant change its colours uses Branding of DTS Pro (`DylansTechStack.Pro.Branding`).
@@ -824,6 +859,7 @@ this skill:
 | The activity and the duration of each request (`DtsTelemetry`), OpenTelemetry in a host | `telemetry` |
 | Files through `IObjectStorage` and Supabase Storage | `supabase-storage` |
 | A table of files with kinds, slots, usage and clean-up (DTS Pro Storage) | `storage/overview` |
+| Features that a tenant can have or miss (DTS Pro Features) | `features/overview` |
 | The colours and the logos of a tenant (DTS Pro Branding) | `branding/overview`, `branding/colours`, `branding/mail-colours-and-logos` |
 | The history of a record, who changed what and when (DTS Pro Audit) | `audit/overview` |
 | A web app that signs in through the API and holds no token (`AddBff`, `AddSupabaseBff`, `UseBff`, `MapSupabaseBff`) | `bff` |
