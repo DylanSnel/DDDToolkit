@@ -5,8 +5,8 @@ request. Another repository gets the same links with a copy of the workflow.
 
 - The Visual Studio link checks out the branch of the pull request in a clone on a Windows PC and opens the solution in
   Visual Studio.
-- The VS Code link checks out the pull request in VS Code and shows its description, comments and changes. See
-  "VS Code link".
+- The VS Code link opens the clone in VS Code, checks out the pull request and shows its description, comments and
+  changes. See "VS Code link".
 
 The Visual Studio link takes three steps:
 
@@ -49,24 +49,25 @@ Run in Windows PowerShell, from this folder:
 ## VS Code link
 
 The VS Code link uses the extension [GitHub Pull Requests][extension] (`github.vscode-pull-request-github`). The link
-takes two steps:
+takes three steps:
 
 1. The pull request links to
    `https://dylanstechstack.github.io/DDDToolkit/open-in-vs-code/?repo=<owner>/<name>&pr=<number>`. The source of
    that page is `website/static/open-in-vs-code/index.html`.
-2. The page forwards to
+2. The page forwards to `dts-vs://code?repo=<owner>/<name>&pr=<number>`. The browser asks once whether it may open the
+   link.
+3. `Open-InVisualStudio.ps1` finds the clone in the same way as for Visual Studio and runs `code <clone>`. The script
+   waits 3 seconds when VS Code runs, and 15 seconds when VS Code has to start. Then the script opens
    `vscode://github.vscode-pull-request-github/checkout-pull-request?uri=https://github.com/<owner>/<name>/pull/<number>`.
-   The browser asks once whether it may open VS Code.
 
 The extension shows a dialog that offers to check out the pull request. When you confirm, the extension checks out
-the branch and shows the pull request in the sidebar. VS Code needs:
+the branch and shows the pull request in the sidebar. VS Code needs the extension, signed in with a GitHub account
+that can read the repository. An organization with SAML single sign-on (SSO) also needs SSO access for the token of
+VS Code. Sign in at `https://github.com/orgs/<organization>/sso`, sign out of GitHub in VS Code and sign in again.
 
-- The extension, signed in with a GitHub account that can read the repository.
-- A clone of the repository that VS Code has opened before. The extension uses the folder that VS Code has open with
-  that repository. Without such a folder, the extension looks up the folders of the repository in the Git extension of
-  VS Code and opens the first one. When the Git extension has no such folder, the extension offers to clone the
-  repository.
-
-The VS Code link needs no install script. The scheme `vscode` comes with VS Code.
+The page also shows the link of the extension without `dts-vs`. With that link, the extension takes the folder that
+VS Code has open with the repository, or a folder that the Git extension of VS Code opened before. When the Git
+extension has no such folder, the extension offers to clone the repository. The script in step 3 opens the clone
+first, so the link through `dts-vs` does not depend on these folders.
 
 [extension]: https://marketplace.visualstudio.com/items?itemName=GitHub.vscode-pull-request-github
