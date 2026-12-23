@@ -638,6 +638,7 @@ modelBuilder.AddClientNotes();
 services.AddClients(options => options.AddContactRoles("invoicing"));
 services.AddClientsEntityFramework<ClientsContext>();        // IClientService
 services.AddClientNotesEntityFramework<ClientsContext>();    // IClientNoteService
+services.AddKvkCompanyRegister(options => options.ApiKey = key); // optional, DylansTechStack.Pro.Clients.Kvk
 services.AddClientsDataLoaders();
 services.AddClientNoteDataLoaders();
 services.AddClientsTenancy<Client, TenantId, SeatId>();
@@ -651,6 +652,9 @@ outbox.AddClientsDomainEvents().AddClientNoteDomainEvents();
   `ChangeParentAsync` and `AddContactAsync`. `FindOrCreateAsync(name, ct)` returns one client for two calls at the same moment.
 - An organization can have an organization above it, on any number of levels. The service refuses a cycle with
   `Clients.Parent.Cycle`.
+- `ICompanyRegister.SearchAsync(text, ct)` finds companies. `FillFromRegisterAsync(client, new RegisterReference(number, branch),
+  ct)` takes the name, the KVK number and the address over. For a new client, set `Company` on the `ClientDraft`.
+  `Client.Register` holds the date of the lookup and the values that still come from the register.
 - A client is never deleted. `DeactivateAsync` sets `IsActive` to `false`.
 - The domain events hold ids only. Map one in an `IOutboundIntegrationEvent` class to send it to another module.
 - An infrastructure project references `DylansTechStack.Pro.Clients.EntityFramework` with `PrivateAssets="compile"`.

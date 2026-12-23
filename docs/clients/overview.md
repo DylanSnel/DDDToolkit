@@ -14,6 +14,8 @@ The client has the contact Wren Holt and the location Pier 12.
 
 - **Client.** A client has a unique name and an optional unique code. It also has contact details, a billing address and
   registration numbers, such as the number of the Dutch chamber of commerce (KVK).
+- **Company register.** A form can search a register such as the Dutch trade register. The client stores which values come
+  from the register and when the application read them.
 - **Parent.** An organization can have an organization above it, on any number of levels. The service refuses a cycle.
   A client takes no values from the client above it.
 - **Contacts.** A contact has a name, a job title, an email address, a phone number and roles. The application gives the
@@ -79,6 +81,7 @@ classDiagram
 - **A note** is a line in the log, such as a phone call with Wren about the planning.
 - **`IClientService`** creates and changes clients, contacts and locations.
 - **`IClientNoteService`** adds notes.
+- **`ICompanyRegister`** finds companies, such as Eastport Authority, for the form of a client.
 
 ## The packages
 
@@ -88,6 +91,7 @@ classDiagram
 | `DylansTechStack.Pro.Clients` | The templates, `IClientService`, `IClientNoteService`, the domain events and the errors. The package contains no database code. |
 | `DylansTechStack.Pro.Clients.EntityFramework` | The tables `Clients`, `ClientContacts`, `ClientLocations` and `ClientNotes`, the repositories and the registration of the services. |
 | `DylansTechStack.Pro.Clients.DataLoaders` | GreenDonut DataLoaders for clients, contacts, locations, notes, the clients below a client and the clients above it. |
+| `DylansTechStack.Pro.Clients.Kvk` | The Dutch trade register as the company register, through the Zoeken API of the KVK. |
 | `DylansTechStack.Pro.Clients.Tenancy` | The tenant on every new client and note. |
 
 ## Clients in one module of the application

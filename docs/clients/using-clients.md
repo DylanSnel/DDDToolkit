@@ -127,7 +127,7 @@ public sealed class CreateClientHandler(IClientService clients) : IResultCommand
 
 | Part | Methods of `IClientService` |
 |---|---|
-| Client | `CreateAsync`, `FindOrCreateAsync`, `RenameAsync`, `ChangeCodeAsync`, `ChangeKindAsync`, `ChangeParentAsync`, `ChangeContactDetailsAsync`, `ChangeBillingAddressAsync`, `ChangeRegistrationAsync`, `DeactivateAsync`, `ReactivateAsync` |
+| Client | `CreateAsync`, `FindOrCreateAsync`, `RenameAsync`, `ChangeCodeAsync`, `ChangeKindAsync`, `ChangeParentAsync`, `ChangeContactDetailsAsync`, `ChangeBillingAddressAsync`, `ChangeRegistrationAsync`, `FillFromRegisterAsync`, `DeactivateAsync`, `ReactivateAsync` |
 | Contacts | `AddContactAsync`, `ChangeContactAsync`, `ChangeContactRolesAsync`, `ChangeDefaultContactAsync`, `ChangeBillingContactAsync`, `DeactivateContactAsync`, `ReactivateContactAsync` |
 | Locations | `AddLocationAsync`, `RenameLocationAsync`, `ChangeLocationAddressAsync`, `ChangeLocationContactAsync`, `ChangePrimaryLocationAsync`, `RemoveLocationAsync` |
 | Reads | `GetAsync`, `ListAsync`, `ListSubsidiariesAsync`, `ListAncestorsAsync`, `ListByContactAsync`, `ListByLocationAsync` |
@@ -139,6 +139,52 @@ public sealed class CreateClientHandler(IClientService clients) : IResultCommand
 - A list of clients with paging is a query of the application on its context, such as `ListClientsQuery` in the sample.
 
 `IClientNoteService.AddAsync(client, kind, body, ...)` adds a note, a phone call or a meeting to the log.
+
+## Fill a client from a company register
+
+A form can search a company register while a person types the name of a client. `ICompanyRegister` is the register. The
+package `DylansTechStack.Pro.Clients.Kvk` connects the Dutch trade register of the chamber of commerce (KVK). Without a
+register, a search returns an empty list.
+
+**Program.cs**
+
+```csharp
+services.AddKvkCompanyRegister(options => options.ApiKey = configuration["Kvk:ApiKey"]!);
+```
+
+- The application needs an API key of the KVK. Keep the key in user secrets or in an environment variable.
+- `Address` selects the environment of the KVK. The default is the live register. `https://api.kvk.nl/test/api/v2/zoeken` is
+  the test environment.
+- `Timeout` is 5 seconds and `MaxResults` is 8 companies by default.
+- The register sends the text that a person types to the KVK. The log holds no text and no number of a search.
+- Read the terms of use of the KVK before you store or show the data. The terms ask for the date of the lookup.
+
+The diagram shows the client of Harbor Works after `FillFromRegisterAsync` and after a new address. Purple: the client; green:
+values from the register; grey: a value that a person typed.
+
+```mermaid
+flowchart LR
+    kvk["<b>KVK register</b><br/><small>Eastport Authority</small>"]:::good
+    filled["<b>Client</b><br/><small>Register: Name, KvkNumber,<br/>AddressLine, City</small>"]:::strong
+    changed["<b>Client</b><br/><small>Register: Name, KvkNumber, City</small>"]:::strong
+    typed["<b>Quay 2</b><br/><small>typed by Ada</small>"]:::muted
+    kvk -- "FillFromRegisterAsync" --> filled -- "ChangeBillingAddressAsync" --> changed
+    typed --> changed
+    classDef strong fill:#5b2ec933,stroke:#5b2ec9,stroke-width:2px
+    classDef good fill:#1f8a5b26,stroke:#1f8a5b
+    classDef muted fill:none,stroke:#9a9ab5,stroke-dasharray:4 3,color:#9a9ab5
+```
+
+| Call | Effect |
+|---|---|
+| `ICompanyRegister.SearchAsync(text)` | Returns companies and branches for a part of the name or for a KVK number. |
+| `CreateAsync` with `Company` on the `ClientDraft` | Reads the chosen entry again and lists the values of the client that are equal to it. A register that does not answer refuses no client. |
+| `FillFromRegisterAsync(client, reference)` | Takes the name, the KVK number and the address over. A value that the register does not have stays. |
+
+`Register` of a client has `RetrievedAt`, the moment of the lookup, and `Fields`, the values that come from the register. A
+value leaves `Fields` when it changes. `Register` is `null` when no value is left.
+
+The sample has a register with two companies that do not exist, so the sample needs no key.
 
 ## Organizations above and below
 
@@ -228,6 +274,8 @@ The outbox sends none of these events to another module until the application ma
 | `Clients.Parent.NotOrganization` | The client or the parent is a person, or a person would keep clients below it. |
 | `Clients.Parent.Cycle` | The parent is the client itself or a client below it. |
 | `Clients.Registration.Person` | The client is a person and has registration numbers. |
+| `Clients.Register.Company-NotFound` | The register has no company or branch with the number. |
+| `Clients.Register.Unavailable` | The register gave no answer or refused the request. |
 | `Clients.Contact.NotActive` | A contact that is not active would get a marker or a location. |
 | `Clients.Contact.Role-Unknown` | The role is not in the list of `AddContactRoles`. |
 
