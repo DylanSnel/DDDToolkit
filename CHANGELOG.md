@@ -8,6 +8,19 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 [commit log](https://github.com/DylansTechStack/DDDToolkit/commits/main) and the
 [git tags](https://github.com/DylansTechStack/DDDToolkit/tags).
 
+## [Unreleased]
+
+### Changed
+
+- `[Own]` on a member that a request declares states `[OwnOnly]`. `[OwnOnly]` on the request is optional.
+- A request that derives from a request with `[Own]` keeps that requirement.
+- DDD00085 reports `[Own]` without `[OwnOnly]` only on a member inherited from a base class that is no request of a
+  module.
+- DDD00085 also reports an inherited `[Own]` or `[OrOwn]` that no class of the request reads when the request takes the
+  default of its module. Before this version such a request got the default alone, without a diagnostic.
+- `[InTenant]` or `[SignedIn]` beside `[Own]` alone is the warning DDD00084 where the caller's own already requires it.
+  Before this version such a request was the error DDD00085.
+
 ## [0.62.0] - 2026-12-23
 
 DTS Pro 0.62.0 comes out with this release. DTS Pro 0.62.0 adds `[RecordsWhoChanged<TSeatId>]`, the actor kind

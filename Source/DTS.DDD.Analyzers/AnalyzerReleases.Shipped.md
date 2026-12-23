@@ -84,7 +84,7 @@ DDD00081 | DTS.DDD.Access | Error | A marker is on a member of the id it marks
 DDD00082 | DTS.DDD.Access | Error | A requirement for queries only is on a query
 DDD00083 | DTS.DDD.Access | Error | A request's requirement attributes are read where its module's interface is partial
 DDD00084 | DTS.DDD.Access | Warning | A requirement attribute beside another adds what that one does not require already
-DDD00085 | DTS.DDD.Access | Error | [OrOwn] pairs with one permission, and [Own] needs [OwnOnly]
+DDD00085 | DTS.DDD.Access | Error | [OrOwn] pairs with one permission, and [OwnOnly] needs [Own]
 DDD00086 | DTS.DDD.Access | Error | [OrOwn] and [Own] mark a member of a type something says the caller's own of
 DDD00087 | DTS.DDD.Access | Error | [Owner] marks the one owner of an aggregate root
 DDD00088 | DTS.DDD.Access | Error | [Owner] marks a property of a type the caller has an own of
