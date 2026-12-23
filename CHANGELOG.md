@@ -8,6 +8,20 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 [commit log](https://github.com/DylansTechStack/DDDToolkit/commits/main) and the
 [git tags](https://github.com/DylansTechStack/DDDToolkit/tags).
 
+## [0.65.0] - 2026-12-24
+
+DTS Pro 0.65.0 comes out with this release. DTS Pro 0.65.0 has these changes:
+
+- Breaking: `DomainName` is in the package `DylansTechStack.Pro.Tenancy.Abstractions`, and a GraphQL field of the type
+  `DomainName` is a `String`.
+- Breaking: the events of a tenant domain, `IDomainTxtLookup` and `JoinableTenant` have a `DomainName` in place of a string.
+- Breaking: `JoinableTenant.Slug` and `LoginPolicy.TenantSlug` are a `TenantSlug`.
+
+### Changed
+
+- The Tenancy docs, the Tenancy reference and the skill page `references/tenancy.md` describe `DomainName` in the package
+  `DylansTechStack.Pro.Tenancy.Abstractions`.
+
 ## [0.64.0] - 2026-12-23
 
 DTS Pro 0.64.0 comes out with this release. DTS Pro 0.64.0 has these changes:
