@@ -12,6 +12,10 @@ Works.
 
 ## Declare the class and the colours
 
+The template `[BrandingAggregate<TOwnerId, TColorSlot>]` declares the branding class. `TOwnerId` is the id of the owner, such
+as `TenantId`. `TColorSlot` is an enum of the colours that an owner can change, such as `HarborColor.Primary`. The generator
+writes the rest of the class.
+
 **Domain/TenantBranding.cs**
 
 ```csharp
@@ -26,8 +30,7 @@ public enum HarborColor
 public sealed partial class TenantBranding;
 ```
 
-The first type argument is the id of the owner. The owner is a tenant in this example. An application without tenants uses
-the id of another class.
+The owner is a tenant in this example. An application without tenants uses the id of another class.
 
 The default colours stay in the user interface, for example as CSS variables. The page sets a variable for each colour
 that the owner has. A new slot in the enum needs no migration, because the columns `Light` and `Dark` hold JSON. After
