@@ -39,7 +39,7 @@ Each change takes the resource, or its id. Both do the same: the service loads t
 
 **What the service checks before a change, in order.** The service checks the permission of the caller first. Rules with [`MemberSource.Resolved`](rules.md#resolveddatabasefunction) refuse a caller whom `ICurrentMember.Require` of the application refuses. The application chooses the refusal code. A resource the caller may not see gives `Membership.Resource.NotFound`. A missing permission gives `Membership.NotPermitted`, which names the permission. A change of the members needs the permission the rules mark `ManagesMembers`. Naming an owner needs the permission marked `NamesOwner`. Only system work makes the change on a resource whose rules mark no permission with `ManagesMembers` or `NamesOwner`. When the access check already checked the current request for that permission on that resource, the service uses the result of that check and runs no second check. Then the service checks that the role is in use and may go to a member. Where the application registered an [`IMemberDirectory<TResourceId, TMemberId>`](#imemberdirectorytresourceid-tmemberid), the service also checks that the member is active. Then the guard `OnChangingMembers()` of the resource and the rules of the member list run. The save is last.
 
-**The caller's own place.** A caller that takes a role from itself, changes the period of its membership or of one of its roles, takes itself off, leaves, or hands on the resource it owns can lose the permission that the save needs, where a database checks every row. The save of a change to the caller's own place runs as system work in the resource's scope, for the caller ([`IOwnPlaceWork<TResourceId, TMemberId>`](#iownplaceworktresourceid-tmemberid)), when the request in hand is the one whose check read the resource and the unit of work holds nothing but the resource. Otherwise every save runs as the caller.
+**The caller's own place.** A caller can take a role from itself. A caller can change the period of its membership or of one of its roles. A caller can take itself off the resource, leave the resource, or hand on a resource that the caller owns. After such a change the caller can lack the permission that the save needs, where a database checks every row. The save of a change to the caller's own place runs as system work in the resource's scope, for the caller ([`IOwnPlaceWork<TResourceId, TMemberId>`](#iownplaceworktresourceid-tmemberid)), when the request in hand is the one whose check read the resource and the unit of work holds nothing but the resource. Otherwise every save runs as the caller.
 
 **What stays yours.** The resource, its fields and its constructor, which opens its member list. The hooks the generator declares on it: the guard, `OnChangingMembers()`, and the events, `OnMemberAdded`, `OnMemberRemoved`, `OnMemberPeriodChanged`, `OnRoleGiven`, `OnRoleTaken`, `OnRolePeriodChanged` and `OnOwnerNamed`. A rule of your own, such as that nobody gives a role for longer than they hold the permission, asked with the access manager before the call.
 
@@ -60,11 +60,11 @@ Each change takes the resource, or its id. Both do the same: the service loads t
 | [`OpenAsync(TResource, CancellationToken)`](#openasynctresource-cancellationtoken) | Opens a new resource. |
 | [`OpenAsync(TResource, IReadOnlyCollection<TMemberId>, CancellationToken)`](#openasynctresource-ireadonlycollectiontmemberid-cancellationtoken) | Opens a new resource marked [`OwnersByRoleAttribute`](resource-and-members.md#ownersbyroleattribute) with its first owners. |
 | [`AddAsync(TResourceId, TMemberId, TRoleId?, DateTimeOffset?, CancellationToken, long?)`](#addasynctresourceid-tmemberid-troleid-datetimeoffset-cancellationtoken-long) | Adds a member, from now until `until` or for good, with `role` for the same period where one is given. |
-| [`AddAsync(TResourceId, TMemberId, TRoleId?, MemberPeriod, CancellationToken, long?)`](#addasynctresourceid-tmemberid-troleid-memberperiod-cancellationtoken-long) | Adds a member for `period`, which can start later, with `role` for the same period where one is given. |
+| [`AddAsync(TResourceId, TMemberId, TRoleId?, MemberPeriod, CancellationToken, long?)`](#addasynctresourceid-tmemberid-troleid-memberperiod-cancellationtoken-long) | Adds a member for `period`. |
 | [`AddAsync(TResource, TMemberId, TRoleId?, DateTimeOffset?, CancellationToken, long?)`](#addasynctresource-tmemberid-troleid-datetimeoffset-cancellationtoken-long) | Adds a member, as [`AddAsync`](#addasynctresourceid-tmemberid-troleid-datetimeoffset-cancellationtoken-long) does with the resource's id. |
 | [`AddAsync(TResource, TMemberId, TRoleId?, MemberPeriod, CancellationToken, long?)`](#addasynctresource-tmemberid-troleid-memberperiod-cancellationtoken-long) | Adds a member for a period, as [`AddAsync`](#addasynctresourceid-tmemberid-troleid-memberperiod-cancellationtoken-long) does with the resource's id. |
 | [`GiveRoleAsync(TResourceId, TMemberId, TRoleId, DateTimeOffset?, CancellationToken, long?)`](#giveroleasynctresourceid-tmemberid-troleid-datetimeoffset-cancellationtoken-long) | Gives a member a role, from now until `until` or for good, next to whatever roles it holds. |
-| [`GiveRoleAsync(TResourceId, TMemberId, TRoleId, MemberPeriod, CancellationToken, long?)`](#giveroleasynctresourceid-tmemberid-troleid-memberperiod-cancellationtoken-long) | Gives a member a role for `period`, which can start later. |
+| [`GiveRoleAsync(TResourceId, TMemberId, TRoleId, MemberPeriod, CancellationToken, long?)`](#giveroleasynctresourceid-tmemberid-troleid-memberperiod-cancellationtoken-long) | Gives a member a role for `period`. |
 | [`GiveRoleAsync(TResource, TMemberId, TRoleId, DateTimeOffset?, CancellationToken, long?)`](#giveroleasynctresource-tmemberid-troleid-datetimeoffset-cancellationtoken-long) | Gives a member a role, as [`GiveRoleAsync`](#giveroleasynctresourceid-tmemberid-troleid-datetimeoffset-cancellationtoken-long) does with the resource's id. |
 | [`GiveRoleAsync(TResource, TMemberId, TRoleId, MemberPeriod, CancellationToken, long?)`](#giveroleasynctresource-tmemberid-troleid-memberperiod-cancellationtoken-long) | Gives a member a role for a period, as [`GiveRoleAsync`](#giveroleasynctresourceid-tmemberid-troleid-memberperiod-cancellationtoken-long) does with the resource's id. |
 | [`ChangePeriodAsync(TResourceId, TMemberId, DateTimeOffset?, DateTimeOffset?, CancellationToken, long?)`](#changeperiodasynctresourceid-tmemberid-datetimeoffset-datetimeoffset-cancellationtoken-long) | Changes when a membership counts. |
@@ -234,7 +234,7 @@ public Task<Result<TResource>> AddAsync(
     long? expectedVersion = null)
 ```
 
-Adds a member for `period`, which can start later, with `role` for the same period where one is given. The errors are those of [`AddAsync`](#addasynctresourceid-tmemberid-troleid-datetimeoffset-cancellationtoken-long).
+Adds a member for `period`. The period can start later. When `role` is given, the member holds the role for the same period. The errors are those of [`AddAsync`](#addasynctresourceid-tmemberid-troleid-datetimeoffset-cancellationtoken-long).
 
 **Parameters**
 
@@ -356,7 +356,7 @@ public Task<Result<TResource>> GiveRoleAsync(
     long? expectedVersion = null)
 ```
 
-Gives a member a role for `period`, which can start later. The errors are those of [`GiveRoleAsync`](#giveroleasynctresourceid-tmemberid-troleid-datetimeoffset-cancellationtoken-long).
+Gives a member a role for `period`. The period can start later. The errors are those of [`GiveRoleAsync`](#giveroleasynctresourceid-tmemberid-troleid-datetimeoffset-cancellationtoken-long).
 
 **Parameters**
 
@@ -439,7 +439,7 @@ public Task<Result<TResource>> ChangePeriodAsync(
     long? expectedVersion = null)
 ```
 
-Changes when a membership counts. The roles of the member keep their periods, and count only while the membership does. A change of the caller's membership is saved as system work in the scope of the resource ([`IOwnPlaceWork<TResourceId, TMemberId>`](#iownplaceworktresourceid-tmemberid)).
+Changes when a membership counts. The roles of the member keep their periods. A role counts only while the membership does. A change of the caller's membership is saved as system work in the scope of the resource ([`IOwnPlaceWork<TResourceId, TMemberId>`](#iownplaceworktresourceid-tmemberid)).
 
 **Parameters**
 
@@ -1183,7 +1183,7 @@ public interface IOwnPlaceWork<TResourceId, TMemberId>
     where TMemberId : struct, IEntityId, IEquatable<TMemberId>
 ```
 
-Begins system work in the scope of the resource for the save of a change to the caller's place on the resource. The caller takes a role from itself, changes the period of its membership or of one of its roles, leaves the resource, or hands the resource to another owner. Such a change can remove the permission that the row access rules of the database check for the save. The member service begins this work only after the access check passed, and only when the unit of work holds no other change.
+Begins system work in the scope of the resource for the save of a change to the caller's place on the resource. The caller can take a role from itself or leave the resource. The caller can change the period of its membership or of one of its roles. An owner can hand the resource to another owner. Such a change can remove the permission that the row access rules of the database check for the save. The member service begins this work only after the access check passed, and only when the unit of work holds no other change.
 
 The registration is optional. Without an [`IOwnPlaceWork<TResourceId, TMemberId>`](#iownplaceworktresourceid-tmemberid) the member service calls `access.BeginSystem(scope)` of the core's `AccessManager`. For rules that name no scope the member service calls `access.BeginSystemBypassingRowAccess()`. When the members are seats, DTS Pro registers an [`IOwnPlaceWork<TResourceId, TMemberId>`](#iownplaceworktresourceid-tmemberid) that begins the system work in the caller's organization. The rows that the save writes record the caller's seat in `Created` and `Changed`.
 
