@@ -8,10 +8,19 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 [commit log](https://github.com/DylansTechStack/DDDToolkit/commits/main) and the
 [git tags](https://github.com/DylansTechStack/DDDToolkit/tags).
 
-## [Unreleased]
+## [0.64.0] - Unreleased
+
+DTS Pro 0.64.0 has the new supporting domain Branding, for the colours and the logo slots of a tenant or another
+owner, and the new supporting domain Audit, for the history of a record.
 
 ### Added
 
+- The page `docs/branding/overview.md` describes the scope and the packages of Branding.
+- The page `docs/branding/colours.md` describes the template `[BrandingAggregate]`, `IBrandingService` and the errors.
+- The page `docs/branding/mail-colours-and-logos.md` describes `MailPalette` and `BrandImageSlots`.
+- The agent skill has the section Branding.
+- The page `docs/storage/overview.md` describes `AddStorage<TStoredFile>` of DTS Pro, for two modules in one host that
+  store files.
 - `KeepRows(row => row.RecordedAt, keepFor)` on an `EntityTypeBuilder` marks a table that only grows. The scripts of
   policies of Postgres then contain the triggers that also guard the event log. The triggers refuse an `UPDATE`, a
   `TRUNCATE`, and a `DELETE` of a row younger than `keepFor`.
@@ -20,6 +29,15 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
   version the generator reported DDD00040, with the severity Error, for such a rule. The generator still reports DDD00040
   for a rule on a child entity or on an abstract class.
 - The pages below `audit/` describe Audit, a new supporting domain of DTS Pro.
+
+### Fixed
+
+- `[assembly: TemplateFacadeName]` in any project of a module names the alias of a package's interface in that project and
+  in every project above it. Before, a line in the domain project had no effect on the host when the application project
+  also had a generated class, and the host reported DDD00075.
+- `[assembly: TemplateFacadeName]` in an application project names an interface of a package that only the application project
+  references, such as `IStoredFileByIdDataLoader`. Before, the line reported DDD00076 in the application project and in the
+  domain project.
 
 ## [0.63.0] - 2026-12-23
 

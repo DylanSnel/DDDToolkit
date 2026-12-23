@@ -575,8 +575,37 @@ An application with a table of its files uses Storage of DTS Pro (`DylansTechSta
 The package `DylansTechStack.Pro.Storage.DataLoaders` gives `StoredFileByIdDataLoader`, `StoredFileBySlotDataLoader`
 (key `FileSlot(kind, targetId)`) and `StoredFileUrlDataLoader`, registered with `services.AddStorageDataLoaders()`.
 `StorageOptions.PathPrefix` sets the first segment of every new object path, such as `tenancy`. Each module that
-shares a bucket sets its own prefix. Do not write a table of files, a key scheme or an image check by hand. Full page:
+shares a bucket sets its own prefix. In a host with two modules that store files, each module calls
+`services.AddStorage<InspectionFile>(options => ...)` with its stored file class, so each class has its own kinds and prefix.
+One of the modules renames its classes with `[assembly: TemplateFacadeName("StorageService", "InspectionStorage")]`.
+Do not write a table of files, a key scheme or an image check by hand. Full page:
 `storage/overview`.
+
+## Branding
+
+An application that lets a tenant change its colours uses Branding of DTS Pro (`DylansTechStack.Pro.Branding`).
+
+```csharp
+public enum HarborColor { Primary, Accent, Text }
+
+[BrandingAggregate<TenantId, HarborColor>]
+public sealed partial class TenantBranding;
+
+modelBuilder.AddBranding(Database);                       // the table Branding, one row per owner
+modelBuilder.Entity<TenantBranding>().ScopeToTenant(branding => branding.Id);
+services.AddBrandingEntityFramework<HarborContext>();     // IBrandingService
+services.AddBrandingDataLoaders();                        // IBrandingByOwnerDataLoader
+```
+
+- `IBrandingService.ChangeColorsAsync(owner, light, dark)` replaces the colours of both themes. `GetAsync(owner)` returns
+  a branding without colours for an owner without a row.
+- A slot without a colour keeps the default of the user interface. Do not store the default colours.
+- `HexColor` has `ContrastWith`, `InkFor` and `Mix`. `MailPalette.With(primary, accent, text)` gives the colours of a mail.
+- `BrandImageSlots<TImageSlot>` holds the order of the logos that replace a missing logo. `ResolveOrNull` returns the first
+  filled slot. The application stores the files, for example with Storage.
+- A contracts project references `DylansTechStack.Pro.Branding.Abstractions` for `HexColor` and `BrandColor<TColorSlot>`.
+- Do not write a colour type, a contrast calculation or a table of colours by hand. Full pages: `branding/colours`
+  and `branding/mail-colours-and-logos`.
 
 ## History of records
 
@@ -790,6 +819,7 @@ this skill:
 | The activity and the duration of each request (`DtsTelemetry`), OpenTelemetry in a host | `telemetry` |
 | Files through `IObjectStorage` and Supabase Storage | `supabase-storage` |
 | A table of files with kinds, slots, usage and clean-up (DTS Pro Storage) | `storage/overview` |
+| The colours and the logos of a tenant (DTS Pro Branding) | `branding/overview`, `branding/colours`, `branding/mail-colours-and-logos` |
 | The history of a record, who changed what and when (DTS Pro Audit) | `audit/overview` |
 | A web app that signs in through the API and holds no token (`AddBff`, `AddSupabaseBff`, `UseBff`, `MapSupabaseBff`) | `bff` |
 | BFF sessions in a Postgres table (`AddBffSessions`, `AddBffEntityFrameworkStore<TContext>`, `AddBffKeys`, `PersistKeysToBffTable<TContext>`) | `bff-session-store` |

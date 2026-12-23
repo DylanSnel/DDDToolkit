@@ -194,4 +194,76 @@ public partial class TemplateFacadeTests
             "global using IAccountByIdLoader = global::Acme.Billing.Loaders.IAccountByIdLoader<global::Shop.Billing.AccountId, global::Shop.Billing.Account>;");
         result.ReportedDiagnostics.Should().BeEmpty();
     }
+
+    /// <summary>The lines in the application project of Billing that name the loader class and the alias of the loader's interface.</summary>
+    private const string LoaderNames =
+        "using DTS.DDD.Abstractions.Attributes;\n\n"
+        + "[assembly: TemplateFacadeName(\"AccountByIdLoader\", \"BillingAccountLoader\")]\n"
+        + "[assembly: TemplateFacadeName(\"IAccountByIdLoader\", \"IBillingAccountLoader\")]\n";
+
+    private const string NamedLoaderUser =
+        "namespace Shop.Billing.Application;\n\npublic sealed class GetAccountHandler(IBillingAccountLoader accounts, BillingAccountLoader loader)\n{\n    public IBillingAccountLoader Accounts => accounts;\n    public BillingAccountLoader Loader => loader;\n}\n";
+
+    [Fact]
+    public void The_application_project_names_the_interface_of_a_package_that_the_domain_project_does_not_reference()
+    {
+        var result = GeneratorTestHost.Create(NamedLoaderUser, "GetAccount.cs")
+            .WithReferencedAssembly(AccountsPackageWithStore, "Acme.Billing")
+            .WithReferencedProject("Shop.Billing.Domain", project => project
+                .WithSource(AccountsDomain, "Account.cs")
+                .WithSource(ModuleAttribute("Billing"), "Module.cs"))
+            .WithReferencedAssembly(LoadersPackageWithInterface, "Acme.Billing.Loaders")
+            .WithSource(ModuleAttribute("Billing"), "Module.cs")
+            .WithSource(LoaderNames, "Names.cs")
+            .RunCore();
+
+        result.ShouldCompile();
+        result.ShouldContain("IBillingAccountLoader.TemplateAlias",
+            "// Named by [assembly: TemplateFacadeName(\"IAccountByIdLoader\", \"IBillingAccountLoader\")] in this project.",
+            "global using IBillingAccountLoader = global::Acme.Billing.Loaders.IAccountByIdLoader<global::Shop.Billing.AccountId, global::Shop.Billing.Account>;");
+        result.ReportedDiagnostics.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void A_project_above_takes_the_names_of_the_aliases_from_the_domain_and_from_the_application_project()
+    {
+        // Both projects have a class that the generator wrote. The domain project names the store and the application
+        // project names the loader. The host gets one alias per interface, with the name of the line.
+        var user = "namespace Shop.Host; public sealed class UsesIt(BillingStore store, IBillingAccountLoader accounts) { public BillingStore Store => store; public IBillingAccountLoader Accounts => accounts; }";
+        var result = GeneratorTestHost.Create(user, "UsesIt.cs")
+            .WithReferencedAssembly(AccountsPackageWithStore, "Acme.Billing")
+            .WithReferencedProject("Shop.Billing.Domain", project => project
+                .WithSource(AccountsDomain, "Account.cs")
+                .WithSource("[assembly: DTS.DDD.Abstractions.Attributes.TemplateFacadeName(\"AccountStore\", \"BillingStore\")]", "Names.cs")
+                .WithSource(ModuleAttribute("Billing"), "Module.cs"))
+            .WithReferencedAssembly(LoadersPackageWithInterface, "Acme.Billing.Loaders")
+            .WithReferencedProject("Shop.Billing.Application", project => project
+                .WithSource(NamedLoaderUser, "GetAccount.cs")
+                .WithSource(LoaderNames, "Names.cs")
+                .WithSource(ModuleAttribute("Billing"), "Module.cs"))
+            .RunCore();
+
+        result.ShouldCompile();
+        result.HintNames.Should().Contain("BillingStore.TemplateAlias").And.Contain("IBillingAccountLoader.TemplateAlias")
+            .And.NotContain("AccountStore.TemplateAlias").And.NotContain("IAccountByIdLoader.TemplateAlias");
+        result.ReportedDiagnostics.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void A_line_for_an_interface_outside_the_module_is_DDD00076_and_the_alias_keeps_its_name()
+    {
+        var result = GeneratorTestHost.Create("namespace Shop.Host; public sealed class UsesIt(AccountStore store) { public AccountStore Store => store; }", "UsesIt.cs")
+            .WithReferencedAssembly(AccountsPackageWithStore, "Acme.Billing")
+            .WithReferencedProject("Shop.Billing.Domain", project => project
+                .WithSource(AccountsDomain, "Account.cs")
+                .WithSource(ModuleAttribute("Billing"), "Module.cs"))
+            .WithSource("[assembly: DTS.DDD.Abstractions.Attributes.TemplateFacadeName(\"IAccountStore\", \"BillingStore\")]", "Names.cs")
+            .RunCore();
+
+        result.ShouldCompile();
+        result.HintNames.Should().Contain("AccountStore.TemplateAlias").And.NotContain("BillingStore.TemplateAlias");
+        var reported = result.ReportedDiagnostics.Should().ContainSingle().Which;
+        reported.Id.Should().Be("DDD00076");
+        reported.GetMessage().Should().Contain("Move the line into a project of that module");
+    }
 }

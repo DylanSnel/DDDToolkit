@@ -2969,6 +2969,16 @@ Every project above it then takes Customers' managers as `CustomersSeatService` 
 `SeatService`. Any name that a class can have works, `CustomersSeats` too, as long as no namespace or type of yours
 in the global namespace has it. The message only suggests a name.
 
+The application project of a module can reference a package that the domain project does not, such as a package of
+DataLoaders. The lines for the classes and the interfaces of that package go in the application project. For example,
+a module for inspections names the DataLoader of its stored files there:
+
+```csharp
+// Harbor.Inspections.Application
+[assembly: TemplateFacadeName("StoredFileByIdDataLoader", "InspectionFileByIdDataLoader")]
+[assembly: TemplateFacadeName("IStoredFileByIdDataLoader", "IInspectionFileByIdDataLoader")]
+```
+
 If two packages' classes share a name in one project, the line names the one it means with its namespace:
 `[assembly: TemplateFacadeName("Acme.Billing.UseCases", "BillingUseCases")]`. A type, a namespace or an alias of
 the name that you keep in the global namespace yourself is your own way of naming the classes. DDD00075 does not
@@ -3003,7 +3013,8 @@ it changed the name. So it is reported at the line, and the class keeps its name
 |---|---|
 | names no class that a referenced package asks for | write the class name as the message lists it: the package's class name without its type parameters |
 | names two classes: two packages' classes of one name | name the class you mean with its namespace, `"DTS.Tenancy.Services.SeatService"` |
-| is in a project that declares none of the classes, such as an application project above the domain project | move it into the project that declares the classes. The class is written and named there |
+| names a class and is in a project that declares none of the classes, such as an application project above the domain project | move the line into the project that declares the classes. The generator writes and names the class there |
+| names the alias of an interface and is in a project outside the module | move the line into a project of the module. Each project of the module can name the alias |
 | names a class that an earlier line names already, in this project or in a project of its module that it takes classes from | keep one line. This project's line wins, then the line of the first other project by name |
 | gives a name that no class can have, such as a keyword or a name with a space | give a name that a class can have |
 | gives a name that a namespace or a type in the global namespace already has, such as the module's root namespace, `Customers` for `Customers.Domain` | give another name. The class cannot have that name too, and the projects above would only get CS0234 |
