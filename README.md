@@ -226,7 +226,7 @@ not published on nuget.org. Their docs are on this site.
 | `DylansTechStack.Pro.Storage.EntityFramework` | The table `StoredFiles` in a context of your own, its repository and the registration of the service and the sweep. |
 | `DylansTechStack.Pro.Storage.Tenancy` | The tenant on every new stored file and first in its object path. |
 | `DylansTechStack.Pro.Branding` | [Branding](docs/branding/overview.md), a supporting domain: the theme colours of a tenant or another owner, the event and the errors. No database in it. |
-| `DylansTechStack.Pro.Branding.Abstractions` | `HexColor`, `MailPalette` and `BrandImageSlots`, for a contracts project. Branding's package references it. |
+| `DylansTechStack.Pro.Branding.Abstractions` | `HexColor`, `MailPalette` and `BrandImageSlots`, for a contracts project. The package `DylansTechStack.Pro.Branding` references this package. |
 | `DylansTechStack.Pro.Branding.EntityFramework` | The table `Branding` in a context of your own, its repository and the registration of the service. |
 | `DylansTechStack.Pro.Branding.DataLoaders` | A GreenDonut DataLoader that reads the branding of several owners in one query. |
 
