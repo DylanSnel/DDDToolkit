@@ -47,6 +47,7 @@ Tenancy's permissions are always in the catalogue. No module may declare a permi
 | `tenancy.seats.invite` | Invite a person into the organization, with a role at a unit ([Invitations](invitations.md)). `tenancy.seats.manage` implies it. | For the whole tenant; list and cancel invitations at a unit | No |
 | `tenancy.grants.manage` | Give roles to seats at a unit, and take them away. | At a unit | Yes |
 | `tenancy.roles.manage` | Make roles, and change their names, permissions and status. | For the whole tenant | Yes |
+| `tenancy.roles.create-for-resource` | Make a role for one resource, such as a workshop ([A role for one resource](#a-role-for-one-resource)). A seat with `tenancy.roles.manage` may do so without this permission. | For the whole tenant | No |
 | `tenancy.history.view` | Read the [access history](operators-and-history.md#access-history). | For the whole tenant | No |
 | `tenancy.externals.invite` | Invite a person from outside the organization at a unit ([Invitations from outside the organization](invitations.md#invitations-from-outside-the-organization)). | At a unit | No |
 
@@ -248,6 +249,60 @@ var forWorkshops = await roles.ListAsync(RoleAudience.Resource, cancellationToke
 
 DTS Pro 0.63.0 needs an EF Core migration for the column `Audience`. The migration gives every stored role
 the audience `Organization`. Export the access file after that migration.
+
+### A role for one resource
+
+A role with the audience `Resource` can be for one resource. Harbor Works makes the role Key holder for the workshop Crane
+shed. `Role.ResourceId` holds the id of Crane shed. The member service of Membership gives the role to the staff of Crane
+shed and refuses the role in every other workshop.
+
+The diagram shows where a member can get the role Key holder. Purple is the role, green is the resource of the role, and red
+is a place that refuses the role.
+
+```mermaid
+flowchart LR
+    key["<b>Key holder</b><br/><small>ResourceId: Crane shed</small>"] --> shed["<b>Crane shed</b><br/><small>a workshop</small>"]
+    key -.- slip["<b>Slipway</b><br/><small>another workshop: refused</small>"]
+    key -.- north["<b>North</b><br/><small>a unit: refused</small>"]
+    classDef strong fill:#5b2ec933,stroke:#5b2ec9,stroke-width:2px
+    classDef good fill:#1f8a5b26,stroke:#1f8a5b
+    classDef bad fill:#c93c3c24,stroke:#c93c3c
+    class key strong
+    class shed good
+    class slip,north bad
+```
+
+```csharp
+// Requires tenancy.roles.create-for-resource or tenancy.roles.manage
+var keyHolder = await roles.CreateForResourceAsync(
+    workshop.Id.Value, "Key holder", "Opens the workshop", [ProjectPermissionNames.WorkshopsView], cancellationToken);
+
+// Also returns the roles for every resource, and the archived roles
+var forThisWorkshop = await roles.ListForResourceAsync(workshop.Id.Value, cancellationToken);
+
+// Cannot be undone
+await roles.OpenToEveryResourceAsync(role, cancellationToken);
+```
+
+- `CreateForResourceAsync` requires `tenancy.roles.create-for-resource` or `tenancy.roles.manage`, for the whole tenant. The
+  permission `tenancy.roles.create-for-resource` allows no other change of a role.
+- Tenancy stores no table of the application's resources. `CreateForResourceAsync` does not check that the resource exists.
+  No member can hold a role for an id that no resource has, because the member service gives the role only to members of that
+  resource. A handler that can read the resource checks before the call that the resource exists in the caller's tenant.
+- `ListForResourceAsync` returns the roles for this resource and the roles for every resource. Archived roles are in the list
+  too.
+- `OpenToEveryResourceAsync` requires `tenancy.roles.manage`. The method sets `ResourceId` to `null`, and the members keep the
+  role. A role cannot go back to one resource, because members of other resources can hold the role by then.
+- `SeatService.GrantAsync` refuses a role for one resource, with `Tenancy.Role.ForOneResource`. The refusal also holds for
+  system work.
+- The member service refuses a role for another resource, with `Membership.Role.NotForMembers`. The id of the resource
+  must be an `[EntityId<Guid>]`.
+- On Postgres, the trigger `tenancy_role_resource_is_fixed` refuses a statement that sets `ResourceId` to another id. The
+  policies of the grants refuse a role with a `ResourceId`.
+
+DTS Pro 0.64.0 needs an EF Core migration for the column `ResourceId`. Every stored role gets the value `null`. Export the
+access file after that migration. An administrators' starter role that lists its permissions must list
+`tenancy.roles.create-for-resource`, or the host does not start.
 
 ## The administrators' starter role
 
@@ -542,8 +597,9 @@ new grant, or the refusal.
 
 ### Which permissions manage access
 
-- All of Tenancy's permissions manage access, except three. `tenancy.history.view` reads the
-  [access history](operators-and-history.md#access-history). `tenancy.seats.invite` invites a person into the
+- All of Tenancy's permissions manage access, except four. `tenancy.history.view` reads the
+  [access history](operators-and-history.md#access-history). `tenancy.roles.create-for-resource` makes a role for one
+  resource, and whoever manages the members of the resource gives that role. `tenancy.seats.invite` invites a person into the
   organization, and the role on the invitation is held to the rule for giving that role. `tenancy.externals.invite`
   invites a person from outside the organization, whose seat holds no role of the organization.
 - Mark a permission you own with `ManagesAccess: true`. Mark any other permission, including a module's, in

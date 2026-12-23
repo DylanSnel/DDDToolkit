@@ -68,8 +68,8 @@ public sealed partial class ProjectMember
 - A child entity is part of the entry of its root, with a path such as `Members.Role`. `ItemId` is the id of the
   child. `Item` is the value of the property with `NamesItem`, here the seat of the member.
 - `[Mask]`, `[MaskEmail]`, `[Secret]` and `[PersonalData]` give a change with `Hidden = true` and no value.
-- `[AuditScope]` marks the id of the record above, such as the project of a visit. One query then reads the entries of all
-  visits of the project.
+- `[AuditScope]` marks the id of the record above, such as the project of an inspection. One query then reads the
+  entries of all inspections of the project.
 
 ## Values for a screen
 
