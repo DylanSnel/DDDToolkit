@@ -159,6 +159,29 @@ writes `AddStoredFiles` and `AddStorageEntityFramework` into the project that de
 | `WarnFraction` | 0.8 | The part of the cap at which `StorageUsage.NearCap` is true. |
 | `AgeBands` | 1 and 2 years | The ages that split the usage per age. |
 
+## Two modules that store files
+
+A host can run two modules that each have a stored file class. For example, Harbor Works has a module for its seats with
+the class `StoredFile`, and a module for its inspections with the class `InspectionFile`. Each module calls
+`AddStorage` with its class as the type argument:
+
+**Inspections/InspectionsModule.cs**
+
+```csharp
+services.AddStorage<InspectionFile>(options =>
+{
+    options.AddKindsFrom(typeof(InspectionFileKinds));
+    options.PathPrefix = "inspections";
+});
+```
+
+- `StorageService` and `StorageSweep` of a class use the kinds and the settings of that class.
+- A class without its own call uses the settings of `AddStorage(options => ...)`. When two modules both call this overload,
+  the last call sets the kinds and the settings for both modules.
+- A second call for the same class throws an `InvalidOperationException`.
+- The registrations of `IFileTargets` are shared by all classes. One `IFileTargets` for the target type `seat` serves every
+  class with a kind for a seat.
+
 ## Upload a file
 
 An upload has two requests. The first writes a pending row and returns a signed upload URL. The client sends the

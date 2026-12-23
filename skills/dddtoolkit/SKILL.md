@@ -575,7 +575,9 @@ An application with a table of its files uses Storage of DTS Pro (`DylansTechSta
 The package `DylansTechStack.Pro.Storage.DataLoaders` gives `StoredFileByIdDataLoader`, `StoredFileBySlotDataLoader`
 (key `FileSlot(kind, targetId)`) and `StoredFileUrlDataLoader`, registered with `services.AddStorageDataLoaders()`.
 `StorageOptions.PathPrefix` sets the first segment of every new object path, such as `tenancy`. Each module that
-shares a bucket sets its own prefix. Do not write a table of files, a key scheme or an image check by hand. Full page:
+shares a bucket sets its own prefix. In a host with two modules that store files, each module calls
+`services.AddStorage<InspectionFile>(options => ...)` with its stored file class, so each class has its own kinds and prefix.
+Do not write a table of files, a key scheme or an image check by hand. Full page:
 `storage/overview`.
 
 ## Branding
