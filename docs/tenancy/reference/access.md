@@ -49,7 +49,7 @@ The project that declares Tenancy's classes gets that class in the global namesp
 
 It keeps no state of its own. `AccessManager.CurrentUser` and [`CurrentTenant`](#currenttenant) read the current flow of work each time they are asked, so they follow every `Begin` made after the service was handed out.
 
-`BeginSystem()`, `BeginSystem(scope)`, [`BeginSystemIn`](#beginsysteminttenantid-tseatid-string), [`BeginTokenIn`](#begintokeninttenantid-tseatid-string) and [`BeginIntegrationIn`](#beginintegrationinttenantid-guid-string) each start work that is not the caller's own, for one `using`. Each of these methods sets the tenant of the work, or no tenant, and the kind of work in one step. The kind sets how Tenancy records the work and which database role it runs as. The row access rules apply to each of them. When the result is disposed, the user before it is current again. Put the `using` around the one call that needs the work. `AccessManager.BeginAs`, with a user's id or a snapshot, `AccessManager.BeginSystemBypassingRowAccess` and `AccessManager.BeginNone` are the core's, and leave the tenant as it is.
+`BeginSystem()`, `BeginSystem(scope)`, [`BeginSystemIn`](#beginsysteminttenantid-tseatid-string), [`BeginTokenIn`](#begintokeninttenantid-tseatid-string) and [`BeginIntegrationIn`](#beginintegrationinttenantid-guid-string) each start work that is not the caller's own, for one `using`. Each of these methods sets the tenant of the work, or no tenant, and the kind of work in one step. The kind sets the actor of the work and which database role it runs as. The row access rules apply to each of them. When the result is disposed, the user before it is current again. Put the `using` around the one call that needs the work. `AccessManager.BeginAs`, with a user's id or a snapshot, `AccessManager.BeginSystemBypassingRowAccess` and `AccessManager.BeginNone` are the core's, and leave the tenant as it is.
 
 Tenancy's queries for the current caller come from the context you query: `db.Tenancy()`, which `DTS.Tenancy.EntityFramework` writes for your ids. A read source that is not Entity Framework asks [`In`](#initenancyreadsourcettenantid-tseatid-tunitid-troleid-iqueryexecutor).
 
@@ -251,7 +251,7 @@ using (access.BeginTokenIn(link.Tenant, link.Seat, scope: "inspections"))
 public IDisposable BeginIntegrationIn(TTenantId tenant, Guid connection, string scope)
 ```
 
-Begins system work inside one tenant for a connection to another system, such as an import from it or a call it makes. The work has the permissions of system work in the tenant. Tenancy records it with the kind `integration` and the id of the connection. Before you begin it, check the credentials of a caller from outside, and check that the connection belongs to `tenant`. It ends when the result is disposed.
+Begins system work inside one tenant for a connection to another system, such as an import from it or a call it makes. The work has the permissions of system work in the tenant. The save interceptor writes the kind `integration` and the id of the connection into `Created` and `Changed`. Before you begin it, check the credentials of a caller from outside, and check that the connection belongs to `tenant`. It ends when the result is disposed.
 
 **Parameters**
 
@@ -574,7 +574,7 @@ Who is asking Tenancy, with the application's ids. Tenancy never takes this from
 | `TTenantId? Tenant { get; }` | The tenant a seat or system work in a tenant acts in. |
 | `TSeatId? Seat { get; }` | The caller's seat; for system work in a tenant, the seat it acts for, if any, which is only recorded as who placed or granted something and gives no rights of its own. |
 | `string? Refusal { get; }` | For [`TenancyUserKind.Nobody`](#tenancyuserkind), the refusal code that says why; otherwise `null`. |
-| `TenancyActor<TSeatId>? Actor { get; }` | The actor that Tenancy records for a change by this user. A seat is recorded as itself. System work is recorded as the system with its scope, or as the operator, the token or the integration that [`TenancyWork`](#tenancywork) began it for. `null` for nobody, who changes nothing. An event log's rows, the columns of [`RecordsWhoChangedAttribute<TSeatId>`](entity-framework.md#recordswhochangedattributetseatid) and the records of Tenancy all read [`Actor`](#tenancyuserttenantid-tseatid), so they record the same actor. |
+| `TenancyActor<TSeatId>? Actor { get; }` | The actor of a change by this user. A seat is recorded as itself. System work is recorded as the system with its scope, or as the operator, the token or the integration that [`TenancyWork`](#tenancywork) began it for. `null` for nobody, who changes nothing. An event log's rows, the columns of [`RecordsWhoChangedAttribute<TSeatId>`](entity-framework.md#recordswhochangedattributetseatid) and the records of Tenancy all read [`Actor`](#tenancyuserttenantid-tseatid), so they record the same actor. |
 | `TTenantId? NamedTenant { get; }` | The tenant an operator's request names, as tenant selection found it: where a command marked `[Operator(Tenant = OperatorTenant.FromRequest)]` acts, and what a `[ForTenant]` member is held to. `null` for every other caller. The operator holds nothing there, and the caller is nobody. |
 | `string? SeatKind { get; }` | The kind of the caller's seat, as the seat stores it, for a seat; `null` for every other caller, system work included. |
 | `bool InOrganization { get; }` | Whether the caller acts inside the organization: a seat of a kind inside it, and system work, which acts inside every part of it. False for a seat of a kind outside it, and for nobody. |
@@ -781,7 +781,7 @@ Each method begins two things, and ends both when its result is disposed. The Te
 
 They are not the only way. [`TenancyUsers.Begin`](#beginitenancyuser) with a user made by [`TenancyUser.System`](#tenancyuserttenantid-tseatid), `SystemIn` or `SystemBy` begins Tenancy's user alone, a handle for tests and for code that begins the toolkit's current user itself. It leaves the toolkit's current user, and so the role the database runs as, as it is.
 
-Each method also sets the actor that Tenancy records ([`TenancyUser.Actor`](#tenancyuserttenantid-tseatid)). [`BeginTokenIn<TTenantId, TSeatId>`](#begintokeninttenantid-tseatid-string-1) records a link's token, and [`BeginIntegrationIn<TTenantId, TSeatId>`](#beginintegrationinttenantid-guid-string-1) records a connection to another system. The other methods record the system with its scope.
+Each method also sets the actor of the work ([`TenancyUser.Actor`](#tenancyuserttenantid-tseatid)). [`BeginTokenIn<TTenantId, TSeatId>`](#begintokeninttenantid-tseatid-string-1) records a link's token, and [`BeginIntegrationIn<TTenantId, TSeatId>`](#beginintegrationinttenantid-guid-string-1) records a connection to another system. The other methods record the system with its scope.
 
 An operator's work is begun by none of them. A command marked [`OperatorAttribute`](#operatorattribute) runs as operator work. The access check begins it around the handler, recorded as the operator who sent the command. Nothing else begins it, so no code can record work as an operator who did not ask for it.
 
@@ -898,7 +898,7 @@ public static IDisposable BeginIntegrationIn<TTenantId, TSeatId>(
     where TSeatId : struct, IEntityId, IEquatable<TSeatId>
 ```
 
-Begins system work inside one tenant for a connection to another system, such as an import from it or a call it makes. Tenancy records the work with the kind `integration` and the id of the connection. On Postgres the work runs as the toolkit's scoped system work in `scope`, as [`BeginSystemIn<TTenantId, TSeatId>`](#beginsysteminttenantid-tseatid-string-1) does.
+Begins system work inside one tenant for a connection to another system, such as an import from it or a call it makes. The save interceptor writes the kind `integration` and the id of the connection into `Created` and `Changed`. On Postgres the work runs as the toolkit's scoped system work in `scope`, as [`BeginSystemIn<TTenantId, TSeatId>`](#beginsysteminttenantid-tseatid-string-1) does.
 
 The work has the permissions of system work in the tenant. Before the work begins, check the credentials of a caller from outside, and check that the connection belongs to `tenant`.
 
