@@ -3858,7 +3858,7 @@ Makes a role for one resource, such as a workshop. The role has the audience [`R
 
 **Parameters**
 
-- `resource`: The value of the resource's id. Tenancy does not know the resources, so the application checks before the call that the resource exists in the caller's tenant.
+- `resource`: The value of the resource's id. Tenancy stores no table of resources. The application checks before the call that the resource exists in the caller's tenant.
 - `name`: Its name, unique in the tenant, ignoring case.
 - `description`: What the role is for.
 - `permissions`: The permissions it grants. The service adds the permissions they imply.
@@ -4518,7 +4518,7 @@ Makes a role for one resource, such as a workshop. The role has the audience [`R
 
 **Parameters**
 
-- `resource`: The value of the resource's id. Tenancy does not know the resources, so the application checks before the call that the resource exists in the caller's tenant.
+- `resource`: The value of the resource's id. Tenancy stores no table of resources. The application checks before the call that the resource exists in the caller's tenant.
 - `name`: Its name, unique in the tenant, ignoring case.
 - `description`: What the role is for.
 - `permissions`: The permissions it grants. The service adds the permissions they imply.

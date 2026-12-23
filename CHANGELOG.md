@@ -14,8 +14,9 @@ DTS Pro 0.64.0 comes out with this release. DTS Pro 0.64.0 has these changes:
 
 - Branding is a new supporting domain for the colours and the logo slots of a tenant or another owner.
 - Audit is a new supporting domain for the history of a record.
-- `RoleService.CreateForResourceAsync` makes a role that counts for one resource, such as one project.
-- `ChangePeriodAsync` and `ChangeRolePeriodAsync` of the member service change when a membership or a role counts.
+- `RoleService.CreateForResourceAsync` makes a role for one resource, such as one project.
+- `ChangePeriodAsync` and `ChangeRolePeriodAsync` of the member service change the start and the end of a member and of a role
+  of the member.
 - Breaking: the table `Roles` has the new column `ResourceId`. An application needs a migration.
 - Breaking: the read function `tenant_roles_with_resource()` replaces `tenant_roles_with_audience()`.
 - Breaking: an administrators' starter role that lists its permissions must list `tenancy.roles.create-for-resource`.
@@ -41,7 +42,7 @@ DTS Pro 0.64.0 comes out with this release. DTS Pro 0.64.0 has these changes:
   for a rule on a child entity or on an abstract class.
 - The pages below `audit/` describe Audit, a new supporting domain of DTS Pro.
 - The Membership docs and the agent skill describe `ChangePeriodAsync` and `ChangeRolePeriodAsync` of the member service, which
-  change when a membership or a role counts.
+  change the start and the end of a member and of a role of the member.
 - The Membership docs and the agent skill describe `AddAsync` and `GiveRoleAsync` with a `MemberPeriod`.
 
 ### Fixed

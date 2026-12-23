@@ -273,20 +273,20 @@ flowchart LR
 ```
 
 ```csharp
-// Makes the role for one workshop
+// Requires tenancy.roles.create-for-resource or tenancy.roles.manage
 var keyHolder = await roles.CreateForResourceAsync(
     workshop.Id.Value, "Key holder", "Opens the workshop", [ProjectPermissionNames.WorkshopsView], cancellationToken);
 
-// Lists the roles that the staff of this workshop can hold
+// Also returns the roles for every resource, and the archived roles
 var forThisWorkshop = await roles.ListForResourceAsync(workshop.Id.Value, cancellationToken);
 
-// Opens the role to every workshop
+// Cannot be undone
 await roles.OpenToEveryResourceAsync(role, cancellationToken);
 ```
 
 - `CreateForResourceAsync` requires `tenancy.roles.create-for-resource` or `tenancy.roles.manage`, for the whole tenant. The
   permission `tenancy.roles.create-for-resource` allows no other change of a role.
-- Tenancy does not know the resources of the application. The handler checks that the resource exists in the caller's tenant.
+- Tenancy stores no table of the application's resources. The handler checks that the resource exists in the caller's tenant.
 - `ListForResourceAsync` returns the roles for this resource and the roles for every resource. Archived roles are in the list
   too.
 - `OpenToEveryResourceAsync` requires `tenancy.roles.manage`. The method sets `ResourceId` to `null`, and the members keep the

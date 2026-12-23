@@ -2744,7 +2744,7 @@ Every method that changes the role takes who makes the change, `by`, and puts it
 | `string Name { get; }` | The role's name, unique in its tenant. |
 | `RoleKey Key { get; }` | The role's key, such as `site-lead`: unique in its tenant, the same in every environment, and fixed when the role is made. Configuration that moves between environments refers to a role by its key, because the id exists in one database only. A rename leaves the key as it is. |
 | `RoleAudience Audience { get; }` | What the role is meant for: a unit, or one resource such as a workshop. The audience is fixed when the role is made. |
-| `Guid? ResourceId { get; }` | The id of the one resource that the role is for, such as a workshop, or `null` for a role without that limit. `RoleService.CreateForResourceAsync` sets the id. [`OpenToEveryResource<TSeatId>`](#opentoeveryresourcetenancyactortseatid) clears the id for good. Only a role with [`RoleAudience.Resource`](#roleaudience) has this id. |
+| `Guid? ResourceId { get; }` | The id of the one resource that the role is for, such as a workshop, or `null` for a role without that limit. `RoleService.CreateForResourceAsync` sets the id. [`OpenToEveryResource<TSeatId>`](#opentoeveryresourcetenancyactortseatid) clears the id. The role cannot get a `ResourceId` again. Only a role with [`RoleAudience.Resource`](#roleaudience) has this id. |
 | `string Description { get; }` | What the role is for. |
 | `string? FromStarterRole { get; }` | The key of the starter role the role was copied from, or `null` for a role made by hand. Set when it is made. |
 | `RoleStatus Status { get; }` | Whether the role is in use. An archived role grants nothing. |
