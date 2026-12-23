@@ -1,6 +1,7 @@
 /* The chooser, in the site's colours (src/css/custom.css): its card, border, muted text and primary colour, as the
    reach and board access explorers use them. Each recorded kind has a colour of its own on the card that names the
-   call: a seat green, system work purple, an operator blue, a link with a token amber. A kind is never told by colour
+   call: a seat green, system work purple, an operator blue, a link with a token amber, a connection with another
+   system teal. A kind is never told by colour
    alone: the card says it in words beside its swatch. */
 
 .chooser {
@@ -8,6 +9,7 @@
   --wa-system: var(--ifm-color-primary);
   --wa-operator: #2563c9;
   --wa-token: #a8650f;
+  --wa-integration: #0f766e;
   margin: 1.5rem 0 2.5rem;
   padding: 1.25rem;
   border: 1px solid var(--ddd-border);
@@ -22,6 +24,7 @@
 :global(html[data-theme='dark']) .chooser {
   --wa-operator: #7aa7ff;
   --wa-token: #f2b85c;
+  --wa-integration: #5eccc0;
 }
 
 /* A docs page spaces the items of its lists (.markdown li + li); the chooser's lists set their own spacing. */
@@ -152,6 +155,10 @@
 
 .token {
   --wa-kind: var(--wa-token);
+}
+
+.integration {
+  --wa-kind: var(--wa-integration);
 }
 
 .useLabel {

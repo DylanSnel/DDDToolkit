@@ -1,20 +1,23 @@
 namespace DTS.DDD.Abstractions.Access;
 
 /// <summary>
-/// Who is acting, for a record that keeps it: a kind, and an id whose meaning the kind gives. An event log
-/// writes one on every row, so a row says who did what it records and not only that it happened.
+/// The actor of a change, for a record that keeps it. The value has a kind, an id whose meaning depends on the kind, and
+/// the scope of the work. An event log writes the actor on every row.
 /// <para>
-/// It is two plain strings on purpose. The toolkit's own kinds are <see cref="ActedByKinds"/>; a package that
-/// knows more about its callers adds kinds of its own, and a record written today is still readable when the
-/// kinds have grown.
+/// <see cref="ActedBy"/> holds three strings. <see cref="ActedByKinds"/> lists the kinds of the toolkit. A package can
+/// add more kinds, and a record written earlier stays readable.
 /// </para>
 /// </summary>
 /// <param name="Kind">What kind of actor it is: one of <see cref="ActedByKinds"/>, or a kind a package adds.</param>
 /// <param name="Id">
-/// Which actor of that kind: a user's id, the scope scoped system work runs in. <see langword="null"/> where
-/// the kind has nobody to tell apart, as the system itself and an anonymous caller.
+/// Which actor of that kind, such as a user's id. <see langword="null"/> when the kind has only one actor, such as
+/// system work or an anonymous caller.
 /// </param>
-public readonly record struct ActedBy(string Kind, string? Id)
+/// <param name="Scope">
+/// The scope the work runs in, such as <c>projects</c> for work begun with <c>BeginSystem("projects")</c>.
+/// <see langword="null"/> for a signed-in user, an anonymous caller and system work without a scope.
+/// </param>
+public readonly record struct ActedBy(string Kind, string? Id, string? Scope = null)
 {
     /// <summary>
     /// Who <paramref name="user"/> is, as a record keeps it: a signed-in user by its id, scoped system work as the
@@ -34,7 +37,7 @@ public readonly record struct ActedBy(string Kind, string? Id)
         {
             // A sub that is no uuid, such as auth0|ada, is kept as written. Id is only its name-based uuid.
             CurrentUserKind.User => new(ActedByKinds.User, user.Subject is { } subject && !Guid.TryParse(subject, out _) ? subject : user.Id?.ToString("D")),
-            CurrentUserKind.SystemIn => new(ActedByKinds.System, user.SystemScope),
+            CurrentUserKind.SystemIn => new(ActedByKinds.System, null, user.SystemScope),
             CurrentUserKind.System => new(ActedByKinds.System, null),
             _ => new(ActedByKinds.Anonymous, null),
         };
@@ -50,7 +53,7 @@ public static class ActedByKinds
     /// <summary>A signed-in user; the id is the user's.</summary>
     public const string User = "user";
 
-    /// <summary>The application itself; the id is the scope its work runs in, or nothing outside any.</summary>
+    /// <summary>System work. It has no id. The scope is the scope the work runs in, or <see langword="null"/> for system work without a scope.</summary>
     public const string System = "system";
 
     /// <summary>A caller who did not sign in; there is no id.</summary>
