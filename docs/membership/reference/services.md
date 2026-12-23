@@ -927,9 +927,9 @@ public interface IOwnPlaceWork<TResourceId, TMemberId>
     where TMemberId : struct, IEntityId, IEquatable<TMemberId>
 ```
 
-Begins the resource's own work for the save of a change to the caller's own place on it: a role it takes from itself, itself taken off, leaving, or handing on the resource it owns. Such a change can take away the very right the save needs where a database checks every row, so the member service saves it as the resource's own work in its scope, for the request in hand whose check read the resource, when the unit of work holds nothing else.
+Begins system work in the scope of the resource for the save of a change to the caller's place on the resource. The caller takes a role from itself, leaves the resource, or hands the resource to another owner. Such a change can remove the permission that the row access rules of the database check for the save. The member service begins this work only after the access check passed, and only when the unit of work holds no other change.
 
-Optional. Without one the service begins system work in that scope for the current user, `access.BeginSystem(scope)` on the core's `AccessManager`. For rules that name no scope it begins `access.BeginSystemBypassingRowAccess()`. The join with an organization's package registers one that begins it in the caller's organization. The rows that the save writes record the caller's seat in `Created` and `Changed`.
+The registration is optional. Without an [`IOwnPlaceWork<TResourceId, TMemberId>`](#iownplaceworktresourceid-tmemberid) the member service calls `access.BeginSystem(scope)` of the core's `AccessManager`. For rules that name no scope the member service calls `access.BeginSystemBypassingRowAccess()`. The package that joins Membership and Tenancy registers an [`IOwnPlaceWork<TResourceId, TMemberId>`](#iownplaceworktresourceid-tmemberid) that begins the system work in the caller's organization. The rows that the save writes record the caller's seat in `Created` and `Changed`.
 
 **Type parameters**
 

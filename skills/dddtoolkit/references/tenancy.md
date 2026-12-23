@@ -359,7 +359,8 @@ public sealed partial class ShopSeat
   the rows of an aggregate root marked `[RecordsWhoChanged<SeatId>]`. The generator writes
   `Recorded<SeatId> Created` and `Changed` into the class (`At`, and `By` with `Kind`, `Seat`, `Identity` and `Scope`),
   `AddDDDToolkitConventions()` maps them, and every save fills them. Write no `CreatedAt`, `CreatedBy` or `ChangedBy` of
-  your own. `Changed` stays when only the version changes. Keep an owner or an
+  your own. `Changed` stays when only the version changes. When the member service of Membership saves a request of the
+  caller as system work, `Changed` names the caller's seat, and so does `Created` on a new row. Keep an owner or an
   approver as a property of the aggregate. Do not read it from `Created` or `Changed`. In GraphQL
   call `AddTenancyRecordedTypes<SeatId>()` (`DTS.Tenancy.HotChocolate`) on every source schema with a marked class, or
   `AddTenancyRecordedTypes((SeatId seat) => new ReferencedSeat(seat))` where the schema has a seat type.
