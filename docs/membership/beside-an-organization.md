@@ -302,6 +302,11 @@ with `roles.ListAsync(RoleAudience.Resource, cancellationToken)`. The member ser
 application that refuses an `Organization` role on a resource checks `role.Audience` in its handler, or registers an
 `IMemberRolePolicy`.
 
+A role of the tenant can be for one resource
+([A role for one resource](../tenancy/roles-and-permissions.md#a-role-for-one-resource)). `FoundRole.ResourceId` holds the id
+of that resource. The member service refuses the role on another resource, with `Membership.Role.NotForMembers`. List the
+roles for the members of one lab with `roles.ListForResourceAsync(lab.Id.Value, cancellationToken)`.
+
 ### Where the class is generated
 
 - **In the project that gets `Add{Resource}Membership`.** That is the member class's project, or the project of its

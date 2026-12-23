@@ -745,13 +745,14 @@ A role in use, found for a member ([`IMemberRoles.FindAsync`](#findasynctroleid-
 
 | Member | Summary |
 |---|---|
-| [`FoundRole(string?)`](#foundrolestring) | The primary constructor. The summary of the type describes what the constructor makes. |
+| [`FoundRole(string?, Guid?)`](#foundrolestring-guid) | The primary constructor. The summary of the type describes what the constructor makes. |
 | `string? Set { get; init; }` | The role set it is in, as a role row stores it: `null` for the first set ([`RoleSet.Stored`](#roleset)). |
+| `Guid? ResourceId { get; init; }` | The value of the id of the one resource that the role is for, or `null` for a role that a member of every resource can hold. The member service refuses the role for another resource, with `RoleNotForMembers`. |
 
-#### `FoundRole(string?)`
+#### `FoundRole(string?, Guid?)`
 
 ```csharp
-public FoundRole(string? Set)
+public FoundRole(string? Set, Guid? ResourceId = null)
 ```
 
 The primary constructor. The summary of the type describes what the constructor makes.
@@ -759,6 +760,7 @@ The primary constructor. The summary of the type describes what the constructor 
 **Parameters**
 
 - `Set`: The role set it is in, as a role row stores it: `null` for the first set ([`RoleSet.Stored`](#roleset)).
+- `ResourceId`: The value of the id of the one resource that the role is for, or `null` for a role that a member of every resource can hold. The member service refuses the role for another resource, with `RoleNotForMembers`.
 
 ### `RoleSet`
 

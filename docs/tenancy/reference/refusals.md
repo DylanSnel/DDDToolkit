@@ -104,6 +104,7 @@ services.AddDDDToolkitLocalization(options => options.AddResource<TenancyFailure
 | `UnknownPermission = "Tenancy.Role.Permission-Unknown"` | Permissions that are new to a role are unknown to the catalogue, or retired. Arguments: `Permissions`, the permissions refused, and `Field`, which is `permissions`. |
 | `PermissionNotForResource = "Tenancy.Role.Permission-NotForResource"` | A role with the audience [`RoleAudience.Resource`](aggregates.md#roleaudience) would hold permissions that act on the tenant or its units. Arguments: `Permissions`, the permissions refused, and `Field`, which is `permissions`. |
 | `RoleNotForUnit = "Tenancy.Role.NotForUnit"` | A person who joins through a domain would get a role with the audience [`RoleAudience.Resource`](aggregates.md#roleaudience). A role that a person gets at a unit has the audience [`RoleAudience.Organization`](aggregates.md#roleaudience). Argument: `Field`, which is `role`. |
+| `RoleForOneResource = "Tenancy.Role.ForOneResource"` | A seat would get, at a unit, a role that is for one resource (`Role.ResourceId`). A member of that resource can hold the role. Argument: `Field`, which is `role`. |
 | `IdentityRequired = "Tenancy.Seat.Identity-Required"` | A seat would have no verified identity. Argument: `Field`, which is `identity`. |
 | `PermissionsNotNormalized = "Tenancy.Role.Permissions-NotNormalized"` | A role's permissions are not expanded, or hold duplicates, or are out of order. Argument: `Field`, which is `permissions`. |
 | `TooManyIds = "Tenancy.Ids-TooMany"` | A question by id asks about more ids than one question takes. Arguments: `Max`, and `Field`, which is `ids`. |
@@ -844,6 +845,20 @@ A tenant would be suspended or closed without a reason. Argument: `Field`, which
 | Member | Summary |
 |---|---|
 | `override string Code { get; }` | The code from \[ErrorCode\]: `Tenancy.Tenant.Reason-Required`. |
+| `override string Message { get; }` | The English message from \[ErrorCode\], filled in with the invariant culture. |
+| `override IReadOnlyDictionary<string, object?> Arguments { get; }` | The properties of the record, by name. |
+
+### `TenancyErrors.RoleForOneResource`
+
+```csharp
+public sealed record RoleForOneResource : InvalidError
+```
+
+A seat would get, at a unit, a role that is for one resource (`Role.ResourceId`). A member of that resource can hold the role. Argument: `Field`, which is `role`.
+
+| Member | Summary |
+|---|---|
+| `override string Code { get; }` | The code from \[ErrorCode\]: `Tenancy.Role.ForOneResource`. |
 | `override string Message { get; }` | The English message from \[ErrorCode\], filled in with the invariant culture. |
 | `override IReadOnlyDictionary<string, object?> Arguments { get; }` | The properties of the record, by name. |
 

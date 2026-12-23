@@ -159,6 +159,7 @@ not reach. It refuses nobody for seeing nothing.
 | `GetWorkshopQuery` | `projects.workshops.view` on the workshop. | |
 | `ListWorkshopStaffQuery` | In a tenant, the module default. | The DataLoader of the members returns `Membership.Resource.NotFound` for a workshop that the caller does not see. |
 | `OpenWorkshopCommand` | `projects.workshops.open` at the unit. | The unit is active. The member service admits the seat of each lead. |
+| `AddWorkshopStaffCommand` | `projects.workshops.staff` on the workshop. | The member service admits the seat, and refuses a role for another workshop (`Membership.Role.NotForMembers`). |
 | `ChangeWorkshopLeadsCommand` | `projects.workshops.staff` on the workshop. | The last lead stays (`Membership.Owner.Last`). |
 | `MakeProjectRoleCommand`, `RenameProjectRoleCommand`, `SetProjectRoleDescriptionCommand`, `SetProjectRolePermissionsCommand`, `ArchiveProjectRoleCommand` | `tenancy.roles.manage` for the whole tenant. | The role service checks the same permission, which the rules of the projects name in `managedWith`. |
 
@@ -194,6 +195,8 @@ declared, and then its own rules. The table names each service's method. The ref
 | `SuspendTenantSeat`, `ReactivateTenantSeat`, `DeactivateTenantSeat` | `tenancy.seats.manage` for the whole tenant. | `SeatService.SuspendAsync`, `ReactivateAsync`, `DeactivateAsync` |
 | `SeatGrants` | `tenancy.seats.manage` for the whole tenant, or at the unit asked about (`?unit=`). | `SeatService.OverviewAsync` |
 | `CreateTenantRole`, `SetRolePermissions`, `ArchiveTenantRole` | `tenancy.roles.manage` for the whole tenant. | `RoleService.CreateAsync`, `SetPermissionsAsync`, `ArchiveAsync` |
+| `CreateRoleForResourceCommand` | In a tenant, the module default. | `RoleService.CreateForResourceAsync`, which requires `tenancy.roles.create-for-resource` or `tenancy.roles.manage` for the whole tenant. |
+| `OpenRoleToEveryResourceCommand` | `tenancy.roles.manage` for the whole tenant. | `RoleService.OpenToEveryResourceAsync` |
 | `InvitePerson`, `CancelInvitation` | `InvitePerson` declares `tenancy.seats.invite` for the whole tenant. A cancel declares only "in a tenant". | `InvitationService.IssueAsync`, `CancelAsync` |
 | `InviteGuest` | `tenancy.externals.invite` at the unit. | `InvitationService.IssueOutsideAsync`, with the kind `guest` |
 | `AcceptInvitation` | Signed in, with no seat yet. | `InvitationService.AcceptAsync` |
@@ -263,7 +266,7 @@ for the tenant's shape.
 | Starter role | Permissions | Manages access | Seeded for |
 |---|---|---|---|
 | Tenant admin | None listed, which means all. It is the administrators' starter role of a flat tenant. | yes | flat |
-| Access admin | Tenancy's seven, `projects.owner.change`, `projects.crew.manage`, `projects.guests.manage`, `projects.view`, `projects.workshops.staff` and `projects.workshops.view`. A hierarchical tenant's administrators start with this role. | yes | hierarchical |
+| Access admin | All of Tenancy's permissions, `projects.owner.change`, `projects.crew.manage`, `projects.guests.manage`, `projects.view`, `projects.workshops.staff` and `projects.workshops.view`. A hierarchical tenant's administrators start with this role. | yes | hierarchical |
 | Area manager | `projects.view`, `projects.open`, `projects.edit`, `projects.close`, `projects.crew.manage`, `projects.guests.manage`, `projects.owner.change`, `inspections.record`, `projects.workshops.view`, `projects.workshops.open`, `projects.workshops.staff`, `tenancy.units.manage`, `tenancy.seats.manage` and `tenancy.grants.manage` | yes | hierarchical |
 | Crew lead | `projects.view`, `projects.edit`, `projects.close`, `projects.crew.manage`, `projects.guests.manage` and `inspections.record`. Granted at a unit, it leads every crew there. | yes | every shape |
 | Surveyor | `projects.view` and `inspections.record` | no | every shape |
@@ -278,8 +281,8 @@ for the tenant's shape.
 - An administrators' starter role that lists its permissions must hold every access-managing permission. Otherwise the host
   does not start.
 
-**Which permissions manage access.** All of Tenancy's permissions except `tenancy.history.view` and
-`tenancy.externals.invite`, and four of Projects' permissions that the host marks (`AccessManagingPermissions` in
+**Which permissions manage access.** All of Tenancy's permissions except `tenancy.history.view`,
+`tenancy.roles.create-for-resource`, `tenancy.seats.invite` and `tenancy.externals.invite`, and four of Projects' permissions that the host marks (`AccessManagingPermissions` in
 `SampleCatalogue.cs`):
 
 - `projects.owner.change`, because the owner leads the crew until the organization names another owner.
@@ -453,6 +456,11 @@ flowchart LR
   most 200 workshops.
 - `PUT /workshops/{id}/leads` adds and removes leads in one change. A removed lead still works in the workshop.
 - `GET /workshops/{id}/staff` returns the seats that work in the workshop, with their roles.
+- `POST /workshops/{id}/staff` adds a seat to the staff, with a role.
+- `POST /tenancy/resources/{id}/roles` makes a role for one workshop. Access admin holds the permission
+  `tenancy.roles.create-for-resource`.
+- `POST /tenancy/roles/{id}/open-to-every-resource` opens that role to every workshop
+  ([A role for one resource](../roles-and-permissions.md#a-role-for-one-resource)).
 - The GraphQL query `workshops { nodes { name staff { seat { displayName } roleIds } } }` reads the staff of every
   workshop on the page in one SQL statement. Each `staff` field sends `ListWorkshopStaffQuery`, and its handler reads through
   `IMembersDataLoader<WorkshopId, WorkshopMember>`.
