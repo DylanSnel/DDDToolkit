@@ -502,8 +502,8 @@ public sealed class WorkshopLead(IRoleService roles) : IOwnerRole<Workshop, Role
 services.AddScoped<IOwnerRole<Workshop, RoleId>, WorkshopLead>();
 ```
 
-One handler opens the workshop with its first owners. Another handler changes the owners later. Both methods return a
-`Result<Workshop>`, and the handler returns that result:
+One handler opens the workshop with its first owners. Another handler changes the owners later. `OpenAsync` and
+`ChangeOwnersAsync` return a `Result<Workshop>`. Each handler returns the result of its call:
 
 ```csharp
 var opened = await members.OpenAsync(

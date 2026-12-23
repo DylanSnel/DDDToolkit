@@ -87,9 +87,10 @@ The five ways a caller holds a permission are listed in the
 | `FromAbove` | the people that hold the permission where the resource hangs, or above that place |
 | `ToNotify` | `Members`, or `FromAbove` when no member holds the permission |
 
-Rhea holds `boards.edit` at North, and Leo is an editor on Crane schedule. Leo works on the board, so Leo gets the
-notification. No member of Quay plan holds `boards.edit` in this example, so Rhea gets the
-notification there. The diagram shows both boards in purple, who is notified in green, and who is not in grey.
+Rhea holds `boards.edit` at North, and Leo is an editor on Crane schedule. Leo holds `boards.edit` as a member of Crane
+schedule, so `ToNotify` is `Members` and holds Leo. No member of Quay plan holds `boards.edit` in this example, so
+`ToNotify` is `FromAbove` and holds Rhea. The diagram shows both boards in purple, who is notified in green, and who is
+not in grey.
 
 ```mermaid
 flowchart LR
