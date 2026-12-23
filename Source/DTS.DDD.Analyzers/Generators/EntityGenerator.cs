@@ -200,11 +200,12 @@ public sealed class EntityGenerator : IIncrementalGenerator
         {
             writer.Line();
             writer.Line("/// <summary>");
-            writer.Line("/// Runs the rules and <c>CheckInvariants()</c> seam of this " + what + (walks ? " and of every child entity it holds" : string.Empty) + ", and");
+            writer.Line("/// Runs the rules and <c>CheckInvariants()</c> of this " + what + (walks ? " and of every child entity" : string.Empty) + ", and");
             writer.Line(ensures
-                ? "/// throws when it finds something broken. A class declared with this parent's template replaces"
-                : "/// returns every rule that is broken, without throwing. A class declared with this parent's template replaces");
-            writer.Line("/// this with its own, which runs these rules and then its own; this one is for a class derived by hand.");
+                ? "/// throws when a rule is broken. A class declared with this template gets a generated override of the method."
+                : "/// returns every broken rule without throwing. A class declared with this template gets a generated override of the method.");
+            writer.Line("/// The override runs these rules and then the rules of the class. The base method serves a class that derives from");
+            writer.Line("/// the template by hand.");
             writer.Line("/// </summary>");
             using (writer.Block("public override " + (ensures ? "void" : ViolationList) + " " + name + "()"))
             {

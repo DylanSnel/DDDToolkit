@@ -54,6 +54,7 @@ const sidebars = {
                 'tenancy/names-and-languages',
                 'tenancy/invitations',
                 'tenancy/domains',
+                'tenancy/joining',
                 'tenancy/operators-and-history',
                 'tenancy/postgres',
                 'tenancy/dataloaders',
