@@ -1217,7 +1217,7 @@ A moment and who wrote the row at that moment.
 **Parameters**
 
 - `at`: When the row was written.
-- `by`: Who wrote it.
+- `by`: Who wrote the row.
 
 **Exceptions**
 
@@ -1274,7 +1274,7 @@ public sealed class TenancyActorKindJsonConverter : JsonConverter<TenancyActorKi
 
 Writes a kind as the word a record keeps it by. An event that names who made a change is stored for good, and a number would change its meaning with the order the members are declared in.
 
-The property `TenancyActor.Kind` carries this converter in a `JsonConverterAttribute`, so the word does not depend on the enum options of the serializer. An outbox whose options write every enum by its member's name still stores `seat`, the word the row of an event log keeps next to it. It is public so that a serializer context generated at compile time can name it too.
+The property `TenancyActor.Kind` carries this converter in a `JsonConverterAttribute`, so the word does not depend on the enum options of the serializer. An outbox whose options write every enum by its member's name still stores `seat`, and the row of an event log keeps the same word in `ActedByKind`. The converter is public, so a serializer context that the compiler generates can name the converter.
 
 | Member | Summary |
 |---|---|
