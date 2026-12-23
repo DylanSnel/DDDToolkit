@@ -6,8 +6,9 @@ slug: /branding/colours
 
 # Theme colours of an owner
 
-[Branding](overview.md) stores the colours that an owner, such as a tenant, set for the light and the dark theme. This page
-shows the class, the registration, the service, the event and the errors with the example of Harbor Works.
+An application declares its branding class with the template, registers [Branding](overview.md), and changes the colours
+through `IBrandingService`. A change raises an event. A refused change returns one of four errors. The examples use Harbor
+Works.
 
 ## Declare the class and the colours
 
