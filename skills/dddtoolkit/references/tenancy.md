@@ -426,7 +426,8 @@ as start-up checks, which `services.RunStartupChecks()` runs with the others. A 
 set-shaped: once per statement, never per row. There a seat reads its own rights and grants, and another seat's
 grants only at the units where it holds `tenancy.grants.manage`, `tenancy.seats.manage` or `tenancy.units.manage`,
 or all of them with `tenancy.roles.manage` for the whole tenant; `db.Tenancy().SeatsHoldingPermissionAt` returns by the
-same rule on every database. The database guards Tenancy's own columns of a seat (no seat changes its id, identity
+same rule on every database. `GrantsWithPermissionAt` returns the seat, the unit and the role of each grant, and for a
+permission in `HoldersShown` the grants of every seat of the tenant. The database guards Tenancy's own columns of a seat (no seat changes its id, identity
 or tenant; its status only as the services do) and none of yours: a field you add to the seat class is as writable
 as the row, by the seat itself and by a seat that manages seats or grants anywhere in the tenant, until a column
 rule of yours holds it to your command's rule, beside your infrastructure:
