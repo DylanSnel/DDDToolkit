@@ -413,14 +413,14 @@
       "actsIn": "Rhea's tenant, Harbor Works",
       "holds": "Every row of the module in that tenant. Your code reads only the seat's rows.",
       "recordedAs": "`token`, with the seat the token stands for",
-      "recordedDetail": "A table of the module that calls `RecordsWhoChanged` gets `token`, with no seat in the columns. An event log names the seat the token stands for.",
+      "recordedDetail": "The row of an aggregate marked `[RecordsWhoChanged<SeatId>]` gets `token` and the scope, with no seat in the columns. An event log names the seat the token stands for.",
       "postgres": "`ddd_system_in`, the module's scope, that tenant",
       "postgresDetail": "The scope is required and is the module's, `inspections`. So the work cannot write Tenancy's tables.",
       "kind": "token",
       "notes": [
         "Token work is system work. It could read every inspection in the tenant, so your code reads only Rhea's.",
         "Start it only after your code has checked the token and found that the seat is still in use.",
-        "The request is `[AllowAnonymous]`. The handler's check of the token is what lets the work through."
+        "The request is `[AllowAnonymous]`. The handler checks the token before it calls `BeginTokenIn`."
       ],
       "calls": [
         "BeginTokenIn"
@@ -432,13 +432,13 @@
       ],
       "code": [
         "[AllowAnonymous]   // the link has no sign-in; the handler checks the token",
-        "public sealed record InspectionFeed(string Token) : IQuery<string>, IInspectionsRequest;",
+        "public sealed partial record InspectionFeedQuery([Secret] string Token) : IQuery<string>, IInspectionsRequest;",
         "",
         "public sealed class InspectionFeedHandler(",
         "    IFeedTokens tokens, IInspectionStore inspections, TenancyAccessManager access)",
-        "    : IQueryHandler<InspectionFeed, string>",
+        "    : IQueryHandler<InspectionFeedQuery, string>",
         "{",
-        "    public async ValueTask<string> Handle(InspectionFeed query, CancellationToken cancellationToken)",
+        "    public async ValueTask<string> Handle(InspectionFeedQuery query, CancellationToken cancellationToken)",
         "    {",
         "        var owner = await tokens.FindInUseAsync(query.Token, cancellationToken)",
         "            ?? throw InspectionRefusals.FeedNotFound();",
@@ -459,6 +459,69 @@
         {
           "text": "Scoped system work",
           "to": "/docs/tenancy/keeping-tenants-apart#scoped-system-work"
+        }
+      ]
+    },
+    {
+      "id": "integration-import",
+      "label": "Change from another system",
+      "title": "Another system sends changes over a connection",
+      "use": "`access.BeginIntegrationIn(tenant, connection, scope)`",
+      "story": "Harbor Works connects its planning system. Each night that system sends the inspections it has planned. Nobody signs in.",
+      "why": [
+        "The other system is no person, so the request cannot run as a seat.",
+        "Your code checks the credentials of the connection and finds the tenant it belongs to.",
+        "The row keeps the kind integration and the id of the connection. Ada sees that an integration changed the row."
+      ],
+      "actsIn": "The tenant of the connection, Harbor Works",
+      "holds": "Every permission on the module's rows in that tenant. It reads Tenancy's tables and writes none.",
+      "recordedAs": "`integration`, with the id of the connection",
+      "recordedDetail": "The row of an aggregate marked `[RecordsWhoChanged<SeatId>]` keeps the id of the connection and the scope `inspections`. It keeps no seat.",
+      "postgres": "`ddd_system_in`, the module's scope, that tenant",
+      "postgresDetail": "The scope is required and is the module's, `inspections`. So the work cannot write Tenancy's tables.",
+      "kind": "integration",
+      "notes": [
+        "Integration work is system work. It could change every inspection in the tenant, so your code changes only what the message is about.",
+        "Take the tenant from the connection. Do not take it from the message.",
+        "The request is `[AllowAnonymous]`. The handler checks the credentials of the connection before it calls `BeginIntegrationIn`."
+      ],
+      "calls": [
+        "BeginIntegrationIn"
+      ],
+      "attributes": [],
+      "refusals": [],
+      "roles": [
+        "ddd_system_in"
+      ],
+      "code": [
+        "[AllowAnonymous]   // The other system does not sign in. The handler checks the credentials of the connection.",
+        "public sealed partial record ReceivePlannedInspectionsCommand([Secret] string ApiKey, IReadOnlyList<PlannedInspection> Planned)",
+        "    : ICommand<int>, IInspectionsRequest;",
+        "",
+        "public sealed class ReceivePlannedInspectionsHandler(",
+        "    IConnections connections, IInspectionStore inspections, TenancyAccessManager access)",
+        "    : ICommandHandler<ReceivePlannedInspectionsCommand, int>",
+        "{",
+        "    public async ValueTask<int> Handle(ReceivePlannedInspectionsCommand command, CancellationToken cancellationToken)",
+        "    {",
+        "        var connection = await connections.FindInUseAsync(command.ApiKey, cancellationToken)",
+        "            ?? throw InspectionRefusals.ConnectionNotFound();",
+        "",
+        "        using (access.BeginIntegrationIn(connection.Tenant, connection.Id, scope: \"inspections\"))",
+        "        {",
+        "            return await inspections.PlanAsync(command.Planned, cancellationToken);",
+        "        }",
+        "    }",
+        "}"
+      ],
+      "links": [
+        {
+          "text": "System work",
+          "to": "/docs/tenancy/keeping-tenants-apart#system-work"
+        },
+        {
+          "text": "Who changed a row",
+          "to": "/docs/tenancy/operators-and-history#who-changed-a-row"
         }
       ]
     },

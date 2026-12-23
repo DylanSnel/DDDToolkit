@@ -58,6 +58,9 @@ public static class DomainEventStorage
     /// <summary>Longest id of an actor kept on an event log row.</summary>
     public const int MaxActedByIdLength = 256;
 
+    /// <summary>Longest scope of the work kept on an event log row.</summary>
+    public const int MaxActedByScopeLength = 256;
+
     /// <summary>The provider name the SQLite provider reports; it has no schemas.</summary>
     internal const string SqliteProvider = "Microsoft.EntityFrameworkCore.Sqlite";
 }

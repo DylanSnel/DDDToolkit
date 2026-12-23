@@ -8,6 +8,28 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 [commit log](https://github.com/DylansTechStack/DDDToolkit/commits/main) and the
 [git tags](https://github.com/DylansTechStack/DDDToolkit/tags).
 
+## [0.62.0] - 2026-12-23
+
+DTS Pro 0.62.0 comes out with this release. DTS Pro 0.62.0 adds `[RecordsWhoChanged<TSeatId>]`, the actor kind
+`integration` and the package `DylansTechStack.Pro.Tenancy.HotChocolate`.
+
+### Changed
+
+- Breaking: `ActedBy` is `ActedBy(Kind, Id, Scope)`.
+- System work in a scope is `ActedBy("system", null, scope)`.
+- Before 0.62.0, `ActedBy.Id` held the scope of system work.
+- Breaking: the event log has the column `ActedByScope`, at most 256 characters.
+- An application with an event log needs a migration that adds `ActedByScope`.
+- The migration does not move the scopes of existing rows.
+- The system rows from before 0.62.0 keep their scope in `ActedById`.
+
+### Added
+
+- The Tenancy docs describe `[RecordsWhoChanged<SeatId>]`, `BeginIntegrationIn` and the GraphQL types `Recorded` and
+  `Actor`, with a diagram, in "Who changed a row".
+- The agent skill describes `[RecordsWhoChanged<SeatId>]`, `BeginIntegrationIn` and `AddTenancyRecordedTypes`.
+- The diagnostics page describes DDD10005 of DTS Pro.
+
 ## [0.61.1] - 2026-12-23
 
 DTS Pro 0.61.1 comes out with this release. In DTS Pro 0.61.1, a request whose seat lookup threw gets the server error
