@@ -908,7 +908,7 @@ public sealed record DetachAssetCommand(                                        
     [OnResource(AssetPermissions.Use)] AssetId Asset,
     [OrOwn<Board>] SeatId AttachedBy) : ICommand<Board>, IBoardsRequest;
 
-public sealed record CloseAccount([Own] UserId User) : IAccountsRequest;    // only your own, no permission stands in
+public sealed record CloseAccount([Own] UserId User) : IAccountsRequest;    // The caller's own user id only. No permission replaces it.
 
 // The user id, marked [UserId]: the core reads the caller's own from the sub claim, with nothing registered
 [EntityId<Guid>("USR"), UserId]
@@ -973,7 +973,7 @@ public sealed partial class Board
     [Owner] public UserId Owner { get; private set; }                       // the fact: whose board it is
 }
 
-public sealed record ArchiveBoard([Own] BoardId Board) : IBoardsRequest;   // the board's owner alone
+public sealed record ArchiveBoard([Own] BoardId Board) : IBoardsRequest;    // The board's owner only.
 
 [RequiresPermission(BoardPermissions.Manage)]                                              // the owner, or the permission for every board
 public sealed record RenameBoard([OrOwn] BoardId Board, string Name) : IBoardsRequest;

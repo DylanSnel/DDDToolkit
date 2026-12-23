@@ -755,8 +755,8 @@ Error, at the marker or the request: a caller's-own attribute in the wrong place
 - Beside two or more permissions, `[OrOwn<TResource>]` names the resource of the `[OnResource]` it pairs with. A bare
   `[OrOwn]` there, `[OrOwn<TResource>]` that names a class no marker is on, and `[OrOwn]` beside two permissions of one
   kind are reported. Compute those as `RequiredAccess`.
-- `[Own]` on a member that the request declares states `[OwnOnly]`. `[OwnOnly]` stays optional on the request, and it
-  needs a member marked `[Own]`. A member has one mark, once. A request that derives from a request with `[Own]` keeps
+- `[Own]` on a member that the request declares states `[OwnOnly]`. `[OwnOnly]` on the request is optional.
+  `[OwnOnly]` needs a member marked `[Own]`. A member has one mark, once. A request that derives from a request with `[Own]` keeps
   that requirement. On a member inherited from a base class that is no request of a module, `[Own]` needs `[OwnOnly]`.
 - `[OrOwn]` never pairs with `[AtUnit(permission)]`, because a caller could send a unit where it holds the permission
   together with another person's seat. Compute such a requirement as `RequiredAccess`.

@@ -351,8 +351,8 @@ internal sealed record RequestRequirement(
     }
 
     /// <summary>
-    /// The <c>[Own]</c> on a property that <paramref name="type"/> declares or on a parameter of its primary constructor. Of a
-    /// class in another assembly every constructor is read, because metadata does not mark the primary one.
+    /// The <c>[Own]</c> on a property that <paramref name="type"/> declares or on a parameter of its primary constructor.
+    /// The method reads every constructor of a class in another assembly, because metadata does not mark the primary one.
     /// </summary>
     private static AttributeData? OwnDeclaredBy(INamedTypeSymbol type, CancellationToken cancellationToken)
         => type.GetMembers().OfType<IPropertySymbol>().Where(static property => !property.IsStatic && !property.IsIndexer).SelectMany(static property => property.GetAttributes())
@@ -365,9 +365,9 @@ internal sealed record RequestRequirement(
             .FirstOrDefault(static attribute => MarkerOf(attribute) is { Kind: MarkerKind.Own });
 
     /// <summary>
-    /// One <c>[OwnOnly]</c> where <c>[Own]</c> states it for one of the classes, the one nearest to the request. The line
-    /// reads one member marked <c>[Own]</c>, so a second one repeats the same check. Several that are all written as
-    /// <c>[OwnOnly]</c> stay, and are reported (DDD00084).
+    /// Keeps only the <c>[OwnOnly]</c> nearest to the request when <c>[Own]</c> states <c>[OwnOnly]</c> for one of the
+    /// classes. The line reads one member marked <c>[Own]</c>, so a second <c>[OwnOnly]</c> would repeat the same check.
+    /// Where every class carries the attribute <c>[OwnOnly]</c> itself, DDD00084 reports the second one.
     /// </summary>
     private static List<Stated> OwnOnlyOnce(List<Stated> stated)
     {
@@ -1562,8 +1562,9 @@ internal sealed record RequestRequirement(
         /// <param name="answersItself">Whether the request, or a class it derives from, computes RequiredAccess.</param>
         private void OwnMarkedRightly(bool answersItself)
         {
-            // A request that states nothing takes the default of its module, which reads no member. An inherited [Own] or
-            // [OrOwn] is reported there as well, because the default would let other callers through.
+            // A request that states nothing takes the default of its module, which reads no member. DDD00085
+            // also reports an inherited [Own] or [OrOwn] on such a request. The default does not compare the member with the
+            // caller's own value, so the access check would not refuse other callers.
             var considered = answersItself || InheritsAStatedRequirement() ? Considered : markers;
             var orOwn = considered.Where(static each => each.Kind == MarkerKind.OrOwn).ToList();
             var own = considered.Where(static each => each.Kind == MarkerKind.Own).ToList();
