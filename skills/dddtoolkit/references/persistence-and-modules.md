@@ -226,7 +226,8 @@ policy scripts guard the table against updates and early deletes. The row keeps 
 id. `CurrentUserSnapshot.SystemIn(scope)` puts the scope in `ActedByScope`. System work without a scope leaves
 `ActedByScope` `null`. An `IEventLogFields`, or an `IActedByAccessor` of your own, is a singleton that reads ambient state when asked
 and takes no scoped service. A table of your own that only grows gets the same guard with
-`entity.KeepRows(row => row.RecordedAt, keepFor)`. See `entity-framework.md`.
+`entity.KeepRows(row => row.RecordedAt, keepFor)`. `entityType.RowsKeptFor()` returns the `keepFor` of the table, or
+`null` when the table keeps every row or has no mark. See `entity-framework.md`.
 
 ## Modules
 

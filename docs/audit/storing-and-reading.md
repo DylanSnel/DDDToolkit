@@ -92,7 +92,8 @@ var page = await audit.ListAsync(
 - `AddAuditDataLoaders<AuditEntry>()` registers `IAuditTrailDataLoader<AuditEntry>`. Its key is
   `AuditTrailKey(subject, page)`.
 
-The handler checks the permission on the record before it reads the history, because the reader checks no permission.
+The request that reads the history states the permission on the record with an access attribute, such as
+`[OnResource(permission)]`. The reader checks no permission.
 
 ## Audit with Tenancy
 

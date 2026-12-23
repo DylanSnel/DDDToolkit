@@ -586,10 +586,11 @@ property. `[AuditScope]` marks the id of the record above. `services.AddAudit<Pr
 with an outbox, and `Keep<TEvent>()` keeps a domain event. One module has the table:
 `AddTenantAuditEntries<AuditEntry, TenantId>(Database, keepFor)` in its context, `AddAuditStore<AuditContext,
 AuditEntry>()` and `AddAuditTenancy<AuditEntry, TenantId, SeatId>()` in its registration, and two
-`[RowAccess<AuditEntry>]` rules. A handler checks the permission on the record and reads through
-`IAuditReader<AuditEntry>` or `IAuditTrailDataLoader<AuditEntry>`. A property with `[Mask]`, `[MaskEmail]`, `[Secret]`
-or `[PersonalData]` gives a change without the value. `ExecuteUpdate` gives no entry. Do not write a history table, a
-trigger or a comparison of old and new values by hand. Full page: `audit/overview`.
+`[RowAccess<AuditEntry>]` rules. The request that reads a history has the access attribute for the record, such as
+`[OnResource(permission)]`. Its handler reads through `IAuditReader<AuditEntry>` or
+`IAuditTrailDataLoader<AuditEntry>`. A property with `[Mask]`, `[MaskEmail]`, `[Secret]` or `[PersonalData]` gives a
+change without the value. `ExecuteUpdate` gives no entry. Do not write a history table, a trigger or a comparison of
+old and new values by hand. Full page: `audit/overview`.
 
 ## Sign-in for a web app (BFF)
 

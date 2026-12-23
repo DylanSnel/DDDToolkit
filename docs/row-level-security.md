@@ -1246,6 +1246,44 @@ the transaction that wrote it, and that id can look like the id of a recent tran
 row with only a `Create` rule then fails with an error, instead of the usual refusal. When the old id matches a
 transaction that is running at that moment, the insert is allowed.
 
+### Tables outside an aggregate
+
+A class that belongs to no aggregate can have a rule too, for example the entry of a log or a read model. The class
+needs a table in the context. In the shop, each price that Catalog sets for a product is a row of `CatalogPriceChange`. A
+signed-in customer reads these rows, and a guest reads none:
+
+**[`Ordering/Application/ReadModels/CatalogPrices/CatalogPriceChange.cs`](../Examples/Modules/Ordering/Examples.Webshop.Ordering/Application/ReadModels/CatalogPrices/CatalogPriceChange.cs)**
+
+```csharp
+[RowAccess<CatalogPriceChange>(RowOperations.Read)]
+public static partial class SignedInCustomersReadEarlierPrices
+{
+    public static bool Allows(CatalogPriceChange change, IRowUser user) => user.IsAuthenticated;
+}
+```
+
+The export writes the policies on the table of the class. No other table gets a policy from this rule. A rule on an
+aggregate root also gives policies to the tables of its entities.
+
+The diagram shows the tables that get policies from each rule. Purple: the table of the class that the rule names;
+green: a table that follows its root; grey: a table without a rule.
+
+```mermaid
+flowchart LR
+    order["<b>Orders</b><br/><small>rule on the root Order</small>"]:::strong
+    lines["<b>OrderLines</b><br/><small>follows Orders</small>"]:::good
+    change["<b>CatalogPriceChanges</b><br/><small>rule on the class</small>"]:::strong
+    price["<b>CatalogPrices</b><br/><small>no rule</small>"]:::muted
+    order --> lines
+    change ~~~ price
+    classDef strong fill:#5b2ec933,stroke:#5b2ec9,stroke-width:2px
+    classDef good fill:#1f8a5b26,stroke:#1f8a5b
+    classDef muted fill:none,stroke:#9a9ab5,stroke-dasharray:4 3,color:#9a9ab5
+```
+
+A rule on an entity of an aggregate or on an abstract class is the diagnostic
+[DDD00040](diagnostics.md#ddd00040), with the severity Error.
+
 ### Access functions
 
 Whether the caller is one of a project's members is a question about the project's entities. A rule cannot ask it
