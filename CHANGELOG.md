@@ -8,9 +8,9 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 [commit log](https://github.com/DylansTechStack/DDDToolkit/commits/main) and the
 [git tags](https://github.com/DylansTechStack/DDDToolkit/tags).
 
-## [0.61.0] - 2026-12-22
+## [0.62.0] - 2026-12-23
 
-DTS Pro releases 0.61.0 on this release. The packages of the core have no code changes. DTS Pro has these
+DTS Pro releases 0.62.0 on this release. The packages of the core have no code changes. DTS Pro has these
 changes:
 
 - A role of Tenancy has an `Audience`. `RoleAudience.Organization` is for a grant at a unit, and
@@ -34,6 +34,15 @@ changes:
 - The Membership docs describe the DataLoader for the members of a resource.
 - The docs of the Tenancy sample describe workshops, a resource with several leads.
 - The agent skill covers `RoleAudience`, `[OwnersByRole]`, `HoldersAsync` and `Add{Resource}MembersDataLoader()`.
+
+## [0.61.0] - 2026-12-23
+
+### Added
+
+- The Tenancy docs have a page on joining through a verified domain (`docs/tenancy/joining.md`). The page describes the
+  join policy of a tenant domain, `JoinService` and the join requests of DTS Pro.
+- The skill page `references/tenancy.md` and the API reference of Tenancy describe `ChangeJoinPolicyAsync`, `JoinService`
+  and `JoinRequestAggregate` of DTS Pro.
 
 ## [0.60.0] - 2026-12-22
 

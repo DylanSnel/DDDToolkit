@@ -1010,7 +1010,7 @@ Who holds one permission on one resource at the moment of the question, as [`Mem
 
 | Member | Summary |
 |---|---|
-| [`PermissionHolders(IReadOnlyList<TMemberId>, IReadOnlyList<TMemberId>)`](#permissionholdersireadonlylisttmemberid-ireadonlylisttmemberid) | The primary constructor: the type's summary says what it makes. |
+| [`PermissionHolders(IReadOnlyList<TMemberId>, IReadOnlyList<TMemberId>)`](#permissionholdersireadonlylisttmemberid-ireadonlylisttmemberid) | The primary constructor. The summary of the type describes what the constructor makes. |
 | `IReadOnlyList<TMemberId> Members { get; init; }` | The members who hold the permission by owning the resource, by their membership or through a role on it, in the order of the member list. |
 | `IReadOnlyList<TMemberId> FromAbove { get; init; }` | The people who hold the permission at a place of the resource, or above that place, each once. A member of the resource who also holds the permission from above is in both lists. |
 | `IReadOnlyList<TMemberId> ToNotify { get; }` | Who to notify about work that needs the permission: [`Members`](#permissionholderstmemberid), or [`FromAbove`](#permissionholderstmemberid) when no member holds the permission. The list is empty when nobody holds the permission. |
@@ -1021,7 +1021,7 @@ Who holds one permission on one resource at the moment of the question, as [`Mem
 public PermissionHolders(IReadOnlyList<TMemberId> Members, IReadOnlyList<TMemberId> FromAbove)
 ```
 
-The primary constructor: the type's summary says what it makes.
+The primary constructor. The summary of the type describes what the constructor makes.
 
 **Parameters**
 
@@ -1545,7 +1545,7 @@ What following the starter roles did ([`CustomRoleService.FollowStarterRolesAsyn
 
 | Member | Summary |
 |---|---|
-| [`StarterRolesFollowed(IReadOnlyList<TRole>, IReadOnlyList<TRoleId>, IReadOnlyList<TRoleId>)`](#starterrolesfollowedireadonlylisttrole-ireadonlylisttroleid-ireadonlylisttroleid) | The primary constructor: the type's summary says what it makes. |
+| [`StarterRolesFollowed(IReadOnlyList<TRole>, IReadOnlyList<TRoleId>, IReadOnlyList<TRoleId>)`](#starterrolesfollowedireadonlylisttrole-ireadonlylisttroleid-ireadonlylisttroleid) | The primary constructor. The summary of the type describes what the constructor makes. |
 | `IReadOnlyList<TRole> Made { get; init; }` | The roles made, in the order the rules declare their starter roles. |
 | `IReadOnlyList<TRoleId> Changed { get; init; }` | The roles whose permissions changed, each with the class's `OnPermissionsSet(set)` called. |
 | `IReadOnlyList<TRoleId> WithoutTheirStarterRole { get; init; }` | The roles made from a starter role the rules no longer declare. They keep their permissions, and follow the starter role again if the rules declare it again under the same name. |
@@ -1559,7 +1559,7 @@ public StarterRolesFollowed(
     IReadOnlyList<TRoleId> WithoutTheirStarterRole)
 ```
 
-The primary constructor: the type's summary says what it makes.
+The primary constructor. The summary of the type describes what the constructor makes.
 
 **Parameters**
 
@@ -2116,7 +2116,7 @@ What the access manager read of one resource the caller may see: how the caller 
 
 | Member | Summary |
 |---|---|
-| [`MemberHold(TResource, MemberVia?, long, DateTimeOffset?)`](#memberholdtresource-membervia-long-datetimeoffset) | The primary constructor: the type's summary says what it makes. |
+| [`MemberHold(TResource, MemberVia?, long, DateTimeOffset?)`](#memberholdtresource-membervia-long-datetimeoffset) | The primary constructor. The summary of the type describes what the constructor makes. |
 | `TResource Resource { get; init; }` | The resource that was read, as it was asked about: the resource, or its id. |
 | `MemberVia? Via { get; init; }` | How the caller holds the permission on the resource, or `null` when the caller sees the resource without the permission. A hold of [`MemberAccess.On`](#memberaccesson) always has a value here. A hold of [`MemberAccess.Sees`](#memberaccesssees) has `null` when the caller does not hold the permission. |
 | `long Version { get; init; }` | The resource's version when it was read. Under the expert hold a save of the resource at another version is a lost race, so what is changed is what was checked. |
@@ -2128,7 +2128,7 @@ What the access manager read of one resource the caller may see: how the caller 
 public MemberHold(TResource Resource, MemberVia? Via, long Version, DateTimeOffset? Until)
 ```
 
-The primary constructor: the type's summary says what it makes.
+The primary constructor. The summary of the type describes what the constructor makes.
 
 **Parameters**
 
@@ -2648,7 +2648,7 @@ Where a permission on the resource manages the members ([`MembershipRules.Manage
 
 | Member | Summary |
 |---|---|
-| [`OnResourceAttribute(string)`](#onresourceattributestring) | The primary constructor: the type's summary says what it makes. |
+| [`OnResourceAttribute(string)`](#onresourceattributestring) | The primary constructor. The summary of the type describes what the constructor makes. |
 | `string Permission { get; }` | The permission the caller holds on the resource. |
 
 #### `OnResourceAttribute(string)`
@@ -2657,7 +2657,7 @@ Where a permission on the resource manages the members ([`MembershipRules.Manage
 public OnResourceAttribute(string permission)
 ```
 
-The primary constructor: the type's summary says what it makes.
+The primary constructor. The summary of the type describes what the constructor makes.
 
 **Parameters**
 
@@ -2771,7 +2771,7 @@ For queries only. It refuses nobody for want of the permission: it lets a signed
 
 | Member | Summary |
 |---|---|
-| [`SeenWithAttribute(string)`](#seenwithattributestring) | The primary constructor: the type's summary says what it makes. |
+| [`SeenWithAttribute(string)`](#seenwithattributestring) | The primary constructor. The summary of the type describes what the constructor makes. |
 | `string Permission { get; }` | The permission that decides what the query shows. |
 
 #### `SeenWithAttribute(string)`
@@ -2780,7 +2780,7 @@ For queries only. It refuses nobody for want of the permission: it lets a signed
 public SeenWithAttribute(string permission)
 ```
 
-The primary constructor: the type's summary says what it makes.
+The primary constructor. The summary of the type describes what the constructor makes.
 
 **Parameters**
 
@@ -2825,7 +2825,7 @@ It decides the cases of its own resource only. A module with two kinds of resour
 
 | Member | Summary |
 |---|---|
-| [`MemberAccessCheck(MembershipAccessManager<TResource>, Checked<MemberHold<TResourceId>>, ICurrentUser)`](#memberaccesscheckmembershipaccessmanagertresource-checkedmemberholdtresourceid-icurrentuser) | The primary constructor: the type's summary says what it makes. |
+| [`MemberAccessCheck(MembershipAccessManager<TResource>, Checked<MemberHold<TResourceId>>, ICurrentUser)`](#memberaccesscheckmembershipaccessmanagertresource-checkedmemberholdtresourceid-icurrentuser) | The primary constructor. The summary of the type describes what the constructor makes. |
 | [`Decides(AccessRequirement)`](#decidesaccessrequirement) | Whether `requirement` is one of this check's cases. |
 | [`RequireAsync(AccessRequirement, IRequireAccess, CancellationToken)`](#requireasyncaccessrequirement-irequireaccess-cancellationtoken) | Holds the caller to `requirement`: returns when the caller meets it, and throws when it does not. |
 
@@ -2838,7 +2838,7 @@ public MemberAccessCheck(
     ICurrentUser user)
 ```
 
-The primary constructor: the type's summary says what it makes.
+The primary constructor. The summary of the type describes what the constructor makes.
 
 **Parameters**
 

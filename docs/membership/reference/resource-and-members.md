@@ -65,10 +65,10 @@ A member belongs to the member list of its resource, and nothing else changes it
 | [`AppliesAt(DateTimeOffset)`](#appliesatdatetimeoffset) | Whether the membership counts at `moment`: it has started, and has not ended. |
 | [`HoldsAt(TRoleId, DateTimeOffset)`](#holdsattroleid-datetimeoffset) | Whether the member holds `role` at `moment`: the role's own period applies then, and so does the membership it is held in. |
 | [`EndedBy(DateTimeOffset)`](#endedbydatetimeoffset) | Whether the membership has ended by `moment`: it had an end, and that end is not after the moment. |
-| [`GetOwnInvariantViolations()`](#getowninvariantviolations) | Runs the rules and `CheckInvariants()` seam of this entity, and returns every rule that is broken, without throwing. |
-| [`EnsureOwnInvariants()`](#ensureowninvariants) | Runs the rules and `CheckInvariants()` seam of this entity, and throws when it finds something broken. |
-| [`GetInvariantViolations()`](#getinvariantviolations) | Runs the rules and `CheckInvariants()` seam of this entity and of every child entity it holds, and returns every rule that is broken, without throwing. |
-| [`EnsureInvariants()`](#ensureinvariants) | Runs the rules and `CheckInvariants()` seam of this entity and of every child entity it holds, and throws when it finds something broken. |
+| [`GetOwnInvariantViolations()`](#getowninvariantviolations) | Runs the rules and `CheckInvariants()` of this entity, and returns every broken rule without throwing. |
+| [`EnsureOwnInvariants()`](#ensureowninvariants) | Runs the rules and `CheckInvariants()` of this entity, and throws when a rule is broken. |
+| [`GetInvariantViolations()`](#getinvariantviolations) | Runs the rules and `CheckInvariants()` of this entity and of every child entity, and returns every broken rule without throwing. |
+| [`EnsureInvariants()`](#ensureinvariants) | Runs the rules and `CheckInvariants()` of this entity and of every child entity, and throws when a rule is broken. |
 
 #### `MemberEntity()`
 
@@ -121,7 +121,7 @@ Whether the membership has ended by `moment`: it had an end, and that end is not
 public override IReadOnlyList<InvariantViolation> GetOwnInvariantViolations()
 ```
 
-Runs the rules and `CheckInvariants()` seam of this entity, and returns every rule that is broken, without throwing. A class declared with this parent's template replaces this with its own, which runs these rules and then its own; this one is for a class derived by hand.
+Runs the rules and `CheckInvariants()` of this entity, and returns every broken rule without throwing. A class declared with this template gets a generated override of the method. The override runs these rules and then the rules of the class. The base method serves a class that derives from the template by hand.
 
 #### `EnsureOwnInvariants()`
 
@@ -129,7 +129,7 @@ Runs the rules and `CheckInvariants()` seam of this entity, and returns every ru
 public override void EnsureOwnInvariants()
 ```
 
-Runs the rules and `CheckInvariants()` seam of this entity, and throws when it finds something broken. A class declared with this parent's template replaces this with its own, which runs these rules and then its own; this one is for a class derived by hand.
+Runs the rules and `CheckInvariants()` of this entity, and throws when a rule is broken. A class declared with this template gets a generated override of the method. The override runs these rules and then the rules of the class. The base method serves a class that derives from the template by hand.
 
 #### `GetInvariantViolations()`
 
@@ -137,7 +137,7 @@ Runs the rules and `CheckInvariants()` seam of this entity, and throws when it f
 public override IReadOnlyList<InvariantViolation> GetInvariantViolations()
 ```
 
-Runs the rules and `CheckInvariants()` seam of this entity and of every child entity it holds, and returns every rule that is broken, without throwing. A class declared with this parent's template replaces this with its own, which runs these rules and then its own; this one is for a class derived by hand.
+Runs the rules and `CheckInvariants()` of this entity and of every child entity, and returns every broken rule without throwing. A class declared with this template gets a generated override of the method. The override runs these rules and then the rules of the class. The base method serves a class that derives from the template by hand.
 
 #### `EnsureInvariants()`
 
@@ -145,7 +145,7 @@ Runs the rules and `CheckInvariants()` seam of this entity and of every child en
 public override void EnsureInvariants()
 ```
 
-Runs the rules and `CheckInvariants()` seam of this entity and of every child entity it holds, and throws when it finds something broken. A class declared with this parent's template replaces this with its own, which runs these rules and then its own; this one is for a class derived by hand.
+Runs the rules and `CheckInvariants()` of this entity and of every child entity, and throws when a rule is broken. A class declared with this template gets a generated override of the method. The override runs these rules and then the rules of the class. The base method serves a class that derives from the template by hand.
 
 ### `MemberAttribute<TId, TMemberId, TRoleId, TResource>`
 
@@ -191,7 +191,7 @@ It reports the package's own name for the rule, [`MembershipRefusals.MemberKindM
 
 | Member | Summary |
 |---|---|
-| `string Code { get; }` | A stable machine-readable identifier for this rule, so a caller can branch on it without matching on text and without the message becoming part of your API. It is also what `DTS.DDD.Analyzers` reads to report two rules on one entity sharing a code. |
+| `string Code { get; }` | A stable machine-readable identifier for this rule. A caller can branch on the code without matching on the message, so the message is no part of your API. `DTS.DDD.Analyzers` reads the code to report two rules on one entity that share a code. |
 | [`Check(MemberEntity<TId, TMemberId, TRoleId>)`](#checkmemberentitytid-tmemberid-troleid) | Runs the rule. |
 
 #### `Check(MemberEntity<TId, TMemberId, TRoleId>)`
@@ -200,9 +200,9 @@ It reports the package's own name for the rule, [`MembershipRefusals.MemberKindM
 public InvariantFailure? Check(MemberEntity<TId, TMemberId, TRoleId> entity)
 ```
 
-Runs the rule. Returns `null` when it holds, and otherwise what is wrong in the domain's own words, free to name the values that broke it. A string converts to `InvariantFailure`, so a rule with only a message returns the message; one that names values adds them with `InvariantFailure.With` so the message can be translated.
+Runs the rule. `Check` returns `null` when the rule holds. Otherwise `Check` returns an `InvariantFailure` that says what is wrong and can name the values that broke the rule. A string converts to `InvariantFailure`. A rule that names values adds the values with `InvariantFailure.With`, so the message can be translated.
 
-Not an `InvariantViolation` so that holding is free: this runs for every changed entity on every save, and the happy path returns `null` and allocates nothing. The caller pairs the failure with `IInvariant.Code`, so the code lives in one place.
+`Check` returns no `InvariantViolation`, because `Check` runs for every changed entity on every save. When the rule holds, `Check` returns `null` and allocates nothing. The caller pairs the failure with `IInvariant.Code`, so the code is written in one place.
 
 **Parameters**
 
@@ -220,7 +220,7 @@ It reports the package's own name for the rule, [`MembershipRefusals.RoleHeld`](
 
 | Member | Summary |
 |---|---|
-| `string Code { get; }` | A stable machine-readable identifier for this rule, so a caller can branch on it without matching on text and without the message becoming part of your API. It is also what `DTS.DDD.Analyzers` reads to report two rules on one entity sharing a code. |
+| `string Code { get; }` | A stable machine-readable identifier for this rule. A caller can branch on the code without matching on the message, so the message is no part of your API. `DTS.DDD.Analyzers` reads the code to report two rules on one entity that share a code. |
 | [`Check(MemberEntity<TId, TMemberId, TRoleId>)`](#checkmemberentitytid-tmemberid-troleid-1) | Runs the rule. |
 
 #### `Check(MemberEntity<TId, TMemberId, TRoleId>)`
@@ -229,9 +229,9 @@ It reports the package's own name for the rule, [`MembershipRefusals.RoleHeld`](
 public InvariantFailure? Check(MemberEntity<TId, TMemberId, TRoleId> entity)
 ```
 
-Runs the rule. Returns `null` when it holds, and otherwise what is wrong in the domain's own words, free to name the values that broke it. A string converts to `InvariantFailure`, so a rule with only a message returns the message; one that names values adds them with `InvariantFailure.With` so the message can be translated.
+Runs the rule. `Check` returns `null` when the rule holds. Otherwise `Check` returns an `InvariantFailure` that says what is wrong and can name the values that broke the rule. A string converts to `InvariantFailure`. A rule that names values adds the values with `InvariantFailure.With`, so the message can be translated.
 
-Not an `InvariantViolation` so that holding is free: this runs for every changed entity on every save, and the happy path returns `null` and allocates nothing. The caller pairs the failure with `IInvariant.Code`, so the code lives in one place.
+`Check` returns no `InvariantViolation`, because `Check` runs for every changed entity on every save. When the rule holds, `Check` returns `null` and allocates nothing. The caller pairs the failure with `IInvariant.Code`, so the code is written in one place.
 
 **Parameters**
 
@@ -662,7 +662,7 @@ An owner's place has no end and holds no role, and naming an owner makes it so: 
 
 | Member | Summary |
 |---|---|
-| [`OwnerNamed(TMemberId, TMemberId, bool, bool, IReadOnlyList<MemberRole<TMemberId, TRoleId>>, DateTimeOffset?, DateTimeOffset?, TRoleId?, bool)`](#ownernamedtmemberid-tmemberid-bool-bool-ireadonlylistmemberroletmemberid-troleid-datetimeoffset-datetimeoffset-troleid-bool) | The primary constructor: the type's summary says what it makes. |
+| [`OwnerNamed(TMemberId, TMemberId, bool, bool, IReadOnlyList<MemberRole<TMemberId, TRoleId>>, DateTimeOffset?, DateTimeOffset?, TRoleId?, bool)`](#ownernamedtmemberid-tmemberid-bool-bool-ireadonlylistmemberroletmemberid-troleid-datetimeoffset-datetimeoffset-troleid-bool) | The primary constructor. The summary of the type describes what the constructor makes. |
 | `TMemberId Previous { get; init; }` | The owner before. |
 | `TMemberId Owner { get; init; }` | The owner now: what the aggregate keeps in its owner property. |
 | `bool Added { get; init; }` | Whether the new owner was put on the member list now, not being a member before. |
@@ -688,7 +688,7 @@ public OwnerNamed(
     bool PreviousLeft)
 ```
 
-The primary constructor: the type's summary says what it makes.
+The primary constructor. The summary of the type describes what the constructor makes.
 
 **Parameters**
 
@@ -719,7 +719,7 @@ What a change of the owners did to a resource marked [`OwnersByRoleAttribute`](#
 
 | Member | Summary |
 |---|---|
-| [`OwnersChanged(TRoleId, IReadOnlyList<TMemberId>, IReadOnlyList<TMemberId>, IReadOnlyList<TMemberId>)`](#ownerschangedtroleid-ireadonlylisttmemberid-ireadonlylisttmemberid-ireadonlylisttmemberid) | The primary constructor: the type's summary says what it makes. |
+| [`OwnersChanged(TRoleId, IReadOnlyList<TMemberId>, IReadOnlyList<TMemberId>, IReadOnlyList<TMemberId>)`](#ownerschangedtroleid-ireadonlylisttmemberid-ireadonlylisttmemberid-ireadonlylisttmemberid) | The primary constructor. The summary of the type describes what the constructor makes. |
 | `TRoleId OwnerRole { get; init; }` | The role that makes a member an owner. |
 | `IReadOnlyList<TMemberId> Added { get; init; }` | The members that became an owner. A member that was an owner already is left out. |
 | `IReadOnlyList<TMemberId> Joined { get; init; }` | Those of `Added` that were no member before the change. |
@@ -735,7 +735,7 @@ public OwnersChanged(
     IReadOnlyList<TMemberId> Removed)
 ```
 
-The primary constructor: the type's summary says what it makes.
+The primary constructor. The summary of the type describes what the constructor makes.
 
 **Parameters**
 
@@ -1042,7 +1042,7 @@ Say it where the plural is not the class's (`[Members("People")]` on a class `Pe
 
 | Member | Summary |
 |---|---|
-| [`MembersAttribute(string)`](#membersattributestring) | The primary constructor: the type's summary says what it makes. |
+| [`MembersAttribute(string)`](#membersattributestring) | The primary constructor. The summary of the type describes what the constructor makes. |
 | `string Name { get; }` | The resource's name, as it was written. |
 
 #### `MembersAttribute(string)`
@@ -1051,7 +1051,7 @@ Say it where the plural is not the class's (`[Members("People")]` on a class `Pe
 public MembersAttribute(string name)
 ```
 
-The primary constructor: the type's summary says what it makes.
+The primary constructor. The summary of the type describes what the constructor makes.
 
 **Parameters**
 
@@ -1211,10 +1211,10 @@ The class is the application's. Whose a role is, a customer's say, is a property
 | [`FollowStarterRole(MembershipRules)`](#followstarterrolemembershiprules) | Follows the starter role the role was made from, as `rules` declare it now. |
 | [`Archive(MembershipRules)`](#archivemembershiprules) | Archives the role: it stays, on every member that holds it, gives nothing from now on, and is not given again. |
 | [`Check(CustomRoleDraft, MembershipRules)`](#checkcustomroledraft-membershiprules) | Checks a draft the way the constructor does, so a service can return the error before it makes the role. |
-| [`GetOwnInvariantViolations()`](#getowninvariantviolations-1) | Runs the rules and `CheckInvariants()` seam of this aggregate, and returns every rule that is broken, without throwing. |
-| [`EnsureOwnInvariants()`](#ensureowninvariants-1) | Runs the rules and `CheckInvariants()` seam of this aggregate, and throws when it finds something broken. |
-| [`GetInvariantViolations()`](#getinvariantviolations-1) | Runs the rules and `CheckInvariants()` seam of this aggregate and of every child entity it holds, and returns every rule that is broken, without throwing. |
-| [`EnsureInvariants()`](#ensureinvariants-1) | Runs the rules and `CheckInvariants()` seam of this aggregate and of every child entity it holds, and throws when it finds something broken. |
+| [`GetOwnInvariantViolations()`](#getowninvariantviolations-1) | Runs the rules and `CheckInvariants()` of this aggregate, and returns every broken rule without throwing. |
+| [`EnsureOwnInvariants()`](#ensureowninvariants-1) | Runs the rules and `CheckInvariants()` of this aggregate, and throws when a rule is broken. |
+| [`GetInvariantViolations()`](#getinvariantviolations-1) | Runs the rules and `CheckInvariants()` of this aggregate and of every child entity, and returns every broken rule without throwing. |
+| [`EnsureInvariants()`](#ensureinvariants-1) | Runs the rules and `CheckInvariants()` of this aggregate and of every child entity, and throws when a rule is broken. |
 
 #### `CustomRoleAggregate(TRoleId, CustomRoleDraft, MembershipRules)`
 
@@ -1409,7 +1409,7 @@ Checks a draft the way the constructor does, so a service can return the error b
 public override IReadOnlyList<InvariantViolation> GetOwnInvariantViolations()
 ```
 
-Runs the rules and `CheckInvariants()` seam of this aggregate, and returns every rule that is broken, without throwing. A class declared with this parent's template replaces this with its own, which runs these rules and then its own; this one is for a class derived by hand.
+Runs the rules and `CheckInvariants()` of this aggregate, and returns every broken rule without throwing. A class declared with this template gets a generated override of the method. The override runs these rules and then the rules of the class. The base method serves a class that derives from the template by hand.
 
 #### `EnsureOwnInvariants()`
 
@@ -1417,7 +1417,7 @@ Runs the rules and `CheckInvariants()` seam of this aggregate, and returns every
 public override void EnsureOwnInvariants()
 ```
 
-Runs the rules and `CheckInvariants()` seam of this aggregate, and throws when it finds something broken. A class declared with this parent's template replaces this with its own, which runs these rules and then its own; this one is for a class derived by hand.
+Runs the rules and `CheckInvariants()` of this aggregate, and throws when a rule is broken. A class declared with this template gets a generated override of the method. The override runs these rules and then the rules of the class. The base method serves a class that derives from the template by hand.
 
 #### `GetInvariantViolations()`
 
@@ -1425,7 +1425,7 @@ Runs the rules and `CheckInvariants()` seam of this aggregate, and throws when i
 public override IReadOnlyList<InvariantViolation> GetInvariantViolations()
 ```
 
-Runs the rules and `CheckInvariants()` seam of this aggregate and of every child entity it holds, and returns every rule that is broken, without throwing. A class declared with this parent's template replaces this with its own, which runs these rules and then its own; this one is for a class derived by hand.
+Runs the rules and `CheckInvariants()` of this aggregate and of every child entity, and returns every broken rule without throwing. A class declared with this template gets a generated override of the method. The override runs these rules and then the rules of the class. The base method serves a class that derives from the template by hand.
 
 #### `EnsureInvariants()`
 
@@ -1433,7 +1433,7 @@ Runs the rules and `CheckInvariants()` seam of this aggregate and of every child
 public override void EnsureInvariants()
 ```
 
-Runs the rules and `CheckInvariants()` seam of this aggregate and of every child entity it holds, and throws when it finds something broken. A class declared with this parent's template replaces this with its own, which runs these rules and then its own; this one is for a class derived by hand.
+Runs the rules and `CheckInvariants()` of this aggregate and of every child entity, and throws when a rule is broken. A class declared with this template gets a generated override of the method. The override runs these rules and then the rules of the class. The base method serves a class that derives from the template by hand.
 
 ### `CustomRoleAttribute<TRoleId, TResource>`
 
@@ -1480,7 +1480,7 @@ What a new role of a resource is made from.
 
 | Member | Summary |
 |---|---|
-| [`CustomRoleDraft(string, string?, IReadOnlyCollection<string>, string?, string?)`](#customroledraftstring-string-ireadonlycollectionstring-string-string) | The primary constructor: the type's summary says what it makes. |
+| [`CustomRoleDraft(string, string?, IReadOnlyCollection<string>, string?, string?)`](#customroledraftstring-string-ireadonlycollectionstring-string-string) | The primary constructor. The summary of the type describes what the constructor makes. |
 | `string Name { get; init; }` | The role's name, 1 to [`CustomRoleAggregate.MaxNameLength`](#customrole-customroleaggregatetroleid) characters; white space around it is dropped. |
 | `string? Description { get; init; }` | What the role is for, at most [`CustomRoleAggregate.MaxDescriptionLength`](#customrole-customroleaggregatetroleid) characters, or nothing. |
 | `IReadOnlyCollection<string> Permissions { get; init; }` | The permissions it gives: each one a permission the resource's rules let a member's role give. |
@@ -1498,7 +1498,7 @@ public CustomRoleDraft(
     string? Set = null)
 ```
 
-The primary constructor: the type's summary says what it makes.
+The primary constructor. The summary of the type describes what the constructor makes.
 
 **Parameters**
 
@@ -1518,7 +1518,7 @@ What setting a role's permissions did: the permissions that came in and the perm
 
 | Member | Summary |
 |---|---|
-| [`RolePermissionsSet(IReadOnlyList<string>, IReadOnlyList<string>)`](#rolepermissionssetireadonlyliststring-ireadonlyliststring) | The primary constructor: the type's summary says what it makes. |
+| [`RolePermissionsSet(IReadOnlyList<string>, IReadOnlyList<string>)`](#rolepermissionssetireadonlyliststring-ireadonlyliststring) | The primary constructor. The summary of the type describes what the constructor makes. |
 | `IReadOnlyList<string> Added { get; init; }` | The permissions the role gives now and did not before, in ordinal order. |
 | `IReadOnlyList<string> Removed { get; init; }` | The permissions the role gave before and gives no more, in ordinal order. |
 | `bool Changed { get; }` | Whether anything changed: setting the permissions a role has already changes nothing. |
@@ -1529,7 +1529,7 @@ What setting a role's permissions did: the permissions that came in and the perm
 public RolePermissionsSet(IReadOnlyList<string> Added, IReadOnlyList<string> Removed)
 ```
 
-The primary constructor: the type's summary says what it makes.
+The primary constructor. The summary of the type describes what the constructor makes.
 
 **Parameters**
 
@@ -1561,7 +1561,7 @@ It reports the package's own name for the rule, [`MembershipRefusals.RoleNameInv
 
 | Member | Summary |
 |---|---|
-| `string Code { get; }` | A stable machine-readable identifier for this rule, so a caller can branch on it without matching on text and without the message becoming part of your API. It is also what `DTS.DDD.Analyzers` reads to report two rules on one entity sharing a code. |
+| `string Code { get; }` | A stable machine-readable identifier for this rule. A caller can branch on the code without matching on the message, so the message is no part of your API. `DTS.DDD.Analyzers` reads the code to report two rules on one entity that share a code. |
 | [`Check(CustomRoleAggregate<TRoleId>)`](#checkcustomroleaggregatetroleid) | Runs the rule. |
 
 #### `Check(CustomRoleAggregate<TRoleId>)`
@@ -1570,9 +1570,9 @@ It reports the package's own name for the rule, [`MembershipRefusals.RoleNameInv
 public InvariantFailure? Check(CustomRoleAggregate<TRoleId> entity)
 ```
 
-Runs the rule. Returns `null` when it holds, and otherwise what is wrong in the domain's own words, free to name the values that broke it. A string converts to `InvariantFailure`, so a rule with only a message returns the message; one that names values adds them with `InvariantFailure.With` so the message can be translated.
+Runs the rule. `Check` returns `null` when the rule holds. Otherwise `Check` returns an `InvariantFailure` that says what is wrong and can name the values that broke the rule. A string converts to `InvariantFailure`. A rule that names values adds the values with `InvariantFailure.With`, so the message can be translated.
 
-Not an `InvariantViolation` so that holding is free: this runs for every changed entity on every save, and the happy path returns `null` and allocates nothing. The caller pairs the failure with `IInvariant.Code`, so the code lives in one place.
+`Check` returns no `InvariantViolation`, because `Check` runs for every changed entity on every save. When the rule holds, `Check` returns `null` and allocates nothing. The caller pairs the failure with `IInvariant.Code`, so the code is written in one place.
 
 **Parameters**
 
@@ -1590,7 +1590,7 @@ Whether each permission is one a member's role can give is not asked here. That 
 
 | Member | Summary |
 |---|---|
-| `string Code { get; }` | A stable machine-readable identifier for this rule, so a caller can branch on it without matching on text and without the message becoming part of your API. It is also what `DTS.DDD.Analyzers` reads to report two rules on one entity sharing a code. |
+| `string Code { get; }` | A stable machine-readable identifier for this rule. A caller can branch on the code without matching on the message, so the message is no part of your API. `DTS.DDD.Analyzers` reads the code to report two rules on one entity that share a code. |
 | [`Check(CustomRoleAggregate<TRoleId>)`](#checkcustomroleaggregatetroleid-1) | Runs the rule. |
 
 #### `Check(CustomRoleAggregate<TRoleId>)`
@@ -1599,9 +1599,9 @@ Whether each permission is one a member's role can give is not asked here. That 
 public InvariantFailure? Check(CustomRoleAggregate<TRoleId> entity)
 ```
 
-Runs the rule. Returns `null` when it holds, and otherwise what is wrong in the domain's own words, free to name the values that broke it. A string converts to `InvariantFailure`, so a rule with only a message returns the message; one that names values adds them with `InvariantFailure.With` so the message can be translated.
+Runs the rule. `Check` returns `null` when the rule holds. Otherwise `Check` returns an `InvariantFailure` that says what is wrong and can name the values that broke the rule. A string converts to `InvariantFailure`. A rule that names values adds the values with `InvariantFailure.With`, so the message can be translated.
 
-Not an `InvariantViolation` so that holding is free: this runs for every changed entity on every save, and the happy path returns `null` and allocates nothing. The caller pairs the failure with `IInvariant.Code`, so the code lives in one place.
+`Check` returns no `InvariantViolation`, because `Check` runs for every changed entity on every save. When the rule holds, `Check` returns `null` and allocates nothing. The caller pairs the failure with `IInvariant.Code`, so the code is written in one place.
 
 **Parameters**
 

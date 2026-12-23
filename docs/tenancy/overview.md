@@ -121,8 +121,10 @@ The classes carry marks that an API layer reads. In GraphQL these are the defaul
 - The seat's `Identity` is `[PersonalData]`. It is left out of the type. The invitation's `Address` is not marked,
   because whoever may read invitations needs it.
 - The role's `FromStarterRole` and `PermissionsFromStarterRole` are `[Bookkeeping]`. They are left out of the type.
-- `TenantId` of the seat, the role, the invitation and the tenant domain is `[Bookkeeping]`. It is left out of the type.
+- `TenantId` of the seat, the role, the invitation, the tenant domain and the join request is `[Bookkeeping]`, so the GraphQL type has no `tenantId` field.
   A field below `tenant` already names the tenant.
+- `DecidedBy` of the join request is `[Bookkeeping]`. An application adds a resolver to show the seat that approved or declined the
+  request.
 - `Placement`, `RoleGrant`, `NamedUnit` and the records of the services have a `[DisplayName]`. The type is named
   `Placement` instead of after its type arguments.
 - `Placement` and `RoleGrant` are entities. Methods such as `RoleGrant.AppliesAt(moment)` are no fields.
@@ -192,6 +194,7 @@ Every choice has a default. An application that changes none of them works.
 | Which units a seat lists | `OrganizationService.ListUnitsAsync` returns the units where the seat is placed and every unit below them. Rhea, placed at North, lists North and North Coast. | Call `ListAllUnitsAsync` in your handler. It returns every unit of the tenant, for example for an organization chart that every member sees. A permission still reaches only the units below its grant. To narrow the reads in the database, add a [restrictive rule](postgres.md#restrictive-rules) on your organization class. |
 | Invitations | Off. | Declare an invitation class ([Invitations](invitations.md)). |
 | Tenant domains | Off. | Declare a tenant domain class ([Tenant domains](domains.md)). |
+| Joining through a verified domain | Off. | Declare a join request class, next to the tenant domain class ([Joining through a verified domain](joining.md)). |
 | The database | Any database Entity Framework supports. Every check runs in C#. | On Postgres, the database also checks the same rules, with row level security ([Postgres](postgres.md)). |
 
 ## Where to go next
@@ -207,6 +210,8 @@ Every choice has a default. An application that changes none of them works.
   - [Names and languages](names-and-languages.md): how a seat, a unit or a role is named, and in which language.
   - [Invitations](invitations.md): inviting a person who has no account yet, with a unit and a role ready for them.
   - [Tenant domains](domains.md): a mail domain a tenant verifies with a DNS TXT record, and SSO for its addresses.
+  - [Joining through a verified domain](joining.md): a person with an address on a verified domain gets a seat without an
+    invitation.
   - [Operators and history](operators-and-history.md): your staff who work across tenants, who changed a row, and
     the history of access changes.
   - [Postgres](postgres.md): row level security.

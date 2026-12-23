@@ -294,7 +294,7 @@ A query filter, by name, that the database's hold function stands in for: a filt
 
 | Member | Summary |
 |---|---|
-| [`MembershipFilterInDatabase(string)`](#membershipfilterindatabasestring) | The primary constructor: the type's summary says what it makes. |
+| [`MembershipFilterInDatabase(string)`](#membershipfilterindatabasestring) | The primary constructor. The summary of the type describes what the constructor makes. |
 | `string Name { get; init; }` | The filter's name, as the model declares it. |
 
 #### `MembershipFilterInDatabase(string)`
@@ -303,7 +303,7 @@ A query filter, by name, that the database's hold function stands in for: a filt
 public MembershipFilterInDatabase(string Name)
 ```
 
-The primary constructor: the type's summary says what it makes.
+The primary constructor. The summary of the type describes what the constructor makes.
 
 **Parameters**
 
@@ -319,7 +319,7 @@ One kind of resource with members, as its registration added it: which context m
 
 | Member | Summary |
 |---|---|
-| [`MembershipRegistration(Type, Type, Type, Type, MembershipRules)`](#membershipregistrationtype-type-type-type-membershiprules) | The primary constructor: the type's summary says what it makes. |
+| [`MembershipRegistration(Type, Type, Type, Type, MembershipRules)`](#membershipregistrationtype-type-type-type-membershiprules) | The primary constructor. The summary of the type describes what the constructor makes. |
 | [`MembershipRegistration(Type, Type, Type, Type, MembershipRules, IReadOnlyList<Type>)`](#membershipregistrationtype-type-type-type-membershiprules-ireadonlylisttype) | The resource, with the kinds of its places that something answers in C#. |
 | `Type Context { get; init; }` | The context that maps the resource and its members. |
 | `Type Resource { get; init; }` | The resource's aggregate. |
@@ -339,7 +339,7 @@ public MembershipRegistration(
     MembershipRules Rules)
 ```
 
-The primary constructor: the type's summary says what it makes.
+The primary constructor. The summary of the type describes what the constructor makes.
 
 **Parameters**
 
@@ -507,7 +507,7 @@ Everything else, every other column, the keys and the index, is named as the con
 
 | Member | Summary |
 |---|---|
-| [`MemberTableNames(string?, string?, string?)`](#membertablenamesstring-string-string) | The primary constructor: the type's summary says what it makes. |
+| [`MemberTableNames(string?, string?, string?)`](#membertablenamesstring-string-string) | The primary constructor. The summary of the type describes what the constructor makes. |
 | `string? Members { get; init; }` | The table of the members. Left out, it is named after the resource and the property that holds its members: `DocumentShares` for `Document.Shares`. |
 | `string? Roles { get; init; }` | The table of the roles members hold. Left out, it is named after the member class: `DocumentShareRoles` for `DocumentShare`. |
 | `string? MemberColumn { get; init; }` | The column that holds who the member is, for an application whose word for a member is its own: `UserId`, `StaffCode`. Left out, it is named as the context names the property `MemberId`. |
@@ -518,7 +518,7 @@ Everything else, every other column, the keys and the index, is named as the con
 public MemberTableNames(string? Members = null, string? Roles = null, string? MemberColumn = null)
 ```
 
-The primary constructor: the type's summary says what it makes.
+The primary constructor. The summary of the type describes what the constructor makes.
 
 **Parameters**
 
@@ -589,7 +589,7 @@ A resource with its members, as one model maps them with `HasMembers`: the resou
 
 | Member | Summary |
 |---|---|
-| [`MemberMapping(IEntityType, INavigation, IProperty?, IEntityType, IEntityType, IReadOnlyList<IProperty>, IEntityType?)`](#membermappingientitytype-inavigation-iproperty-ientitytype-ientitytype-ireadonlylistiproperty-ientitytype) | The primary constructor: the type's summary says what it makes. |
+| [`MemberMapping(IEntityType, INavigation, IProperty?, IEntityType, IEntityType, IReadOnlyList<IProperty>, IEntityType?)`](#membermappingientitytype-inavigation-iproperty-ientitytype-ientitytype-ireadonlylistiproperty-ientitytype) | The primary constructor. The summary of the type describes what the constructor makes. |
 | `IEntityType Resource { get; init; }` | The resource's entity type: the application's aggregate. |
 | `INavigation Navigation { get; init; }` | The resource's collection of members. |
 | `IProperty? Owner { get; init; }` | The resource's property that holds its owner, as a member is known, or `null` for a resource marked [`OwnersByRoleAttribute`](resource-and-members.md#ownersbyroleattribute). |
@@ -613,7 +613,7 @@ public MemberMapping(
     IEntityType? RoleClass = null)
 ```
 
-The primary constructor: the type's summary says what it makes.
+The primary constructor. The summary of the type describes what the constructor makes.
 
 **Parameters**
 

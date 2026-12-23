@@ -447,7 +447,7 @@ The names of the five set functions a database answers a resource's membership q
 
 | Member | Summary |
 |---|---|
-| [`MembershipFunctions(string, string, string, string, string, string)`](#membershipfunctionsstring-string-string-string-string-string) | The primary constructor: the type's summary says what it makes. |
+| [`MembershipFunctions(string, string, string, string, string, string)`](#membershipfunctionsstring-string-string-string-string-string) | The primary constructor. The summary of the type describes what the constructor makes. |
 | `string AsMember { get; init; }` | Answers the ids of the resources the caller is a member of now. |
 | `string AsMemberWith { get; init; }` | Answers, for a permission, the ids of the resources where the caller is a member now and holds a role now that gives the permission. |
 | `string Seen { get; init; }` | Answers the ids of the resources the caller sees: those it is a member of now, those it owns, from the moment a resource's row names it as owner, and, where the rules say so, those reached from above. |
@@ -468,7 +468,7 @@ public MembershipFunctions(
     string Hold)
 ```
 
-The primary constructor: the type's summary says what it makes.
+The primary constructor. The summary of the type describes what the constructor makes.
 
 **Parameters**
 
@@ -618,7 +618,7 @@ Of a customer's roles ([`Roles.Custom`](#customireadonlylistdeclaredrole-otherpe
 
 | Member | Summary |
 |---|---|
-| [`DeclaredRole(string, IReadOnlyList<string>)`](#declaredrolestring-ireadonlyliststring) | The primary constructor: the type's summary says what it makes. |
+| [`DeclaredRole(string, IReadOnlyList<string>)`](#declaredrolestring-ireadonlyliststring) | The primary constructor. The summary of the type describes what the constructor makes. |
 | `string Name { get; init; }` | The role's name, unique among the roles of its rules: 1 to [`NamedRole.MaxLength`](resource-and-members.md#namedrole) characters, with no white space around it. It is what a member's row stores, so a name once given out stays. |
 | `IReadOnlyList<string> Permissions { get; init; }` | The permissions the role gives on the resource, each once. |
 
@@ -628,7 +628,7 @@ Of a customer's roles ([`Roles.Custom`](#customireadonlylistdeclaredrole-otherpe
 public DeclaredRole(string Name, IReadOnlyList<string> Permissions)
 ```
 
-The primary constructor: the type's summary says what it makes.
+The primary constructor. The summary of the type describes what the constructor makes.
 
 **Parameters**
 
@@ -745,7 +745,7 @@ A role in use, found for a member ([`IMemberRoles.FindAsync`](#findasynctroleid-
 
 | Member | Summary |
 |---|---|
-| [`FoundRole(string?)`](#foundrolestring) | The primary constructor: the type's summary says what it makes. |
+| [`FoundRole(string?)`](#foundrolestring) | The primary constructor. The summary of the type describes what the constructor makes. |
 | `string? Set { get; init; }` | The role set it is in, as a role row stores it: `null` for the first set ([`RoleSet.Stored`](#roleset)). |
 
 #### `FoundRole(string?)`
@@ -754,7 +754,7 @@ A role in use, found for a member ([`IMemberRoles.FindAsync`](#findasynctroleid-
 public FoundRole(string? Set)
 ```
 
-The primary constructor: the type's summary says what it makes.
+The primary constructor. The summary of the type describes what the constructor makes.
 
 **Parameters**
 
@@ -984,7 +984,7 @@ One permission on a resource with members, as a constant marked [`OnAttribute<TR
 
 | Member | Summary |
 |---|---|
-| [`ResourcePermission(string, bool, bool, bool, bool, bool, bool, IReadOnlyList<string>?)`](#resourcepermissionstring-bool-bool-bool-bool-bool-bool-ireadonlyliststring) | The primary constructor: the type's summary says what it makes. |
+| [`ResourcePermission(string, bool, bool, bool, bool, bool, bool, IReadOnlyList<string>?)`](#resourcepermissionstring-bool-bool-bool-bool-bool-bool-ireadonlyliststring) | The primary constructor. The summary of the type describes what the constructor makes. |
 | `string Name { get; init; }` | The permission's name, such as `boards.edit`. |
 | `bool Owner { get; init; }` | Whether the owner holds it by owning the resource ([`OnAttribute.Owner`](#owner)). |
 | `bool EveryMember { get; init; }` | Whether every member holds it by being one ([`OnAttribute.EveryMember`](#everymember)). |
@@ -1008,7 +1008,7 @@ public ResourcePermission(
     IReadOnlyList<string>? Kinds = null)
 ```
 
-The primary constructor: the type's summary says what it makes.
+The primary constructor. The summary of the type describes what the constructor makes.
 
 **Parameters**
 
@@ -1264,7 +1264,7 @@ In Harbor Works, Rhea is an `employee`, inside the organization, and Mira, a cli
 | Member | Summary |
 |---|---|
 | `MaxLength = 64` | The longest value a kind may have, as a member row stores it. |
-| [`MemberKind(string, bool)`](#memberkindstring-bool) | The primary constructor: the type's summary says what it makes. |
+| [`MemberKind(string, bool)`](#memberkindstring-bool) | The primary constructor. The summary of the type describes what the constructor makes. |
 | `string Name { get; init; }` | The kind's value, as the seat stores it, such as `stakeholder`. |
 | `bool InOrganization { get; init; }` | Whether the kind is inside the organization. |
 | `static MemberKind Member { get; }` | The one kind of a member where nothing keeps kinds: `member`, inside the organization. |
@@ -1275,7 +1275,7 @@ In Harbor Works, Rhea is an `employee`, inside the organization, and Mira, a cli
 public MemberKind(string Name, bool InOrganization)
 ```
 
-The primary constructor: the type's summary says what it makes.
+The primary constructor. The summary of the type describes what the constructor makes.
 
 **Parameters**
 
@@ -1326,7 +1326,7 @@ The join with a package that keeps seats writes the mark for every resource whos
 
 | Member | Summary |
 |---|---|
-| [`MemberKindSource(Type, DatabaseFunction)`](#memberkindsourcetype-databasefunction) | The primary constructor: the type's summary says what it makes. |
+| [`MemberKindSource(Type, DatabaseFunction)`](#memberkindsourcetype-databasefunction) | The primary constructor. The summary of the type describes what the constructor makes. |
 | `Type MemberClass { get; init; }` | The application's member class, whose rows the guard holds. |
 | `DatabaseFunction Seat { get; init; }` | The function that answers one seat by its id, with the columns `Kind` and `InOrganization`, and no row for a seat the caller may not admit. It answers whatever seats the caller reads, so the guard admits a seat the caller cannot list. |
 
@@ -1336,7 +1336,7 @@ The join with a package that keeps seats writes the mark for every resource whos
 public MemberKindSource(Type MemberClass, DatabaseFunction Seat)
 ```
 
-The primary constructor: the type's summary says what it makes.
+The primary constructor. The summary of the type describes what the constructor makes.
 
 **Parameters**
 

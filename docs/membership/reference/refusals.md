@@ -98,7 +98,7 @@ The member has a membership already, now or from a later start. A membership tha
 
 | Member | Summary |
 |---|---|
-| [`AlreadyMember(string, object?)`](#alreadymemberstring-object) | The primary constructor: the type's summary says what it makes. |
+| [`AlreadyMember(string, object?)`](#alreadymemberstring-object) | The primary constructor. The summary of the type describes what the constructor makes. |
 | `string Resource { get; init; }` | *No documentation.* |
 | `object? Member { get; init; }` | *No documentation.* |
 | `override string Code { get; }` | The code from \[ErrorCode\]: `Membership.Member.Duplicate`. |
@@ -111,7 +111,7 @@ The member has a membership already, now or from a later start. A membership tha
 public AlreadyMember(string Resource, object? Member)
 ```
 
-The primary constructor: the type's summary says what it makes.
+The primary constructor. The summary of the type describes what the constructor makes.
 
 ### `MembershipErrors.AlreadyOwner`
 
@@ -123,7 +123,7 @@ The member named owner is the owner already. Argument: `Resource`.
 
 | Member | Summary |
 |---|---|
-| [`AlreadyOwner(string)`](#alreadyownerstring) | The primary constructor: the type's summary says what it makes. |
+| [`AlreadyOwner(string)`](#alreadyownerstring) | The primary constructor. The summary of the type describes what the constructor makes. |
 | `string Resource { get; init; }` | *No documentation.* |
 | `override string Code { get; }` | The code from \[ErrorCode\]: `Membership.Owner.Same`. |
 | `override string Message { get; }` | The English message from \[ErrorCode\], filled in with the invariant culture. |
@@ -135,7 +135,7 @@ The member named owner is the owner already. Argument: `Resource`.
 public AlreadyOwner(string Resource)
 ```
 
-The primary constructor: the type's summary says what it makes.
+The primary constructor. The summary of the type describes what the constructor makes.
 
 ### `MembershipErrors.InvalidPeriod`
 
@@ -147,7 +147,7 @@ A membership, or a role, would end at or before its start. Arguments: `Resource`
 
 | Member | Summary |
 |---|---|
-| [`InvalidPeriod(string)`](#invalidperiodstring) | The primary constructor: the type's summary says what it makes. |
+| [`InvalidPeriod(string)`](#invalidperiodstring) | The primary constructor. The summary of the type describes what the constructor makes. |
 | `string Resource { get; init; }` | *No documentation.* |
 | `override string Code { get; }` | The code from \[ErrorCode\]: `Membership.Period-Invalid`. |
 | `override string Message { get; }` | The English message from \[ErrorCode\], filled in with the invariant culture. |
@@ -159,7 +159,7 @@ A membership, or a role, would end at or before its start. Arguments: `Resource`
 public InvalidPeriod(string Resource)
 ```
 
-The primary constructor: the type's summary says what it makes.
+The primary constructor. The summary of the type describes what the constructor makes.
 
 ### `MembershipErrors.KindInNoSet`
 
@@ -171,7 +171,7 @@ No role set of the resource holds the member's kind of seat. Arguments: `Resourc
 
 | Member | Summary |
 |---|---|
-| [`KindInNoSet(string, object?, string)`](#kindinnosetstring-object-string) | The primary constructor: the type's summary says what it makes. |
+| [`KindInNoSet(string, object?, string)`](#kindinnosetstring-object-string) | The primary constructor. The summary of the type describes what the constructor makes. |
 | `string Resource { get; init; }` | *No documentation.* |
 | `object? Member { get; init; }` | *No documentation.* |
 | `string Kind { get; init; }` | *No documentation.* |
@@ -185,7 +185,7 @@ No role set of the resource holds the member's kind of seat. Arguments: `Resourc
 public KindInNoSet(string Resource, object? Member, string Kind)
 ```
 
-The primary constructor: the type's summary says what it makes.
+The primary constructor. The summary of the type describes what the constructor makes.
 
 ### `MembershipErrors.LastOwner`
 
@@ -197,7 +197,7 @@ The change would leave the resource without an owner. Argument: `Resource`.
 
 | Member | Summary |
 |---|---|
-| [`LastOwner(string)`](#lastownerstring) | The primary constructor: the type's summary says what it makes. |
+| [`LastOwner(string)`](#lastownerstring) | The primary constructor. The summary of the type describes what the constructor makes. |
 | `string Resource { get; init; }` | *No documentation.* |
 | `override string Code { get; }` | The code from \[ErrorCode\]: `Membership.Owner.Last`. |
 | `override string Message { get; }` | The English message from \[ErrorCode\], filled in with the invariant culture. |
@@ -209,7 +209,7 @@ The change would leave the resource without an owner. Argument: `Resource`.
 public LastOwner(string Resource)
 ```
 
-The primary constructor: the type's summary says what it makes.
+The primary constructor. The summary of the type describes what the constructor makes.
 
 ### `MembershipErrors.MemberKindMissing`
 
@@ -221,7 +221,7 @@ A member row has no kind of seat. A member checks this of itself after the fact.
 
 | Member | Summary |
 |---|---|
-| [`MemberKindMissing(object?)`](#memberkindmissingobject) | The primary constructor: the type's summary says what it makes. |
+| [`MemberKindMissing(object?)`](#memberkindmissingobject) | The primary constructor. The summary of the type describes what the constructor makes. |
 | `object? Member { get; init; }` | *No documentation.* |
 | `override string Code { get; }` | The code from \[ErrorCode\]: `Membership.Member.Kind-Missing`. |
 | `override string Message { get; }` | The English message from \[ErrorCode\], filled in with the invariant culture. |
@@ -233,7 +233,7 @@ A member row has no kind of seat. A member checks this of itself after the fact.
 public MemberKindMissing(object? Member)
 ```
 
-The primary constructor: the type's summary says what it makes.
+The primary constructor. The summary of the type describes what the constructor makes.
 
 ### `MembershipErrors.MemberNotActive`
 
@@ -245,7 +245,7 @@ The one to be made a member, or owner, is not active, or is not known where memb
 
 | Member | Summary |
 |---|---|
-| [`MemberNotActive(string, object?)`](#membernotactivestring-object) | The primary constructor: the type's summary says what it makes. |
+| [`MemberNotActive(string, object?)`](#membernotactivestring-object) | The primary constructor. The summary of the type describes what the constructor makes. |
 | `string Resource { get; init; }` | *No documentation.* |
 | `object? Member { get; init; }` | *No documentation.* |
 | `override string Code { get; }` | The code from \[ErrorCode\]: `Membership.Member.NotActive`. |
@@ -258,7 +258,7 @@ The one to be made a member, or owner, is not active, or is not known where memb
 public MemberNotActive(string Resource, object? Member)
 ```
 
-The primary constructor: the type's summary says what it makes.
+The primary constructor. The summary of the type describes what the constructor makes.
 
 ### `MembershipErrors.MemberNotFound`
 
@@ -270,7 +270,7 @@ The one named is not a member, or its membership has ended. Arguments: `Resource
 
 | Member | Summary |
 |---|---|
-| [`MemberNotFound(string, object?)`](#membernotfoundstring-object) | The primary constructor: the type's summary says what it makes. |
+| [`MemberNotFound(string, object?)`](#membernotfoundstring-object) | The primary constructor. The summary of the type describes what the constructor makes. |
 | `string Resource { get; init; }` | *No documentation.* |
 | `object? Member { get; init; }` | *No documentation.* |
 | `override string Code { get; }` | The code from \[ErrorCode\]: `Membership.Member.NotFound`. |
@@ -283,7 +283,7 @@ The one named is not a member, or its membership has ended. Arguments: `Resource
 public MemberNotFound(string Resource, object? Member)
 ```
 
-The primary constructor: the type's summary says what it makes.
+The primary constructor. The summary of the type describes what the constructor makes.
 
 ### `MembershipErrors.NotFound`
 
@@ -295,7 +295,7 @@ The resource does not exist, or the caller may not see it. Both cases give this 
 
 | Member | Summary |
 |---|---|
-| [`NotFound(string)`](#notfoundstring) | The primary constructor: the type's summary says what it makes. |
+| [`NotFound(string)`](#notfoundstring) | The primary constructor. The summary of the type describes what the constructor makes. |
 | `string Resource { get; init; }` | *No documentation.* |
 | `override string Code { get; }` | The code from \[ErrorCode\]: `Membership.Resource.NotFound`. |
 | `override string Message { get; }` | The English message from \[ErrorCode\], filled in with the invariant culture. |
@@ -307,7 +307,7 @@ The resource does not exist, or the caller may not see it. Both cases give this 
 public NotFound(string Resource)
 ```
 
-The primary constructor: the type's summary says what it makes.
+The primary constructor. The summary of the type describes what the constructor makes.
 
 ### `MembershipErrors.NotPermitted`
 
@@ -319,7 +319,7 @@ The caller may see the resource but does not hold the permission the request nee
 
 | Member | Summary |
 |---|---|
-| [`NotPermitted(string, string?)`](#notpermittedstring-string) | The primary constructor: the type's summary says what it makes. |
+| [`NotPermitted(string, string?)`](#notpermittedstring-string) | The primary constructor. The summary of the type describes what the constructor makes. |
 | `string Resource { get; init; }` | *No documentation.* |
 | `string? Permission { get; init; }` | *No documentation.* |
 | `override string Code { get; }` | The code from \[ErrorCode\]: `Membership.NotPermitted`. |
@@ -332,7 +332,7 @@ The caller may see the resource but does not hold the permission the request nee
 public NotPermitted(string Resource, string? Permission)
 ```
 
-The primary constructor: the type's summary says what it makes.
+The primary constructor. The summary of the type describes what the constructor makes.
 
 ### `MembershipErrors.OwnerAddedAndRemoved`
 
@@ -344,7 +344,7 @@ One change adds a member as an owner and removes it as an owner. Arguments: `Res
 
 | Member | Summary |
 |---|---|
-| [`OwnerAddedAndRemoved(string, object?)`](#owneraddedandremovedstring-object) | The primary constructor: the type's summary says what it makes. |
+| [`OwnerAddedAndRemoved(string, object?)`](#owneraddedandremovedstring-object) | The primary constructor. The summary of the type describes what the constructor makes. |
 | `string Resource { get; init; }` | *No documentation.* |
 | `object? Member { get; init; }` | *No documentation.* |
 | `override string Code { get; }` | The code from \[ErrorCode\]: `Membership.Owner.AddedAndRemoved`. |
@@ -357,7 +357,7 @@ One change adds a member as an owner and removes it as an owner. Arguments: `Res
 public OwnerAddedAndRemoved(string Resource, object? Member)
 ```
 
-The primary constructor: the type's summary says what it makes.
+The primary constructor. The summary of the type describes what the constructor makes.
 
 ### `MembershipErrors.OwnerOutsideOrganization`
 
@@ -369,7 +369,7 @@ The one to be named owner, or to open a resource as its owner, is a seat outside
 
 | Member | Summary |
 |---|---|
-| [`OwnerOutsideOrganization(string, object?)`](#owneroutsideorganizationstring-object) | The primary constructor: the type's summary says what it makes. |
+| [`OwnerOutsideOrganization(string, object?)`](#owneroutsideorganizationstring-object) | The primary constructor. The summary of the type describes what the constructor makes. |
 | `string Resource { get; init; }` | *No documentation.* |
 | `object? Member { get; init; }` | *No documentation.* |
 | `override string Code { get; }` | The code from \[ErrorCode\]: `Membership.Owner.OutsideOrganization`. |
@@ -382,7 +382,7 @@ The one to be named owner, or to open a resource as its owner, is a seat outside
 public OwnerOutsideOrganization(string Resource, object? Member)
 ```
 
-The primary constructor: the type's summary says what it makes.
+The primary constructor. The summary of the type describes what the constructor makes.
 
 ### `MembershipErrors.OwnerProtected`
 
@@ -394,7 +394,7 @@ The change would take the owner off the member list, or give the owner a role. T
 
 | Member | Summary |
 |---|---|
-| [`OwnerProtected(string)`](#ownerprotectedstring) | The primary constructor: the type's summary says what it makes. |
+| [`OwnerProtected(string)`](#ownerprotectedstring) | The primary constructor. The summary of the type describes what the constructor makes. |
 | `string Resource { get; init; }` | *No documentation.* |
 | `override string Code { get; }` | The code from \[ErrorCode\]: `Membership.Owner.Protected`. |
 | `override string Message { get; }` | The English message from \[ErrorCode\], filled in with the invariant culture. |
@@ -406,7 +406,7 @@ The change would take the owner off the member list, or give the owner a role. T
 public OwnerProtected(string Resource)
 ```
 
-The primary constructor: the type's summary says what it makes.
+The primary constructor. The summary of the type describes what the constructor makes.
 
 ### `MembershipErrors.OwnerRoleMissing`
 
@@ -418,7 +418,7 @@ The resource has no owner role, so nobody can be made an owner of it. Argument: 
 
 | Member | Summary |
 |---|---|
-| [`OwnerRoleMissing(string)`](#ownerrolemissingstring) | The primary constructor: the type's summary says what it makes. |
+| [`OwnerRoleMissing(string)`](#ownerrolemissingstring) | The primary constructor. The summary of the type describes what the constructor makes. |
 | `string Resource { get; init; }` | *No documentation.* |
 | `override string Code { get; }` | The code from \[ErrorCode\]: `Membership.Owner.Role-Missing`. |
 | `override string Message { get; }` | The English message from \[ErrorCode\], filled in with the invariant culture. |
@@ -430,7 +430,7 @@ The resource has no owner role, so nobody can be made an owner of it. Argument: 
 public OwnerRoleMissing(string Resource)
 ```
 
-The primary constructor: the type's summary says what it makes.
+The primary constructor. The summary of the type describes what the constructor makes.
 
 ### `MembershipErrors.PermissionNotForMembers`
 
@@ -442,7 +442,7 @@ A role would give a permission that the resource's rules keep out of a member's 
 
 | Member | Summary |
 |---|---|
-| [`PermissionNotForMembers(string, string)`](#permissionnotformembersstring-string) | The primary constructor: the type's summary says what it makes. |
+| [`PermissionNotForMembers(string, string)`](#permissionnotformembersstring-string) | The primary constructor. The summary of the type describes what the constructor makes. |
 | `string Resource { get; init; }` | *No documentation.* |
 | `string Permissions { get; init; }` | *No documentation.* |
 | `override string Code { get; }` | The code from \[ErrorCode\]: `Membership.Role.Permission-NotForMembers`. |
@@ -455,7 +455,7 @@ A role would give a permission that the resource's rules keep out of a member's 
 public PermissionNotForMembers(string Resource, string Permissions)
 ```
 
-The primary constructor: the type's summary says what it makes.
+The primary constructor. The summary of the type describes what the constructor makes.
 
 ### `MembershipErrors.PermissionNotForSet`
 
@@ -467,7 +467,7 @@ A role would give permissions that some kind of its role set may not hold. Argum
 
 | Member | Summary |
 |---|---|
-| [`PermissionNotForSet(string, string, string?)`](#permissionnotforsetstring-string-string) | The primary constructor: the type's summary says what it makes. |
+| [`PermissionNotForSet(string, string, string?)`](#permissionnotforsetstring-string-string) | The primary constructor. The summary of the type describes what the constructor makes. |
 | `string Resource { get; init; }` | *No documentation.* |
 | `string Permissions { get; init; }` | *No documentation.* |
 | `string? Set { get; init; }` | *No documentation.* |
@@ -481,7 +481,7 @@ A role would give permissions that some kind of its role set may not hold. Argum
 public PermissionNotForSet(string Resource, string Permissions, string? Set)
 ```
 
-The primary constructor: the type's summary says what it makes.
+The primary constructor. The summary of the type describes what the constructor makes.
 
 ### `MembershipErrors.RoleArchived`
 
@@ -493,7 +493,7 @@ The role is archived. An archived role gives nothing, and it is not renamed, giv
 
 | Member | Summary |
 |---|---|
-| [`RoleArchived(string)`](#rolearchivedstring) | The primary constructor: the type's summary says what it makes. |
+| [`RoleArchived(string)`](#rolearchivedstring) | The primary constructor. The summary of the type describes what the constructor makes. |
 | `string Resource { get; init; }` | *No documentation.* |
 | `override string Code { get; }` | The code from \[ErrorCode\]: `Membership.Role.Archived`. |
 | `override string Message { get; }` | The English message from \[ErrorCode\], filled in with the invariant culture. |
@@ -505,7 +505,7 @@ The role is archived. An archived role gives nothing, and it is not renamed, giv
 public RoleArchived(string Resource)
 ```
 
-The primary constructor: the type's summary says what it makes.
+The primary constructor. The summary of the type describes what the constructor makes.
 
 ### `MembershipErrors.RoleHeld`
 
@@ -517,7 +517,7 @@ The member holds the role already, now or from a later start. Arguments: `Resour
 
 | Member | Summary |
 |---|---|
-| [`RoleHeld(string?, object?, object?)`](#roleheldstring-object-object) | The primary constructor: the type's summary says what it makes. |
+| [`RoleHeld(string?, object?, object?)`](#roleheldstring-object-object) | The primary constructor. The summary of the type describes what the constructor makes. |
 | `string? Resource { get; init; }` | *No documentation.* |
 | `object? Member { get; init; }` | *No documentation.* |
 | `object? Role { get; init; }` | *No documentation.* |
@@ -531,7 +531,7 @@ The member holds the role already, now or from a later start. Arguments: `Resour
 public RoleHeld(string? Resource, object? Member, object? Role)
 ```
 
-The primary constructor: the type's summary says what it makes.
+The primary constructor. The summary of the type describes what the constructor makes.
 
 ### `MembershipErrors.RoleNameInvalid`
 
@@ -543,7 +543,7 @@ A role's name is blank or too long, or its description is too long. Arguments: `
 
 | Member | Summary |
 |---|---|
-| [`RoleNameInvalid(string?, int, int, string)`](#rolenameinvalidstring-int-int-string) | The primary constructor: the type's summary says what it makes. |
+| [`RoleNameInvalid(string?, int, int, string)`](#rolenameinvalidstring-int-int-string) | The primary constructor. The summary of the type describes what the constructor makes. |
 | `string? Resource { get; init; }` | *No documentation.* |
 | `int Min { get; init; }` | *No documentation.* |
 | `int Max { get; init; }` | *No documentation.* |
@@ -558,7 +558,7 @@ A role's name is blank or too long, or its description is too long. Arguments: `
 public RoleNameInvalid(string? Resource, int Min, int Max, string Field)
 ```
 
-The primary constructor: the type's summary says what it makes.
+The primary constructor. The summary of the type describes what the constructor makes.
 
 ### `MembershipErrors.RoleNotForMembers`
 
@@ -570,7 +570,7 @@ The role does not go to a member of this resource. The rules do not know the rol
 
 | Member | Summary |
 |---|---|
-| [`RoleNotForMembers(string, object?)`](#rolenotformembersstring-object) | The primary constructor: the type's summary says what it makes. |
+| [`RoleNotForMembers(string, object?)`](#rolenotformembersstring-object) | The primary constructor. The summary of the type describes what the constructor makes. |
 | `string Resource { get; init; }` | *No documentation.* |
 | `object? Role { get; init; }` | *No documentation.* |
 | `override string Code { get; }` | The code from \[ErrorCode\]: `Membership.Role.NotForMembers`. |
@@ -583,7 +583,7 @@ The role does not go to a member of this resource. The rules do not know the rol
 public RoleNotForMembers(string Resource, object? Role)
 ```
 
-The primary constructor: the type's summary says what it makes.
+The primary constructor. The summary of the type describes what the constructor makes.
 
 ### `MembershipErrors.RoleNotFound`
 
@@ -595,7 +595,7 @@ The role does not exist among the roles kept for the resource, or it is another 
 
 | Member | Summary |
 |---|---|
-| [`RoleNotFound(string, object?)`](#rolenotfoundstring-object) | The primary constructor: the type's summary says what it makes. |
+| [`RoleNotFound(string, object?)`](#rolenotfoundstring-object) | The primary constructor. The summary of the type describes what the constructor makes. |
 | `string Resource { get; init; }` | *No documentation.* |
 | `object? Role { get; init; }` | *No documentation.* |
 | `override string Code { get; }` | The code from \[ErrorCode\]: `Membership.Role.NotFound`. |
@@ -608,7 +608,7 @@ The role does not exist among the roles kept for the resource, or it is another 
 public RoleNotFound(string Resource, object? Role)
 ```
 
-The primary constructor: the type's summary says what it makes.
+The primary constructor. The summary of the type describes what the constructor makes.
 
 ### `MembershipErrors.RoleNotHeld`
 
@@ -620,7 +620,7 @@ The member does not hold the role. Arguments: `Resource`, `Member` and `Role`.
 
 | Member | Summary |
 |---|---|
-| [`RoleNotHeld(string, object?, object?)`](#rolenotheldstring-object-object) | The primary constructor: the type's summary says what it makes. |
+| [`RoleNotHeld(string, object?, object?)`](#rolenotheldstring-object-object) | The primary constructor. The summary of the type describes what the constructor makes. |
 | `string Resource { get; init; }` | *No documentation.* |
 | `object? Member { get; init; }` | *No documentation.* |
 | `object? Role { get; init; }` | *No documentation.* |
@@ -634,7 +634,7 @@ The member does not hold the role. Arguments: `Resource`, `Member` and `Role`.
 public RoleNotHeld(string Resource, object? Member, object? Role)
 ```
 
-The primary constructor: the type's summary says what it makes.
+The primary constructor. The summary of the type describes what the constructor makes.
 
 ### `MembershipErrors.RoleNotInSet`
 
@@ -646,7 +646,7 @@ The role is in another role set than the one of the member's kind. Arguments: `R
 
 | Member | Summary |
 |---|---|
-| [`RoleNotInSet(string, object?, object?)`](#rolenotinsetstring-object-object) | The primary constructor: the type's summary says what it makes. |
+| [`RoleNotInSet(string, object?, object?)`](#rolenotinsetstring-object-object) | The primary constructor. The summary of the type describes what the constructor makes. |
 | `string Resource { get; init; }` | *No documentation.* |
 | `object? Member { get; init; }` | *No documentation.* |
 | `object? Role { get; init; }` | *No documentation.* |
@@ -660,7 +660,7 @@ The role is in another role set than the one of the member's kind. Arguments: `R
 public RoleNotInSet(string Resource, object? Member, object? Role)
 ```
 
-The primary constructor: the type's summary says what it makes.
+The primary constructor. The summary of the type describes what the constructor makes.
 
 ### `MembershipErrors.RolePermissionsNotNormalized`
 
@@ -686,7 +686,7 @@ A role names a role set that the resource's rules do not declare. Arguments: `Re
 
 | Member | Summary |
 |---|---|
-| [`SetUnknown(string, string?)`](#setunknownstring-string) | The primary constructor: the type's summary says what it makes. |
+| [`SetUnknown(string, string?)`](#setunknownstring-string) | The primary constructor. The summary of the type describes what the constructor makes. |
 | `string Resource { get; init; }` | *No documentation.* |
 | `string? Set { get; init; }` | *No documentation.* |
 | `override string Code { get; }` | The code from \[ErrorCode\]: `Membership.Role.Set-Unknown`. |
@@ -699,7 +699,7 @@ A role names a role set that the resource's rules do not declare. Arguments: `Re
 public SetUnknown(string Resource, string? Set)
 ```
 
-The primary constructor: the type's summary says what it makes.
+The primary constructor. The summary of the type describes what the constructor makes.
 
 ### `MembershipErrors`
 

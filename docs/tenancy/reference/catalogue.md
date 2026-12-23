@@ -31,7 +31,7 @@ public static ApplicationCatalogue Application { get; } = new(
 
 | Member | Summary |
 |---|---|
-| [`ApplicationCatalogue(IReadOnlyList<StarterRole>?, IReadOnlyList<Permission>?, IReadOnlyList<string>?, bool, IReadOnlyList<SeatKind>?, bool, IReadOnlyList<string>?)`](#applicationcatalogueireadonlyliststarterrole-ireadonlylistpermission-ireadonlyliststring-bool-ireadonlylistseatkind-bool-ireadonlyliststring) | The primary constructor: the type's summary says what it makes. |
+| [`ApplicationCatalogue(IReadOnlyList<StarterRole>?, IReadOnlyList<Permission>?, IReadOnlyList<string>?, bool, IReadOnlyList<SeatKind>?, bool, IReadOnlyList<string>?)`](#applicationcatalogueireadonlyliststarterrole-ireadonlylistpermission-ireadonlyliststring-bool-ireadonlylistseatkind-bool-ireadonlyliststring) | The primary constructor. The summary of the type describes what the constructor makes. |
 | `IReadOnlyList<Permission>? Permissions { get; init; }` | The permissions the application owns itself, besides Tenancy's and the modules' contributions. A module's permissions are stated by the module, next to the code that asks for them, on a list it marks with `TenancyPermissionsAttribute`, and are not listed here. |
 | `IReadOnlyList<string>? AccessManagingPermissions { get; init; }` | Permissions that manage access besides those marked where they are declared ([`Permission.ManagesAccess`](#managesaccess)): the application's own or any module's. Listing a permission that is already marked, Tenancy's included, changes nothing, so a module that starts marking its own permission breaks no application. A listed retired permission counts once it is live again. |
 | [`ContainAccessManagingPermissions`](#containaccessmanagingpermissions) | Whether a seat hands on a permission that manages access only where it holds that permission itself: on unless the application turns it off. |
@@ -53,7 +53,7 @@ public ApplicationCatalogue(
     IReadOnlyList<string>? HoldersShown = null)
 ```
 
-The primary constructor: the type's summary says what it makes.
+The primary constructor. The summary of the type describes what the constructor makes.
 
 **Parameters**
 
@@ -108,7 +108,7 @@ A permission is retired with `Retired` and never removed. A retired permission g
 | Member | Summary |
 |---|---|
 | `MaxNameLength = 128` | The longest permission: what a storage keeps a stored right's permission in. |
-| [`Permission(string, string, string, IReadOnlyList<string>?, bool, int, bool, bool)`](#permissionstring-string-string-ireadonlyliststring-bool-int-bool-bool) | The primary constructor: the type's summary says what it makes. |
+| [`Permission(string, string, string, IReadOnlyList<string>?, bool, int, bool, bool)`](#permissionstring-string-string-ireadonlyliststring-bool-int-bool-bool) | The primary constructor. The summary of the type describes what the constructor makes. |
 | `string Name { get; init; }` | The permission, such as `projects.edit`: lowercase, dotted, with at least one dot, and at most [`MaxNameLength`](#permission) characters. |
 | `string Module { get; init; }` | The module that owns it, such as `Projects`. |
 | `string Description { get; init; }` | What holding it lets a seat do, for the screens that assign roles. |
@@ -132,7 +132,7 @@ public Permission(
     bool TenantWide = false)
 ```
 
-The primary constructor: the type's summary says what it makes.
+The primary constructor. The summary of the type describes what the constructor makes.
 
 **Parameters**
 
@@ -172,7 +172,7 @@ A ready-made role the application offers. A tenant is given a copy of every star
 | Member | Summary |
 |---|---|
 | `MaxKeyLength = 64` | The longest permission: what a storage keeps the starter role a role was made from in. |
-| [`StarterRole(string, string, string, IReadOnlyList<string>, TenantShape?, bool, bool, int, RoleAudience)`](#starterrolestring-string-string-ireadonlyliststring-tenantshape-bool-bool-int-roleaudience) | The primary constructor: the type's summary says what it makes. |
+| [`StarterRole(string, string, string, IReadOnlyList<string>, TenantShape?, bool, bool, int, RoleAudience)`](#starterrolestring-string-string-ireadonlyliststring-tenantshape-bool-bool-int-roleaudience) | The primary constructor. The summary of the type describes what the constructor makes. |
 | `string Key { get; init; }` | The starter role's key, unique in the catalogue, at most [`MaxKeyLength`](#starterrole) characters. |
 | `string Name { get; init; }` | The name of the role made from it. |
 | `string Description { get; init; }` | The description of the role made from it. |
@@ -198,7 +198,7 @@ public StarterRole(
     RoleAudience Audience = Organization)
 ```
 
-The primary constructor: the type's summary says what it makes.
+The primary constructor. The summary of the type describes what the constructor makes.
 
 **Parameters**
 
@@ -542,7 +542,7 @@ Permissions added to the catalogue besides the application's own, so a module th
 
 | Member | Summary |
 |---|---|
-| [`PermissionContribution(IEnumerable<Permission>)`](#permissioncontributionienumerablepermission) | The primary constructor: the type's summary says what it makes. |
+| [`PermissionContribution(IEnumerable<Permission>)`](#permissioncontributionienumerablepermission) | The primary constructor. The summary of the type describes what the constructor makes. |
 | `IReadOnlyList<Permission> Permissions { get; }` | The permissions. |
 
 #### `PermissionContribution(IEnumerable<Permission>)`
@@ -551,7 +551,7 @@ Permissions added to the catalogue besides the application's own, so a module th
 public PermissionContribution(IEnumerable<Permission> permissions)
 ```
 
-The primary constructor: the type's summary says what it makes.
+The primary constructor. The summary of the type describes what the constructor makes.
 
 **Parameters**
 
@@ -695,7 +695,7 @@ What a sync of the starter roles did ([`IStarterRoleSync`](#istarterrolesync)), 
 
 | Member | Summary |
 |---|---|
-| [`StarterRoleSyncReport(int, int, int, int, int, IReadOnlyList<(string Tenant, Exception Error)>)`](#starterrolesyncreportint-int-int-int-int-ireadonlyliststring-tenant-exception-error) | The primary constructor: the type's summary says what it makes. |
+| [`StarterRoleSyncReport(int, int, int, int, int, IReadOnlyList<(string Tenant, Exception Error)>)`](#starterrolesyncreportint-int-int-int-int-ireadonlyliststring-tenant-exception-error) | The primary constructor. The summary of the type describes what the constructor makes. |
 | `int Tenants { get; init; }` | How many tenants it visited. |
 | `int RolesMade { get; init; }` | How many roles another module made from a starter role the tenant lacked. Tenancy's sync makes no role of its own. |
 | `int RolesChanged { get; init; }` | How many roles gained or lost a permission. |
@@ -716,7 +716,7 @@ public StarterRoleSyncReport(
     IReadOnlyList<(string Tenant, Exception Error)> Failed)
 ```
 
-The primary constructor: the type's summary says what it makes.
+The primary constructor. The summary of the type describes what the constructor makes.
 
 **Parameters**
 
@@ -737,7 +737,7 @@ What one [`ITenantStarterRoles`](#itenantstarterroles) did in one tenant.
 
 | Member | Summary |
 |---|---|
-| [`TenantStarterRolesFollowed(int, int, int)`](#tenantstarterrolesfollowedint-int-int) | The primary constructor: the type's summary says what it makes. |
+| [`TenantStarterRolesFollowed(int, int, int)`](#tenantstarterrolesfollowedint-int-int) | The primary constructor. The summary of the type describes what the constructor makes. |
 | `int RolesMade { get; init; }` | How many roles it made from a starter role the tenant lacked. |
 | `int RolesChanged { get; init; }` | How many roles gained or lost a permission. |
 | `int RolesWithoutTheirStarterRole { get; init; }` | How many roles were made from a starter role that is no longer declared, and kept their permissions. |
@@ -748,7 +748,7 @@ What one [`ITenantStarterRoles`](#itenantstarterroles) did in one tenant.
 public TenantStarterRolesFollowed(int RolesMade, int RolesChanged, int RolesWithoutTheirStarterRole)
 ```
 
-The primary constructor: the type's summary says what it makes.
+The primary constructor. The summary of the type describes what the constructor makes.
 
 **Parameters**
 
@@ -766,7 +766,7 @@ What running every [`ITenantStarterRoles`](#itenantstarterroles) did in one tena
 
 | Member | Summary |
 |---|---|
-| [`TenantStarterRolesRun(int, int, int, IReadOnlyList<Exception>)`](#tenantstarterrolesrunint-int-int-ireadonlylistexception) | The primary constructor: the type's summary says what it makes. |
+| [`TenantStarterRolesRun(int, int, int, IReadOnlyList<Exception>)`](#tenantstarterrolesrunint-int-int-ireadonlylistexception) | The primary constructor. The summary of the type describes what the constructor makes. |
 | `int RolesMade { get; init; }` | How many roles were made from a starter role the tenant lacked. |
 | `int RolesChanged { get; init; }` | How many roles gained or lost a permission. |
 | `int RolesWithoutTheirStarterRole { get; init; }` | How many roles were made from a starter role that is no longer declared, and kept their permissions. |
@@ -783,7 +783,7 @@ public TenantStarterRolesRun(
     IReadOnlyList<Exception> Failed)
 ```
 
-The primary constructor: the type's summary says what it makes.
+The primary constructor. The summary of the type describes what the constructor makes.
 
 **Parameters**
 
