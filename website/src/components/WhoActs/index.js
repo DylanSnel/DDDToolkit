@@ -28,6 +28,7 @@ const kinds = {
   operator: 'An operator',
   system: 'System work',
   token: 'A link with a token',
+  integration: 'A connection with another system',
 };
 
 /** Prose with `code` spans, as the docs write it. */

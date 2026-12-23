@@ -7,7 +7,7 @@ sidebar_label: Entity Framework
 
 # Tenancy API: Entity Framework
 
-The public API of `DTS.Tenancy.EntityFramework`, by folder, with the marker `[OfTenant]` from `DTS.Tenancy.Abstractions`. `db.Tenancy()` is with the queries, under [Queries](queries.md#queries). The services a host registers, `AddTenancy`, `AddTenancyInvitations`, `AddTenancyDomains`, `AddTenancyJoinRequests` and `AddTenancyAccess`, are with the services, under [Registration](services.md#registration).
+The public API of `DTS.Tenancy.EntityFramework`, by folder, with the markers `[OfTenant]` and `[RecordsWhoChanged<SeatId>]` from `DTS.Tenancy.Abstractions`. `db.Tenancy()` is with the queries, under [Queries](queries.md#queries). The services a host registers, `AddTenancy`, `AddTenancyInvitations`, `AddTenancyDomains`, `AddTenancyJoinRequests` and `AddTenancyAccess`, are with the services, under [Registration](services.md#registration).
 
 ## Mapping
 
@@ -583,7 +583,7 @@ What a model built with `AddTenancy`, `AddTenancyReadModel`, `AddTenancyReadFunc
 | [`ReadsThroughFunctions(IReadOnlyModel)`](#readsthroughfunctionsireadonlymodel) | Whether `model` reads Tenancy through its functions: its read model was mapped with `AddTenancyReadFunctions`, so each row the access questions read comes from the function of [`TenancyFunctionNames`](#tenancyfunctionnames) that answers it, and the model maps no table or view of Tenancy's. |
 | [`ReadsBeyondAccessFacts(IReadOnlyModel, string?, TenancyTableNames?)`](#readsbeyondaccessfactsireadonlymodel-string-tenancytablenames) | What a module's model reads of Tenancy's beyond the access facts, as one sentence per finding; empty when it reads nothing more. |
 | [`TableOf(IEntityType)`](#tableofientitytype) | Which of Tenancy's tables `entityType` is: one of the package's classes, or the application's class declared with its template, mapped to a table. |
-| [`RecordsWhoChanged(IReadOnlyEntityType)`](#recordswhochangedireadonlyentitytype) | Whether `entityType` keeps who wrote its row first and who changed it last, in the six columns of [`TenancyAttribution`](#tenancyattribution): `RecordsWhoChanged` was called on it, or on a type it derives from. |
+| [`RecordsWhoChanged(IReadOnlyEntityType)`](#recordswhochangedireadonlyentitytype) | Whether `entityType` keeps who wrote its row first and who changed it last, in the columns of [`TenancyAttribution`](#tenancyattribution). |
 | [`EventLogOf(IModel)`](#eventlogofimodel) | Tenancy's access history in `model`, the log `AddTenancyEventLogTable` maps, with whether its table lets a row go once it is old enough; `null` for a model without one. |
 | [`TenantPropertyOf(IEntityType)`](#tenantpropertyofientitytype) | The property that holds the tenant of `entityType`, as `ScopeToTenant`, `[OfTenant]` or `AddTenancy` marked it: the property the tenant filter reads and the save check checks. |
 
@@ -646,7 +646,7 @@ Which of Tenancy's tables `entityType` is: one of the package's classes, or the 
 public static bool RecordsWhoChanged(IReadOnlyEntityType entityType)
 ```
 
-Whether `entityType` keeps who wrote its row first and who changed it last, in the six columns of [`TenancyAttribution`](#tenancyattribution): `RecordsWhoChanged` was called on it, or on a type it derives from.
+Whether `entityType` keeps who wrote its row first and who changed it last, in the columns of [`TenancyAttribution`](#tenancyattribution). The method returns `true` when the class of `entityType`, or the class of a type it derives from, is marked [`RecordsWhoChangedAttribute<TSeatId>`](#recordswhochangedattributetseatid).
 
 **Exceptions**
 
@@ -766,6 +766,45 @@ public sealed class OutsideOrganizationAttribute : Attribute
 Namespace `DTS.Tenancy`.
 
 Marks a kind of seat, a constant of a [`SeatKindsAttribute`](#seatkindsattribute) class, as a kind outside the organization. A seat of this kind has no placement and no organization role. While the catalogue's `NarrowOutsideSeats` is on, it reads its own seats and its tenant, and no unit, role or other seat of the tenant.
+
+### `RecordsWhoChangedAttribute<TSeatId>`
+
+```csharp
+[AttributeUsage(AttributeTargets.Class)]
+public sealed class RecordsWhoChangedAttribute<TSeatId> : Attribute
+    where TSeatId : struct, IEntityId, IEquatable<TSeatId>
+```
+
+Namespace `DTS.Tenancy`.
+
+Marks an aggregate root whose row keeps who wrote it first, who changed it last, and when. Tenancy's generator writes two properties into the class, and every save fills them:
+
+```csharp
+[AggregateRoot<ProjectId>]
+[RecordsWhoChanged<SeatId>]
+public sealed partial class Project
+{
+    [OfTenant] public TenantId TenantId { get; private set; }
+
+    // Written by the generator:
+    // public Recorded<SeatId> Created { get; private set; }
+    // public Recorded<SeatId> Changed { get; private set; }
+}
+```
+
+Tenancy's Entity Framework package maps both through `AddDDDToolkitConventions()`, into columns of the row: `CreatedAt`, `CreatedByKind`, `CreatedBySeat`, `CreatedByIdentity`, `CreatedByScope`, and the same five for `Changed`. The context needs no line for `Created` and `Changed`.
+
+**Type parameters**
+
+- `TSeatId`: The application's seat id. A module in another assembly references it through Tenancy's contracts.
+
+**Remarks**
+
+- The class is kept to a tenant, with [`OfTenantAttribute`](#oftenantattribute) or `ScopeToTenant`, because the save reads the actor from the Tenancy user. The first save throws an `InvalidOperationException` when a marked class is not kept to a tenant.
+- In a hierarchy stored in one table, mark the class at the root.
+- The save sets `Created` and `Changed`. Read `Created` and `Changed` after the save, because a new aggregate has no value in them before its first save.
+- `Created` never changes after the first save. `Changed` stays as it is when a save changes only the `Version` of the aggregate, because a row of one of its entities in another table changed.
+- When you mark a class that already has a table, add a migration for the new columns.
 
 ### `SeatKinds`
 
@@ -1045,7 +1084,7 @@ Tenancy's part of every save, in Tenancy's own context and in every context with
 
 Rows of owned types (units, placements, grants) are checked through the aggregate that owns them, and rows of a derived type as rows of the type at the root of its hierarchy, which is the one kept to a tenant. The check also refuses, on the first save, a model in which an entity type kept to a tenant has lost the tenant filter.
 
-Once the check has let the save through, it fills in who changed each row of an entity type that keeps it ([`TenancyAttribution.RecordsWhoChanged<T, TSeatId>`](#recordswhochangedentitytypebuildert)): the actor of the Tenancy user the save runs as, on a new row as who wrote it first and who changed it last, on a changed row as who changed it last.
+After the check allows the save, the interceptor fills `Created` and `Changed` of each class with [`RecordsWhoChangedAttribute<TSeatId>`](#recordswhochangedattributetseatid). Each value holds the moment of the save and the actor of the Tenancy user. A new row gets both values. A changed row gets a new `Changed`. A save that changes only the version of an aggregate leaves both as they are.
 
 In Tenancy's own context it then writes, in the same save, what the access questions read: the closure of every organization whose tree changed and the rights of every seat the save reaches, a role's holders included. The rights the services check are therefore never behind the aggregates they were saved with. Where the database keeps the rights itself ([`TenancyDatabaseOptions.DatabaseKeepsRights`](#tenancydatabaseoptions)), it writes them, in the same transaction, and the save writes the closure alone.
 
@@ -1415,13 +1454,45 @@ The next three answer a seat what it may learn of other seats' rights, the one a
 
 Namespace `DTS.Tenancy.EntityFramework`.
 
+### `RecordsWhoChangedConvention`
+
+```csharp
+public sealed class RecordsWhoChangedConvention : IModelFinalizingConvention, IConvention
+```
+
+Maps `Created` and `Changed` of every class marked [`RecordsWhoChangedAttribute<TSeatId>`](#recordswhochangedattributetseatid) into the columns of [`TenancyAttribution`](#tenancyattribution), and has Tenancy's save interceptor fill them. The marker names this convention, and `AddDDDToolkitConventions()` runs it when the model is finalized.
+
+- `Created` and `Changed` are required complex properties. Their values are columns of the row, so a query filters on `project.Changed.By.Seat` without a join.
+- The kind is stored as its word ([`TenancyActorKinds`](access.md#tenancyactorkinds)).
+- The columns of `Created` do not change after the first save. Entity Framework refuses a save that changes one of them. The privileges that an export writes leave them out of `UPDATE`.
+- A column that the context names, or renames with a naming convention, keeps that name.
+
+| Member | Summary |
+|---|---|
+| [`ProcessModelFinalizing(IConventionModelBuilder, IConventionContext<IConventionModelBuilder>)`](#processmodelfinalizingiconventionmodelbuilder-iconventioncontexticonventionmodelbuilder-1) | Called when a model is being finalized. |
+
+#### `ProcessModelFinalizing(IConventionModelBuilder, IConventionContext<IConventionModelBuilder>)`
+
+```csharp
+public void ProcessModelFinalizing(
+    IConventionModelBuilder modelBuilder,
+    IConventionContext<IConventionModelBuilder> context)
+```
+
+Called when a model is being finalized.
+
+**Parameters**
+
+- `modelBuilder`: The builder for the model.
+- `context`: Additional information associated with convention execution.
+
 ### `TenancyActedByAccessor`
 
 ```csharp
 public sealed class TenancyActedByAccessor : IActedByAccessor
 ```
 
-Tells a record that keeps who acted, an event log for one, what Tenancy knows of the caller: a seat as the seat, an operator by its verified identity, the application's own work as the system with its scope, and a link's token as the seat it stands for ([`TenancyUser.Actor`](access.md#tenancyuserttenantid-tseatid)). Where there is no Tenancy user, or the caller is nobody, the accessor it wraps answers from the toolkit's current user.
+Gives a record that keeps who acted, such as an event log, the actor of the Tenancy user ([`TenancyUser.Actor`](access.md#tenancyuserttenantid-tseatid)). A seat is recorded by its id, an operator by the verified identity, and an integration by the id of its connection. System work is recorded with its scope, and a link's token with the seat that the token stands for. When there is no Tenancy user, or the caller is nobody, the wrapped accessor returns the actor of the toolkit's current user.
 
 `AddTenancy` puts it around the accessor that was registered before it, or around the toolkit's default. It is a singleton that reads the ambient Tenancy user each time it is asked, keeps nothing between two answers and takes no scoped service, so it serves a context taken from a pool as it serves any other.
 
@@ -1460,58 +1531,39 @@ Who is acting now.
 public static class TenancyAttribution
 ```
 
-Who wrote a row first and who changed it last, kept on the row itself: six columns a module adds to an entity it keeps to a tenant, which every save fills in.
+The columns with the first and the last write of a row, on the table of a class marked [`RecordsWhoChangedAttribute<TSeatId>`](#recordswhochangedattributetseatid). There are ten columns, and every save fills them.
+
+A query reads them through the class, as `project.Changed.By.Seat`. The names here are for SQL that an application writes itself. A naming convention of the context, such as snake case, renames the columns as it renames every other.
 
 | Member | Summary |
 |---|---|
+| `CreatedAt = "CreatedAt"` | When the row was written first. |
 | `CreatedBySeat = "CreatedBySeat"` | The seat that wrote the row first, when a seat did. |
 | `CreatedByKind = "CreatedByKind"` | What kind of actor wrote the row first: one of [`TenancyActorKinds`](access.md#tenancyactorkinds). |
-| `CreatedByIdentity = "CreatedByIdentity"` | The verified identity of the operator the row was first written for, when it was one. |
+| `CreatedByIdentity = "CreatedByIdentity"` | The verified identity of the operator, or the id of the connection, that the row was first written for. |
+| `CreatedByScope = "CreatedByScope"` | The scope of the work that wrote the row first. Null for a seat. |
+| `ChangedAt = "ChangedAt"` | When the row was changed last. |
 | `ChangedBySeat = "ChangedBySeat"` | The seat that changed the row last, when a seat did. |
 | `ChangedByKind = "ChangedByKind"` | What kind of actor changed the row last: one of [`TenancyActorKinds`](access.md#tenancyactorkinds). |
-| `ChangedByIdentity = "ChangedByIdentity"` | The verified identity of the operator the row was last changed for, when it was one. |
+| `ChangedByIdentity = "ChangedByIdentity"` | The verified identity of the operator, or the id of the connection, that the row was last changed for. |
+| `ChangedByScope = "ChangedByScope"` | The scope of the work that changed the row last. Null for a seat. |
 | `KindLength = 32` | The longest kind a column holds. |
-| `static IReadOnlyList<string> Columns { get; }` | The six columns, in one order for everything that reads them by position: who wrote the row first as seat, kind and identity, then who changed it last as seat, kind and identity. |
-| [`RecordsWhoChanged(EntityTypeBuilder<T>)`](#recordswhochangedentitytypebuildert) | Adds six shadow columns to an entity that is kept to a tenant, and has every save fill them in: who wrote the row first and who changed it last, each as a kind ([`TenancyActorKinds`](access.md#tenancyactorkinds)), a seat when a seat did it, and an operator's verified identity when it was done for an operator. |
+| `ScopeLength = 256` | The longest scope a column holds. |
+| `static IReadOnlyList<string> Columns { get; }` | The ten columns, in one order for everything that reads them by position: who wrote the row first as seat, kind, identity, scope and time, then who changed it last as the same five. |
+| [`PropertiesOf(IReadOnlyEntityType)`](#propertiesofireadonlyentitytype) | The properties behind [`Columns`](#tenancyattribution), in the same order, of an entity type whose rows keep who changed them ([`TenancyModel.RecordsWhoChanged`](#recordswhochangedireadonlyentitytype)). |
 
-#### `RecordsWhoChanged(EntityTypeBuilder<T>)`
-
-```csharp
-public static EntityTypeBuilder<T> RecordsWhoChanged<T, TSeatId>(this EntityTypeBuilder<T> entity)
-    where T : class
-    where TSeatId : struct, IEntityId, IEquatable<TSeatId>
-```
-
-Adds six shadow columns to an entity that is kept to a tenant, and has every save fill them in: who wrote the row first and who changed it last, each as a kind ([`TenancyActorKinds`](access.md#tenancyactorkinds)), a seat when a seat did it, and an operator's verified identity when it was done for an operator. The application's own work leaves a kind and neither id.
+#### `PropertiesOf(IReadOnlyEntityType)`
 
 ```csharp
-modelBuilder.Entity<Project>(project =>
-{
-    project.ScopeToTenant(row => row.TenantId);
-    project.RecordsWhoChanged<Project, SeatId>();
-});
+public static IReadOnlyList<IReadOnlyProperty> PropertiesOf(IReadOnlyEntityType entityType)
 ```
 
-Tenancy's save interceptor, which `UseDDDToolkit` adds, fills them from the Tenancy user of the save ([`TenancyUser.Actor`](access.md#tenancyuserttenantid-tseatid)): both sets for a new row, and the last three for a row that changes. A row whose own columns did not change, because only a row of one of its entities in another table did, keeps who changed it last; an aggregate with a version changes its row with every change of its parts. The first three are fixed once the row is there: Entity Framework refuses a save that changes one, and the privileges an export writes leave them out of `UPDATE`.
-
-They are ids, never a name: what a seat is shown by is the application's, which Tenancy's services answer by id. They are shadow properties, so the entity's class does not change; read one with `EF.Property<SeatId?>(row, TenancyAttribution.ChangedBySeat)`. Adding them to a table that exists is a migration of your own, as any change to the model is.
-
-On Postgres, `DTS.Tenancy.Postgres` writes a trigger on the table that holds a signed-in user to its own seat in these columns, and the application's own work to a kind that is no seat, so a statement that goes around the model cannot write somebody else's name.
-
-The call without the seat's id is generated into the project that declares the seat class, and into the projects of its module (`TemplateRegistrationAttribute`). A module of its own names the id: `project.RecordsWhoChanged<Project, SeatId>()`.
-
-**Parameters**
-
-- `entity`: The entity's builder.
-
-**Type parameters**
-
-- `T`: The entity, which the model keeps to a tenant with `ScopeToTenant`. In a hierarchy stored in one table it is the type at the root, so every row of the table keeps the columns; the first save refuses a model that leaves either out.
-- `TSeatId`: The application's seat id.
+The properties behind [`Columns`](#tenancyattribution), in the same order, of an entity type whose rows keep who changed them ([`TenancyModel.RecordsWhoChanged`](#recordswhochangedireadonlyentitytype)). Each property has the name of its column in the application's database.
 
 **Exceptions**
 
-- `ArgumentNullException`: `entity` is null.
+- `ArgumentNullException`: `entityType` is null.
+- `InvalidOperationException`: `entityType` does not keep who changed its rows.
 
 ## History
 

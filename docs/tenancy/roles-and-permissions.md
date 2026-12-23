@@ -199,7 +199,7 @@ made and never changes. An application lists the roles of one audience on the sc
 | Meant for | a grant at a unit | a member of one resource |
 | In Harbor Works | Area manager, given to Rhea at North | Workshop lead, given to Leo on the workshop Crane shed |
 | May hold | every permission of the catalogue | every permission except those of Tenancy (`tenancy.*`) and those with `Permission.TenantWide` |
-| Default | yes, also for roles stored before 0.62.0 | no |
+| Default | yes, also for roles stored before 0.63.0 | no |
 
 The diagram shows where each role is given. Purple is a role, green is the place where the role is meant to be given,
 and red is a permission that a role for a resource does not hold.
@@ -246,7 +246,7 @@ var forWorkshops = await roles.ListAsync(RoleAudience.Resource, cancellationToke
 - A member class of Membership can hold the tenant's roles on a resource
   ([Resource roles and tenant roles](../membership/beside-an-organization.md#resource-roles-and-tenant-roles)).
 
-DTS Pro 0.62.0 needs an EF Core migration for the column `Audience`. The migration gives every stored role
+DTS Pro 0.63.0 needs an EF Core migration for the column `Audience`. The migration gives every stored role
 the audience `Organization`. Export the access file after that migration.
 
 ## The administrators' starter role

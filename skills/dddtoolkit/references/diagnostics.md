@@ -1098,3 +1098,8 @@ Error, at the creation of a request in a method with a `[Parent]` tenant paramet
 `[TenantAggregate<TTenantId>]`, or a class with `[GraphQLName("Tenant")]`). The request has no `[ForTenant]` member.
 Mark the request `[InTenant]`, add `[ForTenant] TenantId Tenant`, and pass `tenant.Id`.
 
+## DDD10005
+
+Error, at a class marked `[RecordsWhoChanged<SeatId>]` that the generator cannot write `Created` and `Changed` into. Make
+the class and the types around it `partial`, without type parameters. Rename a member of yours called `Created` or
+`Changed`. In a hierarchy, mark the root class alone.

@@ -83,6 +83,7 @@ public static class EventLogModelBuilderExtensions
             builder.Property(entry => entry.AggregateId).HasMaxLength(DomainEventStorage.MaxAggregateIdLength);
             builder.Property(entry => entry.ActedByKind).HasMaxLength(DomainEventStorage.MaxActedByKindLength).IsRequired();
             builder.Property(entry => entry.ActedById).HasMaxLength(DomainEventStorage.MaxActedByIdLength);
+            builder.Property(entry => entry.ActedByScope).HasMaxLength(DomainEventStorage.MaxActedByScopeLength);
 
             // What a reader pages by and retention deletes by: the newest first, the oldest gone.
             builder.HasIndex(entry => entry.RecordedAt);

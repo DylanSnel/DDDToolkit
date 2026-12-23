@@ -136,7 +136,8 @@ public sealed partial class ShopSeat
    which leave the tenant as it is), `access.BeginSystem()` (outside every tenant, in Tenancy's scope `tenancy`, for
    provisioning), `access.BeginSystem(scope)` (outside every tenant, in that scope),
    `access.BeginSystemIn(tenant, actingSeat, scope)`,
-   `access.BeginTokenIn(tenant, seat, scope)` and `access.TenantsToSweepAsync(scope, ct)`. A module that sees only
+   `access.BeginTokenIn(tenant, seat, scope)`, `access.BeginIntegrationIn(tenant, connection, scope)` (work of a
+   connection with another system) and `access.TenantsToSweepAsync(scope, ct)`. A module that sees only
    Tenancy's ids says which they are once, in its application project,
    `[assembly: TenancyIds<TenantId, SeatId, OrganizationUnitId, RoleId>]`, and gets `TenancyAccessManager` in its
    root namespace, `db.Tenancy()` and `services.AddTenancyAccess<TRequests, TContext>()` in its infrastructure
@@ -354,8 +355,15 @@ public sealed partial class ShopSeat
   handler writes no `using`, and does the operator's act and nothing more. Not beside `[InTenant]` or
   `[RequiresPermission]` (DDD00104); for an operator or a seat, `AccessRequirement.Any(TenancyAccess.Operator(),
   TenancyAccess.AtTenant(permission))`.
-- **Who acted** is a seat, an operator, the system or a token, on every event of Tenancy's (`By`) and on a
-  row that `RecordsWhoChanged()`. Never put whoever work acts for into the toolkit's `ICurrentUser`.
+- **Who acted** is a seat, an operator, the system, a token or an integration, on every event of Tenancy's (`By`) and on
+  the rows of an aggregate root marked `[RecordsWhoChanged<SeatId>]`. The generator writes
+  `Recorded<SeatId> Created` and `Changed` into the class (`At`, and `By` with `Kind`, `Seat`, `Identity` and `Scope`),
+  `AddDDDToolkitConventions()` maps them, and every save fills them. Write no `CreatedAt`, `CreatedBy` or `ChangedBy` of
+  your own. `Changed` stays when only the version changes. Keep an owner or an
+  approver as a property of the aggregate. Do not read it from `Created` or `Changed`. In GraphQL
+  call `AddTenancyRecordedTypes<SeatId>()` (`DTS.Tenancy.HotChocolate`) on every source schema with a marked class, or
+  `AddTenancyRecordedTypes((SeatId seat) => new ReferencedSeat(seat))` where the schema has a seat type.
+  Never put whoever work acts for into the toolkit's `ICurrentUser`.
 - **Invitations** are optional (`AddTenancyInvitations`). The token is a bearer credential: show it once,
   store its digest, keep it out of logs and query strings. `invitations.IssueOutsideAsync(address, kind, unit,
   lifetime, ct, configure:)` invites a person of a kind outside the organization: it takes
@@ -396,9 +404,9 @@ public sealed partial class ShopSeat
   `MailTranslations.Check("en", "nl").In(assembly).Verify()`. `<Outlook>` renders its content only in classic Outlook
   for Windows, and `<NotOutlook>` in every other mail client. The plain text part leaves out the content of `<Outlook>`
   and `<HtmlOnly>`.
-- **Keep access out of the domain project.** `ScopeToTenant`, `RecordsWhoChanged` and `[RowAccess]` rules go
+- **Keep access out of the domain project.** `ScopeToTenant` and `[RowAccess]` rules go
   in the infrastructure project, permissions and the access check in the application project. Facts about the
-  aggregate stay on it: `[OfTenant]`, Membership's `[At]` and the core's `[Owner]`.
+  aggregate stay on it: `[OfTenant]`, `[RecordsWhoChanged<SeatId>]`, Membership's `[At]` and the core's `[Owner]`.
 
 On Postgres, `services.AddTenancyPostgres()`, with the catalogue marked `[TenancyCatalogue]` (and the operators' token
 roles `[TenancyOperators]`), which the Supabase export writes Tenancy's policies from because the exporting project

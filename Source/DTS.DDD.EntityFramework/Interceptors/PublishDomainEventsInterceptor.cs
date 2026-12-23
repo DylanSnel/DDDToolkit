@@ -367,6 +367,7 @@ public sealed class PublishDomainEventsInterceptor : SaveChangesInterceptor
                     AggregateId = aggregateId,
                     ActedByKind = logging.ActedBy.Kind,
                     ActedById = logging.ActedBy.Id,
+                    ActedByScope = logging.ActedBy.Scope,
                 });
 
                 foreach (var fields in logging.Fields)
