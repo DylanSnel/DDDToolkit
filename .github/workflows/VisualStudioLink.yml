@@ -1,11 +1,15 @@
-# Adds a link to the end of the body of a pull request. The link opens the branch of the pull request in Visual Studio,
-# in a clone that exists on the PC of the owner. GitHub removes links with a scheme other than http and https, so the
-# link goes to a page of the DTS docs site. That page forwards to dts-vs://open, which
-# tools/OpenInVisualStudio/Install-OpenInVisualStudio.ps1 in DylansTechStack/DDDToolkit registers on Windows.
+# Adds a line with two links to the end of the body of a pull request. The first link opens the branch of the pull
+# request in Visual Studio, in a clone that exists on the PC of the owner. The second link checks out the pull request
+# in VS Code and shows it. GitHub removes links with a scheme other than http and https, so both links go to a page of
+# the DTS docs site:
+# - open-in-visual-studio forwards to dts-vs://open, which tools/OpenInVisualStudio/Install-OpenInVisualStudio.ps1 in
+#   DylansTechStack/DDDToolkit registers on Windows.
+# - open-in-vs-code forwards to the checkout-pull-request link of the VS Code extension GitHub Pull Requests.
 #
-# The workflow also runs when someone edits the body or pushes to the branch. The run for a push adds the link to a body
-# without the marker, for example when GitHub started no run for the `opened` event. A body with the marker on a line of
-# its own keeps its text.
+# The workflow also runs when someone edits the body or pushes to the branch. The run for a push adds the links to a
+# body without the marker, for example when GitHub started no run for the `opened` event. A body with the marker on a
+# line of its own and the VS Code link keeps its text. A body with the marker and without the VS Code link gets the new
+# line in place of the line below the marker.
 # An edit with the GITHUB_TOKEN starts no new run.
 name: Visual Studio link
 
@@ -33,14 +37,25 @@ jobs:
           BRANCH: ${{ github.event.pull_request.head.ref }}
         run: |
           marker='<!-- visual-studio-link -->'
+          site='https://dylanstechstack.github.io/DDDToolkit'
           body=$(gh api "repos/$REPOSITORY/pulls/$NUMBER" --jq '.body // ""')
           if grep --quiet --fixed-strings --line-regexp "$marker" <<< "$body"; then
-            echo "The body has the link."
-            exit 0
+            if grep --quiet --fixed-strings "$site/open-in-vs-code/" <<< "$body"; then
+              echo "The body has the links."
+              exit 0
+            fi
+            # Removes the marker and the line of links below it, so the new line replaces the old one.
+            body=$(awk -v marker="$marker" \
+              'drop { drop = 0; if (/^\[Open /) next } $0 == marker { drop = 1; next } { print }' <<< "$body")
           fi
-          query=$(jq --raw-output --null-input --arg repo "$REPOSITORY" --arg branch "$BRANCH" \
+          vs_query=$(jq --raw-output --null-input --arg repo "$REPOSITORY" --arg branch "$BRANCH" \
             '"repo=\($repo | @uri)&branch=\($branch | @uri)"')
-          link="https://dylanstechstack.github.io/DDDToolkit/open-in-visual-studio/?$query"
-          body=$(printf '%s\n\n%s\n[Open `%s` in Visual Studio](%s)' "$body" "$marker" "$BRANCH" "$link")
+          code_query=$(jq --raw-output --null-input --arg repo "$REPOSITORY" --arg pr "$NUMBER" \
+            '"repo=\($repo | @uri)&pr=\($pr)"')
+          vs_link="$site/open-in-visual-studio/?$vs_query"
+          code_link="$site/open-in-vs-code/?$code_query"
+          line=$(printf '[Open `%s` in Visual Studio](%s) · [Open #%s in VS Code](%s)' \
+            "$BRANCH" "$vs_link" "$NUMBER" "$code_link")
+          body=$(printf '%s\n\n%s\n%s' "$body" "$marker" "$line")
           gh api --method PATCH "repos/$REPOSITORY/pulls/$NUMBER" --raw-field body="$body" > /dev/null
-          echo "$link" >> "$GITHUB_STEP_SUMMARY"
+          printf '%s\n\n%s\n' "$vs_link" "$code_link" >> "$GITHUB_STEP_SUMMARY"

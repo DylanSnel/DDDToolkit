@@ -22,13 +22,15 @@ heading "Security check", with each item checked or with the reason why it does 
   `claude setup-token` makes. The secret `ANTHROPIC_API_KEY` with an API key also works. When both are set, Claude Code
   uses the API key. Without either secret the workflow writes a notice and passes.
 
-## Visual Studio link in a pull request
+## Visual Studio and VS Code links in a pull request
 
-- The workflow `VisualStudioLink.yml` adds a line with the marker `<!-- visual-studio-link -->` and a link to the end
-  of the body of every pull request. The link checks out the branch in the clone on the PC of the owner and opens
-  Visual Studio.
-- Write a pull request body without the link. The workflow adds the link again after an edit that removes it.
-- `tools/OpenInVisualStudio/README.md` explains the page, the scheme `dts-vs` and the install on Windows.
+- The workflow `VisualStudioLink.yml` adds the marker `<!-- visual-studio-link -->` and a line with two links to the end
+  of the body of every pull request. The first link checks out the branch in the clone on the PC of the owner and
+  opens Visual Studio. The second link checks out the pull request in VS Code and shows it, through the extension
+  GitHub Pull Requests.
+- Write a pull request body without the links. The workflow adds the links again after an edit that removes them.
+- `tools/OpenInVisualStudio/README.md` explains the pages, the scheme `dts-vs`, the install on Windows and what VS Code
+  needs.
 
 ## Writing rules: plain prose
 

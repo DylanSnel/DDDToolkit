@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex">
+<title>Open in VS Code</title>
+<style>
+  body { font: 15px/1.5 system-ui, sans-serif; max-width: 40rem; margin: 3rem auto; padding: 0 1rem; color: #1c1e21; }
+  code { background: #f0f0f5; padding: 0 .25rem; border-radius: 3px; }
+  a.button { display: inline-block; padding: .5rem 1rem; background: #5b2ec9; color: #fff; border-radius: 6px; text-decoration: none; }
+  .error { color: #c93c3c; }
+</style>
+</head>
+<body>
+<!--
+  GitHub removes links with a scheme other than http and https from a pull request. A pull request therefore links to
+  this page with ?repo=<owner>/<name>&pr=<number>. The page forwards to the checkout-pull-request link of the VS Code
+  extension GitHub Pull Requests (github.vscode-pull-request-github).
+-->
+<h1>Open in VS Code</h1>
+<p id="what"></p>
+<p><a class="button" id="open" href="#">Open in VS Code</a></p>
+<p>The browser asks once whether it may open VS Code. VS Code needs the extension
+<a href="https://marketplace.visualstudio.com/items?itemName=GitHub.vscode-pull-request-github">GitHub Pull Requests</a>,
+signed in to GitHub. The extension asks to check out the branch and then shows the pull request.</p>
+<script>
+  const params = new URLSearchParams(location.search);
+  const repo = params.get('repo') || '';
+  const pr = params.get('pr') || '';
+  const what = document.getElementById('what');
+  const button = document.getElementById('open');
+  const valid = /^[A-Za-z0-9-]+\/[A-Za-z0-9._-]+$/.test(repo) && /^[1-9][0-9]{0,8}$/.test(pr);
+  if (valid) {
+    const pullRequest = 'https://github.com/' + repo + '/pull/' + pr;
+    const link = 'vscode://github.vscode-pull-request-github/checkout-pull-request?uri=' + encodeURIComponent(pullRequest);
+    what.textContent = 'Pull request ' + pr + ' of ' + repo + '.';
+    button.href = link;
+    location.href = link;
+  } else {
+    what.textContent = 'The link has no valid repo and pull request number.';
+    what.className = 'error';
+    button.remove();
+  }
+</script>
+</body>
+</html>

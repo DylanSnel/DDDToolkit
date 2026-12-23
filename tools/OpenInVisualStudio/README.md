@@ -1,9 +1,14 @@
 # Open a pull request branch in Visual Studio
 
-The workflow `.github/workflows/VisualStudioLink.yml` adds a link to the end of the body of every pull request. Another
-repository gets the same link with a copy of the workflow. The link checks out the branch of the pull request in a clone on a Windows PC and opens the solution in Visual Studio.
+The workflow `.github/workflows/VisualStudioLink.yml` adds a line with two links to the end of the body of every pull
+request. Another repository gets the same links with a copy of the workflow.
 
-The link takes three steps:
+- The Visual Studio link checks out the branch of the pull request in a clone on a Windows PC and opens the solution in
+  Visual Studio.
+- The VS Code link checks out the pull request in VS Code and shows its description, comments and changes. See
+  "VS Code link".
+
+The Visual Studio link takes three steps:
 
 1. GitHub removes links with a scheme other than `http` and `https` from a pull request. The pull request therefore
    links to `https://dylanstechstack.github.io/DDDToolkit/open-in-visual-studio/?repo=<owner>/<name>&branch=<branch>`.
@@ -40,3 +45,27 @@ Run in Windows PowerShell, from this folder:
 - The script accepts a repository name with letters, digits, `-`, `.` and `_` only, and a branch name with those
   characters and `/`. A link with other characters stops the script, so a link on another web page cannot pass options
   to git.
+
+## VS Code link
+
+The VS Code link uses the extension [GitHub Pull Requests][extension] (`github.vscode-pull-request-github`). The link
+takes two steps:
+
+1. The pull request links to
+   `https://dylanstechstack.github.io/DDDToolkit/open-in-vs-code/?repo=<owner>/<name>&pr=<number>`. The source of
+   that page is `website/static/open-in-vs-code/index.html`.
+2. The page forwards to
+   `vscode://github.vscode-pull-request-github/checkout-pull-request?uri=https://github.com/<owner>/<name>/pull/<number>`.
+   The browser asks once whether it may open VS Code.
+
+The extension asks whether to check out the pull request. After a yes, the extension checks out the branch and shows
+the pull request in the sidebar. VS Code needs:
+
+- The extension, signed in with a GitHub account that can read the repository.
+- A clone of the repository that VS Code knows. The extension takes the folder that VS Code has open with that
+  repository. Without such a folder, the extension asks VS Code's Git for a folder where VS Code saw the repository
+  before, and opens that folder. When VS Code knows no folder, the extension offers to clone the repository.
+
+The VS Code link needs no install script. The scheme `vscode` comes with VS Code.
+
+[extension]: https://marketplace.visualstudio.com/items?itemName=GitHub.vscode-pull-request-github
