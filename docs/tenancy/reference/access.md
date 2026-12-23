@@ -376,7 +376,7 @@ The tenant the current work acts in, for work that only makes sense inside one. 
 
 **Exceptions**
 
-- `ErrorException`: The user is nobody, with the refusal tenant selection gave: `Tenancy.Tenant.Required`, `Tenancy.NotSeated`, `Tenancy.Tenant.Inactive` or `Tenancy.Seat.Suspended`. Outside any request, `Tenancy.NotSeated`.
+- `ErrorException`: The user is nobody, with the refusal tenant selection gave: `Tenancy.Tenant.Required`, `Tenancy.NotSeated`, `Tenancy.Tenant.Inactive`, `Tenancy.Seat.Suspended` or `Tenancy.Seat.Lookup-Failed`. Outside any request, `Tenancy.NotSeated`.
 - `InvalidOperationException`: The work is system work outside any tenant, or the current user was made with other id types.
 
 **Example**
@@ -407,7 +407,7 @@ The seat the current work is done by: the user's seat, or for system work in the
 
 **Exceptions**
 
-- `ErrorException`: The user is nobody, with the refusal [`Id`](#id) gives: `Tenancy.Tenant.Required`, `Tenancy.NotSeated`, `Tenancy.Tenant.Inactive` or `Tenancy.Seat.Suspended`. Outside any request, `Tenancy.NotSeated`.
+- `ErrorException`: The user is nobody, with the refusal [`Id`](#id) gives: `Tenancy.Tenant.Required`, `Tenancy.NotSeated`, `Tenancy.Tenant.Inactive`, `Tenancy.Seat.Suspended` or `Tenancy.Seat.Lookup-Failed`. Outside any request, `Tenancy.NotSeated`.
 - `InvalidOperationException`: The work is system work that acts for no seat: begin it with the overload of `BeginSystemIn` that takes a seat. Or the work is system work outside any tenant, or the current user was made with other id types.
 
 **Example**
@@ -676,6 +676,7 @@ Nothing makes a user up. Outside any scope there is none, which every reader tre
 | `static ITenancyUser? Ambient { get; }` | The user [`Begin`](#beginitenancyuser) made current for this flow of work, or `null` outside any. |
 | [`Begin(ITenancyUser)`](#beginitenancyuser) | Makes `user` the Tenancy user for everything that runs until the result is disposed, and then the one before it again. |
 | [`BeginNone()`](#beginnone) | Makes nobody the Tenancy user for everything that runs until the result is disposed, and then the one before it again: what runs inside acts in no tenant, whatever the flow of work around it began, as it would outside any scope. |
+| [`BeginNobody(string)`](#beginnobodystring) | Makes nobody the Tenancy user until the result is disposed, with `refusal` as the refusal code. |
 | [`Current()`](#current) | The current user with the application's ids; nobody, refused as not seated, outside any scope. |
 | [`CurrentTenantOrNull()`](#currenttenantornull) | The tenant the current user acts in, boxed, for a seat or system work in a tenant; `null` for nobody and for system work outside any tenant, which a tenant filter then matches with nothing. |
 
@@ -698,6 +699,22 @@ public static IDisposable BeginNone()
 ```
 
 Makes nobody the Tenancy user for everything that runs until the result is disposed, and then the one before it again: what runs inside acts in no tenant, whatever the flow of work around it began, as it would outside any scope. For a read that is no seat's and no tenant's, made in the middle of somebody's work: the tenant of the user around it must not travel with it.
+
+#### `BeginNobody(string)`
+
+```csharp
+public static IDisposable BeginNobody(string refusal)
+```
+
+Makes nobody the Tenancy user until the result is disposed, with `refusal` as the refusal code. Code that has no id types, such as the middleware `UseTenantSelection`, uses this method. [`Current<TTenantId, TSeatId>`](#current) returns [`TenancyUser.Nobody`](#nobodystring) with the same refusal code.
+
+**Parameters**
+
+- `refusal`: One of the codes of [`TenancyRefusals`](refusals.md#tenancyrefusals), such as [`TenancyRefusals.SeatLookupFailed`](refusals.md#tenancyrefusals).
+
+**Exceptions**
+
+- `ArgumentException`: `refusal` is not one of Tenancy's codes.
 
 #### `Current()`
 
