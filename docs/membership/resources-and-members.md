@@ -392,9 +392,10 @@ changes them. A seat keeps its kind, so the copy stays right.
 
 ### The caller's own place
 
-A member can take a role from itself, change its period on the resource, leave, or hand on a resource it owns. After such a
-change the member can lack the permission that the save needs. Where the database checks every row, the save would then be refused. So the member service saves
-such a change as the resource's own work, in the module's scope, for the caller, when both hold:
+A member can take a role from itself, change the period of its membership or of one of its roles, leave, or hand on a
+resource it owns. After such a change the member can lack the permission that the save needs. Where the database checks
+every row, the save would then be refused. So the member service saves such a change as the resource's own work, in the
+module's scope, for the caller, when both hold:
 
 - the request in hand is the one whose check read this resource;
 - the unit of work holds no change besides the resource and its members.
@@ -443,9 +444,10 @@ refusal.
   (`Membership.Period-Invalid`).
 - **A member holds each role once, for a period of its own.** A role counts only while the membership counts.
 - **A period can change until it has ended.** `ChangePeriodAsync` changes the membership and leaves the periods of the
-  roles as they are. `ChangeRolePeriodAsync` changes one role. A membership that has ended is refused with
-  `Membership.Member.NotFound`, and a role that has ended with `Membership.Role.NotHeld`. The period of the `[Owner]`
-  is refused with `Membership.Owner.Protected`.
+  roles as they are. `ChangeRolePeriodAsync` changes one role. Both methods refuse a membership
+  that has ended, with `Membership.Member.NotFound`. `ChangeRolePeriodAsync` refuses a role that has ended, with
+  `Membership.Role.NotHeld`. `ChangePeriodAsync` refuses the membership of the `[Owner]`, with
+  `Membership.Owner.Protected`.
 - **Every member row has a kind.** `Add` and `NameOwner` take the member's kind. `Members.Open(now)` puts the owner on
   the list without a kind, and the member service gives it one with `GiveOwnerKind(kind)` before the save. The invariant
   `KindIsGiven` reports a row without a kind (`Membership.Member.Kind-Missing`).
