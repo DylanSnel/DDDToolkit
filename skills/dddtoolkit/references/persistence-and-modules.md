@@ -222,8 +222,9 @@ An event that is also a record, of what happened and who did it, is kept in an e
 `outbox.KeepEventLog(log => log.Keep<OrderPlaced>())` with `modelBuilder.AddEventLog(Database, keepFor: ...)`
 in the context. The row is written with the outbox row in the same save and never updated; on Postgres the
 policy scripts guard the table against updates and early deletes. The row keeps the actor in
-`ActedByKind`, `ActedById` and `ActedByScope`, the three values of `ActedBy(Kind, Id, Scope)`. System work has a scope
-and no id. An `IEventLogFields`, or an `IActedByAccessor` of your own, is a singleton that reads ambient state when asked
+`ActedByKind`, `ActedById` and `ActedByScope`, the three values of `ActedBy(Kind, Id, Scope)`. System work has no
+id. `CurrentUserSnapshot.SystemIn(scope)` puts the scope in `ActedByScope`. System work without a scope leaves
+`ActedByScope` `null`. An `IEventLogFields`, or an `IActedByAccessor` of your own, is a singleton that reads ambient state when asked
 and takes no scoped service. See `entity-framework.md`.
 
 ## Modules

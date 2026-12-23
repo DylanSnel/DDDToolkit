@@ -1155,7 +1155,7 @@ The kinds Tenancy writes into a record that keeps who acted, next to the toolkit
 |---|---|
 | `Seat = "seat"` | A person, through their seat. The id is the id of the seat. |
 | `Operator = "operator"` | An operator of the application. The id is the verified identity of the operator. |
-| `System = "system"` | System work. It has a scope and no id. The toolkit has this kind too. |
+| `System = "system"` | System work. It has no id, and a scope when the work was begun with one. The toolkit has this kind too. |
 | `Token = "token"` | A link that carries a token. The id is the seat that the token stands for. |
 | `Integration = "integration"` | A connection to another system. The id is the id of the connection. |
 | [`From(TenancyActorKind)`](#fromtenancyactorkind) | The kind as a record keeps it. |
