@@ -127,7 +127,7 @@ public sealed class CreateClientHandler(IClientService clients) : IResultCommand
 
 | Part | Methods of `IClientService` |
 |---|---|
-| Client | `CreateAsync`, `FindOrCreateAsync`, `RenameAsync`, `ChangeCodeAsync`, `ChangeKindAsync`, `ChangeParentAsync`, `ChangeContactDetailsAsync`, `ChangeBillingAddressAsync`, `ChangeRegistrationAsync`, `FillFromRegisterAsync`, `DeactivateAsync`, `ReactivateAsync` |
+| Client | `CreateAsync`, `FindOrCreateAsync`, `RenameAsync`, `ChangeCodeAsync`, `ChangeKindAsync`, `ChangeParentAsync`, `ChangeContactDetailsAsync`, `ChangeBillingAddressAsync`, `ChangeRegistrationAsync`, `FillFromRegisterAsync`, `CompareWithRegisterAsync`, `DeactivateAsync`, `ReactivateAsync` |
 | Contacts | `AddContactAsync`, `ChangeContactAsync`, `ChangeContactRolesAsync`, `ChangeDefaultContactAsync`, `ChangeBillingContactAsync`, `DeactivateContactAsync`, `ReactivateContactAsync` |
 | Locations | `AddLocationAsync`, `RenameLocationAsync`, `ChangeLocationAddressAsync`, `ChangeLocationContactAsync`, `ChangePrimaryLocationAsync`, `RemoveLocationAsync` |
 | Reads | `GetAsync`, `ListAsync`, `ListSubsidiariesAsync`, `ListAncestorsAsync`, `ListByContactAsync`, `ListByLocationAsync` |
@@ -180,6 +180,7 @@ flowchart LR
 | `ICompanyRegister.SearchAsync(text)` | Returns companies and branches for a part of the name or for a KVK number. |
 | `CreateAsync` with `Company` on the `ClientDraft` | Reads the chosen entry again and lists the values of the client that are equal to it. A register that does not answer refuses no client. |
 | `FillFromRegisterAsync(client, reference)` | Takes the name, the KVK number and the address over. A value that the register does not have stays. |
+| `CompareWithRegisterAsync(client, reference)` | Lists the values of the client that are equal to the entry. Call it after a person chose a company in the form of an existing client and saved the values. |
 
 `Register` of a client has `RetrievedAt`, the moment of the lookup, and `Fields`, the values that come from the register. A
 value leaves `Fields` when it changes. `Register` is `null` when no value is left.
