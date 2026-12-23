@@ -38,6 +38,10 @@ you remove a value from the enum, a read skips the stored colour of that value.
 
 ## Register Branding
 
+`AddBranding` maps the table `Branding` in your context. With Tenancy, `ScopeToTenant` adds a query filter, so a query of
+Harbor Works reads the branding of Harbor Works only. `AddBrandingEntityFramework` registers `IBrandingService` and the
+repository. `AddBrandingDataLoaders` registers the DataLoader that reads the branding of several owners in one query.
+
 **Infrastructure/HarborContext.cs**
 
 ```csharp
@@ -63,6 +67,10 @@ In a module with one project per layer, reference `DylansTechStack.Pro.Branding.
 project with `PrivateAssets="compile"`. The API project then compiles without Entity Framework.
 
 ## Read and change the colours
+
+A `BrandColor<HarborColor>` is one slot with its `HexColor`, for example `HarborColor.Primary` with `#7a1f3d`. The command in
+this example holds one list of these colours for the light theme and one list for the dark theme. The attribute
+`[RequiresPermission]` lets the access check refuse a caller without the permission to manage the settings.
 
 **Application/ChangeBrandColors.cs**
 

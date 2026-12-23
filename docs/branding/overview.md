@@ -6,15 +6,15 @@ slug: /branding
 
 # Branding
 
-Branding is a supporting domain of DTS Pro for the house style of a tenant or another owner. It keeps one row per owner in
-the table `Branding`, with the colours that the owner set for the light and the dark theme. A colour that is missing keeps
+Branding is a supporting domain of DTS Pro for the house style of a tenant or another owner. Branding keeps one row per owner
+in the table `Branding`, with the colours that the owner set for the light and the dark theme. A colour that is missing keeps
 the default colour of the application. For example, Harbor Works sets the primary colour of the light theme to `#7a1f3d`, and
 every other colour stays the default.
 
 ## Scope of Branding
 
 - **Theme colours.** The application declares an enum with the colours that an owner can change. The service checks and
-  stores them.
+  stores the colours of an owner.
 - **Contrast.** `HexColor` calculates the contrast ratio of the Web Content Accessibility Guidelines 2 (WCAG 2) between
   two colours. The guidelines ask for 4.5 to 1 for normal text. A screen can show a warning with this ratio. The service
   accepts a colour with any contrast.
