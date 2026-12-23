@@ -502,11 +502,13 @@ public sealed class WorkshopLead(IRoleService roles) : IOwnerRole<Workshop, Role
 services.AddScoped<IOwnerRole<Workshop, RoleId>, WorkshopLead>();
 ```
 
-A handler opens the workshop with its first owners, and changes the owners later:
+One handler opens the workshop with its first owners. Another handler changes the owners later. Both methods return a
+`Result<Workshop>`, and the handler returns that result:
 
 ```csharp
-await members.OpenAsync(new Workshop(WorkshopId.Create(), tenant, command.Name, command.Unit), command.Leads, cancellationToken);
-await members.ChangeOwnersAsync(command.Workshop, add: [vic], remove: [leo], cancellationToken);
+var opened = await members.OpenAsync(
+    new Workshop(WorkshopId.Create(), tenant, command.Name, command.Unit), command.Leads, cancellationToken);
+var changed = await members.ChangeOwnersAsync(command.Workshop, add: [vic], remove: [leo], cancellationToken);
 ```
 
 The diagram shows the staff of Crane shed before and after the call above. Purple is the call, green are the
