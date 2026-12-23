@@ -228,7 +228,7 @@ public partial class TemplateFacadeTests
     public void A_project_above_takes_the_names_of_the_aliases_from_the_domain_and_from_the_application_project()
     {
         // Both projects have a class that the generator wrote. The domain project names the store and the application
-        // project names the loader. Each name holds for both, so the host gets one alias per interface.
+        // project names the loader. The host gets one alias per interface, with the name of the line.
         var user = "namespace Shop.Host; public sealed class UsesIt(BillingStore store, IBillingAccountLoader accounts) { public BillingStore Store => store; public IBillingAccountLoader Accounts => accounts; }";
         var result = GeneratorTestHost.Create(user, "UsesIt.cs")
             .WithReferencedAssembly(AccountsPackageWithStore, "Acme.Billing")

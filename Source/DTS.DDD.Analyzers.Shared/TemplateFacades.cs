@@ -117,11 +117,11 @@ namespace DTS.DDD.Analyzers.Common;
 /// the package's interface, closed over the classes, and a class of the application's would be another service. So a
 /// package's interface, Tenancy's <c>ITenancyRepositories&lt;...&gt;</c>, gets a global alias,
 /// <c>global using TenancyRepositories = global::...ITenancyRepositories&lt;...&gt;;</c>, named as the interface is without its
-/// leading <c>I</c>. An alias holds in its own project only, so it is written into the project that declares the classes,
+/// leading <c>I</c>. A global alias works only in the project that compiles it, so it is written into the project that declares the classes,
 /// closed over them as a class is, and into every project above it that sees the classes the generator wrote there
 /// (<see cref="AliasesAbove"/>), closed over the types those were closed over. A name given with
-/// <c>[assembly: TemplateFacadeName]</c> in a project of the module holds in that project and in every project above it. What is in the
-/// way of an alias is judged in each project as for a class; two modules' aliases of one name are DDD00075 where a
+/// <c>[assembly: TemplateFacadeName]</c> in a project of the module names the alias in that project and in every project above it.
+/// What is in the way of an alias is judged in each project as for a class; two modules' aliases of one name are DDD00075 where a
 /// project sees both modules' classes, at its project file, and neither is written there.
 /// </para>
 /// </summary>
@@ -166,7 +166,8 @@ internal static class TemplateFacades
             ? new List<(Closing Closing, FacadeOutcome? Outcome)>()
             : Own(declared.IsDefault ? ImmutableArray<EntityDefinition>.Empty : declared, compilation, asked, names, outcomes, cancellationToken, standingBack, rootNamespace);
 
-        // An alias holds in its own project only: a project above the classes gets its own, from the classes it sees.
+        // The generator writes an alias only into the project that compiles it. A project above the classes gets an alias
+        // written from the classes that the project sees.
         var anchored = new HashSet<INamedTypeSymbol>(own.Select(static each => each.Closing.Type), SymbolEqualityComparer.Default);
         var interfaces = asked.Where(type => type.TypeKind == TypeKind.Interface && !anchored.Contains(type)).ToList();
         var namedAbove = new HashSet<INamedTypeSymbol>(SymbolEqualityComparer.Default);
@@ -175,8 +176,8 @@ internal static class TemplateFacades
             outcomes.AddRange(AliasesAbove(interfaces, declared.IsDefault ? ImmutableArray<EntityDefinition>.Empty : declared, compilation, names, namedAbove, projectFile, cancellationToken));
         }
 
-        // A line that names a class of a package this project declares none of the classes of names nothing here: the
-        // class is written where they are. A line that names an alias of the project's module names it here and above.
+        // A line names nothing when this project declares no class with the templates of the package and gets no alias
+        // for the type. The generator writes the class in the project that declares the classes.
         foreach (var pair in names)
         {
             if (!anchored.Contains(pair.Key) && !namedAbove.Contains(pair.Key))
