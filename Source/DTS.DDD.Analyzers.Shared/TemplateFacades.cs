@@ -581,7 +581,7 @@ internal static class TemplateFacades
     /// Two projects of one module whose classes are closed over the same classes give one alias.
     /// </para>
     /// <para>
-    /// A line in any project of the module names the alias, <see cref="LineOf"/>. When only the application project of a
+    /// A line in any project of the module names the alias. <see cref="LineOf"/> finds that line. When only the application project of a
     /// module references a package of DataLoaders, the line that names the interface of a DataLoader goes in the
     /// application project.
     /// </para>

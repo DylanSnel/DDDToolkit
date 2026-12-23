@@ -652,8 +652,8 @@ applies:
 - The line names no class that a package asks for. Write the name of the package's class without type parameters, as the
   message lists it.
 - The line names two classes. Write the name of the class with its namespace.
-- The line names a class and is in a project that declares none of the classes. Move the line into the domain project
-  that declares the classes.
+- The line names a class and is in a project that declares none of the classes. Move the line into the project that
+  declares the classes.
 - The line names the alias of an interface and is outside the module. Any project of the module can name the alias. For
   example, the application project names `IStoredFileByIdDataLoader` when only that project references the package of
   the DataLoaders.
