@@ -3355,7 +3355,7 @@ DDD00085 is reported at the marker or the request:
 | marks `[OrOwn<TResource>]` and no marker on the id of `TResource` | `[OrOwn<TResource>]` pairs with the marker on that resource | mark the resource's id, or name the resource of a marker on the request |
 | marks `[OrOwn]` or `[OrOwn<TResource>]` beside two permissions of one kind, such as two boards | the type argument cannot say which of the two permissions the caller's own is an alternative to | compute the requirement as `RequiredAccess` |
 | marks `[OrOwn]` beside `[RequiresPermission]` and `[AtUnit(permission)]` | neither permission has a resource that `[OrOwn<TResource>]` could name | compute the requirement as `RequiredAccess` |
-| has another requirement, inherits a member marked `[Own]` from a base class that is no request of a module, and is not `[OwnOnly]` | `[Own]` states `[OwnOnly]` only on a member that a request declares | put `[OwnOnly]` on the request, or mark the member `[OrOwn]` |
+| inherits a member marked `[Own]` from a base class that is no request of a module, and is not `[OwnOnly]` | `[Own]` states `[OwnOnly]` only on a member that a request declares | put `[OwnOnly]` on the request, or mark the member `[OrOwn]` |
 | has `[OwnOnly]`, and marks no member `[Own]` | the request names no value to compare with the caller's own | mark the member `[Own]` |
 | marks one member `[Own]` and `[OrOwn]` | `[Own]` means the caller's own alone, and `[OrOwn]` means the caller's own or the permission | keep the one it means |
 | marks two members `[OrOwn]`, or two `[Own]` | the caller's own is one value | compute the requirement as `RequiredAccess` |

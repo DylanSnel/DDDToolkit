@@ -1161,7 +1161,7 @@ internal sealed record RequestRequirement(
             }
 
             MarkedRightly();
-            OwnMarkedRightly();
+            OwnMarkedRightly(answersItself);
             RequirementArgumentsRight();
             QueriesOnly();
             Redundant();
@@ -1559,9 +1559,12 @@ internal sealed record RequestRequirement(
         /// DDD00085 and DDD00086: <c>[OrOwn]</c> beside a permission it may pair with, <c>[Own]</c> with <c>[OwnOnly]</c>, one of
         /// each at most, on a member the line can read, of a type something says the caller's own of.
         /// </summary>
-        private void OwnMarkedRightly()
+        /// <param name="answersItself">Whether the request, or a class it derives from, computes RequiredAccess.</param>
+        private void OwnMarkedRightly(bool answersItself)
         {
-            var considered = Considered;
+            // A request that states nothing takes the default of its module, which reads no member. An inherited [Own] or
+            // [OrOwn] is reported there as well, because the default would let other callers through.
+            var considered = answersItself || InheritsAStatedRequirement() ? Considered : markers;
             var orOwn = considered.Where(static each => each.Kind == MarkerKind.OrOwn).ToList();
             var own = considered.Where(static each => each.Kind == MarkerKind.Own).ToList();
             var ownOnly = stated.FirstOrDefault(static each => each.Kind == StatedKind.OwnOnly);
@@ -1570,7 +1573,10 @@ internal sealed record RequestRequirement(
             if (ownOnly is not null && own.Count == 0)
             {
                 Report(DiagnosticDescriptors.OwnMarkerOutOfPlace, _location, _name,
-                    "carries " + ownOnly.Named + " and marks no member [Own]: [OwnOnly] says the request is about the caller's own, so mark the member that names it, [Own] SeatId Seat say");
+                    (ownOnly.InheritedFrom is { } from
+                        ? "derives from '" + from.Name + "', which carries " + Bracketed(ownOnly.Class) + ", and has no member that the generator reads as [Own]"
+                        : "carries [OwnOnly] and marks no member [Own]")
+                    + ". Mark the member that names the caller's own value, for example [Own] SeatId Seat");
                 return;
             }
 

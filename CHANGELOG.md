@@ -16,6 +16,8 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 - A request that derives from a request with `[Own]` keeps that requirement.
 - DDD00085 reports `[Own]` without `[OwnOnly]` only on a member inherited from a base class that is no request of a
   module.
+- DDD00085 also reports an inherited `[Own]` or `[OrOwn]` that no class of the request reads when the request takes the
+  default of its module. Before this version such a request got the default alone, without a diagnostic.
 - `[InTenant]` or `[SignedIn]` beside `[Own]` alone is the warning DDD00084 where the caller's own already requires it.
   Before this version such a request was the error DDD00085.
 

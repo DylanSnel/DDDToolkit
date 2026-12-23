@@ -95,14 +95,14 @@ public class OwnGenerationTests
         result.ShouldContain("BillingAccessBehavior.", "AccessRequirement.All(global::DTS.DDD.Access.AccessRequirement.Own(");
     }
 
-    [Fact]
-    public void Own_inherited_from_a_class_that_is_no_request_is_DDD00085_beside_another_requirement()
+    [Theory]
+    [InlineData("[AccessRequests]", "[SignedIn] ")]
+    [InlineData("[AccessRequests, SignedIn]", "")]
+    public void Own_inherited_from_a_class_that_is_no_request_is_DDD00085(string module, string requirement)
     {
         var result = Run(
-            """
-            public abstract record AboutAPerson([Own] Guid User);
-            [SignedIn] public sealed record CloseAccount(Guid User) : AboutAPerson(User), IBillingRequest;
-            """);
+            "public abstract record AboutAPerson([Own] Guid User); " + requirement + "public sealed record CloseAccount(Guid User) : AboutAPerson(User), IBillingRequest;",
+            RequirementAttributeGenerationTests.Billing.Replace("[AccessRequests]", module, StringComparison.Ordinal));
 
         result.ShouldHaveExactlyDiagnostics("DDD00085");
         result.ShouldHaveDiagnostic("DDD00085", "CloseAccount").GetMessage(CultureInfo.InvariantCulture)
@@ -110,9 +110,26 @@ public class OwnGenerationTests
     }
 
     [Fact]
-    public void Own_of_a_base_in_another_assembly_is_never_dropped()
+    public void Own_inherited_from_a_class_that_is_no_request_is_allowed_where_the_request_computes_its_requirement()
     {
-        // The generator reads no marker on a constructor parameter of a class in metadata, so the request marks its member.
+        var result = Run(
+            """
+            public abstract record AboutAPerson([Own] Guid User);
+            public sealed record CloseAccount(Guid User) : AboutAPerson(User), IBillingRequest
+            {
+                AccessRequirement IRequireAccess.RequiredAccess => AccessRequirement.Own(User);
+            }
+            """);
+
+        result.ShouldCompile();
+        result.ShouldHaveExactlyDiagnostics();
+    }
+
+    [Fact]
+    public void Own_of_a_base_in_another_assembly_is_DDD00085_when_the_request_marks_no_member()
+    {
+        // The generator reads no marker on a constructor parameter of a class in metadata. DDD00085 reports the request, and
+        // the request gets no line without the inherited [Own].
         const string shared =
             """
             using System; using DTS.DDD.Abstractions.Attributes; using DTS.DDD.Access;
@@ -123,11 +140,11 @@ public class OwnGenerationTests
         GeneratorRunOutcome WithBase(string request) => GeneratorTestHost.Create(RequirementAttributeGenerationTests.Billing, "Billing.cs")
             .WithReferencedAssembly(shared, "Shop.Shared").WithSource(Usings + request, "Requests.cs").WithDependencyInjection().RunCore();
 
-        var dropped = WithBase("[SignedIn] public sealed record CloseAccount(Guid User) : Shop.Shared.AboutAPerson(User), IBillingRequest;");
+        var result = WithBase("[SignedIn] public sealed record CloseAccount(Guid User) : Shop.Shared.AboutAPerson(User), IBillingRequest;");
 
-        dropped.ShouldHaveDiagnostic("DDD00085", "CloseAccount").GetMessage(CultureInfo.InvariantCulture)
-            .Should().Contain("carries [Own] of 'AboutAPerson' and marks no member [Own]");
-        dropped.ShouldNotContain("BillingAccessBehavior.", "CloseAccount");
+        result.ShouldHaveDiagnostic("DDD00085", "CloseAccount").GetMessage(CultureInfo.InvariantCulture)
+            .Should().Contain("derives from 'AboutAPerson', which carries [Own], and has no member that the generator reads as [Own]");
+        result.ShouldNotContain("BillingAccessBehavior.", "CloseAccount");
     }
 
     [Fact]

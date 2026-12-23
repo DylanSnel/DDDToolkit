@@ -18,7 +18,7 @@ namespace DTS.DDD.Access;
 /// <item><description>Two members of one request carry <c>[Own]</c>.</description></item>
 /// <item><description>One member carries <c>[Own]</c> and <see cref="OrOwnAttribute"/>.</description></item>
 /// <item><description>The request inherits the member from a base class that is no request of a module, and the request has
-/// another requirement and no <see cref="OwnOnlyAttribute"/>.</description></item>
+/// no <see cref="OwnOnlyAttribute"/>.</description></item>
 /// </list>
 /// <para>A request that derives from a request with <c>[Own]</c> keeps that requirement.</para>
 /// <para>
