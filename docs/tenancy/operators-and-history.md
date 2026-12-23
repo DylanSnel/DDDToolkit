@@ -141,6 +141,7 @@ flowchart LR
 | A seat | `seat` | the seat | | |
 | An operator's command (`[Operator]`) | `operator` | | the operator's verified identity | the scope of the command |
 | System work (`access.BeginSystemIn`), also when it acts for a seat | `system` | | | the scope of the work |
+| The member service of Membership that saves a request of a seat as system work | `seat` | the seat | | |
 | A link's token (`access.BeginTokenIn`) | `token` | | | the scope of the work |
 | A connection with another system (`access.BeginIntegrationIn`) | `integration` | | the id of the connection | the scope of the work |
 
@@ -170,7 +171,9 @@ flowchart LR
 **On Postgres** a trigger checks the ten columns on every write:
 
 - A signed-in user can write only the kind `seat` and the user's own seat, with no identity and no scope.
-- The scoped system role never writes the kind `seat`.
+- The scoped system role writes the kind `seat` only for the seat in the setting `tenancy.request_seat`. The member
+  service fills this setting for the save of a request of that seat, for example when Rhea opens a project for Leo.
+  The trigger refuses every other seat.
 - Neither role changes the `Created…` columns.
 - An update that changes only the version column passes, and leaves the `Changed…` columns as they are.
 - The trigger does not check a role that no caller uses, such as the tables' owner in a migration.
@@ -264,7 +267,7 @@ options.UseOutbox<ShopTenancyContext>(outbox => outbox
 | Who | Reads | Adds |
 |---|---|---|
 | A signed-in user | The tenant's rows, with `tenancy.history.view`. | Rows about the user's own seat, in the tenant the connection names. |
-| System work in a tenant | The tenant's rows. | Rows in Tenancy's scope, never as a seat. |
+| System work in a tenant | The tenant's rows. | Rows in Tenancy's scope. A row has the kind `seat` only for the seat in `tenancy.request_seat`. |
 | An operator's role | Every row. | Nothing. |
 | Your bookkeeping role, where the export writes privileges | Every row. | Nothing. It removes rows older than the log's `keepFor`, which the log's guard allows. |
 
