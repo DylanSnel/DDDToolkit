@@ -471,7 +471,7 @@
       "why": [
         "The other system is no person, so the request cannot run as a seat.",
         "Your code checks the credentials of the connection and finds the tenant it belongs to.",
-        "Integration work makes the history name the connection, so Ada sees which system changed a row."
+        "The row keeps the kind integration and the id of the connection. Ada sees that an integration changed the row."
       ],
       "actsIn": "The tenant of the connection, Harbor Works",
       "holds": "Every permission on the module's rows in that tenant. It reads Tenancy's tables and writes none.",

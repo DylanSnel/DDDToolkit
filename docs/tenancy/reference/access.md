@@ -251,7 +251,7 @@ using (access.BeginTokenIn(link.Tenant, link.Seat, scope: "inspections"))
 public IDisposable BeginIntegrationIn(TTenantId tenant, Guid connection, string scope)
 ```
 
-Begins system work inside one tenant for a connection to another system, such as an import from it or a call it makes. The work has the permissions of system work in the tenant. The save interceptor writes the kind `integration` and the id of the connection into `Created` and `Changed`. Before you begin it, check the credentials of a caller from outside, and check that the connection belongs to `tenant`. It ends when the result is disposed.
+Begins system work inside one tenant for a connection to another system, such as an import from it or a call it makes. The work has the permissions of system work in the tenant. The save interceptor writes the kind `integration` and the id of the connection into `Created` and `Changed`. Before the work begins, check the credentials of a caller from outside, and check that the connection belongs to `tenant`. The work ends when the result is disposed.
 
 **Parameters**
 
@@ -267,7 +267,7 @@ Begins system work inside one tenant for a connection to another system, such as
 
 **Remarks**
 
-It does what [`TenancyWork.BeginIntegrationIn<TTenantId, TSeatId>`](#beginintegrationinttenantid-guid-string-1) does. On Postgres it runs as the toolkit's scoped system work in `scope`, as [`BeginSystemIn`](#beginsysteminttenantid-tseatid-string) does.
+The method calls [`TenancyWork.BeginIntegrationIn<TTenantId, TSeatId>`](#beginintegrationinttenantid-guid-string-1). On Postgres the work runs as the toolkit's scoped system work in `scope`, as [`BeginSystemIn`](#beginsysteminttenantid-tseatid-string) does.
 
 **Example**
 
