@@ -722,7 +722,7 @@ A tenant became active.
 |---|---|
 | [`TenantActivated(TTenantId, TenancyActor<TSeatId>?)`](#tenantactivatedttenantid-tenancyactortseatid) | The primary constructor. The summary of the type describes what the constructor makes. |
 | `TTenantId TenantId { get; init; }` | The tenant activated. |
-| `TenancyActor<TSeatId>? By { get; init; }` | Who made the change: the actor of the caller whose command raised it, a seat as itself, or the system, an operator or a token the work was begun for ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)). `null` only where the aggregate was changed outside the package's services, with no actor handed to it. |
+| `TenancyActor<TSeatId>? By { get; init; }` | Who made the change: the actor of the caller whose command raised it, a seat as itself, or the system, an operator, a token or an integration the work was begun for ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)). `null` only where the aggregate was changed outside the package's services, with no actor handed to it. |
 
 #### `TenantActivated(TTenantId, TenancyActor<TSeatId>?)`
 
@@ -735,7 +735,7 @@ The primary constructor. The summary of the type describes what the constructor 
 **Parameters**
 
 - `TenantId`: The tenant activated.
-- `By`: Who made the change: the actor of the caller whose command raised it, a seat as itself, or the system, an operator or a token the work was begun for ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)). `null` only where the aggregate was changed outside the package's services, with no actor handed to it.
+- `By`: Who made the change: the actor of the caller whose command raised it, a seat as itself, or the system, an operator, a token or an integration the work was begun for ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)). `null` only where the aggregate was changed outside the package's services, with no actor handed to it.
 
 ### `TenantClosed<TTenantId, TSeatId>`
 
@@ -752,7 +752,7 @@ A tenant was closed, for good.
 | [`TenantClosed(TTenantId, string, TenancyActor<TSeatId>?)`](#tenantclosedttenantid-string-tenancyactortseatid) | The primary constructor. The summary of the type describes what the constructor makes. |
 | `TTenantId TenantId { get; init; }` | The tenant closed. |
 | `string Reason { get; init; }` | Why it was closed, as the command gave it. |
-| `TenancyActor<TSeatId>? By { get; init; }` | Who made the change: the actor of the caller whose command raised it, a seat as itself, or the system, an operator or a token the work was begun for ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)). `null` only where the aggregate was changed outside the package's services, with no actor handed to it. |
+| `TenancyActor<TSeatId>? By { get; init; }` | Who made the change: the actor of the caller whose command raised it, a seat as itself, or the system, an operator, a token or an integration the work was begun for ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)). `null` only where the aggregate was changed outside the package's services, with no actor handed to it. |
 
 #### `TenantClosed(TTenantId, string, TenancyActor<TSeatId>?)`
 
@@ -766,7 +766,7 @@ The primary constructor. The summary of the type describes what the constructor 
 
 - `TenantId`: The tenant closed.
 - `Reason`: Why it was closed, as the command gave it.
-- `By`: Who made the change: the actor of the caller whose command raised it, a seat as itself, or the system, an operator or a token the work was begun for ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)). `null` only where the aggregate was changed outside the package's services, with no actor handed to it.
+- `By`: Who made the change: the actor of the caller whose command raised it, a seat as itself, or the system, an operator, a token or an integration the work was begun for ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)). `null` only where the aggregate was changed outside the package's services, with no actor handed to it.
 
 ### `TenantProvisioned<TTenantId, TSeatId>`
 
@@ -784,7 +784,7 @@ A tenant was provisioned: it exists, and is not active yet.
 | `TTenantId TenantId { get; init; }` | The tenant provisioned. |
 | `string Slug { get; init; }` | The slug it is known by. |
 | `TenantShape Shape { get; init; }` | Its shape: [`TenantShape.Flat`](#tenantshape), the root alone, or [`TenantShape.Hierarchical`](#tenantshape), a tree of units below it. |
-| `TenancyActor<TSeatId>? By { get; init; }` | Who made the change: the actor of the caller whose command raised it, a seat as itself, or the system, an operator or a token the work was begun for ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)). `null` only where the aggregate was changed outside the package's services, with no actor handed to it. |
+| `TenancyActor<TSeatId>? By { get; init; }` | Who made the change: the actor of the caller whose command raised it, a seat as itself, or the system, an operator, a token or an integration the work was begun for ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)). `null` only where the aggregate was changed outside the package's services, with no actor handed to it. |
 
 #### `TenantProvisioned(TTenantId, string, TenantShape, TenancyActor<TSeatId>?)`
 
@@ -803,7 +803,7 @@ The primary constructor. The summary of the type describes what the constructor 
 - `TenantId`: The tenant provisioned.
 - `Slug`: The slug it is known by.
 - `Shape`: Its shape: [`TenantShape.Flat`](#tenantshape), the root alone, or [`TenantShape.Hierarchical`](#tenantshape), a tree of units below it.
-- `By`: Who made the change: the actor of the caller whose command raised it, a seat as itself, or the system, an operator or a token the work was begun for ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)). `null` only where the aggregate was changed outside the package's services, with no actor handed to it.
+- `By`: Who made the change: the actor of the caller whose command raised it, a seat as itself, or the system, an operator, a token or an integration the work was begun for ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)). `null` only where the aggregate was changed outside the package's services, with no actor handed to it.
 
 ### `TenantReactivated<TTenantId, TSeatId>`
 
@@ -819,7 +819,7 @@ A suspended tenant became active again.
 |---|---|
 | [`TenantReactivated(TTenantId, TenancyActor<TSeatId>?)`](#tenantreactivatedttenantid-tenancyactortseatid) | The primary constructor. The summary of the type describes what the constructor makes. |
 | `TTenantId TenantId { get; init; }` | The tenant reactivated. |
-| `TenancyActor<TSeatId>? By { get; init; }` | Who made the change: the actor of the caller whose command raised it, a seat as itself, or the system, an operator or a token the work was begun for ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)). `null` only where the aggregate was changed outside the package's services, with no actor handed to it. |
+| `TenancyActor<TSeatId>? By { get; init; }` | Who made the change: the actor of the caller whose command raised it, a seat as itself, or the system, an operator, a token or an integration the work was begun for ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)). `null` only where the aggregate was changed outside the package's services, with no actor handed to it. |
 
 #### `TenantReactivated(TTenantId, TenancyActor<TSeatId>?)`
 
@@ -832,7 +832,7 @@ The primary constructor. The summary of the type describes what the constructor 
 **Parameters**
 
 - `TenantId`: The tenant reactivated.
-- `By`: Who made the change: the actor of the caller whose command raised it, a seat as itself, or the system, an operator or a token the work was begun for ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)). `null` only where the aggregate was changed outside the package's services, with no actor handed to it.
+- `By`: Who made the change: the actor of the caller whose command raised it, a seat as itself, or the system, an operator, a token or an integration the work was begun for ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)). `null` only where the aggregate was changed outside the package's services, with no actor handed to it.
 
 ### `TenantShapeChanged<TTenantId, TSeatId>`
 
@@ -850,7 +850,7 @@ A tenant's shape changed, which only ever goes from flat to hierarchical.
 | `TTenantId TenantId { get; init; }` | The tenant. |
 | `TenantShape From { get; init; }` | The shape it had. |
 | `TenantShape To { get; init; }` | The shape it has now. |
-| `TenancyActor<TSeatId>? By { get; init; }` | Who made the change: the actor of the caller whose command raised it, a seat as itself, or the system, an operator or a token the work was begun for ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)). `null` only where the aggregate was changed outside the package's services, with no actor handed to it. |
+| `TenancyActor<TSeatId>? By { get; init; }` | Who made the change: the actor of the caller whose command raised it, a seat as itself, or the system, an operator, a token or an integration the work was begun for ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)). `null` only where the aggregate was changed outside the package's services, with no actor handed to it. |
 
 #### `TenantShapeChanged(TTenantId, TenantShape, TenantShape, TenancyActor<TSeatId>?)`
 
@@ -869,7 +869,7 @@ The primary constructor. The summary of the type describes what the constructor 
 - `TenantId`: The tenant.
 - `From`: The shape it had.
 - `To`: The shape it has now.
-- `By`: Who made the change: the actor of the caller whose command raised it, a seat as itself, or the system, an operator or a token the work was begun for ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)). `null` only where the aggregate was changed outside the package's services, with no actor handed to it.
+- `By`: Who made the change: the actor of the caller whose command raised it, a seat as itself, or the system, an operator, a token or an integration the work was begun for ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)). `null` only where the aggregate was changed outside the package's services, with no actor handed to it.
 
 ### `TenantSuspended<TTenantId, TSeatId>`
 
@@ -886,7 +886,7 @@ A tenant was suspended.
 | [`TenantSuspended(TTenantId, string, TenancyActor<TSeatId>?)`](#tenantsuspendedttenantid-string-tenancyactortseatid) | The primary constructor. The summary of the type describes what the constructor makes. |
 | `TTenantId TenantId { get; init; }` | The tenant suspended. |
 | `string Reason { get; init; }` | Why it was suspended, as the command gave it. |
-| `TenancyActor<TSeatId>? By { get; init; }` | Who made the change: the actor of the caller whose command raised it, a seat as itself, or the system, an operator or a token the work was begun for ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)). `null` only where the aggregate was changed outside the package's services, with no actor handed to it. |
+| `TenancyActor<TSeatId>? By { get; init; }` | Who made the change: the actor of the caller whose command raised it, a seat as itself, or the system, an operator, a token or an integration the work was begun for ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)). `null` only where the aggregate was changed outside the package's services, with no actor handed to it. |
 
 #### `TenantSuspended(TTenantId, string, TenancyActor<TSeatId>?)`
 
@@ -900,7 +900,7 @@ The primary constructor. The summary of the type describes what the constructor 
 
 - `TenantId`: The tenant suspended.
 - `Reason`: Why it was suspended, as the command gave it.
-- `By`: Who made the change: the actor of the caller whose command raised it, a seat as itself, or the system, an operator or a token the work was begun for ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)). `null` only where the aggregate was changed outside the package's services, with no actor handed to it.
+- `By`: Who made the change: the actor of the caller whose command raised it, a seat as itself, or the system, an operator, a token or an integration the work was begun for ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)). `null` only where the aggregate was changed outside the package's services, with no actor handed to it.
 
 ## Organization
 
@@ -1505,7 +1505,7 @@ The organization's name changed.
 |---|---|
 | [`OrganizationRenamed(TTenantId, TenancyActor<TSeatId>?)`](#organizationrenamedttenantid-tenancyactortseatid) | The primary constructor. The summary of the type describes what the constructor makes. |
 | `TTenantId TenantId { get; init; }` | The tenant whose organization it is. |
-| `TenancyActor<TSeatId>? By { get; init; }` | Who made the change: the actor of the caller whose command raised it, a seat as itself, or the system, an operator or a token the work was begun for ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)). `null` only where the aggregate was changed outside the package's services, with no actor handed to it. |
+| `TenancyActor<TSeatId>? By { get; init; }` | Who made the change: the actor of the caller whose command raised it, a seat as itself, or the system, an operator, a token or an integration the work was begun for ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)). `null` only where the aggregate was changed outside the package's services, with no actor handed to it. |
 
 #### `OrganizationRenamed(TTenantId, TenancyActor<TSeatId>?)`
 
@@ -1518,7 +1518,7 @@ The primary constructor. The summary of the type describes what the constructor 
 **Parameters**
 
 - `TenantId`: The tenant whose organization it is.
-- `By`: Who made the change: the actor of the caller whose command raised it, a seat as itself, or the system, an operator or a token the work was begun for ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)). `null` only where the aggregate was changed outside the package's services, with no actor handed to it.
+- `By`: Who made the change: the actor of the caller whose command raised it, a seat as itself, or the system, an operator, a token or an integration the work was begun for ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)). `null` only where the aggregate was changed outside the package's services, with no actor handed to it.
 
 ### `OrganizationUnitAdded<TTenantId, TUnitId, TSeatId>`
 
@@ -1537,7 +1537,7 @@ A unit was added: the root when the organization was made, or a unit below an ex
 | `TTenantId TenantId { get; init; }` | The tenant. |
 | `TUnitId UnitId { get; init; }` | The unit added. |
 | `TUnitId? ParentId { get; init; }` | The unit it was added below, or `null` for the root. |
-| `TenancyActor<TSeatId>? By { get; init; }` | Who made the change: the actor of the caller whose command raised it, a seat as itself, or the system, an operator or a token the work was begun for ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)). `null` only where the aggregate was changed outside the package's services, with no actor handed to it. |
+| `TenancyActor<TSeatId>? By { get; init; }` | Who made the change: the actor of the caller whose command raised it, a seat as itself, or the system, an operator, a token or an integration the work was begun for ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)). `null` only where the aggregate was changed outside the package's services, with no actor handed to it. |
 
 #### `OrganizationUnitAdded(TTenantId, TUnitId, TUnitId?, TenancyActor<TSeatId>?)`
 
@@ -1556,7 +1556,7 @@ The primary constructor. The summary of the type describes what the constructor 
 - `TenantId`: The tenant.
 - `UnitId`: The unit added.
 - `ParentId`: The unit it was added below, or `null` for the root.
-- `By`: Who made the change: the actor of the caller whose command raised it, a seat as itself, or the system, an operator or a token the work was begun for ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)). `null` only where the aggregate was changed outside the package's services, with no actor handed to it.
+- `By`: Who made the change: the actor of the caller whose command raised it, a seat as itself, or the system, an operator, a token or an integration the work was begun for ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)). `null` only where the aggregate was changed outside the package's services, with no actor handed to it.
 
 ### `OrganizationUnitArchived<TTenantId, TUnitId, TSeatId>`
 
@@ -1574,7 +1574,7 @@ A unit was archived.
 | [`OrganizationUnitArchived(TTenantId, TUnitId, TenancyActor<TSeatId>?)`](#organizationunitarchivedttenantid-tunitid-tenancyactortseatid) | The primary constructor. The summary of the type describes what the constructor makes. |
 | `TTenantId TenantId { get; init; }` | The tenant. |
 | `TUnitId UnitId { get; init; }` | The unit archived. |
-| `TenancyActor<TSeatId>? By { get; init; }` | Who made the change: the actor of the caller whose command raised it, a seat as itself, or the system, an operator or a token the work was begun for ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)). `null` only where the aggregate was changed outside the package's services, with no actor handed to it. |
+| `TenancyActor<TSeatId>? By { get; init; }` | Who made the change: the actor of the caller whose command raised it, a seat as itself, or the system, an operator, a token or an integration the work was begun for ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)). `null` only where the aggregate was changed outside the package's services, with no actor handed to it. |
 
 #### `OrganizationUnitArchived(TTenantId, TUnitId, TenancyActor<TSeatId>?)`
 
@@ -1588,7 +1588,7 @@ The primary constructor. The summary of the type describes what the constructor 
 
 - `TenantId`: The tenant.
 - `UnitId`: The unit archived.
-- `By`: Who made the change: the actor of the caller whose command raised it, a seat as itself, or the system, an operator or a token the work was begun for ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)). `null` only where the aggregate was changed outside the package's services, with no actor handed to it.
+- `By`: Who made the change: the actor of the caller whose command raised it, a seat as itself, or the system, an operator, a token or an integration the work was begun for ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)). `null` only where the aggregate was changed outside the package's services, with no actor handed to it.
 
 ### `OrganizationUnitMoved<TTenantId, TUnitId, TSeatId>`
 
@@ -1608,7 +1608,7 @@ A unit, and everything below it, moved under another parent.
 | `TUnitId UnitId { get; init; }` | The unit that moved, with everything below it. |
 | `TUnitId FromParentId { get; init; }` | The parent it hung under before. |
 | `TUnitId ToParentId { get; init; }` | The parent it hangs under now. |
-| `TenancyActor<TSeatId>? By { get; init; }` | Who made the change: the actor of the caller whose command raised it, a seat as itself, or the system, an operator or a token the work was begun for ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)). `null` only where the aggregate was changed outside the package's services, with no actor handed to it. |
+| `TenancyActor<TSeatId>? By { get; init; }` | Who made the change: the actor of the caller whose command raised it, a seat as itself, or the system, an operator, a token or an integration the work was begun for ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)). `null` only where the aggregate was changed outside the package's services, with no actor handed to it. |
 
 #### `OrganizationUnitMoved(TTenantId, TUnitId, TUnitId, TUnitId, TenancyActor<TSeatId>?)`
 
@@ -1629,7 +1629,7 @@ The primary constructor. The summary of the type describes what the constructor 
 - `UnitId`: The unit that moved, with everything below it.
 - `FromParentId`: The parent it hung under before.
 - `ToParentId`: The parent it hangs under now.
-- `By`: Who made the change: the actor of the caller whose command raised it, a seat as itself, or the system, an operator or a token the work was begun for ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)). `null` only where the aggregate was changed outside the package's services, with no actor handed to it.
+- `By`: Who made the change: the actor of the caller whose command raised it, a seat as itself, or the system, an operator, a token or an integration the work was begun for ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)). `null` only where the aggregate was changed outside the package's services, with no actor handed to it.
 
 ### `OrganizationUnitReactivated<TTenantId, TUnitId, TSeatId>`
 
@@ -1647,7 +1647,7 @@ An archived unit was reactivated. New units, placements and grants go to it agai
 | [`OrganizationUnitReactivated(TTenantId, TUnitId, TenancyActor<TSeatId>?)`](#organizationunitreactivatedttenantid-tunitid-tenancyactortseatid) | The primary constructor. The summary of the type describes what the constructor makes. |
 | `TTenantId TenantId { get; init; }` | The tenant. |
 | `TUnitId UnitId { get; init; }` | The unit reactivated. |
-| `TenancyActor<TSeatId>? By { get; init; }` | Who made the change: the actor of the caller whose command raised it, a seat as itself, or the system, an operator or a token the work was begun for ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)). `null` only where the aggregate was changed outside the package's services, with no actor handed to it. |
+| `TenancyActor<TSeatId>? By { get; init; }` | Who made the change: the actor of the caller whose command raised it, a seat as itself, or the system, an operator, a token or an integration the work was begun for ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)). `null` only where the aggregate was changed outside the package's services, with no actor handed to it. |
 
 #### `OrganizationUnitReactivated(TTenantId, TUnitId, TenancyActor<TSeatId>?)`
 
@@ -1661,7 +1661,7 @@ The primary constructor. The summary of the type describes what the constructor 
 
 - `TenantId`: The tenant.
 - `UnitId`: The unit reactivated.
-- `By`: Who made the change: the actor of the caller whose command raised it, a seat as itself, or the system, an operator or a token the work was begun for ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)). `null` only where the aggregate was changed outside the package's services, with no actor handed to it.
+- `By`: Who made the change: the actor of the caller whose command raised it, a seat as itself, or the system, an operator, a token or an integration the work was begun for ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)). `null` only where the aggregate was changed outside the package's services, with no actor handed to it.
 
 ### `OrganizationUnitRenamed<TTenantId, TUnitId, TSeatId>`
 
@@ -1679,7 +1679,7 @@ A unit's name changed.
 | [`OrganizationUnitRenamed(TTenantId, TUnitId, TenancyActor<TSeatId>?)`](#organizationunitrenamedttenantid-tunitid-tenancyactortseatid) | The primary constructor. The summary of the type describes what the constructor makes. |
 | `TTenantId TenantId { get; init; }` | The tenant. |
 | `TUnitId UnitId { get; init; }` | The unit renamed. |
-| `TenancyActor<TSeatId>? By { get; init; }` | Who made the change: the actor of the caller whose command raised it, a seat as itself, or the system, an operator or a token the work was begun for ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)). `null` only where the aggregate was changed outside the package's services, with no actor handed to it. |
+| `TenancyActor<TSeatId>? By { get; init; }` | Who made the change: the actor of the caller whose command raised it, a seat as itself, or the system, an operator, a token or an integration the work was begun for ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)). `null` only where the aggregate was changed outside the package's services, with no actor handed to it. |
 
 #### `OrganizationUnitRenamed(TTenantId, TUnitId, TenancyActor<TSeatId>?)`
 
@@ -1693,7 +1693,7 @@ The primary constructor. The summary of the type describes what the constructor 
 
 - `TenantId`: The tenant.
 - `UnitId`: The unit renamed.
-- `By`: Who made the change: the actor of the caller whose command raised it, a seat as itself, or the system, an operator or a token the work was begun for ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)). `null` only where the aggregate was changed outside the package's services, with no actor handed to it.
+- `By`: Who made the change: the actor of the caller whose command raised it, a seat as itself, or the system, an operator, a token or an integration the work was begun for ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)). `null` only where the aggregate was changed outside the package's services, with no actor handed to it.
 
 ## Seat
 
@@ -2404,7 +2404,7 @@ A role a seat held at a unit was revoked, on its own or because the placement wa
 | `TSeatId SeatId { get; init; }` | The seat that held the role. |
 | `TUnitId UnitId { get; init; }` | The unit it held the role at. |
 | `TRoleId RoleId { get; init; }` | The role revoked. |
-| `TenancyActor<TSeatId>? By { get; init; }` | Who made the change: the actor of the caller whose command raised it, a seat as itself, or the system, an operator or a token the work was begun for ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)). `null` only where the aggregate was changed outside the package's services, with no actor handed to it. |
+| `TenancyActor<TSeatId>? By { get; init; }` | Who made the change: the actor of the caller whose command raised it, a seat as itself, or the system, an operator, a token or an integration the work was begun for ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)). `null` only where the aggregate was changed outside the package's services, with no actor handed to it. |
 
 #### `OrganizationRoleRevoked(TTenantId, TSeatId, TUnitId, TRoleId, TenancyActor<TSeatId>?)`
 
@@ -2425,7 +2425,7 @@ The primary constructor. The summary of the type describes what the constructor 
 - `SeatId`: The seat that held the role.
 - `UnitId`: The unit it held the role at.
 - `RoleId`: The role revoked.
-- `By`: Who made the change: the actor of the caller whose command raised it, a seat as itself, or the system, an operator or a token the work was begun for ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)). `null` only where the aggregate was changed outside the package's services, with no actor handed to it.
+- `By`: Who made the change: the actor of the caller whose command raised it, a seat as itself, or the system, an operator, a token or an integration the work was begun for ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)). `null` only where the aggregate was changed outside the package's services, with no actor handed to it.
 
 ### `PrimaryPlacementChanged<TTenantId, TSeatId, TUnitId>`
 
@@ -2444,7 +2444,7 @@ A seat's primary placement is now the one in this unit.
 | `TTenantId TenantId { get; init; }` | The tenant. |
 | `TSeatId SeatId { get; init; }` | The seat. |
 | `TUnitId UnitId { get; init; }` | The unit of its primary placement from now on. |
-| `TenancyActor<TSeatId>? By { get; init; }` | Who made the change: the actor of the caller whose command raised it, a seat as itself, or the system, an operator or a token the work was begun for ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)). `null` only where the aggregate was changed outside the package's services, with no actor handed to it. |
+| `TenancyActor<TSeatId>? By { get; init; }` | Who made the change: the actor of the caller whose command raised it, a seat as itself, or the system, an operator, a token or an integration the work was begun for ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)). `null` only where the aggregate was changed outside the package's services, with no actor handed to it. |
 
 #### `PrimaryPlacementChanged(TTenantId, TSeatId, TUnitId, TenancyActor<TSeatId>?)`
 
@@ -2463,7 +2463,7 @@ The primary constructor. The summary of the type describes what the constructor 
 - `TenantId`: The tenant.
 - `SeatId`: The seat.
 - `UnitId`: The unit of its primary placement from now on.
-- `By`: Who made the change: the actor of the caller whose command raised it, a seat as itself, or the system, an operator or a token the work was begun for ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)). `null` only where the aggregate was changed outside the package's services, with no actor handed to it.
+- `By`: Who made the change: the actor of the caller whose command raised it, a seat as itself, or the system, an operator, a token or an integration the work was begun for ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)). `null` only where the aggregate was changed outside the package's services, with no actor handed to it.
 
 ### `SeatAdded<TTenantId, TSeatId>`
 
@@ -2482,7 +2482,7 @@ A seat was added to a tenant.
 | `TSeatId SeatId { get; init; }` | The seat added. |
 | `Guid Identity { get; init; }` | The verified identity the seat belongs to: the subject of its token, such as the Supabase user id. One person has one identity across all tenants, so a module can key its own data on it. |
 | `string Kind { get; init; }` | The seat's kind, as it stores it: one of the catalogue's kinds, which the seat keeps. |
-| `TenancyActor<TSeatId>? By { get; init; }` | Who made the change: the actor of the caller whose command raised it, a seat as itself, or the system, an operator or a token the work was begun for ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)); for a seat an invitation made, the system, for the seat that issued the invitation, as on `InvitationAccepted`. `null` only where the aggregate was changed outside the package's services, with no actor handed to it. |
+| `TenancyActor<TSeatId>? By { get; init; }` | Who made the change: the actor of the caller whose command raised it, a seat as itself, or the system, an operator, a token or an integration the work was begun for ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)); for a seat an invitation made, the system, for the seat that issued the invitation, as on `InvitationAccepted`. `null` only where the aggregate was changed outside the package's services, with no actor handed to it. |
 
 #### `SeatAdded(TTenantId, TSeatId, Guid, string, TenancyActor<TSeatId>?)`
 
@@ -2503,7 +2503,7 @@ The primary constructor. The summary of the type describes what the constructor 
 - `SeatId`: The seat added.
 - `Identity`: The verified identity the seat belongs to: the subject of its token, such as the Supabase user id. One person has one identity across all tenants, so a module can key its own data on it.
 - `Kind`: The seat's kind, as it stores it: one of the catalogue's kinds, which the seat keeps.
-- `By`: Who made the change: the actor of the caller whose command raised it, a seat as itself, or the system, an operator or a token the work was begun for ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)); for a seat an invitation made, the system, for the seat that issued the invitation, as on `InvitationAccepted`. `null` only where the aggregate was changed outside the package's services, with no actor handed to it.
+- `By`: Who made the change: the actor of the caller whose command raised it, a seat as itself, or the system, an operator, a token or an integration the work was begun for ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)); for a seat an invitation made, the system, for the seat that issued the invitation, as on `InvitationAccepted`. `null` only where the aggregate was changed outside the package's services, with no actor handed to it.
 
 ### `SeatDeactivated<TTenantId, TSeatId>`
 
@@ -2520,7 +2520,7 @@ A seat was deactivated.
 | [`SeatDeactivated(TTenantId, TSeatId, TenancyActor<TSeatId>?)`](#seatdeactivatedttenantid-tseatid-tenancyactortseatid) | The primary constructor. The summary of the type describes what the constructor makes. |
 | `TTenantId TenantId { get; init; }` | The tenant. |
 | `TSeatId SeatId { get; init; }` | The seat deactivated. |
-| `TenancyActor<TSeatId>? By { get; init; }` | Who made the change: the actor of the caller whose command raised it, a seat as itself, or the system, an operator or a token the work was begun for ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)). `null` only where the aggregate was changed outside the package's services, with no actor handed to it. |
+| `TenancyActor<TSeatId>? By { get; init; }` | Who made the change: the actor of the caller whose command raised it, a seat as itself, or the system, an operator, a token or an integration the work was begun for ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)). `null` only where the aggregate was changed outside the package's services, with no actor handed to it. |
 
 #### `SeatDeactivated(TTenantId, TSeatId, TenancyActor<TSeatId>?)`
 
@@ -2534,7 +2534,7 @@ The primary constructor. The summary of the type describes what the constructor 
 
 - `TenantId`: The tenant.
 - `SeatId`: The seat deactivated.
-- `By`: Who made the change: the actor of the caller whose command raised it, a seat as itself, or the system, an operator or a token the work was begun for ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)). `null` only where the aggregate was changed outside the package's services, with no actor handed to it.
+- `By`: Who made the change: the actor of the caller whose command raised it, a seat as itself, or the system, an operator, a token or an integration the work was begun for ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)). `null` only where the aggregate was changed outside the package's services, with no actor handed to it.
 
 ### `SeatInvited<TTenantId, TSeatId>`
 
@@ -2552,7 +2552,7 @@ An invitation made a seat for the person who will accept it. The seat has no ide
 | `TTenantId TenantId { get; init; }` | The tenant. |
 | `TSeatId SeatId { get; init; }` | The invited seat. |
 | `string Kind { get; init; }` | The seat's kind, as it stores it: one of the catalogue's kinds, which the seat keeps. |
-| `TenancyActor<TSeatId>? By { get; init; }` | Who made the change: the actor of the caller whose command raised it, a seat as itself, or the system, an operator or a token the work was begun for ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)). `null` only where the aggregate was changed outside the package's services, with no actor handed to it. |
+| `TenancyActor<TSeatId>? By { get; init; }` | Who made the change: the actor of the caller whose command raised it, a seat as itself, or the system, an operator, a token or an integration the work was begun for ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)). `null` only where the aggregate was changed outside the package's services, with no actor handed to it. |
 
 #### `SeatInvited(TTenantId, TSeatId, string, TenancyActor<TSeatId>?)`
 
@@ -2567,7 +2567,7 @@ The primary constructor. The summary of the type describes what the constructor 
 - `TenantId`: The tenant.
 - `SeatId`: The invited seat.
 - `Kind`: The seat's kind, as it stores it: one of the catalogue's kinds, which the seat keeps.
-- `By`: Who made the change: the actor of the caller whose command raised it, a seat as itself, or the system, an operator or a token the work was begun for ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)). `null` only where the aggregate was changed outside the package's services, with no actor handed to it.
+- `By`: Who made the change: the actor of the caller whose command raised it, a seat as itself, or the system, an operator, a token or an integration the work was begun for ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)). `null` only where the aggregate was changed outside the package's services, with no actor handed to it.
 
 ### `SeatPlaced<TTenantId, TSeatId, TUnitId>`
 
@@ -2587,7 +2587,7 @@ A seat was placed in a unit.
 | `TSeatId SeatId { get; init; }` | The seat placed. |
 | `TUnitId UnitId { get; init; }` | The unit it was placed in. |
 | `bool IsPrimary { get; init; }` | Whether the placement is the seat's primary one from now on. |
-| `TenancyActor<TSeatId>? By { get; init; }` | Who made the change: the actor of the caller whose command raised it, a seat as itself, or the system, an operator or a token the work was begun for ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)); for a seat an invitation made, the system, for the seat that issued the invitation, as on `InvitationAccepted`. `null` only where the aggregate was changed outside the package's services, with no actor handed to it. |
+| `TenancyActor<TSeatId>? By { get; init; }` | Who made the change: the actor of the caller whose command raised it, a seat as itself, or the system, an operator, a token or an integration the work was begun for ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)); for a seat an invitation made, the system, for the seat that issued the invitation, as on `InvitationAccepted`. `null` only where the aggregate was changed outside the package's services, with no actor handed to it. |
 
 #### `SeatPlaced(TTenantId, TSeatId, TUnitId, bool, TenancyActor<TSeatId>?)`
 
@@ -2608,7 +2608,7 @@ The primary constructor. The summary of the type describes what the constructor 
 - `SeatId`: The seat placed.
 - `UnitId`: The unit it was placed in.
 - `IsPrimary`: Whether the placement is the seat's primary one from now on.
-- `By`: Who made the change: the actor of the caller whose command raised it, a seat as itself, or the system, an operator or a token the work was begun for ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)); for a seat an invitation made, the system, for the seat that issued the invitation, as on `InvitationAccepted`. `null` only where the aggregate was changed outside the package's services, with no actor handed to it.
+- `By`: Who made the change: the actor of the caller whose command raised it, a seat as itself, or the system, an operator, a token or an integration the work was begun for ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)); for a seat an invitation made, the system, for the seat that issued the invitation, as on `InvitationAccepted`. `null` only where the aggregate was changed outside the package's services, with no actor handed to it.
 
 ### `SeatReactivated<TTenantId, TSeatId>`
 
@@ -2625,7 +2625,7 @@ A suspended or deactivated seat became active again. For a deactivated seat, `Or
 | [`SeatReactivated(TTenantId, TSeatId, TenancyActor<TSeatId>?)`](#seatreactivatedttenantid-tseatid-tenancyactortseatid) | The primary constructor. The summary of the type describes what the constructor makes. |
 | `TTenantId TenantId { get; init; }` | The tenant. |
 | `TSeatId SeatId { get; init; }` | The seat reactivated. |
-| `TenancyActor<TSeatId>? By { get; init; }` | Who made the change: the actor of the caller whose command raised it, a seat as itself, or the system, an operator or a token the work was begun for ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)). `null` only where the aggregate was changed outside the package's services, with no actor handed to it. |
+| `TenancyActor<TSeatId>? By { get; init; }` | Who made the change: the actor of the caller whose command raised it, a seat as itself, or the system, an operator, a token or an integration the work was begun for ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)). `null` only where the aggregate was changed outside the package's services, with no actor handed to it. |
 
 #### `SeatReactivated(TTenantId, TSeatId, TenancyActor<TSeatId>?)`
 
@@ -2639,7 +2639,7 @@ The primary constructor. The summary of the type describes what the constructor 
 
 - `TenantId`: The tenant.
 - `SeatId`: The seat reactivated.
-- `By`: Who made the change: the actor of the caller whose command raised it, a seat as itself, or the system, an operator or a token the work was begun for ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)). `null` only where the aggregate was changed outside the package's services, with no actor handed to it.
+- `By`: Who made the change: the actor of the caller whose command raised it, a seat as itself, or the system, an operator, a token or an integration the work was begun for ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)). `null` only where the aggregate was changed outside the package's services, with no actor handed to it.
 
 ### `SeatSuspended<TTenantId, TSeatId>`
 
@@ -2656,7 +2656,7 @@ A seat was suspended.
 | [`SeatSuspended(TTenantId, TSeatId, TenancyActor<TSeatId>?)`](#seatsuspendedttenantid-tseatid-tenancyactortseatid) | The primary constructor. The summary of the type describes what the constructor makes. |
 | `TTenantId TenantId { get; init; }` | The tenant. |
 | `TSeatId SeatId { get; init; }` | The seat suspended. |
-| `TenancyActor<TSeatId>? By { get; init; }` | Who made the change: the actor of the caller whose command raised it, a seat as itself, or the system, an operator or a token the work was begun for ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)). `null` only where the aggregate was changed outside the package's services, with no actor handed to it. |
+| `TenancyActor<TSeatId>? By { get; init; }` | Who made the change: the actor of the caller whose command raised it, a seat as itself, or the system, an operator, a token or an integration the work was begun for ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)). `null` only where the aggregate was changed outside the package's services, with no actor handed to it. |
 
 #### `SeatSuspended(TTenantId, TSeatId, TenancyActor<TSeatId>?)`
 
@@ -2670,7 +2670,7 @@ The primary constructor. The summary of the type describes what the constructor 
 
 - `TenantId`: The tenant.
 - `SeatId`: The seat suspended.
-- `By`: Who made the change: the actor of the caller whose command raised it, a seat as itself, or the system, an operator or a token the work was begun for ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)). `null` only where the aggregate was changed outside the package's services, with no actor handed to it.
+- `By`: Who made the change: the actor of the caller whose command raised it, a seat as itself, or the system, an operator, a token or an integration the work was begun for ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)). `null` only where the aggregate was changed outside the package's services, with no actor handed to it.
 
 ### `SeatWithdrawn<TTenantId, TSeatId, TUnitId>`
 
@@ -2689,7 +2689,7 @@ A seat's placement in a unit was withdrawn, after every role it held there was r
 | `TTenantId TenantId { get; init; }` | The tenant. |
 | `TSeatId SeatId { get; init; }` | The seat. |
 | `TUnitId UnitId { get; init; }` | The unit its placement was withdrawn from. |
-| `TenancyActor<TSeatId>? By { get; init; }` | Who made the change: the actor of the caller whose command raised it, a seat as itself, or the system, an operator or a token the work was begun for ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)). `null` only where the aggregate was changed outside the package's services, with no actor handed to it. |
+| `TenancyActor<TSeatId>? By { get; init; }` | Who made the change: the actor of the caller whose command raised it, a seat as itself, or the system, an operator, a token or an integration the work was begun for ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)). `null` only where the aggregate was changed outside the package's services, with no actor handed to it. |
 
 #### `SeatWithdrawn(TTenantId, TSeatId, TUnitId, TenancyActor<TSeatId>?)`
 
@@ -2704,7 +2704,7 @@ The primary constructor. The summary of the type describes what the constructor 
 - `TenantId`: The tenant.
 - `SeatId`: The seat.
 - `UnitId`: The unit its placement was withdrawn from.
-- `By`: Who made the change: the actor of the caller whose command raised it, a seat as itself, or the system, an operator or a token the work was begun for ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)). `null` only where the aggregate was changed outside the package's services, with no actor handed to it.
+- `By`: Who made the change: the actor of the caller whose command raised it, a seat as itself, or the system, an operator, a token or an integration the work was begun for ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)). `null` only where the aggregate was changed outside the package's services, with no actor handed to it.
 
 ## Role
 
@@ -3249,7 +3249,7 @@ A role was archived, and grants nothing from now on.
 | [`RoleArchived(TTenantId, TRoleId, TenancyActor<TSeatId>?)`](#rolearchivedttenantid-troleid-tenancyactortseatid) | The primary constructor. The summary of the type describes what the constructor makes. |
 | `TTenantId TenantId { get; init; }` | The tenant the role belongs to. |
 | `TRoleId RoleId { get; init; }` | The role archived. |
-| `TenancyActor<TSeatId>? By { get; init; }` | Who made the change: the actor of the caller whose command raised it, a seat as itself, or the system, an operator or a token the work was begun for ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)). `null` only where the aggregate was changed outside the package's services, with no actor handed to it. |
+| `TenancyActor<TSeatId>? By { get; init; }` | Who made the change: the actor of the caller whose command raised it, a seat as itself, or the system, an operator, a token or an integration the work was begun for ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)). `null` only where the aggregate was changed outside the package's services, with no actor handed to it. |
 
 #### `RoleArchived(TTenantId, TRoleId, TenancyActor<TSeatId>?)`
 
@@ -3263,7 +3263,7 @@ The primary constructor. The summary of the type describes what the constructor 
 
 - `TenantId`: The tenant the role belongs to.
 - `RoleId`: The role archived.
-- `By`: Who made the change: the actor of the caller whose command raised it, a seat as itself, or the system, an operator or a token the work was begun for ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)). `null` only where the aggregate was changed outside the package's services, with no actor handed to it.
+- `By`: Who made the change: the actor of the caller whose command raised it, a seat as itself, or the system, an operator, a token or an integration the work was begun for ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)). `null` only where the aggregate was changed outside the package's services, with no actor handed to it.
 
 ### `RoleCreated<TTenantId, TRoleId, TSeatId>`
 
@@ -3282,7 +3282,7 @@ A role was created, by hand or copied from a starter role.
 | `TTenantId TenantId { get; init; }` | The tenant the role belongs to. |
 | `TRoleId RoleId { get; init; }` | The role created. |
 | `string? FromStarterRole { get; init; }` | The permission of the catalogue's starter role it was copied from, or `null` for a role made by hand. |
-| `TenancyActor<TSeatId>? By { get; init; }` | Who made the change: the actor of the caller whose command raised it, a seat as itself, or the system, an operator or a token the work was begun for ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)). `null` only where the aggregate was changed outside the package's services, with no actor handed to it. |
+| `TenancyActor<TSeatId>? By { get; init; }` | Who made the change: the actor of the caller whose command raised it, a seat as itself, or the system, an operator, a token or an integration the work was begun for ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)). `null` only where the aggregate was changed outside the package's services, with no actor handed to it. |
 
 #### `RoleCreated(TTenantId, TRoleId, string?, TenancyActor<TSeatId>?)`
 
@@ -3301,7 +3301,7 @@ The primary constructor. The summary of the type describes what the constructor 
 - `TenantId`: The tenant the role belongs to.
 - `RoleId`: The role created.
 - `FromStarterRole`: The permission of the catalogue's starter role it was copied from, or `null` for a role made by hand.
-- `By`: Who made the change: the actor of the caller whose command raised it, a seat as itself, or the system, an operator or a token the work was begun for ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)). `null` only where the aggregate was changed outside the package's services, with no actor handed to it.
+- `By`: Who made the change: the actor of the caller whose command raised it, a seat as itself, or the system, an operator, a token or an integration the work was begun for ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)). `null` only where the aggregate was changed outside the package's services, with no actor handed to it.
 
 ### `RoleDescriptionChanged<TTenantId, TRoleId, TSeatId>`
 
@@ -3439,7 +3439,7 @@ An archived role was reactivated. It grants its permissions again wherever it is
 | [`RoleReactivated(TTenantId, TRoleId, TenancyActor<TSeatId>?)`](#rolereactivatedttenantid-troleid-tenancyactortseatid) | The primary constructor. The summary of the type describes what the constructor makes. |
 | `TTenantId TenantId { get; init; }` | The tenant the role belongs to. |
 | `TRoleId RoleId { get; init; }` | The role reactivated. |
-| `TenancyActor<TSeatId>? By { get; init; }` | Who made the change: the actor of the caller whose command raised it, a seat as itself, or the system, an operator or a token the work was begun for ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)). `null` only where the aggregate was changed outside the package's services, with no actor handed to it. |
+| `TenancyActor<TSeatId>? By { get; init; }` | Who made the change: the actor of the caller whose command raised it, a seat as itself, or the system, an operator, a token or an integration the work was begun for ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)). `null` only where the aggregate was changed outside the package's services, with no actor handed to it. |
 
 #### `RoleReactivated(TTenantId, TRoleId, TenancyActor<TSeatId>?)`
 
@@ -3453,7 +3453,7 @@ The primary constructor. The summary of the type describes what the constructor 
 
 - `TenantId`: The tenant the role belongs to.
 - `RoleId`: The role reactivated.
-- `By`: Who made the change: the actor of the caller whose command raised it, a seat as itself, or the system, an operator or a token the work was begun for ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)). `null` only where the aggregate was changed outside the package's services, with no actor handed to it.
+- `By`: Who made the change: the actor of the caller whose command raised it, a seat as itself, or the system, an operator, a token or an integration the work was begun for ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)). `null` only where the aggregate was changed outside the package's services, with no actor handed to it.
 
 ### `RoleRenamed<TTenantId, TRoleId, TSeatId>`
 
@@ -3471,7 +3471,7 @@ A role's name changed.
 | [`RoleRenamed(TTenantId, TRoleId, TenancyActor<TSeatId>?)`](#rolerenamedttenantid-troleid-tenancyactortseatid) | The primary constructor. The summary of the type describes what the constructor makes. |
 | `TTenantId TenantId { get; init; }` | The tenant the role belongs to. |
 | `TRoleId RoleId { get; init; }` | The renamed role. |
-| `TenancyActor<TSeatId>? By { get; init; }` | Who made the change: the actor of the caller whose command raised it, a seat as itself, or the system, an operator or a token the work was begun for ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)). `null` only where the aggregate was changed outside the package's services, with no actor handed to it. |
+| `TenancyActor<TSeatId>? By { get; init; }` | Who made the change: the actor of the caller whose command raised it, a seat as itself, or the system, an operator, a token or an integration the work was begun for ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)). `null` only where the aggregate was changed outside the package's services, with no actor handed to it. |
 
 #### `RoleRenamed(TTenantId, TRoleId, TenancyActor<TSeatId>?)`
 
@@ -3485,7 +3485,7 @@ The primary constructor. The summary of the type describes what the constructor 
 
 - `TenantId`: The tenant the role belongs to.
 - `RoleId`: The renamed role.
-- `By`: Who made the change: the actor of the caller whose command raised it, a seat as itself, or the system, an operator or a token the work was begun for ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)). `null` only where the aggregate was changed outside the package's services, with no actor handed to it.
+- `By`: Who made the change: the actor of the caller whose command raised it, a seat as itself, or the system, an operator, a token or an integration the work was begun for ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)). `null` only where the aggregate was changed outside the package's services, with no actor handed to it.
 
 ## Invitation
 
@@ -3805,7 +3805,7 @@ An open invitation was cancelled, and can no longer be accepted.
 | [`InvitationCancelled(TTenantId, TInvitationId, TenancyActor<TSeatId>?)`](#invitationcancelledttenantid-tinvitationid-tenancyactortseatid) | The primary constructor. The summary of the type describes what the constructor makes. |
 | `TTenantId TenantId { get; init; }` | The tenant the invitation was into. |
 | `TInvitationId InvitationId { get; init; }` | The invitation. |
-| `TenancyActor<TSeatId>? By { get; init; }` | Who made the change: the actor of the caller whose command raised it, a seat as itself, or the system, an operator or a token the work was begun for ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)). `null` only where the aggregate was changed outside the package's services, with no actor handed to it. |
+| `TenancyActor<TSeatId>? By { get; init; }` | Who made the change: the actor of the caller whose command raised it, a seat as itself, or the system, an operator, a token or an integration the work was begun for ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)). `null` only where the aggregate was changed outside the package's services, with no actor handed to it. |
 
 #### `InvitationCancelled(TTenantId, TInvitationId, TenancyActor<TSeatId>?)`
 
@@ -3822,7 +3822,7 @@ The primary constructor. The summary of the type describes what the constructor 
 
 - `TenantId`: The tenant the invitation was into.
 - `InvitationId`: The invitation.
-- `By`: Who made the change: the actor of the caller whose command raised it, a seat as itself, or the system, an operator or a token the work was begun for ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)). `null` only where the aggregate was changed outside the package's services, with no actor handed to it.
+- `By`: Who made the change: the actor of the caller whose command raised it, a seat as itself, or the system, an operator, a token or an integration the work was begun for ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)). `null` only where the aggregate was changed outside the package's services, with no actor handed to it.
 
 ### `InvitationDeclined<TTenantId, TInvitationId, TSeatId>`
 
@@ -3840,7 +3840,7 @@ An open invitation was declined with its token, and can no longer be accepted.
 | [`InvitationDeclined(TTenantId, TInvitationId, TenancyActor<TSeatId>?)`](#invitationdeclinedttenantid-tinvitationid-tenancyactortseatid) | The primary constructor. The summary of the type describes what the constructor makes. |
 | `TTenantId TenantId { get; init; }` | The tenant the invitation was into. |
 | `TInvitationId InvitationId { get; init; }` | The invitation. |
-| `TenancyActor<TSeatId>? By { get; init; }` | Who made the change: the actor of the caller whose command raised it, a seat as itself, or the system, an operator or a token the work was begun for ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)). `null` only where the aggregate was changed outside the package's services, with no actor handed to it. |
+| `TenancyActor<TSeatId>? By { get; init; }` | Who made the change: the actor of the caller whose command raised it, a seat as itself, or the system, an operator, a token or an integration the work was begun for ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)). `null` only where the aggregate was changed outside the package's services, with no actor handed to it. |
 
 #### `InvitationDeclined(TTenantId, TInvitationId, TenancyActor<TSeatId>?)`
 
@@ -3854,7 +3854,7 @@ The primary constructor. The summary of the type describes what the constructor 
 
 - `TenantId`: The tenant the invitation was into.
 - `InvitationId`: The invitation.
-- `By`: Who made the change: the actor of the caller whose command raised it, a seat as itself, or the system, an operator or a token the work was begun for ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)). `null` only where the aggregate was changed outside the package's services, with no actor handed to it.
+- `By`: Who made the change: the actor of the caller whose command raised it, a seat as itself, or the system, an operator, a token or an integration the work was begun for ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)). `null` only where the aggregate was changed outside the package's services, with no actor handed to it.
 
 ### `InvitationIssued<TTenantId, TInvitationId, TUnitId, TRoleId, TSeatId>`
 
@@ -4386,7 +4386,7 @@ A tenant claimed a mail domain. The domain is unverified.
 | `TTenantId TenantId { get; init; }` | The tenant that claims the domain. |
 | `TTenantDomainId TenantDomainId { get; init; }` | The tenant domain. |
 | `string Domain { get; init; }` | The domain, such as `harbor.example`. |
-| `TenancyActor<TSeatId>? By { get; init; }` | Who made the change: the actor of the caller whose command raised it, a seat as itself, or the system, an operator or a token the work was begun for ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)). `null` only where the aggregate was changed outside the package's services, with no actor handed to it. |
+| `TenancyActor<TSeatId>? By { get; init; }` | Who made the change: the actor of the caller whose command raised it, a seat as itself, or the system, an operator, a token or an integration the work was begun for ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)). `null` only where the aggregate was changed outside the package's services, with no actor handed to it. |
 
 #### `TenantDomainAdded(TTenantId, TTenantDomainId, string, TenancyActor<TSeatId>?)`
 
@@ -4405,7 +4405,7 @@ The primary constructor. The summary of the type describes what the constructor 
 - `TenantId`: The tenant that claims the domain.
 - `TenantDomainId`: The tenant domain.
 - `Domain`: The domain, such as `harbor.example`.
-- `By`: Who made the change: the actor of the caller whose command raised it, a seat as itself, or the system, an operator or a token the work was begun for ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)). `null` only where the aggregate was changed outside the package's services, with no actor handed to it.
+- `By`: Who made the change: the actor of the caller whose command raised it, a seat as itself, or the system, an operator, a token or an integration the work was begun for ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)). `null` only where the aggregate was changed outside the package's services, with no actor handed to it.
 
 ### `TenantDomainJoinPolicyChanged<TTenantId, TTenantDomainId, TUnitId, TSeatId>`
 
@@ -4428,7 +4428,7 @@ The tenant changed who may join the tenant through a domain.
 | `JoinPolicy Policy { get; init; }` | The policy the domain has now. |
 | `TUnitId? JoinUnitId { get; init; }` | The unit where a person who joins is placed, or `null` for a closed policy. |
 | `string? JoinRole { get; init; }` | The key of the role that a person who joins gets at the unit, or `null` for a closed policy. |
-| `TenancyActor<TSeatId>? By { get; init; }` | The actor who made the change ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)): a seat, system work, an operator or a token. `null` only when code outside the package's services changed the aggregate without an actor. |
+| `TenancyActor<TSeatId>? By { get; init; }` | The actor who made the change ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)): a seat, system work, an operator, a token or an integration. `null` only when code outside the package's services changed the aggregate without an actor. |
 
 #### `TenantDomainJoinPolicyChanged(TTenantId, TTenantDomainId, string, JoinPolicy, TUnitId?, string?, TenancyActor<TSeatId>?)`
 
@@ -4453,7 +4453,7 @@ The primary constructor. The summary of the type describes what the constructor 
 - `Policy`: The policy the domain has now.
 - `JoinUnitId`: The unit where a person who joins is placed, or `null` for a closed policy.
 - `JoinRole`: The key of the role that a person who joins gets at the unit, or `null` for a closed policy.
-- `By`: The actor who made the change ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)): a seat, system work, an operator or a token. `null` only when code outside the package's services changed the aggregate without an actor.
+- `By`: The actor who made the change ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)): a seat, system work, an operator, a token or an integration. `null` only when code outside the package's services changed the aggregate without an actor.
 
 ### `TenantDomainRemoved<TTenantId, TTenantDomainId, TSeatId>`
 
@@ -4473,7 +4473,7 @@ A tenant removed a mail domain. The row is deleted in the same save.
 | `TTenantDomainId TenantDomainId { get; init; }` | The tenant domain. |
 | `string Domain { get; init; }` | The domain, such as `harbor.example`. |
 | `bool WasVerified { get; init; }` | Whether the domain was verified when it was removed. |
-| `TenancyActor<TSeatId>? By { get; init; }` | Who made the change: the actor of the caller whose command raised it, a seat as itself, or the system, an operator or a token the work was begun for ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)). `null` only where the aggregate was changed outside the package's services, with no actor handed to it. |
+| `TenancyActor<TSeatId>? By { get; init; }` | Who made the change: the actor of the caller whose command raised it, a seat as itself, or the system, an operator, a token or an integration the work was begun for ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)). `null` only where the aggregate was changed outside the package's services, with no actor handed to it. |
 
 #### `TenantDomainRemoved(TTenantId, TTenantDomainId, string, bool, TenancyActor<TSeatId>?)`
 
@@ -4494,7 +4494,7 @@ The primary constructor. The summary of the type describes what the constructor 
 - `TenantDomainId`: The tenant domain.
 - `Domain`: The domain, such as `harbor.example`.
 - `WasVerified`: Whether the domain was verified when it was removed.
-- `By`: Who made the change: the actor of the caller whose command raised it, a seat as itself, or the system, an operator or a token the work was begun for ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)). `null` only where the aggregate was changed outside the package's services, with no actor handed to it.
+- `By`: Who made the change: the actor of the caller whose command raised it, a seat as itself, or the system, an operator, a token or an integration the work was begun for ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)). `null` only where the aggregate was changed outside the package's services, with no actor handed to it.
 
 ### `TenantDomainSsoChanged<TTenantId, TTenantDomainId, TSeatId>`
 
@@ -4514,7 +4514,7 @@ The sign-in through an identity provider was switched on or off for a tenant dom
 | `TTenantDomainId TenantDomainId { get; init; }` | The tenant domain. |
 | `string Domain { get; init; }` | The domain, such as `harbor.example`. |
 | `bool IsSsoEnforced { get; init; }` | Whether every address on the domain now signs in through an identity provider. |
-| `TenancyActor<TSeatId>? By { get; init; }` | Who made the change: the actor of the caller whose command raised it, a seat as itself, or the system, an operator or a token the work was begun for ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)). `null` only where the aggregate was changed outside the package's services, with no actor handed to it. |
+| `TenancyActor<TSeatId>? By { get; init; }` | Who made the change: the actor of the caller whose command raised it, a seat as itself, or the system, an operator, a token or an integration the work was begun for ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)). `null` only where the aggregate was changed outside the package's services, with no actor handed to it. |
 
 #### `TenantDomainSsoChanged(TTenantId, TTenantDomainId, string, bool, TenancyActor<TSeatId>?)`
 
@@ -4535,7 +4535,7 @@ The primary constructor. The summary of the type describes what the constructor 
 - `TenantDomainId`: The tenant domain.
 - `Domain`: The domain, such as `harbor.example`.
 - `IsSsoEnforced`: Whether every address on the domain now signs in through an identity provider.
-- `By`: Who made the change: the actor of the caller whose command raised it, a seat as itself, or the system, an operator or a token the work was begun for ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)). `null` only where the aggregate was changed outside the package's services, with no actor handed to it.
+- `By`: Who made the change: the actor of the caller whose command raised it, a seat as itself, or the system, an operator, a token or an integration the work was begun for ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)). `null` only where the aggregate was changed outside the package's services, with no actor handed to it.
 
 ### `TenantDomainVerified<TTenantId, TTenantDomainId, TSeatId>`
 
@@ -4554,7 +4554,7 @@ A check found the verification token of a tenant domain in DNS. The domain is ve
 | `TTenantId TenantId { get; init; }` | The tenant that verified the domain. |
 | `TTenantDomainId TenantDomainId { get; init; }` | The tenant domain. |
 | `string Domain { get; init; }` | The domain, such as `harbor.example`. |
-| `TenancyActor<TSeatId>? By { get; init; }` | Who made the change: the actor of the caller whose command raised it, a seat as itself, or the system, an operator or a token the work was begun for ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)). `null` only where the aggregate was changed outside the package's services, with no actor handed to it. |
+| `TenancyActor<TSeatId>? By { get; init; }` | Who made the change: the actor of the caller whose command raised it, a seat as itself, or the system, an operator, a token or an integration the work was begun for ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)). `null` only where the aggregate was changed outside the package's services, with no actor handed to it. |
 
 #### `TenantDomainVerified(TTenantId, TTenantDomainId, string, TenancyActor<TSeatId>?)`
 
@@ -4573,7 +4573,7 @@ The primary constructor. The summary of the type describes what the constructor 
 - `TenantId`: The tenant that verified the domain.
 - `TenantDomainId`: The tenant domain.
 - `Domain`: The domain, such as `harbor.example`.
-- `By`: Who made the change: the actor of the caller whose command raised it, a seat as itself, or the system, an operator or a token the work was begun for ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)). `null` only where the aggregate was changed outside the package's services, with no actor handed to it.
+- `By`: Who made the change: the actor of the caller whose command raised it, a seat as itself, or the system, an operator, a token or an integration the work was begun for ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)). `null` only where the aggregate was changed outside the package's services, with no actor handed to it.
 
 ## Join request
 
@@ -4779,7 +4779,7 @@ A person who asked to join a tenant got a seat.
 | `TJoinRequestId JoinRequestId { get; init; }` | The join request. |
 | `TSeatId SeatId { get; init; }` | The new seat, placed and granted its role in the same save. |
 | `bool ByPolicy { get; init; }` | `true` when `JoinAsync` approved the request at once, because the policy of the domain is `Open`. `false` when a seat or system work approved the request. |
-| `TenancyActor<TSeatId>? By { get; init; }` | The actor who made the change ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)): a seat, system work, an operator or a token. `null` only when code outside the package's services changed the aggregate without an actor. |
+| `TenancyActor<TSeatId>? By { get; init; }` | The actor who made the change ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)): a seat, system work, an operator, a token or an integration. `null` only when code outside the package's services changed the aggregate without an actor. |
 
 #### `JoinRequestApproved(TTenantId, TJoinRequestId, TSeatId, bool, TenancyActor<TSeatId>?)`
 
@@ -4800,7 +4800,7 @@ The primary constructor. The summary of the type describes what the constructor 
 - `JoinRequestId`: The join request.
 - `SeatId`: The new seat, placed and granted its role in the same save.
 - `ByPolicy`: `true` when `JoinAsync` approved the request at once, because the policy of the domain is `Open`. `false` when a seat or system work approved the request.
-- `By`: The actor who made the change ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)): a seat, system work, an operator or a token. `null` only when code outside the package's services changed the aggregate without an actor.
+- `By`: The actor who made the change ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)): a seat, system work, an operator, a token or an integration. `null` only when code outside the package's services changed the aggregate without an actor.
 
 ### `JoinRequestDeclined<TTenantId, TJoinRequestId, TSeatId>`
 
@@ -4818,7 +4818,7 @@ A pending join request was declined. The reason is on the request.
 | [`JoinRequestDeclined(TTenantId, TJoinRequestId, TenancyActor<TSeatId>?)`](#joinrequestdeclinedttenantid-tjoinrequestid-tenancyactortseatid) | The primary constructor. The summary of the type describes what the constructor makes. |
 | `TTenantId TenantId { get; init; }` | The tenant. |
 | `TJoinRequestId JoinRequestId { get; init; }` | The join request. |
-| `TenancyActor<TSeatId>? By { get; init; }` | The actor who made the change ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)): a seat, system work, an operator or a token. `null` only when code outside the package's services changed the aggregate without an actor. |
+| `TenancyActor<TSeatId>? By { get; init; }` | The actor who made the change ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)): a seat, system work, an operator, a token or an integration. `null` only when code outside the package's services changed the aggregate without an actor. |
 
 #### `JoinRequestDeclined(TTenantId, TJoinRequestId, TenancyActor<TSeatId>?)`
 
@@ -4835,7 +4835,7 @@ The primary constructor. The summary of the type describes what the constructor 
 
 - `TenantId`: The tenant.
 - `JoinRequestId`: The join request.
-- `By`: The actor who made the change ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)): a seat, system work, an operator or a token. `null` only when code outside the package's services changed the aggregate without an actor.
+- `By`: The actor who made the change ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)): a seat, system work, an operator, a token or an integration. `null` only when code outside the package's services changed the aggregate without an actor.
 
 ### `JoinRequestWithdrawn<TTenantId, TJoinRequestId, TSeatId>`
 
@@ -4853,7 +4853,7 @@ The person who asked to join a tenant took the request back.
 | [`JoinRequestWithdrawn(TTenantId, TJoinRequestId, TenancyActor<TSeatId>?)`](#joinrequestwithdrawnttenantid-tjoinrequestid-tenancyactortseatid) | The primary constructor. The summary of the type describes what the constructor makes. |
 | `TTenantId TenantId { get; init; }` | The tenant. |
 | `TJoinRequestId JoinRequestId { get; init; }` | The join request. |
-| `TenancyActor<TSeatId>? By { get; init; }` | The actor who made the change ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)): a seat, system work, an operator or a token. `null` only when code outside the package's services changed the aggregate without an actor. |
+| `TenancyActor<TSeatId>? By { get; init; }` | The actor who made the change ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)): a seat, system work, an operator, a token or an integration. `null` only when code outside the package's services changed the aggregate without an actor. |
 
 #### `JoinRequestWithdrawn(TTenantId, TJoinRequestId, TenancyActor<TSeatId>?)`
 
@@ -4870,7 +4870,7 @@ The primary constructor. The summary of the type describes what the constructor 
 
 - `TenantId`: The tenant.
 - `JoinRequestId`: The join request.
-- `By`: The actor who made the change ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)): a seat, system work, an operator or a token. `null` only when code outside the package's services changed the aggregate without an actor.
+- `By`: The actor who made the change ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)): a seat, system work, an operator, a token or an integration. `null` only when code outside the package's services changed the aggregate without an actor.
 
 ### `JoinRequested<TTenantId, TJoinRequestId, TTenantDomainId, TUnitId, TSeatId>`
 
