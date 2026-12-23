@@ -71,6 +71,9 @@ public static partial class AuditWorkStoresAndExpiresEntries
 }
 ```
 
+The first rule names seats, because the caller needs a seat in the tenant. The word member stands for a person on a
+resource, such as a project.
+
 With these two rules, a signed-in caller reads the entries of the current tenant and adds or deletes none. System work
 with the scope `audit` stores the entries and deletes the expired ones. The policy refuses system work in every other
 scope, such as `projects`.
