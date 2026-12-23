@@ -17,6 +17,16 @@ DTS Pro 0.65.0 has the new supporting domain Features, for the parts of an appli
 - The page `docs/features/overview.md` describes the catalogue, the packages, `[RequiresFeature]`, the copy per module and
   the order of the rules.
 - The agent skill has the section Features.
+- `AddDDDToolkitConventions()` has the new convention `ChildEntityConvention`. The convention maps a class marked
+  `[Entity<TId>]` as an owned type of its aggregate, also when the domain project references no Entity Framework.
+- `ToConnection()` and `ToConnectionAsync()` in `DTS.DDD.HotChocolate.Paging` turn a `Result<Page<T>>` into the
+  `PageConnection<T>` of a GraphQL field. A failed result becomes a GraphQL error with the code of its error.
+
+### Changed
+
+- Breaking: a child entity of a domain project without Entity Framework was a separate entity type when the context did not
+  map it. The child entity is now an owned type. Remove `OwnsMany` and `OwnsOne` without other configuration from
+  `OnModelCreating`. Declare a `DbSet` or call `Entity<T>()` for a child entity that keeps its own entity type.
 
 ## [0.64.0] - Unreleased
 
