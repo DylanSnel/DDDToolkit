@@ -18,7 +18,8 @@ screen shows the history on the record, for example "Ada changed the planned end
 - **One table.** One module stores the entries of every module. Other modules have no table for the audit.
 - **Protection.** On Postgres, triggers refuse an `UPDATE`, a `TRUNCATE`, and a `DELETE` of an entry within the
   retention. The triggers also refuse these statements for the owner of the table and for a superuser.
-- **Hidden values.** A property marked as sensitive gives an entry without the value.
+- **Hidden values.** A property with `[Mask]`, `[MaskEmail]`, `[Secret]` or `[PersonalData]` gives a change with
+  `Hidden = true` and no value.
 
 Audit has no permissions. The access attributes on a request of the application set who may read a history. Audit
 references no other supporting domain. `DTS.Audit.Tenancy` connects Audit to [Tenancy](../tenancy/overview.md).
