@@ -1445,7 +1445,7 @@ Checks one changed row against the current Tenancy user.
 **Exceptions**
 
 - `ArgumentNullException`: `entryTenant` is null.
-- `ErrorException`: `Tenancy.Tenant.Other` when the row belongs to another tenant than the caller's, and for every row when the caller is system work outside any tenant; `Tenancy.NotSeated` when there is no caller Tenancy lets in.
+- `ErrorException`: `Tenancy.Tenant.Other` when the row belongs to another tenant than the caller's, and for every row when the caller is system work outside any tenant; `Tenancy.NotSeated` when there is no caller Tenancy lets in; `Tenancy.Seat.Lookup-Failed` when the lookup of the caller's seat threw.
 
 ## Fellow members
 

@@ -317,7 +317,8 @@ public sealed partial class ShopSeat
   that syncs from a deployment step runs `IStarterRoleSync` instead; one tenant is `RoleService.FollowStarterRolesAsync`.
 - **A refusal is an `Error` with a code**: `Tenancy.NotPermitted`, `Tenancy.NotSeated`,
   `Tenancy.Grant.ExceedsOwn`, `Tenancy.Seat.LastAdmin`. Branch on `Error.Code` or on the record type
-  (`TenancyErrors.GrantExceedsOwn`), never on the message. A refusal about one input names it in its `Field` argument.
+  (`TenancyErrors.GrantExceedsOwn`), never on the message. A request whose seat lookup threw in `UseTenantSelection`, such
+  as when Postgres has no free connection, gets `Tenancy.Seat.Lookup-Failed` of the kind Unexpected. A refusal about one input names it in its `Field` argument.
   Every method of Tenancy's services (`SeatService`, `RoleService`, `OrganizationService`, `TenantService`,
   `InvitationService`, `TenantDomainService`) returns `Result<T>` or `Result`, and a handler returns it as its own
   result: `IResultCommandHandler<GrantRole, Seat>` with `=> await seats.GrantAsync(...)`. Two calls in a row check the
