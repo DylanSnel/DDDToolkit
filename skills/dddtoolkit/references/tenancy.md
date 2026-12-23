@@ -473,7 +473,7 @@ and "Who may change a seat's columns".
   - Membership's `[SeenWith<TResourceId>(permission)]` for a query that shows the resources the permission is held on;
   - the core's `[OrOwn]` on a seat beside the request's only permission, for the caller's own seat or the permission
     (`RenameSeat`). It does not pair with `[AtUnit]`. Beside several permissions, use `[OrOwn<TResource>]`;
-  - `[OwnOnly]` with `[Own]` for the seat alone.
+  - `[Own]` for the seat alone.
 
   Where nearly every request of a module requires a caller in the
   tenant, the interface says it once, `[AccessRequests, InTenant]` (the sample's Projects module): a request that

@@ -65,7 +65,7 @@ no [supporting domain](writing-a-supporting-domain.md):
 | Type | What it is |
 |---|---|
 | `IRequireAccess` | The interface a request implements. It has one member, `RequiredAccess`. |
-| `[AllowAnonymous]`, `[SignedIn]`, `[RequiresPermission(permission)]`, `[OrOwn]`, `[OrOwn<TResource>]`, `[OwnOnly]` with `[Own]` | The core's attributes for stating a requirement on a request. Packages ship more attributes the same way. Packages also ship permission markers, such as `[OnResource(permission)]`: attributes on a member of the request that name a permission. A request must meet every attribute and marker on it. |
+| `[AllowAnonymous]`, `[SignedIn]`, `[RequiresPermission(permission)]`, `[OrOwn]`, `[OrOwn<TResource>]`, `[Own]` (with an optional `[OwnOnly]`) | The core's attributes for stating a requirement on a request. Packages ship more attributes the same way. Packages also ship permission markers, such as `[OnResource(permission)]`: attributes on a member of the request that name a permission. A request must meet every attribute and marker on it. |
 | `AccessRequirement` | What `RequiredAccess` returns: a record that says what is required. The core defines the cases about who is calling, the caller's own, the owner of an aggregate, and the combinations `All` and `Any`. The package that decides a case defines the other cases. |
 | `IOwnedByCurrentUser<TValue>` | Returns the caller's own value of a type. The core has one for `Guid`, Tenancy has one for its seat id, and an application can add one for a type it defines. |
 | `[Owner]`, `IAggregateOwners<TId>` | `[Owner]` marks the property of an aggregate root that names its owner. This is a fact of the domain. `IAggregateOwners<TId>` reads that owner for a request about the owner's own. The Entity Framework package registers one for every id. |
@@ -279,9 +279,9 @@ computes its requirement:
 | a query that shows the resources a permission is held on | `[SeenWith<TResourceId>(permission)]`, from [Membership](membership/checks-and-saves.md#access-in-your-own-queries) | `MemberAccess.SeenWith<TResourceId>(permission)` | every caller who signed in, and system work. The query's own statement leaves out the resources where the caller does not hold the permission. | the caller's own reason for a caller who is nobody; the resource's `not-permitted`, naming the permission, for a caller who did not sign in |
 | one of the application's operators | `[Operator]`, with `[ForTenant]` on the tenant the request names ([An operator's request](#an-operators-request)) | `TenancyAccess.Operator()`, `TenancyAccess.Operator(tenant)` | a signed-in user with an [operator's token role](tenancy/operators-and-history.md#operators). On a command, the handler runs as operator work. | `Tenancy.OperatorsOnly`; `Tenancy.Tenant.Mismatch` for a request that names another tenant than its `[ForTenant]` member |
 | the caller's own, or a permission | `[OrOwn]` on the member that names the value, beside the request's only permission | `AccessRequirement.Any(AccessRequirement.Own(seat), ...)` | the caller the member names, and whoever holds the permission | one `Access.Refused`, with `Access.NotOwn` and the permission's reason |
-| only the caller's own | `[OwnOnly]`, with `[Own]` on the member that names the value | `AccessRequirement.Own(seat)` | the caller the member names | `Access.NotOwn` |
+| only the caller's own | `[Own]` on the member that names the value. `[OwnOnly]` on the request is optional. | `AccessRequirement.Own(seat)` | the caller the member names | `Access.NotOwn` |
 | the owner of an aggregate, or a permission | `[OrOwn]` on the aggregate's id, beside the request's only permission. The aggregate marks its owner with `[Owner]`. | `AccessRequirement.Any(AccessRequirement.OwnerOf(board), ...)` | the aggregate's owner, and whoever holds the permission | one `Access.Refused`, with `Access.NotOwn` or `Access.NotFound` and the permission's reason |
-| only the owner of an aggregate | `[OwnOnly]`, with `[Own]` on the aggregate's id | `AccessRequirement.OwnerOf(board)` | the aggregate's owner | `Access.NotOwn`; `Access.NotFound` for a row the caller cannot see |
+| only the owner of an aggregate | `[Own]` on the aggregate's id. `[OwnOnly]` on the request is optional. | `AccessRequirement.OwnerOf(board)` | the aggregate's owner | `Access.NotOwn`; `Access.NotFound` for a row the caller cannot see |
 | several of these, all of them | the attributes, stacked, and a permission marker on each member where a permission is held | `AccessRequirement.All(...)` | whoever meets every one | the reason of the first one that fails |
 | one of several | | `AccessRequirement.Any(...)` | whoever meets one | one `Access.Refused`, with each one's reason |
 | something only your module knows | `[YourOwn]`, declared with `[StatesRequirement]` | a record of your own | what your check lets through | your module's refusal code |
@@ -498,7 +498,7 @@ a request implements `RequiredAccess` ([Any and All in RequiredAccess](#any-and-
 | `[AtUnit(permission)]` or `[OnResource(permission)]` | A permission, on a member of the id type that the marker takes, which is never null. A request may have any number of markers, also two of one kind. For `[OnResource]`, a permission declared `[On<TResource>]` for that resource. | [DDD00080](diagnostics.md#ddd00080), [DDD00081](diagnostics.md#ddd00081), [DDD00093](diagnostics.md#ddd00093) |
 | `[ExpectedVersion]`, `[ExpectedVersion<TResource>]` | The `[OnResource]` it belongs to, on a `long?`. Once for that marker. | [DDD00080](diagnostics.md#ddd00080), [DDD00081](diagnostics.md#ddd00081) |
 | `[OrOwn]`, `[OrOwn<TResource>]` | The permission it belongs to, except the permission of `[AtUnit]`. Once per request, on a member that is never null. The member's type has an own value, or is the id of an aggregate whose owner's type has one. Not on the id of a resource with members next to a permission that its owner already holds. | [DDD00085](diagnostics.md#ddd00085), [DDD00086](diagnostics.md#ddd00086), [DDD00088](diagnostics.md#ddd00088), [DDD00096](diagnostics.md#ddd00096) (a warning) |
-| `[Own]` | `[OwnOnly]`. Once, on a member that is never null. The member's type has an own value, or is the id of an aggregate whose owner's type has one. | [DDD00085](diagnostics.md#ddd00085), [DDD00086](diagnostics.md#ddd00086), [DDD00088](diagnostics.md#ddd00088) |
+| `[Own]` | Any other requirement, or none. `[Own]` on a member that the request declares states `[OwnOnly]`. Once, on a member that is never null. The member's type has an own value, or is the id of an aggregate whose owner's type has one. | [DDD00085](diagnostics.md#ddd00085), [DDD00086](diagnostics.md#ddd00086), [DDD00088](diagnostics.md#ddd00088) |
 | `[Owner]`, on a property of an aggregate | The aggregate root itself, once, on a property of a type with an own value. The property may be nullable. | [DDD00087](diagnostics.md#ddd00087), [DDD00088](diagnostics.md#ddd00088) |
 | `[At]`, from Membership's markers, on a property of an aggregate | The aggregate root itself, once per kind of place, on an instance property. The kind is the type of the place's id, and the property may be nullable. It names a place the aggregate hangs at, such as its unit. The rules of a resource with members read it when the resource is reached from above. | [DDD00097](diagnostics.md#ddd00097), and [DDD00098](diagnostics.md#ddd00098) for rules that reach a class that marks none |
 | `[Permissions]`, on a class | A static class whose public constants each have a level, written without a permission: `[AtTenant]`, `[AtUnit]` or `[On<TResource>]`. | [DDD00092](diagnostics.md#ddd00092), [DDD00093](diagnostics.md#ddd00093) |
@@ -858,9 +858,9 @@ An `IOwnedByCurrentUser<TValue>` returns the caller's own value of a type. The t
 | the id of an aggregate with an `[Owner]` property | the aggregate, when its owner, read from its row as the caller, is the caller's own value of the owner's type | the aggregate, which marks the property. The Entity Framework package reads it, with nothing registered ([The owner of an aggregate](#the-owner-of-an-aggregate)). |
 
 A caller who did not sign in has no own value, and neither has system work. System work holds every permission in its
-tenant, but has no seat. An operator has no seat either, so an operator has no own seat id. `[OwnOnly]` on the
-request, with `[Own]` on the member, requires the caller's own value with no permission as alternative. Use it for
-leaving a tenant, or for `CloseAccount` below.
+tenant, but has no seat. An operator has no seat either, so an operator has no own seat id. `[Own]` on the
+member requires the caller's own value with no permission as alternative. `[Own]` states `[OwnOnly]`, so `[OwnOnly]`
+on the request is optional. Use `[Own]` for leaving a tenant, or for `CloseAccount` below.
 
 - **Next to `[OnResource]`, never next to `[AtUnit]`.** `[OrOwn]` can go next to `[OnResource]`.
   `LeaveCrew([OnResource(ProjectPermissionNames.ManageCrew)] ProjectId Project, [OrOwn] SeatId Seat)` lets callers take
@@ -882,7 +882,8 @@ leaving a tenant, or for `CloseAccount` below.
   - a bare `[OrOwn]` beside two permissions;
   - `[OrOwn<TResource>]` that names a class no marker is on;
   - `[OrOwn]` beside two permissions of one kind;
-  - `[Own]` without `[OwnOnly]`, and `[OwnOnly]` without `[Own]`;
+  - `[OwnOnly]` without `[Own]`, and `[Own]` without `[OwnOnly]` on a member inherited from a base class
+    that is no request of a module;
   - one member with both marks;
   - two members with the same mark.
 
@@ -907,8 +908,7 @@ public sealed record DetachAssetCommand(                                        
     [OnResource(AssetPermissions.Use)] AssetId Asset,
     [OrOwn<Board>] SeatId AttachedBy) : ICommand<Board>, IBoardsRequest;
 
-[OwnOnly]                                                                    // only your own, no permission stands in
-public sealed record CloseAccount([Own] UserId User) : IAccountsRequest;
+public sealed record CloseAccount([Own] UserId User) : IAccountsRequest;    // only your own, no permission stands in
 
 // The user id, marked [UserId]: the core reads the caller's own from the sub claim, with nothing registered
 [EntityId<Guid>("USR"), UserId]
@@ -958,7 +958,7 @@ The ownership is a fact of the domain. The access rule belongs to the request.
 
 - The aggregate root marks the property that names its owner with `[Owner]`. This states a fact about the aggregate.
   It says nothing about who may do what.
-- A request marks the aggregate's id with `[Own]` and `[OwnOnly]` for the owner only, or with `[OrOwn]` next to a
+- A request marks the aggregate's id with `[Own]` for the owner only, or with `[OrOwn]` next to a
   permission for the owner or the permission. This works as for a value of the caller's own.
 
 The generator sees both. It sees the domain through the project the requests reference. It writes
@@ -973,8 +973,7 @@ public sealed partial class Board
     [Owner] public UserId Owner { get; private set; }                       // the fact: whose board it is
 }
 
-[OwnOnly]                                                                    // the board's owner alone
-public sealed record ArchiveBoard([Own] BoardId Board) : IBoardsRequest;
+public sealed record ArchiveBoard([Own] BoardId Board) : IBoardsRequest;   // the board's owner alone
 
 [RequiresPermission(BoardPermissions.Manage)]                                              // the owner, or the permission for every board
 public sealed record RenameBoard([OrOwn] BoardId Board, string Name) : IBoardsRequest;
