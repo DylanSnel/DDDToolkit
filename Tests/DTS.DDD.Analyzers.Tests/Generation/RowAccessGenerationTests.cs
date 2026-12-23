@@ -641,4 +641,30 @@ public class RowAccessGenerationTests
         result.Count("DDD00040").Should().Be(1);
         result.GeneratedSources.Should().NotContain(source => source.HintName.Contains("LinesAreEveryones.RowAccess"));
     }
+
+    [Fact]
+    public void A_rule_on_a_class_outside_every_aggregate_reads_its_properties_and_those_of_its_parent()
+    {
+        var result = GeneratorTestHost.Create(Shop +
+            """
+            public abstract class LogEntryOf<TOwner>
+            {
+                public TOwner? Owner { get; private set; }
+            }
+
+            public sealed class LogEntry : LogEntryOf<string>
+            {
+                public bool IsPublic { get; private set; }
+            }
+
+            [RowAccess<LogEntry>(RowOperations.Read)]
+            public static partial class PeopleReadTheirLog
+            {
+                public static bool Allows(LogEntry entry, IRowUser user) => entry.IsPublic || entry.Owner == user.Role;
+            }
+            """).RunCore();
+
+        result.ShouldNotHaveDiagnostic("DDD00040").ShouldCompile();
+        result.GeneratedSources.Should().Contain(source => source.HintName.Contains("PeopleReadTheirLog.RowAccess"));
+    }
 }

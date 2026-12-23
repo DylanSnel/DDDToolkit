@@ -10,7 +10,8 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 
 ## [0.64.0] - Unreleased
 
-DTS Pro 0.64.0 has the new supporting domain Branding, for the colours and the logo slots of a tenant or another owner.
+DTS Pro 0.64.0 has the new supporting domain Branding, for the colours and the logo slots of a tenant or another
+owner, and the new supporting domain Audit, for the history of a record.
 
 ### Added
 
@@ -20,6 +21,14 @@ DTS Pro 0.64.0 has the new supporting domain Branding, for the colours and the l
 - The agent skill has the section Branding.
 - The page `docs/storage/overview.md` describes `AddStorage<TStoredFile>` of DTS Pro, for two modules in one host that
   store files.
+- `KeepRows(row => row.RecordedAt, keepFor)` on an `EntityTypeBuilder` marks a table that only grows. The scripts of
+  policies of Postgres then contain the triggers that also guard the event log. The triggers refuse an `UPDATE`, a
+  `TRUNCATE`, and a `DELETE` of a row younger than `keepFor`.
+- `RowsKeptFor()` on an entity type returns the `keepFor` of the table.
+- `[RowAccess<T>]` accepts a class that belongs to no aggregate and has a table, such as the entry of a log. Before this
+  version the generator reported DDD00040, with the severity Error, for such a rule. The generator still reports DDD00040
+  for a rule on a child entity or on an abstract class.
+- The pages below `audit/` describe Audit, a new supporting domain of DTS Pro.
 
 ### Fixed
 

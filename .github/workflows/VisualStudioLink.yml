@@ -4,7 +4,8 @@
 # the DTS docs site:
 # - open-in-visual-studio forwards to dts-vs://open, which tools/OpenInVisualStudio/Install-OpenInVisualStudio.ps1 in
 #   DylansTechStack/DDDToolkit registers on Windows.
-# - open-in-vs-code forwards to the checkout-pull-request link of the VS Code extension GitHub Pull Requests.
+# - open-in-vs-code forwards to dts-vs://code. Open-InVisualStudio.ps1 opens the clone in VS Code and then the
+#   checkout-pull-request and open-pull-request-webview links of the VS Code extension GitHub Pull Requests.
 #
 # The workflow also runs when someone edits the body or pushes to the branch. The run for a push adds the links to a
 # body without the marker, for example when GitHub started no run for the `opened` event. A body with the marker on a

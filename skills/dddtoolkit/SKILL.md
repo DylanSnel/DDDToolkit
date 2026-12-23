@@ -607,6 +607,20 @@ services.AddBrandingDataLoaders();                        // IBrandingByOwnerDat
 - Do not write a colour type, a contrast calculation or a table of colours by hand. Full pages: `branding/colours`
   and `branding/mail-colours-and-logos`.
 
+## History of records
+
+An application that shows who changed what uses Audit of DTS Pro (`DylansTechStack.Pro.Audit`). Put `[Audited]` on the
+aggregate root and on each property that the audit keeps. The save records the old and the new value of each such
+property. `[AuditScope]` marks the id of the record above. `services.AddAudit<ProjectsContext>()` goes in each module
+with an outbox, and `Keep<TEvent>()` keeps a domain event. One module has the table:
+`AddTenantAuditEntries<AuditEntry, TenantId>(Database, keepFor)` in its context, `AddAuditStore<AuditContext,
+AuditEntry>()` and `AddAuditTenancy<AuditEntry, TenantId, SeatId>()` in its registration, and two
+`[RowAccess<AuditEntry>]` rules. The request that reads a history has the access attribute for the record, such as
+`[OnResource(permission)]`. Its handler reads through `IAuditReader<AuditEntry>` or
+`IAuditTrailDataLoader<AuditEntry>`. A property with `[Mask]`, `[MaskEmail]`, `[Secret]` or `[PersonalData]` gives a
+change without the value. `ExecuteUpdate` gives no entry. Do not write a history table, a trigger or a comparison of
+old and new values by hand. Full page: `audit/overview`.
+
 ## Sign-in for a web app (BFF)
 
 A web app that must hold no token signs in through the API. `DylansTechStack.DDD.AspNetCore.Bff` keeps the tokens on
@@ -806,6 +820,7 @@ this skill:
 | Files through `IObjectStorage` and Supabase Storage | `supabase-storage` |
 | A table of files with kinds, slots, usage and clean-up (DTS Pro Storage) | `storage/overview` |
 | The colours and the logos of a tenant (DTS Pro Branding) | `branding/overview`, `branding/colours`, `branding/mail-colours-and-logos` |
+| The history of a record, who changed what and when (DTS Pro Audit) | `audit/overview` |
 | A web app that signs in through the API and holds no token (`AddBff`, `AddSupabaseBff`, `UseBff`, `MapSupabaseBff`) | `bff` |
 | BFF sessions in a Postgres table (`AddBffSessions`, `AddBffEntityFrameworkStore<TContext>`, `AddBffKeys`, `PersistKeysToBffTable<TContext>`) | `bff-session-store` |
 | Validation rules for value objects without FluentValidation (`Rules<T>`) | `validation-rules` |

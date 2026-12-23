@@ -20,7 +20,10 @@ namespace DTS.DDD.Abstractions.Attributes;
 /// <see cref="Access.RowUser.From"/> makes. A rule that names
 /// <see cref="Columns"/> holds a change of those columns alone, and becomes a trigger rather than a policy.
 /// </summary>
-/// <typeparam name="TAggregate">The aggregate root the rule guards. Its entities follow it.</typeparam>
+/// <typeparam name="TAggregate">
+/// The aggregate root the rule guards. Its entities follow it. A mapped class outside every aggregate, such as the entry of
+/// a log, may have a rule as well.
+/// </typeparam>
 /// <param name="operations">What the rule lets a caller do with a row it allows.</param>
 #pragma warning disable S2326 // Unused type parameters should be removed (read by the source generator).
 #pragma warning disable CS9113 // Parameter is unread (read by the source generator).

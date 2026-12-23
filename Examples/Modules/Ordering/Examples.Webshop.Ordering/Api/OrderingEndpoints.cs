@@ -89,6 +89,16 @@ public static class OrderingEndpoints
             return order is null ? Results.NotFound() : Results.Ok(Describe(order));
         });
 
+        // The earlier prices of a product, the newest first. On Supabase the rule SignedInCustomersReadEarlierPrices
+        // gives a guest an empty list. The sort runs in memory, because SQLite cannot sort on a DateTimeOffset.
+        app.MapGet("/prices/{sku}/history", async (string sku, OrderingContext orders, CancellationToken cancellationToken) =>
+        {
+            var changes = await orders.CatalogPriceChanges.AsNoTracking().Where(change => change.Sku == sku).ToListAsync(cancellationToken);
+            return Results.Ok(changes
+                .OrderByDescending(change => change.PricedAt)
+                .Select(change => new { price = change.Price.Amount, change.Price.Currency, change.PricedAt }));
+        });
+
         // The customer cancelling, while Inventory and Payments may be answering at the same moment. The
         // version column settles who was first: a policy handler that saved in between turns this save
         // into a ConcurrencyConflictException naming the aggregate, and the honest answer is a 409. The
