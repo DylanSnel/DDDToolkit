@@ -15,7 +15,8 @@ DTS Pro 0.61.1 comes out with this release. In DTS Pro 0.61.1, a request whose s
 
 ### Changed
 
-- The section "Row level security on Postgres" of the Tenancy docs describes a seat lookup that throws.
+- The section "Passing the tenant to Postgres" of the page "Row level security on Postgres" describes a seat lookup that
+  throws.
 - The agent skill describes the code `Tenancy.Seat.Lookup-Failed`.
 
 ## [0.61.0] - 2026-12-23
