@@ -698,7 +698,7 @@ Makes `user` the Tenancy user for everything that runs until the result is dispo
 public static IDisposable BeginNobody(string refusal)
 ```
 
-Makes nobody the Tenancy user until the result is disposed, with `refusal` as the reason. Code that has no id types uses this method, such as the middleware `UseTenantSelection`. [`Current`](#current) returns [`TenancyUser.Nobody`](#nobodystring) with the same reason.
+Makes nobody the Tenancy user until the result is disposed, with `refusal` as the reason. Code that has no id types, such as the middleware `UseTenantSelection`, uses this method. [`Current`](#current) returns [`TenancyUser.Nobody`](#nobodystring) with the same reason.
 
 **Exceptions**
 
