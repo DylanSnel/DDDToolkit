@@ -10,7 +10,7 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 
 ## [0.63.0] - 2026-12-23
 
-DTS Pro releases 0.63.0 on this release. The packages of the core have no code changes. DTS Pro has these
+DTS Pro 0.63.0 comes out with this release. The packages of the core have no code changes. DTS Pro has these
 changes:
 
 - A role of Tenancy has an `Audience`. `RoleAudience.Organization` is for a grant at a unit, and
