@@ -26,7 +26,7 @@ namespace DTS.DDD.Abstractions.Attributes;
 /// <b>Where.</b> In the project that declares the classes, where the class is written; the projects above it see the
 /// name through the reference, and a line there has nothing to name. A module whose classes are split over two
 /// projects may say it in either: the project that writes the class reads the line in the projects of its module it
-/// takes classes from. A line that names no class the project gets, a class it names a second time, a name no class
+/// takes classes from. A line for the alias of an interface works in every project of the module. A line that names no class the project gets, a class it names a second time, a name no class
 /// can have, or a name a namespace or a type the project sees in the global namespace has already, the module's root
 /// namespace say, changes nothing, and is a warning, DDD00076, at the line.
 /// </para>

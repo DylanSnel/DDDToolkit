@@ -3011,7 +3011,8 @@ it changed the name. So it is reported at the line, and the class keeps its name
 |---|---|
 | names no class that a referenced package asks for | write the class name as the message lists it: the package's class name without its type parameters |
 | names two classes: two packages' classes of one name | name the class you mean with its namespace, `"DTS.Tenancy.Services.SeatService"` |
-| is in a project that declares none of the classes, such as an application project above the domain project | move it into the project that declares the classes. The class is written and named there |
+| names a class and is in a project that declares none of the classes, such as an application project above the domain project | move the line into the project that declares the classes. The generator writes and names the class there |
+| names the alias of an interface and is in a project outside the module | move the line into a project of the module. Each project of the module can name the alias |
 | names a class that an earlier line names already, in this project or in a project of its module that it takes classes from | keep one line. This project's line wins, then the line of the first other project by name |
 | gives a name that no class can have, such as a keyword or a name with a space | give a name that a class can have |
 | gives a name that a namespace or a type in the global namespace already has, such as the module's root namespace, `Customers` for `Customers.Domain` | give another name. The class cannot have that name too, and the projects above would only get CS0234 |

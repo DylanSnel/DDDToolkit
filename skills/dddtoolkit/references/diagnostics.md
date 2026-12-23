@@ -645,13 +645,22 @@ Never answer it with a `using` alias in the host, or by renaming a module.
 
 ## DDD00076
 
-Warning, at an `[assembly: TemplateFacadeName("...", "...")]` line that changes nothing. Read the message: it names
-no class a package asks for (write the package's class's name without type parameters, as the message lists it), it
-names two (write the one meant with its namespace), it is in a project that declares none of the classes (move it into
-the domain project that does), a line before it names the class already, here or in a project of the module it takes
-classes from (keep one), the name is no name a class can have, or a namespace or a type in the global namespace has it,
-such as the module's root namespace (give another). In a module split over two projects the line may sit beside the
-module in either.
+Warning, at an `[assembly: TemplateFacadeName("...", "...")]` line that changes nothing. The message says which case
+applies:
+
+- The line names no class that a package asks for. Write the name of the package's class without type parameters, as the
+  message lists it.
+- The line names two classes. Write the name of the class with its namespace.
+- The line names a class and is in a project that declares none of the classes. Move the line into the domain project
+  that declares the classes.
+- The line names the alias of an interface and is outside the module. Any project of the module can name the alias. For
+  example, the application project names `IStoredFileByIdDataLoader` when only that project references the package of
+  the DataLoaders.
+- An earlier line names the class already, in this project or in a project of the module. Keep one line.
+- No class can have the name, or a namespace or a type in the global namespace has the name, such as the root namespace
+  of the module. Give another name.
+
+In a module split over two projects, either project may give the line for a class.
 
 ## DDD00077
 
