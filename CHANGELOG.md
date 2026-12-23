@@ -8,6 +8,19 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 [commit log](https://github.com/DylansTechStack/DDDToolkit/commits/main) and the
 [git tags](https://github.com/DylansTechStack/DDDToolkit/tags).
 
+## [Unreleased]
+
+### Added
+
+- `KeepRows(row => row.RecordedAt, keepFor)` on an `EntityTypeBuilder` marks a table that only grows. The scripts of
+  policies of Postgres then contain the triggers that also guard the event log. The triggers refuse an `UPDATE`, a
+  `TRUNCATE`, and a `DELETE` of a row younger than `keepFor`.
+- `RowsKeptFor()` on an entity type returns the `keepFor` of the table.
+- `[RowAccess<T>]` accepts a class that belongs to no aggregate and has a table, such as the entry of a log. Before this
+  version the generator reported DDD00040, with the severity Error, for such a rule. The generator still reports DDD00040
+  for a rule on a child entity or on an abstract class.
+- The pages below `audit/` describe Audit, a new supporting domain of DTS Pro.
+
 ## [0.63.0] - 2026-12-23
 
 DTS Pro 0.63.0 comes out with this release. DTS Pro 0.63.0 has these changes:

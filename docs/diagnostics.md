@@ -1474,6 +1474,8 @@ and not the order. Entity Framework would then load half an aggregate, and the a
 half the data. Write the rule for the root. The export gives the tables of the aggregate's entities a policy that
 follows the root. A line is visible when its order is visible, and hidden when its order is hidden.
 
+A rule may also guard a class that belongs to no aggregate and has a table, such as the entry of a log.
+
 A rule about a supporting domain's parent, `[RowAccess<SubscriptionAggregate<SubscriptionId>>]`, also reports
 DDD00040. The parent is abstract and has no table. Write the rule for the application's class declared with the
 parent's template. That class reads the parent's properties like its own.

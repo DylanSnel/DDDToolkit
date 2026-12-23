@@ -52,6 +52,15 @@ public class OrderAccessTests
     }
 
     [Fact]
+    public void A_signed_in_customer_reads_the_earlier_prices_and_a_guest_reads_none()
+    {
+        var change = new CatalogPriceChange(Guid.CreateVersion7(), "MUG", new Money(8m, Money.Euro), DateTimeOffset.UnixEpoch);
+
+        SignedInCustomersReadEarlierPrices.Allows(change, RowUser.From(CurrentUserSnapshot.User(Alice))).Should().BeTrue();
+        SignedInCustomersReadEarlierPrices.Allows(change, RowUser.From(CurrentUserSnapshot.Anonymous)).Should().BeFalse();
+    }
+
+    [Fact]
     public void The_customer_of_a_caller_is_their_user_and_a_guest_has_none()
     {
         Answering(CurrentUserSnapshot.User(Alice)).CustomerIdOrNull.Should().Be(new CustomerId(Alice));

@@ -101,6 +101,17 @@ const sidebars = {
         },
         {
           type: 'category',
+          label: 'Audit',
+          collapsed: false,
+          link: { type: 'doc', id: 'audit/overview' },
+          items: [
+            { type: 'doc', id: 'audit/overview', label: 'Overview' },
+            { type: 'doc', id: 'audit/recording', label: 'Recording changes' },
+            { type: 'doc', id: 'audit/storing-and-reading', label: 'Storing and reading' },
+          ],
+        },
+        {
+          type: 'category',
           label: 'Membership',
           collapsed: false,
           link: { type: 'doc', id: 'membership/overview' },

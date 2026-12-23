@@ -17,7 +17,7 @@ partial class OrderingContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261221185457_OutboxTraceParent";
+    public override string LastMigrationId => "20261223140657_CatalogPriceChanges";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -139,6 +139,44 @@ partial class OrderingContextModelSnapshot : ModelSnapshot
                 b.HasKey("Sku");
 
                 b.ToTable("CatalogPrices", "ordering");
+            });
+
+        modelBuilder.Entity("Examples.Webshop.Ordering.Application.CatalogPrices.CatalogPriceChange", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uniqueidentifier");
+
+                b.Property<DateTimeOffset>("PricedAt")
+                    .HasColumnType("datetimeoffset");
+
+                b.Property<string>("Sku")
+                    .IsRequired()
+                    .HasColumnType("nvarchar(450)");
+
+                b.ComplexProperty(typeof(Dictionary<string, object>), "Price", "Examples.Webshop.Ordering.Application.CatalogPrices.CatalogPriceChange.Price#Money", b1 =>
+                    {
+                        b1.IsRequired();
+
+                        b1.Property<decimal>("Amount")
+                            .HasPrecision(18, 2)
+                            .HasColumnType("decimal(18,2)");
+
+                        b1.Property<string>("Currency")
+                            .IsRequired()
+                            .HasColumnType("nvarchar(max)");
+                    });
+
+                b.HasKey("Id");
+
+                b.HasIndex("Sku");
+
+                b.ToTable("CatalogPriceChanges", "ordering");
+
+                b
+                    .HasAnnotation("DDDToolkit:AppendOnly", true)
+                    .HasAnnotation("DDDToolkit:AppendOnly:KeepForSeconds", 63072000L)
+                    .HasAnnotation("DDDToolkit:AppendOnly:RecordedAt", "PricedAt");
             });
 
         modelBuilder.Entity("Examples.Webshop.Ordering.Domain.Orders.Order", b =>

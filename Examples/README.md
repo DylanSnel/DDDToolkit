@@ -251,6 +251,13 @@ The outbox pollers run outside any request, as the role the host logged in as, s
 regardless. On SQLite and SQL Server nobody signs in, every order is a guest's, and nothing enforces the
 rules.
 
+Ordering also keeps the earlier prices of each product, in
+[`CatalogPriceChange`](Modules/Ordering/Examples.Webshop.Ordering/Application/ReadModels/CatalogPrices/CatalogPriceChange.cs).
+The class belongs to no aggregate. Its rule `SignedInCustomersReadEarlierPrices` gives a signed-in customer the rows of
+`GET /prices/{sku}/history`, and gives a guest an empty list. `KeepRows` in `OrderingContext` makes the build write
+triggers into the access file. The triggers refuse an `UPDATE`, a `TRUNCATE`, and a `DELETE` of a row of the last two
+years.
+
 Who placed an order is also what the one request of Ordering's with a door asks about. `Order.PlacedBy` is marked
 `[Owner]`, a fact about the order and no rule, and `POST /orders/{id}/ship-to` sends the order elsewhere with a request,
 [`ShipElsewhere`](Modules/Ordering/Examples.Webshop.Ordering/Application/Orders/Commands/ShipElsewhere.cs), that is
@@ -533,6 +540,7 @@ Paths are under `Modules/`.
 | A process across modules, with compensation, and no saga class | `Order.RecordStockReserved`, `RecordPayment`, `Cancel`, and the policies around them |
 | Messages that arrive out of order | `Payments/.../PaymentPolicies.cs` (throw and retry), `Ordering/.../ReadModels/CatalogPrices/CatalogPrice.cs` (newest wins) |
 | A read model of another module's data | `Ordering/.../Application/ReadModels/CatalogPrices/` |
+| A table that only grows, and a row access rule outside an aggregate | `Ordering/.../Application/ReadModels/CatalogPrices/CatalogPriceChange.cs`, `KeepRows` in `OrderingContext.cs` |
 | Optimistic concurrency as a 409 | `Api/OrderingEndpoints.cs` (cancel), `Catalog/.../Api/CatalogEndpoints.cs` (reprice) |
 | A module registering itself, a host that only switches modules on | each `*Module.cs`, each sample's `Program.cs` |
 | The same modules on another database, and who applies the migrations | `Shared/Examples.Hosting/ModuleDatabase.cs`, the two monoliths' `Program.cs` |
