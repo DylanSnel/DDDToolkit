@@ -116,8 +116,10 @@ using (tenancy.BeginSystemIn(change.TenantId, scope: "boards"))
 ```
 
 - **Send notifications from system work.** When a seat calls `HoldersAsync`, `FromAbove` holds only the people
-  whose grants the seat may read. With Tenancy, a seat needs `tenancy.grants.manage` to read the grants of others.
-  System work gets all holders.
+  whose grants the seat may read. With Tenancy on Postgres, a seat with `tenancy.grants.manage`,
+  `tenancy.seats.manage` or `tenancy.units.manage` at a unit reads every grant at that unit and below. A seat with
+  `tenancy.roles.manage` for the whole tenant reads every grant. Another seat reads only its own grants. See
+  [Who reads which grants](../tenancy/postgres.md#who-reads-which-grants). System work gets all holders.
 - **A caller that does not see the resource** gets `Membership.Resource.NotFound`.
 - **A member counts** while its membership and its role apply, its kind may hold the permission, and the directory admits
   the member. A suspended seat is in none of the lists.

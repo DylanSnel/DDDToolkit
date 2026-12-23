@@ -35,8 +35,8 @@ DTS Pro 0.63.0 comes out with this release. DTS Pro 0.63.0 has these changes:
   module.
 - DDD00085 also reports an inherited `[Own]` or `[OrOwn]` that no class of the request reads when the request takes the
   default of its module. Before this version such a request got the default alone, without a diagnostic.
-- `[InTenant]` or `[SignedIn]` beside `[Own]` alone is the warning DDD00084 where the caller's own already requires it.
-  Before this version such a request was the error DDD00085.
+- `[InTenant]` or `[SignedIn]` beside `[Own]` alone reports the diagnostic DDD00084, with the severity Warning, where
+  the caller's own already requires it. Before this version such a request reported DDD00085, with the severity Error.
 - The Tenancy docs describe the audience of a role (`Role.Audience`).
 - The Membership docs describe a resource with several owners (`[OwnersByRole]`).
 - The Membership docs describe the holders of a permission on a resource (`HoldersAsync`).
