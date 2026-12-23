@@ -10,7 +10,7 @@ namespace DTS.DDD.Access;
 /// </summary>
 /// <remarks>
 /// <para>
-/// An <see cref="IOwnedByCurrentUser{TValue}"/> says what the caller's own value of the member's type is, as for
+/// An <see cref="IOwnedByCurrentUser{TValue}"/> returns the caller's own value of the member's type, as for
 /// <see cref="OrOwnAttribute"/>. A member of another type is DDD00086.
 /// </para>
 /// <para>DDD00085 reports <c>[Own]</c> in these cases:</para>

@@ -352,7 +352,7 @@ internal sealed record RequestRequirement(
 
     /// <summary>
     /// The <c>[Own]</c> on a property that <paramref name="type"/> declares or on a parameter of its primary constructor. Of a
-    /// class in another assembly every constructor is read, because metadata does not say which one is primary.
+    /// class in another assembly every constructor is read, because metadata does not mark the primary one.
     /// </summary>
     private static AttributeData? OwnDeclaredBy(INamedTypeSymbol type, CancellationToken cancellationToken)
         => type.GetMembers().OfType<IPropertySymbol>().Where(static property => !property.IsStatic && !property.IsIndexer).SelectMany(static property => property.GetAttributes())
