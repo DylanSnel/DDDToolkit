@@ -191,7 +191,7 @@ internal static class TemplateFacades
             if (!anchored.Contains(pair.Key) && !namedAbove.Contains(pair.Key))
             {
                 outcomes.Add(NamesNothing(pair.Value, pair.Key.TypeKind == TypeKind.Interface
-                    ? "only a project of the module that declares the classes with the templates of " + pair.Key.Name + " names the alias of this interface. Move the line into a project of that module"
+                    ? "this project is outside the module of the classes that close " + pair.Key.Name + ". Only a project of that module names the alias of this interface. Move the line into a project of that module"
                     : "this project declares no class with the templates of " + pair.Key.Name + ". Move the line into the project that declares the classes. The generator writes and names the class there"));
             }
         }

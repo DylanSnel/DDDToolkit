@@ -11,8 +11,15 @@ calculates the colours of a mail. `BrandImageSlots` picks the logo when a slot i
 
 ## The colours of a mail
 
-A mail client computes no CSS variable and no `color-mix`, so every colour of a mail is a `#rrggbb`. The application
-declares a palette with its default colours, `HarborMail.Default` in this example:
+A mail client computes no CSS variable and no `color-mix`, so every colour of a mail is a `#rrggbb`. A
+`MailPalette` has seven colours:
+
+- `Band` is the band at the top of the mail. `BandInk` is the text on the band, such as the name Harbor Works.
+- `Accent` is the button. `OnAccent` is the text on the button. `AccentSoft` is the button in a mail client with a dark
+  theme.
+- `Text` is the text of the mail. `TextSoft` is the text with less weight, such as a footnote.
+
+The application declares a palette with its default colours, `HarborMail.Default` in this example:
 
 **Application/HarborMail.cs**
 
