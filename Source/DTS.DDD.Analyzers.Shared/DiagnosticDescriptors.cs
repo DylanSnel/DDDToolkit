@@ -338,11 +338,11 @@ internal static class DiagnosticDescriptors
     public static readonly DiagnosticDescriptor RowAccessRuleNotOnAggregateRoot = Create(
         id: "DDD00040",
         title: "A row access rule guards an aggregate root",
-        messageFormat: "'{0}' is about '{1}', which is an entity of an aggregate or an abstract class; put the rule on the aggregate root, and its entities follow it",
+        messageFormat: "'{0}' is about '{1}', which is an entity of an aggregate or an abstract class. Put the rule on the aggregate root, or on the application's class declared with the parent's template.",
         category: Access,
         DiagnosticSeverity.Error,
         isEnabledByDefault: true,
-        description: "An aggregate is read and changed as a whole. A rule on one of its entities could hide some of an order's lines and not the order, and Entity Framework would load half an aggregate whose invariants then check half the data. So rules are written for the root, and the export gives every table of the aggregate's entities a policy that follows the root: a line is visible exactly when its order is. A rule may also guard a mapped class outside every aggregate, such as the entry of a log.");
+        description: "An aggregate is read and changed as a whole. A rule on one of its entities could hide some of an order's lines and not the order, and Entity Framework would load half an aggregate whose invariants then check half the data. So rules are written for the root, and the export gives every table of the aggregate's entities a policy that follows the root. A line is visible when its order is visible. A rule may also guard a mapped class outside every aggregate, such as the entry of a log.");
 
     public static readonly DiagnosticDescriptor RowAccessRuleReadsEntities = Create(
         id: "DDD00041",

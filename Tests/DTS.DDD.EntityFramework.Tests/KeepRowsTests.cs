@@ -8,7 +8,7 @@ using Npgsql;
 namespace DTS.DDD.EntityFramework.Tests;
 
 /// <summary>
-/// <c>KeepRows</c> on a table of the application's own. The access script then has the same guard as for an event log.
+/// <c>KeepRows</c> on a table of the application. The access script then has the same guard as for an event log.
 /// </summary>
 public sealed class KeepRowsTests(ExplicitCurrentUserPostgres postgres)
 {

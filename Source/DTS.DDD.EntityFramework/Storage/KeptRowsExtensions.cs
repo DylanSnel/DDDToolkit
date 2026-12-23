@@ -5,18 +5,19 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 namespace DTS.DDD.EntityFramework.Storage;
 
-/// <summary>Marks a table of the application's as one that only grows, as the event log's is.</summary>
+/// <summary>Marks a table of the application as a table that only grows. The event log is such a table.</summary>
 public static class KeptRowsExtensions
 {
     /// <summary>
-    /// Marks the table of <typeparamref name="TEntity"/> as one that only grows.
+    /// Marks the table of <typeparamref name="TEntity"/> as a table that only grows.
     /// <code>
     /// modelBuilder.Entity&lt;AuditEntry&gt;().KeepRows(entry =&gt; entry.OccurredAt, TimeSpan.FromDays(365));
     /// </code>
     /// <para>
     /// <c>DTS.DDD.EntityFramework.Postgres</c> reads the mark and writes the table's guard into every script of policies
     /// and every Supabase access file of the context. The triggers refuse every <c>UPDATE</c>, a <c>TRUNCATE</c>, and
-    /// every <c>DELETE</c> of a row younger than <paramref name="keepFor"/>, for every role, the table's owner included.
+    /// every <c>DELETE</c> of a row younger than <paramref name="keepFor"/>. The triggers hold for every role, also for the
+    /// owner of the table.
     /// </para>
     /// <para>
     /// The mark needs no migration. A provider without that package, such as SQLite, has no guard.

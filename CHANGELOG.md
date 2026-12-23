@@ -18,7 +18,7 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 - `RowsKeptFor()` on an entity type returns the `keepFor` of the table.
 - `[RowAccess<T>]` accepts a class that belongs to no aggregate and has a table, such as the entry of a log. Before this
   version such a rule was the error DDD00040. DDD00040 still reports a rule on a child entity or on an abstract class.
-- The page `audit/overview` describes Audit, a new supporting domain of DTS Pro.
+- The pages below `audit/` describe Audit, a new supporting domain of DTS Pro.
 
 ## [0.63.0] - 2026-12-23
 

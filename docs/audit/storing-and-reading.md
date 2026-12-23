@@ -1,0 +1,105 @@
+---
+title: Storing and reading entries
+sidebar_label: Storing and reading
+---
+
+# Storing and reading entries
+
+One module of the application has the table with the entries of every module. The table only grows, and a background
+service deletes the expired entries. [Audit](overview.md) has the overview of the classes.
+
+## Register the store
+
+One module stores the entries. The application declares the entry class:
+
+**Audit.Infrastructure/AuditContext.cs**
+
+```csharp
+public sealed class AuditEntry : TenantAuditEntry<TenantId>;
+
+public sealed class AuditContext(DbContextOptions<AuditContext> options) : DbContext(options)
+{
+    protected override void OnModelCreating(ModelBuilder modelBuilder)
+    {
+        modelBuilder.HasDefaultSchema("Audit");
+        modelBuilder.AddDomainEventInbox(Database);
+        modelBuilder.AddTenantAuditEntries<AuditEntry, TenantId>(Database, keepFor: TimeSpan.FromDays(7 * 365));
+    }
+}
+```
+
+**Audit.Infrastructure/AuditInfrastructure.cs**
+
+```csharp
+services.AddAuditStore<AuditContext, AuditEntry>();
+services.AddAuditTenancy<AuditEntry, TenantId, SeatId>();
+services.AddModuleIntegrationEvents<AuditContext>(events => events
+    .Around((provider, _, _) => provider.GetRequiredService<AccessManager>().BeginSystem("audit")));
+```
+
+- `keepFor` is the retention. The application chooses it. Without `keepFor` the table keeps every entry.
+- `AddAuditStore` deletes expired entries once per hour, as system work with the scope `audit`. The parameter
+  `retentionInterval` sets another interval. `Timeout.InfiniteTimeSpan` starts no background service, for an application
+  that calls `AuditRetention<TContext, TEntry>.DeleteExpiredAsync()` from a job.
+- An application without Tenancy uses `DTS.Audit.AuditEntry` as the entry class and `AddAuditEntries` in the context.
+
+## Protect the table on Postgres
+
+The access files of the context hold the triggers. The application writes the
+[row access rules](../row-level-security.md) for its entry class:
+
+```csharp
+[RowAccess<AuditEntry>(RowOperations.Read, To = [RowAccessRoles.User])]
+public static partial class MembersReadTheAuditOfTheirTenant
+{
+    public static bool Allows(AuditEntry entry, IRowUser user) => entry.TenantId == user.CurrentTenant<TenantId>();
+}
+
+[RowAccess<AuditEntry>(RowOperations.Read | RowOperations.Create | RowOperations.Remove, To = [RowAccessRoles.SystemIn])]
+public static partial class AuditWorkStoresAndExpiresEntries
+{
+    public static bool Allows(AuditEntry entry, IRowUser user) => true;
+}
+```
+
+With these two rules, a signed-in caller reads the entries of the current tenant and adds or deletes none. System work in
+a scope stores the entries and deletes the expired ones.
+
+## Read the history
+
+`IAuditReader<TEntry>` reads the newest entry first, one page at a time:
+
+```csharp
+var page = await audit.ListAsync(
+    new AuditFilter { Subject = new AuditSubject("Project", project.Value) },
+    new AuditPageRequest(First: 25, After: cursor),
+    cancellationToken: cancellationToken);
+```
+
+- `AuditFilter` also selects by scope, type of record, category, actor and period.
+- A page has at most 200 entries. `EndCursor` is the `After` of the next page. A cursor that the reader did not write gets
+  the refusal `Audit.Cursor.Invalid`.
+- `AddAuditDataLoaders<AuditEntry>()` registers `IAuditTrailDataLoader<AuditEntry>`. Its key is
+  `AuditTrailKey(subject, page)`.
+
+The handler checks the permission on the record before it reads the history, because the reader checks no permission.
+
+## Audit with Tenancy
+
+`AddAuditTenancy` sets the tenant of an entry from the first of these that has a value:
+
+1. the property with `[OfTenant]` of the kept event or of the aggregate root
+2. the property `TenantId`
+3. the id of the aggregate root, when the root is the tenant
+4. the tenant that the caller works in
+
+The overload with the entry class also keeps `IAuditReader` to the current tenant.
+
+`KeepAccessEvents()` keeps the 26 events of Tenancy that change who may do what, with the category `Access`:
+
+```csharp
+services.AddAudit<TenancyContext>(audit => audit.KeepAccessEvents());
+```
+
+The [access history](../tenancy/operators-and-history.md#access-history) of Tenancy is an event log in the context of
+Tenancy. An application that keeps the access events in Audit needs no event log for them.

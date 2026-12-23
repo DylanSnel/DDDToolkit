@@ -115,7 +115,9 @@ public partial class Order { }
 | [Membership API: rules and permissions](docs/membership/reference/rules.md) | Generated from the code: `MembershipRules`, where the roles come from, the permissions on a resource and their settings, reach from above, and who a member is |
 | [Membership API: services and access](docs/membership/reference/services.md) | Generated from the code: the member service, the role service, who may be a member, `MembershipAccessManager`, the requirements and the resource access contracts |
 | [Membership API: refusals](docs/membership/reference/refusals.md) | Generated from the code: every refusal code, the codes of one resource, and their texts |
-| [Audit](docs/audit/overview.md) | A supporting domain for the history of records: who changed which value and when, one table for every module, hidden values and the retention |
+| [Audit](docs/audit/overview.md) | A supporting domain for the history of records: who changed which value and when, in one table for every module |
+| [Audit: recording changes](docs/audit/recording.md) | `[Audited]` and `[AuditScope]`, `AddAudit`, the kinds of values, hidden values and actions without a change |
+| [Audit: storing and reading entries](docs/audit/storing-and-reading.md) | The table and its retention, the row access rules, `IAuditReader`, the DataLoader and Audit with Tenancy |
 | [Storage](docs/storage/overview.md) | A supporting domain for files: stored files with kinds, uploads through signed URLs, slots, usage per category and kind, and the sweep |
 | [Membership API: Entity Framework](docs/membership/reference/entity-framework.md) | Generated from the code: the public API of the Entity Framework package |
 | [Membership API: Postgres](docs/membership/reference/postgres.md) | Generated from the code: the public API of the Postgres package |

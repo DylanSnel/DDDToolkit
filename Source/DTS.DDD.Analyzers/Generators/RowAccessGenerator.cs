@@ -326,9 +326,9 @@ public sealed class RowAccessGenerator : IIncrementalGenerator
 
     /// <summary>
     /// Whether the export can write policies for the class: an aggregate root, or a class outside every aggregate, such as
-    /// the entry of a log. A package's parent is declared a root, but it is abstract and never mapped: the export only
-    /// knows the application's classes, and a rule about the parent would be left out of it without a word. The rule
-    /// belongs on the class declared with the parent's template.
+    /// the entry of a log. The parent of a package is an abstract class without a table. The export reads only the
+    /// application's classes and leaves out a rule about the parent without a diagnostic. The rule belongs on the class
+    /// declared with the parent's template.
     /// </summary>
     private static bool CanBeGuarded(INamedTypeSymbol type)
         => type is { TypeKind: TypeKind.Class, IsAbstract: false } && !EntityDeclarations.IsBase(type) && !EntityDeclarations.IsEntity(type);
