@@ -8,6 +8,18 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 [commit log](https://github.com/DylansTechStack/DDDToolkit/commits/main) and the
 [git tags](https://github.com/DylansTechStack/DDDToolkit/tags).
 
+## [Unreleased]
+
+### Added
+
+- `KeepRows(row => row.RecordedAt, keepFor)` on an `EntityTypeBuilder` marks a table that only grows. The scripts of
+  policies of Postgres then hold the triggers that also guard the event log. The triggers refuse an `UPDATE`, a
+  `TRUNCATE`, and a `DELETE` of a row younger than `keepFor`.
+- `RowsKeptFor()` on an entity type returns the `keepFor` of the table.
+- `[RowAccess<T>]` accepts a class that belongs to no aggregate and has a table, such as the entry of a log. Before this
+  version such a rule was the error DDD00040. DDD00040 still reports a rule on a child entity or on an abstract class.
+- The page `audit/overview` describes Audit, a new supporting domain of DTS Pro.
+
 ## [0.63.0] - 2026-12-23
 
 DTS Pro 0.63.0 comes out with this release. DTS Pro 0.63.0 has these changes:
@@ -36,16 +48,6 @@ DTS Pro 0.63.0 comes out with this release. DTS Pro 0.63.0 has these changes:
 - The docs of the Tenancy sample describe workshops, a resource with several leads.
 - The agent skill covers `RoleAudience`, `[OwnersByRole]`, `HoldersAsync`, `IHoldersAtPlace` and
   `Add{Resource}MembersDataLoader()`.
-
-### Added
-
-- `KeepRows(row => row.RecordedAt, keepFor)` on an `EntityTypeBuilder` marks a table that only grows. The scripts of
-  policies of Postgres then hold the triggers that also guard the event log. The triggers refuse an `UPDATE`, a
-  `TRUNCATE`, and a `DELETE` of a row younger than `keepFor`.
-- `RowsKeptFor()` on an entity type returns the `keepFor` of the table.
-- `[RowAccess<T>]` accepts a class that belongs to no aggregate and has a table, such as the entry of a log. Before this
-  version such a rule was the error DDD00040. DDD00040 still reports a rule on a child entity or on an abstract class.
-- The page `audit/overview` describes Audit, a new supporting domain of DTS Pro.
 
 ### Changed
 
