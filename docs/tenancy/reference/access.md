@@ -984,7 +984,7 @@ Every domain event of Tenancy has the actor of its caller in the property `By`. 
 | [`OfSeat(TSeatId)`](#ofseattseatid) | A person, through `seat`. |
 | [`OfOperator(Guid, string)`](#ofoperatorguid-string) | An operator of the application, by the verified identity they signed in with, in the scope of the work that carries out what they asked. |
 | [`OfSystem(string, TSeatId?)`](#ofsystemstring-tseatid) | System work in `scope`. |
-| [`OfToken(TSeatId, string)`](#oftokentseatid-string) | A link that carries a token `seat` made, in the scope of the work that answers it. |
+| [`OfToken(TSeatId, string)`](#oftokentseatid-string) | A link with a token that `seat` made. |
 | [`OfIntegration(Guid, string)`](#ofintegrationguid-string) | A connection to another system, in the scope of the work that reads from it or writes to it. |
 | [`ToRecorded()`](#torecorded) | The actor as a row keeps it, in the columns of [`RecordsWhoChangedAttribute<TSeatId>`](entity-framework.md#recordswhochangedattributetseatid). |
 | [`ToActedBy()`](#toactedby) | The toolkit's own `ActedBy`: `seat` with the seat's id, `operator` with the identity, `token` with the seat's id, `integration` with the connection's id, and `system` with no id. |
@@ -1046,7 +1046,7 @@ System work in `scope`.
 **Parameters**
 
 - `scope`: The scope it runs in.
-- `forSeat`: The seat it is done for, if any: recorded next to the scope, and not who acted.
+- `forSeat`: The seat that the system work is done for, or `null`. The record keeps the seat next to the scope. The actor is the system.
 
 **Exceptions**
 
@@ -1058,12 +1058,12 @@ System work in `scope`.
 public static TenancyActor<TSeatId> OfToken(TSeatId seat, string scope)
 ```
 
-A link that carries a token `seat` made, in the scope of the work that answers it.
+A link with a token that `seat` made. The work that handles the link runs in `scope`.
 
 **Parameters**
 
 - `seat`: The seat the token stands for.
-- `scope`: The scope of the work that answers the link.
+- `scope`: The scope of the work that handles the link.
 
 **Exceptions**
 
