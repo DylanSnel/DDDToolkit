@@ -102,7 +102,7 @@ A seat outside the organization holds no right and has no placement. While the c
 | [`PermissionsIHoldAt(TUnitId)`](#permissionsiholdattunitid) | Every live permission the caller holds now that reaches `unit`, each once. |
 | [`SeatsHoldingPermissionAt(string, TUnitId)`](#seatsholdingpermissionatstring-tunitid) | Who holds `permission` at `unit` now: the active seats with a right for it that applies now, held at the unit or at a unit above it. |
 | [`Units()`](#units) | The tenant's units, archived ones included, as access facts, without a name: where each hangs and whether it is in use. |
-| [`Roles()`](#roles) | The tenant's roles, archived ones included, as access facts, without a name: its audience, the starter role each was copied from, its status and the permissions it grants. |
+| [`Roles()`](#roles) | The tenant's roles, archived ones included, as access facts. |
 | [`Seats()`](#seats) | The tenant's seats the caller reads, in any status, as access facts, without a name: whether each counts. |
 | [`SeatToAdmitAsync(TSeatId, CancellationToken)`](#seattoadmitasynctseatid-cancellationtoken) | The seat `seat` of the caller's tenant while it is active: its kind, and whether that kind is inside the organization. |
 | [`HoldsAtTenantAsync(string, CancellationToken)`](#holdsattenantasyncstring-cancellationtoken) | Whether the caller holds `permission` now for the whole tenant: at its root. |
@@ -348,7 +348,7 @@ var active = db.Tenancy().Units().Where(unit => unit.Status == UnitStatus.Active
 IQueryable<RoleRow<TTenantId, TRoleId>> Roles()
 ```
 
-The tenant's roles, archived ones included, as access facts, without a name: its audience, the starter role each was copied from, its status and the permissions it grants. What a role is called comes from `RoleService.ByIdAsync`, by id.
+The tenant's roles, archived ones included, as access facts. Each row holds the audience of the role, the starter role that the role was copied from, the status of the role and the permissions that the role grants. A row holds no name. Read the name of a role by its id with `RoleService.ByIdAsync`.
 
 **Returns**: A query of the roles' rows.
 
