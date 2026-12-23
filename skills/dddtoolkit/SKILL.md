@@ -607,6 +607,56 @@ services.AddBrandingDataLoaders();                        // IBrandingByOwnerDat
 - Do not write a colour type, a contrast calculation or a table of colours by hand. Full pages: `branding/colours`
   and `branding/mail-colours-and-logos`.
 
+## Clients
+
+An application with clients uses Clients of DTS Pro (`DylansTechStack.Pro.Clients`). A client is an organization or a person
+with contacts, locations and a log of notes.
+
+```csharp
+[ClientAggregate<ClientId>]
+public sealed partial class Client
+{
+    [OfTenant, Bookkeeping]
+    public TenantId TenantId { get; private set; }        // with Tenancy
+}
+
+[ClientContact<ClientContactId>]
+public sealed partial class ClientContact;
+
+[ClientLocation<ClientLocationId>]
+public sealed partial class ClientLocation;
+
+[ClientNoteAggregate<ClientNoteId>]                       // optional, the log
+public sealed partial class ClientNote
+{
+    [OfTenant, Bookkeeping]
+    public TenantId TenantId { get; private set; }
+}
+
+modelBuilder.AddClients(scope: client => client.TenantId);   // the name and the code are unique per scope
+modelBuilder.AddClientNotes();
+services.AddClients(options => options.AddContactRoles("invoicing"));
+services.AddClientsEntityFramework<ClientsContext>();        // IClientService
+services.AddClientNotesEntityFramework<ClientsContext>();    // IClientNoteService
+services.AddClientsDataLoaders();
+services.AddClientNoteDataLoaders();
+services.AddClientsTenancy<Client, TenantId, SeatId>();
+services.AddClientsTenancy<ClientNote, TenantId, SeatId>();
+outbox.AddClientsDomainEvents().AddClientNoteDomainEvents();
+```
+
+- One module of the application owns the classes, the requests, the permissions and the `[RowAccess]` rules. Another module
+  stores the client id and keeps a copy of the name from an integration event. It does not call `IClientService`.
+- `IClientService` has a method per change, such as `CreateAsync(new ClientDraft(name), ct, parent, configure)`,
+  `ChangeParentAsync` and `AddContactAsync`. `FindOrCreateAsync(name, ct)` returns one client for two calls at the same moment.
+- An organization can have an organization above it, on any number of levels. The service refuses a cycle with
+  `Clients.Parent.Cycle`.
+- A client is never deleted. `DeactivateAsync` sets `IsActive` to `false`.
+- The domain events hold ids only. Map one in an `IOutboundIntegrationEvent` class to send it to another module.
+- An infrastructure project references `DylansTechStack.Pro.Clients.EntityFramework` with `PrivateAssets="compile"`.
+- Do not write an address type, a contact table or a check for a cycle by hand. Full pages: `clients/overview` and
+  `clients/using-clients`.
+
 ## History of records
 
 An application that shows who changed what uses Audit of DTS Pro (`DylansTechStack.Pro.Audit`). Put `[Audited]` on the
@@ -825,6 +875,7 @@ this skill:
 | Files through `IObjectStorage` and Supabase Storage | `supabase-storage` |
 | A table of files with kinds, slots, usage and clean-up (DTS Pro Storage) | `storage/overview` |
 | The colours and the logos of a tenant (DTS Pro Branding) | `branding/overview`, `branding/colours`, `branding/mail-colours-and-logos` |
+| Clients with contacts, locations and a log (DTS Pro Clients) | `clients/overview`, `clients/using-clients` |
 | The history of a record, who changed what and when (DTS Pro Audit) | `audit/overview` |
 | A web app that signs in through the API and holds no token (`AddBff`, `AddSupabaseBff`, `UseBff`, `MapSupabaseBff`) | `bff` |
 | BFF sessions in a Postgres table (`AddBffSessions`, `AddBffEntityFrameworkStore<TContext>`, `AddBffKeys`, `PersistKeysToBffTable<TContext>`) | `bff-session-store` |

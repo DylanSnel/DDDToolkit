@@ -28,6 +28,7 @@ owner, and the new supporting domain Audit, for the history of a record.
 - `[RowAccess<T>]` accepts a class that belongs to no aggregate and has a table, such as the entry of a log. Before this
   version the generator reported DDD00040, with the severity Error, for such a rule. The generator still reports DDD00040
   for a rule on a child entity or on an abstract class.
+- The pages below `clients/` and the agent skill describe Clients, a new supporting domain of DTS Pro.
 - The pages below `audit/` describe Audit, a new supporting domain of DTS Pro.
 - The Membership docs and the agent skill describe `ChangePeriodAsync` and `ChangeRolePeriodAsync` of the member service, which
   change when a membership or a role counts.
