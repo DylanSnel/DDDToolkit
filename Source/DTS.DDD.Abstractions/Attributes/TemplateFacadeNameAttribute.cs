@@ -29,7 +29,7 @@ namespace DTS.DDD.Abstractions.Attributes;
 /// of the module, names the alias in that project and in every project above it.
 /// </para>
 /// <para>
-/// The compiler reports DDD00076 at a line that changes nothing. Such a line names no class that the project gets, or names a
+/// The generator reports DDD00076 at a line that changes nothing. Such a line names no class that the project gets, or names a
 /// class that an earlier line names already. A line also changes nothing when no class can have the name, or when a namespace
 /// or a type in the global namespace has the name, for example the root namespace of the module.
 /// </para>

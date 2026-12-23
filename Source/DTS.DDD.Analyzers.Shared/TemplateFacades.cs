@@ -115,7 +115,7 @@ namespace DTS.DDD.Analyzers.Common;
 /// <para>
 /// <b>An interface.</b> The storage of a package implements the interface of the package, and the container returns that
 /// interface closed over the classes. A generated class would be another service. The generator therefore writes a global
-/// alias for the interface. For Tenancy's <c>ITenancyRepositories&lt;...&gt;</c> it writes
+/// alias for the interface. For Tenancy's <c>ITenancyRepositories&lt;...&gt;</c> the generator writes
 /// <c>global using TenancyRepositories = global::...ITenancyRepositories&lt;...&gt;;</c>. The name of the alias is the name of the
 /// interface without its leading <c>I</c>.
 /// </para>
@@ -128,7 +128,7 @@ namespace DTS.DDD.Analyzers.Common;
 /// <c>[assembly: TemplateFacadeName]</c> in a project of the module names the alias in that project and in every project above it.
 /// </para>
 /// <para>
-/// The generator checks each project for a type or an alias that blocks the name of the alias, as it does for a class. A project
+/// The generator checks each project for a type or an alias that blocks the name of the alias, as for a class. A project
 /// that sees the classes of two modules with aliases of the same name reports DDD00075 at its project file. The generator
 /// writes neither alias into that project.
 /// </para>
@@ -174,7 +174,7 @@ internal static class TemplateFacades
             ? new List<(Closing Closing, FacadeOutcome? Outcome)>()
             : Own(declared.IsDefault ? ImmutableArray<EntityDefinition>.Empty : declared, compilation, asked, names, outcomes, cancellationToken, standingBack, rootNamespace);
 
-        // The generator writes an alias only into the project that compiles it. A project above the classes gets an alias
+        // The generator writes an alias only into the project that compiles the alias. A project above the classes gets an alias
         // written from the classes that the project sees.
         var anchored = new HashSet<INamedTypeSymbol>(own.Select(static each => each.Closing.Type), SymbolEqualityComparer.Default);
         var interfaces = asked.Where(type => type.TypeKind == TypeKind.Interface && !anchored.Contains(type)).ToList();
@@ -588,11 +588,11 @@ internal static class TemplateFacades
     /// </summary>
     /// <param name="interfaces">The packages' interfaces that this project gets no alias of from its own classes.</param>
     /// <param name="declared">The classes this project declares with a template.</param>
-    /// <param name="compilation">The project.</param>
+    /// <param name="compilation">The project above the classes, which gets the aliases.</param>
     /// <param name="names">The lines of this project, by the package's type.</param>
     /// <param name="named">Gets each interface whose alias a line of this project named.</param>
     /// <param name="projectFile">The project file, where DDD00075 goes.</param>
-    /// <param name="cancellationToken">Stops the work.</param>
+    /// <param name="cancellationToken">Cancels the read of the aliases at the top of the files.</param>
     private static List<FacadeOutcome> AliasesAbove(
         List<INamedTypeSymbol> interfaces,
         ImmutableArray<EntityDefinition> declared,
@@ -737,8 +737,13 @@ internal static class TemplateFacades
     }
 
     /// <summary>
-    /// The line that names the alias of an interface closed over the classes of an assembly: a line of this project when
-    /// the assembly is of its module, then a line of the assembly, then one of another project of the same module.
+    /// The line that names the alias of an interface closed over the classes of <paramref name="assembly"/>. The method reads
+    /// the lines in this order:
+    /// <list type="number">
+    /// <item>the lines of this project, when this project and the assembly are in the same module;</item>
+    /// <item>the lines of the assembly;</item>
+    /// <item>the lines of the other projects of that module, by the name of the project.</item>
+    /// </list>
     /// </summary>
     private static GivenName? LineOf(INamedTypeSymbol type, IAssemblySymbol assembly, Compilation compilation, Dictionary<INamedTypeSymbol, GivenName> names)
     {
