@@ -84,7 +84,7 @@ problem, and the fix.
 | [DDD00082](#ddd00082) | Error | A requirement for queries only is on a query |
 | [DDD00083](#ddd00083) | Error | A request's requirement attributes are read where its module's interface is partial |
 | [DDD00084](#ddd00084) | Warning | A requirement attribute beside another adds what that one does not require already |
-| [DDD00085](#ddd00085) | Error | [OrOwn] pairs with one permission, and [Own] needs [OwnOnly] |
+| [DDD00085](#ddd00085) | Error | [OrOwn] pairs with one permission, and [OwnOnly] needs [Own] |
 | [DDD00086](#ddd00086) | Error | [OrOwn] and [Own] mark a member of a type something says the caller's own of |
 | [DDD00087](#ddd00087) | Error | [Owner] marks the one owner of an aggregate root |
 | [DDD00088](#ddd00088) | Error | [Owner] marks a property of a type the caller has an own of |
@@ -3323,7 +3323,7 @@ Examples:
 
 ## DDD00085
 
-**`[OrOwn]` pairs with one permission, and `[Own]` needs `[OwnOnly]`.**
+**`[OrOwn]` pairs with one permission, and `[OwnOnly]` needs `[Own]`.**
 
 ```csharp
 [InTenant]
@@ -3343,18 +3343,19 @@ A request about the caller's own declares it in one of two ways
 - `[OrOwn]` on the member, beside a permission: the caller's own, or the permission. The bare form pairs with the
   request's only permission, on a marker or in `[RequiresPermission(permission)]`. Beside two or more permissions,
   `[OrOwn<TResource>]` names the resource of the `[OnResource]` it pairs with.
-- `[Own]` on the member, with `[OwnOnly]` on the request: the caller's own alone.
+- `[Own]` on the member: the caller's own alone. `[Own]` on a member that the request declares states `[OwnOnly]`, so
+  `[OwnOnly]` on the request is optional. A request that derives from a request with `[Own]` keeps that requirement.
 
 DDD00085 is reported at the marker or the request:
 
 | It | Because | Fix |
 |---|---|---|
-| marks `[OrOwn]`, and requires no permission | `[OrOwn]` makes the caller's own an alternative to a permission | put the permission on the request; for the caller's own alone, use `[OwnOnly]` with `[Own]` |
+| marks `[OrOwn]`, and requires no permission | `[OrOwn]` makes the caller's own an alternative to a permission | put the permission on the request; for the caller's own alone, mark the member `[Own]` |
 | marks a bare `[OrOwn]` beside permissions of two kinds | `[OrOwn]` pairs with one permission | name the resource, `[OrOwn<Board>]` |
 | marks `[OrOwn<TResource>]` and no marker on the id of `TResource` | `[OrOwn<TResource>]` pairs with the marker on that resource | mark the resource's id, or name the resource of a marker on the request |
 | marks `[OrOwn]` or `[OrOwn<TResource>]` beside two permissions of one kind, such as two boards | the type argument cannot say which of the two permissions the caller's own is an alternative to | compute the requirement as `RequiredAccess` |
 | marks `[OrOwn]` beside `[RequiresPermission]` and `[AtUnit(permission)]` | neither permission has a resource that `[OrOwn<TResource>]` could name | compute the requirement as `RequiredAccess` |
-| marks `[Own]`, and is not `[OwnOnly]` | `[Own]` names the value for a request about the caller's own alone, which `[OwnOnly]` declares | put `[OwnOnly]` on the request, or mark the member `[OrOwn]` |
+| inherits a member marked `[Own]` from a base class that is no request of a module, and is not `[OwnOnly]` | `[Own]` states `[OwnOnly]` only on a member that a request declares | put `[OwnOnly]` on the request, or mark the member `[OrOwn]` |
 | has `[OwnOnly]`, and marks no member `[Own]` | the request names no value to compare with the caller's own | mark the member `[Own]` |
 | marks one member `[Own]` and `[OrOwn]` | `[Own]` means the caller's own alone, and `[OrOwn]` means the caller's own or the permission | keep the one it means |
 | marks two members `[OrOwn]`, or two `[Own]` | the caller's own is one value | compute the requirement as `RequiredAccess` |
