@@ -69,9 +69,9 @@ classDiagram
 - **The branding** is the application's class, declared with the template. Its id is the id of the owner, so Harbor Works
   has one row or none.
 - **A colour slot** is a value of an enum of the application, such as `HarborColor.Primary`. Both themes have every slot.
-- **`IBrandingService`** reads the branding of an owner and changes the colours.
-- **`MailPalette`** holds the colours of a mail as `#rrggbb`.
-- **`BrandImageSlots`** picks the logo that a screen shows when a slot is empty.
+- **`IBrandingService`** reads the branding of Harbor Works and sets its primary colour to `#7a1f3d`.
+- **`MailPalette`** gives the band at the top of a mail of Harbor Works the colour `#7a1f3d`.
+- **`BrandImageSlots`** gives the light logo of Harbor Works to a screen that asks for the empty slot of the dark logo.
 
 ## Detailed pages
 

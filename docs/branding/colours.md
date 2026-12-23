@@ -81,10 +81,10 @@ public sealed class ChangeBrandColorsHandler(TenancyAccessManager tenancy, IBran
 - The service stores a colour in lower case, so `#7A1F3D` becomes `#7a1f3d`.
 - The service saves nothing and raises no event when the new colours equal the stored colours.
 - `GetAsync(owner)` returns the branding of an owner. An owner without a row gets a branding without colours.
-- `GetAsync(owners)` returns the branding per owner, in one statement.
+- `GetAsync(owners)` returns the branding per owner, in one query.
 - `branding.LightColorOrNull(HarborColor.Primary)` returns the colour of one slot, or `null` for the default.
   `DarkColorOrNull` does the same for the dark theme.
-- `IBrandingByOwnerDataLoader` reads the branding of each tenant in a list with one statement.
+- `IBrandingByOwnerDataLoader` reads the branding of each tenant in a list in one query.
 
 With Tenancy and row level security (RLS), add two `[RowAccess]` rules. The first rule lets every seat read the branding
 of its tenant. The second rule lets a seat with `TenancyPermissions.SettingsManage` create and change
