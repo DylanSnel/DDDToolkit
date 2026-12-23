@@ -231,6 +231,7 @@ not published on nuget.org. Their docs are on this site.
 | `DylansTechStack.Pro.Clients.Abstractions` | The value objects of Clients, such as `ClientName` and `PostalAddress`, for a contracts project. |
 | `DylansTechStack.Pro.Clients.EntityFramework` | The tables of Clients in a context of your own, the repositories and the registration of the services. |
 | `DylansTechStack.Pro.Clients.DataLoaders` | GreenDonut DataLoaders for clients, contacts, locations, notes and the clients above and below a client. |
+| `DylansTechStack.Pro.Clients.Kvk` | A search for companies in the Dutch trade register, through the Zoeken API of the KVK. |
 | `DylansTechStack.Pro.Clients.Tenancy` | The tenant on every new client and note. |
 | `DylansTechStack.Pro.Audit.Abstractions` | `[Audited]`, `[AuditScope]` and `AuditCategory`, for a domain project. |
 | `DylansTechStack.Pro.Audit` | [Audit](docs/audit/overview.md), a supporting domain. The package has the entry, its values and the interfaces to record and read. It references no database. |
