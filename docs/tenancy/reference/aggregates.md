@@ -7,7 +7,7 @@ sidebar_label: Aggregates and entities
 
 # Tenancy API: Aggregates and entities
 
-The templates that the application's classes derive from, in the order of the tree: the tenant, its organization and units, the seat with its placements and grants, the role, the invitation, the tenant domain, the join request. Each section opens with the name the application sees, the template in brackets, and the attribute that declares the application's class. Its value objects, invariants and events follow it.
+The templates that the application's classes derive from, in the order of the tree: the tenant, its organization and units, the seat with its placements and grants, the role, the invitation, the tenant domain, the join request. Each section opens with the name the application sees, the template in brackets, and the attribute that declares the application's class. The value objects, invariants and events of the class follow the opening.
 
 ## Declaring the classes
 
@@ -4052,7 +4052,7 @@ public Result ChangeJoinPolicy<TSeatId>(
     where TSeatId : struct, IEntityId, IEquatable<TSeatId>
 ```
 
-Changes who may join the tenant through the domain. [`JoinPolicy.Closed`](#joinpolicy) clears the unit and the role and ignores the values that the caller passes. When the policy, the unit and the role equal the values of the domain, `ChangeJoinPolicy` changes nothing and raises no event. `TenantDomainService.ChangeJoinPolicyAsync` checks that the unit and the role exist and that the caller may give the role there.
+Changes who may join the tenant through the domain. Under the policy [`JoinPolicy.Closed`](#joinpolicy), `ChangeJoinPolicy` clears the unit and the role and ignores the values that the caller passes. When the policy, the unit and the role equal the values of the domain, `ChangeJoinPolicy` changes nothing and raises no event. `TenantDomainService.ChangeJoinPolicyAsync` checks that the unit and the role exist and that the caller may give the role there.
 
 **Parameters**
 
@@ -4883,7 +4883,7 @@ public sealed record JoinRequested<TTenantId, TJoinRequestId, TTenantDomainId, T
     where TSeatId : struct, IEntityId, IEquatable<TSeatId>
 ```
 
-A person asked to join a tenant through a verified domain, and somebody has to approve the request. A join under [`JoinPolicy.Open`](#joinpolicy) raises only [`JoinRequestApproved<TTenantId, TJoinRequestId, TSeatId>`](#joinrequestapprovedttenantid-tjoinrequestid-tseatid). The event names no person. A pending request keeps the address.
+A person asked to join a tenant through a verified domain, and somebody has to approve the request. Under [`JoinPolicy.Open`](#joinpolicy), `JoinAsync` raises only [`JoinRequestApproved<TTenantId, TJoinRequestId, TSeatId>`](#joinrequestapprovedttenantid-tjoinrequestid-tseatid). The event names no person. A pending request keeps the address.
 
 | Member | Summary |
 |---|---|
