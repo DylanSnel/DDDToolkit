@@ -28,4 +28,5 @@ turn the exception into an error with `Errors.FromRefusal`.
 - The breaking release 0.33.0 changes the form of the error codes to `Context.Type.Error`.
 - The breaking releases 0.41.0 and 0.42.0 change the services of Tenancy and Membership to return `Result<T>`.
 - A caller has to read the result. Diagnostic `DDD00111` reports a result that is dropped.
-- Open: the errors of a mutation as a GraphQL union. The proposal is in `proposals/union-results`.
+- Open: the errors of a mutation as a GraphQL union. See the
+  [proposal](../proposals/union-results/README.md).
