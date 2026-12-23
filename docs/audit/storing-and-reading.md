@@ -50,7 +50,10 @@ services.AddModuleIntegrationEvents<AuditContext>(events => events
 
 ## Protect the table on Postgres
 
-The access files of the context contain the triggers. The application writes the
+`AddTenantAuditEntries` marks the table with [`KeepRows`](../entity-framework.md). The access files of the context then
+contain triggers that refuse an `UPDATE`, a `TRUNCATE`, and a `DELETE` of an entry younger than `keepFor`.
+
+The application writes the
 [row access rules](../row-level-security.md) for its entry class. One rule is for signed-in callers, and one rule is for
 system work:
 

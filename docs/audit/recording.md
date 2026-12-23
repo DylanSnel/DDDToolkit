@@ -22,14 +22,14 @@ services.AddAudit<ProjectsContext>(audit => audit.Keep<ProjectReopened>());
 
 ## Mark what the audit keeps
 
-`[Audited]` on a property tells the save to record the old and the new value, for example the name of a project. The
-aggregate root needs `[Audited]` too. These attributes add to it:
+The save records the old and the new value of each property with `[Audited]`, for example the name of a project. The
+aggregate root needs `[Audited]` too. These attributes add to `[Audited]`:
 
 - `[Audited(NamesItem = true)]` marks the property that names a child entity, such as the seat of a project member.
 - `[Mask]` on a property leaves the value out of the entry, for example a phone number.
 - `[OfTenant]` marks the tenant of the record.
 
-The project below has all of them:
+The class `Project` uses these attributes:
 
 **Domain/Project.cs**
 
@@ -73,7 +73,8 @@ public sealed partial class ProjectMember
 
 ## Values for a screen
 
-A screen shows a date in another way than an amount. `AuditValue` has the value as text and a `Kind`. The screen formats the value for the language of the reader.
+`AuditValue` has the value as text and a `Kind`, such as `Date`. The screen formats the value for the language of the
+reader.
 
 | `Kind` | Value | What the screen does |
 |---|---|---|
