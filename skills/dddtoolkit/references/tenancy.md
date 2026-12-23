@@ -318,6 +318,13 @@ public sealed partial class ShopSeat
   whether a role with that audience may hold the permission. A role screen calls `IsFor` to build its list of
   permissions. `SeatService.GrantAsync` gives a role of either audience at a unit. A handler that refuses a role for a
   resource checks `role.Audience`. The column `Roles.Audience` needs an EF Core migration.
+- **A role can be for one resource.** `roles.CreateForResourceAsync(workshop.Id.Value, name, description, permissions, ct)`
+  makes a role with the audience `Resource` and the id in `Role.ResourceId`. The method requires
+  `tenancy.roles.create-for-resource` or `tenancy.roles.manage`, for the whole tenant. The handler checks that the resource
+  exists. The member service refuses the role on another resource, with `Membership.Role.NotForMembers`. `GrantAsync`
+  refuses the role at a unit, with `Tenancy.Role.ForOneResource`. `roles.ListForResourceAsync(id, ct)` lists the roles that a
+  member of the resource can hold. `roles.OpenToEveryResourceAsync(role, ct)` opens the role to every resource, requires
+  `tenancy.roles.manage`, and cannot be undone. The column `Roles.ResourceId` needs an EF Core migration (0.64.0).
 - **Starter roles after provisioning.** A tenant's roles start as copies of the catalogue's starter roles, and
   are the tenant's own to rename and to give other permissions. `builder.Services.SyncStarterRoles()` in the host,
   beside `RunStartupChecks()` and not a check, since it changes roles, makes every role made from a starter role

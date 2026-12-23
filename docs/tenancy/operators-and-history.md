@@ -236,9 +236,10 @@ options.UseOutbox<ShopTenancyContext>(outbox => outbox
 | A seat's roles | `tenancy.organization-role-granted`, `tenancy.organization-role-revoked` |
 | A role | `tenancy.role-created`, `tenancy.role-permissions-changed`, `tenancy.role-archived`, `tenancy.role-followed-its-starter-role` |
 
-- A new name or description changes nobody's access. So the history leaves out `tenancy.organization-renamed`,
-  `tenancy.organization-unit-renamed`, `tenancy.role-renamed` and `tenancy.role-description-changed`. The outbox still
-  stores them.
+- A new name or description changes nobody's access. Opening a role for one resource to every resource changes nobody's
+  access either. So the history leaves out `tenancy.organization-renamed`, `tenancy.organization-unit-renamed`,
+  `tenancy.role-renamed`, `tenancy.role-description-changed` and `tenancy.role-opened-to-every-resource`. The outbox still
+  stores these events.
 - To add an event of yours to the history, add one more `Keep<TEvent>()` next to the call. `KeepEventLog()` with
   nothing chosen keeps every event of the context, renames included.
 

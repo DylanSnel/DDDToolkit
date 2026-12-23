@@ -19,6 +19,9 @@ owner, and the new supporting domain Audit, for the history of a record.
 - The page `docs/branding/colours.md` describes the template `[BrandingAggregate]`, `IBrandingService` and the errors.
 - The page `docs/branding/mail-colours-and-logos.md` describes `MailPalette` and `BrandImageSlots`.
 - The agent skill has the section Branding.
+- The section "A role for one resource" in `docs/tenancy/roles-and-permissions.md` describes
+  `RoleService.CreateForResourceAsync`, `ListForResourceAsync` and `OpenToEveryResourceAsync` of DTS Pro.
+- The agent skill describes these three methods and `Role.ResourceId`.
 - The page `docs/storage/overview.md` describes `AddStorage<TStoredFile>` of DTS Pro, for two modules in one host that
   store files.
 - `KeepRows(row => row.RecordedAt, keepFor)` on an `EntityTypeBuilder` marks a table that only grows. The scripts of
