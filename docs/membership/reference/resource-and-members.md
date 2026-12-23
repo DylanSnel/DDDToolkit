@@ -513,7 +513,7 @@ public Result<OwnersChanged<TMemberId, TRoleId>> ChangeOwners(
     TMemberId? by = null)
 ```
 
-Adds and removes owners of a resource marked [`OwnersByRoleAttribute`](#ownersbyroleattribute), in one change. A member in `added` gets `ownerRole` from now on and with no end. An added member joins the list when it is no member yet, and its membership loses its end, because an owner's membership does not run out. A member in `removed` loses the owner role and stays a member with its other roles. An owner that is added again and a removed member that is no owner change nothing.
+Adds and removes owners of a resource marked [`OwnersByRoleAttribute`](#ownersbyroleattribute), in one change. A member in `added` gets `ownerRole` from now on and with no end. An added member joins the list when that member is not on the list yet, and its membership loses its end, because an owner's membership does not run out. A member in `removed` loses the owner role and stays a member with its other roles. An owner that is added again and a removed member that is no owner change nothing.
 
 **Parameters**
 

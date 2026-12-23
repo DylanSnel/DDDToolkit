@@ -10,7 +10,21 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 
 ## [0.61.0] - 2026-12-22
 
-DTS Pro releases 0.61.0 on this release. The packages of the core have no code changes.
+DTS Pro releases 0.61.0 on this release. The packages of the core have no code changes. DTS Pro has these
+changes:
+
+- A role of Tenancy has an `Audience`. `RoleAudience.Organization` is for a grant at a unit, and
+  `RoleAudience.Resource` is for a member of one resource.
+- `[OwnersByRole]` marks a resource of Membership whose owners are the members with one role. The application
+  registers an `IOwnerRole<TResource, TRoleId>` that returns this role.
+- `HoldersAsync` of the member service returns who holds a permission on a resource.
+- `IHoldersAtPlace<TResourceId, TPlaceId, TMemberId>` returns the holders at a place of the application.
+- `Add{Resource}MembersDataLoader()` registers the DataLoader for the members of a resource.
+- Breaking: the table `Roles` has the new column `Audience`. An application needs a migration.
+- Breaking: the read function `tenant_roles_with_audience()` replaces `tenant_roles_with_starter_roles()`.
+- Breaking: `IMemberRepository` has a fourth type parameter, `TRoleId`.
+- Breaking: `IMemberRepository` has the new methods `RolesWithAsync` and `HoldersFromAboveAsync`.
+- Breaking: `MemberMapping.Owner` can be `null`.
 
 ### Changed
 

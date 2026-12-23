@@ -506,7 +506,7 @@ public Task<Result<TResource>> NameOwnerAsync(
     long? expectedVersion = null)
 ```
 
-Names another owner. The new owner is a member from now on and with no end, and holds no role. The member service adds the new owner to the list when it is no member yet. `formerOwner` sets whether the owner before stays on the list as a member with a role or leaves the list. The resource's `OnOwnerNamed` hook gets the change. An owner that hands on its own resource is saved as system work in the scope of the resource ([`IOwnPlaceWork<TResourceId, TMemberId>`](#iownplaceworktresourceid-tmemberid)).
+Names another owner. The new owner is a member from now on and with no end, and holds no role. The member service adds the new owner to the list when the new owner is no member yet. `formerOwner` sets whether the owner before stays on the list as a member with a role or leaves the list. The resource's `OnOwnerNamed` hook gets the change. An owner that hands on its own resource is saved as system work in the scope of the resource ([`IOwnPlaceWork<TResourceId, TMemberId>`](#iownplaceworktresourceid-tmemberid)).
 
 **Parameters**
 
@@ -568,7 +568,7 @@ public Task<Result<TResource>> ChangeOwnersAsync(
     long? expectedVersion = null)
 ```
 
-Adds and removes owners of a resource marked [`OwnersByRoleAttribute`](resource-and-members.md#ownersbyroleattribute), in one change. A member in `add` gets the owner role from now on and with no end, and joins the resource when it is no member yet. The membership of an added member loses its end date. A member in `remove` loses the owner role and stays a member with its other roles. An owner that is added again and a removed member that is no owner change nothing. The resource's `OnOwnersChanged` hook gets the change. An owner that removes itself is saved as system work in the scope of the resource ([`IOwnPlaceWork<TResourceId, TMemberId>`](#iownplaceworktresourceid-tmemberid)).
+Adds and removes owners of a resource marked [`OwnersByRoleAttribute`](resource-and-members.md#ownersbyroleattribute), in one change. A member in `add` gets the owner role from now on and with no end, and joins the resource when that member is not on the list yet. The membership of an added member loses its end date. A member in `remove` loses the owner role and stays a member with its other roles. An owner that is added again and a removed member that is no owner change nothing. The resource's `OnOwnersChanged` hook gets the change. An owner that removes itself is saved as system work in the scope of the resource ([`IOwnPlaceWork<TResourceId, TMemberId>`](#iownplaceworktresourceid-tmemberid)).
 
 **Parameters**
 
@@ -963,7 +963,7 @@ public interface IMemberLists<TResourceId, TMember>
     where TMember : class
 ```
 
-The part of the member service that lists the members of several resources at once. The members' DataLoader reads through this interface. The generated member service implements the interface, and `Add{Resource}Membership` registers it.
+The part of the member service that lists the members of several resources at once. The members' DataLoader reads through this interface. The generated member service implements the interface, and `Add{Resource}Membership` registers the member service as this interface.
 
 **Type parameters**
 
