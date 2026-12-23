@@ -392,8 +392,8 @@ changes them. A seat keeps its kind, so the copy stays right.
 
 ### Changing a period
 
-Leo is a member of the board of North Coast until 1 March, and he has the role Editor for the same period. The board
-manager extends his membership to 1 June:
+Leo is a member of the board of North Coast until 1 March, and holds the role Editor for the same period. Rhea manages
+the board and extends the membership of Leo to 1 June:
 
 ```csharp
 var board = await members.ChangePeriodAsync(command.Board, command.Seat, from: null, until: command.Until, cancellationToken);
@@ -443,8 +443,8 @@ change as system work in the module's scope, for the caller, when both of these 
 - the request in hand is the one whose check read this resource;
 - the unit of work holds no change besides the resource and its members.
 
-In every other case the member service saves as the caller, and RLS checks every row. With Tenancy, the join begins that work for the
-caller's seat, so the history names who left ([System work](checks-and-saves.md#system-work)).
+In every other case the member service saves as the caller, and RLS checks every row. With Tenancy, the join begins the
+system work for the caller's seat, so the history names who left ([System work](checks-and-saves.md#system-work)).
 
 ### The role service
 

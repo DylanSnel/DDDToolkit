@@ -439,7 +439,7 @@ public Task<Result<TResource>> ChangePeriodAsync(
     long? expectedVersion = null)
 ```
 
-Changes when a membership counts. The roles of the member keep their periods. A role counts only while the membership does. A change of the caller's membership is saved as system work in the scope of the resource ([`IOwnPlaceWork<TResourceId, TMemberId>`](#iownplaceworktresourceid-tmemberid)).
+Changes when a membership counts. The roles of the member keep their periods. A role counts only while the membership does. When the caller changes its own membership, the member service saves the change as system work in the scope of the resource ([`IOwnPlaceWork<TResourceId, TMemberId>`](#iownplaceworktresourceid-tmemberid)). The service does so when the access check of the current request read the resource, and the unit of work holds no other change than the resource.
 
 **Parameters**
 
@@ -518,7 +518,7 @@ public Task<Result<TResource>> ChangeRolePeriodAsync(
     long? expectedVersion = null)
 ```
 
-Changes when a role that a member holds counts. The role counts only while the membership does. A change of a role of the caller is saved as system work in the scope of the resource ([`IOwnPlaceWork<TResourceId, TMemberId>`](#iownplaceworktresourceid-tmemberid)).
+Changes when a role that a member holds counts. The role counts only while the membership does. When the caller changes its own role, the member service saves the change as system work in the scope of the resource ([`IOwnPlaceWork<TResourceId, TMemberId>`](#iownplaceworktresourceid-tmemberid)). The service does so when the access check of the current request read the resource, and the unit of work holds no other change than the resource.
 
 **Parameters**
 
@@ -586,7 +586,7 @@ public Task<Result<TResource>> TakeRoleAsync(
     long? expectedVersion = null)
 ```
 
-Takes a role from a member, who stays a member with whatever else it holds. Any role can be taken, one that is no longer in use too. A role the caller takes from itself is saved as system work in the scope of the resource ([`IOwnPlaceWork<TResourceId, TMemberId>`](#iownplaceworktresourceid-tmemberid)).
+Takes a role from a member, who stays a member with whatever else it holds. Any role can be taken, one that is no longer in use too. When the caller takes a role from itself, the member service saves the change as system work in the scope of the resource ([`IOwnPlaceWork<TResourceId, TMemberId>`](#iownplaceworktresourceid-tmemberid)). The service does so when the access check of the current request read the resource, and the unit of work holds no other change than the resource.
 
 **Parameters**
 
@@ -647,7 +647,7 @@ public Task<Result<TResource>> RemoveAsync(
     long? expectedVersion = null)
 ```
 
-Takes a member off the resource, with every role it holds. The owner stays until somebody else is named owner. A caller that takes itself off is saved as system work in the scope of the resource ([`IOwnPlaceWork<TResourceId, TMemberId>`](#iownplaceworktresourceid-tmemberid)).
+Takes a member off the resource, with every role it holds. The owner stays until somebody else is named owner. When the caller takes itself off, the member service saves the change as system work in the scope of the resource ([`IOwnPlaceWork<TResourceId, TMemberId>`](#iownplaceworktresourceid-tmemberid)). The service does so when the access check of the current request read the resource, and the unit of work holds no other change than the resource.
 
 **Parameters**
 
@@ -704,7 +704,7 @@ public Task<Result<TResource>> LeaveAsync(
     long? expectedVersion = null)
 ```
 
-Takes the caller off the resource, with every role it holds there. The caller needs no permission. The caller sees the resource, is a member of the resource and does not own the resource. The change is saved as system work in the scope of the resource ([`IOwnPlaceWork<TResourceId, TMemberId>`](#iownplaceworktresourceid-tmemberid)).
+Takes the caller off the resource, with every role it holds there. The caller needs no permission. The caller sees the resource, is a member of the resource and does not own the resource. The member service saves the change as system work in the scope of the resource ([`IOwnPlaceWork<TResourceId, TMemberId>`](#iownplaceworktresourceid-tmemberid)). The service does so when the access check of the current request read the resource, and the unit of work holds no other change than the resource.
 
 **Parameters**
 
@@ -1183,7 +1183,7 @@ public interface IOwnPlaceWork<TResourceId, TMemberId>
     where TMemberId : struct, IEntityId, IEquatable<TMemberId>
 ```
 
-Begins system work in the scope of the resource for the save of a change to the caller's place on the resource. The caller can take a role from itself or leave the resource. The caller can change the period of its membership or of one of its roles. An owner can hand the resource to another owner. Such a change can remove the permission that the row access rules of the database check for the save. The member service begins this work only after the access check passed, and only when the unit of work holds no other change.
+Begins system work in the scope of the resource for the save of a change to the caller's place on the resource. The caller can take a role from itself or leave the resource. The caller can change the period of its membership or of one of its roles. An owner can hand the resource to another owner. After such a change the caller can lack the permission that row level security (RLS) checks on every row that the save writes. The member service begins this work only after the access check passed, and only when the unit of work holds no other change.
 
 The registration is optional. Without an [`IOwnPlaceWork<TResourceId, TMemberId>`](#iownplaceworktresourceid-tmemberid) the member service calls `access.BeginSystem(scope)` of the core's `AccessManager`. For rules that name no scope the member service calls `access.BeginSystemBypassingRowAccess()`. When the members are seats, DTS Pro registers an [`IOwnPlaceWork<TResourceId, TMemberId>`](#iownplaceworktresourceid-tmemberid) that begins the system work in the caller's organization. The rows that the save writes record the caller's seat in `Created` and `Changed`.
 
