@@ -62,7 +62,7 @@ takes three steps:
 
 The extension shows a dialog that offers to check out the pull request. When you confirm, the extension checks out
 the branch and shows the pull request in the sidebar. VS Code needs the extension, signed in with a GitHub account
-that can read the repository. An organization with SAML single sign-on (SSO) also needs SSO access for the token of
+that can read the repository. An organization that requires single sign-on (SSO) also needs SSO access for the token of
 VS Code. Sign in at `https://github.com/orgs/<organization>/sso`, sign out of GitHub in VS Code and sign in again.
 
 The page also shows the link of the extension without `dts-vs`. With that link, the extension takes the folder that

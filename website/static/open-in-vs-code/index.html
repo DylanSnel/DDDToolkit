@@ -16,15 +16,15 @@
   GitHub removes links with a scheme other than http and https from a pull request. A pull request therefore links to
   this page with ?repo=<owner>/<name>&pr=<number>. The page forwards to dts-vs://code with the same values.
   tools/OpenInVisualStudio/Open-InVisualStudio.ps1 opens the clone in VS Code and then the checkout-pull-request link of
-  the VS Code extension GitHub Pull Requests (github.vscode-pull-request-github). The second button opens that
-  extension link directly, for a PC without the scheme dts-vs.
+  the VS Code extension GitHub Pull Requests (github.vscode-pull-request-github). The link direct in the paragraph
+  direct-line opens that extension link, for a PC without the scheme dts-vs.
 -->
 <h1>Open in VS Code</h1>
 <p id="what"></p>
 <p><a class="button" id="open" href="#">Open in VS Code</a></p>
-<p>The browser asks once whether it may open the link. The link starts <code>Open-InVisualStudio.ps1</code>, which
-<code>tools/OpenInVisualStudio/Install-OpenInVisualStudio.ps1</code> in DylansTechStack/DDDToolkit registers for the
-scheme <code>dts-vs</code>. That script finds the clone, opens the clone in VS Code and then opens the pull request.</p>
+<p>The browser asks once whether it may open the link. The link starts <code>Open-InVisualStudio.ps1</code>.
+<code>tools/OpenInVisualStudio/Install-OpenInVisualStudio.ps1</code> in DylansTechStack/DDDToolkit registers that script
+for the scheme <code>dts-vs</code>. That script finds the clone, opens the clone in VS Code and then opens the pull request.</p>
 <p id="direct-line">Without the scheme <code>dts-vs</code>, use <a id="direct" href="#">the link of the extension</a>. The
 extension then needs a folder of the repository that VS Code has opened before.</p>
 <p>VS Code needs the extension

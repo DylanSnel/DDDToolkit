@@ -118,7 +118,7 @@ Write-Host "Clone: $clone"
 
 if ($action -eq 'code') {
     # The extension checks out a pull request only in a folder that a VS Code window has open. The script opens the
-    # clone first, so the extension does not depend on the folders that VS Code remembers.
+    # clone first, so the extension does not depend on the folders that VS Code has opened before.
     $code = (Get-Command code -ErrorAction SilentlyContinue).Source
     if (-not $code -and $env:LOCALAPPDATA) { $code = Join-Path $env:LOCALAPPDATA 'Programs\Microsoft VS Code\bin\code.cmd' }
     if (-not $code -or -not (Test-Path $code)) { Stop-WithMessage 'VS Code was not found. Install VS Code or add code to PATH.' }
