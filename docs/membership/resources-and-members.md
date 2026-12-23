@@ -429,15 +429,21 @@ var board = await members.ChangeRolePeriodAsync(command.Board, command.Seat, com
 
 ### The caller's own place
 
-A member can take a role from itself, change the period of its membership or of one of its roles, take itself off with
-`RemoveAsync`, leave with `LeaveAsync`, or hand on a resource that the member owns. After such a change the member can
-lack the permission that the save needs. A database that checks every row would then refuse the save. So the member
-service saves such a change as system work in the module's scope, for the caller, when both of these conditions hold:
+A member can make these changes to its place on a resource:
+
+- take a role from itself;
+- change the period of its membership or of one of its roles;
+- take itself off with `RemoveAsync`, or leave with `LeaveAsync`;
+- hand on a resource that the member owns.
+
+After such a change the member can lack the permission that the save needs. Row level security (RLS) checks that
+permission on every row that the save writes, so RLS would refuse the save. The member service therefore saves such a
+change as system work in the module's scope, for the caller, when both of these conditions hold:
 
 - the request in hand is the one whose check read this resource;
 - the unit of work holds no change besides the resource and its members.
 
-Otherwise it saves as the caller, and the database judges every row. With Tenancy, the join begins that work for the
+In every other case the member service saves as the caller, and RLS checks every row. With Tenancy, the join begins that work for the
 caller's seat, so the history names who left ([System work](checks-and-saves.md#system-work)).
 
 ### The role service
