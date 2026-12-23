@@ -116,7 +116,9 @@ public partial class Order { }
 | [Membership API: services and access](docs/membership/reference/services.md) | Generated from the code: the member service, the role service, who may be a member, `MembershipAccessManager`, the requirements and the resource access contracts |
 | [Membership API: refusals](docs/membership/reference/refusals.md) | Generated from the code: every refusal code, the codes of one resource, and their texts |
 | [Storage](docs/storage/overview.md) | A supporting domain for files: stored files with kinds, uploads through signed URLs, slots, usage per category and kind, and the sweep |
-| [Branding](docs/branding/overview.md) | A supporting domain for the house style of a tenant: theme colours, contrast, the colours of a mail, and the logo that replaces a missing logo |
+| [Branding](docs/branding/overview.md) | A supporting domain for the house style of a tenant: its scope, its packages and how the classes connect |
+| [Theme colours of an owner](docs/branding/colours.md) | The class of the application, `IBrandingService`, the event and the errors |
+| [Mail colours and logo slots](docs/branding/mail-colours-and-logos.md) | `MailPalette` for the colours of a mail, and `BrandImageSlots` for the logo that replaces a missing logo |
 | [Membership API: Entity Framework](docs/membership/reference/entity-framework.md) | Generated from the code: the public API of the Entity Framework package |
 | [Membership API: Postgres](docs/membership/reference/postgres.md) | Generated from the code: the public API of the Postgres package |
 | [Communication](docs/communication/overview.md) | A supporting domain for the messages an application sends: `MailService`, your own `IMailTransport`, secret mails, and the start-up checks |

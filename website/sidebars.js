@@ -104,7 +104,11 @@ const sidebars = {
           label: 'Branding',
           collapsed: false,
           link: { type: 'doc', id: 'branding/overview' },
-          items: [{ type: 'doc', id: 'branding/overview', label: 'Overview' }],
+          items: [
+            { type: 'doc', id: 'branding/overview', label: 'Overview' },
+            'branding/colours',
+            'branding/mail-colours-and-logos',
+          ],
         },
         {
           type: 'category',

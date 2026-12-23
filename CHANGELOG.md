@@ -14,8 +14,9 @@ DTS Pro 0.64.0 has the new supporting domain Branding, for the colours and the l
 
 ### Added
 
-- The page `docs/branding/overview.md` describes the packages of Branding, the template `[BrandingAggregate]`,
-  `IBrandingService`, `MailPalette`, `BrandImageSlots` and the errors.
+- The page `docs/branding/overview.md` describes the scope and the packages of Branding.
+- The page `docs/branding/colours.md` describes the template `[BrandingAggregate]`, `IBrandingService` and the errors.
+- The page `docs/branding/mail-colours-and-logos.md` describes `MailPalette` and `BrandImageSlots`.
 - The agent skill has the section Branding.
 
 ## [0.63.0] - 2026-12-23

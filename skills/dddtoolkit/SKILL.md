@@ -601,7 +601,8 @@ services.AddBrandingDataLoaders();                        // IBrandingByOwnerDat
 - `BrandImageSlots<TImageSlot>` holds the order of the logos that replace a missing logo. `ResolveOrNull` returns the first
   filled slot. The application stores the files, for example with Storage.
 - A contracts project references `DylansTechStack.Pro.Branding.Abstractions` for `HexColor` and `BrandColor<TColorSlot>`.
-- Do not write a colour type, a contrast calculation or a table of colours by hand. Full page: `branding/overview`.
+- Do not write a colour type, a contrast calculation or a table of colours by hand. Full pages: `branding/colours`
+  and `branding/mail-colours-and-logos`.
 
 ## Sign-in for a web app (BFF)
 
@@ -801,7 +802,7 @@ this skill:
 | The activity and the duration of each request (`DtsTelemetry`), OpenTelemetry in a host | `telemetry` |
 | Files through `IObjectStorage` and Supabase Storage | `supabase-storage` |
 | A table of files with kinds, slots, usage and clean-up (DTS Pro Storage) | `storage/overview` |
-| The colours and the logos of a tenant (DTS Pro Branding) | `branding/overview` |
+| The colours and the logos of a tenant (DTS Pro Branding) | `branding/overview`, `branding/colours`, `branding/mail-colours-and-logos` |
 | A web app that signs in through the API and holds no token (`AddBff`, `AddSupabaseBff`, `UseBff`, `MapSupabaseBff`) | `bff` |
 | BFF sessions in a Postgres table (`AddBffSessions`, `AddBffEntityFrameworkStore<TContext>`, `AddBffKeys`, `PersistKeysToBffTable<TContext>`) | `bff-session-store` |
 | Validation rules for value objects without FluentValidation (`Rules<T>`) | `validation-rules` |
