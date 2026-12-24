@@ -227,7 +227,8 @@ public sealed record OpenLedger(                                // TenancyAccess
   [DDD00081](../diagnostics.md#ddd00081).
 - **`[AtAnyUnit(p)]`** goes on the request. A request uses it for something that belongs to the whole tenant and that a role at
   any unit gives access to. The sample's `ListPendingJoinRequestsQuery` has `[AtAnyUnit(TenancyPermissions.SeatsInvite)]`.
-  Tove may invite people in Meadow, so she reads the join requests. Leo holds the permission at no unit of Harbor Works, and the
+  Rhea manages the seats at North in Harbor Works. `tenancy.seats.manage` implies `tenancy.seats.invite`, so the check accepts
+  the query from Rhea. Leo holds the permission at no unit of Harbor Works, and the
   check refuses him with `Tenancy.NotPermitted`. A request that names the unit it acts at uses `[AtUnit(p)]`, because
   `[AtAnyUnit(p)]` compares no unit. A role on a resource with members, such as a project, does not count.
 - **An optional unit.** When the unit is an `OrganizationUnitId?`, compute the requirement:

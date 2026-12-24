@@ -516,7 +516,7 @@ Why these combinations are reported:
 
 - `[AllowAnonymous]` next to a permission would let anyone in where the permission should keep them out. The build
   cannot know which one was meant.
-- `[InTenant]` next to `[RequiresPermission]` or `[AtUnit(permission)]` adds nothing, because only a seat in the
+- `[InTenant]` without a `[ForTenant]` member adds nothing next to `[RequiresPermission]` or `[AtUnit(permission)]`, because only a seat in the
   tenant, or system work there, holds a permission of Tenancy's.
 - `[Operator]` next to `[InTenant]` or a permission refuses every caller. An operator holds no seat and no
   permission, and a seat is no operator. A request that either may send implements the property with

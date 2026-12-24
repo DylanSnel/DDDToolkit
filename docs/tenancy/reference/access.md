@@ -1668,7 +1668,7 @@ public sealed record TenantRoles : IQuery<IReadOnlyList<RoleListing>>, ITenantsR
 
 **Remarks**
 
-The toolkit's generator turns it into `TenancyAccess.InTenant()` at compile time, in the module's request interface (`[AccessRequests]`, declared `partial`), and the check that `services.AddTenancyAccess<TRequests, TContext>()` adds holds the caller to it. A request handed to a service that asks more than this, a permission the service reads where it acts, says this much and the service asks the rest. Beside a permission of Tenancy's, from `[RequiresPermission]` or `[AtUnit(permission)]`, it adds nothing, because only a caller in the tenant holds such a permission. The generator reports it as a warning (DDD00084).
+The toolkit's generator turns it into `TenancyAccess.InTenant()` at compile time, in the module's request interface (`[AccessRequests]`, declared `partial`), and the check that `services.AddTenancyAccess<TRequests, TContext>()` adds holds the caller to it. A request handed to a service that asks more than this, a permission the service reads where it acts, says this much and the service asks the rest. Beside a permission of Tenancy's, from `[RequiresPermission]` or `[AtUnit(permission)]`, `[InTenant]` without a `[ForTenant]` member adds nothing, because only a caller in the tenant holds such a permission. The diagnostic DDD00084 reports it as a warning.
 
 On the module's interface it is the module's default, said once where nearly every request reads the tenant's data: a request of the module that states nothing of its own requires a caller in the tenant, and one that states its own, a permission say, keeps only its own.
 
@@ -1729,7 +1729,7 @@ On a request it goes on a positional parameter of a record, or on a property. Th
 
 On a permission constant it is the permission's level. Tenancy's generator reads it into the catalogue under the module, with the settings of `PermissionLevelAttribute`. These settings have no effect on a request's member. `[AtUnit(permission)]` on a constant is DDD00092, because the constant is the permission. A permission asked at a unit is held there by a role of the organization granted at that unit or above it. The grant reaches every unit below.
 
-`[OrOwn]` does not pair with it. A caller could send the unit where the permission is checked together with another person's seat. A permission held at one unit would then act on a seat anywhere (DDD00085). Only a seat in the tenant, or system work there, holds a permission at a unit. So `[InTenant]` beside the marker adds nothing, and is a warning (DDD00084).
+`[OrOwn]` does not pair with it. A caller could send the unit where the permission is checked together with another person's seat. A permission held at one unit would then act on a seat anywhere (DDD00085). Only a seat in the tenant, or system work there, holds a permission at a unit. So `[InTenant]` without a `[ForTenant]` member adds nothing beside the marker. The diagnostic DDD00084 reports it as a warning.
 
 | Member | Summary |
 |---|---|
@@ -2136,7 +2136,7 @@ The generator writes a call of [`TenancyAccess.AtAnyUnit`](#atanyunitstring): `T
 
 **Remarks**
 
-A caller without the permission at any unit gets `Tenancy.NotPermitted` before the handler runs. A request that names the unit it acts at uses `[AtUnit(permission)]` on that member, because this attribute does not compare the unit of the request. Only a seat in the tenant, or system work there, holds a permission at a unit. So `[InTenant]` beside this attribute adds nothing, and is a warning (DDD00084). A row access rule that calls `user.HoldsPermission(permission)` on an aggregate of the tenant allows the same callers in the database.
+A caller without the permission at any unit gets `Tenancy.NotPermitted` before the handler runs. A request that names the unit it acts at uses `[AtUnit(permission)]` on that member, because this attribute does not compare the unit of the request. Only a seat in the tenant, or system work there, holds a permission at a unit. So `[InTenant]` without a `[ForTenant]` member adds nothing beside this attribute. The diagnostic DDD00084 reports it as a warning. A row access rule that calls `user.HoldsPermission(permission)` on an aggregate of the tenant allows the same callers in the database.
 
 | Member | Summary |
 |---|---|
@@ -2157,7 +2157,7 @@ The primary constructor. The summary of the type describes what the constructor 
 
 **Remarks**
 
-A caller without the permission at any unit gets `Tenancy.NotPermitted` before the handler runs. A request that names the unit it acts at uses `[AtUnit(permission)]` on that member, because this attribute does not compare the unit of the request. Only a seat in the tenant, or system work there, holds a permission at a unit. So `[InTenant]` beside this attribute adds nothing, and is a warning (DDD00084). A row access rule that calls `user.HoldsPermission(permission)` on an aggregate of the tenant allows the same callers in the database.
+A caller without the permission at any unit gets `Tenancy.NotPermitted` before the handler runs. A request that names the unit it acts at uses `[AtUnit(permission)]` on that member, because this attribute does not compare the unit of the request. Only a seat in the tenant, or system work there, holds a permission at a unit. So `[InTenant]` without a `[ForTenant]` member adds nothing beside this attribute. The diagnostic DDD00084 reports it as a warning. A row access rule that calls `user.HoldsPermission(permission)` on an aggregate of the tenant allows the same callers in the database.
 
 ### `AtUnitOfAttribute<TAggregate>`
 
@@ -2215,7 +2215,7 @@ The member is the id of the class that the type argument names. On another type 
 public sealed record AtAnyUnit : TenancyRequirement
 ```
 
-The caller holds the permission at one unit of the tenant or more, now. The check refuses another caller with `Tenancy.NotPermitted`, which names the permission and no unit. System work in the tenant holds every permission. A request declares it with [`AtAnyUnitAttribute`](#atanyunitattribute) or [`TenancyAccess.AtAnyUnit`](#atanyunitstring).
+The caller holds the permission at one unit of the tenant or more, now. The check refuses another caller with `Tenancy.NotPermitted`, which names the permission and no unit. System work in the tenant holds every permission. A request declares this requirement with [`AtAnyUnitAttribute`](#atanyunitattribute) or [`TenancyAccess.AtAnyUnit`](#atanyunitstring).
 
 **Remarks**
 

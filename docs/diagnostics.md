@@ -3299,7 +3299,7 @@ the attribute is not reported in this request:
 
 ```csharp
 [InTenant, RequiresPermission(BillingPermissions.Close)]            // no DDD00084
-public sealed record ListOpenLedgers([ForTenant] TenantId Tenant) : IQuery<IReadOnlyList<Ledger>>, IBillingRequest;
+public sealed record ListOpenLedgersQuery([ForTenant] TenantId Tenant) : IQuery<IReadOnlyList<Ledger>>, IBillingRequest;
 ```
 
 The extra attribute changes nothing that is checked, and the generator writes the line. A reader takes it for a

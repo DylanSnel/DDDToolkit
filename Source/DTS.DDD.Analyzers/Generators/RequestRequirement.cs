@@ -1964,8 +1964,8 @@ internal sealed record RequestRequirement(
         /// member's type requires, <c>[assembly: OwnedByCurrentUser(..., Implies = ...)]</c>: a sign-in for a <see cref="Guid"/>,
         /// a seat in the tenant for Tenancy's seat id. The permission <c>[OrOwn]</c> pairs with lets either through, so only what
         /// both the permission and the caller's own require is counted for it. An attribute whose call takes a marked member of the
-        /// request, such as Tenancy's <c>[InTenant]</c> with <c>[ForTenant]</c>, checks that member as well, so no neighbour
-        /// requires it already.
+        /// request also checks that member. An example is Tenancy's <c>[InTenant]</c> with <c>[ForTenant]</c>. No neighbouring
+        /// attribute requires that check, so <see cref="Redundant"/> does not report the attribute.
         /// </summary>
         private void Redundant()
         {
