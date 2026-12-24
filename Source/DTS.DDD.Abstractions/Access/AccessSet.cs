@@ -7,7 +7,8 @@ namespace DTS.DDD.Abstractions.Access;
 /// public static bool Allows(Ticket ticket, IRowUser user) =&gt; user.TicketsIWatch().Contains(ticket.Id);
 /// </code>
 /// The generator writes that as <c>"Id" = ANY (ARRAY(SELECT "desk".tickets_i_watch()))</c>, which Postgres
-/// answers once per statement, before it reads the table, and with the column's index.
+/// runs once per statement, before it reads the table. Postgres then uses the index of the column. A rule checks with
+/// <see cref="Any"/> whether the set holds at least one value.
 /// </summary>
 /// <remarks>
 /// A set is never made in C#: the question that would answer it, an <c>[AccessSet]</c> method, the
@@ -23,4 +24,16 @@ public readonly struct AccessSet<T>
     /// <returns>Never: only the database can answer it.</returns>
     /// <exception cref="DatabaseOnlyException">Always.</exception>
     public bool Contains(T value) => throw new DatabaseOnlyException("AccessSet<" + typeof(T).Name + ">.Contains(" + value + ")");
+
+    /// <summary>
+    /// Whether the set holds at least one value. A rule uses <c>Any</c> for access that does not depend on the row. In this example a
+    /// caller with a permission on at least one project reads every price:
+    /// <code>
+    /// public static bool Allows(Price price, IRowUser user) =&gt; user.Holds&lt;ProjectId&gt;("prices.read").Any();
+    /// </code>
+    /// The generator writes <c>EXISTS (SELECT 1 FROM ...)</c>, which Postgres runs once per statement.
+    /// </summary>
+    /// <returns>Nothing. The method always throws, because the set exists only in the database.</returns>
+    /// <exception cref="DatabaseOnlyException">Always.</exception>
+    public bool Any() => throw new DatabaseOnlyException("AccessSet<" + typeof(T).Name + ">.Any()");
 }

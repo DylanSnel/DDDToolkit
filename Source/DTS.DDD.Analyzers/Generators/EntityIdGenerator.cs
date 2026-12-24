@@ -173,7 +173,7 @@ public sealed class EntityIdGenerator : IIncrementalGenerator
                 }
 
                 writer.Line();
-                writer.Line("/// <summary>The always-valid twin. Throws when the id is invalid; call TryToValid() to be handed the failures instead.</summary>");
+                writer.Line("/// <summary>The always-valid twin. Throws when the id is invalid. TryToValid() returns the failures instead.</summary>");
                 writer.Line("public " + validName + " ToValid() => new(this);");
 
                 if (definition.SingleValueAvailable)

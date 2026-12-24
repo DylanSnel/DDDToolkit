@@ -101,6 +101,7 @@ A seat outside the organization holds no right and has no placement. While the c
 | [`RolesWithPermission(IReadOnlyCollection<string>)`](#roleswithpermissionireadonlycollectionstring) | Every pair of one of the tenant's active roles and a permission of `permissions` it grants: [`RolesWithPermission`](#roleswithpermissionstring) for several permissions in one query. |
 | [`PermissionsIHoldAt(TUnitId)`](#permissionsiholdattunitid) | Every live permission the caller holds now that reaches `unit`, each once. |
 | [`SeatsHoldingPermissionAt(string, TUnitId)`](#seatsholdingpermissionatstring-tunitid) | Who holds `permission` at `unit` now: the active seats with a right for it that applies now, held at the unit or at a unit above it. |
+| [`GrantsWithPermissionAt(string, TUnitId)`](#grantswithpermissionatstring-tunitid) | The grants that give `permission` at `unit` now. |
 | [`Units()`](#units) | The tenant's units, archived ones included, as access facts, without a name: where each hangs and whether it is in use. |
 | [`Roles()`](#roles) | The tenant's roles, archived ones included, as access facts. |
 | [`Seats()`](#seats) | The tenant's seats the caller reads, in any status, as access facts, without a name: whether each counts. |
@@ -320,6 +321,38 @@ Who may close projects at North Coast, for the list of people a closure can be h
 
 ```csharp
 var closers = await db.Tenancy().SeatsHoldingPermissionAt("projects.close", northCoast).ToListAsync(cancellationToken);
+```
+
+#### `GrantsWithPermissionAt(string, TUnitId)`
+
+```csharp
+IQueryable<PermissionGrant<TSeatId, TUnitId, TRoleId>> GrantsWithPermissionAt(
+    string permission,
+    TUnitId unit)
+```
+
+The grants that give `permission` at `unit` now. Each row has the seat, the unit of the grant and the role. The grant is at the unit or at a unit above it, and its seat is active.
+
+For a permission in `ApplicationCatalogue.HoldersShown`, a seat reads every such grant of its tenant. A seat outside the organization reads none of these grants while the catalogue narrows such seats. For another permission a seat reads the same grants as with [`SeatsHoldingPermissionAt`](#seatsholdingpermissionatstring-tunitid). System work in a tenant reads every grant of that tenant. A caller without a sign-in reads no grant.
+
+**Parameters**
+
+- `permission`: A permission of the catalogue.
+- `unit`: The unit.
+
+**Returns**: A query of the grants. Two grants of one role to one seat at one unit give one row.
+
+**Exceptions**
+
+- `ArgumentException`: The catalogue does not know `permission`.
+- `InvalidOperationException`: The caller is system work outside any tenant.
+
+**Example**
+
+The seats that see the projects of North Coast through a grant, with the role and the unit of each grant:
+
+```csharp
+var viewers = await db.Tenancy().GrantsWithPermissionAt("projects.view", northCoast).ToListAsync(cancellationToken);
 ```
 
 #### `Units()`
@@ -599,6 +632,31 @@ The primary constructor. The summary of the type describes what the constructor 
 - `Path`: The names of the unit and the units above it, the root first, joined with `" / "`.
 - `Depth`: How deep the unit is, the root being 1.
 
+### `PermissionGrant<TSeatId, TUnitId, TRoleId>`
+
+```csharp
+public sealed class PermissionGrant<TSeatId, TUnitId, TRoleId>
+    where TSeatId : struct, IEntityId, IEquatable<TSeatId>
+    where TUnitId : struct, IEntityId, IEquatable<TUnitId>
+    where TRoleId : struct, IEntityId, IEquatable<TRoleId>
+```
+
+Namespace `DTS.Tenancy.Access`.
+
+A grant that gives a permission at a unit, as [`ITenancyQueries.GrantsWithPermissionAt`](#grantswithpermissionatstring-tunitid) returns it. The grant is at that unit or at a unit above it.
+
+**Type parameters**
+
+- `TSeatId`: The application's seat id.
+- `TUnitId`: The application's unit id.
+- `TRoleId`: The application's role id.
+
+| Member | Summary |
+|---|---|
+| `TSeatId SeatId { get; set; }` | The seat that has the grant. |
+| `TUnitId UnitId { get; set; }` | The unit of the grant. |
+| `TRoleId RoleId { get; set; }` | The role of the grant. |
+
 ## Read model
 
 Namespace `DTS.Tenancy.Access`.
@@ -638,6 +696,7 @@ A source may already keep every set to the current tenant. The queries keep to t
 | `IQueryable<PlacementRow<TSeatId, TUnitId>> Placements { get; }` | Where seats are placed. |
 | `IQueryable<SeatRow<TTenantId, TSeatId>> Seats { get; }` | The seats. |
 | [`SeatsHoldingPermissionAt(string, TUnitId)`](#seatsholdingpermissionatstring-tunitid-1) | The seats that hold `permission` at `unit` now, as the storage itself answers the calling seat, or `null` when it has no answer of its own and the question is worked out over the rows above. |
+| [`GrantsWithPermissionAt(string, TUnitId)`](#grantswithpermissionatstring-tunitid-1) | The grants that give `permission` at `unit` now, as the storage reads them for the calling seat. |
 | [`HoldsAtTenantAsync(TTenantId, TSeatId, string, DateTimeOffset, CancellationToken)`](#holdsattenantasyncttenantid-tseatid-string-datetimeoffset-cancellationtoken) | Whether `seat` holds `permission` at the root unit of `tenant` at `moment`, read by the storage with a query it keeps, or `null` when it has no such query and the question is worked out over the rows above. |
 | [`HoldsAtAsync(TTenantId, TSeatId, string, TUnitId, DateTimeOffset, CancellationToken)`](#holdsatasyncttenantid-tseatid-string-tunitid-datetimeoffset-cancellationtoken) | Whether `seat` holds `permission` at `unit` or at a unit above it at `moment`, read by the storage with a query it keeps, or `null` when it has no such query and the question is worked out over the rows above. |
 | [`HasUnitAsync(TTenantId, TUnitId, CancellationToken)`](#hasunitasyncttenantid-tunitid-cancellationtoken) | Whether `unit` is a unit of `tenant`, read by the storage with a query it keeps, or `null` when it has no such query and the question is worked out over [`Units`](#itenancyreadsourcettenantid-tseatid-tunitid-troleid). |
@@ -650,6 +709,21 @@ IQueryable<TSeatId>? SeatsHoldingPermissionAt(string permission, TUnitId unit)
 ```
 
 The seats that hold `permission` at `unit` now, as the storage itself answers the calling seat, or `null` when it has no answer of its own and the question is worked out over the rows above. A storage that shows a seat only its own [`SeatRights`](#itenancyreadsourcettenantid-tseatid-tunitid-troleid) has one: over those rows the question would find nobody but the seat itself, whoever asks. Its answer keeps to what [`ITenancyQueries.SeatsHoldingPermissionAt`](#seatsholdingpermissionatstring-tunitid) says a seat learns, and is a query of the same context, so it still composes into one statement.
+
+**Parameters**
+
+- `permission`: A live permission of the catalogue.
+- `unit`: The unit.
+
+#### `GrantsWithPermissionAt(string, TUnitId)`
+
+```csharp
+IQueryable<PermissionGrant<TSeatId, TUnitId, TRoleId>>? GrantsWithPermissionAt(
+    string permission,
+    TUnitId unit)
+```
+
+The grants that give `permission` at `unit` now, as the storage reads them for the calling seat. The value is `null` when the storage has no such query. `TenancyQueries` then reads [`SeatRights`](#itenancyreadsourcettenantid-tseatid-tunitid-troleid), [`UnitPaths`](#itenancyreadsourcettenantid-tseatid-tunitid-troleid) and [`Seats`](#itenancyreadsourcettenantid-tseatid-tunitid-troleid). The storage returns the grants that [`ITenancyQueries.GrantsWithPermissionAt`](#grantswithpermissionatstring-tunitid) describes.
 
 **Parameters**
 
@@ -891,14 +965,14 @@ public sealed class RoleRow<TTenantId, TRoleId>
     where TRoleId : struct, IEntityId, IEquatable<TRoleId>
 ```
 
-A tenant's role, as a row to read: its audience, its resource, its starter role, its status and the permissions it grants, never its name.
+A role of a tenant, as a row to read. The row has the audience, the resource, the starter role, the status and the permissions of the role. The row does not have the name of the role.
 
 | Member | Summary |
 |---|---|
 | `TRoleId Id { get; set; }` | The role's id. |
 | `TTenantId TenantId { get; set; }` | The role's tenant. |
 | `RoleAudience Audience { get; set; }` | What the role is meant for: a unit, or one resource such as a workshop. |
-| `Guid? ResourceId { get; set; }` | The id of the one resource that the role is for, or `null` for a role without that limit. |
+| `Guid? ResourceId { get; set; }` | The id of the one resource that the role is for, or `null` for a role that a member of every resource can hold. |
 | `string? FromStarterRole { get; set; }` | The key of the starter role it was copied from, or `null`. |
 | `RoleStatus Status { get; set; }` | Whether the role is in use. |
 | `IReadOnlyList<string> Permissions { get; set; }` | The permissions it grants. |

@@ -88,6 +88,23 @@ public partial class ResourceQuestionsGenerationTests
     }
 
     [Fact]
+    public void A_permission_held_on_any_resource_is_asked_with_Any_and_reads_no_column()
+    {
+        var result = Run(
+            """
+            [RowAccess<Order>(RowOperations.Read)]
+            public static partial class TheRule
+            {
+                public static bool Allows(Order order, IRowUser user) => user.Holds<OrderId>("prices.read").Any() || !user.Sees<OrderId>().Any();
+            }
+            """);
+
+        result.ShouldNotHaveDiagnostic("DDD00038").ShouldNotHaveDiagnostic("DDD00039").ShouldCompile();
+        RuleSql(result).Should().Be(
+            "(EXISTS (SELECT 1 FROM {fn:@Shop.OrderId/held_on}('prices.read')) OR (NOT EXISTS (SELECT 1 FROM {fn:@Shop.OrderId/seen}())))");
+    }
+
+    [Fact]
     public void Called_in_csharp_each_question_says_only_the_database_answers_it_by_the_name_the_export_resolves()
     {
         var user = RowUser.From(CurrentUserSnapshot.Anonymous);
@@ -95,6 +112,8 @@ public partial class ResourceQuestionsGenerationTests
         Asked(() => user.Sees<AnId>()).Should().Be(ResourceAccessAnswer.NameOf(typeof(AnId), ResourceAccessSet.Seen) + "()");
         Asked(() => user.Holds<AnId>("orders.edit")).Should().Be(ResourceAccessAnswer.NameOf(typeof(AnId), ResourceAccessSet.HeldOn) + "(permission)");
         Asked(() => user.FellowMembers<AnId, AnId>()).Should().Be(ResourceAccessAnswer.NameOf(typeof(AnId), ResourceAccessSet.FellowMembers) + "()");
+
+        FluentActions.Invoking(() => default(AccessSet<AnId>).Any()).Should().Throw<DatabaseOnlyException>();
 
         static string Asked(Func<AccessSet<AnId>> question)
             => FluentActions.Invoking(question).Should().Throw<DatabaseOnlyException>().Which.SqlText;

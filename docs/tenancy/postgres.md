@@ -836,7 +836,7 @@ services. A signed-in user writes where the service requires the permission:
 
 ### Functions about other seats' rights
 
-Three functions return what a seat may learn about other seats' rights, as ids, permissions and dates. They run as
+Four functions return what a seat may learn about other seats' rights, as ids, permissions and dates. They run as
 their owner, and only signed-in users may run them. A seat that does not match the last column gets nothing back:
 
 | Function | Returns | Returned to |
@@ -844,9 +844,11 @@ their owner, and only signed-in users may run them. A seat that does not match t
 | `tenant_administrators()` | The seats that administer the tenant, each with the role that makes it an administrator. | A seat that may read the grants at the root. |
 | `permissions_a_unit_move_changes(parent, new_parent)` | The rights that a move between the two parents changes: the caller's own rights, and anyone's access-managing right that reaches one parent and not the other. | A seat with `tenancy.units.manage` at both parents. |
 | `seats_holding_permission_at(permission, unit)` | The active seats that hold the permission live at the unit or above. | Each holder whose grant there the caller may read. |
+| `grants_with_permission_at(permission, unit)` | The seat, the unit and the role of each grant that gives the permission at the unit now. | Each grant for a permission in `HoldersShown`, except to a seat outside the organization while the catalogue narrows such seats. For another permission, each grant that the caller may read. |
 
 - The repositories call the first two, for the last administrator and for a move. `ITenancyQueries.SeatsHoldingPermissionAt`
-  calls the third, inside a query of yours.
+  calls the third, and `ITenancyQueries.GrantsWithPermissionAt` the fourth, inside a query of yours.
+- The export writes the list of `HoldersShown` into `grants_with_permission_at`. A change of the list needs a new export.
 - The application's clock checks a move, and the database's clock computes what the move changes. When a grant of
   the mover's starts or ends in between, the move fails with a `ConcurrencyConflictException`. Read again and retry.
 

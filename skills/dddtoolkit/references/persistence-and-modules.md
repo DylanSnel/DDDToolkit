@@ -108,6 +108,8 @@ public sealed class OrderingContext(DbContextOptions<OrderingContext> options) :
   converters), `[Entity<T>]` children as owned types, `[ValueObject]` records inline as complex types,
   partial collections through their backing field, `Version` as the concurrency token. Do not write
   `OwnsMany`, `HasConversion` or `ComplexProperty` for these, and give owned children no `DbSet`.
+  `AddDDDToolkitConventions()` also maps the `[Entity<T>]` children of a domain project without Entity Framework as owned
+  types (0.65.0).
   Column widths come from `ColumnLength:` on `[EntityId<T>]` and `[SingleValueObject<T>]`.
 - `AddDDDToolkitEntityFramework` is required even when nothing raises events: it registers the
   interceptors. Each module may call it again to add its own outbox or contracts; every call

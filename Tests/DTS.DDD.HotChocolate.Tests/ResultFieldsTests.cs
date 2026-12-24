@@ -98,6 +98,25 @@ public sealed class ResultFieldsTests
         error.GetProperty("extensions").GetProperty("code").GetString().Should().Be("Gallery.Room.Closed");
     }
 
+    [Fact]
+    public async Task ToConnectionAsync_gives_a_connection_for_a_page_and_a_coded_error_for_a_failure()
+    {
+        var executor = await GalleryAsync();
+
+        var page = await executor.ExecuteAsync(
+            """{ room(name: "east") { loanHistory { totalCount nodes { lender } pageInfo { hasNextPage } } } }""", TestContext.Current.CancellationToken);
+        using var answer = JsonDocument.Parse(page.ToJson());
+        var history = answer.RootElement.GetProperty("data").GetProperty("room").GetProperty("loanHistory");
+        history.GetProperty("totalCount").GetInt32().Should().Be(2);
+        history.GetProperty("nodes")[0].GetProperty("lender").GetString().Should().Be("Harbor Museum");
+
+        var failure = await executor.ExecuteAsync("""{ room(name: "closed") { loanHistory { totalCount } } }""", TestContext.Current.CancellationToken);
+        using var refused = JsonDocument.Parse(failure.ToJson());
+        var extensions = refused.RootElement.GetProperty("errors").EnumerateArray().Should().ContainSingle().Which.GetProperty("extensions");
+        extensions.GetProperty("code").GetString().Should().Be("Gallery.Room.Closed");
+        extensions.GetProperty("kind").GetString().Should().Be("NOT_FOUND");
+    }
+
     // The gallery's type classes, which HotChocolate's generator writes.
     private static async Task<IRequestExecutor> GalleryAsync()
         => await new ServiceCollection()

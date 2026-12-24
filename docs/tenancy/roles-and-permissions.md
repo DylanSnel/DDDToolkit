@@ -300,7 +300,7 @@ await roles.OpenToEveryResourceAsync(role, cancellationToken);
 - On Postgres, the trigger `tenancy_role_resource_is_fixed` refuses a statement that sets `ResourceId` to another id. The
   policies of the grants refuse a role with a `ResourceId`.
 
-DTS Pro 0.64.0 needs an EF Core migration for the column `ResourceId`. Every stored role gets the value `null`. Export the
+DTS Pro 0.65.0 needs an EF Core migration for the column `ResourceId`. Every stored role gets the value `null`. Export the
 access file after that migration. An administrators' starter role that lists its permissions must list
 `tenancy.roles.create-for-resource`, or the host does not start.
 
@@ -813,6 +813,10 @@ var me = holders.Single().CallerHolds;     // false for Leo
 - On Postgres the function `permission_holders` runs as its owner, because the policies show a seat only its own
   rights. The export writes the list of `HoldersShown` into the function, so a change of the list needs a new
   export.
+- `db.Tenancy().GrantsWithPermissionAt(permission, unit)` returns the grant of each holder at a unit: the seat, the unit of
+  the grant and the role. A module calls the query on its own `DbContext`, for example to list who sees a project through a
+  grant at North. For a permission in `HoldersShown` the query returns the grants of every holder. For another
+  permission the query returns only the grants that the caller may read.
 - `RoleService.HolderCountsAsync` counts the active holders per role. It counts the grants the caller reads.
 
 ### What grants managers can do

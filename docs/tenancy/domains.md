@@ -117,6 +117,7 @@ public sealed class CheckDomainHandler(ITenantDomainService domains) : IResultCo
 - The lookup is `IDomainTxtLookup`. The default, `DnsOverHttpsTxtLookup`, asks every resolver at once, and a record
   that one of them returns counts. Register your own `IDomainTxtLookup` before `AddTenancyDomains` to replace it, for
   example with fixed records in development.
+- `FindAsync` of the lookup takes the domain as a `DomainName` and the value of the token as text.
 - Two checks at two tenants can find the record at the same moment. The filtered unique index then refuses the
   second save with `Tenancy.Domain.VerifiedElsewhere`.
 

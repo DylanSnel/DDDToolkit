@@ -48,6 +48,7 @@ internal sealed class ProjectReads(ProjectsContext db) : IProjectReads
 | `RolesWithPermission(permission)` | The tenant's active roles that grant the permission. |
 | `RolesWithPermission(permissions)`, with several permissions | Every pair of an active role and a permission it grants (`RoleWithPermission`), in one query. |
 | `SeatsHoldingPermissionAt(permission, unit)` | The active seats that hold the permission at the unit now. The result contains only seats whose grants the caller [may read](postgres.md#who-reads-which-grants). |
+| `GrantsWithPermissionAt(permission, unit)` | The grants that give the permission at the unit now, each with its seat, unit and role (`PermissionGrant`). For a permission in `HoldersShown` the result contains the grants of [every seat of the tenant](roles-and-permissions.md#holders-of-a-permission). For another permission the result contains only the grants that the caller may read. |
 | `Units()`, `Roles()`, `Seats()` | The tenant's units and roles, archived ones included, and the seats the caller may read. Each row holds access facts and no name. |
 
 Who the caller is, and in which tenant, comes from `TenancyAccessManager`: `access.CurrentUser` and

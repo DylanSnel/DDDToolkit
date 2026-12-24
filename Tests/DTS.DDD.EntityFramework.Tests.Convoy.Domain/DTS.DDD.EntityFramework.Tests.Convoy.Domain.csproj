@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    A module's domain project without a reference to Entity Framework, so the generator writes no [Owned] on its child
+    entities. DTS.DDD.EntityFramework.Tests maps these classes to test ChildEntityConvention.
+  -->
+  <PropertyGroup>
+    <TargetFrameworks>net10.0;net11.0</TargetFrameworks>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <IsPackable>false</IsPackable>
+    <RootNamespace>Convoys.Domain</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\Source\DTS.DDD\DTS.DDD.csproj" />
+  </ItemGroup>
+
+  <!-- The generator. A NuGet consumer gets the generator with the package DylansTechStack.DDD. In this repository the project references the analyzer project. -->
+  <ItemGroup>
+    <ProjectReference Include="..\..\Source\DTS.DDD.Analyzers\DTS.DDD.Analyzers.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
+  </ItemGroup>
+
+</Project>

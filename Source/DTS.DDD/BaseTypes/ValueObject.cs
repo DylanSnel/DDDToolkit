@@ -60,14 +60,13 @@ public abstract record ValueObject : IValueObject
     protected virtual bool Validate() => true;
 
     /// <summary>
-    /// The rules, as a list of reasons. Override this instead of <see cref="Validate()"/> when a caller
-    /// needs to know <i>why</i> a value was refused. A run that adds nothing to
-    /// <paramref name="errors"/> is a pass.
+    /// Adds a failure for each rule that the value breaks. Override this method in place of <see cref="Validate()"/> when a
+    /// caller needs the reason of a refusal.
     /// <para>
-    /// Both overloads run, and both must be happy: the value is valid when <see cref="Validate()"/>
-    /// returned <see langword="true"/> and no failure was added here. Overriding only one is the normal
-    /// case. With DTS.DDD.FluentValidation referenced this overload is generated for you, so override
-    /// neither and write rules instead.
+    /// Both overloads run. The value is valid when <see cref="Validate()"/> returns <see langword="true"/> and this method
+    /// adds no failure. Most value objects override only one of the two. In a project that references
+    /// <c>DTS.DDD.FluentValidation</c>, the generator writes this method. Then override neither
+    /// overload and write rules instead.
     /// </para>
     /// </summary>
     /// <param name="errors">Collects this run's failures.</param>

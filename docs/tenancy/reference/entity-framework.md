@@ -849,6 +849,110 @@ Tenancy's generator writes `All` into the class: every kind as a [`SeatKind`](#s
 
 A value is lowercase letters, digits and dashes, and starts with a letter. An application with one kind inside the organization has that kind as its default. An application with several marks one of them `[InOrganization(Default = true)]`. The generator refuses a class that breaks one of these rules (DDD10001 to DDD10003). An application that declares no kinds has one built-in kind, [`SeatKinds.Member`](#seatkinds), inside the organization.
 
+### `DomainName`
+
+```csharp
+public record DomainName : SingleValueObject<string>, IValidatable<ValidDomainName>, IValueObject, ISingleValue<DomainName, string>
+```
+
+Namespace `DTS.Tenancy`.
+
+The mail domain of a tenant domain, such as `harbor.example`. A domain has at most 253 characters, which are lowercase letters, digits, dots and hyphens. The domain ends in a dot and a top-level domain of two or more letters.
+
+[`Create`](#createstring) trims the value and makes it lowercase, so `" Harbor.Example "` and `harbor.example` give the same domain. [`OfAddress`](#ofaddressstring) takes the part of an address after the last `@`. The generator writes `ValidDomainName`, the twin that is always valid.
+
+| Member | Summary |
+|---|---|
+| `MaxLength = 253` | The most characters a domain can have. The limit of a DNS name is 253 characters. |
+| `Pattern = "^[a-z0-9.-]+\\.[a-z]{2,}$"` | The regular expression that a domain matches. The top-level domain has two or more letters. |
+| [`DomainName(string)`](#domainnamestring) | *No documentation.* |
+| [`DomainName()`](#domainname-1) | *No documentation.* |
+| `bool IsWellFormed { get; }` | Whether the domain follows [`Pattern`](#domainname) and is at most [`MaxLength`](#domainname) characters. |
+| [`Create(string)`](#createstring) | Makes a domain from the text that a person typed. |
+| [`OfAddress(string?)`](#ofaddressstring) | Returns the domain of an email address, which is the part after the last `@`, trimmed and in lowercase. |
+| [`Validate(ValidationErrorBuilder)`](#validatevalidationerrorbuilder) | Adds a failure for each rule that the value breaks. |
+| [`ToValid()`](#tovalid) | The always-valid twin. |
+| [`implicit operator string(DomainName)`](#implicit-operator-stringdomainname) | The value. |
+| [`implicit operator DomainName(string)`](#implicit-operator-domainnamestring) | A value object of the value. |
+
+#### `DomainName(string)`
+
+```csharp
+protected DomainName(string value)
+```
+
+*No documentation.*
+
+#### `DomainName()`
+
+```csharp
+protected DomainName()
+```
+
+*No documentation.*
+
+#### `Create(string)`
+
+```csharp
+public static DomainName Create(string value)
+```
+
+Makes a domain from the text that a person typed. The method trims the text, makes it lowercase and does not validate it.
+
+**Parameters**
+
+- `value`: The domain as given.
+
+#### `OfAddress(string?)`
+
+```csharp
+public static DomainName? OfAddress(string? address)
+```
+
+Returns the domain of an email address, which is the part after the last `@`, trimmed and in lowercase. The method returns `null` for an address without an `@`, or with nothing after the `@`.
+
+**Parameters**
+
+- `address`: An address, such as `ada@harbor.example`.
+
+#### `Validate(ValidationErrorBuilder)`
+
+```csharp
+protected override void Validate(ValidationErrorBuilder errors)
+```
+
+Adds a failure for each rule that the value breaks. Override this method in place of `ValueObject.Validate` when a caller needs the reason of a refusal.
+
+Both overloads run. The value is valid when `ValueObject.Validate` returns `true` and this method adds no failure. Most value objects override only one of the two. In a project that references `DTS.DDD.FluentValidation`, the generator writes this method. Then override neither overload and write rules instead.
+
+**Parameters**
+
+- `errors`: Collects this run's failures.
+
+#### `ToValid()`
+
+```csharp
+public ValidDomainName ToValid()
+```
+
+The always-valid twin. Throws when the value is invalid. TryToValid() returns the failures instead.
+
+#### `implicit operator string(DomainName)`
+
+```csharp
+public static implicit operator string(DomainName value)
+```
+
+The value. Set DDD\_ImplicitConversions to false for no conversions.
+
+#### `implicit operator DomainName(string)`
+
+```csharp
+public static implicit operator DomainName(string value)
+```
+
+A value object of the value. The conversion does not validate the value. ToValid() validates it. Set DDD\_ImplicitConversions to false for no conversions.
+
 ### `TenantSlug`
 
 ```csharp
@@ -857,21 +961,21 @@ public record TenantSlug : SingleValueObject<string>, IValidatable<ValidTenantSl
 
 Namespace `DTS.Tenancy`.
 
-The short name a tenant is selected by, such as `harbor`: 2 to 63 characters, each a lowercase letter, a digit or a dash, the first not a dash. It is set when the tenant is provisioned and never changes, because it is what callers send to say which tenant they mean.
+The short name that a caller sends to select a tenant, such as `harbor`. A slug has 2 to 63 characters. Each character is a lowercase letter, a digit or a dash, and the first character is no dash. Provisioning the tenant sets the slug. The slug never changes, because callers keep it.
 
-[`Create`](#createstring) trims and lowercases what it is given, so `" Harbor "` and `harbor` are the same slug. The generator adds `ValidTenantSlug`, the twin that is valid by construction.
+[`Create`](#createstring-1) trims and lowercases its argument, so `" Harbor "` and `harbor` are the same slug. The generator writes `ValidTenantSlug`, a type that holds only valid slugs.
 
 | Member | Summary |
 |---|---|
-| `MaxLength = 63` | The longest slug: 63 characters, the limit of one DNS label. |
-| `Pattern = "^[a-z0-9][a-z0-9-]{1,62}$"` | What a slug looks like. A slug may end in a dash, which a DNS label may not: a host that puts slugs in host names checks that itself. |
+| `MaxLength = 63` | The longest slug has 63 characters, the limit of one DNS label. |
+| `Pattern = "^[a-z0-9][a-z0-9-]{1,62}$"` | The regular expression of a slug. A slug can end in a dash, and a DNS label cannot. A host that puts slugs in host names checks for that dash. |
 | [`TenantSlug(string)`](#tenantslugstring) | *No documentation.* |
 | [`TenantSlug()`](#tenantslug-1) | *No documentation.* |
-| [`Create(string)`](#createstring) | A slug from what a person typed: trimmed and lowercased, and not yet checked. |
-| [`Validate(ValidationErrorBuilder)`](#validatevalidationerrorbuilder) | The rules, as a list of reasons. |
-| [`ToValid()`](#tovalid) | The always-valid twin. |
+| [`Create(string)`](#createstring-1) | Makes a slug from text that a person typed. |
+| [`Validate(ValidationErrorBuilder)`](#validatevalidationerrorbuilder-1) | Adds a failure for each rule that the value breaks. |
+| [`ToValid()`](#tovalid-1) | The always-valid twin. |
 | [`implicit operator string(TenantSlug)`](#implicit-operator-stringtenantslug) | The value. |
-| [`implicit operator TenantSlug(string)`](#implicit-operator-tenantslugstring) | A value object of the value, not validated: ToValid() checks it. |
+| [`implicit operator TenantSlug(string)`](#implicit-operator-tenantslugstring) | A value object of the value. |
 
 #### `TenantSlug(string)`
 
@@ -895,7 +999,7 @@ protected TenantSlug()
 public static TenantSlug Create(string value)
 ```
 
-A slug from what a person typed: trimmed and lowercased, and not yet checked.
+Makes a slug from text that a person typed. The method trims and lowercases the text and does not check the slug.
 
 **Parameters**
 
@@ -907,9 +1011,9 @@ A slug from what a person typed: trimmed and lowercased, and not yet checked.
 protected override void Validate(ValidationErrorBuilder errors)
 ```
 
-The rules, as a list of reasons. Override this instead of `ValueObject.Validate` when a caller needs to know *why* a value was refused. A run that adds nothing to `errors` is a pass.
+Adds a failure for each rule that the value breaks. Override this method in place of `ValueObject.Validate` when a caller needs the reason of a refusal.
 
-Both overloads run, and both must be happy: the value is valid when `ValueObject.Validate` returned `true` and no failure was added here. Overriding only one is the normal case. With DTS.DDD.FluentValidation referenced this overload is generated for you, so override neither and write rules instead.
+Both overloads run. The value is valid when `ValueObject.Validate` returns `true` and this method adds no failure. Most value objects override only one of the two. In a project that references `DTS.DDD.FluentValidation`, the generator writes this method. Then override neither overload and write rules instead.
 
 **Parameters**
 
@@ -921,7 +1025,7 @@ Both overloads run, and both must be happy: the value is valid when `ValueObject
 public ValidTenantSlug ToValid()
 ```
 
-The always-valid twin. Throws when the value is invalid; call TryToValid() to be handed the failures instead.
+The always-valid twin. Throws when the value is invalid. TryToValid() returns the failures instead.
 
 #### `implicit operator string(TenantSlug)`
 
@@ -937,7 +1041,47 @@ The value. Set DDD\_ImplicitConversions to false for no conversions.
 public static implicit operator TenantSlug(string value)
 ```
 
-A value object of the value, not validated: ToValid() checks it. Set DDD\_ImplicitConversions to false for no conversions.
+A value object of the value. The conversion does not validate the value. ToValid() validates it. Set DDD\_ImplicitConversions to false for no conversions.
+
+### `ValidDomainName`
+
+```csharp
+public record ValidDomainName : DomainName, IAlwaysValid, ISingleValue<ValidDomainName, string>
+```
+
+Namespace `DTS.Tenancy`.
+
+*No documentation.*
+
+| Member | Summary |
+|---|---|
+| [`ValidDomainName(DomainName)`](#validdomainnamedomainname) | *No documentation.* |
+| [`ValidDomainName(string)`](#validdomainnamestring) | *No documentation.* |
+| [`implicit operator ValidDomainName(string)`](#implicit-operator-validdomainnamestring) | Validates the value. |
+
+#### `ValidDomainName(DomainName)`
+
+```csharp
+public ValidDomainName(DomainName value)
+```
+
+*No documentation.*
+
+#### `ValidDomainName(string)`
+
+```csharp
+public ValidDomainName(string value)
+```
+
+*No documentation.*
+
+#### `implicit operator ValidDomainName(string)`
+
+```csharp
+public static implicit operator ValidDomainName(string value)
+```
+
+Validates the value. Throws InvalidValueObjectException when the value is invalid. Set DDD\_ImplicitConversions to false for no conversions.
 
 ### `ValidTenantSlug`
 
@@ -953,7 +1097,7 @@ Namespace `DTS.Tenancy`.
 |---|---|
 | [`ValidTenantSlug(TenantSlug)`](#validtenantslugtenantslug) | *No documentation.* |
 | [`ValidTenantSlug(string)`](#validtenantslugstring) | *No documentation.* |
-| [`implicit operator ValidTenantSlug(string)`](#implicit-operator-validtenantslugstring) | The value, validated. |
+| [`implicit operator ValidTenantSlug(string)`](#implicit-operator-validtenantslugstring) | Validates the value. |
 
 #### `ValidTenantSlug(TenantSlug)`
 
@@ -977,7 +1121,7 @@ public ValidTenantSlug(string value)
 public static implicit operator ValidTenantSlug(string value)
 ```
 
-The value, validated. Throws InvalidValueObjectException when it is invalid. Set DDD\_ImplicitConversions to false for no conversions.
+Validates the value. Throws InvalidValueObjectException when the value is invalid. Set DDD\_ImplicitConversions to false for no conversions.
 
 ### `SeatKind`
 
@@ -1231,6 +1375,7 @@ Where the database keeps the rights and shows a seat only its own ([`TenancyData
 | `IQueryable<PlacementRow<TSeatId, TUnitId>> Placements { get; }` | Where seats are placed. |
 | `IQueryable<SeatRow<TTenantId, TSeatId>> Seats { get; }` | The seats. |
 | [`SeatsHoldingPermissionAt(string, TUnitId)`](#seatsholdingpermissionatstring-tunitid) | The seats that hold `permission` at `unit` now, as the storage itself answers the calling seat, or `null` when it has no answer of its own and the question is worked out over the rows above. |
+| [`GrantsWithPermissionAt(string, TUnitId)`](#grantswithpermissionatstring-tunitid) | The grants that give `permission` at `unit` now, as the storage reads them for the calling seat. |
 | [`HoldsAtTenantAsync(TTenantId, TSeatId, string, DateTimeOffset, CancellationToken)`](#holdsattenantasyncttenantid-tseatid-string-datetimeoffset-cancellationtoken) | Whether `seat` holds `permission` at the root unit of `tenant` at `moment`, read by the storage with a query it keeps, or `null` when it has no such query and the question is worked out over the rows above. |
 | [`HoldsAtAsync(TTenantId, TSeatId, string, TUnitId, DateTimeOffset, CancellationToken)`](#holdsatasyncttenantid-tseatid-string-tunitid-datetimeoffset-cancellationtoken) | Whether `seat` holds `permission` at `unit` or at a unit above it at `moment`, read by the storage with a query it keeps, or `null` when it has no such query and the question is worked out over the rows above. |
 | [`HasUnitAsync(TTenantId, TUnitId, CancellationToken)`](#hasunitasyncttenantid-tunitid-cancellationtoken) | Whether `unit` is a unit of `tenant`, read by the storage with a query it keeps, or `null` when it has no such query and the question is worked out over [`ITenancyReadSource.Units`](queries.md#itenancyreadsourcettenantid-tseatid-tunitid-troleid). |
@@ -1281,6 +1426,25 @@ The seats that hold `permission` at `unit` now, as the storage itself answers th
 **Remarks**
 
 Answered by the database's function where it keeps the rights and the context's model maps the function's row, as `AddTenancy`, `AddTenancyReadModel` and `AddTenancyReadFunctions` do; `null` anywhere else.
+
+#### `GrantsWithPermissionAt(string, TUnitId)`
+
+```csharp
+public IQueryable<PermissionGrant<TSeatId, TUnitId, TRoleId>>? GrantsWithPermissionAt(
+    string permission,
+    TUnitId unit)
+```
+
+The grants that give `permission` at `unit` now, as the storage reads them for the calling seat. The value is `null` when the storage has no such query. `TenancyQueries` then reads [`ITenancyReadSource.SeatRights`](queries.md#itenancyreadsourcettenantid-tseatid-tunitid-troleid), [`ITenancyReadSource.UnitPaths`](queries.md#itenancyreadsourcettenantid-tseatid-tunitid-troleid) and [`ITenancyReadSource.Seats`](queries.md#itenancyreadsourcettenantid-tseatid-tunitid-troleid). The storage returns the grants that [`ITenancyQueries.GrantsWithPermissionAt`](queries.md#grantswithpermissionatstring-tunitid) describes.
+
+**Parameters**
+
+- `permission`: A live permission of the catalogue.
+- `unit`: The unit.
+
+**Remarks**
+
+Read with the function [`TenancyFunctionNames.GrantsWithPermissionAt`](#tenancyfunctionnames) under the same conditions as [`SeatsHoldingPermissionAt`](#seatsholdingpermissionatstring-tunitid). The value is `null` in every other case.
 
 #### `HoldsAtTenantAsync(TTenantId, TSeatId, string, DateTimeOffset, CancellationToken)`
 
@@ -1438,6 +1602,7 @@ The next three answer a seat what it may learn of other seats' rights, the one a
 | `PermissionsAUnitMoveChanges = "permissions_a_unit_move_changes"` | The rights a move of a unit changes, as rows of `"UnitId"`, `"Permission"`, `"EndsAt"`, `"Parent"` and `"OfCurrentSeat"`: its parameters are the unit's parent and the parent it would get. Answered to a seat that manages units at both: its own rights, and another seat's only where it reaches one parent and not the other, which is where the move changes it. |
 | `SeatsHoldingPermissionAt = "seats_holding_permission_at"` | The seats that hold a permission at a unit, as rows of `"SeatId"`: its parameters are the permission and the unit. A seat is answered each holder whose grant there it may read: itself, and any other seat at a unit where it manages grants, seats or units, or anywhere when it manages roles for the whole tenant. |
 | `PermissionHolders = "permission_holders"` | The active seats that hold permissions at a unit, as rows of `"Permission"` and `"SeatId"`: its parameters are the array of permissions and the unit. It answers every seat of the caller's tenant, whatever grants the caller reads, but only for the permissions of `ApplicationCatalogue.HoldersShown`, which the export writes into it. A seat outside the organization gets no row while the catalogue narrows such seats. |
+| `GrantsWithPermissionAt = "grants_with_permission_at"` | The grants that give a permission at a unit, as rows of `"SeatId"`, `"UnitId"` and `"RoleId"`. The parameters are the permission and the unit. For a permission of `ApplicationCatalogue.HoldersShown` the function returns every such grant of the caller's tenant, except to a seat outside the organization while the catalogue narrows such seats. For another permission the function returns the grants that the seat may read, as [`SeatsHoldingPermissionAt`](#tenancyfunctionnames) does. |
 | `SeatToAdmit = "seat_to_admit"` | One seat of the caller's tenant, as a row of `"Kind"`, `"InOrganization"` and `"Active"`: its parameter is the seat's id. One row, or none for a seat of another tenant and an id no seat has. A calling seat is answered an active seat alone, and scoped system work a seat of its tenant whatever its status. It answers past what the caller reads of the seats, so a module admits a seat as a member that the caller cannot list, and it answers the one id asked, so nobody lists the seats through it. |
 | `SeatHoldsPermission = "seat_holds_permission"` | Whether a seat holds a permission at a unit at a moment, as a `boolean`: its parameters are the seat's id, the permission, the unit's id and the moment. A null unit asks for a grant at the root. A calling seat is answered about itself alone, and scoped system work about any seat of its tenant. The repositories and the questions ask it for the access check where the database keeps the rights. |
 | `UnitsNamed = "units_named"` | What units of the caller's tenant are called, as rows of `"Id"`, `"Name"`, `"Path"` and `"Depth"`: its parameter is the array of the units asked about. The name and path of each of those that is the tenant's, and nothing more of it, whatever the seat reads of the organization: a seat on a project at a unit it is not placed under, or one an application's restrictive rule keeps out of the units, still reads what that unit is called. |
@@ -1568,6 +1733,37 @@ The properties behind [`Columns`](#tenancyattribution), in the same order, of an
 ## History
 
 Namespace `DTS.Tenancy.EntityFramework`.
+
+### `TenancyAccessEvents`
+
+```csharp
+public static class TenancyAccessEvents
+```
+
+The domain events of Tenancy that change who may do what. `AddTenancyEventLog` stores these events in the event log. `KeepAccessEvents` of `DTS.Audit.Tenancy` stores these events in the audit.
+
+| Member | Summary |
+|---|---|
+| [`Of()`](#of) | Lists the classes of the events, closed over the application's ids. |
+
+#### `Of()`
+
+```csharp
+public static IReadOnlyList<Type> Of<TTenantId, TSeatId, TUnitId, TRoleId>()
+    where TTenantId : struct, IEntityId, IEquatable<TTenantId>
+    where TSeatId : struct, IEntityId, IEquatable<TSeatId>
+    where TUnitId : struct, IEntityId, IEquatable<TUnitId>
+    where TRoleId : struct, IEntityId, IEquatable<TRoleId>
+```
+
+Lists the classes of the events, closed over the application's ids. The events that rename an organization, a unit or a role, and the event for a new description of a role, are not in the list. Those events change nobody's access.
+
+**Type parameters**
+
+- `TTenantId`: The application's tenant id.
+- `TSeatId`: The application's seat id.
+- `TUnitId`: The application's unit id.
+- `TRoleId`: The application's role id.
 
 ### `TenancyEventLogExtensions`
 

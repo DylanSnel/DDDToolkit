@@ -15,7 +15,7 @@ defines the words.
 | Package | What it contains | Where it goes |
 |---|---|---|
 | `DylansTechStack.Pro.Tenancy` | The model, its rules, its services and their generators. No database code. | The domain project, which declares your classes. Also a contracts project with `[assembly: GenerateTenancyIds]`. |
-| `DylansTechStack.Pro.Tenancy.Abstractions` | Tenancy's markers for domain classes: `[OfTenant]`, on the property that says which tenant a row belongs to ([Keeping tenants apart](keeping-tenants-apart.md)). The markers of the kinds of seat: `[SeatKinds]`, `[InOrganization]` and `[OutsideOrganization]` ([Kinds of seat](#kinds-of-seat)). The value object `TenantSlug` ([TenantSlug on an integration event](#tenantslug-on-an-integration-event)). Tenancy's generators, which every project that references the package gets. No Entity Framework. `DTS.Tenancy` references it. | The domain project of another module, which sees only Tenancy's ids. The contracts project that declares the kinds of seat or puts a `TenantSlug` on an integration event. |
+| `DylansTechStack.Pro.Tenancy.Abstractions` | Tenancy's markers for domain classes: `[OfTenant]`, on the property that says which tenant a row belongs to ([Keeping tenants apart](keeping-tenants-apart.md)). The markers of the kinds of seat: `[SeatKinds]`, `[InOrganization]` and `[OutsideOrganization]` ([Kinds of seat](#kinds-of-seat)). The value objects `TenantSlug` and `DomainName` ([TenantSlug and DomainName on an integration event](#tenantslug-and-domainname-on-an-integration-event)). Tenancy's generators, which every project that references the package gets. No Entity Framework. `DTS.Tenancy` references it. | The domain project of another module, which sees only Tenancy's ids. The contracts project that declares the kinds of seat or puts a `TenantSlug` or a `DomainName` on an integration event. |
 | `DylansTechStack.Pro.Tenancy.EntityFramework` | `AddTenancy()` for your context, the organization tree as a closure table, and Tenancy's queries as Entity Framework queries. It works with every provider. | The infrastructure project, which has the context |
 | `DylansTechStack.Pro.Tenancy.Postgres` | Tenancy's queries as SQL functions, and row level security (RLS) policies, written by the [export](../supabase.md). It references the Entity Framework package. | The infrastructure project, on Postgres |
 
@@ -411,7 +411,7 @@ public sealed class GrantRoleHandler(ISeatService seats) : IResultCommandHandler
   `Tenant`.
 - **What a read returns.** A read returns your classes. A read that adds data your class does not have returns a
   record that holds your objects: `SeatService.SeatOverview`, `OrganizationService.UnitInTree` and
-  `TenantService.TenantListing`. `roles.ManagesAccess(role)` says whether a role holds a permission that manages
+  `TenantService.TenantListing`. `roles.ManagesAccess(role)` returns whether a role holds a permission that manages
   access.
 - **The checks.** Each service checks the caller's permissions where it acts, after the access check before the
   handler ([Requests that call a service](who-may-do-what.md#requests-that-call-a-service)).
@@ -780,7 +780,7 @@ has only `TenantId`. The events of the tenant and `OrganizationRenamed` implemen
 [Several domain events with one contract](../integration-events.md#several-domain-events-with-one-contract) describes
 this form.
 
-### TenantSlug on an integration event
+### TenantSlug and DomainName on an integration event
 
 `TenantSlug` is in `DylansTechStack.Pro.Tenancy.Abstractions`. A contracts project that references only that package can
 put the slug on an event:
@@ -794,6 +794,9 @@ public sealed record TenantOpenedV1(TenantId Tenant, TenantSlug Slug);
 - The package carries `[assembly: SharedKernel]` ([A shared kernel](../modules.md#a-shared-kernel)). The generated
   `Add{Module}Converters()` and `Add{Module}GraphQlRuntimeBindings()` of each module that references the package
   register `TenantSlug`. A module that keeps a copy of the slug in its own table needs no converter by hand.
+- `DomainName`, the mail domain of a [tenant domain](domains.md), is in the same package. The generated
+  `Add{Module}Converters()` and `Add{Module}GraphQlRuntimeBindings()` register `DomainName` as they register
+  `TenantSlug`. The JSON of an event holds the domain as a string, such as `"harborworks.example"`.
 
 ### The kind of a unit
 

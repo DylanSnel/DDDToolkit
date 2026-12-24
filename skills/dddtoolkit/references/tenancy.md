@@ -14,7 +14,7 @@ Packages:
 - `DTS.Tenancy.Abstractions` is for a project that sees only Tenancy's ids. `DTS.Tenancy` references it.
   - `[OfTenant]` marks the tenant of a row, in the domain project of a module.
   - `[SeatKinds]`, `[InOrganization]` and `[OutsideOrganization]` declare the kinds of seat, in a contracts project.
-  - An integration event carries the slug of a tenant as the value object `TenantSlug`.
+  - An integration event carries the slug of a tenant as the value object `TenantSlug`, and a mail domain as `DomainName`.
   - Tenancy's generators ship in this package.
 - `DTS.Tenancy.EntityFramework` holds `AddTenancy()`, the read model, the queries as `db.Tenancy()` and the convention
   that maps `[OfTenant]`.
@@ -326,7 +326,7 @@ public sealed partial class ShopSeat
   caller's tenant. The member service refuses the role on another resource, with `Membership.Role.NotForMembers`. `GrantAsync`
   refuses the role at a unit, with `Tenancy.Role.ForOneResource`. `roles.ListForResourceAsync(id, ct)` lists the roles that a
   member of the resource can hold. `roles.OpenToEveryResourceAsync(role, ct)` opens the role to every resource, requires
-  `tenancy.roles.manage`, and cannot be undone. The column `Roles.ResourceId` needs an EF Core migration (0.64.0).
+  `tenancy.roles.manage`, and cannot be undone. The column `Roles.ResourceId` needs an EF Core migration (0.65.0).
 - **Starter roles after provisioning.** A tenant's roles start as copies of the catalogue's starter roles, and
   are the tenant's own to rename and to give other permissions. `builder.Services.SyncStarterRoles()` in the host,
   beside `RunStartupChecks()` and not a check, since it changes roles, makes every role made from a starter role
@@ -334,6 +334,8 @@ public sealed partial class ShopSeat
   what it lost is taken out, what the tenant changed itself stays, and each role that changes raises `RoleFollowedItsStarterRole`,
   which the access history keeps. It needs the roles' nullable `PermissionsFromStarterRole` column: add a migration. A host
   that syncs from a deployment step runs `IStarterRoleSync` instead; one tenant is `RoleService.FollowStarterRolesAsync`.
+- **Events that change who may do what.** `TenancyAccessEvents.Of<TTenantId, TSeatId, TUnitId, TRoleId>()` lists the classes
+  of these domain events. `AddTenancyEventLog` and `KeepAccessEvents()` of `DTS.Audit.Tenancy` keep the events of the list.
 - **A refusal is an `Error` with a code**: `Tenancy.NotPermitted`, `Tenancy.NotSeated`,
   `Tenancy.Grant.ExceedsOwn`, `Tenancy.Seat.LastAdmin`. Branch on `Error.Code` or on the record type
   (`TenancyErrors.GrantExceedsOwn`), never on the message. A request gets
@@ -426,7 +428,8 @@ as start-up checks, which `services.RunStartupChecks()` runs with the others. A 
 set-shaped: once per statement, never per row. There a seat reads its own rights and grants, and another seat's
 grants only at the units where it holds `tenancy.grants.manage`, `tenancy.seats.manage` or `tenancy.units.manage`,
 or all of them with `tenancy.roles.manage` for the whole tenant; `db.Tenancy().SeatsHoldingPermissionAt` returns by the
-same rule on every database. The database guards Tenancy's own columns of a seat (no seat changes its id, identity
+same rule on every database. `GrantsWithPermissionAt` returns the seat, the unit and the role of each grant, and for a
+permission in `HoldersShown` the grants of every seat of the tenant. The database guards Tenancy's own columns of a seat (no seat changes its id, identity
 or tenant; its status only as the services do) and none of yours: a field you add to the seat class is as writable
 as the row, by the seat itself and by a seat that manages seats or grants anywhere in the tenant, until a column
 rule of yours holds it to your command's rule, beside your infrastructure:
