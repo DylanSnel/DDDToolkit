@@ -586,6 +586,17 @@ property without a warning, and the data would never reach the database. The con
 element type, and copies the converter, max length, unicode, precision and scale from the type mapping that the
 generated registration installed.
 
+A domain project without a reference to Entity Framework needs nothing extra. The generator cannot write
+`[BackingField]` there, and the convention finds the generated field `_tags` by its name. A property that you write by
+hand, such as `public IReadOnlyList<string> Remarks => _remarks;`, stays out of the model.
+
+The convention throws an `InvalidOperationException` when a generated list cannot become a column:
+
+- The elements are single value objects, and the context has no converter for them. Call the generated
+  `Add{Module}Converters()` of their assembly in `ConfigureConventions`, or put `[NotMapped]` on the property.
+- Entity Framework refuses the property. Map the property in `OnModelCreating`, or exclude it with `[NotMapped]` or
+  `Ignore()`.
+
 The convention only considers public get-only properties. A `protected partial IReadOnlyList<T>` is not mapped as a
 primitive collection.
 
