@@ -254,8 +254,10 @@ Harbor Works has that label, so the feature is active. An operator then adds an 
 - `RevokeAsync` keeps the switch. A new grant makes the feature active again.
 - `SwitchAsync` returns `Features.Feature.NotFound` for a feature that is not released, so a tenant does not learn that
   the feature exists.
-- `RemoveLabelAsync` refuses a label that a rule uses, with `Features.Label.InUse`. Otherwise it also removes the
-  assignments.
+- `RemoveLabelAsync` refuses a label that a rule uses, with `Features.Label.InUse`. After the removal no tenant has the
+  label.
+- `CreateLabelAsync` refuses the key of a removed label with `Features.Label.Removed`, because the copy of another module can
+  still have the key for a tenant.
 
 `IFeatures.ListAsync` returns a `FeatureDecision` for every feature. Leave out the features with `IsReleased` false before
 you show the list to a tenant.
