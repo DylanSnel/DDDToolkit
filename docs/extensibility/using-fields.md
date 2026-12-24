@@ -8,6 +8,9 @@ The examples add customizable fields to the work orders of Harbor Works, in the 
 
 ## Declaring the classes
 
+The attribute `[Extensible]` gives an aggregate root customizable fields. The argument is the record kind, which is the kind of
+record that a field belongs to. For example, `Works.WorkOrder` is the record kind of the work orders.
+
 **Works.Domain/WorkOrder.cs**
 
 ```csharp
@@ -26,6 +29,14 @@ public sealed partial class WorkOrder
   `ChangeFieldsByModule`.
 - [DDD12001](../diagnostics.md#ddd12001) reports a class that cannot take these members.
 
+A supplied field is a `FieldDefinition` with these parts:
+
+- `FieldKey` is the stable key of the field, such as `description`. The records store their values under the key.
+- `FieldType` is the type of the value, such as `LongText`.
+- `FieldLabel` holds the label in each language, such as `en` "Description" and `nl` "Omschrijving".
+- `Position` sets the place of the field on the form. A field with position 10 comes before a field with position 20.
+- `IsFilterable` allows a filter on the field.
+
 **Works.Domain/WorkOrderFields.cs**
 
 ```csharp
@@ -41,11 +52,15 @@ public static class WorkOrderFields
 }
 ```
 
-- The field types are `Text`, `LongText`, `Number`, `Boolean`, `Date` and `Option`.
+- The field types are `Text`, `LongText`, `Number`, `Boolean`, `Date` and `Option`. A field of the type `Option` has a list of
+  options, such as the disciplines `electrical` and `mechanical`.
 - `Source` holds who writes the value. A person changes a `Declared` field. The module changes a `Measured` or an `External`
   field with `ChangeFieldsByModule`.
 - A form marks an empty field that has `IsRequired`. A save accepts a record without the value. `FieldSchema.Missing` returns the
   required fields without a value, for an application that refuses a next step.
+
+The class for the copies has the attribute `[EntityDefinitionAggregate<TId>]`. One class holds the copies of every record kind
+of the module. For example, Harbor Works has one row for the fields of its work orders.
 
 **Works.Domain/EntityDefinition.cs**
 
@@ -61,9 +76,11 @@ public sealed partial class EntityDefinition
 }
 ```
 
-One class holds the copies of every record kind of the module.
-
 ## Tables and registration
+
+`AddExtensibility` maps the tables. The argument `scope` names the property that holds the tenant of a copy.
+
+**Works.Infrastructure/WorksContext.cs**
 
 ```csharp
 protected override void OnModelCreating(ModelBuilder modelBuilder)
@@ -72,6 +89,10 @@ protected override void OnModelCreating(ModelBuilder modelBuilder)
     modelBuilder.AddExtensibility(Database, scope: copy => copy.TenantId);
 }
 ```
+
+The registrations add `IFieldService`, the current tenant on a new copy, and the DataLoader.
+
+**Works.Infrastructure/WorksInfrastructure.cs**
 
 ```csharp
 services.AddExtensibilityEntityFramework<WorksContext>();
@@ -91,6 +112,11 @@ services.AddExtensibilityDataLoaders();
 
 ## Changing the values of a record
 
+A handler reads the fields of the tenant as a `FieldSchema`. `FieldInput` holds a new value for one field, such as the text `B1`
+for the field `berth`.
+
+**Works.Application/ChangeWorkOrderFields.cs**
+
 ```csharp
 var schema = await fields.GetSchemaAsync<WorkOrder>(cancellationToken);
 var changed = workOrder.ChangeFields(schema, [FieldInput.Text(FieldKey.Create("berth"), "B1")]);
@@ -106,6 +132,8 @@ var changed = workOrder.ChangeFields(schema, [FieldInput.Text(FieldKey.Create("b
 
 `IFieldService` changes the copy of the current tenant. Without a copy, each change returns
 `Extensibility.Fields.NotCustomizable`.
+
+**Works.Application/AddWorkOrderField.cs**
 
 ```csharp
 await fields.CreateCopiesAsync(cancellationToken);
@@ -131,6 +159,11 @@ the type `pump`. `FieldAddress` names a field with its key and its subtype. Two 
 `[Extensible("Works.Installation", KeysAreUniqueAcrossSubtypes = true)]`, the second field gets the key `pressure_2`.
 
 ## Filters and sort orders
+
+`WhereFields` takes a list of `FieldFilter` values. For example, `FieldFilter.Contains` keeps the work orders with `B1` in the
+field `berth`.
+
+**Works.Infrastructure/WorkOrderReads.cs**
 
 ```csharp
 var found = context.WorkOrders.WhereFields(schema, [FieldFilter.Contains(FieldKey.Create("berth"), "B1")]);
