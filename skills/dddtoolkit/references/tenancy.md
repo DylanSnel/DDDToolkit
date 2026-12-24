@@ -496,7 +496,8 @@ and "Who may change a seat's columns".
   - `[RequiresPermission(permission)]` for the whole tenant;
   - Tenancy's `[AtAnyUnit(permission)]` on a request about something of the whole tenant, for a caller who holds the permission
     at one unit or more: `[AtAnyUnit(TenancyPermissions.SeatsInvite)] ListPendingJoinRequestsQuery`. The row access rule with
-    the same callers uses `user.HoldsPermission(permission)`. A role on a resource with members does not count;
+    the same callers uses `user.HoldsPermission(permission)`. A role on a resource with members does not count. A request that
+    accepts a role on a resource uses `[OnAnyResource<TResourceId>(permission)]`;
   - permission markers on the member where the permission is held: Tenancy's `[AtUnit(permission)]` on a unit, and
     Tenancy's `[AtUnitOf<TAggregate>(permission)]` on the id of an aggregate kept at a unit, such as
     `[AtUnitOf<Invitation>(TenancyPermissions.SeatsInvite)] InvitationId Invitation` (the check reads the
@@ -506,6 +507,11 @@ and "Who may change a seat's columns".
     `[OnResource(permission)]` on a collection of ids, `IReadOnlyCollection<BoardId> Boards`, requires the permission on
     each, in one statement for every 200 ids; it takes no `[ExpectedVersion]` and no `[OrOwn]` (DDD00109);
   - Membership's `[SeenWith<TResourceId>(permission)]` for a query that shows the resources the permission is held on;
+  - Membership's `[OnAnyResource<TResourceId>(permission)]` on a request about no single resource, for a caller who holds the
+    permission on one resource of the kind or more. The refusal is `Membership.NotPermitted`. A module that does not own the
+    resource registers `services.AddAccessCheck<IClientsRequest, MemberOnAnyCheck<ProjectId>>()`. A request that
+    accepts the permission at a unit or on any project writes `IRequireAccess.RequiredAccess` in code, as
+    `AccessRequirement.Any(TenancyAccess.AtAnyUnit(permission), MemberAccess.OnAny<ProjectId>(permission))`. The row access rule with the same callers uses `user.Holds<ProjectId>(permission).Any()`;
   - the core's `[OrOwn]` on a seat beside the request's only permission, for the caller's own seat or the permission
     (`RenameSeat`). It does not pair with `[AtUnit]`. Beside several permissions, use `[OrOwn<TResource>]`;
   - `[Own]` for the seat alone.

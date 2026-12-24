@@ -230,7 +230,9 @@ public sealed record OpenLedger(                                // TenancyAccess
   Rhea manages the seats at North in Harbor Works. `tenancy.seats.manage` implies `tenancy.seats.invite`, so the check accepts
   the query from Rhea. Leo holds the permission at no unit of Harbor Works, so the check refuses the query from Leo with
   `Tenancy.NotPermitted`. A request that names the unit it acts at uses `[AtUnit(p)]`, because
-  `[AtAnyUnit(p)]` compares no unit. A role on a resource with members, such as a project, does not count.
+  `[AtAnyUnit(p)]` compares no unit. A role on a resource with members, such as a project, does not count. A request that
+  accepts a role on a project uses
+  [`[OnAnyResource<ProjectId>(p)]`](../membership/checks-and-saves.md#a-permission-on-any-resource).
 - **An optional unit.** When the unit is an `OrganizationUnitId?`, compute the requirement:
   `Unit is { } unit ? TenancyAccess.AtUnit(p, unit) : TenancyAccess.AtTenant(p)`. The sample's `SeatGrants` does
   this.
