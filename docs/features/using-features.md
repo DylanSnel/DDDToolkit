@@ -82,7 +82,9 @@ services.AddFeaturesEntityFramework<FeaturesContext>();
 services.AddFeaturesTenancy();
 ```
 
-The context maps the tables with `modelBuilder.AddFeatures(scope: nameof(FeatureSwitch.TenantId))`. The generator writes
+The argument `scope` of `AddFeatures` is the name of the property with the id of the tenant. The unique indexes start with
+that column, so Harbor Works and another tenant can each have a switch for `assets`. The context maps the tables with
+`modelBuilder.AddFeatures(scope: nameof(FeatureSwitch.TenantId))`. The generator writes
 `AddFeatures`, `AddFeaturesEntityFramework` and `AddFeaturesTenancy` for the five classes. A project gets these methods when
 it declares the classes or references the project that declares them.
 
@@ -95,7 +97,8 @@ it declares the classes or references the project that declares them.
 | `LabelAssignments` | tenant and label |
 
 Only an operator may read the reasons in `FeatureControls`. Give seats no row access rule on that table. `IFeatures` reads the
-rows as system work in the scope `features` and returns the decision without the reasons.
+rows as system work and returns the decision without the reasons. The scope of system work is a name that a row access rule
+can allow. The scope of this read is `features`, and the constant `IFeatureScope.SystemScope` has that name.
 
 ## Refuse a command
 

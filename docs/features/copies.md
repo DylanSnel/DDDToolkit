@@ -55,13 +55,15 @@ services.AddFeatureAccess<IProjectsRequest>();
 The context of the module maps the table with `modelBuilder.AddFeatureCopy()`. The export writes row level security
 (RLS) for `FeatureCopies` that lets only system work read and write the rows.
 
-The module Features publishes the facts after a change, in the integration event `TenantFeaturesChangedV1` of its contracts.
-`IFeatureFactsReader` reads the facts from the tables of Features. `ReadTenantAsync` reads the facts of one tenant, and
-`ReadRulesAsync` reads the rules. The package raises the domain events `FeatureSwitched`, `FeatureControlChanged` and
+The module Features publishes the facts after a change, in the [integration event](../integration-events.md)
+`TenantFeaturesChangedV1` of its contracts project. `IFeatureFactsReader` reads the facts from the tables of Features.
+`ReadTenantAsync` reads the facts of one tenant, and `ReadRulesAsync` reads the rules. The package raises the domain events `FeatureSwitched`, `FeatureControlChanged` and
 `LabelAssignmentChanged` for a tenant. These events share the interface `ITenantFeatureEvent`, which has the tenant as text.
 
-`PublishTenantFeatures` maps the three domain events to `TenantFeaturesChangedV1`. The outbox runs without a caller, so the
-class begins system work in the tenant of the event.
+`PublishTenantFeatures` maps the three domain events to `TenantFeaturesChangedV1`. The outbox is the table with the events
+that the module still has to send. A background service sends these events without a caller, so the class begins system work
+in the tenant of the event. The system work has the scope `features`, the name that the row access rules of the module
+Features allow. The constant `IFeatureScope.SystemScope` has that name.
 
 **Features.Infrastructure/PublishTenantFeatures.cs**
 
@@ -106,7 +108,9 @@ public sealed class SyncTenantFeatures(IFeatureCopy<IProjectsRequest> copy) : II
 }
 ```
 
-- `Around` of the inbox of the module begins system work in the tenant of the event. The handler runs in that system work.
+- The module registers the handler with `AddModuleIntegrationEvents`. The method `Around` of that registration begins system
+  work in the tenant of the event, and the handler runs in that system work. See
+  [Who the handlers run as](../integration-events.md#who-the-handlers-run-as).
 - A second event carries the rules. A mapping turns `FeatureRuleChanged` into a contract with the result of `ReadRulesAsync`,
   and the handler of that contract calls `SetRulesAsync`.
 - The contract has the time at which the read of the facts began. The copy skips facts that were read earlier than the
