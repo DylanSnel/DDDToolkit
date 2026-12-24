@@ -22,7 +22,14 @@ DTS Pro 0.69.0 comes out with this release.
   An application that keeps `totalCount` sets `[UseConnection(IncludeTotalCount = true)]` on a field that returns the
   connection, or calls `ModifyPagingOptions(options => options.IncludeTotalCount = true)`.
 - The page `docs/audit/storing-and-reading.md` and the agent skill describe the paging of DTS Pro 0.69.0. The key of
-  `IAuditTrailDataLoader<TEntry>` takes `PagingArguments`, and the DataLoader returns a `Page<TEntry>`.
+  `IAuditTrailDataLoader<TEntry>` takes `PagingArguments`, and the DataLoader returns a `Result<Page<TEntry>>`.
+
+### Fixed
+
+- `DomainEventInbox` also removes an entity that Entity Framework refused to track, because the context tracks another
+  instance with the same key. Before this version, a message whose handler failed on a tracked key left the entity in the
+  change tracker. Every later message of the batch on the same context then failed with "Unexpected entry.EntityState:
+  Detached". The outbox delivered the failed messages again after the retry delay.
 
 ## [0.68.0] - 2026-12-24
 
