@@ -15,7 +15,7 @@ as switched on.
 
 ## Order of the release rules
 
-The first of these that exists sets whether a feature is released:
+The first entry of this list that exists sets whether a feature is released:
 
 1. An enforced rule. A rule for a label of the tenant comes before a rule for every tenant.
 2. The override for the tenant.
