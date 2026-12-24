@@ -86,8 +86,8 @@ Each runs as its owner with an empty search path, so it reads the member rows wi
 The generated functions call other functions by their logical names, `owner/name`:
 
 - The function that returns the caller as a member. A contribution of the export gives the function for the type of the member (`ICurrentUserFunctions`), such as the package of an organization for its seat. The rules can also name the function ([`MemberSource.Resolved`](rules.md#resolveddatabasefunction)).
-- The function that returns the places where the caller holds a permission, one for each kind of place of the resource ([`MembershipRules.ReachFromAbove`](rules.md#reachfromabove)). A contribution gives the function, such as the package of an organization for its unit, or the application marks one for a kind of its own ([`PlacesWhereIHold`](#membershiprowaccesscontributiontmember)). A resource is not reached from a place without such a function.
-- The function that [`Roles.External`](rules.md#externaldatabasefunction-otherpermissions-ireadonlylistroleset) names, which returns the roles that give a permission. Such a role gives a member only the permissions that the rules let a role give, as in C#.
+- The function that returns the places where the caller holds a permission, one for each kind of place of the resource ([`MembershipRules.ReachFromAbove`](rules.md#reachfromabove)). A contribution gives the function, such as the package of an organization for its unit, or the application marks one for a kind of its own ([`PlacesWhereIHold`](#membershiprowaccesscontributiontmember)). A caller reaches no resource from a place without a function that returns the places.
+- The function that [`Roles.External`](rules.md#externaldatabasefunction-otherpermissions-ireadonlylistroleset) names, which returns the roles that give a permission. A role kept elsewhere gives a member only the permissions that the rules let a role give, as in C#.
 
 The script finds a function in the script of this context or in another script that is written with it. The export refuses a name that no script defines, and rules that leave a needed function without a name.
 

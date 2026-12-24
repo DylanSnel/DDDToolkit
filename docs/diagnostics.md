@@ -3665,8 +3665,8 @@ another class, the permission would be asked on something that has no members, a
 
 Of the permissions on one resource:
 
-- At most one is held by every member of a kind (`EveryMember`). Two such permissions are allowed when their `Kinds` have no
-  kind in common, for example one for the kinds inside the organization and one for guests. A caller above the resource needs
+- At most one is held by every member of a kind (`EveryMember`). Two permissions marked `EveryMember` are allowed
+  when their `Kinds` have no kind in common, for example one for the kinds inside the organization and one for guests. A caller above the resource needs
   the permission for the kinds inside the organization to see the resource.
 - At most one manages the members (`ManagesMembers`), and at most one names the owner (`NamesOwner`). The member
   service requires each of them, and the database's lock checks each of them, as one permission.
