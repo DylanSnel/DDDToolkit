@@ -1,4 +1,5 @@
 using System.Reflection;
+using DTS.DDD.Interfaces;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
@@ -23,11 +24,17 @@ namespace DTS.DDD.EntityFramework.Conventions;
 /// are applied to the element type, which EF Core does not do on its own.
 /// </para>
 /// <para>
+/// The generator writes <see cref="BackingFieldAttribute"/> on the property when the project of the class references Entity
+/// Framework. In a project without that reference the convention recognizes a generated property by its two fields: the
+/// collection, such as <c>_tags</c>, and the view on it, such as <c>__tagsView</c>.
+/// </para>
+/// <para>
 /// Only arrays and <see cref="IList{T}"/> implementations can be primitive collections in EF Core. A
 /// generated <c>IReadOnlySet&lt;T&gt;</c> (backed by <see cref="HashSet{T}"/>) of primitives therefore
 /// cannot be mapped; this convention throws for it instead of leaving it unmapped, because a property
 /// the generator created for persistence should not vanish silently. Use <c>IReadOnlyList&lt;T&gt;</c>,
-/// or ignore the property explicitly.
+/// or put <c>[NotMapped]</c> on the property. The convention runs before the lambda of <c>Entity&lt;T&gt;(...)</c>, so a call of
+/// <c>Ignore()</c> there comes too late.
 /// </para>
 /// </summary>
 public sealed class ReadOnlyCollectionConvention : IEntityTypeAddedConvention
@@ -61,12 +68,19 @@ public sealed class ReadOnlyCollectionConvention : IEntityTypeAddedConvention
 
             var model = entityType.Model;
             var configuration = FindTypeMappingConfiguration(model, elementType);
+            var backingField = FindBackingField(clrType, property);
             if (!IsPrimitiveCandidate(elementType, configuration))
             {
+                if (backingField is not null && IsSingleValue(elementType))
+                {
+                    throw new InvalidOperationException(
+                        $"'{clrType.Name}.{property.Name}' is a generated read-only collection of '{elementType.Name}'. The context has no converter for '{elementType.Name}'. A save would lose the values. " +
+                        $"Call the generated Add{{Module}}Converters() of the assembly of '{elementType.Name}' in ConfigureConventions, or put [NotMapped] on the property.");
+                }
+
                 continue;
             }
 
-            var backingField = FindBackingField(clrType, property);
             var collectionType = backingField?.FieldType ?? property.PropertyType;
             if (!IsSupportedPrimitiveCollectionType(collectionType, elementType))
             {
@@ -76,8 +90,8 @@ public sealed class ReadOnlyCollectionConvention : IEntityTypeAddedConvention
                 }
 
                 throw new InvalidOperationException(
-                    $"'{clrType.Name}.{property.Name}' is a generated read-only collection backed by '{collectionType.Name}', but EF Core can only map primitive collections that are arrays or implement IList<T>. " +
-                    $"Declare it as IReadOnlyList<{elementType.Name}> instead, or exclude it with [NotMapped] / Ignore().");
+                    $"'{clrType.Name}.{property.Name}' is a generated read-only collection backed by '{collectionType.Name}'. EF Core maps a primitive collection only when it is an array or implements IList<T>. " +
+                    $"Declare the property as IReadOnlyList<{elementType.Name}>, or put [NotMapped] on the property.");
             }
 
 #if NET11_0_OR_GREATER
@@ -85,18 +99,35 @@ public sealed class ReadOnlyCollectionConvention : IEntityTypeAddedConvention
             var propertyBuilder = entityTypeBuilder.PrimitiveCollection(property, elementType);
             if (propertyBuilder is null)
             {
+                ThrowWhenGenerated(clrType, property, backingField);
                 continue;
             }
 #else
             var propertyBuilder = entityTypeBuilder.Property(property);
             if (propertyBuilder is null)
             {
+                ThrowWhenGenerated(clrType, property, backingField);
                 continue;
             }
 
             propertyBuilder.SetElementType(elementType);
 #endif
+            if (backingField is not null)
+            {
+                propertyBuilder.HasField(backingField);
+            }
+
             ApplyElementConfiguration(propertyBuilder.Metadata.GetElementType(), configuration);
+        }
+    }
+
+    private static void ThrowWhenGenerated(Type clrType, PropertyInfo property, FieldInfo? backingField)
+    {
+        if (backingField is not null)
+        {
+            throw new InvalidOperationException(
+                $"Entity Framework refused to map the generated read-only collection '{clrType.Name}.{property.Name}'. A save would lose the values. " +
+                "Put [NotMapped] on the property.");
         }
     }
 
@@ -141,6 +172,9 @@ public sealed class ReadOnlyCollectionConvention : IEntityTypeAddedConvention
         // which are entity candidates for relationship discovery.
         return elementType.IsValueType;
     }
+
+    private static bool IsSingleValue(Type elementType)
+        => elementType.GetInterfaces().Any(static type => type.IsGenericType && type.GetGenericTypeDefinition() == typeof(ISingleValue<,>));
 
     private static ITypeMappingConfiguration? FindTypeMappingConfiguration(IConventionModel model, Type elementType)
     {
@@ -200,15 +234,23 @@ public sealed class ReadOnlyCollectionConvention : IEntityTypeAddedConvention
 
     private static FieldInfo? FindBackingField(Type clrType, PropertyInfo property)
     {
-        var attribute = property.GetCustomAttribute<BackingFieldAttribute>();
-        if (attribute is null)
+        if (property.GetCustomAttribute<BackingFieldAttribute>() is { } attribute)
         {
-            return null;
+            return FindField(clrType, attribute.Name);
         }
 
+        // The names that EntityGenerator gives the two fields. A property written by hand has no field for the view.
+        var name = char.ToLowerInvariant(property.Name[0]) + property.Name[1..];
+        return FindField(clrType, $"__{name}View") is { } view && view.FieldType == property.PropertyType
+            ? FindField(clrType, $"_{name}")
+            : null;
+    }
+
+    private static FieldInfo? FindField(Type clrType, string name)
+    {
         for (var type = clrType; type is not null; type = type.BaseType)
         {
-            var field = type.GetField(attribute.Name, BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly);
+            var field = type.GetField(name, BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly);
             if (field is not null)
             {
                 return field;

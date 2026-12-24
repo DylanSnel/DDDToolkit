@@ -586,6 +586,20 @@ property without a warning, and the data would never reach the database. The con
 element type, and copies the converter, max length, unicode, precision and scale from the type mapping that the
 generated registration installed.
 
+A domain project without a reference to Entity Framework needs nothing extra. The generator cannot write
+`[BackingField]` there. The convention then recognizes a generated property by its two fields, the list `_tags` and the
+view `__tagsView`. A property that you write by hand, such as `public IReadOnlyList<string> Remarks => _remarks;`, has no
+view field and stays out of the model.
+
+The convention throws an `InvalidOperationException` when a generated list cannot become a column:
+
+- The elements are single value objects, and the context has no converter for them. Call the generated
+  `Add{Module}Converters()` of their assembly in `ConfigureConventions`, or put `[NotMapped]` on the property.
+- Entity Framework refuses the property. Put `[NotMapped]` on the property.
+
+The convention runs when `modelBuilder.Entity<T>()` adds the class. A call of `Ignore()` in the lambda of
+`Entity<T>(...)` comes after the exception.
+
 The convention only considers public get-only properties. A `protected partial IReadOnlyList<T>` is not mapped as a
 primitive collection.
 
@@ -603,8 +617,8 @@ Entity Framework Core 10 accepts only arrays and `IList<T>` implementations as p
 error. The message:
 
 - names the type and the property;
-- says that the backing field is a `HashSet`, and that only arrays and `IList<T>` qualify;
-- tells you to declare `IReadOnlyList<T>` instead, or to exclude the property with `[NotMapped]` or `Ignore()`.
+- says that the backing field is a `HashSet`, and that only an array or an `IList<T>` can be a primitive collection;
+- tells you to declare the property as `IReadOnlyList<T>`, or to put `[NotMapped]` on the property.
 
 You see the error on the first use of the context, before any save.
 
