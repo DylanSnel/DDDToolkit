@@ -2128,11 +2128,11 @@ public sealed class AtAnyUnitAttribute : Attribute
 A request with this attribute requires a caller who holds the permission at one unit of the tenant or more. A request uses the attribute for something that belongs to the whole tenant and that a role at any unit gives access to:
 
 ```csharp
-[AtAnyUnit(ClientPermissions.Create)]
-public sealed record CreateClientByNameCommand(string Name) : ICommand<Client>, IClientsRequest;
+[AtAnyUnit(TenancyPermissions.SeatsInvite)]
+public sealed record ListPendingJoinRequestsQuery : IResultQuery<IReadOnlyList<JoinRequest>>, ITenantsRequest;
 ```
 
-The generator writes a call of [`TenancyAccess.AtAnyUnit`](#atanyunitstring): `TenancyAccess.AtAnyUnit(ClientPermissions.Create)`.
+The generator writes a call of [`TenancyAccess.AtAnyUnit`](#atanyunitstring): `TenancyAccess.AtAnyUnit(TenancyPermissions.SeatsInvite)`.
 
 **Remarks**
 

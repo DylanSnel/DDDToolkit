@@ -4202,7 +4202,7 @@ It takes the tenant's access revision first, as every change of rights does, and
 
 - `cancellationToken`: Cancels the work.
 
-**Returns**: The roles it made, the roles that changed, the roles kept for an administrator, the roles whose starter role is gone, and the starter roles whose name is taken.
+**Returns**: The roles that the method made, the roles that changed, the roles kept for an administrator, the roles whose starter role is gone, and the starter roles whose name another role has.
 
 **Exceptions**
 
@@ -4877,7 +4877,7 @@ It takes the tenant's access revision first, as every change of rights does, and
 
 - `cancellationToken`: Cancels the work.
 
-**Returns**: The roles it made, the roles that changed, the roles kept for an administrator, the roles whose starter role is gone, and the starter roles whose name is taken.
+**Returns**: The roles that the method made, the roles that changed, the roles kept for an administrator, the roles whose starter role is gone, and the starter roles whose name another role has.
 
 **Exceptions**
 
