@@ -683,6 +683,28 @@ leaves the module, the record, the scope, the actor and the tenant of the entry 
 `GetBy([Parent] AuditEntry entry)` that returns `RecordedActor<SeatId>`. Full pages: `audit/overview` and
 `audit/storing-and-reading`.
 
+## List of open work
+
+An application with one list of the open work of a person uses Worklist of DTS Pro (`DylansTechStack.Pro.Worklist`). One
+module has the table, and the other modules publish.
+
+- The aggregate that is the work has a `WorkAssignment<SeatId, RoleId>` from `DylansTechStack.Pro.Worklist.Abstractions`:
+  `ToPerson`, `ToRole`, `Claim`, `Release` and `MoveToRole`. `Claim` and `Release` return a `Result`. The command checks that the
+  caller holds the role before it calls `Claim`.
+- Each module with work maps its domain events to `WorkItemChangedV1` in an `IOutboundIntegrationEvent` class. The event has the
+  current state and every person who has the work on the list. Return `WorkItemChangedV1.Removed(item, asOf)` when the work ends.
+  Read the clock for `asOf` before the class reads the state. Set `TenantId` in an application with Tenancy.
+- The module computes `OverdueAt` in the time zone of the work. Do not write a background service that marks work as overdue.
+- The module with the table declares `class WorkItem : TenantWorkItem<TenantId, SeatId>`, calls
+  `AddWorkItems<WorkItem, SeatId>(Database)` and `AddDomainEventInbox(Database)` in its context, and registers
+  `AddWorklistStore<WorklistContext, WorkItem, SeatId>()`, `AddWorklistTenancy<WorkItem, TenantId, SeatId>()` and
+  `AddWorklistDataLoaders<WorkItem, SeatId>()`. The handlers of its inbox run in `BeginSystem(WorklistWork.SystemScope)`.
+- Write `[RowAccess]` rules for the row class and for `WorkItemVersion`. A seat reads its own rows and no version.
+- A handler reads through `IWorkItemsByPersonDataLoader<SeatId>`. A row gives no permission. The command of the module that owns the
+  work checks the permission.
+
+Full pages: `worklist/overview`, `worklist/publishing-work` and `worklist/storing-and-reading`.
+
 ## Sign-in for a web app (BFF)
 
 A web app that must hold no token signs in through the API. `DylansTechStack.DDD.AspNetCore.Bff` keeps the tokens on
@@ -895,6 +917,7 @@ this skill:
 | The colours and the logos of a tenant (DTS Pro Branding) | `branding/overview`, `branding/colours`, `branding/mail-colours-and-logos` |
 | Clients with contacts, locations and a log (DTS Pro Clients) | `clients/overview`, `clients/using-clients` |
 | The history of a record, who changed what and when (DTS Pro Audit) | `audit/overview` |
+| One list with the open work of a person (DTS Pro Worklist) | `worklist/overview`, `worklist/publishing-work`, `worklist/storing-and-reading` |
 | A web app that signs in through the API and holds no token (`AddBff`, `AddSupabaseBff`, `UseBff`, `MapSupabaseBff`) | `bff` |
 | BFF sessions in a Postgres table (`AddBffSessions`, `AddBffEntityFrameworkStore<TContext>`, `AddBffKeys`, `PersistKeysToBffTable<TContext>`) | `bff-session-store` |
 | Validation rules for value objects without FluentValidation (`Rules<T>`) | `validation-rules` |
