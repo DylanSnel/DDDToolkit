@@ -2830,7 +2830,7 @@ public static OnAny OnAny<TResourceId>(string permission)
     where TResourceId : struct, IEntityId, IEquatable<TResourceId>
 ```
 
-The caller holds `permission` on one resource of the kind or more. The attribute `[OnAnyResource]` on a request writes this requirement. For example, the requirement of this query is `MemberAccess.OnAny<DocumentId>(DocumentPermissions.Edit)`:
+The caller holds `permission` on one resource of the kind or more. For a request with `[OnAnyResource]`, the generator writes this requirement. For example, the generator writes `MemberAccess.OnAny<DocumentId>(DocumentPermissions.Edit)` for this query:
 
 ```csharp
 [OnAnyResource<DocumentId>(DocumentPermissions.Edit)]
@@ -3180,7 +3180,7 @@ A request about several resources of one kind uses [`MemberAccess.OnEach`](#memb
 
 A request about the caller's own place on a resource uses [`MemberAccess.Sees`](#memberaccesssees), which `[OrOwn]` beside `[OnResource]` writes. The check runs the same steps without the permission. A resource the caller may not see gives `Membership.Resource.NotFound`. The check compares the version and keeps the hold.
 
-A request about no single resource uses [`MemberAccess.OnAny`](#memberaccessonany), which `[OnAnyResource]` writes. The check sends one statement. A caller who holds the permission on no resource gets `Membership.NotPermitted`. The check keeps no hold.
+A request about no single resource uses [`MemberAccess.OnAny`](#memberaccessonany). The generator writes this requirement for a request with `[OnAnyResource]`. The check sends one statement. A caller who holds the permission on no resource gets `Membership.NotPermitted`. The check keeps no hold.
 
 It decides the cases of its own resource only. A module with two kinds of resource registers two, and a requirement about a kind nobody registered a check for stops the request rather than letting it through.
 
