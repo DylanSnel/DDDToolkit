@@ -124,6 +124,10 @@ public partial class Order { }
 | [Worklist: publishing work](docs/worklist/publishing-work.md) | `WorkAssignment` for a person or a role, the mapping class with `WorkItemChangedV1`, and the deadline |
 | [Worklist: storing and reading the list](docs/worklist/storing-and-reading.md) | The registration, the tables, the row access rules, `IWorklistReader` and the DataLoader |
 | [Storage](docs/storage/overview.md) | A supporting domain for files: stored files with kinds, uploads through signed URLs, slots, usage per category and kind, and the sweep |
+| [Features](docs/features/overview.md) | A supporting domain for the parts of an application that a tenant can have or miss: its scope, its packages and how the classes connect |
+| [Features: declaring and changing](docs/features/using-features.md) | The catalogue, the classes, the registration, `[RequiresFeature]`, `FeatureService` and features per resource |
+| [Features: copy of the facts per module](docs/features/copies.md) | The events, the table `FeatureCopies` and the handlers of a module |
+| [Features: when a feature is active](docs/features/rules.md) | The order of the rules, the override, the grant, the switch and the lock |
 | [Branding](docs/branding/overview.md) | A supporting domain for the house style of a tenant: its scope, its packages and how the classes connect |
 | [Theme colours of an owner](docs/branding/colours.md) | The class of the application, `IBrandingService`, the event and the errors |
 | [Mail colours and logo slots](docs/branding/mail-colours-and-logos.md) | `MailPalette` for the colours of a mail, and `BrandImageSlots` for the logo that replaces a missing logo |
@@ -250,6 +254,9 @@ not published on nuget.org. Their docs are on this site.
 | `DylansTechStack.Pro.Storage` | [Storage](docs/storage/overview.md), a supporting domain: stored files with kinds, uploads through signed URLs, slots, usage and the sweep. No database in it. |
 | `DylansTechStack.Pro.Storage.EntityFramework` | The table `StoredFiles` in a context of your own, its repository and the registration of the service and the sweep. |
 | `DylansTechStack.Pro.Storage.Tenancy` | The tenant on every new stored file and first in its object path. |
+| `DylansTechStack.Pro.Features` | [Features](docs/features/overview.md), a supporting domain: a catalogue of features, rollout rules, grants, switches and `[RequiresFeature]`. The package contains no database code. |
+| `DylansTechStack.Pro.Features.EntityFramework` | The tables of Features in a context of your own, the store of `FeatureService`, and the table `FeatureCopies` for a module with a copy. |
+| `DylansTechStack.Pro.Features.Tenancy` | The tenant on every new grant, switch and label assignment. |
 | `DylansTechStack.Pro.Branding` | [Branding](docs/branding/overview.md), a supporting domain: the theme colours of a tenant or another owner, the event and the errors. The package contains no database code. |
 | `DylansTechStack.Pro.Branding.Abstractions` | `HexColor`, `MailPalette` and `BrandImageSlots`, for a contracts project. The package `DylansTechStack.Pro.Branding` references this package. |
 | `DylansTechStack.Pro.Branding.EntityFramework` | The table `Branding` in a context of your own, its repository and the registration of the service. |

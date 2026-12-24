@@ -389,6 +389,7 @@ and takes nothing from the check. Do not write an access check in a handler.
 | a signed-in user | `[SignedIn]` |
 | a permission without a marker | `[RequiresPermission(permission)]` |
 | a permission at the place the member names | a package's permission marker on the member: `[AtUnit(permission)]`, `[OnResource(permission)]` |
+| a permission at one unit or more, or on one resource or more | a package's attribute on the request: `[AtAnyUnit(permission)]`, `[OnAnyResource<TResourceId>(permission)]` |
 | the caller's own value, or the request's only permission | `[OrOwn]` on the member |
 | the caller's own value, or one of several permissions | `[OrOwn<TResource>]` on the member |
 | the caller's own value only | `[Own]` on the member. `[OwnOnly]` on the request is optional. |
@@ -580,6 +581,44 @@ shares a bucket sets its own prefix. In a host with two modules that store files
 One of the modules renames its classes with `[assembly: TemplateFacadeName("StorageService", "InspectionStorage")]`.
 Do not write a table of files, a key scheme or an image check by hand. Full page:
 `storage/overview`.
+
+## Features
+
+An application with parts that a tenant can have or miss uses Features of DTS Pro (`DylansTechStack.Pro.Features`).
+
+```csharp
+public static class ProjectFeatures
+{
+    public const string Phasing = "phasing";
+
+    [Features]
+    public static IReadOnlyList<Feature> All { get; } = [new(Phasing, "Phasing", Availability.Included) { PerResource = true }];
+}
+
+[RequiresFeature(ProjectFeatures.Phasing)]   // commands only
+public sealed record SetUpPhasingCommand([OnResource(ProjectPermissions.ManagePhases)] ProjectId Project)
+    : IResultCommand<Project>, IProjectsRequest;
+
+services.AddFeatures(options => options.AddFrom(typeof(ProjectFeatures)));
+services.AddFeatureCopy<IProjectsRequest, ProjectsContext>();   // modelBuilder.AddFeatureCopy() maps FeatureCopies
+services.AddFeatureAccess<IProjectsRequest>();                  // the check of [RequiresFeature]
+```
+
+- One module owns the tables. It declares `[FeatureControlAggregate<TId>]`, `[FeatureSwitchAggregate<TId>]`,
+  `[FeatureRuleAggregate<TId>]`, `[FeatureLabelAggregate<TId>]` and `[LabelAssignmentAggregate<TId>]`, calls
+  `modelBuilder.AddFeatures(scope: nameof(FeatureSwitch.TenantId))`, `services.AddFeaturesEntityFramework<TContext>()`
+  and `services.AddFeaturesTenancy()`, and changes the rows with `FeatureService`. Its outbox registration calls
+  `outbox.AddFeaturesDomainEvents()`, because the events of the package are generic.
+- Another module can keep a copy with `services.AddFeatureCopy<TRequests, TContext>()`. The module that owns the
+  tables then publishes `IFeatureFactsReader.ReadTenantAsync` and `ReadRulesAsync` in integration events, and the
+  handlers of the other module call `IFeatureCopy<TRequests>.SetTenantAsync` and `SetRulesAsync`.
+  `IFeatures<TRequests>` reads the copy, or the tables of Features when the module has no copy. Do not query the
+  tables of Features from another module by hand.
+- A handler takes `IFeatures<TRequests>` for `IsActiveAsync`, `ListAsync` and `FindAsync`.
+- A feature is active when it is released (enforced rule, override, label rule, rule for everyone, catalogue) and an
+  operator locked it on, or no lock is set and the tenant has the feature with its switch on.
+- `FeatureSet` holds the features of one resource, such as a project.
+- Do not write a table of flags or an `if` on a tenant id by hand. Full page: `features/overview`.
 
 ## Branding
 
@@ -915,6 +954,7 @@ this skill:
 | The activity and the duration of each request (`DtsTelemetry`), OpenTelemetry in a host | `telemetry` |
 | Files through `IObjectStorage` and Supabase Storage | `supabase-storage` |
 | A table of files with kinds, slots, usage and clean-up (DTS Pro Storage) | `storage/overview` |
+| Features that a tenant can have or miss (DTS Pro Features) | `features/overview`, `features/using-features`, `features/copies`, `features/rules` |
 | The colours and the logos of a tenant (DTS Pro Branding) | `branding/overview`, `branding/colours`, `branding/mail-colours-and-logos` |
 | Clients with contacts, locations and a log (DTS Pro Clients) | `clients/overview`, `clients/using-clients` |
 | The history of a record, who changed what and when (DTS Pro Audit) | `audit/overview` |
