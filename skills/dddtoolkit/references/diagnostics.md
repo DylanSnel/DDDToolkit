@@ -756,7 +756,7 @@ build reports:
 - `[InTenant]` beside `[RequiresPermission]`, `[AtUnit(permission)]` or `[AtAnyUnit(permission)]`. Only a seat in the tenant or
   system work there holds a permission of Tenancy's.
 - `[SignedIn]` beside `[Operator]`.
-- `[SignedIn]` beside `[OwnOnly]` with `[Own]` on a `Guid`. Only a signed-in user has an identity.
+- `[SignedIn]` beside `[OwnOnly]` with `[Own]` on a `Guid`. Only a signed-in caller has an identity.
 - `[InTenant]` or `[SignedIn]` beside `[OwnOnly]` with `[Own]` on the seat id.
 - `[InTenant]` beside a permission of Tenancy's with `[OrOwn]` on the seat id. The caller is in the tenant in both cases.
 - An attribute that the base request already has.
