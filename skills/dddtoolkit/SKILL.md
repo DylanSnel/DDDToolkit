@@ -704,7 +704,7 @@ outbox.AddClientsDomainEvents().AddClientNoteDomainEvents();
 
 ## Operators
 
-An application with staff who run it uses Operators of DTS Pro (`DylansTechStack.Pro.Operators`). An operator works for the
+An application with operators who run it uses Operators of DTS Pro (`DylansTechStack.Pro.Operators`). An operator works for the
 company behind the application and has no seat in a tenant. The package works without Tenancy.
 
 ```csharp
@@ -752,7 +752,7 @@ public sealed record AddOperatorCommand(OperatorAddress Address, OperatorName Na
   the database role of an operator may run.
 - The application writes the `[RowAccess]` rules of `Operator`. A rule that reads the row of the caller calls an
   `[AccessFunction<Operator>]`.
-- Do not write a staff table or a check of a staff role by hand. Full pages: `operators/overview` and
+- Do not write a table of operators or a check of an operator role by hand. Full pages: `operators/overview` and
   `operators/using-operators`.
 
 ## History of records

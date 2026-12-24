@@ -119,12 +119,13 @@ manage the operators.
 ## The first operator and the sign-in
 
 A new environment has no operator, so nobody can send `AddOperatorCommand`. A start-up task adds the first operator as
-system work, with the address from the configuration:
+system work, with the address from the configuration. `OperatorWork.Scope` is a constant of the application with the value
+`operators`:
 
 **Backoffice.Infrastructure/FirstOperatorSeeder.cs**
 
 ```csharp
-using (access.BeginSystem("operators"))
+using (access.BeginSystem(OperatorWork.Scope))
 {
     await operators.AddFirstAsync(address, name, OperatorRoleKey.Create(OperatorRoles.Admin), cancellationToken);
 }
@@ -143,7 +144,7 @@ rules of the Tenancy sample are:
 |---|---|---|
 | `ActiveOperatorsSeeEveryOperator` | an active operator | reads every operator |
 | `AdminsManageTheOperators` | an operator with the role `admin` | adds and changes operators |
-| `OperatorWorkManagesTheOperators` | system work with the scope `operators` | reads, adds and changes every operator. The seeder adds the first operator with it. |
+| `OperatorWorkManagesTheOperators` | system work with the scope `OperatorWork.Scope` | reads, adds and changes every operator. The seeder adds the first operator with it. |
 
 The access check reads the grants of the caller through these rules, so every operator needs a rule that lets the operator read
 their row. A rule that reads the row of the caller in the table `Operators` calls an access function, because a policy cannot read its
