@@ -11,8 +11,8 @@ namespace DTS.DDD.EntityFramework.Conventions;
 /// domain project without that reference.
 /// </summary>
 /// <remarks>
-/// The configuration of the context wins. A child entity with a <c>DbSet</c>, or one that <c>OnModelCreating</c>
-/// configures with <c>Entity&lt;T&gt;()</c> or <c>HasMany</c>, keeps its own entity type. The convention runs when the
+/// The convention leaves a child entity with a <c>DbSet</c>, or one that <c>OnModelCreating</c> configures with
+/// <c>Entity&lt;T&gt;()</c> or <c>HasMany</c>, as its own entity type. The convention runs when the
 /// model is finished, because Entity Framework refuses <c>Entity&lt;T&gt;()</c> for a class that is already owned.
 /// A class that derives from <c>Entity&lt;TId&gt;</c> without the attribute is left as Entity Framework maps it.
 /// </remarks>

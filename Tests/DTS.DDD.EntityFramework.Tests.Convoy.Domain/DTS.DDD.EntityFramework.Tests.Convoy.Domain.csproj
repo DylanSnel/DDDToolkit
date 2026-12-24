@@ -15,7 +15,7 @@
     <ProjectReference Include="..\..\Source\DTS.DDD\DTS.DDD.csproj" />
   </ItemGroup>
 
-  <!-- The generator. A NuGet consumer gets it through the package above; inside this repository it is wired by hand. -->
+  <!-- The generator. A NuGet consumer gets the generator with the package DylansTechStack.DDD. In this repository the project references the analyzer project. -->
   <ItemGroup>
     <ProjectReference Include="..\..\Source\DTS.DDD.Analyzers\DTS.DDD.Analyzers.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
   </ItemGroup>
