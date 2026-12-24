@@ -11,8 +11,8 @@ namespace DTS.DDD.Access;
 /// requirement, and looks only at the requirement. <see cref="RequireAsync"/> then checks the caller, and may read from the
 /// database.
 /// <para>
-/// <see cref="RequireAsync"/> lets the caller through when it returns. It refuses the caller with an
-/// <see cref="Results.ErrorException"/>, which has the refusal code of the module that owns the request. A <c>switch</c> over
+/// <see cref="RequireAsync"/> lets the caller through when the method returns. <see cref="RequireAsync"/> refuses the caller
+/// with an <see cref="Results.ErrorException"/>, which has the refusal code of the module that owns the request. A <c>switch</c> over
 /// the requirements that <see cref="Decides"/> accepts ends in <c>default: throw</c>. A requirement that somebody adds later
 /// without a branch is then refused.
 /// </para>
