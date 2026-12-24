@@ -45,7 +45,7 @@ Three things are said apart from each other, and any of the one goes with any of
 | `IReadOnlyList<ResourcePermission> Permissions { get; }` | The permissions on the resource, each once, as they are declared: every permission asked about on a resource of this kind. |
 | `bool OwnersByRole { get; }` | Whether the resource is marked [`OwnersByRoleAttribute`](resource-and-members.md#ownersbyroleattribute). The owners of a marked resource are the members that hold the owner role. The resource has no owner column, and nobody holds a permission by owning the resource. |
 | `IReadOnlyList<string> OwnerPermissions { get; }` | The permissions the owner holds by owning the resource, those marked `Owner`, in the order they are declared. The owner holds no role, so this is all it holds by owning it. Empty for a resource whose owners hold a role ([`OwnersByRole`](#membershiprules)). |
-| [`EveryMemberPermission`](#everymemberpermission) | The permission every member holds by being one, whatever roles it holds, or `null`. |
+| [`EveryMemberPermission`](#everymemberpermission) | The permission that every member holds without a role, or `null`. |
 | [`EveryMemberPermissions`](#everymemberpermissions) | The permissions marked `EveryMember`, in the order they are declared. |
 | `RolePermissions RolePermissions { get; }` | Which permissions a member's role can give on the resource, wherever the roles come from. |
 | [`ManagesMembersPermission`](#managesmemberspermission) | The permission that manages the members of a resource, the one marked `ManagesMembers`, or `null`. |
@@ -109,7 +109,7 @@ A permission held from above is not cut by what a role gives ([`OnAttribute.InRo
 public string? EveryMemberPermission { get; }
 ```
 
-The permission every member holds by being one, whatever roles it holds, or `null`. The permission is usually the one that sees the resource. Without this permission, only the members and the owner see the resource. Where a resource is reached from above ([`ReachFromAbove`](#reachfromabove)), a caller there needs this permission to see the resource.
+The permission that every member holds without a role, or `null`. A member usually needs this permission to see the resource. Without this permission, only the members and the owner see the resource. Where a resource is reached from above ([`ReachFromAbove`](#reachfromabove)), a caller there needs this permission to see the resource.
 
 Where the rules mark a permission per kind of seat ([`EveryMemberPermissions`](#everymemberpermissions)), this property returns the permission whose `Kinds` list `SeatKinds.InOrganization`, or the first permission when no `Kinds` list does.
 
@@ -956,9 +956,9 @@ On a resource marked [`OwnersByRoleAttribute`](resource-and-members.md#ownersbyr
 public bool EveryMember { get; set; }
 ```
 
-Whether every member holds the permission by being a member, whatever roles it holds, or none. Usually the permission that sees the resource. `false` unless said.
+Whether every member holds the permission by being a member, whatever roles it holds, or none. A member usually needs this permission to see the resource. The default is `false`.
 
-With `EveryMember = true`, a member holds the permission for as long as the membership runs. The rules can let a resource be reached from above. A caller that holds this permission where the resource sits then sees the resource. A resource has at most one such permission for each kind of seat. Mark a second permission for other [`Kinds`](#kinds), such as `quays.visit` for guests. A guest then sees the resource without holding `quays.view`. Only the permission for the kinds inside the organization shows the resource to a caller from above.
+With `EveryMember = true`, a member holds the permission for as long as the membership runs. The rules can let a resource be reached from above. A caller that holds this permission where the resource sits then sees the resource. A resource has at most one such permission for each kind of seat. Mark a second permission for other [`Kinds`](#kinds), such as `quays.visit` for guests. A guest then sees the resource without holding `quays.view`. A caller above the resource sees the resource only with the permission for the kinds inside the organization.
 
 #### `InRoles`
 
