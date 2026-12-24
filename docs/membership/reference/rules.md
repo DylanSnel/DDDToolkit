@@ -533,7 +533,7 @@ Where the roles a member holds on a resource come from: one choice of three, whi
 ```csharp
 Roles.Fixed([new("contributor", [DocumentPermissions.View, DocumentPermissions.Edit]), new("onlooker", [DocumentPermissions.View])])
 Roles.Custom(starters: [new("editor", [BoardPermissions.View, BoardPermissions.Edit])])
-Roles.External(OrganizationFunctions.RolesWithPermission)
+Roles.External(TenancyFunctions.RolesWithPermission)
 ```
 
 - **Fixed**: roles in code, the same for everybody, changed with a deploy. A member holds one by its name, as a [`NamedRole`](resource-and-members.md#namedrole).
@@ -619,7 +619,7 @@ Roles the application keeps in a repository of its own, such as the roles of its
 
   ```csharp
   Roles.External(
-      OrganizationFunctions.RolesWithPermission,
+      TenancyFunctions.RolesWithPermission,
       sets:
       [
           RoleSet.Named("Staff", kinds: [SeatKinds.InOrganization]),
