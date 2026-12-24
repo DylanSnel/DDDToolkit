@@ -81,7 +81,7 @@ public sealed class SingleValueObjectGenerator : IIncrementalGenerator
                     writer.Line("/// <summary>The value. Set DDD_ImplicitConversions to false for no conversions.</summary>");
                     writer.Line("public static implicit operator " + value.FullyQualifiedName + "(" + name + " value) => (value ?? throw new global::System.ArgumentNullException(nameof(value))).Value;");
                     writer.Line();
-                    writer.Line("/// <summary>A value object of the value. The conversion does not validate the value. ToValid() checks it. Set DDD_ImplicitConversions to false for no conversions.</summary>");
+                    writer.Line("/// <summary>A value object of the value. The conversion does not validate the value. ToValid() validates it. Set DDD_ImplicitConversions to false for no conversions.</summary>");
                     writer.Line("public static implicit operator " + name + "(" + value.FullyQualifiedName + " value) => new(value);");
                 }
 
@@ -126,7 +126,7 @@ public sealed class SingleValueObjectGenerator : IIncrementalGenerator
                 if (implicitConversions && definition.ValueConvertible)
                 {
                     writer.Line();
-                    writer.Line("/// <summary>The value, validated. Throws InvalidValueObjectException when it is invalid. Set DDD_ImplicitConversions to false for no conversions.</summary>");
+                    writer.Line("/// <summary>Validates the value. Throws InvalidValueObjectException when the value is invalid. Set DDD_ImplicitConversions to false for no conversions.</summary>");
                     writer.Line("public static implicit operator " + validName + "(" + value.FullyQualifiedName + " value) => new(value);");
                 }
             }

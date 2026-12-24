@@ -41,6 +41,7 @@ this changelog lists for DTS Pro. DTS Pro 0.65.0 has these other changes:
 - Breaking: a child entity of a domain project without Entity Framework was a separate entity type when the context did not
   map it. The child entity is now an owned type. Remove `OwnsMany` and `OwnsOne` without other configuration from
   `OnModelCreating`. Declare a `DbSet` or call `Entity<T>()` for a child entity that keeps its own entity type.
+- The Tenancy reference and the skill page `references/tenancy.md` describe `TenancyAccessEvents` of DTS Pro.
 
 ## [0.64.0] - 2026-12-23
 

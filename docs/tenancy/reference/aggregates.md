@@ -3073,7 +3073,7 @@ The key of a role, such as `site-lead`: 1 to 64 lowercase letters `a` to `z`, di
 | `bool IsWellFormed { get; }` | Whether the key follows [`Pattern`](#rolekey) and is at most [`MaxLength`](#rolekey) characters. |
 | [`Create(string)`](#createstring) | A key from what a person typed: trimmed and lowercased, and not yet checked. |
 | [`FromText(string?)`](#fromtextstring) | The key for a name or a starter role key: accents removed, lowercase, every run of other characters one hyphen, at most 60 characters. |
-| [`Validate(ValidationErrorBuilder)`](#validatevalidationerrorbuilder) | The rules, as a list of reasons. |
+| [`Validate(ValidationErrorBuilder)`](#validatevalidationerrorbuilder) | Adds a failure for each rule that the value breaks. |
 | [`ToValid()`](#tovalid) | The always-valid twin. |
 | [`implicit operator string(RoleKey)`](#implicit-operator-stringrolekey) | The value. |
 | [`implicit operator RoleKey(string)`](#implicit-operator-rolekeystring) | A value object of the value. |
@@ -3124,7 +3124,7 @@ The key for a name or a starter role key: accents removed, lowercase, every run 
 protected override void Validate(ValidationErrorBuilder errors)
 ```
 
-The rules, as a list of reasons. Override this instead of `ValueObject.Validate` when a caller needs to know *why* a value was refused. A run that adds nothing to `errors` is a pass.
+Adds a failure for each rule that the value breaks. Override this method in place of `ValueObject.Validate` when a caller needs the reason of a refusal.
 
 Both overloads run. The value is valid when `ValueObject.Validate` returns `true` and this method adds no failure. Overriding only one is the normal case. With DTS.DDD.FluentValidation referenced, the generator writes this method. Then override neither overload and write rules instead.
 
@@ -3192,7 +3192,7 @@ public ValidRoleKey(string value)
 public static implicit operator ValidRoleKey(string value)
 ```
 
-The value, validated. Throws InvalidValueObjectException when it is invalid. Set DDD\_ImplicitConversions to false for no conversions.
+Validates the value. Throws InvalidValueObjectException when the value is invalid. Set DDD\_ImplicitConversions to false for no conversions.
 
 ### `RoleAudience`
 

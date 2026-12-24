@@ -921,7 +921,7 @@ Returns the domain of an e-mail address. The domain is the part after the last `
 protected override void Validate(ValidationErrorBuilder errors)
 ```
 
-The rules, as a list of reasons. Override this instead of `ValueObject.Validate` when a caller needs to know *why* a value was refused. A run that adds nothing to `errors` is a pass.
+Adds a failure for each rule that the value breaks. Override this method in place of `ValueObject.Validate` when a caller needs the reason of a refusal.
 
 Both overloads run. The value is valid when `ValueObject.Validate` returns `true` and this method adds no failure. Overriding only one is the normal case. With DTS.DDD.FluentValidation referenced, the generator writes this method. Then override neither overload and write rules instead.
 
@@ -1011,7 +1011,7 @@ Makes a slug from text that a person typed. The method trims and lowercases the 
 protected override void Validate(ValidationErrorBuilder errors)
 ```
 
-The rules, as a list of reasons. Override this instead of `ValueObject.Validate` when a caller needs to know *why* a value was refused. A run that adds nothing to `errors` is a pass.
+Adds a failure for each rule that the value breaks. Override this method in place of `ValueObject.Validate` when a caller needs the reason of a refusal.
 
 Both overloads run. The value is valid when `ValueObject.Validate` returns `true` and this method adds no failure. Overriding only one is the normal case. With DTS.DDD.FluentValidation referenced, the generator writes this method. Then override neither overload and write rules instead.
 
@@ -1081,7 +1081,7 @@ public ValidDomainName(string value)
 public static implicit operator ValidDomainName(string value)
 ```
 
-The value, validated. Throws InvalidValueObjectException when it is invalid. Set DDD\_ImplicitConversions to false for no conversions.
+Validates the value. Throws InvalidValueObjectException when the value is invalid. Set DDD\_ImplicitConversions to false for no conversions.
 
 ### `ValidTenantSlug`
 
@@ -1121,7 +1121,7 @@ public ValidTenantSlug(string value)
 public static implicit operator ValidTenantSlug(string value)
 ```
 
-The value, validated. Throws InvalidValueObjectException when it is invalid. Set DDD\_ImplicitConversions to false for no conversions.
+Validates the value. Throws InvalidValueObjectException when the value is invalid. Set DDD\_ImplicitConversions to false for no conversions.
 
 ### `SeatKind`
 
