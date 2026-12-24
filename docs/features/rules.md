@@ -23,8 +23,8 @@ The first of these that exists sets whether a feature is released:
 4. A rule for every tenant.
 5. `Rollout` of the catalogue.
 
-- Among rules of one kind the highest priority counts.
-- With one priority, a rule that holds the feature back counts.
+- Among rules of one kind, the rule with the highest priority counts.
+- When two rules have the same priority, the rule that holds the feature back counts.
 - A rule, an override or a grant outside its period does not count. The start belongs to the period and the end does not.
 
 ## Example with a label and an enforced rule
@@ -32,5 +32,5 @@ The first of these that exists sets whether a feature is released:
 The feature `messages` has `Rollout.Selected`.
 
 1. A rule releases `messages` for the label `beta`. Harbor Works has that label, so the feature is active.
-2. An operator adds an enforced rule for every tenant that holds `messages` back.
+2. An operator adds an enforced rule that holds `messages` back for every tenant.
 3. The enforced rule comes first in the order, so the feature is not active for Harbor Works.

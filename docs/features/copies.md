@@ -5,9 +5,9 @@ sidebar_label: Copy per module
 
 # Copy of the facts per module
 
-The packages are a library. One module of the application, called Features here, owns the tables, the requests and the
-screens. Every other module holds a copy of the facts in its own schema. A fact is a row that counts for the decision, such
-as a grant with its end.
+The packages contain no requests and no screens. One module of the application, called Features here, owns the tables,
+the requests and the screens. Every other module holds a copy of the facts in its own schema. A fact is a row that counts
+for the decision, such as a grant with its end.
 
 ## Path of a change
 
@@ -91,10 +91,10 @@ public sealed class SyncTenantFeatures(IFeatureCopy<IProjectsRequest> copy) : II
 }
 ```
 
-- The handler runs as system work in the tenant of the event, which the module begins in `Around` of its inbox.
+- `Around` of the inbox of the module begins system work in the tenant of the event. The handler runs in that system work.
 - A second event carries the rules. A mapping turns `FeatureRuleChanged` into a contract with the result of `ReadRulesAsync`,
   and the handler of that contract calls `SetRulesAsync`.
-- The facts have the moment at which the read began. The copy skips facts that were read earlier than the facts it holds,
+- The contract has the time at which the read of the facts began. The copy skips facts that were read earlier than the facts it holds,
   so two events can arrive in any order. The hosts that publish the events need clocks that are in sync.
 - Code of the module takes `IFeatures<IProjectsRequest>`. That interface reads the copy, and it reads the tables when the
   module has no copy.
