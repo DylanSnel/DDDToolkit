@@ -685,8 +685,8 @@ public sealed class OpenProjectHandler(TenancyClient tenancy, IProjectRepository
   [integration event](#publishing-an-event).
 - **A separate service.** In a modular monolith the client runs in the same process, without a network call. When the Tenants
   module becomes a separate service, register another `ITenancyClient`, for example one that calls the service with gRPC.
-  The handlers stay the same. The access check and row level security (RLS) then need a copy of the permissions and the
-  grants in the database of the module.
+  The handlers stay the same. The access check and RLS then need a copy of the permissions and the grants in the
+  database of the module.
 
 Membership has two registrations on the client, in the package `DylansTechStack.Pro.Membership.Tenancy`. They
 return the owner role of a resource and the roles that a member can hold

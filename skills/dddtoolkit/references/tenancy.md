@@ -139,9 +139,9 @@ public sealed partial class ShopSeat
    `access.BeginTokenIn(tenant, seat, scope)`, `access.BeginIntegrationIn(tenant, connection, scope)` (work of a
    connection with another system) and `access.TenantsToSweepAsync(scope, ct)`. A module that sees only
    Tenancy's ids says which they are once, in its application project,
-   `[assembly: TenancyIds<TenantId, SeatId, OrganizationUnitId, RoleId>]`, and gets `TenancyAccessManager` in its
-   root namespace, the alias `TenancyClient`, `db.Tenancy()` and `services.AddTenancyAccess<TRequests, TContext>()` in its infrastructure
-   project. Write no `TenancyWork.BeginSystem<TenantId, SeatId>()`.
+   `[assembly: TenancyIds<TenantId, SeatId, OrganizationUnitId, RoleId>]`, and gets `TenancyAccessManager` in the
+   root namespace of that project and the global alias `TenancyClient`. The infrastructure project of the module gets
+   `db.Tenancy()` and `services.AddTenancyAccess<TRequests, TContext>()`. Write no `TenancyWork.BeginSystem<TenantId, SeatId>()`.
 
    ```csharp
    public sealed class FirstTenant(TenantService tenants, TenancyAccessManager access)
