@@ -117,7 +117,7 @@ const sidebars = {
           link: { type: 'doc', id: 'extensibility/overview' },
           items: [
             { type: 'doc', id: 'extensibility/overview', label: 'Overview' },
-            { type: 'doc', id: 'extensibility/using-fields', label: 'Declaring and changing' },
+            { type: 'doc', id: 'extensibility/using-fields', label: 'Declaring and changing fields' },
           ],
         },
         {
@@ -127,7 +127,7 @@ const sidebars = {
           link: { type: 'doc', id: 'clients/overview' },
           items: [
             { type: 'doc', id: 'clients/overview', label: 'Overview' },
-            { type: 'doc', id: 'clients/using-clients', label: 'Declaring and changing' },
+            { type: 'doc', id: 'clients/using-clients', label: 'Declaring and changing fields' },
           ],
         },
         {
