@@ -3290,7 +3290,8 @@ A request requires every requirement attribute and marker on it. So an attribute
 adds nothing:
 
 - Only a seat in the tenant, or system work there, holds a permission of Tenancy's, from `[RequiresPermission]`,
-  `[AtUnit(permission)]` or `[AtAnyUnit(permission)]`. So `[InTenant]` beside such a permission adds nothing.
+  `[AtUnit(permission)]` or `[AtAnyUnit(permission)]`. So `[InTenant]` without a `[ForTenant]` member
+  adds nothing beside such a permission.
 - `[Operator]` lets through only a signed-in caller with an operator's token role. So `[SignedIn]` beside it adds
   nothing.
 
@@ -3332,6 +3333,7 @@ Examples:
 | Beside | Reported | Because |
 |---|---|---|
 | `[SignedIn]` beside `[RequiresPermission]` | no | system work holds every permission and has no sign-in. So the two together require more than the permission alone |
+| `[InTenant]` with a `[ForTenant]` member beside `[RequiresPermission]` | no | `[InTenant]` also checks the tenant that the member names, and the permission does not require that check |
 | `[InTenant]` beside `[RequiresPermission]` with `[OrOwn]` on the seat id | yes | both ways through need a caller in the tenant: the caller's own seat, or a permission of Tenancy's |
 | `[InTenant]` beside `[RequiresPermission]` with `[OrOwn]` on a `Guid` | no | a verified identity is no seat, so the caller's own way through does not require the tenant |
 | `[InTenant]` beside `[OnResource(permission)]` and `[AtUnit(permission)]` | yes | the permission at the unit is held only in the tenant, whatever the resource requires |
