@@ -323,7 +323,7 @@ Roles.External(
     ])
 ```
 
-- The sets hold names, kinds and a permission. They hold no roles, because the tenant makes its roles in Tenancy.
+- The sets hold names, kinds and a permission. The sets hold no roles, because the tenant makes its roles in Tenancy.
 - Declare the set of the guests second. The first set holds the tenant's roles with the audience `Organization` or `Resource`. The second set holds the roles with the
   audience `RoleAudience.Outside`. Rules with the tenant's roles have two sets at most.
 - The member service takes the set from the kind of the seat. The member service refuses a role of the other set with
@@ -331,7 +331,7 @@ Roles.External(
 - Changing the members of the first set requires the permission marked `ManagesMembers`. Changing the members of the second
   set requires its `membersManagedWith`. On Postgres the policy of the member table checks the same permission for each row.
 - Rules without `sets` have one set, for the kinds inside the organization. A role with the audience `Outside` is then in no
-  set, so nobody can hold it on the resource.
+  set, so nobody can hold that role on the resource.
 - `Kinds` on a permission lists the kinds of seat that can hold the permission
   ([Kinds of seat and role sets](permissions-and-roles.md#kinds-of-seat-and-role-sets)). A role for guests gives a guest only the permissions
   that list the kind of the guest.
@@ -352,7 +352,7 @@ flowchart LR
     class tove bad
 ```
 
-A guest and an employee can hold different permissions to see the same resource. For example, a client visits a quay without
+A guest and a seat inside the organization can hold different permissions to see the same resource. For example, a client visits a quay without
 reading the list of the crew. Mark one `EveryMember` permission for each side. The generator reports
 [DDD00093](../diagnostics.md#ddd00093) when the two permissions have a kind in common:
 

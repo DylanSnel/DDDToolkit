@@ -265,11 +265,11 @@ The tenant's active roles that grant `permission`, also for a seat outside the o
 
 **Example**
 
-Whether a member of a workshop holds a role that grants the permission:
+Membership compares the roles of a member with the roles that `IRolesWithPermission` returns. The generator writes this class for a resource with the roles of Tenancy. A class for another resource calls `RolesThatGive` in the same method:
 
 ```csharp
-var giving = db.Tenancy().RolesThatGive("workshops.edit");
-var held = await db.WorkshopRoles.AnyAsync(role => role.MemberId == seat && giving.Contains(role.RoleId), cancellationToken);
+public IQueryable<RoleId> RolesWith(DbContext context, CurrentUserSnapshot caller, string permission)
+    => ((ProjectsContext)context).Tenancy().RolesThatGive(permission);
 ```
 
 #### `RolesWithPermission(IReadOnlyCollection<string>)`
