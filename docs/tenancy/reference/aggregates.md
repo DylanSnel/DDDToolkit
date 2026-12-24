@@ -531,7 +531,7 @@ Puts a closed tenant back in use. The seats of the tenant have the roles that th
 
 **Type parameters**
 
-- `TSeatId`: The application's seat id. The actor is closed over this id, because a tenant does not know the seat id.
+- `TSeatId`: The application's seat id. `TenantAggregate<TTenantId>` has no type parameter for the seat id, so the actor on the event is closed over this id.
 
 **Returns**: A success, or `Tenancy.Tenant.State` when the tenant is not closed.
 

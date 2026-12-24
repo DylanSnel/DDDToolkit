@@ -302,11 +302,11 @@ public sealed partial class ShopSeat
   `ReactivateAsync` refuses a seat without an identity (a cancelled or declined invitation) with
   `Tenancy.Seat.Identity-Required`. Invite the person again.
 - **Suspend, close and reopen a tenant.** `tenants.SuspendAsync(reason, ct)`, `ReactivateAsync(ct)`, `CloseAsync(reason, ct)`
-  and `ReopenAsync(ct)` accept only system work in that tenant. Call these methods inside `access.BeginSystemIn(tenant)`,
-  or from the handler of a command marked `[Operator]` with a `[ForTenant] TenantId Tenant` member. The access check
-  refuses the seats of a suspended or closed tenant with `Tenancy.Tenant.Inactive`. A closed tenant keeps every row. `ReopenAsync` makes the tenant active again with the
-  seats, units, roles and grants that the tenant had at the closing. `ReopenAsync` does not check that an administrator
-  remains.
+  and `ReopenAsync(ct)` accept only system work in the caller's tenant, and they change the caller's tenant. Call these
+  methods inside `access.BeginSystemIn(tenant)`, or from the handler of a command marked `[Operator]` with a
+  `[ForTenant] TenantId Tenant` member. The access check refuses the seats of a suspended or closed tenant with
+  `Tenancy.Tenant.Inactive`. A closed tenant keeps every row. `ReopenAsync` makes the tenant active again with the seats,
+  units, roles and grants that the tenant had at the closing. `ReopenAsync` does not check that an administrator remains.
 - **Role keys.** Every role has a `Key` (the value object `RoleKey`, such as `site-lead`), unique in the tenant and
   fixed when the role is made. Refer to a role by its key in configuration that moves between environments, never by
   its id. A copy of a starter role gets the starter role's key. `roles.CreateAsync(name, ..., key:)` takes a key for

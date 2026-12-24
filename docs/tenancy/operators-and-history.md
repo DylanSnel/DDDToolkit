@@ -123,8 +123,8 @@ flowchart LR
 - The next `SyncStarterRoles()` gives a reopened tenant the changes that the starter roles got in the meantime.
 - System work can remove the last administrator of a closed tenant. `ReopenAsync` does not check that an administrator
   remains.
-- `ReopenAsync` raises `TenantReopened`. The [access history](#access-history) keeps the event with the operator who reopened
-  the tenant.
+- `ReopenAsync` raises `TenantReopened`. The [access history](#access-history) keeps the event with its
+  actor (`By`), for example the operator who reopened the tenant.
 
 ## Who changed a row
 
