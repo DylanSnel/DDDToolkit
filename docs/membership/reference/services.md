@@ -2018,8 +2018,6 @@ It answers what a caller holds and nothing more. Who may add a member, give a ro
 | [`Reach(string)`](#reachstring) | The resources the caller reaches for `permission`, as a set a statement of your own takes: the lower level under `db.Boards.WhereIHold(permission)`, for a statement that reads how each resource is held, or one on another context than the request's. |
 | [`ReachSeen()`](#reachseen) | The resources the caller sees, as a set a statement of your own takes: those it is a member of now, whatever roles it holds there; those it owns, from the moment the resource names it; and, where the rules let a resource be reached from above and name the permission every member holds ([`MembershipRules.EveryMemberPermission`](rules.md#everymemberpermission)), those that sit where the caller holds that permission, or below. |
 | [`HoldAsync(TResource, string, CancellationToken)`](#holdasynctresource-string-cancellationtoken) | What the caller holds on `resource`, in one statement: `null` when the caller does not see it, which is also the answer for a resource that no longer exists; otherwise the resource, the version it is at, and how the caller holds `permission` on it and until when, if it does. |
-| [`HoldsOnAnyAsync(string, CancellationToken)`](#holdsonanyasyncstring-cancellationtoken) | Whether the caller holds `permission` on one resource of the kind or more, now, in one statement. |
-| [`RequireOnAnyAsync(string, CancellationToken)`](#requireonanyasyncstring-cancellationtoken) | Requires the caller to hold `permission` on one resource of the kind or more, now. |
 | [`RequireAsync(TResource, string, CancellationToken)`](#requireasynctresource-string-cancellationtoken) | Requires the caller to hold `permission` on `resource`: what a command about one resource passes before it changes it. |
 | [`ViaAsync(TResource, string, CancellationToken)`](#viaasynctresource-string-cancellationtoken) | How the caller holds `permission` on a resource it may see, or `null` when it does not hold it: for a query that answers with what its caller may do, where not holding the permission is an answer and not a refusal. |
 | [`PermissionsOnAsync(IReadOnlyCollection<TResource>, IReadOnlyCollection<string>, CancellationToken)`](#permissionsonasyncireadonlycollectiontresource-ireadonlycollectionstring-cancellationtoken) | The permissions of `permissions` the caller holds on each of `resources` it sees, in one statement whatever their number, keyed by the resources that were given. |
@@ -2078,41 +2076,6 @@ What the caller holds on `resource`, in one statement: `null` when the caller do
 **Exceptions**
 
 - `ArgumentNullException`: `resource` is null.
-
-#### `HoldsOnAnyAsync(string, CancellationToken)`
-
-```csharp
-public Task<bool> HoldsOnAnyAsync(string permission, CancellationToken cancellationToken)
-```
-
-Whether the caller holds `permission` on one resource of the kind or more, now, in one statement. System work holds every permission, so the answer for system work is `true`, also when no resource exists. The method refuses nobody. A request that requires the permission uses `[OnAnyResource]`.
-
-**Parameters**
-
-- `permission`: A permission.
-- `cancellationToken`: Cancels the query.
-
-**Exceptions**
-
-- `ArgumentException`: `permission` is blank.
-
-#### `RequireOnAnyAsync(string, CancellationToken)`
-
-```csharp
-public Task<Result> RequireOnAnyAsync(string permission, CancellationToken cancellationToken)
-```
-
-Requires the caller to hold `permission` on one resource of the kind or more, now. Another caller gets `Membership.NotPermitted`, which names the permission. When the rules use [`MemberSource.Resolved`](rules.md#resolveddatabasefunction), the method first calls `ICurrentMember.Require` of the application. That method throws the refusal of the application.
-
-**Parameters**
-
-- `permission`: A permission.
-- `cancellationToken`: Cancels the query.
-
-**Exceptions**
-
-- `ArgumentException`: `permission` is blank.
-- `ErrorException`: The application refuses the caller.
 
 #### `RequireAsync(TResource, string, CancellationToken)`
 
@@ -2557,7 +2520,6 @@ The storage answers, because whether a membership and a role apply now is compar
 | [`ReachSeen()`](#reachseen-1) | The resources the caller sees, as a set the storage puts into a statement: what [`MembershipAccessManager.ReachSeen`](#reachseen) answers. |
 | [`HoldAsync(TResourceId, string, CancellationToken)`](#holdasynctresourceid-string-cancellationtoken) | What the caller holds on one resource, in one statement: `null` when the caller does not see the resource, which is also the answer for a resource that does not exist; otherwise the resource, its version, and how the caller holds `permission` on it and until when, if it does. |
 | [`HoldEachAsync(IReadOnlyCollection<TResourceId>, string, CancellationToken)`](#holdeachasyncireadonlycollectiontresourceid-string-cancellationtoken) | What the caller holds on each of `resources`, in one statement. |
-| [`HoldsOnAnyAsync(string, CancellationToken)`](#holdsonanyasyncstring-cancellationtoken-1) | Whether the caller holds `permission` on one resource of the kind or more, now, in one statement. |
 | [`PermissionsOnAsync(IReadOnlyCollection<TResourceId>, IReadOnlyCollection<string>, CancellationToken)`](#permissionsonasyncireadonlycollectiontresourceid-ireadonlycollectionstring-cancellationtoken) | The permissions of `permissions` the caller holds on each of `resources` it sees, in one statement whatever their number. |
 
 #### `RequireCurrentUser()`
@@ -2630,19 +2592,6 @@ What the caller holds on each of `resources`, in one statement. The answer has a
 
 - `ArgumentException`: More than [`MembershipAccessManager.MostResources`](#membershipaccessmanager) different resources are asked about.
 
-#### `HoldsOnAnyAsync(string, CancellationToken)`
-
-```csharp
-Task<bool> HoldsOnAnyAsync(string permission, CancellationToken cancellationToken)
-```
-
-Whether the caller holds `permission` on one resource of the kind or more, now, in one statement. The answer is `true` for system work, also when no resource exists. The method refuses nobody.
-
-**Parameters**
-
-- `permission`: A permission.
-- `cancellationToken`: Cancels the query.
-
 #### `PermissionsOnAsync(IReadOnlyCollection<TResourceId>, IReadOnlyCollection<string>, CancellationToken)`
 
 ```csharp
@@ -2695,36 +2644,6 @@ The caller's fellow members, each once, the caller among them where it is a memb
 
 - `cancellationToken`: Cancels the query.
 
-### `IHeldOnAny<TResourceId>`
-
-```csharp
-public interface IHeldOnAny<TResourceId>
-    where TResourceId : struct, IEntityId, IEquatable<TResourceId>
-```
-
-Requires a permission of the current caller on one resource of the kind or more. `AddMembership` of the Entity Framework package registers the service for each resource. The service names the id of the resource and no aggregate, so a module that does not own the resource can use it. [`MemberOnAnyCheck<TResourceId>`](#memberonanychecktresourceid) takes the service.
-
-**Type parameters**
-
-- `TResourceId`: The id of the kind of resource.
-
-| Member | Summary |
-|---|---|
-| [`RequireAsync(string, CancellationToken)`](#requireasyncstring-cancellationtoken-1) | Succeeds for a caller who holds `permission` on one resource or more, now, and for system work. |
-
-#### `RequireAsync(string, CancellationToken)`
-
-```csharp
-Task<Result> RequireAsync(string permission, CancellationToken cancellationToken)
-```
-
-Succeeds for a caller who holds `permission` on one resource or more, now, and for system work. Another caller gets `Membership.NotPermitted`, which names the permission.
-
-**Parameters**
-
-- `permission`: A permission.
-- `cancellationToken`: Cancels the query.
-
 ## Requirements
 
 Namespace `DTS.Membership.Access`.
@@ -2756,7 +2675,7 @@ public sealed record ShareDocument(
 public sealed record ListDocuments : IDocumentsRequest;
 ```
 
-([`OnResourceAttribute`](#onresourceattribute), [`ExpectedVersionAttribute`](#expectedversionattribute), [`SeenWithAttribute<TResourceId>`](#seenwithattributetresourceid), [`OnAnyResourceAttribute<TResourceId>`](#onanyresourceattributetresourceid)). These methods stay for a requirement computed from the request's values.
+([`OnResourceAttribute`](#onresourceattribute), [`ExpectedVersionAttribute`](#expectedversionattribute), [`SeenWithAttribute<TResourceId>`](#seenwithattributetresourceid)). These methods stay for a requirement computed from the request's values.
 
 Which permission a request requires is the application's to say, for the commands that change the members as for any other: the package has no permission of its own for adding a member, giving a role or handing a resource on. A command an application wants only some callers to run requires a permission those callers hold.
 
@@ -2764,7 +2683,6 @@ Which permission a request requires is the application's to say, for the command
 |---|---|
 | [`On(string, TResourceId, long?)`](#onstring-tresourceid-long) | The caller holds `permission` on `resource`, through its members or however else the resource's rules let a permission be held. |
 | [`OnEach(string, IEnumerable<TResourceId>)`](#oneachstring-ienumerabletresourceid) | The caller holds `permission` on each of `resources`. |
-| [`OnAny(string)`](#onanystring) | The caller holds `permission` on one resource of the kind or more. |
 | [`SeenWith(string)`](#seenwithstring) | The caller is shown only the resources it holds `permission` on. |
 | [`Sees(string, TResourceId, long?)`](#seesstring-tresourceid-long) | The caller sees `resource`, whether or not it holds `permission` there: what a request about the caller's own on the resource requires of it, beside the caller's own, where the permission is the other way through. |
 
@@ -2822,32 +2740,6 @@ is `MemberAccess.OnEach(BoardPermissions.Edit, request.Boards)`.
 
 - `ArgumentException`: `permission` is blank.
 - `ArgumentNullException`: `resources` is null.
-
-#### `OnAny(string)`
-
-```csharp
-public static OnAny OnAny<TResourceId>(string permission)
-    where TResourceId : struct, IEntityId, IEquatable<TResourceId>
-```
-
-The caller holds `permission` on one resource of the kind or more. For a request with `[OnAnyResource]`, the generator writes this requirement. For example, the generator writes `MemberAccess.OnAny<DocumentId>(DocumentPermissions.Edit)` for this query:
-
-```csharp
-[OnAnyResource<DocumentId>(DocumentPermissions.Edit)]
-public sealed record ListTemplatesQuery : IQuery<IReadOnlyList<Template>>, IDocumentsRequest;
-```
-
-**Parameters**
-
-- `permission`: The permission the request needs on a resource.
-
-**Type parameters**
-
-- `TResourceId`: The id of the kind of resource.
-
-**Exceptions**
-
-- `ArgumentException`: `permission` is blank.
 
 #### `SeenWith(string)`
 
@@ -3180,8 +3072,6 @@ A request about several resources of one kind uses [`MemberAccess.OnEach`](#memb
 
 A request about the caller's own place on a resource uses [`MemberAccess.Sees`](#memberaccesssees), which `[OrOwn]` beside `[OnResource]` writes. The check runs the same steps without the permission. A resource the caller may not see gives `Membership.Resource.NotFound`. The check compares the version and keeps the hold.
 
-A request about no single resource uses [`MemberAccess.OnAny`](#memberaccessonany). The generator writes this requirement for a request with `[OnAnyResource]`. The check sends one statement. A caller who holds the permission on no resource gets `Membership.NotPermitted`. The check keeps no hold.
-
 It decides the cases of its own resource only. A module with two kinds of resource registers two, and a requirement about a kind nobody registered a check for stops the request rather than letting it through.
 
 **Type parameters**
@@ -3246,148 +3136,6 @@ Checks the caller against `requirement`. The method returns when the caller meet
 - `ErrorException`: The caller is not who the request requires.
 - `ConcurrencyConflictException`: The resource is not at the version the request expects.
 - `InvalidOperationException`: The requirement is not one of this check's cases.
-
-### `MemberOnAnyCheck<TResourceId>`
-
-```csharp
-public sealed class MemberOnAnyCheck<TResourceId> : IAccessCheck
-    where TResourceId : struct, IEntityId, IEquatable<TResourceId>
-```
-
-Decides [`MemberAccess.OnAny`](#memberaccessonany) for a module that does not own the resource. The module registers the check for its request interface and names the id of the resource, from the contracts of the other module:
-
-```csharp
-services.AddAccessCheck<IClientsRequest, MemberOnAnyCheck<ProjectId>>();
-```
-
-**Type parameters**
-
-- `TResourceId`: The id of the kind of resource.
-
-**Remarks**
-
-The module that owns the resource needs no second check, because [`MemberAccessCheck<TResource, TResourceId>`](#memberaccesschecktresource-tresourceid) decides this requirement too. The check takes [`IHeldOnAny<TResourceId>`](#iheldonanytresourceid), which `AddMembership` registers with the resource. The check needs the module that owns the resource in the same host. Without that module, the container has no [`IHeldOnAny<TResourceId>`](#iheldonanytresourceid) and throws an `InvalidOperationException`.
-
-| Member | Summary |
-|---|---|
-| [`MemberOnAnyCheck(IHeldOnAny<TResourceId>)`](#memberonanycheckiheldonanytresourceid) | The primary constructor. The summary of the type describes what the constructor makes. |
-| [`Decides(AccessRequirement)`](#decidesaccessrequirement-1) | Whether this check decides `requirement`. |
-| [`RequireAsync(AccessRequirement, IRequireAccess, CancellationToken)`](#requireasyncaccessrequirement-irequireaccess-cancellationtoken-1) | Checks the caller against `requirement`. |
-
-#### `MemberOnAnyCheck(IHeldOnAny<TResourceId>)`
-
-```csharp
-public MemberOnAnyCheck(IHeldOnAny<TResourceId> held)
-```
-
-The primary constructor. The summary of the type describes what the constructor makes.
-
-**Parameters**
-
-- `held`: Requires the permission of the caller.
-
-**Remarks**
-
-The module that owns the resource needs no second check, because [`MemberAccessCheck<TResource, TResourceId>`](#memberaccesschecktresource-tresourceid) decides this requirement too. The check takes [`IHeldOnAny<TResourceId>`](#iheldonanytresourceid), which `AddMembership` registers with the resource. The check needs the module that owns the resource in the same host. Without that module, the container has no [`IHeldOnAny<TResourceId>`](#iheldonanytresourceid) and throws an `InvalidOperationException`.
-
-#### `Decides(AccessRequirement)`
-
-```csharp
-public bool Decides(AccessRequirement requirement)
-```
-
-Whether this check decides `requirement`. The method reads no data and refuses nobody. The access check calls the method for every requirement of the requests that the check is registered for. A test calls the method to find a requirement of a module that no check decides.
-
-**Parameters**
-
-- `requirement`: A requirement of a request.
-
-#### `RequireAsync(AccessRequirement, IRequireAccess, CancellationToken)`
-
-```csharp
-public ValueTask RequireAsync(
-    AccessRequirement requirement,
-    IRequireAccess request,
-    CancellationToken cancellationToken)
-```
-
-Checks the caller against `requirement`. The method returns when the caller meets the requirement, and throws when the caller does not. The access check calls the method only for a requirement for which `IAccessCheck.Decides` returned `true`.
-
-**Parameters**
-
-- `requirement`: The requirement of the request.
-- `request`: The request that the handler gets. A check that keeps data for the handler keeps the data under this request.
-- `cancellationToken`: Cancels the queries of the check.
-
-**Exceptions**
-
-- `ErrorException`: The caller does not meet the requirement.
-
-### `OnAnyResourceAttribute<TResourceId>`
-
-```csharp
-[AttributeUsage(AttributeTargets.Class | AttributeTargets.Struct, Inherited = false)]
-public sealed class OnAnyResourceAttribute<TResourceId> : Attribute
-    where TResourceId : struct, IEntityId, IEquatable<TResourceId>
-```
-
-A request with this attribute requires a caller who holds the permission on one resource of the kind or more. A request uses the attribute for something that belongs to no single resource and that a role on any resource gives access to. For example:
-
-```csharp
-[OnAnyResource<DocumentId>(DocumentPermissions.Edit)]
-public sealed record ListTemplatesQuery : IQuery<IReadOnlyList<Template>>, IDocumentsRequest;
-```
-
-The generator writes a call of [`MemberAccess.OnAny<TResourceId>`](#onanystring): `MemberAccess.OnAny<DocumentId>(DocumentPermissions.Edit)`.
-
-**Type parameters**
-
-- `TResourceId`: The id of the kind of resource.
-
-**Remarks**
-
-A caller without the permission on any resource gets `Membership.NotPermitted` before the handler runs. This attribute compares no resource of the request. A request that names a resource uses `[OnResource(permission)]` on that member.
-
-In the module that owns the resource, the access check of the resource decides the requirement. Another module registers [`MemberOnAnyCheck<TResourceId>`](#memberonanychecktresourceid) for its request interface, for example `services.AddAccessCheck<IClientsRequest, MemberOnAnyCheck<ProjectId>>()`.
-
-A permission from above counts only when the [`MembershipRules`](rules.md#membershiprules) of the resource set `reachFromAbove` to `true`. A request with two attributes requires both. A request that accepts this requirement or another requirement writes `IRequireAccess.RequiredAccess` in code, with `AccessRequirement.Any(other, MemberAccess.OnAny<ProjectId>(permission))`.
-
-| Member | Summary |
-|---|---|
-| [`OnAnyResourceAttribute(string)`](#onanyresourceattributestring) | The primary constructor. The summary of the type describes what the constructor makes. |
-| `string Permission { get; }` | The permission that the caller holds on one resource or more. |
-
-#### `OnAnyResourceAttribute(string)`
-
-```csharp
-public OnAnyResourceAttribute(string permission)
-```
-
-The primary constructor. The summary of the type describes what the constructor makes.
-
-**Parameters**
-
-- `permission`: The permission that the caller holds on a resource. The argument is a constant, one of the permissions in the rules of the resource.
-
-**Remarks**
-
-A caller without the permission on any resource gets `Membership.NotPermitted` before the handler runs. This attribute compares no resource of the request. A request that names a resource uses `[OnResource(permission)]` on that member.
-
-In the module that owns the resource, the access check of the resource decides the requirement. Another module registers [`MemberOnAnyCheck<TResourceId>`](#memberonanychecktresourceid) for its request interface, for example `services.AddAccessCheck<IClientsRequest, MemberOnAnyCheck<ProjectId>>()`.
-
-A permission from above counts only when the [`MembershipRules`](rules.md#membershiprules) of the resource set `reachFromAbove` to `true`. A request with two attributes requires both. A request that accepts this requirement or another requirement writes `IRequireAccess.RequiredAccess` in code, with `AccessRequirement.Any(other, MemberAccess.OnAny<ProjectId>(permission))`.
-
-### `MemberAccess.OnAny`
-
-```csharp
-public sealed record OnAny : MemberAccess<TResourceId>
-```
-
-The caller holds the permission on one resource of the kind or more, now. The check refuses another caller with `Membership.NotPermitted`, which names the permission. A request uses this requirement for something that belongs to no single resource and that a role on any resource gives access to. For example, a person who edits a project may search the company register.
-
-**Remarks**
-
-The check sends one statement, which stops at the first resource. The check reads no version and keeps no [`MemberHold<TResource>`](#memberholdtresource). System work passes without a statement. A row access rule that calls `user.Holds<TResourceId>(permission).Any()` allows the same signed-in callers in the database.
 
 ### `MemberAccess.OnEach`
 

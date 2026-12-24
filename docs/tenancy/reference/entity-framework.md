@@ -1380,7 +1380,7 @@ Where the database keeps the rights and shows a seat only its own ([`TenancyData
 | [`HoldsAtAsync(TTenantId, TSeatId, string, TUnitId, DateTimeOffset, CancellationToken)`](#holdsatasyncttenantid-tseatid-string-tunitid-datetimeoffset-cancellationtoken) | Whether `seat` holds `permission` at `unit` or at a unit above it at `moment`, read by the storage with a query it keeps, or `null` when it has no such query and the question is worked out over the rows above. |
 | [`HasUnitAsync(TTenantId, TUnitId, CancellationToken)`](#hasunitasyncttenantid-tunitid-cancellationtoken) | Whether `unit` is a unit of `tenant`, read by the storage with a query it keeps, or `null` when it has no such query and the question is worked out over [`ITenancyReadSource.Units`](queries.md#itenancyreadsourcettenantid-tseatid-tunitid-troleid). |
 | [`SeatToAdmitAsync(TTenantId, TSeatId, CancellationToken)`](#seattoadmitasyncttenantid-tseatid-cancellationtoken) | The seat `seat` of `tenant` while it is active, read by the storage past what the caller may read of the seats, or `null` when the storage has no such read and the question is worked out over [`ITenancyReadSource.Seats`](queries.md#itenancyreadsourcettenantid-tseatid-tunitid-troleid). |
-| [`RolesThatGive(TTenantId, string)`](#rolesthatgivettenantid-string) | The active roles of `tenant` that grant `permission`, read by the storage past what the caller may read of the roles, or `null` when the storage has no such read and the question is worked out over [`ITenancyReadSource.Roles`](queries.md#itenancyreadsourcettenantid-tseatid-tunitid-troleid). |
+| [`RolesThatGive(TTenantId, string)`](#rolesthatgivettenantid-string) | The active roles of `tenant` that grant `permission`, also when the caller may not read the roles. |
 
 #### `EfTenancyReadSource(DbContext)`
 
@@ -1544,7 +1544,7 @@ Answered by the database's function, [`TenancyFunctionNames.SeatToAdmit`](#tenan
 public IQueryable<TRoleId>? RolesThatGive(TTenantId tenant, string permission)
 ```
 
-The active roles of `tenant` that grant `permission`, read by the storage past what the caller may read of the roles, or `null` when the storage has no such read and the question is worked out over [`ITenancyReadSource.Roles`](queries.md#itenancyreadsourcettenantid-tseatid-tunitid-troleid). A storage whose policies keep the roles from a seat outside the organization answers here.
+The active roles of `tenant` that grant `permission`, also when the caller may not read the roles. `null` makes `TenancyQueries` filter [`ITenancyReadSource.Roles`](queries.md#itenancyreadsourcettenantid-tseatid-tunitid-troleid). A storage whose policies hide the roles from a seat outside the organization returns the roles here.
 
 **Parameters**
 
@@ -1553,7 +1553,7 @@ The active roles of `tenant` that grant `permission`, read by the storage past w
 
 **Remarks**
 
-Answered by the function [`TenancyFunctionNames.RolesWithPermission`](#tenancyfunctionnames) under the same conditions as [`SeatToAdmitAsync`](#seattoadmitasyncttenantid-tseatid-cancellationtoken), and only for a context that sends its commands as the caller, because the function reads the tenant of the calling seat.
+The function [`TenancyFunctionNames.RolesWithPermission`](#tenancyfunctionnames) returns the roles. The conditions are those of [`SeatToAdmitAsync`](#seattoadmitasyncttenantid-tseatid-cancellationtoken). The context also has to send its commands as the caller, because the function reads the tenant of the calling seat.
 
 ### `TenancyRights`
 

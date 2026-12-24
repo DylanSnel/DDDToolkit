@@ -119,7 +119,7 @@ Where the rules mark a permission per kind of seat ([`EveryMemberPermissions`](#
 public IReadOnlyList<string> EveryMemberPermissions { get; }
 ```
 
-The permissions marked `EveryMember`, in the order they are declared. Two of them have no kind of seat in common, so a member holds at most one by being a member. A member sees the resource with the one its kind may hold.
+The permissions marked `EveryMember`, in the order they are declared. No two of them list the same kind of seat, so a member holds at most one by being a member. A member sees the resource with the one its kind may hold.
 
 ```csharp
 [On<Workshop>(EveryMember = true)] public const string View = "workshops.view";
