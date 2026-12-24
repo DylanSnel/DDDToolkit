@@ -295,7 +295,7 @@ var via = answer is null ? null : edit.Via(answer.AsMember, answer.FromAbove);
 
 ## A permission on any resource
 
-Some data belongs to no single resource, and a role on any resource gives access to it. In Harbor Works, the company
+Some data belongs to no single resource, and a role on any resource gives access to that data. In Harbor Works, the company
 register belongs to no project. Leo leads the project Pier 7 and looks up the company of its client. Leo holds
 `projects.edit` on Pier 7 and has no role at a unit.
 
@@ -315,7 +315,7 @@ public sealed record ListTemplatesQuery : IQuery<IReadOnlyList<Template>>, IFili
   `[OnResource(p)]` on that member.
 - The attribute goes on a query or a command. A list of the resources themselves uses
   [`[SeenWith<TResourceId>(p)]`](#lists-and-seenwith).
-- A handler asks the same question with `documentAccess.HoldsOnAnyAsync(DocumentPermissions.Edit, cancellationToken)`, which
+- A handler that needs the answer calls `documentAccess.HoldsOnAnyAsync(DocumentPermissions.Edit, cancellationToken)`, which
   returns a `bool`. `RequireOnAnyAsync` returns a `Result` with the refusal.
 
 ### In a module that does not own the resource
@@ -356,7 +356,7 @@ flowchart LR
     class no bad
 ```
 
-- `AddMembership` registers the service `IHeldOnAny<TResourceId>`, which the check asks. A host without the module that owns
+- `AddMembership` registers the service `IHeldOnAny<TResourceId>`, which the check calls. A host without the module that owns
   the resource has no such service, and the container then throws an `InvalidOperationException`.
 - The query filter and the row access rules of your table still apply. A row access rule for the same callers uses
   `user.Holds<ProjectId>(permission).Any()`.

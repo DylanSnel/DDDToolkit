@@ -2636,7 +2636,7 @@ What the caller holds on each of `resources`, in one statement. The answer has a
 Task<bool> HoldsOnAnyAsync(string permission, CancellationToken cancellationToken)
 ```
 
-Whether the caller holds `permission` on one resource of the kind or more, now, in one statement. The answer is `true` for system work, also when no resource exists. It refuses nobody.
+Whether the caller holds `permission` on one resource of the kind or more, now, in one statement. The answer is `true` for system work, also when no resource exists. The method refuses nobody.
 
 **Parameters**
 
@@ -2830,14 +2830,12 @@ public static OnAny OnAny<TResourceId>(string permission)
     where TResourceId : struct, IEntityId, IEquatable<TResourceId>
 ```
 
-The caller holds `permission` on one resource of the kind or more. `[OnAnyResource]` on the request says it:
+The caller holds `permission` on one resource of the kind or more. The attribute `[OnAnyResource]` on a request writes this requirement. For example, the requirement of this query is `MemberAccess.OnAny<DocumentId>(DocumentPermissions.Edit)`:
 
 ```csharp
 [OnAnyResource<DocumentId>(DocumentPermissions.Edit)]
-public sealed record ListTemplates : IQuery<IReadOnlyList<Template>>, IDocumentsRequest;
+public sealed record ListTemplatesQuery : IQuery<IReadOnlyList<Template>>, IDocumentsRequest;
 ```
-
-is `MemberAccess.OnAny<DocumentId>(DocumentPermissions.Edit)`.
 
 **Parameters**
 
@@ -3194,8 +3192,8 @@ It decides the cases of its own resource only. A module with two kinds of resour
 | Member | Summary |
 |---|---|
 | [`MemberAccessCheck(MembershipAccessManager<TResource>, Checked<MemberHold<TResourceId>>, ICurrentUser)`](#memberaccesscheckmembershipaccessmanagertresource-checkedmemberholdtresourceid-icurrentuser) | The primary constructor. The summary of the type describes what the constructor makes. |
-| [`Decides(AccessRequirement)`](#decidesaccessrequirement) | Whether `requirement` is one of this check's cases. |
-| [`RequireAsync(AccessRequirement, IRequireAccess, CancellationToken)`](#requireasyncaccessrequirement-irequireaccess-cancellationtoken) | Holds the caller to `requirement`: returns when the caller meets it, and throws when it does not. |
+| [`Decides(AccessRequirement)`](#decidesaccessrequirement) | Whether this check decides `requirement`. |
+| [`RequireAsync(AccessRequirement, IRequireAccess, CancellationToken)`](#requireasyncaccessrequirement-irequireaccess-cancellationtoken) | Checks the caller against `requirement`. |
 
 #### `MemberAccessCheck(MembershipAccessManager<TResource>, Checked<MemberHold<TResourceId>>, ICurrentUser)`
 
@@ -3220,11 +3218,11 @@ The primary constructor. The summary of the type describes what the constructor 
 public bool Decides(AccessRequirement requirement)
 ```
 
-Whether `requirement` is one of this check's cases. It reads nothing and refuses nobody: it is asked for every requirement of the requests the check is registered for, and by a test that holds every requirement a module declares to having a check.
+Whether this check decides `requirement`. The method reads no data and refuses nobody. The access check calls the method for every requirement of the requests that the check is registered for. A test calls the method to find a requirement of a module that no check decides.
 
 **Parameters**
 
-- `requirement`: What a request declared.
+- `requirement`: A requirement of a request.
 
 #### `RequireAsync(AccessRequirement, IRequireAccess, CancellationToken)`
 
@@ -3235,13 +3233,13 @@ public ValueTask RequireAsync(
     CancellationToken cancellationToken)
 ```
 
-Holds the caller to `requirement`: returns when the caller meets it, and throws when it does not. Called only for a requirement `IAccessCheck.Decides` said yes to.
+Checks the caller against `requirement`. The method returns when the caller meets the requirement, and throws when the caller does not. The access check calls the method only for a requirement for which `IAccessCheck.Decides` returned `true`.
 
 **Parameters**
 
-- `requirement`: What the request declared, read from it once.
-- `request`: The very request being handled, which is what anything kept for its handler is kept under.
-- `cancellationToken`: Stops the reading.
+- `requirement`: The requirement of the request.
+- `request`: The request that the handler gets. The check keeps data for the handler under this request.
+- `cancellationToken`: Cancels the queries of the check.
 
 **Exceptions**
 
@@ -3273,8 +3271,8 @@ The module that owns the resource needs no second check, because [`MemberAccessC
 | Member | Summary |
 |---|---|
 | [`MemberOnAnyCheck(IHeldOnAny<TResourceId>)`](#memberonanycheckiheldonanytresourceid) | The primary constructor. The summary of the type describes what the constructor makes. |
-| [`Decides(AccessRequirement)`](#decidesaccessrequirement-1) | Whether `requirement` is one of this check's cases. |
-| [`RequireAsync(AccessRequirement, IRequireAccess, CancellationToken)`](#requireasyncaccessrequirement-irequireaccess-cancellationtoken-1) | Holds the caller to `requirement`: returns when the caller meets it, and throws when it does not. |
+| [`Decides(AccessRequirement)`](#decidesaccessrequirement-1) | Whether this check decides `requirement`. |
+| [`RequireAsync(AccessRequirement, IRequireAccess, CancellationToken)`](#requireasyncaccessrequirement-irequireaccess-cancellationtoken-1) | Checks the caller against `requirement`. |
 
 #### `MemberOnAnyCheck(IHeldOnAny<TResourceId>)`
 
@@ -3298,11 +3296,11 @@ The module that owns the resource needs no second check, because [`MemberAccessC
 public bool Decides(AccessRequirement requirement)
 ```
 
-Whether `requirement` is one of this check's cases. It reads nothing and refuses nobody: it is asked for every requirement of the requests the check is registered for, and by a test that holds every requirement a module declares to having a check.
+Whether this check decides `requirement`. The method reads no data and refuses nobody. The access check calls the method for every requirement of the requests that the check is registered for. A test calls the method to find a requirement of a module that no check decides.
 
 **Parameters**
 
-- `requirement`: What a request declared.
+- `requirement`: A requirement of a request.
 
 #### `RequireAsync(AccessRequirement, IRequireAccess, CancellationToken)`
 
@@ -3313,17 +3311,17 @@ public ValueTask RequireAsync(
     CancellationToken cancellationToken)
 ```
 
-Holds the caller to `requirement`: returns when the caller meets it, and throws when it does not. Called only for a requirement `IAccessCheck.Decides` said yes to.
+Checks the caller against `requirement`. The method returns when the caller meets the requirement, and throws when the caller does not. The access check calls the method only for a requirement for which `IAccessCheck.Decides` returned `true`.
 
 **Parameters**
 
-- `requirement`: What the request declared, read from it once.
-- `request`: The very request being handled, which is what anything kept for its handler is kept under.
-- `cancellationToken`: Stops the reading.
+- `requirement`: The requirement of the request.
+- `request`: The request that the handler gets. The check keeps data for the handler under this request.
+- `cancellationToken`: Cancels the queries of the check.
 
 **Exceptions**
 
-- `ErrorException`: The caller is not who the request requires.
+- `ErrorException`: The caller does not meet the requirement.
 
 ### `OnAnyResourceAttribute<TResourceId>`
 
@@ -3333,11 +3331,11 @@ public sealed class OnAnyResourceAttribute<TResourceId> : Attribute
     where TResourceId : struct, IEntityId, IEquatable<TResourceId>
 ```
 
-A request with this attribute requires a caller who holds the permission on one resource of the kind or more. A request uses the attribute for something that belongs to no single resource and that a role on any resource gives access to:
+A request with this attribute requires a caller who holds the permission on one resource of the kind or more. A request uses the attribute for something that belongs to no single resource and that a role on any resource gives access to. For example:
 
 ```csharp
 [OnAnyResource<DocumentId>(DocumentPermissions.Edit)]
-public sealed record ListTemplates : IQuery<IReadOnlyList<Template>>, IDocumentsRequest;
+public sealed record ListTemplatesQuery : IQuery<IReadOnlyList<Template>>, IDocumentsRequest;
 ```
 
 The generator writes a call of [`MemberAccess.OnAny<TResourceId>`](#onanystring): `MemberAccess.OnAny<DocumentId>(DocumentPermissions.Edit)`.

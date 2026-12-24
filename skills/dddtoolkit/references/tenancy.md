@@ -496,7 +496,8 @@ and "Who may change a seat's columns".
   - `[RequiresPermission(permission)]` for the whole tenant;
   - Tenancy's `[AtAnyUnit(permission)]` on a request about something of the whole tenant, for a caller who holds the permission
     at one unit or more: `[AtAnyUnit(TenancyPermissions.SeatsInvite)] ListPendingJoinRequestsQuery`. The row access rule with
-    the same callers uses `user.HoldsPermission(permission)`. A role on a resource with members does not count (`[OnAnyResource]` does that);
+    the same callers uses `user.HoldsPermission(permission)`. A role on a resource with members does not count. A request that
+    accepts a role on a resource uses `[OnAnyResource<TResourceId>(permission)]`;
   - permission markers on the member where the permission is held: Tenancy's `[AtUnit(permission)]` on a unit, and
     Tenancy's `[AtUnitOf<TAggregate>(permission)]` on the id of an aggregate kept at a unit, such as
     `[AtUnitOf<Invitation>(TenancyPermissions.SeatsInvite)] InvitationId Invitation` (the check reads the
