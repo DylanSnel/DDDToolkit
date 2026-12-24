@@ -136,9 +136,12 @@ problem, and the fix.
 | [DDD10004](#ddd10004) | Error | A field of the tenant sends a request with a [ForTenant] member |
 | [DDD10005](#ddd10005) | Error | A [RecordsWhoChanged] class can take Created and Changed |
 | [DDD11001](#ddd11001) | Error | The kinds a permission lists are kinds of seat, each once |
+| [DDD12001](#ddd12001) | Error | An [Extensible] class can take the fields |
+| [DDD12002](#ddd12002) | Error | A [SuppliedFields] class is static and names an [Extensible] class of its project |
 
 The Meaning column is the title the IDE shows for each id. DDD10001 to DDD10005 come from Tenancy's generators and analyzers, which
 ship in `DylansTechStack.Pro.Tenancy.Abstractions`. DDD11001 comes from Membership's generators.
+DDD12001 and DDD12002 come from the generator of Extensibility.
 
 Most of these diagnostics say that a generator could not do what a declaration asks. The others are rules about
 the model. The code they report compiles, reads well, and does something other than what it seems to do. These
@@ -4722,6 +4725,47 @@ list that:
 Membership does not know the kinds an application declares, so DDD11001 checks only how an entry is written. With
 Tenancy, the join's start-up check refuses a value that the catalogue does not declare. Leave `Kinds` out for the kinds
 inside the organization.
+
+## DDD12001
+
+**An [Extensible] class can take the fields.**
+
+```csharp
+[AggregateRoot<Guid>]
+[Extensible("Works.WorkOrder")]
+public sealed class WorkOrder;                  // DDD12001: not partial
+
+[AggregateRoot<Guid>]
+[Extensible("work order")]
+public sealed partial class Permit;             // DDD12001: no record kind
+```
+
+The generator of [Extensibility](extensibility/overview.md) writes `RecordKind`, `Fields`, `ChangeFields` and
+`ChangeFieldsByModule` into a class marked `[Extensible]`. DDD12001 reports a class that:
+
+- is not `partial`, or is nested in a type that is not `partial`;
+- has type parameters;
+- has a member with one of these names, or inherits one;
+- has a record kind that is not the name of the module and of the kind, such as `Works.WorkOrder`, in at most 100 letters and
+  digits.
+
+The generator writes nothing into the class it reports.
+
+## DDD12002
+
+**A [SuppliedFields] class is static and names an [Extensible] class of its project.**
+
+```csharp
+[SuppliedFields<WorkOrder>]
+public class WorkOrderFields;                   // DDD12002: not static
+```
+
+The generator puts the `FieldDefinition` fields and properties of the class in the record kind of `WorkOrder`. DDD12002
+reports a class that:
+
+- is not static, or has type parameters;
+- is private;
+- names a class that is not marked `[Extensible]`, or a class of another project.
 
 ## Building the model fails: the owned type must carry the key part
 

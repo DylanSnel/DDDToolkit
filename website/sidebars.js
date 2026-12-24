@@ -112,6 +112,16 @@ const sidebars = {
         },
         {
           type: 'category',
+          label: 'Extensibility',
+          collapsed: false,
+          link: { type: 'doc', id: 'extensibility/overview' },
+          items: [
+            { type: 'doc', id: 'extensibility/overview', label: 'Overview' },
+            { type: 'doc', id: 'extensibility/using-fields', label: 'Declaring and changing' },
+          ],
+        },
+        {
+          type: 'category',
           label: 'Clients',
           collapsed: false,
           link: { type: 'doc', id: 'clients/overview' },
