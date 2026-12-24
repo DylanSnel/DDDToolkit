@@ -248,7 +248,7 @@ var forWorkshops = await roles.ListAsync(RoleAudience.Resource, cancellationToke
   resource checks `role.Audience` in its handler.
 - On Postgres, the trigger `tenancy_role_audience_is_fixed` refuses a statement that changes the column
   `Audience`.
-- Membership puts a role with the audience `Outside` in the second role set of a resource
+- `IMemberRoles.FindAsync` of Membership returns the second role set of a resource for a role with the audience `Outside`
   ([Tenant roles for guests](../membership/beside-an-organization.md#tenant-roles-for-guests)). The member service refuses the
   role for a member inside the organization.
 - A member class of Membership can hold the tenant's roles on a resource

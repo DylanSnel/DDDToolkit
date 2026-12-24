@@ -55,7 +55,7 @@ Three things are said apart from each other, and any of the one goes with any of
 | `RoleSet FirstSet { get; }` | The first role set: the resource's own, managed with the permission marked `ManagesMembers`. |
 | [`For(Roles, MemberSource?, bool, IReadOnlyList<string>?)`](#forroles-membersource-bool-ireadonlyliststring) | The rules of the resource `TResource`. |
 | [`NameOf()`](#nameof) | The name of `TResource` ([`IMembershipResource.MembershipName`](resource-and-members.md#imembershipresource)), such as `documents`. |
-| [`MembershipGives(string)`](#membershipgivesstring) | Whether being a member gives `permission` by itself, whatever roles the member holds: so for [`EveryMemberPermissions`](#everymemberpermissions), each for the kinds of seat it lists, and for nothing else. |
+| [`MembershipGives(string)`](#membershipgivesstring) | Whether being a member gives `permission` by itself, whatever roles the member holds. |
 | [`OwnerHolds(string)`](#ownerholdsstring) | Whether a resource's owner holds `permission` on it by being its owner: so for every one of [`OwnerPermissions`](#membershiprules), and for no other permission, with no end. |
 | [`MembersHold(string)`](#membersholdstring) | Whether a member can hold `permission` on the resource at all, by being a member or through a role: [`EveryMemberPermissions`](#everymemberpermissions), and every permission within [`RolePermissions`](#membershiprules). |
 | [`ReachesFromAbove(string)`](#reachesfromabovestring) | Whether `permission` held where the resource sits, or above it, reaches the resource: where the rules let a resource be reached from above, for every permission but the permissions marked `FromAbove = false`. |
@@ -111,7 +111,7 @@ public string? EveryMemberPermission { get; }
 
 The permission every member holds by being one, whatever roles it holds, or `null`. The permission is usually the one that sees the resource. Without this permission, only the members and the owner see the resource. Where a resource is reached from above ([`ReachFromAbove`](#reachfromabove)), a caller there needs this permission to see the resource.
 
-Where the rules mark a permission per kind of seat ([`EveryMemberPermissions`](#everymemberpermissions)), it is the one whose `Kinds` list `SeatKinds.InOrganization`, or the first when none does.
+Where the rules mark a permission per kind of seat ([`EveryMemberPermissions`](#everymemberpermissions)), this property returns the permission whose `Kinds` list `SeatKinds.InOrganization`, or the first permission when no `Kinds` list does.
 
 #### `EveryMemberPermissions`
 
@@ -119,7 +119,7 @@ Where the rules mark a permission per kind of seat ([`EveryMemberPermissions`](#
 public IReadOnlyList<string> EveryMemberPermissions { get; }
 ```
 
-The permissions marked `EveryMember`, in the order they are declared. No two of them list the same kind of seat, so a member holds at most one by being a member. A member sees the resource with the one its kind may hold.
+The permissions marked `EveryMember`, in the order they are declared. No two of them list the same kind of seat, so a member holds at most one of these permissions by being a member. A member sees the resource with the permission that its kind may hold.
 
 ```csharp
 [On<Workshop>(EveryMember = true)] public const string View = "workshops.view";
@@ -196,7 +196,7 @@ The name of `TResource` ([`IMembershipResource.MembershipName`](resource-and-mem
 public bool MembershipGives(string permission)
 ```
 
-Whether being a member gives `permission` by itself, whatever roles the member holds: so for [`EveryMemberPermissions`](#everymemberpermissions), each for the kinds of seat it lists, and for nothing else.
+Whether being a member gives `permission` by itself, whatever roles the member holds. Being a member gives each permission of [`EveryMemberPermissions`](#everymemberpermissions) to the kinds of seat that the permission lists, and no other permission.
 
 **Parameters**
 
@@ -433,7 +433,7 @@ Three problems are found:
 
 - a permission or a role set names a kind by value that `declared` does not hold;
 - a declared kind is in two role sets, through the group of its side in one and by its value in the other;
-- a declared kind may hold two permissions marked `EveryMember`, in the same way.
+- a declared kind may hold two permissions marked `EveryMember`, through the group of its side in one permission and by its value in the other.
 
 ### `MembershipRulesAttribute<TMember>`
 
@@ -958,7 +958,7 @@ public bool EveryMember { get; set; }
 
 Whether every member holds the permission by being a member, whatever roles it holds, or none. Usually the permission that sees the resource. `false` unless said.
 
-`EveryMember = true`: being put on a resource is enough to hold it, for as long as the membership runs. Where the rules let a resource be reached from above it is also the permission that sees it from there: a caller that holds it where the resource sits sees the resource. One permission of a resource at most for a kind of seat. A second permission is marked for other [`Kinds`](#kinds), such as `workshops.visit` for visitors, who then see the resource without holding `workshops.view`. The permission for the kinds inside the organization is the one that sees the resource from above.
+`EveryMember = true`: being put on a resource is enough to hold it, for as long as the membership runs. Where the rules let a resource be reached from above it is also the permission that sees it from there: a caller that holds it where the resource sits sees the resource. A resource has at most one such permission for each kind of seat. A second permission is marked for other [`Kinds`](#kinds), such as `workshops.visit` for visitors, who then see the resource without holding `workshops.view`. The permission for the kinds inside the organization is the one that sees the resource from above.
 
 #### `InRoles`
 

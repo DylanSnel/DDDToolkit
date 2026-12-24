@@ -3208,7 +3208,7 @@ What a role is meant for. The audience is fixed when the role is made. `TenancyC
 |---|---|
 | `Organization = 0` | A role that is given at a unit, such as an area manager. The role may hold every permission of the catalogue. |
 | `Resource = 1` | A role that is given on one resource, such as the lead of a workshop. The role holds no permission of Tenancy and no permission that is asked for the whole tenant ([`Permission.TenantWide`](catalogue.md#permission)), because neither acts on a resource. |
-| `Outside = 2` | A role that is given on one resource to a seat outside the organization, such as a visitor of a workshop. The role holds no permission of Tenancy and none that is asked for the whole tenant, as a role with [`Resource`](#roleaudience). Membership puts the role in the second role set of a resource, so a member inside the organization cannot hold it. |
+| `Outside = 2` | A role that is given on one resource to a seat outside the organization, such as a visitor of a workshop. The role holds no permission of Tenancy and none that is asked for the whole tenant, as a role with [`Resource`](#roleaudience). In Membership, `IMemberRoles.FindAsync` returns the second role set of a resource for the role. The member service refuses the role for a member inside the organization. |
 
 ### `RoleStatus`
 

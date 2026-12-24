@@ -3350,7 +3350,7 @@ A caller without the permission on any resource gets `Membership.NotPermitted` b
 
 In the module that owns the resource, the access check of the resource decides the requirement. Another module registers [`MemberOnAnyCheck<TResourceId>`](#memberonanychecktresourceid) for its request interface, for example `services.AddAccessCheck<IClientsRequest, MemberOnAnyCheck<ProjectId>>()`.
 
-A permission from above counts only when the [`MembershipRules`](rules.md#membershiprules) of the resource set `reachFromAbove` to `true`. A request with two attributes requires both. A request that accepts this requirement or another requirement writes `IRequireAccess.RequiredAccess` in code, with `AccessRequirement.Any(other, MemberAccess.OnAny<ProjectId>(permission))`.
+A permission from above counts only when the [`MembershipRules`](rules.md#membershiprules) of the resource set `reachFromAbove` to `true`. A request with two attributes requires both. For a request that needs only one of two requirements, implement `IRequireAccess.RequiredAccess` with `AccessRequirement.Any(other, MemberAccess.OnAny<ProjectId>(permission))`.
 
 | Member | Summary |
 |---|---|
@@ -3375,7 +3375,7 @@ A caller without the permission on any resource gets `Membership.NotPermitted` b
 
 In the module that owns the resource, the access check of the resource decides the requirement. Another module registers [`MemberOnAnyCheck<TResourceId>`](#memberonanychecktresourceid) for its request interface, for example `services.AddAccessCheck<IClientsRequest, MemberOnAnyCheck<ProjectId>>()`.
 
-A permission from above counts only when the [`MembershipRules`](rules.md#membershiprules) of the resource set `reachFromAbove` to `true`. A request with two attributes requires both. A request that accepts this requirement or another requirement writes `IRequireAccess.RequiredAccess` in code, with `AccessRequirement.Any(other, MemberAccess.OnAny<ProjectId>(permission))`.
+A permission from above counts only when the [`MembershipRules`](rules.md#membershiprules) of the resource set `reachFromAbove` to `true`. A request with two attributes requires both. For a request that needs only one of two requirements, implement `IRequireAccess.RequiredAccess` with `AccessRequirement.Any(other, MemberAccess.OnAny<ProjectId>(permission))`.
 
 ### `MemberAccess.OnAny`
 
