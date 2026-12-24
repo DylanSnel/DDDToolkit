@@ -782,7 +782,8 @@ composed over several: [references/graphql.md](references/graphql.md). The mista
   operator work, in the tenant of its `[ForTenant]` member, so the handler begins nothing itself.
 - A role a tenant got from a starter role follows a starter role you change later only where the host calls
   `builder.Services.SyncStarterRoles()`, beside `RunStartupChecks()` and not among the checks. Without it a permission
-  added to a starter role, or a module's new permissions, reach the tenants provisioned afterwards alone.
+  added to a starter role, or a module's new permissions, reach the tenants provisioned afterwards alone. The same sync
+  gives an existing tenant the role of a starter role that you add later (0.66.0).
 - Members and custom roles change only through the services that Membership's generator writes. The services are in
   the global namespace and take the names of the member class and the role class:
   - `BoardMemberService`: `OpenAsync`, `AddAsync`, `GiveRoleAsync`, `TakeRoleAsync`, `ChangePeriodAsync`,
