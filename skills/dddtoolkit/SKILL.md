@@ -582,6 +582,44 @@ One of the modules renames its classes with `[assembly: TemplateFacadeName("Stor
 Do not write a table of files, a key scheme or an image check by hand. Full page:
 `storage/overview`.
 
+## Features
+
+An application with parts that a tenant can have or miss uses Features of DTS Pro (`DylansTechStack.Pro.Features`).
+
+```csharp
+public static class ProjectFeatures
+{
+    public const string Phasing = "phasing";
+
+    [Features]
+    public static IReadOnlyList<Feature> All { get; } = [new(Phasing, "Phasing", Availability.Included) { PerResource = true }];
+}
+
+[RequiresFeature(ProjectFeatures.Phasing)]   // commands only
+public sealed record SetUpPhasingCommand([OnResource(ProjectPermissions.ManagePhases)] ProjectId Project)
+    : IResultCommand<Project>, IProjectsRequest;
+
+services.AddFeatures(options => options.AddFrom(typeof(ProjectFeatures)));
+services.AddFeatureCopy<IProjectsRequest, ProjectsContext>();   // modelBuilder.AddFeatureCopy() maps FeatureCopies
+services.AddFeatureAccess<IProjectsRequest>();                  // the check of [RequiresFeature]
+```
+
+- One module owns the tables. It declares `[FeatureControlAggregate<TId>]`, `[FeatureSwitchAggregate<TId>]`,
+  `[FeatureRuleAggregate<TId>]`, `[FeatureLabelAggregate<TId>]` and `[LabelAssignmentAggregate<TId>]`, calls
+  `modelBuilder.AddFeatures(scope: nameof(FeatureSwitch.TenantId))`, `services.AddFeaturesEntityFramework<TContext>()`
+  and `services.AddFeaturesTenancy()`, and changes the rows with `FeatureService`. Its outbox registration calls
+  `outbox.AddFeaturesDomainEvents()`, because the events of the package are generic.
+- Another module can keep a copy with `services.AddFeatureCopy<TRequests, TContext>()`. The module that owns the
+  tables then publishes `IFeatureFactsReader.ReadTenantAsync` and `ReadRulesAsync` in integration events, and the
+  handlers of the other module call `IFeatureCopy<TRequests>.SetTenantAsync` and `SetRulesAsync`.
+  `IFeatures<TRequests>` reads the copy, or the tables of Features when the module has no copy. Do not query the
+  tables of Features from another module by hand.
+- A handler takes `IFeatures<TRequests>` for `IsActiveAsync`, `ListAsync` and `FindAsync`.
+- A feature is active when it is released (enforced rule, override, label rule, rule for everyone, catalogue) and an
+  operator locked it on, or no lock is set and the tenant has the feature with its switch on.
+- `FeatureSet` holds the features of one resource, such as a project.
+- Do not write a table of flags or an `if` on a tenant id by hand. Full page: `features/overview`.
+
 ## Branding
 
 An application that lets a tenant change its colours uses Branding of DTS Pro (`DylansTechStack.Pro.Branding`).
@@ -678,7 +716,11 @@ callers lets a seat read the entries of its tenant. The rule for `RowAccessRoles
 The request that reads a history has the access attribute for the record, such as `[OnResource(permission)]`. Its
 handler reads through `IAuditReader<AuditEntry>` or `IAuditTrailDataLoader<AuditEntry>`. A property with `[Mask]`,
 `[MaskEmail]`, `[Secret]` or `[PersonalData]` gives a change without the value. `ExecuteUpdate` gives no entry. Do not
-write a history table, a trigger or a comparison of old and new values by hand. Full page: `audit/overview`.
+write a history table, a trigger or a comparison of old and new values by hand. `AddDDDToolkitTypes()`
+leaves the module, the record, the scope, the actor and the tenant of the entry out of the GraphQL type. These members have
+`[Bookkeeping]`. Add the actor with a resolver
+`GetBy([Parent] AuditEntry entry)` that returns `RecordedActor<SeatId>`. Full pages: `audit/overview` and
+`audit/storing-and-reading`.
 
 ## Sign-in for a web app (BFF)
 
@@ -889,6 +931,7 @@ this skill:
 | The activity and the duration of each request (`DtsTelemetry`), OpenTelemetry in a host | `telemetry` |
 | Files through `IObjectStorage` and Supabase Storage | `supabase-storage` |
 | A table of files with kinds, slots, usage and clean-up (DTS Pro Storage) | `storage/overview` |
+| Features that a tenant can have or miss (DTS Pro Features) | `features/overview`, `features/using-features`, `features/copies`, `features/rules` |
 | The colours and the logos of a tenant (DTS Pro Branding) | `branding/overview`, `branding/colours`, `branding/mail-colours-and-logos` |
 | Clients with contacts, locations and a log (DTS Pro Clients) | `clients/overview`, `clients/using-clients` |
 | The history of a record, who changed what and when (DTS Pro Audit) | `audit/overview` |
