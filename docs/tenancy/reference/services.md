@@ -4192,7 +4192,7 @@ Task<Result<StarterRolesFollowed>> FollowStarterRolesAsync(CancellationToken can
 
 Every active role of the caller's tenant that was made from a starter role follows that starter role, as the catalogue the application runs with builds it now ([`RoleAggregate.FollowStarterRole<TSeatId>`](aggregates.md#followstarterroletenancycatalogue-tenancyactortseatid)): a permission the starter role gained since is added, a permission it lost is taken out, and what the tenant changed itself stays. Each role whose permissions change raises [`RoleFollowedItsStarterRole<TTenantId, TRoleId, TSeatId>`](aggregates.md#rolefolloweditsstarterrolettenantid-troleid-tseatid), and the change reaches every seat that holds the role at the save, the one save of the command.
 
-The tenant also gets a role for every starter role that is seeded for its shape and that the tenant has no copy of. The role has the name and the description of the catalogue. No seat holds the new role. An administrators' starter role is left out, because the tenant has an administrators' role since it was provisioned. An archived role counts as the tenant's copy, so the method does not make that role again. When another role of the tenant has the name, the method makes no role, and the result names the starter role.
+The tenant also gets a role for every starter role that is seeded for its shape and that the tenant has no copy of. The role has the name and the description of the catalogue. No seat holds the new role. The method makes no role for an administrators' starter role, because a new tenant already gets an administrators' role. An archived role counts as the tenant's copy, so the method does not make that role again. When another role of the tenant has the name, the method makes no role, and the result names the starter role.
 
 System work in the tenant alone runs it, as `services.SyncStarterRoles()` does for every tenant once the host has started, through [`IStarterRoleSync`](catalogue.md#istarterrolesync); an operator's command marked `[Operator]` runs it for one tenant, as operator work there, and the events name the operator. No seat runs it: what a starter role holds is the application's decision, permissions that manage access included, and an administrator changes a role with [`SetPermissionsAsync`](#setpermissionsasynctroleid-ireadonlycollectionstring-cancellationtoken).
 
@@ -4867,7 +4867,7 @@ public Task<Result<StarterRolesFollowed>> FollowStarterRolesAsync(CancellationTo
 
 Every active role of the caller's tenant that was made from a starter role follows that starter role, as the catalogue the application runs with builds it now ([`RoleAggregate.FollowStarterRole<TSeatId>`](aggregates.md#followstarterroletenancycatalogue-tenancyactortseatid)): a permission the starter role gained since is added, a permission it lost is taken out, and what the tenant changed itself stays. Each role whose permissions change raises [`RoleFollowedItsStarterRole<TTenantId, TRoleId, TSeatId>`](aggregates.md#rolefolloweditsstarterrolettenantid-troleid-tseatid), and the change reaches every seat that holds the role at the save, the one save of the command.
 
-The tenant also gets a role for every starter role that is seeded for its shape and that the tenant has no copy of. The role has the name and the description of the catalogue. No seat holds the new role. An administrators' starter role is left out, because the tenant has an administrators' role since it was provisioned. An archived role counts as the tenant's copy, so the method does not make that role again. When another role of the tenant has the name, the method makes no role, and the result names the starter role.
+The tenant also gets a role for every starter role that is seeded for its shape and that the tenant has no copy of. The role has the name and the description of the catalogue. No seat holds the new role. The method makes no role for an administrators' starter role, because a new tenant already gets an administrators' role. An archived role counts as the tenant's copy, so the method does not make that role again. When another role of the tenant has the name, the method makes no role, and the result names the starter role.
 
 System work in the tenant alone runs it, as `services.SyncStarterRoles()` does for every tenant once the host has started, through [`IStarterRoleSync`](catalogue.md#istarterrolesync); an operator's command marked `[Operator]` runs it for one tenant, as operator work there, and the events name the operator. No seat runs it: what a starter role holds is the application's decision, permissions that manage access included, and an administrator changes a role with [`IRoleService.SetPermissionsAsync`](#setpermissionsasynctroleid-ireadonlycollectionstring-cancellationtoken).
 
@@ -5080,11 +5080,11 @@ What following the starter roles did in one tenant ([`RoleService.FollowStarterR
 | Member | Summary |
 |---|---|
 | [`StarterRolesFollowed(IReadOnlyList<TRoleId>, IReadOnlyList<TRoleId>, IReadOnlyList<TRoleId>, IReadOnlyList<TRoleId>, IReadOnlyList<string>)`](#starterrolesfollowedireadonlylisttroleid-ireadonlylisttroleid-ireadonlylisttroleid-ireadonlylisttroleid-ireadonlyliststring) | The primary constructor. The summary of the type describes what the constructor makes. |
-| `IReadOnlyList<TRoleId> Made { get; init; }` | The roles made from a starter role that is seeded for the tenant's shape and that the tenant had no role of. |
+| `IReadOnlyList<TRoleId> Made { get; init; }` | The roles that the method made, each from a starter role that is seeded for the tenant's shape and that the tenant had no copy of. |
 | `IReadOnlyList<TRoleId> Changed { get; init; }` | The roles whose permissions changed, each with a [`RoleFollowedItsStarterRole<TTenantId, TRoleId, TSeatId>`](aggregates.md#rolefolloweditsstarterrolettenantid-troleid-tseatid) raised. |
 | `IReadOnlyList<TRoleId> KeptForAnAdministrator { get; init; }` | The roles left as they were, permissions and record, because following their starter role would take the administrator permission from the tenant's last administrators. Each follows at a later run, once the tenant has an administrator through another role. |
 | `IReadOnlyList<TRoleId> WithoutTheirStarterRole { get; init; }` | The roles made from a starter role the catalogue no longer has, or now declares with another audience. These roles keep their permissions. A role follows its starter role again when the catalogue declares a starter role with the same key and the same audience again. |
-| `IReadOnlyList<string> NameTaken { get; init; }` | The keys of the starter roles that the tenant has no role of, because another role of the tenant has the name. A later run makes the role once the name is free. |
+| `IReadOnlyList<string> NameTaken { get; init; }` | The keys of the starter roles that the tenant has no copy of, because another role of the tenant has the name. A later run makes the role once the name is free. |
 
 #### `StarterRolesFollowed(IReadOnlyList<TRoleId>, IReadOnlyList<TRoleId>, IReadOnlyList<TRoleId>, IReadOnlyList<TRoleId>, IReadOnlyList<string>)`
 
@@ -5101,11 +5101,11 @@ The primary constructor. The summary of the type describes what the constructor 
 
 **Parameters**
 
-- `Made`: The roles made from a starter role that is seeded for the tenant's shape and that the tenant had no role of.
+- `Made`: The roles that the method made, each from a starter role that is seeded for the tenant's shape and that the tenant had no copy of.
 - `Changed`: The roles whose permissions changed, each with a [`RoleFollowedItsStarterRole<TTenantId, TRoleId, TSeatId>`](aggregates.md#rolefolloweditsstarterrolettenantid-troleid-tseatid) raised.
 - `KeptForAnAdministrator`: The roles left as they were, permissions and record, because following their starter role would take the administrator permission from the tenant's last administrators. Each follows at a later run, once the tenant has an administrator through another role.
 - `WithoutTheirStarterRole`: The roles made from a starter role the catalogue no longer has, or now declares with another audience. These roles keep their permissions. A role follows its starter role again when the catalogue declares a starter role with the same key and the same audience again.
-- `NameTaken`: The keys of the starter roles that the tenant has no role of, because another role of the tenant has the name. A later run makes the role once the name is free.
+- `NameTaken`: The keys of the starter roles that the tenant has no copy of, because another role of the tenant has the name. A later run makes the role once the name is free.
 
 ## Invitations
 

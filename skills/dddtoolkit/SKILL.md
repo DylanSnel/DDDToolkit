@@ -781,8 +781,8 @@ composed over several: [references/graphql.md](references/graphql.md). The mista
 - A request of the application's operators carries `[Operator]`; on a command the pipeline runs the handler as
   operator work, in the tenant of its `[ForTenant]` member, so the handler begins nothing itself.
 - A role a tenant got from a starter role follows a starter role you change later only where the host calls
-  `builder.Services.SyncStarterRoles()`, beside `RunStartupChecks()` and not among the checks. Without it a permission
-  added to a starter role, or a module's new permissions, reach the tenants provisioned afterwards alone. The same sync
+  `builder.Services.SyncStarterRoles()`, beside `RunStartupChecks()` and not among the checks. Without that call, only
+  a tenant that is provisioned later gets a permission that you add to a starter role. The same sync
   gives an existing tenant the role of a starter role that you add later (0.66.0).
 - Members and custom roles change only through the services that Membership's generator writes. The services are in
   the global namespace and take the names of the member class and the role class:
