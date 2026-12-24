@@ -19,6 +19,10 @@ public sealed record IntegrationEventMessage
     /// The idempotency key, stable across every redelivery of this message. It is the
     /// <see cref="IDomainEvent.EventId"/> of the domain event that caused it, which is also the outbox
     /// row's key, so one identifier runs from the aggregate through the outbox to the consumer's inbox.
+    /// <para>
+    /// A domain event that the outbox publishes as several contracts gives each contract an id of its own, derived from
+    /// the <see cref="IDomainEvent.EventId"/> and the contract's published name.
+    /// </para>
     /// </summary>
     public required Guid MessageId { get; init; }
 

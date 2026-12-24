@@ -8,6 +8,25 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 [commit log](https://github.com/DylansTechStack/DDDToolkit/commits/main) and the
 [git tags](https://github.com/DylansTechStack/DDDToolkit/tags).
 
+## [Unreleased]
+
+### Added
+
+- The outbox publishes one domain event as several contracts. Write one `IOutboundIntegrationEvent<TDomainEvent, TContract>`
+  class per contract, or call `PublishAs` once per contract. Each contract needs a published name of its own.
+- Each of several contracts is a message with its own `MessageId`, derived from the `EventId` and the published name. An
+  event with one contract keeps the `EventId` as its `MessageId`.
+- A contract that cannot be created or sent does not stop the other contracts of the event. The outbox row is retried.
+- `IntegrationEventMap.ConvertAllAsync` returns every contract of a domain event.
+- In the webshop example, Ordering publishes `OrderPlaced` as `OrderPlacedV1` for Inventory and as `PaymentRequestedV1` for
+  Payments.
+
+### Changed
+
+- `ConvertAsync`, `TryDescribeContract` and `TryConvert` of `IntegrationEventMap` throw an `InvalidOperationException` for
+  an event with several contracts.
+- Two mappings of one domain event to contracts with different published names no longer throw at start-up.
+
 ## [0.65.0] - 2026-12-24
 
 DTS Pro 0.65.0 comes out with this release. DTS Pro has no version 0.64.0, so DTS Pro 0.65.0 also has the changes that 0.64.0 of

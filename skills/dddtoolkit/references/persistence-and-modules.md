@@ -344,7 +344,22 @@ public sealed class PublishProductPrice
 }
 ```
 
-Only the listed events become the contract. A domain event has one contract, and a second mapping throws at start-up.
+Only the listed events become the contract.
+
+One domain event can become several contracts, for example `OrderPlacedV1` for Inventory and `PaymentRequestedV1` for
+Payments. Write one class per contract:
+
+```csharp
+public sealed class PublishPaymentRequested : IOutboundIntegrationEvent<OrderPlaced, PaymentRequestedV1>
+{
+    public ValueTask<PaymentRequestedV1?> CreateAsync(OrderPlaced placed, CancellationToken cancellationToken)
+        => new(new PaymentRequestedV1(placed.OrderId, placed.Total.Amount, placed.Total.Currency));
+}
+```
+
+Each contract is a message with its own `MessageId`, and a contract that fails does not stop the others. The contracts of
+one event need different published names, so `OrderPlacedV1` and `OrderPlacedV2` for one event throw at start-up.
+Do not raise a second domain event only to publish a second contract.
 
 Returning `null` skips that occurrence. The generated `Add{Module}IntegrationEvents()` on the outbox
 registers the class; a domain event with no outbound class is published as it stands.

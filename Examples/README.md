@@ -8,9 +8,9 @@ way its business splits:
 | Module | Owns | Publishes | Listens to |
 |---|---|---|---|
 | **Catalog** | products and their prices | `ProductPricedV1` | nothing |
-| **Ordering** | orders, and its own copy of the prices | `OrderPlacedV1`, `OrderConfirmedV1`, `OrderCancelledV1` | Catalog, Inventory, Payments |
+| **Ordering** | orders, and its own copy of the prices | `OrderPlacedV1`, `PaymentRequestedV1`, `OrderConfirmedV1`, `OrderCancelledV1` | Catalog, Inventory, Payments |
 | **Inventory** | stock per SKU, reservations per order | `StockReservedV1`, `StockReservationFailedV1` | `OrderPlacedV1`, `OrderCancelledV1` |
-| **Payments** | a payment per order, a payment provider behind a port | `PaymentSucceededV1`, `PaymentFailedV1` | `OrderPlacedV1`, `StockReservedV1`, `OrderCancelledV1` |
+| **Payments** | a payment per order, a payment provider behind a port | `PaymentSucceededV1`, `PaymentFailedV1` | `PaymentRequestedV1`, `StockReservedV1`, `OrderCancelledV1` |
 | **Shipping** | shipments | nothing | `OrderConfirmedV1` |
 
 The modules live in `Modules/`, apart from any host, because they are the domain and a host is only one
@@ -95,8 +95,8 @@ own namespaces, so the `using` lines above the code name what comes from outside
 1. The endpoint prices the lines with `OrderPricer`, from Ordering's copy of the catalog, and constructs
    the `Order`. It raises `OrderPlaced`. `SaveChanges` writes the order and one outbox row in one
    transaction.
-2. A second later Ordering's outbox poller publishes `OrderPlacedV1`, and the in-process sink offers it to
-   every module. Inventory's `ReserveStock` asks `StockAllocator` to set every line aside, all or
+2. A second later Ordering's outbox poller publishes the event as two contracts, `OrderPlacedV1` and
+   `PaymentRequestedV1`, and the in-process sink offers both to every module. Inventory's `ReserveStock` asks `StockAllocator` to set every line aside, all or
    nothing. Payments' `OpenPayment` opens a pending payment for the total.
 3. Inventory publishes `StockReservedV1`. Payments' `TakePayment` charges through `IPaymentProvider`
    and publishes `PaymentSucceededV1`. Ordering hears both and the order confirms itself, whichever

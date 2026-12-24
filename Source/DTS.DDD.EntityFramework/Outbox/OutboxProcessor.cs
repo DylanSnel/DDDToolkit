@@ -1,3 +1,4 @@
+using System.Runtime.ExceptionServices;
 using System.Text.Json;
 using DTS.DDD.Access;
 using DTS.DDD.BaseTypes;
@@ -32,8 +33,8 @@ namespace DTS.DDD.EntityFramework.Outbox;
 /// Guarantees: at-least-once. A message is marked processed (and saved) only after everything it was
 /// handed to returned; a crash in between redelivers it. Consumers must therefore be idempotent, keyed by
 /// <see cref="IDomainEvent.EventId"/> (= <see cref="OutboxMessage.Id"/> =
-/// <see cref="IntegrationEventMessage.MessageId"/>); <c>DomainEventInbox&lt;TContext&gt;</c> does that for
-/// you on the receiving side.
+/// <see cref="IntegrationEventMessage.MessageId"/> for an event with one contract); <c>DomainEventInbox&lt;TContext&gt;</c>
+/// does that for you on the receiving side.
 /// </para>
 /// <para>
 /// <b>Two processors on one table.</b> A batch starts with a claim: one <c>UPDATE</c> that writes a new
@@ -55,6 +56,13 @@ namespace DTS.DDD.EntityFramework.Outbox;
 /// accepted it. That is the honest cost of one row per message: per-sink bookkeeping would need one
 /// row per sink. The failure is recorded on the row as an
 /// <see cref="IntegrationEventDeliveryException"/> naming the sinks that threw.
+/// </para>
+/// <para>
+/// <b>One domain event as several contracts.</b> An event with several entries in the
+/// <see cref="IntegrationEventMap"/> goes to the sinks once per contract. Each contract is a message with a
+/// <see cref="IntegrationEventMessage.MessageId"/> of its own, derived from <see cref="OutboxMessage.Id"/> and the
+/// contract's published name. A contract that cannot be created or sent does not stop the others. The outbox row then
+/// counts as failed, and the next attempt publishes every contract again under the same ids.
 /// </para>
 /// <para>
 /// A failure of any kind, an event name nobody registered included, is recorded on the row
@@ -590,13 +598,70 @@ public sealed class OutboxProcessor<TContext> where TContext : DbContext
             return;
         }
 
-        if (await BuildMessageAsync(message, domainEvent, outbox, cancellationToken).ConfigureAwait(false) is not { } published)
+        var entries = outbox.IntegrationEvents.EntriesOf(domainEvent.GetType());
+        if (entries.Count > 1)
+        {
+            await PublishAllAsync(message, domainEvent, entries, outbox, sinks, cancellationToken).ConfigureAwait(false);
+            return;
+        }
+
+        var published = entries.Count == 1
+            ? await BuildMessageAsync(message, message.Id, domainEvent, entries[0], outbox, cancellationToken).ConfigureAwait(false)
+            : outbox.IntegrationEvents.IsMapped(domainEvent.GetType()) ? null : AsItStands(message, domainEvent, outbox);
+
+        if (published is null)
         {
             _logger.LogDebug("Outbox message {MessageId} ({EventName}) is mapped as not published; no sink was called.", message.Id, message.EventName);
             return;
         }
 
         await PublishAsync(published, outbox, sinks, cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// Publishes one event as the contract of each of its <paramref name="entries"/>. A contract that cannot be created
+    /// or sent does not stop the contracts after it. The failures are thrown at the end, so the row is retried.
+    /// </summary>
+    private async Task PublishAllAsync(
+        OutboxMessage message,
+        IDomainEvent domainEvent,
+        IReadOnlyList<IntegrationEventMap.Entry> entries,
+        OutboxOptions outbox,
+        IIntegrationEventSink?[] sinks,
+        CancellationToken cancellationToken)
+    {
+        List<Exception>? failures = null;
+        List<string>? failed = null;
+
+        foreach (var entry in entries)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+
+            try
+            {
+                var messageId = IntegrationEventMessageId.For(message.Id, entry.ContractName!);
+                if (await BuildMessageAsync(message, messageId, domainEvent, entry, outbox, cancellationToken).ConfigureAwait(false) is { } published)
+                {
+                    await PublishAsync(published, outbox, sinks, cancellationToken).ConfigureAwait(false);
+                }
+            }
+            catch (Exception exception) when (!TookOver(exception, message) && (exception is not OperationCanceledException || !cancellationToken.IsCancellationRequested))
+            {
+                _logger.LogError(exception, "Outbox message {MessageId} ({EventName}) was not published as {Contract}.", message.Id, message.EventName, entry.ContractName);
+                (failures ??= []).Add(exception);
+                (failed ??= []).Add(entry.ContractName!);
+            }
+        }
+
+        if (failures is [var only])
+        {
+            ExceptionDispatchInfo.Throw(only);
+        }
+
+        if (failures is not null)
+        {
+            throw new AggregateException($"Message {message.Id} was not published as {string.Join(", ", failed!)}.", failures);
+        }
     }
 
     /// <summary>
@@ -708,43 +773,52 @@ public sealed class OutboxProcessor<TContext> where TContext : DbContext
     }
 
     /// <summary>
-    /// Turns a stored row into the message that leaves the process, or <see langword="null"/> when the
-    /// map says this event stays inside. An event with no mapping is published as it stands, reusing
-    /// the payload and the name the outbox already stored rather than serializing it a second time.
+    /// Runs <paramref name="entry"/> and wraps its contract in the message that leaves the process, or returns
+    /// <see langword="null"/> when the entry publishes nothing for this event.
     /// </summary>
-    private async ValueTask<IntegrationEventMessage?> BuildMessageAsync(OutboxMessage message, IDomainEvent domainEvent, OutboxOptions outbox, CancellationToken cancellationToken)
+    private async ValueTask<IntegrationEventMessage?> BuildMessageAsync(
+        OutboxMessage message,
+        Guid messageId,
+        IDomainEvent domainEvent,
+        IntegrationEventMap.Entry entry,
+        OutboxOptions outbox,
+        CancellationToken cancellationToken)
     {
-        var mapped = outbox.IntegrationEvents.IsMapped(domainEvent.GetType());
-        var contract = await outbox.IntegrationEvents.ConvertAsync(domainEvent, _serviceProvider, cancellationToken).ConfigureAwait(false);
-        if (contract is null)
+        if (await entry.Convert(domainEvent, _serviceProvider, cancellationToken).ConfigureAwait(false) is not { } contract)
         {
             return null;
         }
 
-        // Published as it stands, the event goes out under the name its type is registered under today,
-        // which is the row's own name except for a row written before events were named by convention.
-        // Published as a contract, the entry says it when it was registered with a name and version, as
-        // the generated registration does; a PublishAs lambda leaves it to the contract's attributes.
-        var (name, version) = !mapped
-            ? outbox.EventTypes.TryDescribe(domainEvent.GetType(), out var eventName, out var eventVersion)
-                ? (eventName, eventVersion)
-                : (message.EventName, CurrentVersionOf(domainEvent.GetType(), outbox))
-            : outbox.IntegrationEvents.TryDescribeContract(domainEvent.GetType(), out var contractName, out var contractVersion)
-                ? (contractName, contractVersion)
-                : (IntegrationEventContract.NameOf(contract), IntegrationEventContract.VersionOf(contract));
+        // The entry says the name and version when it was registered with them, as the generated registration does. A
+        // PublishAs lambda leaves them to the contract's attributes.
+        var (name, version) = entry.Contract ?? (IntegrationEventContract.NameOf(contract), IntegrationEventContract.VersionOf(contract));
+        return Envelope(message, messageId, name, version, JsonSerializer.Serialize(contract, contract.GetType(), outbox.JsonOptions), contract);
+    }
 
-        return new IntegrationEventMessage
+    /// <summary>
+    /// The message of an event without a mapping: the payload the outbox already stored, under the name the event type is
+    /// registered under today. That is the row's own name, except for a row written before events were named by convention.
+    /// </summary>
+    private static IntegrationEventMessage AsItStands(OutboxMessage message, IDomainEvent domainEvent, OutboxOptions outbox)
+    {
+        var (name, version) = outbox.EventTypes.TryDescribe(domainEvent.GetType(), out var eventName, out var eventVersion)
+            ? (eventName, eventVersion)
+            : (message.EventName, IntegrationEventContract.VersionOf(domainEvent.GetType()));
+        return Envelope(message, message.Id, name, version, message.Payload, domainEvent);
+    }
+
+    private static IntegrationEventMessage Envelope(OutboxMessage message, Guid messageId, string name, int version, string payload, object body)
+        => new()
         {
-            MessageId = message.Id,
+            MessageId = messageId,
             Name = name,
             Version = version,
-            Payload = mapped ? JsonSerializer.Serialize(contract, contract.GetType(), outbox.JsonOptions) : message.Payload,
+            Payload = payload,
             OccurredAt = message.OccurredAt,
             AggregateType = message.AggregateType,
             AggregateId = message.AggregateId,
-            Body = contract,
+            Body = body,
         };
-    }
 
     private static bool DispatchesInProcess(OutboxOptions outbox) => !outbox.HasSinks || outbox.AlsoDispatchInProcess;
 
