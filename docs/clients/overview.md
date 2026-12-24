@@ -97,8 +97,8 @@ classDiagram
 
 ## Clients in one module of the application
 
-The packages are libraries. One module of the application, such as `Clients`, uses them. That module has the classes, the
-tables, the requests, the permissions and the row access rules. Its commands call `IClientService`.
+One module of the application, such as `Clients`, references the Clients packages. That module has the classes, the tables,
+the requests, the permissions and the row access rules. The commands of that module call `IClientService`.
 
 Another module, such as Projects, does not call `IClientService` and does not read the tables of Clients. The diagram shows
 how Projects gets the name of a client. Purple: the module Clients; green: the integration event; grey: the module Projects.
