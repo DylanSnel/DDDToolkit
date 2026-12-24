@@ -311,8 +311,8 @@ public sealed class DomainEventInbox<TContext> where TContext : DbContext
         }
         catch (MissingFieldException exception)
         {
-            // Another version of Entity Framework can rename the field. The method logs a warning and does not throw, so the
-            // caller gets the exception of the handler.
+            // Another version of Entity Framework can rename the field. The catch keeps the exception of the handler for the
+            // caller.
             _logger.LogWarning(exception, "The refused entry of {EntityType} could not be removed from {Context}.", entry.Metadata.DisplayName(), typeof(TContext).Name);
         }
     }
