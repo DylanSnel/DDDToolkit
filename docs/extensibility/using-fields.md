@@ -208,6 +208,9 @@ query {
 
 - The resolver of `fields` reads the schema with `IFieldSchemaDataLoader`, so one query reads the fields
   for a list of records.
+- Write `IFieldSchemaDataLoader<EntityDefinition, EntityDefinitionId>` as the parameter of a resolver in a class with
+  `[ObjectType<T>]`. The generator of HotChocolate cannot read the short name `IFieldSchemaDataLoader`, because another
+  generator writes that name.
 - `FieldValueInput` and `FieldFilterInput` are the inputs. `inputs.ToInputs()` gives the inputs of `ChangeFields`, and
   `filters.ToFilters()` gives the filters of `WhereFields`.
 
