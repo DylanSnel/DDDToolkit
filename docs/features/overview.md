@@ -7,8 +7,8 @@ slug: /features
 # Features
 
 Features is a supporting domain of DTS Pro for the parts of an application that a tenant can have or miss. For example,
-Harbor Works has the feature `assets` and another tenant does not. The attribute `[RequiresFeature]` refuses a command
-of a feature that is not active for the tenant.
+Harbor Works has the feature `assets` and another tenant does not. The access check refuses a command with
+`[RequiresFeature]` while the feature is not active for the tenant.
 
 An operator is a person of the company that runs the application. An operator releases a feature, grants the feature to
 a tenant or locks the feature. The tenant switches some features on and off.
@@ -22,7 +22,8 @@ a tenant or locks the feature. The tenant switches some features on and off.
 - **Grant.** An operator grants a feature to one tenant, with a source such as `Trial` and an end.
 - **Switch.** A tenant switches a feature that it has, when the catalogue allows the switch.
 - **Lock.** An operator locks a feature on or off for one tenant.
-- **Copy.** Each module keeps the facts in a copy in its schema. `IFeatures` reads that copy and calls no other module.
+- **Copy.** Every module other than Features can keep the facts in a copy in its schema. `IFeatures` reads that copy, or
+  the tables of Features when the module has no copy.
 
 Features has no permissions. The application puts an access attribute on its request, such as
 `[RequiresPermission("tenancy.settings.manage")]` on the command that switches a feature. Features references no other

@@ -6,8 +6,8 @@ sidebar_label: Copy per module
 # Copy of the facts per module
 
 The packages contain no requests and no screens. One module of the application, called Features here, owns the tables,
-the requests and the screens. Every other module holds a copy of the facts in its own schema. A fact is a row that
-counts for the decision, such as a grant with its end.
+the requests and the screens. Every other module of the application can hold a copy of the facts in its schema. A fact
+is a row that counts for the decision, such as a grant with its end.
 
 ## Path of a change
 
@@ -34,7 +34,8 @@ The copy holds the facts, such as the end of a grant. `IFeatures<IProjectsReques
 from the copy and the clock, so a grant ends in every module at its end without an event. After a switch, Projects uses
 the old position until its handler of the event wrote the new position to `FeatureCopies`.
 
-An application with one module needs no copy. `[RequiresFeature]` then reads the tables.
+An application with one module needs no copy. The access check of `[RequiresFeature]` then reads the tables
+through `IFeatures`.
 
 ## Keep a copy in a module
 
