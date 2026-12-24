@@ -653,7 +653,8 @@ outbox.AddClientsDomainEvents().AddClientNoteDomainEvents();
 - An organization can have an organization above it, on any number of levels. The service refuses a cycle with
   `Clients.Parent.Cycle`.
 - `ICompanyRegister.SearchAsync(text, ct)` finds companies. `FillFromRegisterAsync(client, new RegisterReference(number, branch),
-  ct)` takes the name, the KVK number and the address over. For a new client, set `Company` on the `ClientDraft`.
+  ct)` takes over the name, the number of the Dutch chamber of commerce (KVK) and the address. For a new client, set
+  `Company` on the `ClientDraft`.
   `CompareWithRegisterAsync` lists the equal values after an edit in a form.
   `Client.Register` holds the date of the lookup and the values that still come from the register.
 - A client is never deleted. `DeactivateAsync` sets `IsActive` to `false`.
