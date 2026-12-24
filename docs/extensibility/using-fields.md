@@ -10,6 +10,7 @@ The examples add customizable fields to the work orders of Harbor Works, in the 
 
 The attribute `[Extensible]` gives an aggregate root customizable fields. The argument is the record kind, which is the kind of
 record that a field belongs to. For example, `Works.WorkOrder` is the record kind of the work orders.
+`[OfTenant]` of Tenancy marks the property that holds the tenant of the work order.
 
 **Works.Domain/WorkOrder.cs**
 
@@ -28,6 +29,9 @@ public sealed partial class WorkOrder
 - The generator writes the static property `RecordKind`, the property `Fields`, and the methods `ChangeFields` and
   `ChangeFieldsByModule`.
 - [DDD12001](../diagnostics.md#ddd12001) reports a class that cannot take these members.
+
+The attribute `[SuppliedFields<WorkOrder>]` marks a static class. The `FieldDefinition` values in the class are the supplied
+fields of the work orders. [DDD12002](../diagnostics.md#ddd12002) reports a class that the generator cannot read.
 
 A supplied field is a `FieldDefinition` with these parts:
 
