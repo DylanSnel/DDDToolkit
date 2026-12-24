@@ -741,6 +741,22 @@ public sealed class PostgresRowAccessScriptTests(PostgresRowAccessDatabase datab
             "on duty, he reads every open ticket through the contribution's set, and still no closed one");
     }
 
+    [Fact]
+    public async Task A_rule_with_Any_gives_a_caller_with_an_empty_set_no_rows()
+    {
+        database.Require();
+        await using var connection = await database.OpenAsOwnerAsync(Cancellation);
+        await using var transaction = await connection.BeginTransactionAsync(Cancellation);
+        await using (var model = DeskContext.Create())
+        {
+            await RunAsync(connection, PostgresRowAccess.Script(model, [DeskRules.WatchersOfAny], [DeskRules.WatchedSet]));
+        }
+
+        (await TitlesAsAsync(connection, $$"""{"sub":"{{PostgresRowAccessDatabase.Carol}}","role":"authenticated"}""")).Should().HaveCount(
+            PostgresRowAccessDatabase.TicketCount, "Carol watches one ticket");
+        (await TitlesAsAsync(connection, $$"""{"sub":"{{PostgresRowAccessDatabase.Bob}}","role":"authenticated"}""")).Should().BeEmpty("Bob watches no ticket");
+    }
+
     /// <summary>The titles of the tickets an authenticated caller with <paramref name="claims"/> reads, inside the running transaction.</summary>
     private static async Task<List<string>> TitlesAsAsync(NpgsqlConnection connection, string claims)
     {

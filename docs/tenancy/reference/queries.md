@@ -333,7 +333,7 @@ IQueryable<PermissionGrant<TSeatId, TUnitId, TRoleId>> GrantsWithPermissionAt(
 
 The grants that give `permission` at `unit` now. Each row has the seat, the unit of the grant and the role. The grant is at the unit or at a unit above it, and its seat is active.
 
-For a permission in `ApplicationCatalogue.HoldersShown`, a seat reads every such grant of its tenant. A seat outside the organization does not, while the catalogue narrows such seats. For another permission a seat reads the same grants as with [`SeatsHoldingPermissionAt`](#seatsholdingpermissionatstring-tunitid). System work in a tenant reads every grant of that tenant. Nobody reads none.
+For a permission in `ApplicationCatalogue.HoldersShown`, a seat reads every such grant of its tenant. A seat outside the organization reads none of these grants while the catalogue narrows such seats. For another permission a seat reads the same grants as with [`SeatsHoldingPermissionAt`](#seatsholdingpermissionatstring-tunitid). System work in a tenant reads every grant of that tenant. A caller without a sign-in reads no grant.
 
 **Parameters**
 
@@ -723,7 +723,7 @@ IQueryable<PermissionGrant<TSeatId, TUnitId, TRoleId>>? GrantsWithPermissionAt(
     TUnitId unit)
 ```
 
-The grants that give `permission` at `unit` now, as the storage reads them for the calling seat. The value is `null` when the storage has no such query. The query then reads the rows above. The storage returns the grants that [`ITenancyQueries.GrantsWithPermissionAt`](#grantswithpermissionatstring-tunitid) describes.
+The grants that give `permission` at `unit` now, as the storage reads them for the calling seat. The value is `null` when the storage has no such query. `TenancyQueries` then reads [`SeatRights`](#itenancyreadsourcettenantid-tseatid-tunitid-troleid), [`UnitPaths`](#itenancyreadsourcettenantid-tseatid-tunitid-troleid) and [`Seats`](#itenancyreadsourcettenantid-tseatid-tunitid-troleid). The storage returns the grants that [`ITenancyQueries.GrantsWithPermissionAt`](#grantswithpermissionatstring-tunitid) describes.
 
 **Parameters**
 

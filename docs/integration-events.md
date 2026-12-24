@@ -163,10 +163,10 @@ outbox.PublishAs<OrderPlaced, OrderPlacedV2>(e => e.Total.Amount < 1000 ? null :
 outbox.DoNotPublishUnlessMapped<CustomerCreditChecked>();
 ```
 
-`DoNotPublish` is a mapping, so a second mapping of the same event throws. `DoNotPublishUnlessMapped` adds no mapping.
-A `PublishAs` or `PublishWith` of the same event wins, before or after that call. A package that raises domain events
-calls `DoNotPublishUnlessMapped` for each of them, so the application maps the ones it publishes in any order. DTS
-Tenancy's `AddTenancyDomainEvents()` does this.
+`DoNotPublish` cannot be combined with another mapping of the same event. The second call throws.
+`DoNotPublishUnlessMapped` adds no mapping. A `PublishAs` or `PublishWith` of the same event wins, before or after
+that call. A package that raises domain events calls `DoNotPublishUnlessMapped` for each of them, so the application
+maps the ones it publishes in any order. DTS Tenancy's `AddTenancyDomainEvents()` does this.
 
 ### A class per published event
 
@@ -200,7 +200,8 @@ A class can implement the interface more than once, to publish several events. E
 `PublishAs`:
 
 - returning `null` drops that one message;
-- a domain event has one mapping, however it was registered, and a second mapping throws at start-up;
+- a domain event can have several mappings, each to a contract with another published name
+  ([below](#one-domain-event-with-several-contracts)). A second mapping to the same name throws at start-up;
 - events without a mapping are published as they are.
 
 The outbox creates the class with `new` once per message, and takes each constructor parameter from the scope the
@@ -264,6 +265,54 @@ flowchart LR
 
 The generated registration has one `PublishWith` line per listed event. The compiler refuses a listed event that does
 not implement the interface.
+
+### One domain event with several contracts
+
+The outbox can publish one domain event as two or more contracts. Each consuming module then gets only the fields it
+needs. In the shop, Inventory needs the lines of a placed order, and Payments needs the amount to charge. Ordering
+raises one event, `OrderPlaced`, and publishes it as `OrderPlacedV1` and as `PaymentRequestedV1`. Write one class per
+contract. This is the class for Payments:
+
+**[`Ordering/Application/Orders/IntegrationEvents/Outbound/PublishPaymentRequested.cs`](../Examples/Modules/Ordering/Examples.Webshop.Ordering/Application/Orders/IntegrationEvents/Outbound/PublishPaymentRequested.cs)**
+
+```csharp
+public sealed class PublishPaymentRequested : IOutboundIntegrationEvent<OrderPlaced, PaymentRequestedV1>
+{
+    public ValueTask<PaymentRequestedV1?> CreateAsync(OrderPlaced placed, CancellationToken cancellationToken)
+        => new(new PaymentRequestedV1(placed.OrderId, placed.Total.Amount, placed.Total.Currency));
+}
+```
+
+The generated registration has one `PublishWith` line per class, so nothing else changes. With `PublishAs`, call the
+method once per contract.
+
+The diagram shows one outbox row that becomes two messages. Purple marks the row, and green the messages that the
+modules receive:
+
+```mermaid
+flowchart LR
+    row["<b>OrderPlaced</b><br/><small>one outbox row</small>"] --> placed["PublishOrderPlaced"] --> first["<b>OrderPlacedV1</b><br/><small>message id A</small>"] --> inventory["Inventory"]
+    row --> requested["PublishPaymentRequested"] --> second["<b>PaymentRequestedV1</b><br/><small>message id B</small>"] --> payments["Payments"]
+    classDef strong fill:#5b2ec933,stroke:#5b2ec9,stroke-width:2px
+    classDef good fill:#1f8a5b26,stroke:#1f8a5b
+    class row strong
+    class first,second good
+```
+
+- **Each contract is a message with its own `MessageId`.** The outbox derives the id from the domain event's `EventId`
+  and the contract's published name. The id is the same on every delivery. A consumer that handles both contracts gets
+  both, because its inbox stores each id.
+- **The published names must differ.** Two versions of one contract have the same name, so one event cannot go out as
+  `OrderPlacedV1` and `OrderPlacedV2`. [Versioning and upcasting](#versioning-and-upcasting) covers versions.
+- **A contract that fails does not stop the others.** The outbox still publishes the other contracts. The row then
+  counts as failed, and the next attempt publishes every contract again. The inbox skips the messages that a handler
+  already applied.
+- **Returning `null` drops only that contract.**
+
+A second contract for an event that has one changes the `MessageId` of the first contract as well, because an event with
+one contract uses its `EventId`. Only rows that are still being retried during that deployment are affected. A consumer
+that already applied such a row applies it again. Let the outbox deliver its rows before you deploy the second contract
+when a handler cannot handle a repeat.
 
 ### When the mapping runs
 
@@ -1056,7 +1105,8 @@ consumer, so the module's handlers keep their progress across a retry.
   still go out twice when one delivery takes longer than half of `OutboxOptions.LeaseDuration`, 5 minutes by
   default. See [Several processors on one table](event-delivery.md#several-processors-on-one-table).
 - **Idempotency is keyed on `MessageId`.** It is the domain event's `EventId`, the same on every delivery, and the
-  inbox stores it. If you write your own deduplication, key it on `MessageId` only.
+  inbox stores it. An event with [several contracts](#one-domain-event-with-several-contracts) has a `MessageId` per
+  contract. If you write your own deduplication, key it on `MessageId` only.
 - **The inbox remembers a message only as long as its row exists.** With [retention](#keeping-the-tables-small), a
   message that arrives again after its row was deleted is applied again.
 - **Order is best effort.** The processor loads the oldest rows first. But a failed message is retried after messages

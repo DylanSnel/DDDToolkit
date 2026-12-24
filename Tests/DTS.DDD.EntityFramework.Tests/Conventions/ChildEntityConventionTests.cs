@@ -76,7 +76,8 @@ public sealed class ChildEntityConventionTests : IDisposable
         var id = ConvoyId.CreateUnique();
         using (var context = Create())
         {
-            var convoy = new Convoy(id) { Pilot = new Pilot(PilotId.CreateUnique()) { Name = "Ada" } };
+            var convoy = new Convoy(id);
+            convoy.AssignPilot("Ada");
             convoy.AddBarge("North");
             context.Add(convoy);
             context.SaveChanges();

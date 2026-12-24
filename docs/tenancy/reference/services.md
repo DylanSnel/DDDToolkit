@@ -4192,6 +4192,8 @@ Task<Result<StarterRolesFollowed>> FollowStarterRolesAsync(CancellationToken can
 
 Every active role of the caller's tenant that was made from a starter role follows that starter role, as the catalogue the application runs with builds it now ([`RoleAggregate.FollowStarterRole<TSeatId>`](aggregates.md#followstarterroletenancycatalogue-tenancyactortseatid)): a permission the starter role gained since is added, a permission it lost is taken out, and what the tenant changed itself stays. Each role whose permissions change raises [`RoleFollowedItsStarterRole<TTenantId, TRoleId, TSeatId>`](aggregates.md#rolefolloweditsstarterrolettenantid-troleid-tseatid), and the change reaches every seat that holds the role at the save, the one save of the command.
 
+The tenant also gets a role for every starter role that is seeded for its shape and that the tenant has no copy of. The role has the name and the description of the catalogue. No seat holds the new role. The method makes no role for an administrators' starter role, because a new tenant already gets an administrators' role. An archived role counts as the tenant's copy, so the method does not make that role again. When another role of the tenant has the name, the method makes no role, and the result names the starter role.
+
 System work in the tenant alone runs it, as `services.SyncStarterRoles()` does for every tenant once the host has started, through [`IStarterRoleSync`](catalogue.md#istarterrolesync); an operator's command marked `[Operator]` runs it for one tenant, as operator work there, and the events name the operator. No seat runs it: what a starter role holds is the application's decision, permissions that manage access included, and an administrator changes a role with [`SetPermissionsAsync`](#setpermissionsasynctroleid-ireadonlycollectionstring-cancellationtoken).
 
 It takes the tenant's access revision first, as every change of rights does, and saves only when a role changed: a second run in a row reads, and writes nothing. Two runs at the same time cannot both commit; the one that fails on the revision changes nothing when it runs again. The last-administrator rule holds for it as for anyone: a role whose following would take the administrator permission from the tenant's last administrators is left as it is, and named in the answer.
@@ -4200,7 +4202,7 @@ It takes the tenant's access revision first, as every change of rights does, and
 
 - `cancellationToken`: Cancels the work.
 
-**Returns**: The roles that changed, the roles kept for an administrator, and the roles whose starter role is gone.
+**Returns**: The roles that the method made, the roles that changed, the roles kept for an administrator, the roles whose starter role is gone, and the starter roles whose name another role has.
 
 **Exceptions**
 
@@ -4415,11 +4417,19 @@ The tenant's roles: making them, renaming them, changing their permissions and a
 
 Each change of a role takes the role, or its id. Both check the same: the service loads the role itself and asks the caller's rights over what it loaded, never over the state of a role it was handed. Each returns the role as it changed it, the one the unit of work keeps.
 
-Each change needs [`TenancyPermissions.RolesManage`](catalogue.md#tenancypermissions) for the whole tenant. A caller with [`TenancyPermissions.ResourceRolesCreate`](catalogue.md#tenancypermissions) for the whole tenant may call [`CreateForResourceAsync`](#createforresourceasyncguid-string-string-ireadonlycollectionstring-cancellationtoken-troleid-rolekey-1) too. [`FollowStarterRolesAsync`](#followstarterrolesasynccancellationtoken-1) gives the roles the changes of their starter roles. The method refuses every caller except system work. A holder of [`TenancyPermissions.RolesManage`](catalogue.md#tenancypermissions) may put any live permission into any role, also a permission that the holder does not hold. That is on purpose: it is the administrator's permission, and an administrator can give themselves anything already. One exception: an administrator alone, holding it at the root with no end, changes which permissions that manage access a role holds, by adding one, taking one out or archiving a role that holds one. A role that gains one gives it to every seat that holds the role, seats that gave themselves the role included, and a role that loses one takes it from every holder at once, so someone holding the permission for a week neither gives lasting power over access that way nor takes away what it could not revoke grant by grant. A change of a role's permissions reaches every seat that holds the role at the next save. Whether a change leaves the tenant an administrator is decided before the role changes, so a refused command leaves nothing for a later save to write.
+Each change needs [`TenancyPermissions.RolesManage`](catalogue.md#tenancypermissions) for the whole tenant. A caller with [`TenancyPermissions.ResourceRolesCreate`](catalogue.md#tenancypermissions) for the whole tenant may call [`CreateForResourceAsync`](#createforresourceasyncguid-string-string-ireadonlycollectionstring-cancellationtoken-troleid-rolekey-1) too. [`FollowStarterRolesAsync`](#followstarterrolesasynccancellationtoken-1) gives the roles the changes of their starter roles. The method refuses every caller except system work.
 
-That exception is containment, and goes when the application turns containment off ([`ApplicationCatalogue.ContainAccessManagingPermissions`](catalogue.md#containaccessmanagingpermissions)): then the role permission for the whole tenant is all any change of a role takes. The administrator a tenant keeps stays either way.
+A holder of [`TenancyPermissions.RolesManage`](catalogue.md#tenancypermissions) may put any live permission into any role, also a permission that the holder does not hold. The administrators have this permission, and an administrator can already give themselves any permission. Only an administrator, who holds [`TenancyPermissions.RolesManage`](catalogue.md#tenancypermissions) at the root with no end, may change which permissions that manage access a role holds. Such a change adds a permission that manages access, removes one, or archives a role that holds one.
 
-The reads answer roles as the application's own class, whole, and read the roles of the caller's tenant: a seat of it, or system work in it, asks no permission. Whether a role manages access is [`ManagesAccess`](#managesaccesstrole-1).
+A role that gains a permission gives the permission to every seat that holds the role, also to a seat that gave itself the role. A role that loses a permission takes the permission from every holder at once. A change of a role's permissions reaches every seat that holds the role at the next save.
+
+A seat that holds [`TenancyPermissions.RolesManage`](catalogue.md#tenancypermissions) for a limited time, for example for one week, cannot add a permission that manages access to a role. The role would keep the permission after the grant of that seat ends. The seat cannot remove such a permission from a role either, because the seat could not revoke the grants of the role one by one. The service refuses both with `Tenancy.Grant.ExceedsOwn`.
+
+The service checks that the tenant keeps an administrator before the role changes, so a refused command leaves no change for a later save.
+
+This rule for permissions that manage access is containment. An application turns containment off with [`ApplicationCatalogue.ContainAccessManagingPermissions`](catalogue.md#containaccessmanagingpermissions). Every change of a role then needs only [`TenancyPermissions.RolesManage`](catalogue.md#tenancypermissions) for the whole tenant. A tenant keeps an administrator in both cases.
+
+The reads return the roles of the caller's tenant as the application's role class. A seat of the tenant and system work in the tenant need no permission to read. [`ManagesAccess`](#managesaccesstrole-1) returns whether a role manages access.
 
 | Member | Summary |
 |---|---|
@@ -4857,6 +4867,8 @@ public Task<Result<StarterRolesFollowed>> FollowStarterRolesAsync(CancellationTo
 
 Every active role of the caller's tenant that was made from a starter role follows that starter role, as the catalogue the application runs with builds it now ([`RoleAggregate.FollowStarterRole<TSeatId>`](aggregates.md#followstarterroletenancycatalogue-tenancyactortseatid)): a permission the starter role gained since is added, a permission it lost is taken out, and what the tenant changed itself stays. Each role whose permissions change raises [`RoleFollowedItsStarterRole<TTenantId, TRoleId, TSeatId>`](aggregates.md#rolefolloweditsstarterrolettenantid-troleid-tseatid), and the change reaches every seat that holds the role at the save, the one save of the command.
 
+The tenant also gets a role for every starter role that is seeded for its shape and that the tenant has no copy of. The role has the name and the description of the catalogue. No seat holds the new role. The method makes no role for an administrators' starter role, because a new tenant already gets an administrators' role. An archived role counts as the tenant's copy, so the method does not make that role again. When another role of the tenant has the name, the method makes no role, and the result names the starter role.
+
 System work in the tenant alone runs it, as `services.SyncStarterRoles()` does for every tenant once the host has started, through [`IStarterRoleSync`](catalogue.md#istarterrolesync); an operator's command marked `[Operator]` runs it for one tenant, as operator work there, and the events name the operator. No seat runs it: what a starter role holds is the application's decision, permissions that manage access included, and an administrator changes a role with [`IRoleService.SetPermissionsAsync`](#setpermissionsasynctroleid-ireadonlycollectionstring-cancellationtoken).
 
 It takes the tenant's access revision first, as every change of rights does, and saves only when a role changed: a second run in a row reads, and writes nothing. Two runs at the same time cannot both commit; the one that fails on the revision changes nothing when it runs again. The last-administrator rule holds for it as for anyone: a role whose following would take the administrator permission from the tenant's last administrators is left as it is, and named in the answer.
@@ -4865,7 +4877,7 @@ It takes the tenant's access revision first, as every change of rights does, and
 
 - `cancellationToken`: Cancels the work.
 
-**Returns**: The roles that changed, the roles kept for an administrator, and the roles whose starter role is gone.
+**Returns**: The roles that the method made, the roles that changed, the roles kept for an administrator, the roles whose starter role is gone, and the starter roles whose name another role has.
 
 **Exceptions**
 
@@ -5067,27 +5079,33 @@ What following the starter roles did in one tenant ([`RoleService.FollowStarterR
 
 | Member | Summary |
 |---|---|
-| [`StarterRolesFollowed(IReadOnlyList<TRoleId>, IReadOnlyList<TRoleId>, IReadOnlyList<TRoleId>)`](#starterrolesfollowedireadonlylisttroleid-ireadonlylisttroleid-ireadonlylisttroleid) | The primary constructor. The summary of the type describes what the constructor makes. |
+| [`StarterRolesFollowed(IReadOnlyList<TRoleId>, IReadOnlyList<TRoleId>, IReadOnlyList<TRoleId>, IReadOnlyList<TRoleId>, IReadOnlyList<string>)`](#starterrolesfollowedireadonlylisttroleid-ireadonlylisttroleid-ireadonlylisttroleid-ireadonlylisttroleid-ireadonlyliststring) | The primary constructor. The summary of the type describes what the constructor makes. |
+| `IReadOnlyList<TRoleId> Made { get; init; }` | The roles that the method made, each from a starter role that is seeded for the tenant's shape and that the tenant had no copy of. |
 | `IReadOnlyList<TRoleId> Changed { get; init; }` | The roles whose permissions changed, each with a [`RoleFollowedItsStarterRole<TTenantId, TRoleId, TSeatId>`](aggregates.md#rolefolloweditsstarterrolettenantid-troleid-tseatid) raised. |
 | `IReadOnlyList<TRoleId> KeptForAnAdministrator { get; init; }` | The roles left as they were, permissions and record, because following their starter role would take the administrator permission from the tenant's last administrators. Each follows at a later run, once the tenant has an administrator through another role. |
 | `IReadOnlyList<TRoleId> WithoutTheirStarterRole { get; init; }` | The roles made from a starter role the catalogue no longer has, or now declares with another audience. These roles keep their permissions. A role follows its starter role again when the catalogue declares a starter role with the same key and the same audience again. |
+| `IReadOnlyList<string> NameTaken { get; init; }` | The keys of the starter roles that the tenant has no copy of, because another role of the tenant has the name. A later run makes the role once the name is free. |
 
-#### `StarterRolesFollowed(IReadOnlyList<TRoleId>, IReadOnlyList<TRoleId>, IReadOnlyList<TRoleId>)`
+#### `StarterRolesFollowed(IReadOnlyList<TRoleId>, IReadOnlyList<TRoleId>, IReadOnlyList<TRoleId>, IReadOnlyList<TRoleId>, IReadOnlyList<string>)`
 
 ```csharp
 public StarterRolesFollowed(
+    IReadOnlyList<TRoleId> Made,
     IReadOnlyList<TRoleId> Changed,
     IReadOnlyList<TRoleId> KeptForAnAdministrator,
-    IReadOnlyList<TRoleId> WithoutTheirStarterRole)
+    IReadOnlyList<TRoleId> WithoutTheirStarterRole,
+    IReadOnlyList<string> NameTaken)
 ```
 
 The primary constructor. The summary of the type describes what the constructor makes.
 
 **Parameters**
 
+- `Made`: The roles that the method made, each from a starter role that is seeded for the tenant's shape and that the tenant had no copy of.
 - `Changed`: The roles whose permissions changed, each with a [`RoleFollowedItsStarterRole<TTenantId, TRoleId, TSeatId>`](aggregates.md#rolefolloweditsstarterrolettenantid-troleid-tseatid) raised.
 - `KeptForAnAdministrator`: The roles left as they were, permissions and record, because following their starter role would take the administrator permission from the tenant's last administrators. Each follows at a later run, once the tenant has an administrator through another role.
 - `WithoutTheirStarterRole`: The roles made from a starter role the catalogue no longer has, or now declares with another audience. These roles keep their permissions. A role follows its starter role again when the catalogue declares a starter role with the same key and the same audience again.
+- `NameTaken`: The keys of the starter roles that the tenant has no copy of, because another role of the tenant has the name. A later run makes the role once the name is free.
 
 ## Invitations
 
@@ -6671,7 +6689,7 @@ It uses the named `HttpClient` [`HttpClientName`](#dnsoverhttpstxtlookup), so th
 |---|---|
 | `HttpClientName = "DTS.Tenancy.DnsOverHttps"` | The name of the `HttpClient` the lookup uses. |
 | [`DnsOverHttpsTxtLookup(IHttpClientFactory, IEnumerable<Uri>, TimeSpan, ILogger<DnsOverHttpsTxtLookup>)`](#dnsoverhttpstxtlookupihttpclientfactory-ienumerableuri-timespan-iloggerdnsoverhttpstxtlookup) | Makes the lookup. |
-| [`FindAsync(string, string, CancellationToken)`](#findasyncstring-string-cancellationtoken) | Looks up the TXT records of `domain` and compares each with `value`. |
+| [`FindAsync(DomainName, string, CancellationToken)`](#findasyncdomainname-string-cancellationtoken) | Looks up the TXT records of `domain` and compares each with `value`. |
 
 #### `DnsOverHttpsTxtLookup(IHttpClientFactory, IEnumerable<Uri>, TimeSpan, ILogger<DnsOverHttpsTxtLookup>)`
 
@@ -6692,11 +6710,11 @@ Makes the lookup. `AddTenancyDomains` calls it with the options of the applicati
 - `timeout`: The time one resolver gets to answer.
 - `logger`: Logs a resolver that gives no answer.
 
-#### `FindAsync(string, string, CancellationToken)`
+#### `FindAsync(DomainName, string, CancellationToken)`
 
 ```csharp
 public Task<DomainTxtLookupResult> FindAsync(
-    string domain,
+    DomainName domain,
     string value,
     CancellationToken cancellationToken)
 ```
@@ -6721,13 +6739,13 @@ Looks up whether a domain publishes a TXT record with a given value. [`TenantDom
 
 | Member | Summary |
 |---|---|
-| [`FindAsync(string, string, CancellationToken)`](#findasyncstring-string-cancellationtoken-1) | Looks up the TXT records of `domain` and compares each with `value`. |
+| [`FindAsync(DomainName, string, CancellationToken)`](#findasyncdomainname-string-cancellationtoken-1) | Looks up the TXT records of `domain` and compares each with `value`. |
 
-#### `FindAsync(string, string, CancellationToken)`
+#### `FindAsync(DomainName, string, CancellationToken)`
 
 ```csharp
 Task<DomainTxtLookupResult> FindAsync(
-    string domain,
+    DomainName domain,
     string value,
     CancellationToken cancellationToken)
 ```
@@ -6982,15 +7000,15 @@ The tenant that verified the domain of an address, as `TenantDomainService.Login
 
 | Member | Summary |
 |---|---|
-| [`LoginPolicy(TTenantId, string, bool)`](#loginpolicyttenantid-string-bool) | The primary constructor. The summary of the type describes what the constructor makes. |
+| [`LoginPolicy(TTenantId, TenantSlug, bool)`](#loginpolicyttenantid-tenantslug-bool) | The primary constructor. The summary of the type describes what the constructor makes. |
 | `TTenantId TenantId { get; init; }` | The tenant that verified the domain. |
-| `string TenantSlug { get; init; }` | The slug of that tenant. |
+| `TenantSlug TenantSlug { get; init; }` | The slug of that tenant. |
 | `bool IsSsoEnforced { get; init; }` | Whether the tenant allows only a sign-in through its identity provider for the domain. |
 
-#### `LoginPolicy(TTenantId, string, bool)`
+#### `LoginPolicy(TTenantId, TenantSlug, bool)`
 
 ```csharp
-public LoginPolicy(TTenantId TenantId, string TenantSlug, bool IsSsoEnforced)
+public LoginPolicy(TTenantId TenantId, TenantSlug TenantSlug, bool IsSsoEnforced)
 ```
 
 The primary constructor. The summary of the type describes what the constructor makes.
@@ -7476,21 +7494,21 @@ A tenant that a person may join through the verified domain of their address, fr
 
 | Member | Summary |
 |---|---|
-| [`JoinableTenant(TTenantId, string, string, string, JoinPolicy)`](#joinabletenantttenantid-string-string-string-joinpolicy) | The primary constructor. The summary of the type describes what the constructor makes. |
+| [`JoinableTenant(TTenantId, string, TenantSlug, DomainName, JoinPolicy)`](#joinabletenantttenantid-string-tenantslug-domainname-joinpolicy) | The primary constructor. The summary of the type describes what the constructor makes. |
 | `TTenantId TenantId { get; init; }` | The tenant, which `JoinService.JoinAsync` takes. |
 | `string Name { get; init; }` | What the tenant is called. |
-| `string Slug { get; init; }` | The slug of the tenant. |
-| `string Domain { get; init; }` | The verified domain, such as `harborworks.example`. |
+| `TenantSlug Slug { get; init; }` | The slug of the tenant. |
+| `DomainName Domain { get; init; }` | The verified domain, such as `harborworks.example`. |
 | `JoinPolicy Policy { get; init; }` | [`JoinPolicy.Open`](aggregates.md#joinpolicy) when `JoinService.JoinAsync` gives a seat at once, [`JoinPolicy.OnApproval`](aggregates.md#joinpolicy) when a seat approves the request first. |
 
-#### `JoinableTenant(TTenantId, string, string, string, JoinPolicy)`
+#### `JoinableTenant(TTenantId, string, TenantSlug, DomainName, JoinPolicy)`
 
 ```csharp
 public JoinableTenant(
     TTenantId TenantId,
     string Name,
-    string Slug,
-    string Domain,
+    TenantSlug Slug,
+    DomainName Domain,
     JoinPolicy Policy)
 ```
 
@@ -7503,6 +7521,326 @@ The primary constructor. The summary of the type describes what the constructor 
 - `Slug`: The slug of the tenant.
 - `Domain`: The verified domain, such as `harborworks.example`.
 - `Policy`: [`JoinPolicy.Open`](aggregates.md#joinpolicy) when `JoinService.JoinAsync` gives a seat at once, [`JoinPolicy.OnApproval`](aggregates.md#joinpolicy) when a seat approves the request first.
+
+## The client for another module
+
+Namespace `DTS.Tenancy.Client`.
+
+### `ITenancyClient<TSeatId, TUnitId, TRoleId>`
+
+```csharp
+public interface ITenancyClient<TSeatId, TUnitId, TRoleId> : ITenancyRoleClient<TRoleId>
+    where TSeatId : struct, IEntityId, IEquatable<TSeatId>
+    where TUnitId : struct, IEntityId, IEquatable<TUnitId>
+    where TRoleId : struct, IEntityId, IEquatable<TRoleId>
+```
+
+Reads the roles, permissions and units of the current tenant for a module that does not own them. The module keeps no copy and maps no table of Tenancy. Your code takes the interface as `TenancyClient`, an alias that the generator writes, closed over your ids:
+
+```csharp
+public sealed class OpenWorkshopHandler(IWorkshopRepository workshops, TenancyClient tenancy)
+{
+    // ...
+    if (!await tenancy.IsActiveUnitAsync(command.Unit, cancellationToken))
+    {
+        return new UnitNotActive();
+    }
+}
+```
+
+The client writes nothing. A module changes a role or a unit with a command of the module that owns Tenancy.
+
+`AddTenancy` registers an implementation that reads the database of Tenancy, over a context of its own for each call. Calls can therefore run at the same time in one scope. A module that runs in a process without Tenancy registers another implementation, for example one that calls a service with gRPC, and its handlers stay the same.
+
+Each method reads as the current caller, with the row access rules of that caller. System work in a tenant reads that tenant. A caller who is nobody reads nothing. Every method throws an `InvalidOperationException` for system work outside every tenant.
+
+Every method returns a finished list or record. A call is no part of a transaction of the module. Another caller can archive a role or a unit right after the call.
+
+To filter a list of a module in the database of Tenancy, compose `db.Tenancy().UnitsWhereIHold(...)` into the query of the module. The database then filters in one statement. A module in another database uses [`ListUnitsWhereIHoldAsync`](#listunitswhereiholdasyncstring-cancellationtoken). A role or a unit comes back without its name. The services of Tenancy return the names.
+
+**Type parameters**
+
+- `TSeatId`: The application's seat id.
+- `TUnitId`: The application's unit id.
+- `TRoleId`: The application's role id.
+
+| Member | Summary |
+|---|---|
+| [`FindUnitAsync(TUnitId, CancellationToken)`](#findunitasynctunitid-cancellationtoken) | The unit `unit`, archived or not, or `null` when the current tenant has no such unit. |
+| [`IsActiveUnitAsync(TUnitId, CancellationToken)`](#isactiveunitasynctunitid-cancellationtoken) | Whether `unit` is an active unit of the current tenant. |
+| [`ListActiveUnitsAsync(CancellationToken)`](#listactiveunitsasynccancellationtoken) | The active units of the current tenant, in the order of their ids. |
+| [`HoldsAtAsync(string, TUnitId, CancellationToken)`](#holdsatasyncstring-tunitid-cancellationtoken) | Whether the caller holds `permission` now at `unit` or at a unit above it. |
+| [`ListUnitsWhereIHoldAsync(string, CancellationToken)`](#listunitswhereiholdasyncstring-cancellationtoken) | The ids of every unit where the caller holds `permission` now: the units of the caller's grants and every unit below them. |
+| [`HoldsAtTenantAsync(string, CancellationToken)`](#holdsattenantasyncstring-cancellationtoken) | Whether the caller holds `permission` now for the whole tenant. |
+| [`ListGrantsWithPermissionAtAsync(string, TUnitId, CancellationToken)`](#listgrantswithpermissionatasyncstring-tunitid-cancellationtoken) | The grants that give `permission` at `unit` now, each with its seat, unit and role. |
+
+#### `FindUnitAsync(TUnitId, CancellationToken)`
+
+```csharp
+Task<TenancyUnit<TUnitId>?> FindUnitAsync(TUnitId unit, CancellationToken cancellationToken)
+```
+
+The unit `unit`, archived or not, or `null` when the current tenant has no such unit.
+
+**Parameters**
+
+- `unit`: The id of the unit.
+- `cancellationToken`: Cancels the read.
+
+#### `IsActiveUnitAsync(TUnitId, CancellationToken)`
+
+```csharp
+Task<bool> IsActiveUnitAsync(TUnitId unit, CancellationToken cancellationToken)
+```
+
+Whether `unit` is an active unit of the current tenant. A unit of another tenant gives `false`.
+
+**Parameters**
+
+- `unit`: The id of the unit.
+- `cancellationToken`: Cancels the read.
+
+#### `ListActiveUnitsAsync(CancellationToken)`
+
+```csharp
+Task<IReadOnlyList<TenancyUnit<TUnitId>>> ListActiveUnitsAsync(CancellationToken cancellationToken)
+```
+
+The active units of the current tenant, in the order of their ids.
+
+**Parameters**
+
+- `cancellationToken`: Cancels the read.
+
+#### `HoldsAtAsync(string, TUnitId, CancellationToken)`
+
+```csharp
+Task<bool> HoldsAtAsync(string permission, TUnitId unit, CancellationToken cancellationToken)
+```
+
+Whether the caller holds `permission` now at `unit` or at a unit above it. To protect a request, put `[AtUnit(permission)]` on its unit instead.
+
+**Parameters**
+
+- `permission`: A permission of the catalogue.
+- `unit`: The id of the unit.
+- `cancellationToken`: Cancels the read.
+
+**Exceptions**
+
+- `ArgumentException`: The catalogue does not know `permission`.
+
+#### `ListUnitsWhereIHoldAsync(string, CancellationToken)`
+
+```csharp
+Task<IReadOnlyList<TUnitId>> ListUnitsWhereIHoldAsync(
+    string permission,
+    CancellationToken cancellationToken)
+```
+
+The ids of every unit where the caller holds `permission` now: the units of the caller's grants and every unit below them. A module in another database filters its rows on these ids.
+
+**Parameters**
+
+- `permission`: A permission of the catalogue.
+- `cancellationToken`: Cancels the read.
+
+**Exceptions**
+
+- `ArgumentException`: The catalogue does not know `permission`.
+
+#### `HoldsAtTenantAsync(string, CancellationToken)`
+
+```csharp
+Task<bool> HoldsAtTenantAsync(string permission, CancellationToken cancellationToken)
+```
+
+Whether the caller holds `permission` now for the whole tenant.
+
+**Parameters**
+
+- `permission`: A permission of the catalogue.
+- `cancellationToken`: Cancels the read.
+
+**Exceptions**
+
+- `ArgumentException`: The catalogue does not know `permission`.
+
+#### `ListGrantsWithPermissionAtAsync(string, TUnitId, CancellationToken)`
+
+```csharp
+Task<IReadOnlyList<PermissionGrant<TSeatId, TUnitId, TRoleId>>> ListGrantsWithPermissionAtAsync(
+    string permission,
+    TUnitId unit,
+    CancellationToken cancellationToken)
+```
+
+The grants that give `permission` at `unit` now, each with its seat, unit and role. A seat reads every such grant for a permission in [`ApplicationCatalogue.HoldersShown`](catalogue.md#applicationcatalogue), and for another permission the grants that it may read, as with [`ITenancyQueries.GrantsWithPermissionAt`](queries.md#grantswithpermissionatstring-tunitid).
+
+**Parameters**
+
+- `permission`: A permission of the catalogue.
+- `unit`: The id of the unit.
+- `cancellationToken`: Cancels the read.
+
+**Exceptions**
+
+- `ArgumentException`: The catalogue does not know `permission`.
+
+### `ITenancyRoleClient<TRoleId>`
+
+```csharp
+public interface ITenancyRoleClient<TRoleId>
+    where TRoleId : struct, IEntityId, IEquatable<TRoleId>
+```
+
+The part of [`ITenancyClient<TSeatId, TUnitId, TRoleId>`](#itenancyclienttseatid-tunitid-troleid) that reads the roles of the current tenant. A package that needs only the role id takes this interface. `AddTenancy` registers it.
+
+**Type parameters**
+
+- `TRoleId`: The application's role id.
+
+| Member | Summary |
+|---|---|
+| [`FindRoleAsync(TRoleId, CancellationToken)`](#findroleasynctroleid-cancellationtoken) | The role `role`, archived or not, or `null` when the current tenant has no such role. |
+| [`RolesByIdAsync(IReadOnlyCollection<TRoleId>, CancellationToken)`](#rolesbyidasyncireadonlycollectiontroleid-cancellationtoken) | The roles of `roles` that the current tenant has, archived ones included, by their id. |
+| [`ListActiveRolesAsync(CancellationToken)`](#listactiverolesasynccancellationtoken) | The active roles of the current tenant, in the order of their ids. |
+| [`FindStarterRoleAsync(string, CancellationToken)`](#findstarterroleasyncstring-cancellationtoken) | The active role that the current tenant has as its copy of the starter role `starterRole`, or `null` when the tenant has no such role or archived it. |
+
+#### `FindRoleAsync(TRoleId, CancellationToken)`
+
+```csharp
+Task<TenancyRole<TRoleId>?> FindRoleAsync(TRoleId role, CancellationToken cancellationToken)
+```
+
+The role `role`, archived or not, or `null` when the current tenant has no such role.
+
+**Parameters**
+
+- `role`: The id of the role.
+- `cancellationToken`: Cancels the read.
+
+#### `RolesByIdAsync(IReadOnlyCollection<TRoleId>, CancellationToken)`
+
+```csharp
+Task<IReadOnlyDictionary<TRoleId, TenancyRole<TRoleId>>> RolesByIdAsync(
+    IReadOnlyCollection<TRoleId> roles,
+    CancellationToken cancellationToken)
+```
+
+The roles of `roles` that the current tenant has, archived ones included, by their id. Use it in a DataLoader.
+
+**Parameters**
+
+- `roles`: The ids of the roles. The result leaves out an id that is no role of the tenant.
+- `cancellationToken`: Cancels the read.
+
+#### `ListActiveRolesAsync(CancellationToken)`
+
+```csharp
+Task<IReadOnlyList<TenancyRole<TRoleId>>> ListActiveRolesAsync(CancellationToken cancellationToken)
+```
+
+The active roles of the current tenant, in the order of their ids.
+
+**Parameters**
+
+- `cancellationToken`: Cancels the read.
+
+#### `FindStarterRoleAsync(string, CancellationToken)`
+
+```csharp
+Task<TenancyRole<TRoleId>?> FindStarterRoleAsync(
+    string starterRole,
+    CancellationToken cancellationToken)
+```
+
+The active role that the current tenant has as its copy of the starter role `starterRole`, or `null` when the tenant has no such role or archived it. Each tenant has its copy with an id of its own, and can rename the copy.
+
+**Parameters**
+
+- `starterRole`: The key of the starter role, such as `"workshop-lead"`.
+- `cancellationToken`: Cancels the read.
+
+### `TenancyRole<TRoleId>`
+
+```csharp
+public sealed record TenancyRole<TRoleId>
+    where TRoleId : struct, IEntityId, IEquatable<TRoleId>
+```
+
+A role of the current tenant, as [`ITenancyRoleClient<TRoleId>`](#itenancyroleclienttroleid) returns it. The record has no name of the role.
+
+**Type parameters**
+
+- `TRoleId`: The application's role id.
+
+| Member | Summary |
+|---|---|
+| [`TenancyRole(TRoleId, RoleAudience, Guid?, string?, RoleStatus, IReadOnlyList<string>)`](#tenancyroletroleid-roleaudience-guid-string-rolestatus-ireadonlyliststring) | The primary constructor. The summary of the type describes what the constructor makes. |
+| `TRoleId Id { get; init; }` | The id of the role. |
+| `RoleAudience Audience { get; init; }` | What the role is meant for: a unit, or one resource such as a workshop. |
+| `Guid? ResourceId { get; init; }` | The id of the one resource that the role is for, or `null` for a role that a member of every resource can hold. |
+| `string? FromStarterRole { get; init; }` | The key of the starter role that the role was copied from, or `null`. A tenant can rename its copy, and the key stays. |
+| `RoleStatus Status { get; init; }` | Whether the role is in use. |
+| `IReadOnlyList<string> Permissions { get; init; }` | The permissions that the role grants. |
+
+#### `TenancyRole(TRoleId, RoleAudience, Guid?, string?, RoleStatus, IReadOnlyList<string>)`
+
+```csharp
+public TenancyRole(
+    TRoleId Id,
+    RoleAudience Audience,
+    Guid? ResourceId,
+    string? FromStarterRole,
+    RoleStatus Status,
+    IReadOnlyList<string> Permissions)
+```
+
+The primary constructor. The summary of the type describes what the constructor makes.
+
+**Parameters**
+
+- `Id`: The id of the role.
+- `Audience`: What the role is meant for: a unit, or one resource such as a workshop.
+- `ResourceId`: The id of the one resource that the role is for, or `null` for a role that a member of every resource can hold.
+- `FromStarterRole`: The key of the starter role that the role was copied from, or `null`. A tenant can rename its copy, and the key stays.
+- `Status`: Whether the role is in use.
+- `Permissions`: The permissions that the role grants.
+
+### `TenancyUnit<TUnitId>`
+
+```csharp
+public sealed record TenancyUnit<TUnitId>
+    where TUnitId : struct, IEntityId, IEquatable<TUnitId>
+```
+
+A unit of the current tenant, as [`ITenancyClient<TSeatId, TUnitId, TRoleId>`](#itenancyclienttseatid-tunitid-troleid) returns it. The record has no name of the unit.
+
+**Type parameters**
+
+- `TUnitId`: The application's unit id.
+
+| Member | Summary |
+|---|---|
+| [`TenancyUnit(TUnitId, TUnitId?, UnitStatus)`](#tenancyunittunitid-tunitid-unitstatus) | The primary constructor. The summary of the type describes what the constructor makes. |
+| `TUnitId Id { get; init; }` | The id of the unit. |
+| `TUnitId? ParentId { get; init; }` | The unit above it, or `null` for the root. |
+| `UnitStatus Status { get; init; }` | Whether the unit is in use. |
+
+#### `TenancyUnit(TUnitId, TUnitId?, UnitStatus)`
+
+```csharp
+public TenancyUnit(TUnitId Id, TUnitId? ParentId, UnitStatus Status)
+```
+
+The primary constructor. The summary of the type describes what the constructor makes.
+
+**Parameters**
+
+- `Id`: The id of the unit.
+- `ParentId`: The unit above it, or `null` for the root.
+- `Status`: Whether the unit is in use.
 
 ## Repositories
 

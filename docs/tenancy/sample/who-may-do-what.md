@@ -448,8 +448,10 @@ flowchart LR
     class vic muted
 ```
 
-- `WorkshopLead` implements `IOwnerRole<Workshop, RoleId>`. `WorkshopLead` returns the tenant's copy of the starter role
-  with the key `workshop-lead`. The tenant can rename its copy, and the copy keeps the key.
+- `AddStarterRoleOwner<Workshop, RoleId>("workshop-lead")` makes a member with the tenant's copy of the starter role
+  `workshop-lead` a lead. The tenant can rename its copy, and the copy keeps the key.
+- `ProjectTenancy` calls `TenancyClient.IsActiveUnitAsync` to check that the unit is active. An archived unit gets no new workshop and
+  no new project ([Reading roles and units from another module](../your-module.md#reading-roles-and-units-from-another-module)).
 - `POST /workshops` opens a workshop. The body names the unit and the first leads. Without leads, the caller becomes
   the lead. Rhea may open a workshop, because Area manager holds `projects.workshops.open`.
 - `GET /workshops` lists the workshops that the caller sees, by name and then by id. `size` and `after` select a page of at
@@ -708,7 +710,7 @@ refused with `tenants.seat.display-name`, as for a seat.
 | `GET /me/join-requests` | `ListMyJoinRequestsQuery` | The caller's requests in every tenant, newest first. |
 | `POST /me/join-requests` | `JoinTenantCommand` | The request, pending or approved. The body is `{ tenantId, displayName }`. |
 | `DELETE /me/join-requests/{id}` | `WithdrawJoinRequestCommand` | The request, withdrawn. |
-| `GET /tenancy/join-requests` | `ListPendingJoinRequestsQuery` | The pending requests at the units where the caller holds `tenancy.seats.invite`. |
+| `GET /tenancy/join-requests` | `ListPendingJoinRequestsQuery` | The pending requests at the units where the caller holds `tenancy.seats.invite`. The access check refuses a caller without that permission at any unit with `Tenancy.NotPermitted`. |
 | `POST /tenancy/join-requests/{id}/approve` | `ApproveJoinRequestCommand` | The request with its new seat. |
 | `POST /tenancy/join-requests/{id}/decline` | `DeclineJoinRequestCommand` | The request, declined. The body is `{ reason }`. |
 

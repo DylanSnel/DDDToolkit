@@ -3,7 +3,7 @@ using Examples.Webshop.Ordering.Contracts;
 
 namespace Examples.Webshop.Ordering.Application.Orders;
 
-/// <summary>An order was placed: tell Inventory and Payments what to set aside and what to charge.</summary>
+/// <summary>Creates the <see cref="OrderPlacedV1"/> with the order lines that Inventory sets aside.</summary>
 /// <remarks>
 /// <see cref="OrderPlaced"/> is Ordering's to change; <see cref="OrderPlacedV1"/> is what everyone
 /// deployed against. This class is the only place that knows both.

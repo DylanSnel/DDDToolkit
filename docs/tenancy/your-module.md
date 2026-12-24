@@ -15,7 +15,7 @@ defines the words.
 | Package | What it contains | Where it goes |
 |---|---|---|
 | `DylansTechStack.Pro.Tenancy` | The model, its rules, its services and their generators. No database code. | The domain project, which declares your classes. Also a contracts project with `[assembly: GenerateTenancyIds]`. |
-| `DylansTechStack.Pro.Tenancy.Abstractions` | Tenancy's markers for domain classes: `[OfTenant]`, on the property that says which tenant a row belongs to ([Keeping tenants apart](keeping-tenants-apart.md)). The markers of the kinds of seat: `[SeatKinds]`, `[InOrganization]` and `[OutsideOrganization]` ([Kinds of seat](#kinds-of-seat)). The value object `TenantSlug` ([TenantSlug on an integration event](#tenantslug-on-an-integration-event)). Tenancy's generators, which every project that references the package gets. No Entity Framework. `DTS.Tenancy` references it. | The domain project of another module, which sees only Tenancy's ids. The contracts project that declares the kinds of seat or puts a `TenantSlug` on an integration event. |
+| `DylansTechStack.Pro.Tenancy.Abstractions` | Tenancy's markers for domain classes: `[OfTenant]`, on the property that says which tenant a row belongs to ([Keeping tenants apart](keeping-tenants-apart.md)). The markers of the kinds of seat: `[SeatKinds]`, `[InOrganization]` and `[OutsideOrganization]` ([Kinds of seat](#kinds-of-seat)). The value objects `TenantSlug` and `DomainName` ([TenantSlug and DomainName on an integration event](#tenantslug-and-domainname-on-an-integration-event)). Tenancy's generators, which every project that references the package gets. No Entity Framework. `DTS.Tenancy` references it. | The domain project of another module, which sees only Tenancy's ids. The contracts project that declares the kinds of seat or puts a `TenantSlug` or a `DomainName` on an integration event. |
 | `DylansTechStack.Pro.Tenancy.EntityFramework` | `AddTenancy()` for your context, the organization tree as a closure table, and Tenancy's queries as Entity Framework queries. It works with every provider. | The infrastructure project, which has the context |
 | `DylansTechStack.Pro.Tenancy.Postgres` | Tenancy's queries as SQL functions, and row level security (RLS) policies, written by the [export](../supabase.md). It references the Entity Framework package. | The infrastructure project, on Postgres |
 
@@ -411,7 +411,7 @@ public sealed class GrantRoleHandler(ISeatService seats) : IResultCommandHandler
   `Tenant`.
 - **What a read returns.** A read returns your classes. A read that adds data your class does not have returns a
   record that holds your objects: `SeatService.SeatOverview`, `OrganizationService.UnitInTree` and
-  `TenantService.TenantListing`. `roles.ManagesAccess(role)` says whether a role holds a permission that manages
+  `TenantService.TenantListing`. `roles.ManagesAccess(role)` returns whether a role holds a permission that manages
   access.
 - **The checks.** Each service checks the caller's permissions where it acts, after the access check before the
   handler ([Requests that call a service](who-may-do-what.md#requests-that-call-a-service)).
@@ -564,7 +564,8 @@ where you declare them. The last column says where each closed form is available
   [assembly: TenancyIds<TenantId, SeatId, OrganizationUnitId, RoleId>]
   ```
 
-  The generator then writes `TenancyAccessManager` into that project's root namespace. The module's project that
+  The generator then writes `TenancyAccessManager` into that project's root namespace, and the alias
+  [`TenancyClient`](#reading-roles-and-units-from-another-module). The module's project that
   holds its context gets `db.Tenancy()`, `services.AddTenancyAccess<TRequests, TContext>()` and
   `modelBuilder.AddTenancyReadFunctions(schema)`. None of them names an id. The services are not written there: only
   the module that declares Tenancy's classes changes them. A class that the module declares with one of Tenancy's
@@ -611,6 +612,86 @@ using (access.BeginSystemIn(tenant, scope: "billing"))
 ```
 
 </details>
+
+## Reading roles and units from another module
+
+A module such as Projects sometimes needs a fact about a role or a unit. For example, a project goes only into an active
+unit, and the first member of a team gets the role "Project lead". The Tenants module owns the units and the roles. A handler
+of Projects calls `ITenancyClient`, the contract of Tenancy for other modules.
+
+The diagram shows the call. Purple is the client. Green is the module that owns the data. Grey is the client for a separate
+service, which this application does not have.
+
+```mermaid
+flowchart LR
+    handler["<b>Handler of Projects</b><br/><small>OpenProject</small>"]
+    client["<b>TenancyClient</b><br/><small>IsActiveUnitAsync(unit)</small>"]
+    tenancy["<b>Module Tenants</b><br/><small>units and roles</small>"]
+    service["<b>Tenants as a service</b><br/><small>a client of your own, with gRPC</small>"]
+    handler --> client --> tenancy
+    client -.-> service
+    classDef strong fill:#5b2ec933,stroke:#5b2ec9,stroke-width:2px
+    classDef good fill:#1f8a5b26,stroke:#1f8a5b
+    classDef muted fill:none,stroke:#9a9ab5,stroke-dasharray:4 3,color:#9a9ab5
+    class client strong
+    class tenancy good
+    class service muted
+```
+
+`AddTenancy` registers the client. A project with the [`TenancyIds` line](#calls-closed-over-your-ids) takes it by the name
+`TenancyClient`, an alias that the generator writes for your ids. A handler of Projects refuses an archived unit like this:
+
+```csharp
+public sealed class OpenProjectHandler(TenancyClient tenancy, IProjectRepository projects)
+    : IResultCommandHandler<OpenProjectCommand, ProjectId>
+{
+    public async ValueTask<Result<ProjectId>> Handle(OpenProjectCommand command, CancellationToken cancellationToken)
+    {
+        if (!await tenancy.IsActiveUnitAsync(command.Unit, cancellationToken))
+        {
+            return new UnitNotActive(command.Unit);
+        }
+
+        // open the project
+    }
+}
+```
+
+| Method | What it returns |
+|---|---|
+| `IsActiveUnitAsync(unit)` | `true` when the unit is an active unit of the current tenant. |
+| `FindUnitAsync(unit)` | A `TenancyUnit` with the id, the parent and the status. `null` when the tenant has no such unit. |
+| `ListActiveUnitsAsync()` | The active units of the tenant. |
+| `FindRoleAsync(role)` | A `TenancyRole` with the audience, the starter role, the status and the permissions. `null` when the tenant has no such role. |
+| `RolesByIdAsync(roles)` | Several roles in one call, for a DataLoader. |
+| `FindStarterRoleAsync(key)` | The tenant's active copy of a starter role. |
+| `ListActiveRolesAsync()` | The active roles of the tenant, for a role picker. |
+| `HoldsAtAsync(permission, unit)`, `HoldsAtTenantAsync(permission)` | Whether the caller holds the permission at the unit, or for the whole tenant. |
+| `ListUnitsWhereIHoldAsync(permission)` | The units where the caller holds the permission, and every unit below them. |
+| `ListGrantsWithPermissionAtAsync(permission, unit)` | The grants that give the permission at the unit. |
+
+- **The current caller.** The client reads as the current caller and in the current tenant. It returns nothing of another
+  tenant. System work outside a tenant gets an `InvalidOperationException`.
+- **Finished results.** Every method returns a finished list or record. A module cannot join its tables with the tables of
+  Tenancy through the client.
+- **Names.** A role or a unit has no name in the client. The module stores the id. The GraphQL gateway or the screen reads the
+  name from the Tenants module.
+- **Reads only.** A change of a role, a unit or a grant is a command of the Tenants module.
+- **Transactions.** The client reads through the context of the Tenants module, in a scope of its own. A call is no part of the
+  transaction of your handler. Another caller can archive the unit right after the check.
+- **Lists.** To filter a list on what the caller may see, use [`db.Tenancy()`](who-may-do-what.md#tenancys-queries) in the
+  query of your module. The database then filters in one SQL statement.
+- **Reactions.** To act on a change in Tenancy, such as a deactivated seat, handle an
+  [integration event](#publishing-an-event).
+- **A separate service.** In a modular monolith the client runs in the same process, without a network call. When the Tenants
+  module becomes a separate service, register another `ITenancyClient`, for example one that calls the service with gRPC.
+  The handlers stay the same. The access check and RLS then need a copy of the permissions and the grants in the
+  database of the module.
+
+Membership has two registrations on the client, in the package `DylansTechStack.Pro.Membership.Tenancy`. They
+return the owner role of a resource and the roles that a member can hold
+([Several owners](../membership/resources-and-members.md#several-owners),
+[Roles that a member can hold](../membership/beside-an-organization.md#roles-that-a-member-can-hold)).
 
 ## How your classes add behaviour
 
@@ -780,7 +861,7 @@ has only `TenantId`. The events of the tenant and `OrganizationRenamed` implemen
 [Several domain events with one contract](../integration-events.md#several-domain-events-with-one-contract) describes
 this form.
 
-### TenantSlug on an integration event
+### TenantSlug and DomainName on an integration event
 
 `TenantSlug` is in `DylansTechStack.Pro.Tenancy.Abstractions`. A contracts project that references only that package can
 put the slug on an event:
@@ -794,6 +875,9 @@ public sealed record TenantOpenedV1(TenantId Tenant, TenantSlug Slug);
 - The package carries `[assembly: SharedKernel]` ([A shared kernel](../modules.md#a-shared-kernel)). The generated
   `Add{Module}Converters()` and `Add{Module}GraphQlRuntimeBindings()` of each module that references the package
   register `TenantSlug`. A module that keeps a copy of the slug in its own table needs no converter by hand.
+- `DomainName`, the mail domain of a [tenant domain](domains.md), is in the same package. The generated
+  `Add{Module}Converters()` and `Add{Module}GraphQlRuntimeBindings()` register `DomainName` as they register
+  `TenantSlug`. The JSON of an event holds the domain as a string, such as `"harborworks.example"`.
 
 ### The kind of a unit
 

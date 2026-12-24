@@ -37,7 +37,7 @@ public static ApplicationCatalogue Application { get; } = new(
 | [`ContainAccessManagingPermissions`](#containaccessmanagingpermissions) | Whether a seat hands on a permission that manages access only where it holds that permission itself: on unless the application turns it off. |
 | `IReadOnlyList<SeatKind>? SeatKinds { get; init; }` | The kinds of seat the tenants have, as the generator writes them into the class the application marks `[SeatKinds]`: `SeatKinds: HarborSeatKinds.All`. Each kind is inside the organization or outside it. A seat inside it is placed in units and holds organization roles. A seat outside it has neither, and reads what `NarrowOutsideSeats` says. Left out, the tenants have one kind, [`SeatKind.Member`](entity-framework.md#seatkind), inside the organization. The catalogue checks a list given here by the rules the generator checks, so a list written by hand is held to them too. |
 | `bool NarrowOutsideSeats { get; init; }` | Whether a seat outside the organization reads only its own seats and its tenant: on unless the application turns it off. While it is on, such a seat reads no unit, no path of the tree, no placement, no role and no other seat of its tenant. The services' reads answer so, and on Postgres restrictive policies do, which no read rule of the application's widens. Off, such a seat reads what any seat of the tenant reads. It holds no placement and no organization role either way. The export writes the setting into the access files, and on Postgres a start-up check refuses a database written with the other setting. |
-| `IReadOnlyList<string>? HoldersShown { get; init; }` | The permissions whose holders every seat of the organization may see, by name, through `SeatService.HoldersAsync` and `ITenancyQueries.GrantsWithPermissionAt`: such as [`TenancyPermissions.GrantsManage`](#tenancypermissions), so a screen that shows "nobody may do this here yet" also names who can change that. Left out or empty: no permission's holders are shown. On Postgres the export writes the list into the function that answers the question, which reads past the policies that give a seat no other seat's rights. Each must be a permission of the catalogue. |
+| `IReadOnlyList<string>? HoldersShown { get; init; }` | The permissions whose holders every seat of the organization may see, by name. `SeatService.HoldersAsync` and `ITenancyQueries.GrantsWithPermissionAt` return those holders. An example is [`TenancyPermissions.GrantsManage`](#tenancypermissions). A screen that shows "nobody may do this here yet" can then name the seats that can give the permission. When the list is left out or empty, no holders are shown. On Postgres the export writes the list into the functions `permission_holders` and `grants_with_permission_at`. Both functions read past the policies that give a seat no other seat's rights. Each entry must be a permission of the catalogue. |
 | `IReadOnlyList<StarterRole> StarterRoles { get; init; }` | The starter roles, none when none are given: what is read is never `null`. |
 
 #### `ApplicationCatalogue(IReadOnlyList<StarterRole>?, IReadOnlyList<Permission>?, IReadOnlyList<string>?, bool, IReadOnlyList<SeatKind>?, bool, IReadOnlyList<string>?)`
@@ -74,7 +74,7 @@ The primary constructor. The summary of the type describes what the constructor 
   It is about a seat handing permissions on, not about the application: system work in a tenant holds every permission there and is never held to it. A handler that checked a condition of the application's own, a quiz passed say, gives the role inside `TenancyWork.BeginSystemIn`, with it on, for the calling seat and with a role the application chose, never one the request named. The export writes the setting into the access files, as it writes the marks, and on Postgres a start-up check refuses a database written with the other setting.
 - `SeatKinds`: The kinds of seat the tenants have, as the generator writes them into the class the application marks `[SeatKinds]`: `SeatKinds: HarborSeatKinds.All`. Each kind is inside the organization or outside it. A seat inside it is placed in units and holds organization roles. A seat outside it has neither, and reads what `NarrowOutsideSeats` says. Left out, the tenants have one kind, [`SeatKind.Member`](entity-framework.md#seatkind), inside the organization. The catalogue checks a list given here by the rules the generator checks, so a list written by hand is held to them too.
 - `NarrowOutsideSeats`: Whether a seat outside the organization reads only its own seats and its tenant: on unless the application turns it off. While it is on, such a seat reads no unit, no path of the tree, no placement, no role and no other seat of its tenant. The services' reads answer so, and on Postgres restrictive policies do, which no read rule of the application's widens. Off, such a seat reads what any seat of the tenant reads. It holds no placement and no organization role either way. The export writes the setting into the access files, and on Postgres a start-up check refuses a database written with the other setting.
-- `HoldersShown`: The permissions whose holders every seat of the organization may see, by name, through `SeatService.HoldersAsync` and `ITenancyQueries.GrantsWithPermissionAt`: such as [`TenancyPermissions.GrantsManage`](#tenancypermissions), so a screen that shows "nobody may do this here yet" also names who can change that. Left out or empty: no permission's holders are shown. On Postgres the export writes the list into the function that answers the question, which reads past the policies that give a seat no other seat's rights. Each must be a permission of the catalogue.
+- `HoldersShown`: The permissions whose holders every seat of the organization may see, by name. `SeatService.HoldersAsync` and `ITenancyQueries.GrantsWithPermissionAt` return those holders. An example is [`TenancyPermissions.GrantsManage`](#tenancypermissions). A screen that shows "nobody may do this here yet" can then name the seats that can give the permission. When the list is left out or empty, no holders are shown. On Postgres the export writes the list into the functions `permission_holders` and `grants_with_permission_at`. Both functions read past the policies that give a seat no other seat's rights. Each entry must be a permission of the catalogue.
 
 #### `ContainAccessManagingPermissions`
 
@@ -112,7 +112,7 @@ A permission is retired with `Retired` and never removed. A retired permission g
 | `string Name { get; init; }` | The permission, such as `projects.edit`: lowercase, dotted, with at least one dot, and at most [`MaxNameLength`](#permission) characters. |
 | `string Module { get; init; }` | The module that owns it, such as `Projects`. |
 | `string Description { get; init; }` | What holding it lets a seat do, for the screens that assign roles. |
-| `IReadOnlyList<string>? Implies { get; init; }` | Permissions that come with this one, such as the permission to view with the permission to edit. One hop only: a permission that another implies implies nothing itself. |
+| `IReadOnlyList<string>? Implies { get; init; }` | Permissions that come with this permission. For example, the permission to edit implies the permission to view. A permission in this list can imply other permissions. A role with this permission also holds those implied permissions. A cycle stops the application at start-up. |
 | `bool Retired { get; init; }` | Whether the permission is retired. |
 | `int Order { get; init; }` | Where it is listed within its module; lower first. |
 | [`ManagesAccess`](#managesaccess) | Whether holding the permission gives power over other people's access. |
@@ -139,7 +139,7 @@ The primary constructor. The summary of the type describes what the constructor 
 - `Name`: The permission, such as `projects.edit`: lowercase, dotted, with at least one dot, and at most [`MaxNameLength`](#permission) characters.
 - `Module`: The module that owns it, such as `Projects`.
 - `Description`: What holding it lets a seat do, for the screens that assign roles.
-- `Implies`: Permissions that come with this one, such as the permission to view with the permission to edit. One hop only: a permission that another implies implies nothing itself.
+- `Implies`: Permissions that come with this permission. For example, the permission to edit implies the permission to view. A permission in this list can imply other permissions. A role with this permission also holds those implied permissions. A cycle stops the application at start-up.
 - `Retired`: Whether the permission is retired.
 - `Order`: Where it is listed within its module; lower first.
 - `ManagesAccess`: Whether holding the permission gives power over other people's access. A role holding such a permission is given and taken away only by a seat that holds the permission there itself, for at least as long, and never by a seat to itself, as long as the application keeps such permissions contained, which it does unless it turns [`ApplicationCatalogue.ContainAccessManagingPermissions`](#containaccessmanagingpermissions) off. Any other role is given by whoever holds [`TenancyPermissions.GrantsManage`](#tenancypermissions) where the seat is placed.
@@ -167,7 +167,9 @@ A permission nobody marks is given by every grants manager, to anyone placed whe
 public sealed record StarterRole
 ```
 
-A ready-made role the application offers. A tenant is given a copy of every starter role seeded for its shape when it is provisioned, and the copy remembers the starter role it came from; from then on the copy is the tenant's own to rename and to give other permissions. When the application changes the starter role, the copy follows it once the host syncs the starter roles (`services.SyncStarterRoles()`): what the starter role gained is added, what it lost is taken out, and what the tenant changed itself stays.
+A ready-made role that the application offers. A new tenant gets a copy of every starter role that is seeded for its shape. The copy stores the key of its starter role. The tenant can rename the copy and change its permissions.
+
+When the host calls `services.SyncStarterRoles()`, the copy gets the permissions that the starter role gained, and loses the permissions that the starter role lost. Changes that the tenant made stay. An existing tenant also gets a copy of a starter role that the application added later.
 
 | Member | Summary |
 |---|---|
@@ -696,16 +698,17 @@ What a sync of the starter roles did ([`IStarterRoleSync`](#istarterrolesync)), 
 
 | Member | Summary |
 |---|---|
-| [`StarterRoleSyncReport(int, int, int, int, int, IReadOnlyList<(string Tenant, Exception Error)>)`](#starterrolesyncreportint-int-int-int-int-ireadonlyliststring-tenant-exception-error) | The primary constructor. The summary of the type describes what the constructor makes. |
+| [`StarterRoleSyncReport(int, int, int, int, int, int, IReadOnlyList<(string Tenant, Exception Error)>)`](#starterrolesyncreportint-int-int-int-int-int-ireadonlyliststring-tenant-exception-error) | The primary constructor. The summary of the type describes what the constructor makes. |
 | `int Tenants { get; init; }` | How many tenants it visited. |
-| `int RolesMade { get; init; }` | How many roles another module made from a starter role the tenant lacked. Tenancy's sync makes no role of its own. |
+| `int RolesMade { get; init; }` | How many roles Tenancy and the other modules made from a starter role that the tenant had no copy of. |
 | `int RolesChanged { get; init; }` | How many roles gained or lost a permission. |
 | `int RolesKeptForAnAdministrator { get; init; }` | How many roles it left as they were, because following their starter role would leave a tenant without an administrator. |
 | `int RolesWithoutTheirStarterRole { get; init; }` | How many roles were made from a starter role that is no longer declared, and kept their permissions. |
+| `int StarterRolesWithTakenName { get; init; }` | How many of Tenancy's starter roles the sync did not make in a tenant, because another role of the tenant has the name. |
 | `IReadOnlyList<(string Tenant, Exception Error)> Failed { get; init; }` | Each tenant it could not sync, by its id, with what went wrong; the next run tries it again. A tenant is named once for each part that failed: Tenancy's own roles, and each [`ITenantStarterRoles`](#itenantstarterroles). |
 | `bool Succeeded { get; }` | Whether every tenant was synced. |
 
-#### `StarterRoleSyncReport(int, int, int, int, int, IReadOnlyList<(string Tenant, Exception Error)>)`
+#### `StarterRoleSyncReport(int, int, int, int, int, int, IReadOnlyList<(string Tenant, Exception Error)>)`
 
 ```csharp
 public StarterRoleSyncReport(
@@ -714,6 +717,7 @@ public StarterRoleSyncReport(
     int RolesChanged,
     int RolesKeptForAnAdministrator,
     int RolesWithoutTheirStarterRole,
+    int StarterRolesWithTakenName,
     IReadOnlyList<(string Tenant, Exception Error)> Failed)
 ```
 
@@ -722,10 +726,11 @@ The primary constructor. The summary of the type describes what the constructor 
 **Parameters**
 
 - `Tenants`: How many tenants it visited.
-- `RolesMade`: How many roles another module made from a starter role the tenant lacked. Tenancy's sync makes no role of its own.
+- `RolesMade`: How many roles Tenancy and the other modules made from a starter role that the tenant had no copy of.
 - `RolesChanged`: How many roles gained or lost a permission.
 - `RolesKeptForAnAdministrator`: How many roles it left as they were, because following their starter role would leave a tenant without an administrator.
 - `RolesWithoutTheirStarterRole`: How many roles were made from a starter role that is no longer declared, and kept their permissions.
+- `StarterRolesWithTakenName`: How many of Tenancy's starter roles the sync did not make in a tenant, because another role of the tenant has the name.
 - `Failed`: Each tenant it could not sync, by its id, with what went wrong; the next run tries it again. A tenant is named once for each part that failed: Tenancy's own roles, and each [`ITenantStarterRoles`](#itenantstarterroles).
 
 ### `TenantStarterRolesFollowed`
@@ -739,7 +744,7 @@ What one [`ITenantStarterRoles`](#itenantstarterroles) did in one tenant.
 | Member | Summary |
 |---|---|
 | [`TenantStarterRolesFollowed(int, int, int)`](#tenantstarterrolesfollowedint-int-int) | The primary constructor. The summary of the type describes what the constructor makes. |
-| `int RolesMade { get; init; }` | How many roles it made from a starter role the tenant lacked. |
+| `int RolesMade { get; init; }` | How many roles the module made from a starter role that the tenant had no copy of. |
 | `int RolesChanged { get; init; }` | How many roles gained or lost a permission. |
 | `int RolesWithoutTheirStarterRole { get; init; }` | How many roles were made from a starter role that is no longer declared, and kept their permissions. |
 
@@ -753,7 +758,7 @@ The primary constructor. The summary of the type describes what the constructor 
 
 **Parameters**
 
-- `RolesMade`: How many roles it made from a starter role the tenant lacked.
+- `RolesMade`: How many roles the module made from a starter role that the tenant had no copy of.
 - `RolesChanged`: How many roles gained or lost a permission.
 - `RolesWithoutTheirStarterRole`: How many roles were made from a starter role that is no longer declared, and kept their permissions.
 

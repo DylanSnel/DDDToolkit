@@ -221,7 +221,7 @@ uses it.
 
 `PgmqQueue.ReadAsync`, `ReadWithPollAsync` and `ArchiveAsync` cover what the consumer does not do.
 `PgmqMessage.MessageId` is pgmq's own counter, and differs from the integration message id. Idempotency uses the
-`messageId` header, which holds the domain event's `EventId`. The
+`messageId` header, which holds the `MessageId` of the envelope. The
 [inbox](integration-events.md#using-the-inbox-directly) stores the same id.
 
 ### Publish and subscribe: topics
@@ -629,7 +629,7 @@ routes on:
 
 | Member | What it is |
 |---|---|
-| `MessageId` | The idempotency key. The domain event's `EventId`, which is also the outbox row's key |
+| `MessageId` | The idempotency key. The domain event's `EventId`, which is also the outbox row's key. An event with [several contracts](integration-events.md#one-domain-event-with-several-contracts) has an id per contract, derived from the `EventId` |
 | `Name` | What consumers route on |
 | `Version` | The schema version of `Payload` |
 | `Payload` | The serialized body |
@@ -640,7 +640,8 @@ routes on:
 | `Body` | The object that `Payload` was serialized from, for transports that send CLR objects |
 
 One id runs through the whole path: `EventId` on the event, `Id` on the outbox row, `MessageId` on the envelope, and
-`MessageId` on the consumer's inbox row. This one id makes
+`MessageId` on the consumer's inbox row. For an event with several contracts, the envelope and the inbox row hold the
+id of the contract. This id makes
 [the guarantees](integration-events.md#delivery-guarantees) hold.
 
 ## Where to look next

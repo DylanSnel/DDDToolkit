@@ -750,17 +750,29 @@ answer `RequiredAccess` in that interface.
 
 ## DDD00084
 
-Warning, at a stacked requirement attribute its neighbour already requires: `[InTenant]` beside `[RequiresPermission]` or
-`[AtUnit(permission)]` (a permission of Tenancy's is held only by a seat in the tenant or system work there), `[SignedIn]`
-beside `[Operator]`, `[SignedIn]` beside `[OwnOnly]` with `[Own]` on a `Guid` (only a signed-in user has an
-identity), `[InTenant]` or `[SignedIn]` beside `[OwnOnly]` with `[Own]` on the seat id, `[InTenant]` beside a permission of
-Tenancy's with `[OrOwn]` on the seat id (either way the caller is in the tenant), and an attribute a request the
-request derives from carries already. Take it off. Not reported: `[SignedIn]` beside `[RequiresPermission]` (it keeps system
-work out), with or without `[OrOwn]`, and `[InTenant]` beside a permission with `[OrOwn]` on a `Guid`. A package says what its
-requirement implies with `Implies` on its mark, and what its caller's own implies with `Implies` on
-`[assembly: OwnedByCurrentUser]`. Also reported: a sealed request's own attributes that say exactly what its module's default
-says (`[InTenant]` on a request of an `[AccessRequests, InTenant]` module); take them off, the request takes the
-default. Not on a request another derives from, which holds to them beside its own.
+Warning, at a stacked requirement attribute that a neighbour already requires. Remove the attribute that the build reports. The
+build reports:
+
+- `[InTenant]` beside `[RequiresPermission]`, `[AtUnit(permission)]` or `[AtAnyUnit(permission)]`. Only a seat in the tenant or
+  system work there holds a permission of Tenancy's.
+- `[SignedIn]` beside `[Operator]`.
+- `[SignedIn]` beside `[OwnOnly]` with `[Own]` on a `Guid`. Only a signed-in caller has an identity.
+- `[InTenant]` or `[SignedIn]` beside `[OwnOnly]` with `[Own]` on the seat id.
+- `[InTenant]` beside a permission of Tenancy's with `[OrOwn]` on the seat id. The caller is in the tenant in both cases.
+- An attribute that the base request already has.
+- An attribute on a sealed request that repeats the default of its module, such as `[InTenant]` on a request of an
+  `[AccessRequests, InTenant]` module. The request takes the default. The build does not report the attribute on a request that
+  another request derives from.
+
+The build does not report:
+
+- `[InTenant]` with a `[ForTenant]` member beside a permission. `[InTenant]` also checks the tenant that the member names, so
+  keep the attribute.
+- `[SignedIn]` beside `[RequiresPermission]`, with or without `[OrOwn]`. `[SignedIn]` refuses system work.
+- `[InTenant]` beside a permission with `[OrOwn]` on a `Guid`.
+
+A package declares what its requirement implies with `Implies` on its mark. A package declares what the caller's own value
+implies with `Implies` on `[assembly: OwnedByCurrentUser]`.
 
 ## DDD00085
 

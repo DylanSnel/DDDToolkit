@@ -22,7 +22,7 @@ service reads its own aggregate and returns your classes. The reference lists th
 | `SeatService.WhoAmIAsync()` | The calling seat's `SeatOverview`. It holds your seat object with its placements and grants, your tenant object and its name, the path of each placement's unit, your role objects that the grants name, and every permission the seat holds now with the units it reaches. |
 | `SeatService.OverviewAsync(seat)` | The same overview for any seat of the tenant ([Another seat's overview](#another-seats-overview)). It takes your seat object or its id. |
 | `SeatService.ListAsync()` | The seats the caller can read, as objects of your seat class with every field, in id order. |
-| `RoleService.ListAsync()` | The tenant's roles, as objects of your role class, active roles first and then by name. `RoleService.ManagesAccess(role)` says whether a role manages access. |
+| `RoleService.ListAsync()` | The tenant's roles, as objects of your role class, active roles first and then by name. `RoleService.ManagesAccess(role)` returns whether a role manages access. |
 | `OrganizationService.ListUnitsAsync()` | The units the caller is placed at and every unit below them, as objects of your unit class with path and depth (`UnitInTree`). System work gets every unit. |
 | `SeatService.ByIdAsync(ids)`, `RoleService.ByIdAsync(ids)` | The seats or roles among the ids, in the same form as the lists. |
 | `OrganizationService.UnitsByIdAsync(ids)` | Each unit among the ids, with its name, path and depth (`NamedUnit`) and no other field. |

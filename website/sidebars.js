@@ -119,6 +119,16 @@ const sidebars = {
         },
         {
           type: 'category',
+          label: 'Clients',
+          collapsed: false,
+          link: { type: 'doc', id: 'clients/overview' },
+          items: [
+            { type: 'doc', id: 'clients/overview', label: 'Overview' },
+            { type: 'doc', id: 'clients/using-clients', label: 'Declaring and changing' },
+          ],
+        },
+        {
+          type: 'category',
           label: 'Audit',
           collapsed: false,
           link: { type: 'doc', id: 'audit/overview' },

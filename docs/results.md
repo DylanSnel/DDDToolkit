@@ -296,6 +296,24 @@ public static async Task<PageConnection<Reservation>> GetReservationsAsync(
     => await sender.Send(new ListReservationsQuery(warehouse.Id, paging), cancellationToken).ToConnectionAsync();
 ```
 
+The Tenancy sample of DTS Pro pages its workshops in this way, in `WorkshopsPagedQueries`.
+
+The diagram shows the two outcomes of `ToConnectionAsync()` for this field. Purple is the call, green is the connection of a
+page, and red is the error of a failed result:
+
+```mermaid
+flowchart LR
+    request["<b>ListReservationsQuery</b><br/><small>Result of a page</small>"] --> call["<b>ToConnectionAsync()</b><br/><small>in the resolver</small>"]
+    call -->|page| page["<b>PageConnection</b><br/><small>nodes, pageInfo, totalCount</small>"]
+    call -->|error| error["<b>GraphQL error</b><br/><small>Stock.Warehouse.NotFound</small>"]
+    classDef strong fill:#5b2ec933,stroke:#5b2ec9,stroke-width:2px
+    classDef good fill:#1f8a5b26,stroke:#1f8a5b
+    classDef bad fill:#c93c3c24,stroke:#c93c3c
+    class call strong
+    class page good
+    class error bad
+```
+
 A `[NodeResolver]` may return a `Result<T>` as well. `node(id:)` and `nodes(ids:)` answer the value of a success. A
 failure is `null` with the same coded error. A `NotFoundError` for an id that does not exist is `null` with the code,
 and an `UnexpectedError` is `null` with the kind `UNEXPECTED`:

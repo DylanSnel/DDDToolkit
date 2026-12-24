@@ -8,31 +8,86 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 [commit log](https://github.com/DylansTechStack/DDDToolkit/commits/main) and the
 [git tags](https://github.com/DylansTechStack/DDDToolkit/tags).
 
-## [0.65.0] - Unreleased
+## [Unreleased]
 
-DTS Pro 0.65.0 has the new supporting domain Features, for the parts of an application that a tenant can have or miss.
+DTS Pro has the new supporting domain Features, for the parts of an application that a tenant can have or miss.
 
 ### Added
 
 - The page `docs/features/overview.md` describes the catalogue, the packages, `[RequiresFeature]`, the copy per module and
   the order of the rules.
 - The agent skill has the section Features.
+
+## [0.66.0] - 2026-12-24
+
+DTS Pro 0.66.0 comes out with this release.
+
+### Added
+
+- The outbox publishes one domain event as several contracts. Write one `IOutboundIntegrationEvent<TDomainEvent, TContract>`
+  class per contract, or call `PublishAs` once per contract. Each contract needs a published name of its own.
+- Each of several contracts is a message with its own `MessageId`, derived from the `EventId` and the published name. An
+  event with one contract keeps the `EventId` as its `MessageId`.
+- A contract that cannot be created or sent does not stop the other contracts of the event. The outbox row is retried.
+- `IntegrationEventMap.ConvertAllAsync` returns every contract of a domain event.
+- An assembly line of a supporting domain with `[TemplateIds]`, such as `[assembly: TenancyIds<...>]`, also gives the project
+  the `global using` alias of each interface whose type parameters all take ids. A module of DTS Pro takes
+  `ITenancyClient<...>` as `TenancyClient`.
+- In the webshop example, Ordering publishes `OrderPlaced` as `OrderPlacedV1` for Inventory and as `PaymentRequestedV1` for
+  Payments.
+
+### Changed
+
+- `ConvertAsync`, `TryDescribeContract` and `TryConvert` of `IntegrationEventMap` throw an `InvalidOperationException` for
+  an event with several contracts.
+- Two mappings of one domain event to contracts with different published names no longer throw at start-up.
+- The pages of Tenancy and the agent skill describe `[AtAnyUnit(permission)]` and permissions that imply others in a chain, both
+  new in DTS Pro 0.66.0.
+- The page `docs/tenancy/roles-and-permissions.md` and the agent skill describe that `SyncStarterRoles()` of DTS Pro 0.66.0 makes
+  the role of a starter role that the application added later, in each existing tenant.
+
+### Fixed
+
+- The diagnostic DDD00084 no longer reports a requirement attribute whose call takes a marked member of the request. An example is Tenancy's
+  `[InTenant]` with a `[ForTenant]` member beside `[RequiresPermission]`.
+
+## [0.65.0] - 2026-12-24
+
+DTS Pro 0.65.0 comes out with this release. DTS Pro has no version 0.64.0, so DTS Pro 0.65.0 also has the changes that 0.64.0 of
+this changelog lists for DTS Pro. DTS Pro 0.65.0 has these other changes:
+
+- Clients is a new supporting domain.
+- Breaking: `DomainName` is in the package `DylansTechStack.Pro.Tenancy.Abstractions`.
+- Breaking: a GraphQL field of the type `DomainName` is a `String`.
+- Breaking: the events of a tenant domain, `IDomainTxtLookup` and `JoinableTenant` have a `DomainName` in place of a string.
+- Breaking: `TenantDomainJoinPolicyChanged.JoinRole` is a `RoleKey`.
+- Breaking: `JoinableTenant.Slug` and `LoginPolicy.TenantSlug` are a `TenantSlug`.
+
+### Added
+
+- In a row access rule, `AccessSet<T>.Any()` returns `true` when the set holds at least one value. For example,
+  `user.Holds<ProjectId>("clients.view").Any()` allows a caller that holds the permission on at least one project. The
+  generator writes `EXISTS (SELECT 1 FROM ...)`, which Postgres runs once per statement.
+- The pages below `clients/` and the agent skill describe Clients, a new supporting domain of DTS Pro.
 - `AddDDDToolkitConventions()` has the new convention `ChildEntityConvention`. The convention maps a class marked
   `[Entity<TId>]` as an owned type of its aggregate, also when the domain project references no Entity Framework.
 - The Tenancy docs and the agent skill describe `GrantsWithPermissionAt` of DTS Pro. The query returns the seat, the unit and
   the role of each grant that gives a permission at a unit.
+- The agent skill describes `TenancyAccessEvents` of DTS Pro, which lists the events of Tenancy that change who may do what.
 - `ToConnection()` and `ToConnectionAsync()` in `DTS.DDD.HotChocolate.Paging` turn a `Result<Page<T>>` into the
   `PageConnection<T>` of a GraphQL field. A failed result becomes a GraphQL error with the code of its error.
 
 ### Changed
 
+- The Tenancy docs, the Tenancy reference and the skill page `references/tenancy.md` describe `DomainName` in the package
+  `DylansTechStack.Pro.Tenancy.Abstractions`.
 - Breaking: a child entity of a domain project without Entity Framework was a separate entity type when the context did not
   map it. The child entity is now an owned type. Remove `OwnsMany` and `OwnsOne` without other configuration from
   `OnModelCreating`. Declare a `DbSet` or call `Entity<T>()` for a child entity that keeps its own entity type.
 
 ## [0.64.0] - 2026-12-23
 
-DTS Pro 0.64.0 comes out with this release. DTS Pro 0.64.0 has these changes:
+DTS Pro has no version 0.64.0. DTS Pro 0.65.0 has these changes:
 
 - Branding is a new supporting domain for the colours and the logo slots of a tenant or another owner.
 - Audit is a new supporting domain for the history of a record.

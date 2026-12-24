@@ -2726,7 +2726,7 @@ Its permissions come from the catalogue only, with the permissions they imply ad
 
 A role made from a starter role follows it ([`FollowStarterRole<TSeatId>`](#followstarterroletenancycatalogue-tenancyactortseatid)): it remembers what the starter role gave it ([`PermissionsFromStarterRole`](#role-roleaggregatetroleid-ttenantid)), so a permission the starter role gains later is added to it, a permission the starter role loses is taken out, and what the tenant changed itself stays as the tenant left it. The application runs that for every tenant with `services.SyncStarterRoles()`; nothing else changes a role behind the tenant's back.
 
-Whoever holds [`TenancyPermissions.RolesManage`](catalogue.md#tenancypermissions) may put any permission into any role. That is on purpose: that permission is the administrator's permission, and an administrator can give themselves anything already. A permission added to a role reaches every seat that holds the role, seats that gave themselves the role included, so the service lets an administrator alone add or take out a permission that manages access, or archive a role that holds one.
+Whoever holds [`TenancyPermissions.RolesManage`](catalogue.md#tenancypermissions) may put any permission into any role. The administrators have this permission, and an administrator can already give themselves any permission. A permission added to a role reaches every seat that holds the role, also a seat that gave itself the role. Only an administrator may add or remove a permission that manages access, or archive a role that holds one.
 
 Every method that changes the role takes who makes the change, `by`, and puts it on the event it raises. The services pass the actor of their caller. A role is declared without the seat class and does not know the seat id's type, so the methods take it: it follows from a caller's actor (`role.Archive(caller.Actor)`), and code that names nobody, an import or a test, names the type instead (`role.Archive<SeatId>()`).
 
@@ -3073,10 +3073,10 @@ The key of a role, such as `site-lead`: 1 to 64 lowercase letters `a` to `z`, di
 | `bool IsWellFormed { get; }` | Whether the key follows [`Pattern`](#rolekey) and is at most [`MaxLength`](#rolekey) characters. |
 | [`Create(string)`](#createstring) | A key from what a person typed: trimmed and lowercased, and not yet checked. |
 | [`FromText(string?)`](#fromtextstring) | The key for a name or a starter role key: accents removed, lowercase, every run of other characters one hyphen, at most 60 characters. |
-| [`Validate(ValidationErrorBuilder)`](#validatevalidationerrorbuilder) | The rules, as a list of reasons. |
+| [`Validate(ValidationErrorBuilder)`](#validatevalidationerrorbuilder) | Adds a failure for each rule that the value breaks. |
 | [`ToValid()`](#tovalid) | The always-valid twin. |
 | [`implicit operator string(RoleKey)`](#implicit-operator-stringrolekey) | The value. |
-| [`implicit operator RoleKey(string)`](#implicit-operator-rolekeystring) | A value object of the value, not validated: ToValid() checks it. |
+| [`implicit operator RoleKey(string)`](#implicit-operator-rolekeystring) | A value object of the value. |
 
 #### `RoleKey(string)`
 
@@ -3124,9 +3124,9 @@ The key for a name or a starter role key: accents removed, lowercase, every run 
 protected override void Validate(ValidationErrorBuilder errors)
 ```
 
-The rules, as a list of reasons. Override this instead of `ValueObject.Validate` when a caller needs to know *why* a value was refused. A run that adds nothing to `errors` is a pass.
+Adds a failure for each rule that the value breaks. Override this method in place of `ValueObject.Validate` when a caller needs the reason of a refusal.
 
-Both overloads run, and both must be happy: the value is valid when `ValueObject.Validate` returned `true` and no failure was added here. Overriding only one is the normal case. With DTS.DDD.FluentValidation referenced this overload is generated for you, so override neither and write rules instead.
+Both overloads run. The value is valid when `ValueObject.Validate` returns `true` and this method adds no failure. Most value objects override only one of the two. In a project that references `DTS.DDD.FluentValidation`, the generator writes this method. Then override neither overload and write rules instead.
 
 **Parameters**
 
@@ -3138,7 +3138,7 @@ Both overloads run, and both must be happy: the value is valid when `ValueObject
 public ValidRoleKey ToValid()
 ```
 
-The always-valid twin. Throws when the value is invalid; call TryToValid() to be handed the failures instead.
+The always-valid twin. Throws when the value is invalid. TryToValid() returns the failures instead.
 
 #### `implicit operator string(RoleKey)`
 
@@ -3154,7 +3154,7 @@ The value. Set DDD\_ImplicitConversions to false for no conversions.
 public static implicit operator RoleKey(string value)
 ```
 
-A value object of the value, not validated: ToValid() checks it. Set DDD\_ImplicitConversions to false for no conversions.
+A value object of the value. The conversion does not validate the value. ToValid() validates it. Set DDD\_ImplicitConversions to false for no conversions.
 
 ### `ValidRoleKey`
 
@@ -3168,7 +3168,7 @@ public record ValidRoleKey : RoleKey, IAlwaysValid, ISingleValue<ValidRoleKey, s
 |---|---|
 | [`ValidRoleKey(RoleKey)`](#validrolekeyrolekey) | *No documentation.* |
 | [`ValidRoleKey(string)`](#validrolekeystring) | *No documentation.* |
-| [`implicit operator ValidRoleKey(string)`](#implicit-operator-validrolekeystring) | The value, validated. |
+| [`implicit operator ValidRoleKey(string)`](#implicit-operator-validrolekeystring) | Validates the value. |
 
 #### `ValidRoleKey(RoleKey)`
 
@@ -3192,7 +3192,7 @@ public ValidRoleKey(string value)
 public static implicit operator ValidRoleKey(string value)
 ```
 
-The value, validated. Throws InvalidValueObjectException when it is invalid. Set DDD\_ImplicitConversions to false for no conversions.
+Validates the value. Throws InvalidValueObjectException when the value is invalid. Set DDD\_ImplicitConversions to false for no conversions.
 
 ### `RoleAudience`
 
@@ -4200,146 +4200,6 @@ An application may leave the class out. Without it there are no tenant domains, 
 
 - `TTenantDomainId`: The application's tenant domain id, a `readonly partial record struct` marked `[EntityId<T>]`. Tenancy makes a new id with `Create()`. The generator writes `Create()` for an id over a `Guid`. An id over another type declares `Create()` itself (DDD00067).
 
-### `DomainName`
-
-```csharp
-public record DomainName : SingleValueObject<string>, IValidatable<ValidDomainName>, IValueObject, ISingleValue<DomainName, string>
-```
-
-The mail domain of a tenant domain, such as `harbor.example`: at most 253 characters, lowercase letters, digits, dots and dashes, ending in a dot and a top-level domain of two or more letters.
-
-[`Create`](#createstring-1) trims and lowercases what it is given, so `" Harbor.Example "` and `harbor.example` are the same domain. [`OfAddress`](#ofaddressstring) takes the part of an address after the `@`. The generator adds `ValidDomainName`, the twin that is valid by construction.
-
-| Member | Summary |
-|---|---|
-| `MaxLength = 253` | The longest domain: 253 characters, the limit of a DNS name. |
-| `Pattern = "^[a-z0-9.-]+\\.[a-z]{2,}$"` | What a domain looks like: lowercase letters, digits, dots and hyphens, and a top-level domain of two letters or more. |
-| [`DomainName(string)`](#domainnamestring) | *No documentation.* |
-| [`DomainName()`](#domainname-1) | *No documentation.* |
-| `bool IsWellFormed { get; }` | Whether the domain follows [`Pattern`](#domainname) and is at most [`MaxLength`](#domainname) characters. |
-| [`Create(string)`](#createstring-1) | A domain from what a person typed: trimmed and lowercased, and not yet checked. |
-| [`OfAddress(string?)`](#ofaddressstring) | The domain of an e-mail address: the part after its last `@`, trimmed and lowercased. |
-| [`Validate(ValidationErrorBuilder)`](#validatevalidationerrorbuilder-1) | The rules, as a list of reasons. |
-| [`ToValid()`](#tovalid-1) | The always-valid twin. |
-| [`implicit operator string(DomainName)`](#implicit-operator-stringdomainname) | The value. |
-| [`implicit operator DomainName(string)`](#implicit-operator-domainnamestring) | A value object of the value, not validated: ToValid() checks it. |
-
-#### `DomainName(string)`
-
-```csharp
-protected DomainName(string value)
-```
-
-*No documentation.*
-
-#### `DomainName()`
-
-```csharp
-protected DomainName()
-```
-
-*No documentation.*
-
-#### `Create(string)`
-
-```csharp
-public static DomainName Create(string value)
-```
-
-A domain from what a person typed: trimmed and lowercased, and not yet checked.
-
-**Parameters**
-
-- `value`: The domain as given.
-
-#### `OfAddress(string?)`
-
-```csharp
-public static DomainName? OfAddress(string? address)
-```
-
-The domain of an e-mail address: the part after its last `@`, trimmed and lowercased. `null` for an address without an `@` or with nothing after it.
-
-**Parameters**
-
-- `address`: An address, such as `ada@harbor.example`.
-
-#### `Validate(ValidationErrorBuilder)`
-
-```csharp
-protected override void Validate(ValidationErrorBuilder errors)
-```
-
-The rules, as a list of reasons. Override this instead of `ValueObject.Validate` when a caller needs to know *why* a value was refused. A run that adds nothing to `errors` is a pass.
-
-Both overloads run, and both must be happy: the value is valid when `ValueObject.Validate` returned `true` and no failure was added here. Overriding only one is the normal case. With DTS.DDD.FluentValidation referenced this overload is generated for you, so override neither and write rules instead.
-
-**Parameters**
-
-- `errors`: Collects this run's failures.
-
-#### `ToValid()`
-
-```csharp
-public ValidDomainName ToValid()
-```
-
-The always-valid twin. Throws when the value is invalid; call TryToValid() to be handed the failures instead.
-
-#### `implicit operator string(DomainName)`
-
-```csharp
-public static implicit operator string(DomainName value)
-```
-
-The value. Set DDD\_ImplicitConversions to false for no conversions.
-
-#### `implicit operator DomainName(string)`
-
-```csharp
-public static implicit operator DomainName(string value)
-```
-
-A value object of the value, not validated: ToValid() checks it. Set DDD\_ImplicitConversions to false for no conversions.
-
-### `ValidDomainName`
-
-```csharp
-public record ValidDomainName : DomainName, IAlwaysValid, ISingleValue<ValidDomainName, string>
-```
-
-*No documentation.*
-
-| Member | Summary |
-|---|---|
-| [`ValidDomainName(DomainName)`](#validdomainnamedomainname) | *No documentation.* |
-| [`ValidDomainName(string)`](#validdomainnamestring) | *No documentation.* |
-| [`implicit operator ValidDomainName(string)`](#implicit-operator-validdomainnamestring) | The value, validated. |
-
-#### `ValidDomainName(DomainName)`
-
-```csharp
-public ValidDomainName(DomainName value)
-```
-
-*No documentation.*
-
-#### `ValidDomainName(string)`
-
-```csharp
-public ValidDomainName(string value)
-```
-
-*No documentation.*
-
-#### `implicit operator ValidDomainName(string)`
-
-```csharp
-public static implicit operator ValidDomainName(string value)
-```
-
-The value, validated. Throws InvalidValueObjectException when it is invalid. Set DDD\_ImplicitConversions to false for no conversions.
-
 ### `DomainCheckResult`
 
 ```csharp
@@ -4463,19 +4323,19 @@ A tenant claimed a mail domain. The domain is unverified.
 
 | Member | Summary |
 |---|---|
-| [`TenantDomainAdded(TTenantId, TTenantDomainId, string, TenancyActor<TSeatId>?)`](#tenantdomainaddedttenantid-ttenantdomainid-string-tenancyactortseatid) | The primary constructor. The summary of the type describes what the constructor makes. |
+| [`TenantDomainAdded(TTenantId, TTenantDomainId, DomainName, TenancyActor<TSeatId>?)`](#tenantdomainaddedttenantid-ttenantdomainid-domainname-tenancyactortseatid) | The primary constructor. The summary of the type describes what the constructor makes. |
 | `TTenantId TenantId { get; init; }` | The tenant that claims the domain. |
 | `TTenantDomainId TenantDomainId { get; init; }` | The tenant domain. |
-| `string Domain { get; init; }` | The domain, such as `harbor.example`. |
+| `DomainName Domain { get; init; }` | The domain, such as `harbor.example`. |
 | `TenancyActor<TSeatId>? By { get; init; }` | Who made the change: the actor of the caller whose command raised it, a seat as itself, or the system, an operator, a token or an integration the work was begun for ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)). `null` only where the aggregate was changed outside the package's services, with no actor handed to it. |
 
-#### `TenantDomainAdded(TTenantId, TTenantDomainId, string, TenancyActor<TSeatId>?)`
+#### `TenantDomainAdded(TTenantId, TTenantDomainId, DomainName, TenancyActor<TSeatId>?)`
 
 ```csharp
 public TenantDomainAdded(
     TTenantId TenantId,
     TTenantDomainId TenantDomainId,
-    string Domain,
+    DomainName Domain,
     TenancyActor<TSeatId>? By)
 ```
 
@@ -4502,25 +4362,25 @@ The tenant changed who may join the tenant through a domain.
 
 | Member | Summary |
 |---|---|
-| [`TenantDomainJoinPolicyChanged(TTenantId, TTenantDomainId, string, JoinPolicy, TUnitId?, string?, TenancyActor<TSeatId>?)`](#tenantdomainjoinpolicychangedttenantid-ttenantdomainid-string-joinpolicy-tunitid-string-tenancyactortseatid) | The primary constructor. The summary of the type describes what the constructor makes. |
+| [`TenantDomainJoinPolicyChanged(TTenantId, TTenantDomainId, DomainName, JoinPolicy, TUnitId?, RoleKey?, TenancyActor<TSeatId>?)`](#tenantdomainjoinpolicychangedttenantid-ttenantdomainid-domainname-joinpolicy-tunitid-rolekey-tenancyactortseatid) | The primary constructor. The summary of the type describes what the constructor makes. |
 | `TTenantId TenantId { get; init; }` | The tenant of the domain. |
 | `TTenantDomainId TenantDomainId { get; init; }` | The tenant domain. |
-| `string Domain { get; init; }` | The domain, such as `harbor.example`. |
+| `DomainName Domain { get; init; }` | The domain, such as `harbor.example`. |
 | `JoinPolicy Policy { get; init; }` | The policy the domain has now. |
 | `TUnitId? JoinUnitId { get; init; }` | The unit where a person who joins is placed, or `null` for a closed policy. |
-| `string? JoinRole { get; init; }` | The key of the role that a person who joins gets at the unit, or `null` for a closed policy. |
+| `RoleKey? JoinRole { get; init; }` | The key of the role that a person who joins gets at the unit, or `null` for a closed policy. |
 | `TenancyActor<TSeatId>? By { get; init; }` | The actor who made the change ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)): a seat, system work, an operator, a token or an integration. `null` only when code outside the package's services changed the aggregate without an actor. |
 
-#### `TenantDomainJoinPolicyChanged(TTenantId, TTenantDomainId, string, JoinPolicy, TUnitId?, string?, TenancyActor<TSeatId>?)`
+#### `TenantDomainJoinPolicyChanged(TTenantId, TTenantDomainId, DomainName, JoinPolicy, TUnitId?, RoleKey?, TenancyActor<TSeatId>?)`
 
 ```csharp
 public TenantDomainJoinPolicyChanged(
     TTenantId TenantId,
     TTenantDomainId TenantDomainId,
-    string Domain,
+    DomainName Domain,
     JoinPolicy Policy,
     TUnitId? JoinUnitId,
-    string? JoinRole,
+    RoleKey? JoinRole,
     TenancyActor<TSeatId>? By)
 ```
 
@@ -4549,20 +4409,20 @@ A tenant removed a mail domain. The row is deleted in the same save.
 
 | Member | Summary |
 |---|---|
-| [`TenantDomainRemoved(TTenantId, TTenantDomainId, string, bool, TenancyActor<TSeatId>?)`](#tenantdomainremovedttenantid-ttenantdomainid-string-bool-tenancyactortseatid) | The primary constructor. The summary of the type describes what the constructor makes. |
+| [`TenantDomainRemoved(TTenantId, TTenantDomainId, DomainName, bool, TenancyActor<TSeatId>?)`](#tenantdomainremovedttenantid-ttenantdomainid-domainname-bool-tenancyactortseatid) | The primary constructor. The summary of the type describes what the constructor makes. |
 | `TTenantId TenantId { get; init; }` | The tenant that claimed the domain. |
 | `TTenantDomainId TenantDomainId { get; init; }` | The tenant domain. |
-| `string Domain { get; init; }` | The domain, such as `harbor.example`. |
+| `DomainName Domain { get; init; }` | The domain, such as `harbor.example`. |
 | `bool WasVerified { get; init; }` | Whether the domain was verified when it was removed. |
 | `TenancyActor<TSeatId>? By { get; init; }` | Who made the change: the actor of the caller whose command raised it, a seat as itself, or the system, an operator, a token or an integration the work was begun for ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)). `null` only where the aggregate was changed outside the package's services, with no actor handed to it. |
 
-#### `TenantDomainRemoved(TTenantId, TTenantDomainId, string, bool, TenancyActor<TSeatId>?)`
+#### `TenantDomainRemoved(TTenantId, TTenantDomainId, DomainName, bool, TenancyActor<TSeatId>?)`
 
 ```csharp
 public TenantDomainRemoved(
     TTenantId TenantId,
     TTenantDomainId TenantDomainId,
-    string Domain,
+    DomainName Domain,
     bool WasVerified,
     TenancyActor<TSeatId>? By)
 ```
@@ -4590,20 +4450,20 @@ The sign-in through an identity provider was switched on or off for a tenant dom
 
 | Member | Summary |
 |---|---|
-| [`TenantDomainSsoChanged(TTenantId, TTenantDomainId, string, bool, TenancyActor<TSeatId>?)`](#tenantdomainssochangedttenantid-ttenantdomainid-string-bool-tenancyactortseatid) | The primary constructor. The summary of the type describes what the constructor makes. |
+| [`TenantDomainSsoChanged(TTenantId, TTenantDomainId, DomainName, bool, TenancyActor<TSeatId>?)`](#tenantdomainssochangedttenantid-ttenantdomainid-domainname-bool-tenancyactortseatid) | The primary constructor. The summary of the type describes what the constructor makes. |
 | `TTenantId TenantId { get; init; }` | The tenant of the domain. |
 | `TTenantDomainId TenantDomainId { get; init; }` | The tenant domain. |
-| `string Domain { get; init; }` | The domain, such as `harbor.example`. |
+| `DomainName Domain { get; init; }` | The domain, such as `harbor.example`. |
 | `bool IsSsoEnforced { get; init; }` | Whether every address on the domain now signs in through an identity provider. |
 | `TenancyActor<TSeatId>? By { get; init; }` | Who made the change: the actor of the caller whose command raised it, a seat as itself, or the system, an operator, a token or an integration the work was begun for ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)). `null` only where the aggregate was changed outside the package's services, with no actor handed to it. |
 
-#### `TenantDomainSsoChanged(TTenantId, TTenantDomainId, string, bool, TenancyActor<TSeatId>?)`
+#### `TenantDomainSsoChanged(TTenantId, TTenantDomainId, DomainName, bool, TenancyActor<TSeatId>?)`
 
 ```csharp
 public TenantDomainSsoChanged(
     TTenantId TenantId,
     TTenantDomainId TenantDomainId,
-    string Domain,
+    DomainName Domain,
     bool IsSsoEnforced,
     TenancyActor<TSeatId>? By)
 ```
@@ -4631,19 +4491,19 @@ A check found the verification token of a tenant domain in DNS. The domain is ve
 
 | Member | Summary |
 |---|---|
-| [`TenantDomainVerified(TTenantId, TTenantDomainId, string, TenancyActor<TSeatId>?)`](#tenantdomainverifiedttenantid-ttenantdomainid-string-tenancyactortseatid) | The primary constructor. The summary of the type describes what the constructor makes. |
+| [`TenantDomainVerified(TTenantId, TTenantDomainId, DomainName, TenancyActor<TSeatId>?)`](#tenantdomainverifiedttenantid-ttenantdomainid-domainname-tenancyactortseatid) | The primary constructor. The summary of the type describes what the constructor makes. |
 | `TTenantId TenantId { get; init; }` | The tenant that verified the domain. |
 | `TTenantDomainId TenantDomainId { get; init; }` | The tenant domain. |
-| `string Domain { get; init; }` | The domain, such as `harbor.example`. |
+| `DomainName Domain { get; init; }` | The domain, such as `harbor.example`. |
 | `TenancyActor<TSeatId>? By { get; init; }` | Who made the change: the actor of the caller whose command raised it, a seat as itself, or the system, an operator, a token or an integration the work was begun for ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)). `null` only where the aggregate was changed outside the package's services, with no actor handed to it. |
 
-#### `TenantDomainVerified(TTenantId, TTenantDomainId, string, TenancyActor<TSeatId>?)`
+#### `TenantDomainVerified(TTenantId, TTenantDomainId, DomainName, TenancyActor<TSeatId>?)`
 
 ```csharp
 public TenantDomainVerified(
     TTenantId TenantId,
     TTenantDomainId TenantDomainId,
-    string Domain,
+    DomainName Domain,
     TenancyActor<TSeatId>? By)
 ```
 

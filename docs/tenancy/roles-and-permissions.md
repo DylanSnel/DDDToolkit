@@ -76,15 +76,18 @@ public static class OrderingPermissions
 | Level | Where it is checked | Who holds it |
 |---|---|---|
 | `[AtTenant]` | For the whole tenant, by `TenancyAccess.AtTenant` or by `[RequiresPermission]` without a marker | A seat with a role granted at the root |
-| `[AtUnit]` | At a unit, by `TenancyAccess.AtUnit` or by a request's `[AtUnit(permission)]` member | A seat with a role granted at that unit or above it |
+| `[AtUnit]` | At a unit, by `TenancyAccess.AtUnit` or by a request's `[AtUnit(permission)]` member. At any unit, by `TenancyAccess.AtAnyUnit` or by `[AtAnyUnit(permission)]` on a request | A seat with a role granted at that unit or above it. For any unit, a seat with a role granted at one unit or more |
 | `[On<TResource>]`, [Membership's](../membership/permissions-and-roles.md#the-settings-of-a-permission) | On one resource with members | The resource's owner, its members through their roles, and a role granted at the resource's unit or above it, when the permission allows that (`FromAbove`) |
 
 - A permission that is checked at more than one level carries each level. Put each setting on one of the levels. At
   every level the permission is in the catalogue under its module, so a role of the organization can hold it.
 - A permission with only the level `[AtTenant]` gets `Permission.TenantWide` in the catalogue. A role for one resource
   cannot hold the permission ([The audience of a role](#the-audience-of-a-role)).
-- `Implies` lists the permissions that come with this one. Implication goes one step. A permission that another
-  permission implies cannot imply anything itself.
+- `Implies` lists the permissions that come with this permission. A permission in the list can imply
+  other permissions. A role with the first permission also holds those implied permissions. For example, `orders.manage` implies
+  `orders.refund`, and `orders.refund` implies `orders.view`. A role with `orders.manage` then holds all three. A cycle stops the
+  application at start-up. A permission with the level `[On<TResource>]` follows the rule of Membership, where
+  [implication goes one step](../membership/permissions-and-roles.md#the-settings-of-a-permission).
 - `Retired = true` makes the permission grant nothing. No role can receive it again, and no stored grant breaks.
   Retire a permission instead of deleting it. A permission that is declared and not retired is **live**.
 - `Description` is the English text that a screen for building roles shows. Without it, the constant's
@@ -300,7 +303,7 @@ await roles.OpenToEveryResourceAsync(role, cancellationToken);
 - On Postgres, the trigger `tenancy_role_resource_is_fixed` refuses a statement that sets `ResourceId` to another id. The
   policies of the grants refuse a role with a `ResourceId`.
 
-DTS Pro 0.64.0 needs an EF Core migration for the column `ResourceId`. Every stored role gets the value `null`. Export the
+DTS Pro 0.65.0 needs an EF Core migration for the column `ResourceId`. Every stored role gets the value `null`. Export the
 access file after that migration. An administrators' starter role that lists its permissions must list
 `tenancy.roles.create-for-resource`, or the host does not start.
 
@@ -377,6 +380,7 @@ When you drop your own administrators' starter role and use the default, no tena
 
 A tenant keeps the roles that its starter roles created, whatever you change in the starter roles later. When the host
 runs `SyncStarterRoles()`, those roles follow their starter roles, in every tenant. What a tenant changed itself stays.
+The sync also [makes the role of a starter role that you added later](#a-starter-role-that-you-add-later).
 Another module's starter roles run with them ([Starter roles of another module](#starter-roles-of-another-module)).
 
 ### How a role follows its starter role
@@ -405,6 +409,40 @@ apart. The cases you are likely to meet:
 Permissions that manage access follow the same rule. Only your code puts a permission into a starter role, so the
 sync may add or remove permissions that manage access. The event lists those permissions separately, so you can tell
 the tenant.
+
+### A starter role that you add later
+
+A later version of your application can declare a new starter role, for example "Project lead". A new tenant gets the role when
+it is provisioned. An existing tenant gets the role from the sync:
+
+- The sync makes a role for each starter role that is seeded for the tenant's shape and that the tenant has no copy of. The role
+  has the name and the description of the catalogue. The sync translates neither of them.
+- No seat holds the new role. An administrator grants it.
+- An archived copy counts as a copy, so the sync does not make an archived role again.
+- When another role of the tenant has the name, the sync makes no role and logs a warning with the id of the tenant and the
+  key of the starter role. The sync makes the role once the name is free.
+- The sync makes no role for an administrators' starter role. An existing tenant has an administrators' role already.
+- A starter role with `SeedOnProvision: false` goes into no tenant.
+
+The diagram shows what the sync does with one starter role in one existing tenant. Purple marks the starter role, green marks a
+role that the sync makes or updates, and grey marks what the sync leaves out: an archived copy, and a starter role whose name
+another role has.
+
+```mermaid
+flowchart LR
+    starter["<b>Starter role</b><br/><small>seeded for the shape</small>"] --> copy{"Copy in<br/>the tenant?"}
+    copy -- active --> follow["<b>Role follows</b><br/><small>its starter role</small>"]
+    copy -- archived --> archived["<b>Role stays</b><br/><small>archived</small>"]
+    copy -- none --> name{"Name free?"}
+    name -- yes --> made["<b>New role</b><br/><small>held by nobody</small>"]
+    name -- no --> waits["<b>No role</b><br/><small>warning in the log</small>"]
+    classDef strong fill:#5b2ec933,stroke:#5b2ec9,stroke-width:2px
+    classDef good fill:#1f8a5b26,stroke:#1f8a5b
+    classDef muted fill:none,stroke:#9a9ab5,stroke-dasharray:4 3,color:#9a9ab5
+    class starter strong
+    class follow,made good
+    class archived,waits muted
+```
 
 ### Turning on the sync
 
@@ -455,7 +493,7 @@ public sealed record FollowStarterRolesIn([ForTenant] TenantId Tenant)
 public sealed class FollowStarterRolesInHandler(IRoleService roles)
     : IResultCommandHandler<FollowStarterRolesIn, RoleService.StarterRolesFollowed>
 {
-    // followed.Changed, followed.KeptForAnAdministrator, followed.WithoutTheirStarterRole
+    // followed.Made, followed.Changed, followed.KeptForAnAdministrator, followed.WithoutTheirStarterRole, followed.NameTaken
     public async ValueTask<Result<RoleService.StarterRolesFollowed>> Handle(FollowStarterRolesIn command, CancellationToken cancellationToken)
         => await roles.FollowStarterRolesAsync(cancellationToken);
 }
@@ -479,7 +517,7 @@ role class kept for a resource, and `AddBoardMembershipWithTenancy` registers it
 - In a sync, a failure belongs to that tenant, and `StarterRoleSyncReport.Failed` names it. The other modules and the other
   tenants go on.
 - `StarterRoleSyncReport` counts them with Tenancy's own: `RolesMade`, `RolesChanged` and `RolesWithoutTheirStarterRole`.
-  `RolesMade` is always another module's, because Tenancy's sync makes no role of its own.
+  `StarterRolesWithTakenName` counts only Tenancy's starter roles.
 
 To write one yourself, register it per scope with `TryAddEnumerable`, and make it save only when something changed, because
 it runs again at every start. A host on other storage runs them in its own `IStarterRoleSync` with
@@ -815,7 +853,8 @@ var me = holders.Single().CallerHolds;     // false for Leo
   export.
 - `db.Tenancy().GrantsWithPermissionAt(permission, unit)` returns the grant of each holder at a unit: the seat, the unit of
   the grant and the role. A module calls the query on its own `DbContext`, for example to list who sees a project through a
-  grant at North. The query follows the same list `HoldersShown`.
+  grant at North. For a permission in `HoldersShown` the query returns the grants of every holder. For another
+  permission the query returns only the grants that the caller may read.
 - `RoleService.HolderCountsAsync` counts the active holders per role. It counts the grants the caller reads.
 
 ### What grants managers can do

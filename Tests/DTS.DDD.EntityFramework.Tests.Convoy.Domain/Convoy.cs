@@ -5,24 +5,21 @@ namespace Convoys.Domain;
 [AggregateRoot<Guid>("CNV")]
 public partial class Convoy
 {
-    private readonly List<Barge> _barges = [];
-    private readonly List<Tug> _tugs = [];
-    private readonly List<Buoy> _buoys = [];
-    private readonly List<Raft> _rafts = [];
-
     public Convoy(ConvoyId id) : base(id)
     {
     }
 
-    public Pilot? Pilot { get; set; }
+    public Pilot? Pilot { get; private set; }
 
-    public IReadOnlyList<Barge> Barges => _barges;
+    public partial IReadOnlyList<Barge> Barges { get; }
 
-    public IReadOnlyList<Tug> Tugs => _tugs;
+    public partial IReadOnlyList<Tug> Tugs { get; }
 
-    public IReadOnlyList<Buoy> Buoys => _buoys;
+    public partial IReadOnlyList<Buoy> Buoys { get; }
 
-    public IReadOnlyList<Raft> Rafts => _rafts;
+    public partial IReadOnlyList<Raft> Rafts { get; }
+
+    public void AssignPilot(string name) => Pilot = new Pilot(PilotId.CreateUnique(), name);
 
     public void AddBarge(string name)
     {
@@ -35,13 +32,11 @@ public partial class Convoy
 [Entity<Guid>("BRG")]
 public partial class Barge
 {
-    private readonly List<Hatch> _hatches = [];
-
     public Barge(BargeId id, string name) : base(id) => Name = name;
 
     public string Name { get; private set; }
 
-    public IReadOnlyList<Hatch> Hatches => _hatches;
+    public partial IReadOnlyList<Hatch> Hatches { get; }
 
     public void AddHatch() => _hatches.Add(new Hatch(HatchId.CreateUnique()));
 }
@@ -57,11 +52,9 @@ public partial class Hatch
 [Entity<Guid>("PLT")]
 public partial class Pilot
 {
-    public Pilot(PilotId id) : base(id)
-    {
-    }
+    public Pilot(PilotId id, string name) : base(id) => Name = name;
 
-    public string Name { get; set; } = string.Empty;
+    public string Name { get; private set; }
 }
 
 /// <summary>The context has a <c>DbSet</c> of this child entity.</summary>

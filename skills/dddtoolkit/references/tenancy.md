@@ -14,7 +14,7 @@ Packages:
 - `DTS.Tenancy.Abstractions` is for a project that sees only Tenancy's ids. `DTS.Tenancy` references it.
   - `[OfTenant]` marks the tenant of a row, in the domain project of a module.
   - `[SeatKinds]`, `[InOrganization]` and `[OutsideOrganization]` declare the kinds of seat, in a contracts project.
-  - An integration event carries the slug of a tenant as the value object `TenantSlug`.
+  - An integration event carries the slug of a tenant as the value object `TenantSlug`, and a mail domain as `DomainName`.
   - Tenancy's generators ship in this package.
 - `DTS.Tenancy.EntityFramework` holds `AddTenancy()`, the read model, the queries as `db.Tenancy()` and the convention
   that maps `[OfTenant]`.
@@ -139,9 +139,9 @@ public sealed partial class ShopSeat
    `access.BeginTokenIn(tenant, seat, scope)`, `access.BeginIntegrationIn(tenant, connection, scope)` (work of a
    connection with another system) and `access.TenantsToSweepAsync(scope, ct)`. A module that sees only
    Tenancy's ids says which they are once, in its application project,
-   `[assembly: TenancyIds<TenantId, SeatId, OrganizationUnitId, RoleId>]`, and gets `TenancyAccessManager` in its
-   root namespace, `db.Tenancy()` and `services.AddTenancyAccess<TRequests, TContext>()` in its infrastructure
-   project. Write no `TenancyWork.BeginSystem<TenantId, SeatId>()`.
+   `[assembly: TenancyIds<TenantId, SeatId, OrganizationUnitId, RoleId>]`, and gets `TenancyAccessManager` in the
+   root namespace of that project and the global alias `TenancyClient`. The infrastructure project of the module gets
+   `db.Tenancy()` and `services.AddTenancyAccess<TRequests, TContext>()`. Write no `TenancyWork.BeginSystem<TenantId, SeatId>()`.
 
    ```csharp
    public sealed class FirstTenant(TenantService tenants, TenancyAccessManager access)
@@ -255,6 +255,12 @@ public sealed partial class ShopSeat
   `db.Tenancy().UnitsWhereIHold(permission)` is a query, not a list: use it in `Where(project =>
   held.Contains(project.UnitId))` and it becomes a subquery. Do not fetch the units first, and do not ask
   `HoldsAtAsync` per row. A read source that is not Entity Framework asks `access.In(source, executor)`.
+- **A handler of another module reads roles and units through `TenancyClient`**, the alias of `ITenancyClient<...>` that the
+  `TenancyIds` line writes. `AddTenancy` registers it. The methods are `IsActiveUnitAsync`, `FindUnitAsync`,
+  `ListActiveUnitsAsync`, `FindRoleAsync`, `RolesByIdAsync`, `FindStarterRoleAsync(key)`, `ListActiveRolesAsync`,
+  `HoldsAtAsync`, `HoldsAtTenantAsync`, `ListUnitsWhereIHoldAsync` and `ListGrantsWithPermissionAtAsync`. They return
+  `TenancyUnit` and `TenancyRole` records without names. Use `db.Tenancy()` only inside a query of the module that filters rows
+  on what the caller may see. Keep no copy of roles and units in the module.
 - **Permission sets draw a screen; a command asks again.** A list may carry what the caller can do with each row.
   The service still checks when it runs.
 - **A module answers ids, never Tenancy's names.** The read model has ids, permissions, periods and statuses, and
@@ -326,7 +332,7 @@ public sealed partial class ShopSeat
   caller's tenant. The member service refuses the role on another resource, with `Membership.Role.NotForMembers`. `GrantAsync`
   refuses the role at a unit, with `Tenancy.Role.ForOneResource`. `roles.ListForResourceAsync(id, ct)` lists the roles that a
   member of the resource can hold. `roles.OpenToEveryResourceAsync(role, ct)` opens the role to every resource, requires
-  `tenancy.roles.manage`, and cannot be undone. The column `Roles.ResourceId` needs an EF Core migration (0.64.0).
+  `tenancy.roles.manage`, and cannot be undone. The column `Roles.ResourceId` needs an EF Core migration (0.65.0).
 - **Starter roles after provisioning.** A tenant's roles start as copies of the catalogue's starter roles, and
   are the tenant's own to rename and to give other permissions. `builder.Services.SyncStarterRoles()` in the host,
   beside `RunStartupChecks()` and not a check, since it changes roles, makes every role made from a starter role
@@ -334,6 +340,11 @@ public sealed partial class ShopSeat
   what it lost is taken out, what the tenant changed itself stays, and each role that changes raises `RoleFollowedItsStarterRole`,
   which the access history keeps. It needs the roles' nullable `PermissionsFromStarterRole` column: add a migration. A host
   that syncs from a deployment step runs `IStarterRoleSync` instead; one tenant is `RoleService.FollowStarterRolesAsync`.
+  The sync also makes the role of a starter role that you add later, in each existing tenant without a copy (0.66.0). It
+  leaves out an administrators' starter role, a copy that the tenant archived, and a starter role whose name another role of
+  the tenant has.
+- **Events that change who may do what.** `TenancyAccessEvents.Of<TTenantId, TSeatId, TUnitId, TRoleId>()` lists the classes
+  of these domain events. `AddTenancyEventLog` and `KeepAccessEvents()` of `DTS.Audit.Tenancy` keep the events of the list.
 - **A refusal is an `Error` with a code**: `Tenancy.NotPermitted`, `Tenancy.NotSeated`,
   `Tenancy.Grant.ExceedsOwn`, `Tenancy.Seat.LastAdmin`. Branch on `Error.Code` or on the record type
   (`TenancyErrors.GrantExceedsOwn`), never on the message. A request gets
@@ -483,6 +494,9 @@ and "Who may change a seat's columns".
     `[InTenant] ListSeatsQuery([ForTenant] TenantId Tenant)`. A field with a `[Parent]` tenant that sends a request
     without a `[ForTenant]` member is DDD10004;
   - `[RequiresPermission(permission)]` for the whole tenant;
+  - Tenancy's `[AtAnyUnit(permission)]` on a request about something of the whole tenant, for a caller who holds the permission
+    at one unit or more: `[AtAnyUnit(TenancyPermissions.SeatsInvite)] ListPendingJoinRequestsQuery`. The row access rule with
+    the same callers uses `user.HoldsPermission(permission)`. A role on a resource with members does not count;
   - permission markers on the member where the permission is held: Tenancy's `[AtUnit(permission)]` on a unit, and
     Tenancy's `[AtUnitOf<TAggregate>(permission)]` on the id of an aggregate kept at a unit, such as
     `[AtUnitOf<Invitation>(TenancyPermissions.SeatsInvite)] InvitationId Invitation` (the check reads the

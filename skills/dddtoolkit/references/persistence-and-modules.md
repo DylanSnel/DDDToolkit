@@ -107,8 +107,9 @@ public sealed class OrderingContext(DbContextOptions<OrderingContext> options) :
 - Mapped with no configuration: identifiers and single value objects as their raw value (generated
   converters), `[Entity<T>]` children as owned types, `[ValueObject]` records inline as complex types,
   partial collections through their backing field, `Version` as the concurrency token. Do not write
-  `OwnsMany`, `HasConversion` or `ComplexProperty` for these, and give owned children no `DbSet`. This also holds for
-  a domain project without Entity Framework: `AddDDDToolkitConventions()` maps its `[Entity<T>]` children (0.65.0).
+  `OwnsMany`, `HasConversion` or `ComplexProperty` for these, and give owned children no `DbSet`.
+  `AddDDDToolkitConventions()` also maps the `[Entity<T>]` children of a domain project without Entity Framework as owned
+  types (0.65.0).
   Column widths come from `ColumnLength:` on `[EntityId<T>]` and `[SingleValueObject<T>]`.
 - `AddDDDToolkitEntityFramework` is required even when nothing raises events: it registers the
   interceptors. Each module may call it again to add its own outbox or contracts; every call
@@ -343,7 +344,22 @@ public sealed class PublishProductPrice
 }
 ```
 
-Only the listed events become the contract. A domain event has one contract, and a second mapping throws at start-up.
+Only the listed events become the contract.
+
+One domain event can become several contracts, for example `OrderPlacedV1` for Inventory and `PaymentRequestedV1` for
+Payments. Write one class per contract:
+
+```csharp
+public sealed class PublishPaymentRequested : IOutboundIntegrationEvent<OrderPlaced, PaymentRequestedV1>
+{
+    public ValueTask<PaymentRequestedV1?> CreateAsync(OrderPlaced placed, CancellationToken cancellationToken)
+        => new(new PaymentRequestedV1(placed.OrderId, placed.Total.Amount, placed.Total.Currency));
+}
+```
+
+Each contract is a message with its own `MessageId`, and a contract that fails does not stop the others. The contracts of
+one event need different published names, so `OrderPlacedV1` and `OrderPlacedV2` for one event throw at start-up.
+Do not raise a second domain event only to publish a second contract.
 
 Returning `null` skips that occurrence. The generated `Add{Module}IntegrationEvents()` on the outbox
 registers the class; a domain event with no outbound class is published as it stands.

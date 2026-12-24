@@ -8,9 +8,9 @@ way its business splits:
 | Module | Owns | Publishes | Listens to |
 |---|---|---|---|
 | **Catalog** | products and their prices | `ProductPricedV1` | nothing |
-| **Ordering** | orders, and its own copy of the prices | `OrderPlacedV1`, `OrderConfirmedV1`, `OrderCancelledV1` | Catalog, Inventory, Payments |
+| **Ordering** | orders, and its own copy of the prices | `OrderPlacedV1`, `PaymentRequestedV1`, `OrderConfirmedV1`, `OrderCancelledV1` | Catalog, Inventory, Payments |
 | **Inventory** | stock per SKU, reservations per order | `StockReservedV1`, `StockReservationFailedV1` | `OrderPlacedV1`, `OrderCancelledV1` |
-| **Payments** | a payment per order, a payment provider behind a port | `PaymentSucceededV1`, `PaymentFailedV1` | `OrderPlacedV1`, `StockReservedV1`, `OrderCancelledV1` |
+| **Payments** | a payment per order, a payment provider behind a port | `PaymentSucceededV1`, `PaymentFailedV1` | `PaymentRequestedV1`, `StockReservedV1`, `OrderCancelledV1` |
 | **Shipping** | shipments | nothing | `OrderConfirmedV1` |
 
 The modules live in `Modules/`, apart from any host, because they are the domain and a host is only one
@@ -95,8 +95,8 @@ own namespaces, so the `using` lines above the code name what comes from outside
 1. The endpoint prices the lines with `OrderPricer`, from Ordering's copy of the catalog, and constructs
    the `Order`. It raises `OrderPlaced`. `SaveChanges` writes the order and one outbox row in one
    transaction.
-2. A second later Ordering's outbox poller publishes `OrderPlacedV1`, and the in-process sink offers it to
-   every module. Inventory's `ReserveStock` asks `StockAllocator` to set every line aside, all or
+2. A second later Ordering's outbox poller publishes the event as two contracts, `OrderPlacedV1` and
+   `PaymentRequestedV1`, and the in-process sink offers both to every module. Inventory's `ReserveStock` asks `StockAllocator` to set every line aside, all or
    nothing. Payments' `OpenPayment` opens a pending payment for the total.
 3. Inventory publishes `StockReservedV1`. Payments' `TakePayment` charges through `IPaymentProvider`
    and publishes `PaymentSucceededV1`. Ordering hears both and the order confirms itself, whichever
@@ -586,11 +586,12 @@ permissions their commands ask.
 | **Tenants** | the application's tenant, organization, unit, seat and role classes, on the package; its context and migrations | nothing: it is what the others ask | Contracts, Domain, Application, Infrastructure, Api |
 | **Projects** | projects, their crews and the tenants' project roles, on the Membership package, and who may see and change a project | Tenancy: where the caller holds a permission, and whether a seat is active | Contracts, Domain, Application, Infrastructure, Api |
 | **Inspections** | inspections recorded on a project | Projects, through `IProjectGate`: may the caller do this to that project | Domain, Application, Infrastructure, Api |
+| **Clients** | the clients of a tenant with their contacts, locations and notes, on the Clients packages, with GraphQL and no routes | Tenancy: whether the caller holds a permission at the tenant | Domain, Application, Infrastructure, Api |
 | **Audit** | the entries with the changes of every module, on the Audit packages, and the history of a project | Projects, through `IProjectGate`: does the caller see that project | Application, Infrastructure, Api |
 
 | Project | What it is |
 |---|---|
-| `Examples.Tenancy.Host` | the API: the four modules, the dev sign-in, the tenant a request works in, refusals as problem+json, and the demonstration data |
+| `Examples.Tenancy.Host` | the API: the five modules, the dev sign-in, the tenant a request works in, refusals as problem+json, and the demonstration data |
 | `Examples.Tenancy.Catalogue` | the application's permission catalogue, which the host runs with and the exported policies are written from |
 | `Examples.Tenancy.Exporter` | a program without routes whose build writes `Tenancy/supabase/migrations` |
 | `Examples.Tenancy.Ui` | a Blazor Web App, interactive on the server, that knows the API only over HTTP |
@@ -628,6 +629,11 @@ Tenancy/
       Examples.Tenancy.Inspections.Application     a command and its queries in the feature Recording, with the ports IInspectionRepository and IInspectionReads beside them, and the operators' query in Operators; the access check that asks Projects' gate
       Examples.Tenancy.Inspections.Infrastructure  the context, marked [SupabaseMigrations], its migrations, InspectionRepository, EfInspectionReads, the row rules in Access/, AddInspectionsInfrastructure
       Examples.Tenancy.Inspections.Api             the module's entry, InspectionsModule, the routes and the GraphQL schema
+    Clients/
+      Examples.Tenancy.Clients.Domain              Client, ClientContact, ClientLocation and ClientNote, on the templates of DTS.Clients
+      Examples.Tenancy.Clients.Application         the features Directory and Log, the permissions clients.view and clients.manage, and the roles of a contact
+      Examples.Tenancy.Clients.Infrastructure      the context, marked [SupabaseMigrations], its migrations, the row rules in Access/, and the outbox with the events of a client
+      Examples.Tenancy.Clients.Api                 the module's entry, ClientsModule, and the GraphQL fields. The module has no routes
     Audit/                                                  no domain project, since DTS.Audit has the entry class
       Examples.Tenancy.Audit.Application           ListProjectHistoryQuery in the feature History, with the port IHistoryReads, and the access check that calls IProjectGate
       Examples.Tenancy.Audit.Infrastructure        the context with the entries and the inbox, marked [SupabaseMigrations], its migrations, EfHistoryReads, the row rules in Access/, AddAuditInfrastructure
