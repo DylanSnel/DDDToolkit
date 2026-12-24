@@ -45,7 +45,8 @@ public static class ProjectFeatures
 | `PerResource` | One resource, such as a project, can leave the feature out. See [Features per resource](#features-per-resource). |
 
 A key has 1 to 64 lowercase letters, digits and underscores, and starts with a letter. Rows refer to a feature by its
-key. The start of the host fails when two features have the same key.
+key. The [start-up check](../startup-checks.md) `features.required-features-declared` stops the start of the host when two
+features have the same key.
 
 ## Declare the classes and register them
 
@@ -121,8 +122,9 @@ public sealed record SetUpPhasingCommand([OnResource(ProjectPermissions.ManagePh
 - `[RequiresFeature]` checks no permission. Put an access attribute such as `[SignedIn]` on the command, or a permission
   marker such as `[OnResource(permission)]` on its member.
 - Put the attribute on commands. A query without it keeps the data readable after the tenant switched the feature off.
-- `services.AddFeatureAccess<IProjectsRequest>()` registers the check. The start of the host fails when a request names
-  a feature that no module declared.
+- `services.AddFeatureAccess<IProjectsRequest>()` registers this access check. The start-up check
+  `features.required-features-declared` stops the start of the host when a request names a feature that no module declared.
+  `services.RunStartupChecks()` in the host runs the start-up checks.
 
 ## Change the features
 
