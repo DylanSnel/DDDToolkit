@@ -586,11 +586,12 @@ permissions their commands ask.
 | **Tenants** | the application's tenant, organization, unit, seat and role classes, on the package; its context and migrations | nothing: it is what the others ask | Contracts, Domain, Application, Infrastructure, Api |
 | **Projects** | projects, their crews and the tenants' project roles, on the Membership package, and who may see and change a project | Tenancy: where the caller holds a permission, and whether a seat is active | Contracts, Domain, Application, Infrastructure, Api |
 | **Inspections** | inspections recorded on a project | Projects, through `IProjectGate`: may the caller do this to that project | Domain, Application, Infrastructure, Api |
+| **Clients** | the clients of a tenant with their contacts, locations and notes, on the Clients packages, with GraphQL and no routes | Tenancy: whether the caller holds a permission at the tenant | Domain, Application, Infrastructure, Api |
 | **Audit** | the entries with the changes of every module, on the Audit packages, and the history of a project | Projects, through `IProjectGate`: does the caller see that project | Application, Infrastructure, Api |
 
 | Project | What it is |
 |---|---|
-| `Examples.Tenancy.Host` | the API: the four modules, the dev sign-in, the tenant a request works in, refusals as problem+json, and the demonstration data |
+| `Examples.Tenancy.Host` | the API: the five modules, the dev sign-in, the tenant a request works in, refusals as problem+json, and the demonstration data |
 | `Examples.Tenancy.Catalogue` | the application's permission catalogue, which the host runs with and the exported policies are written from |
 | `Examples.Tenancy.Exporter` | a program without routes whose build writes `Tenancy/supabase/migrations` |
 | `Examples.Tenancy.Ui` | a Blazor Web App, interactive on the server, that knows the API only over HTTP |
@@ -628,6 +629,11 @@ Tenancy/
       Examples.Tenancy.Inspections.Application     a command and its queries in the feature Recording, with the ports IInspectionRepository and IInspectionReads beside them, and the operators' query in Operators; the access check that asks Projects' gate
       Examples.Tenancy.Inspections.Infrastructure  the context, marked [SupabaseMigrations], its migrations, InspectionRepository, EfInspectionReads, the row rules in Access/, AddInspectionsInfrastructure
       Examples.Tenancy.Inspections.Api             the module's entry, InspectionsModule, the routes and the GraphQL schema
+    Clients/
+      Examples.Tenancy.Clients.Domain              Client, ClientContact, ClientLocation and ClientNote, on the templates of DTS.Clients
+      Examples.Tenancy.Clients.Application         the features Directory and Log, the permissions clients.view and clients.manage, and the roles of a contact
+      Examples.Tenancy.Clients.Infrastructure      the context, marked [SupabaseMigrations], its migrations, the row rules in Access/, and the outbox with the events of a client
+      Examples.Tenancy.Clients.Api                 the module's entry, ClientsModule, and the GraphQL fields. The module has no routes
     Audit/                                                  no domain project, since DTS.Audit has the entry class
       Examples.Tenancy.Audit.Application           ListProjectHistoryQuery in the feature History, with the port IHistoryReads, and the access check that calls IProjectGate
       Examples.Tenancy.Audit.Infrastructure        the context with the entries and the inbox, marked [SupabaseMigrations], its migrations, EfHistoryReads, the row rules in Access/, AddAuditInfrastructure

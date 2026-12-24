@@ -13,6 +13,7 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 DTS Pro 0.65.0 comes out with this release. DTS Pro has no version 0.64.0, so DTS Pro 0.65.0 also has the changes that 0.64.0 of
 this changelog lists for DTS Pro. DTS Pro 0.65.0 has these other changes:
 
+- Clients is a new supporting domain.
 - Breaking: `DomainName` is in the package `DylansTechStack.Pro.Tenancy.Abstractions`.
 - Breaking: a GraphQL field of the type `DomainName` is a `String`.
 - Breaking: the events of a tenant domain, `IDomainTxtLookup` and `JoinableTenant` have a `DomainName` in place of a string.
@@ -21,6 +22,10 @@ this changelog lists for DTS Pro. DTS Pro 0.65.0 has these other changes:
 
 ### Added
 
+- In a row access rule, `AccessSet<T>.Any()` returns `true` when the set holds at least one value. For example,
+  `user.Holds<ProjectId>("clients.view").Any()` allows a caller that holds the permission on at least one project. The
+  generator writes `EXISTS (SELECT 1 FROM ...)`, which Postgres runs once per statement.
+- The pages below `clients/` and the agent skill describe Clients, a new supporting domain of DTS Pro.
 - `AddDDDToolkitConventions()` has the new convention `ChildEntityConvention`. The convention maps a class marked
   `[Entity<TId>]` as an owned type of its aggregate, also when the domain project references no Entity Framework.
 - The Tenancy docs and the agent skill describe `GrantsWithPermissionAt` of DTS Pro. The query returns the seat, the unit and
