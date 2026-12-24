@@ -176,6 +176,28 @@ public sealed class ModuleIntegrationEventTests : IDisposable
         Rows().Select(r => r.Consumer).Should().BeEquivalentTo("library.shelf-board", "library.refusing-projector");
     }
 
+    /// <summary>The second message adds a person with the key of the first one. Only that message fails.</summary>
+    [Fact]
+    public async Task A_message_that_fails_on_a_tracked_key_does_not_fail_the_messages_after_it_in_the_batch()
+    {
+        using var host = CreateHost(module => module.Handle<ShelfOpenedV3, OnePersonPerInitial>());
+        await SaveShelfAsync(host, "Fiction");
+        _clock.Advance(TimeSpan.FromSeconds(1));
+        await SaveShelfAsync(host, "Fables");
+        _clock.Advance(TimeSpan.FromSeconds(1));
+        await SaveShelfAsync(host, "Poetry");
+
+        await ProcessAsync(host);
+
+        using var check = _db.CreateLibraryContext();
+        var failed = check.Outbox.Where(row => row.LastError != null).Should().ContainSingle().Subject;
+        failed.Payload.Should().Contain("Fables");
+        failed.LastError.Should().Contain("already being tracked");
+        failed.ProcessedAt.Should().BeNull();
+        People().Select(person => person.Name.FirstName).Should().BeEquivalentTo("Fiction", "Poetry");
+        Rows().Should().HaveCount(2);
+    }
+
     [Fact]
     public async Task A_consumer_without_a_name_falls_back_to_its_type_name()
     {
@@ -319,6 +341,18 @@ public sealed class ModuleIntegrationEventTests : IDisposable
         {
             context.People.Add(new Person(MemberId.CreateUnique(), new PersonName("Ada", "Lovelace"), null, new ValidDateOfBirth(new DateOnly(1815, 12, 10))));
             return projector.Refuse ? Task.FromException(new InvalidOperationException("the projector is down")) : Task.CompletedTask;
+        }
+    }
+
+    /// <summary>A consumer that adds a person under a key made from the first letter of the shelf.</summary>
+    [IntegrationEventConsumer("library.one-person-per-initial")]
+    private sealed class OnePersonPerInitial(LibraryContext context) : IIntegrationEventHandler<ShelfOpenedV3>
+    {
+        public Task HandleAsync(ShelfOpenedV3 contract, BaseTypes.IntegrationEventMessage message, CancellationToken cancellationToken = default)
+        {
+            var id = new MemberId(new Guid(contract.DisplayName[0], 0, 0, new byte[8]));
+            context.People.Add(new Person(id, new PersonName(contract.DisplayName, "Lovelace"), null, new ValidDateOfBirth(new DateOnly(1815, 12, 10))));
+            return Task.CompletedTask;
         }
     }
 
