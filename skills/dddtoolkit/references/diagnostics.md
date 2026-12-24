@@ -862,8 +862,10 @@ constant.
 
 Error, on a constant marked `[On<TResource>]`: `TResource` is no resource with members (no
 `[Member<TId, TMemberId, TRoleId, TResource>]` class names it), or a second permission of that resource says
-`EveryMember`, `ManagesMembers` or `NamesOwner`, or a permission is declared twice on it. Name the aggregate root whose members
-hold it, and keep one permission per setting. Membership's analyzer also reports it at a request's
+`ManagesMembers` or `NamesOwner`, or says `EveryMember` for a kind that the first one also lists, or a permission is declared
+twice on it. Name the aggregate root whose members hold it, and keep one permission per setting. Two `EveryMember` permissions
+are fine when their `Kinds` have no kind in common, for example `Kinds` left out (inside the organization) and
+`Kinds = [HarborSeatKinds.Guest]`. Membership's analyzer also reports it at a request's
 `[OnResource(permission)]` when the permission is declared only on another resource, or with no level on a resource. The
 rules of the marked resource never give such a permission. Name a permission declared on the marked resource, or mark
 the id of the resource it is declared on.

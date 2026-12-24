@@ -1380,6 +1380,7 @@ Where the database keeps the rights and shows a seat only its own ([`TenancyData
 | [`HoldsAtAsync(TTenantId, TSeatId, string, TUnitId, DateTimeOffset, CancellationToken)`](#holdsatasyncttenantid-tseatid-string-tunitid-datetimeoffset-cancellationtoken) | Whether `seat` holds `permission` at `unit` or at a unit above it at `moment`, read by the storage with a query it keeps, or `null` when it has no such query and the question is worked out over the rows above. |
 | [`HasUnitAsync(TTenantId, TUnitId, CancellationToken)`](#hasunitasyncttenantid-tunitid-cancellationtoken) | Whether `unit` is a unit of `tenant`, read by the storage with a query it keeps, or `null` when it has no such query and the question is worked out over [`ITenancyReadSource.Units`](queries.md#itenancyreadsourcettenantid-tseatid-tunitid-troleid). |
 | [`SeatToAdmitAsync(TTenantId, TSeatId, CancellationToken)`](#seattoadmitasyncttenantid-tseatid-cancellationtoken) | The seat `seat` of `tenant` while it is active, read by the storage past what the caller may read of the seats, or `null` when the storage has no such read and the question is worked out over [`ITenancyReadSource.Seats`](queries.md#itenancyreadsourcettenantid-tseatid-tunitid-troleid). |
+| [`RolesThatGive(TTenantId, string)`](#rolesthatgivettenantid-string) | The active roles of `tenant` that grant `permission`, read by the storage past what the caller may read of the roles, or `null` when the storage has no such read and the question is worked out over [`ITenancyReadSource.Roles`](queries.md#itenancyreadsourcettenantid-tseatid-tunitid-troleid). |
 
 #### `EfTenancyReadSource(DbContext)`
 
@@ -1537,6 +1538,23 @@ The seat `seat` of `tenant` while it is active, read by the storage past what th
 
 Answered by the database's function, [`TenancyFunctionNames.SeatToAdmit`](#tenancyfunctionnames), where it keeps the rights and the context's model maps the read model, as `AddTenancyReadFunctions` does: there the seats the context reads are the ones the caller may read, and the function reads the one seat asked past them. `null` anywhere else, where the seats the context reads are every seat of the tenant.
 
+#### `RolesThatGive(TTenantId, string)`
+
+```csharp
+public IQueryable<TRoleId>? RolesThatGive(TTenantId tenant, string permission)
+```
+
+The active roles of `tenant` that grant `permission`, read by the storage past what the caller may read of the roles, or `null` when the storage has no such read and the question is worked out over [`ITenancyReadSource.Roles`](queries.md#itenancyreadsourcettenantid-tseatid-tunitid-troleid). A storage whose policies keep the roles from a seat outside the organization answers here.
+
+**Parameters**
+
+- `tenant`: The caller's tenant.
+- `permission`: A live permission of the catalogue.
+
+**Remarks**
+
+Answered by the function [`TenancyFunctionNames.RolesWithPermission`](#tenancyfunctionnames) under the same conditions as [`SeatToAdmitAsync`](#seattoadmitasyncttenantid-tseatid-cancellationtoken), and only for a context that sends its commands as the caller, because the function reads the tenant of the calling seat.
+
 ### `TenancyRights`
 
 ```csharp
@@ -1604,6 +1622,7 @@ The next three answer a seat what it may learn of other seats' rights, the one a
 | `PermissionHolders = "permission_holders"` | The active seats that hold permissions at a unit, as rows of `"Permission"` and `"SeatId"`: its parameters are the array of permissions and the unit. It answers every seat of the caller's tenant, whatever grants the caller reads, but only for the permissions of `ApplicationCatalogue.HoldersShown`, which the export writes into it. A seat outside the organization gets no row while the catalogue narrows such seats. |
 | `GrantsWithPermissionAt = "grants_with_permission_at"` | The grants that give a permission at a unit, as rows of `"SeatId"`, `"UnitId"` and `"RoleId"`. The parameters are the permission and the unit. For a permission of `ApplicationCatalogue.HoldersShown` the function returns every such grant of the caller's tenant, except to a seat outside the organization while the catalogue narrows such seats. For another permission the function returns the grants that the seat may read, as [`SeatsHoldingPermissionAt`](#tenancyfunctionnames) does. |
 | `SeatToAdmit = "seat_to_admit"` | One seat of the caller's tenant, as a row of `"Kind"`, `"InOrganization"` and `"Active"`: its parameter is the seat's id. One row, or none for a seat of another tenant and an id no seat has. A calling seat is answered an active seat alone, and scoped system work a seat of its tenant whatever its status. It answers past what the caller reads of the seats, so a module admits a seat as a member that the caller cannot list, and it answers the one id asked, so nobody lists the seats through it. |
+| `RolesWithPermission = "roles_with_permission"` | The ids of the active roles of the caller's tenant that grant a permission, one column of ids. Its parameter is the permission. The function runs as its owner, so the access check of a module counts a role that a seat outside the organization holds, while that seat reads no roles. |
 | `SeatHoldsPermission = "seat_holds_permission"` | Whether a seat holds a permission at a unit at a moment, as a `boolean`: its parameters are the seat's id, the permission, the unit's id and the moment. A null unit asks for a grant at the root. A calling seat is answered about itself alone, and scoped system work about any seat of its tenant. The repositories and the questions ask it for the access check where the database keeps the rights. |
 | `UnitsNamed = "units_named"` | What units of the caller's tenant are called, as rows of `"Id"`, `"Name"`, `"Path"` and `"Depth"`: its parameter is the array of the units asked about. The name and path of each of those that is the tenant's, and nothing more of it, whatever the seat reads of the organization: a seat on a project at a unit it is not placed under, or one an application's restrictive rule keeps out of the units, still reads what that unit is called. |
 | `TenantNamesOfIdentity = "identity_tenant_names"` | What the tenants the caller's identity has a seat in are called, whatever the status of the seat or of the tenant, as rows of `"Id"`, `"Slug"` and `"Name"`: no parameters. The tenant picker reads the names through it, before a tenant is chosen, so it names every tenant by its organization's name whatever an application's restrictive rule on the organization lets the caller read of it; it answers nothing more of one. |
