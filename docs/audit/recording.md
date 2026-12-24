@@ -73,8 +73,9 @@ public sealed partial class ProjectMember
 
 ## Mark the properties of a base class
 
-The template `[ClientAggregate<ClientId>]` of [Clients](../clients/overview.md) gives a client the properties `Name` and `Code` from
-a base class of the package. The application cannot put an attribute on these properties. `Properties` of `[Audited]` on the class names them:
+The template `[ClientAggregate<ClientId>]` of [Clients](../clients/overview.md) gives a client properties such as `Name`, `Code`
+and `IsActive` from a base class of the package. The application cannot put an attribute on these properties. `Properties`
+of `[Audited]` on the class names the properties of the base class:
 
 **Domain/Client.cs**
 
@@ -89,7 +90,7 @@ public sealed partial class Client
 }
 ```
 
-- A dot names one part of a value object. `"Registration.LegalName"` keeps the legal name, and a change of the VAT number
+- A dot names one part of a value object. `"Registration.LegalName"` keeps the legal name. A change of the VAT number
   gives no entry. The name `"Registration"` keeps every part.
 - A property that the class declares keeps `[Audited]` on the property, such as `PaymentDays`.
 - `[Mask]` and the other attributes for sensitive values on the base class still leave the value out of the entry.
