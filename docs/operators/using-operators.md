@@ -102,7 +102,7 @@ public sealed class AddOperatorCommandHandler(IOperatorService operators) : IRes
 
 | Method | What it does |
 |---|---|
-| `ListAsync(ct)` | Reads every operator by name, with the operators who left. |
+| `ListAsync(ct)` | Reads every operator, sorted by name. The list includes the operators who left. |
 | `ListAsync(ids, ct)` | Reads the operators with the ids. |
 | `GetAsync(id, ct)` | Reads one operator. |
 | `GetCallerAsync(ct)` | Reads the operator that the signed-in caller is. |
@@ -113,8 +113,8 @@ public sealed class AddOperatorCommandHandler(IOperatorService operators) : IRes
 | `OffboardAsync(id, reason, ct)` | Records that an operator left, and revokes every role. The method refuses an operator who offboards themself. |
 | `SignInAsync(identity, address, ct)` | Links the account to the operator at the first sign-in, and keeps the moment of every sign-in. |
 
-An operator cannot revoke a role of themself or offboard themself. So the operator who made a change keeps the permission to
-manage the operators.
+`RevokeRoleAsync` and `OffboardAsync` refuse a change by an operator to their own row. An operator therefore cannot remove
+their own permission to manage the operators.
 
 ## The first operator and the sign-in
 
@@ -144,7 +144,7 @@ rules of the Tenancy sample are:
 |---|---|---|
 | `ActiveOperatorsSeeEveryOperator` | an active operator | reads every operator |
 | `AdminsManageTheOperators` | an operator with the role `admin` | adds and changes operators |
-| `OperatorWorkManagesTheOperators` | system work with the scope `OperatorWork.Scope` | reads, adds and changes every operator. The seeder adds the first operator with it. |
+| `OperatorWorkManagesTheOperators` | system work with the scope `OperatorWork.Scope` | reads, adds and changes every operator. The seeder adds the first operator through this rule. |
 
 The access check reads the grants of the caller through these rules, so every operator needs a rule that lets the operator read
 their row. A rule that reads the row of the caller in the table `Operators` calls an access function, because a policy cannot read its
@@ -194,5 +194,5 @@ The events hold ids and the key of the role. The outbox stores each event and se
 | `Operators.Operator.Offboard-Self` | An operator would offboard themself. |
 | `Operators.Role.Revoke-Self` | An operator would revoke a role of themself. |
 | `Operators.Role.Unknown` | `AddOperators` declares no role with the key. |
-| `Operators.Role.Granted` | The operator got the role at the same moment. |
-| `Operators.Address.Taken` | Another operator got the address at the same moment. |
+| `Operators.Role.Granted` | Another request gave the operator the role while this request ran. |
+| `Operators.Address.Taken` | Another request gave the address to another operator while this request ran. |
