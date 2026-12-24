@@ -106,13 +106,13 @@ services.AddExtensibilityDataLoaders();
 
 - `AddExtensibility` maps the tables `EntityDefinitions` and `FieldDefinitions`, and the column `Fields` in the table of every
   `[Extensible]` class. A migration gives the existing rows the value `{}`.
-- The context calls `configurationBuilder.AddDDDToolkitConventions()`.
+- Call `configurationBuilder.AddDDDToolkitConventions()` in `ConfigureConventions` of the context.
 - Postgres 15 or later is required. Sqlite works for tests. On Sqlite, a filter or a sort order on a `Number`
   field does not work.
-- A project that declares the class for the copies and sees the tenant and seat classes calls `AddExtensibilityTenancy()`
-  without type arguments.
-- An outbox registers the events with `outbox.AddExtensibilityDomainEvents()`.
-- An application without tenants passes `scope: null` and leaves out `AddExtensibilityTenancy`.
+- Call `AddExtensibilityTenancy()` without type arguments in a project that declares the class for the copies and sees the
+  tenant and seat classes.
+- Call `outbox.AddExtensibilityDomainEvents()` in `UseOutbox` when the context has an outbox.
+- Pass `scope: null` and leave out `AddExtensibilityTenancy` in an application without tenants.
 
 ## Changing the values of a record
 
