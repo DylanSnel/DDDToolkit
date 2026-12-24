@@ -250,7 +250,7 @@ var leading = await db.Tenancy().RolesWithPermission("projects.crew.manage").ToL
 IQueryable<TRoleId> RolesThatGive(string permission)
 ```
 
-The tenant's active roles that grant `permission`. The query also returns the roles to a seat outside the organization while `ApplicationCatalogue.NarrowOutsideSeats` is on. That setting is on by default and hides the roles from such a seat. Take this query in an access check that compares a role the caller holds with the roles that grant the permission. A list or a picker takes [`RolesWithPermission`](#roleswithpermissionstring).
+The tenant's active roles that grant `permission`. While `ApplicationCatalogue.NarrowOutsideSeats` is on (the default), [`RolesWithPermission`](#roleswithpermissionstring) and the policies on the roles table return no roles to a seat outside the organization. This query returns the roles to such a seat. Take this query in an access check that compares a role the caller holds with the roles that grant the permission. A list or a picker takes [`RolesWithPermission`](#roleswithpermissionstring).
 
 **Parameters**
 
