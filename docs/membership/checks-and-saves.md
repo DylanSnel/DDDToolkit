@@ -75,7 +75,7 @@ flowchart TD
     classDef bad fill:#c93c3c24,stroke:#c93c3c
     class req strong
     class ok good
-    class tove,no bad
+    class no bad
 ```
 
 - `MemberAccess.Sees` requires that the caller sees the document, whether or not the caller holds the permission.
