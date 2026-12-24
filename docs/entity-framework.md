@@ -733,6 +733,12 @@ This applies to everything else on this page too. Struct identifier columns, com
 collection columns and the `Version` column are ordinary columns in your model. So `migrations add` after a change to
 an aggregate gives the diff you would expect.
 
+A `[ValueObject]` on a child entity is a complex property of an owned type. For that property `dotnet ef migrations add`
+writes `b1.ComplexProperty(...)` in the model snapshot, where `b1` is an `OwnedNavigationBuilder`. Entity Framework 11 has
+no method `ComplexProperty` on that builder. The toolkit adds the method in the namespace
+`Microsoft.EntityFrameworkCore`, which every snapshot imports, so the snapshot compiles. Only the snapshot calls the
+method.
+
 If you map the outbox table before you need it, as the example context does, a later switch from in-process dispatch
 to the outbox needs no migration.
 

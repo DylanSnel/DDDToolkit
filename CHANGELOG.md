@@ -14,6 +14,12 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 
 DTS Pro 0.67.0 comes out with this release.
 
+### Added
+
+- `OwnedNavigationBuilder.ComplexProperty(...)` in `DylansTechStack.DDD.EntityFramework`. The model snapshot of a migration calls
+  this method for a `[ValueObject]` on a child entity. Before this version the build failed on such a snapshot, because
+  Entity Framework has no method with that name on `OwnedNavigationBuilder`.
+
 ### Changed
 
 - The page `docs/audit/storing-and-reading.md` and the agent skill describe the GraphQL type of an audit entry. DTS Pro 0.67.0
