@@ -400,8 +400,7 @@ flowchart LR
   nothing and changes nothing.
 - A person whose membership has ended is added again.
 - When the service refuses a person or a role, `AddMissingAsync` returns that refusal and saves nothing.
-- The service refuses a person whose seat is not active. The caller leaves this person out of the list, so that the other
-  people join.
+- The service refuses a person whose seat is not active. To add the other people, leave this person out of the list.
 
 ### The member's kind
 
