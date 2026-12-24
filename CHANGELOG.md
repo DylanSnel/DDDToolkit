@@ -17,6 +17,12 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 - The diagnostics page and the agent skill describe `DDD12001` and `DDD12002`. The agent skill has the section Customizable
   fields.
 
+### Changed
+
+- The page `docs/membership/beside-an-organization.md` describes the roles of Tenancy for guests on a resource, with
+  `RoleAudience.Outside` and the parameter `sets` of `Roles.External` of DTS Pro.
+- The page of DDD00093 and the agent skill describe two permissions with `EveryMember` for different kinds of seat.
+
 ## [0.69.0] - 2026-12-24
 
 DTS Pro 0.69.0 comes out with this release.
