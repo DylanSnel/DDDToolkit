@@ -1345,6 +1345,21 @@ type OrderConnection {
 - Two fields can return `PageConnection<Order>`. `totalCount` stays when one of the two fields counts, because both fields
   share the type `OrderConnection`.
 
+The diagram shows the connection types of two fields over orders and of one field over invoices. Purple: the connection type;
+green: `totalCount` stays; grey: `totalCount` is removed.
+
+```mermaid
+flowchart LR
+    orders["<b>orders</b><br/><small>IncludeTotalCount = false</small>"] --> orderConnection["<b>OrderConnection</b><br/><small>shared type</small>"]:::strong
+    counted["<b>countedOrders</b><br/><small>IncludeTotalCount = true</small>"] --> orderConnection
+    orderConnection --> stays["<b>totalCount</b><br/><small>stays</small>"]:::good
+    invoices["<b>invoices</b><br/><small>IncludeTotalCount = false</small>"] --> invoiceConnection["<b>InvoiceConnection</b><br/><small>one field</small>"]:::strong
+    invoiceConnection --> removed["<b>totalCount</b><br/><small>removed</small>"]:::muted
+    classDef strong fill:#5b2ec933,stroke:#5b2ec9,stroke-width:2px
+    classDef good fill:#1f8a5b26,stroke:#1f8a5b
+    classDef muted fill:none,stroke:#9a9ab5,stroke-dasharray:4 3,color:#9a9ab5
+```
+
 ## The DomainEvent interface
 
 `AddDDDToolkitTypes()` registers one GraphQL type: an interface over `IDomainEvent`.

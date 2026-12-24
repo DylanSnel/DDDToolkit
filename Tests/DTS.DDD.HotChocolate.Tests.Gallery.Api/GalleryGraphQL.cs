@@ -134,7 +134,7 @@ public static partial class GalleryRoomType
             ? new RoomClosed()
             : DTS.DDD.Results.Result<Page<LoanOverview>>.Success(Page<LoanOverview>.Create([.. desk.LoansOf(1)], false, false, loan => loan.Lender, 2)));
 
-    /// <summary>Two paged fields over one node type, both without a count.</summary>
+    /// <summary>This field and <c>oldLabels</c> return the same connection type. Neither field counts.</summary>
     [UseConnection(IncludeTotalCount = false)]
     public static Task<PageConnection<WallLabel>> GetLabelsAsync([Parent] GalleryRoom room, PagingArguments paging)
         => Task.FromResult(PageOf(new WallLabel("north")));
@@ -144,7 +144,7 @@ public static partial class GalleryRoomType
     public static Task<PageConnection<WallLabel>> GetOldLabelsAsync([Parent] GalleryRoom room, PagingArguments paging)
         => Task.FromResult(PageOf(new WallLabel("south")));
 
-    /// <summary>Two paged fields over one node type. Only the second field has a count.</summary>
+    /// <summary>This field and <c>countedPlans</c> return the same connection type. Only <c>countedPlans</c> counts.</summary>
     [UseConnection(IncludeTotalCount = false)]
     public static Task<PageConnection<FloorPlan>> GetPlansAsync([Parent] GalleryRoom room, PagingArguments paging)
         => Task.FromResult(PageOf(new FloorPlan("ground floor")));
@@ -154,7 +154,7 @@ public static partial class GalleryRoomType
     public static Task<PageConnection<FloorPlan>> GetCountedPlansAsync([Parent] GalleryRoom room, PagingArguments paging)
         => Task.FromResult(PageOf(new FloorPlan("first floor")));
 
-    /// <summary>A paged field that leaves the count to the options of the schema.</summary>
+    /// <summary>The paging options of the schema set whether this field counts.</summary>
     [UseConnection]
     public static Task<PageConnection<OpeningHour>> GetHoursAsync([Parent] GalleryRoom room, PagingArguments paging)
         => Task.FromResult(PageOf(new OpeningHour("Monday")));

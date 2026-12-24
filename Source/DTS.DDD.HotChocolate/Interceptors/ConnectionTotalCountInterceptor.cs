@@ -20,7 +20,7 @@ namespace DTS.DDD.HotChocolate.Interceptors;
 /// <c>false</c> by default. Several fields can return the connection of one node type. <c>totalCount</c> stays when
 /// <c>IncludeTotalCount</c> is <c>true</c> for one of them. The connection types of <c>[UsePaging]</c> are not changed, because
 /// HotChocolate adds the field to them only with <c>IncludeTotalCount = true</c>.
-/// Registered by <see cref="DependencyInjection.AddDDDToolkitTypes"/>.
+/// <see cref="DependencyInjection.AddDDDToolkitTypes"/> registers this interceptor.
 /// </para>
 /// </remarks>
 public sealed class ConnectionTotalCountInterceptor : TypeInterceptor
