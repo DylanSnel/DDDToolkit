@@ -367,7 +367,7 @@ public const string Visit = "quays.visit";
 - A guest sees the quay with `quays.visit` and does not hold `quays.view`. The access check refuses a guest who sends a
   request that requires `quays.view`, such as the list of the crew.
 - `MembershipRules.EveryMemberPermissions` lists both permissions. `EveryMemberPermission` is the permission for the kinds
-  inside the organization. Reach from above uses `EveryMemberPermission`.
+  inside the organization. A caller above the resource sees the resource only with `EveryMemberPermission`.
 
 ### Roles that a member can hold
 

@@ -265,7 +265,7 @@ The tenant's active roles that grant `permission`, also for a seat outside the o
 
 **Example**
 
-Membership compares the roles of a member with the roles that `IRolesWithPermission` returns. The generator writes this class for a resource with the roles of Tenancy. A class for another resource calls `RolesThatGive` in the same method:
+Membership compares the roles of a member with the roles that `IRolesWithPermission<TResourceId, TRoleId>` returns. For a resource with the roles of Tenancy, the generator writes the class that implements `IRolesWithPermission`. A class for another resource calls `RolesThatGive` in its method `RolesWith`:
 
 ```csharp
 public IQueryable<RoleId> RolesWith(DbContext context, CurrentUserSnapshot caller, string permission)
