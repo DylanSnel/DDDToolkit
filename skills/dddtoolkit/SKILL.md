@@ -868,7 +868,7 @@ composed over several: [references/graphql.md](references/graphql.md). The mista
   - `AddAsync` and `GiveRoleAsync` take an end or a `MemberPeriod`, which can start later. In `ChangePeriodAsync` and
     `ChangeRolePeriodAsync`, `from: null` keeps the start and `until: null` removes the end.
   - `AddMissingAsync(board, [new(rhea, [editor]), new(leo, [])], until: null, ct)` adds several people with their roles in one
-    save. Each item is a `NewMember<TMemberId, TRoleId>`. A person who is a member already keeps its roles and its period.
+    save. Each item is a `NewMember<TMemberId, TRoleId>`. A person who is a member already keeps the same roles and period.
   - `BoardRoleService`: `CreateStarterRolesAsync`, `RenameAsync`, `SetDescriptionAsync`,
     `SetPermissionsAsync`, `ArchiveAsync`, `ListAsync`.
 - Every method of these services returns `Result<T>` or `Result`, except `ListAsync` of the role service. A handler

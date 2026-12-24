@@ -399,8 +399,9 @@ flowchart LR
 - The service checks each person who is not a member yet as `AddAsync` does. For a member of the resource the service checks
   nothing and changes nothing.
 - A person whose membership has ended is added again.
-- A refusal of one person or one role fails the call, and the service saves nothing. The service also refuses a
-  person whose seat is not active. Take each person with an inactive seat off the list when the other people have to join.
+- When the service refuses a person or a role, `AddMissingAsync` returns that refusal and saves nothing.
+- The service refuses a person whose seat is not active. The caller leaves this person out of the list, so that the other
+  people join.
 
 ### The member's kind
 

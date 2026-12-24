@@ -324,7 +324,7 @@ public Task<Result<TResource>> AddMissingAsync(
     long? expectedVersion = null)
 ```
 
-Adds the people of `people` who are not members yet, each with its roles, in one save. The memberships and the roles start now and end at `until`. A person who is a member keeps its roles and its period. The method checks nothing about that person and adds no role. A person whose membership has ended is added again.
+Adds the people of `people` who are not members yet, each with its roles, in one save. The memberships and the roles start now and end at `until`. A person who is a member keeps the same roles and period. The method checks nothing about that person and adds no role. A person whose membership has ended is added again.
 
 **Parameters**
 
@@ -343,7 +343,7 @@ Adds the people of `people` who are not members yet, each with its roles, in one
 
 **Remarks**
 
-The first person or role that the service refuses fails the call, and the service then saves nothing. The refusals are those of [`AddAsync`](#addasynctresourceid-tmemberid-troleid-datetimeoffset-cancellationtoken-long), without [`MembershipErrors.AlreadyMember`](refusals.md#membershiperrorsalreadymember).
+When the service refuses a person or a role, `AddMissingAsync` returns that refusal and saves nothing. The refusals are those of [`AddAsync`](#addasynctresourceid-tmemberid-troleid-datetimeoffset-cancellationtoken-long), without [`MembershipErrors.AlreadyMember`](refusals.md#membershiperrorsalreadymember).
 
 The caller needs the permission that manages the members of the role set of each new member. A caller who does not see the resource gets [`MembershipErrors.NotFound`](refusals.md#membershiperrorsnotfound).
 
@@ -384,7 +384,7 @@ Adds the people who are not members yet, as [`AddMissingAsync`](#addmissingasync
 
 **Remarks**
 
-The first person or role that the service refuses fails the call, and the service then saves nothing. The refusals are those of [`AddAsync`](#addasynctresourceid-tmemberid-troleid-datetimeoffset-cancellationtoken-long), without [`MembershipErrors.AlreadyMember`](refusals.md#membershiperrorsalreadymember).
+When the service refuses a person or a role, `AddMissingAsync` returns that refusal and saves nothing. The refusals are those of [`AddAsync`](#addasynctresourceid-tmemberid-troleid-datetimeoffset-cancellationtoken-long), without [`MembershipErrors.AlreadyMember`](refusals.md#membershiperrorsalreadymember).
 
 The caller needs the permission that manages the members of the role set of each new member. A caller who does not see the resource gets [`MembershipErrors.NotFound`](refusals.md#membershiperrorsnotfound).
 
