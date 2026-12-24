@@ -160,6 +160,7 @@ not reach. It refuses nobody for seeing nothing.
 | `ListWorkshopStaffQuery` | In a tenant, the module default. | The DataLoader of the members returns `Membership.Resource.NotFound` for a workshop that the caller does not see. |
 | `OpenWorkshopCommand` | `projects.workshops.open` at the unit. | The unit is active. The member service admits the seat of each lead. |
 | `AddWorkshopStaffCommand` | `projects.workshops.staff` on the workshop. | The member service admits the seat, and refuses a role for another workshop (`Membership.Role.NotForMembers`). |
+| `AddWorkshopVisitorCommand` | `projects.workshops.visitors` on the workshop. | The member service admits the seat, and refuses a role for the other role set (`Membership.Role.NotInSet`). |
 | `ChangeWorkshopLeadsCommand` | `projects.workshops.staff` on the workshop. | The last lead stays (`Membership.Owner.Last`). |
 | `MakeProjectRoleCommand`, `RenameProjectRoleCommand`, `SetProjectRoleDescriptionCommand`, `SetProjectRolePermissionsCommand`, `ArchiveProjectRoleCommand` | `tenancy.roles.manage` for the whole tenant. | The role service checks the same permission, which the rules of the projects name in `managedWith`. |
 
@@ -261,19 +262,20 @@ still sees Pier 7, because he is on its crew.
 
 ## The organization's roles
 
-The catalogue declares eight starter roles. Each tenant's roles start as copies of the starter roles that are seeded
+The catalogue declares nine starter roles. Each tenant's roles start as copies of the starter roles that are seeded
 for the tenant's shape.
 
 | Starter role | Permissions | Manages access | Seeded for |
 |---|---|---|---|
 | Tenant admin | None listed, which means all. It is the administrators' starter role of a flat tenant. | yes | flat |
-| Access admin | All of Tenancy's permissions, `projects.owner.change`, `projects.crew.manage`, `projects.guests.manage`, `projects.view`, `projects.workshops.staff` and `projects.workshops.view`. A hierarchical tenant's administrators start with this role. | yes | hierarchical |
-| Area manager | `projects.view`, `projects.open`, `projects.edit`, `projects.close`, `projects.crew.manage`, `projects.guests.manage`, `projects.owner.change`, `inspections.record`, `projects.workshops.view`, `projects.workshops.open`, `projects.workshops.staff`, `tenancy.units.manage`, `tenancy.seats.manage` and `tenancy.grants.manage` | yes | hierarchical |
+| Access admin | All of Tenancy's permissions, `projects.owner.change`, `projects.crew.manage`, `projects.guests.manage`, `projects.view`, `projects.workshops.staff`, `projects.workshops.visitors` and `projects.workshops.view`. A hierarchical tenant's administrators start with this role. | yes | hierarchical |
+| Area manager | `projects.view`, `projects.open`, `projects.edit`, `projects.close`, `projects.crew.manage`, `projects.guests.manage`, `projects.owner.change`, `inspections.record`, `projects.workshops.view`, `projects.workshops.open`, `projects.workshops.staff`, `projects.workshops.visitors`, `tenancy.units.manage`, `tenancy.seats.manage` and `tenancy.grants.manage` | yes | hierarchical |
 | Crew lead | `projects.view`, `projects.edit`, `projects.close`, `projects.crew.manage`, `projects.guests.manage` and `inspections.record`. Granted at a unit, it leads every crew there. | yes | every shape |
 | Surveyor | `projects.view` and `inspections.record` | no | every shape |
 | Observer | `projects.view` | no | every shape |
 | People office | `tenancy.grants.manage` | yes | every shape |
-| Workshop lead | `projects.workshops.view` and `projects.workshops.staff`. The role has the audience `Resource`, for the [staff of a workshop](#workshops-and-their-leads). | yes | every shape |
+| Workshop lead | `projects.workshops.view`, `projects.workshops.staff` and `projects.workshops.visitors`. The role has the audience `Resource`, for the [staff of a workshop](#workshops-and-their-leads). | yes | every shape |
+| Workshop visitor | `projects.workshops.view`. The role has the audience `Outside`, for a [guest who visits a workshop](#workshops-and-their-leads). | no | every shape |
 
 - A flat tenant that turns hierarchical gets Access admin and Area manager.
 - In a **hierarchical** tenant, Access admin runs access and does none of the work. A seat with only Access admin
@@ -283,13 +285,14 @@ for the tenant's shape.
   does not start.
 
 **Which permissions manage access.** All of Tenancy's permissions except `tenancy.history.view`,
-`tenancy.roles.create-for-resource`, `tenancy.seats.invite` and `tenancy.externals.invite`, and four of Projects' permissions that the host marks (`AccessManagingPermissions` in
+`tenancy.roles.create-for-resource`, `tenancy.seats.invite` and `tenancy.externals.invite`, and five of Projects' permissions that the host marks (`AccessManagingPermissions` in
 `SampleCatalogue.cs`):
 
 - `projects.owner.change`, because the owner leads the crew until the organization names another owner.
 - `projects.crew.manage`, because at a unit it puts anyone on every crew there, in any role, the holder included.
 - `projects.guests.manage`, because at a unit it decides which guests see every project there.
 - `projects.workshops.staff`, because a seat that holds this permission at a unit can change the leads of every workshop there.
+- `projects.workshops.visitors`, because a seat that holds this permission at a unit can add guests to every workshop there.
 
 So a seat can give Crew lead or Area manager only when it holds the role's access-managing permissions at the unit,
 for at least as long. Nobody can give either role to themselves ([Who may give a role](../roles-and-permissions.md#who-may-give-a-role)).
@@ -460,6 +463,9 @@ flowchart LR
 - `PUT /workshops/{id}/leads` adds and removes leads in one change. A removed lead still works in the workshop.
 - `GET /workshops/{id}/staff` returns the seats that work in the workshop, with their roles.
 - `POST /workshops/{id}/staff` adds a seat to the staff, with a role.
+- `POST /workshops/{id}/visitors` lets a guest visit the workshop, with a role that has the audience `Outside`, such as
+  Workshop visitor. Leo adds Mira, because Workshop lead holds `projects.workshops.visitors`. Mira then reads the workshop and
+  its staff ([Tenant roles for guests](../../membership/beside-an-organization.md#tenant-roles-for-guests)).
 - `POST /tenancy/resources/{id}/roles` makes a role for one workshop. Access admin holds the permission
   `tenancy.roles.create-for-resource`.
 - `POST /tenancy/roles/{id}/open-to-every-resource` opens that role to every workshop

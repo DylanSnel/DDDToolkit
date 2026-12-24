@@ -3251,12 +3251,13 @@ public enum RoleAudience
 
 What a role is meant for. The audience is fixed when the role is made. `TenancyCatalogue.ExpandFor` refuses a permission that the audience does not allow. An application lists the roles of one audience with `RoleService.ListAsync(audience, cancellationToken)`.
 
-`SeatService.GrantAsync` does not check the audience of a role. The method accepts a role of either audience at a unit. `SeatService.GrantAsync` refuses a role for one resource (`Role.ResourceId`) with `Tenancy.Role.ForOneResource`. An application that refuses a grant of a role for a resource checks `Role.Audience` in its handler.
+`SeatService.GrantAsync` does not check the audience of a role. The method accepts a role of every audience at a unit. `SeatService.GrantAsync` refuses a role for one resource (`Role.ResourceId`) with `Tenancy.Role.ForOneResource`. An application that refuses a grant of a role for a resource checks `Role.Audience` in its handler.
 
 | Member | Summary |
 |---|---|
 | `Organization = 0` | A role that is given at a unit, such as an area manager. The role may hold every permission of the catalogue. |
 | `Resource = 1` | A role that is given on one resource, such as the lead of a workshop. The role holds no permission of Tenancy and no permission that is asked for the whole tenant ([`Permission.TenantWide`](catalogue.md#permission)), because neither acts on a resource. |
+| `Outside = 2` | A role that is given on one resource to a seat outside the organization, such as a visitor of a workshop. The role holds no permission of Tenancy and none that is asked for the whole tenant, as a role with [`Resource`](#roleaudience). In Membership, `IMemberRoles.FindAsync` returns the second role set of a resource for the role. The member service refuses the role for a member inside the organization. |
 
 ### `RoleStatus`
 

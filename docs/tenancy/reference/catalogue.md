@@ -382,7 +382,7 @@ The permissions a role made of `permissions` grants: trimmed, with the live perm
 public bool IsFor(RoleAudience audience, string permission)
 ```
 
-Whether a role with the audience `audience` may hold `permission`. A role with [`RoleAudience.Resource`](aggregates.md#roleaudience) holds no permission of Tenancy and none that is asked for the whole tenant ([`Permission.TenantWide`](#permission)). A role with [`RoleAudience.Organization`](aggregates.md#roleaudience) may hold every permission. A role screen calls this method to build its list of permissions.
+Whether a role with the audience `audience` may hold `permission`. A role with [`RoleAudience.Resource`](aggregates.md#roleaudience) or [`RoleAudience.Outside`](aggregates.md#roleaudience) holds no permission of Tenancy and none that is asked for the whole tenant ([`Permission.TenantWide`](#permission)). A role with [`RoleAudience.Organization`](aggregates.md#roleaudience) may hold every permission. A role screen calls this method to build its list of permissions.
 
 **Parameters**
 

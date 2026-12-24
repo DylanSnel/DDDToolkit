@@ -28,8 +28,8 @@ operator, and the catalogue of Tenancy does not list the permission.
 
 ## How the pieces connect
 
-The diagram shows the classes of an application with Operators. Purple: the operator; green: the service that a command
-calls; grey: the role, which exists in code only.
+The diagram shows the classes of an application with Operators. Purple: the operator; grey: the role, which
+exists in code only.
 
 ```mermaid
 classDiagram
@@ -54,10 +54,8 @@ classDiagram
     Operator --> OperatorRoleGrant : many grants
     OperatorRoleGrant ..> Role : key of one role
     classDef strong fill:#5b2ec933,stroke:#5b2ec9,stroke-width:2px
-    classDef good fill:#1f8a5b26,stroke:#1f8a5b
     classDef muted fill:none,stroke:#9a9ab5,stroke-dasharray:4 3,color:#9a9ab5
     cssClass "Operator" strong
-    cssClass "IOperatorService" good
     cssClass "Role" muted
 ```
 

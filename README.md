@@ -117,7 +117,7 @@ public partial class Order { }
 | [Membership API: refusals](docs/membership/reference/refusals.md) | Generated from the code: every refusal code, the codes of one resource, and their texts |
 | [Clients](docs/clients/overview.md) | A supporting domain for the clients of an application: its scope, its packages, how the classes connect and how other modules use a client |
 | [Clients: declaring and changing clients](docs/clients/using-clients.md) | The templates, the tables, the registration, `IClientService`, organizations above and below, the DataLoaders, the events and the errors |
-| [Operators](docs/operators/overview.md) | A supporting domain for the people who run an application: its scope, its packages, how the access check decides and how `[RequiresOperatorPermission]` differs from `[Operator]` |
+| [Operators](docs/operators/overview.md) | A supporting domain for the people who run an application: its scope, its packages, the steps of the access check and how `[RequiresOperatorPermission]` differs from `[Operator]` |
 | [Operators: declaring and changing operators](docs/operators/using-operators.md) | The templates, the roles, the registration, `IOperatorService`, the first operator, the row access rules, the events and the errors |
 | [Audit](docs/audit/overview.md) | A supporting domain for the history of records. One table has the actor, the changed values and the time of each change, for every module |
 | [Audit: recording changes](docs/audit/recording.md) | `[Audited]` and `[AuditScope]`, `AddAudit`, the kinds of values, hidden values and actions without a change |

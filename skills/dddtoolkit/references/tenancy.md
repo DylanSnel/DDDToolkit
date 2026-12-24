@@ -328,8 +328,16 @@ public sealed partial class ShopSeat
   `Audience: RoleAudience.Resource` on the `StarterRole` or `roles.CreateAsync(..., audience:)`. List the roles of one
   audience with `roles.ListAsync(RoleAudience.Resource, ct)`. `catalogue.IsFor(audience, permission)` returns
   whether a role with that audience may hold the permission. A role screen calls `IsFor` to build its list of
-  permissions. `SeatService.GrantAsync` gives a role of either audience at a unit. A handler that refuses a role for a
+  permissions. `SeatService.GrantAsync` gives a role of every audience at a unit. A handler that refuses a role for a
   resource checks `role.Audience`. The column `Roles.Audience` needs an EF Core migration.
+- **A role for a guest on a resource has `RoleAudience.Outside`.** A role with `Outside` may hold the same
+  permissions as a role with `Resource`. Declare two sets
+  on the resource: `Roles.External(TenancyFunctions.RolesWithPermission, sets: [RoleSet.Named("Staff", kinds:
+  [SeatKinds.InOrganization]), RoleSet.Named("Visitors", kinds: [HarborSeatKinds.Guest], membersManagedWith:
+  WorkshopPermissions.Visitors)])`. Roles with `Outside` are in the second set, all others in the first. The member service refuses
+  the other set's role with `Membership.Role.NotInSet`. A permission that a guest holds lists the guest's kind in `Kinds`.
+- **A query for an access check takes `db.Tenancy().RolesThatGive(permission)`.** `RolesWithPermission` returns nothing to a seat
+  outside the organization while `NarrowOutsideSeats` is on.
 - **A role can be for one resource.** `roles.CreateForResourceAsync(workshop.Id.Value, name, description, permissions, ct)`
   makes a role with the audience `Resource` and the id in `Role.ResourceId`. The method requires
   `tenancy.roles.create-for-resource` or `tenancy.roles.manage`, for the whole tenant. The method does not check that the

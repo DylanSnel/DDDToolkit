@@ -85,7 +85,7 @@ protected override void OnModelCreating(ModelBuilder modelBuilder)
 
 The attribute names the permission. The handler calls the service. `IOperatorService` checks no permission.
 
-**Backoffice.Application/Staff/AddOperator.cs**
+**Backoffice.Application/Staff/AddOperator/AddOperator.cs**
 
 ```csharp
 [RequiresOperatorPermission(OperatorPermissionNames.Manage)]
@@ -190,7 +190,7 @@ The events hold ids and the key of the role. The outbox stores each event and se
 | `Operators.Caller.NotAnOperator` | The caller is no active operator. |
 | `Operators.Caller.NotPermitted` | No role of the operator has the permission. |
 | `Operators.Operator.NotFound` | No operator has the id. |
-| `Operators.Operator.Offboarded` | The operator left, so the operator gets no role and cannot leave again. |
+| `Operators.Operator.NotActive` | The operator left, so the operator gets no role and cannot leave again. |
 | `Operators.Operator.Offboard-Self` | An operator would offboard themself. |
 | `Operators.Role.Revoke-Self` | An operator would revoke a role of themself. |
 | `Operators.Role.Unknown` | `AddOperators` declares no role with the key. |

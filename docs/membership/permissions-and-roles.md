@@ -24,7 +24,7 @@ One class may mix levels. On a resource, `[On<T>]` also says how the permission 
 | Setting | Default | Change it |
 |---|---|---|
 | `Owner` | The owner holds the permission by owning the resource. | Set `false` when the owner should hold it only the way anybody else does, through a role or from above. Use it for a permission such as naming another owner. |
-| `EveryMember` | Being a member gives nothing. | Set `true` to let every member hold it, whatever their roles. This is usually the permission that sees the resource. One permission at most. |
+| `EveryMember` | Being a member gives nothing. | Set `true` to let every member of a kind in `Kinds` hold the permission, also without a role. A member usually needs this permission to see the resource. A resource has at most one permission marked `EveryMember` for each kind of seat. The `Kinds` of two permissions marked `EveryMember` have no kind in common. |
 | `InRoles` | A role may give it. | Set `false` when only the owner and reach from above may hold it. Use it for a permission a customer must never hand out. A fixed role that lists it is refused when the rules are made. |
 | `ManagesMembers` | It manages nothing. | Set `true` on the permission that adds and removes members and gives and takes their roles. The [member service](resources-and-members.md#the-member-service) requires it. On Postgres, a policy also lets only callers with this permission write the member rows ([Who writes the member rows](postgres.md#who-writes-the-member-rows)). One permission at most. |
 | `NamesOwner` | It names nobody. | Set `true` on the permission that hands the resource to another owner. The member service requires it. On Postgres, a trigger also lets only callers with this permission change the owner column. One permission at most. |
@@ -45,7 +45,7 @@ Every level also takes these settings:
 | Mistake | Reported as |
 |---|---|
 | A `[Permissions]` class that is not static, a constant without a level, or a permission declared twice | [DDD00092](../diagnostics.md#ddd00092) |
-| `[On<T>]` on a type that is not a resource with members, or two permissions marked `EveryMember`, `ManagesMembers` or `NamesOwner` | [DDD00093](../diagnostics.md#ddd00093) |
+| `[On<T>]` on a type that is not a resource with members, two permissions marked `ManagesMembers` or `NamesOwner`, or two permissions marked `EveryMember` whose `Kinds` have a kind in common | [DDD00093](../diagnostics.md#ddd00093) |
 | Rules for a resource with no permission declared on it | [DDD00094](../diagnostics.md#ddd00094), where the rules are made |
 | A permission marked `ManagesMembers` or `NamesOwner` that nobody could hold: not the owner, not every member, no role and nothing above | An `ArgumentException` when the rules are made |
 | `Kinds` that is empty, lists a blank entry or one entry twice, or lists a value that is no kind of seat | [DDD11001](../diagnostics.md#ddd11001) |
