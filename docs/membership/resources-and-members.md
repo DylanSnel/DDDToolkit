@@ -321,6 +321,7 @@ The generator writes two services for a resource, into the project of the member
 | `ChangeRolePeriodAsync(resource, member, role, from, until)` | changes when a role of a member counts, with the same meaning of `null` | the permission marked `ManagesMembers` |
 | `TakeRoleAsync(resource, member, role)` | takes a role from a member | the permission marked `ManagesMembers` |
 | `RemoveAsync(resource, member)` | takes a member off, with its roles | the permission marked `ManagesMembers` |
+| `RemoveLeaverAsync(resource, member)` | takes a person who left the organization off, also the last owner ([Several owners](#several-owners)) | the permission marked `ManagesMembers` |
 | `LeaveAsync(resource)` | takes the caller off, with its roles | to see the resource, and to be a member that is not the owner |
 | `NameOwnerAsync(resource, owner, formerOwner)` | names another owner ([Rules of the member list](#rules-of-the-member-list)) | the permission marked `NamesOwner` |
 | `OpenAsync(resource, owners)` | adds a new resource with its first owners ([Several owners](#several-owners)) | nothing more than the request's check |
@@ -635,6 +636,9 @@ flowchart LR
 - **At least one owner stays.** `ChangeOwnersAsync`, `TakeRoleAsync`, `RemoveAsync` and `LeaveAsync` refuse to take the
   last owner, with `Membership.Owner.Last`. `ChangePeriodAsync` and `ChangeRolePeriodAsync` refuse an end or a later start
   of the last owner with the same code. Another owner counts only when its membership and its owner role have no end.
+- **A person who leaves the organization leaves the resource too.** `RemoveLeaverAsync` also takes the last owner off. The
+  resource then has no owner until `ChangeOwnersAsync` adds one. Call the method as system work, from the handler of the
+  event that ends a seat.
 - **A new owner is a member from now on, with no end.** A member that becomes an owner keeps its other roles.
 - **A removed owner stays a member** with its other roles. Call `RemoveAsync` to take the member off the list.
 - **`GiveRoleAsync` and `AddAsync` with the owner role** make an owner as well. These two methods call the hooks `OnRoleGiven` and

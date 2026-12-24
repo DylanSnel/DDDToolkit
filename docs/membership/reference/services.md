@@ -77,6 +77,7 @@ Each change takes the resource, or its id. Both do the same: the service loads t
 | [`TakeRoleAsync(TResource, TMemberId, TRoleId, CancellationToken, long?)`](#takeroleasynctresource-tmemberid-troleid-cancellationtoken-long) | Takes a role from a member, as [`TakeRoleAsync`](#takeroleasynctresourceid-tmemberid-troleid-cancellationtoken-long) does with the resource's id. |
 | [`RemoveAsync(TResourceId, TMemberId, CancellationToken, long?)`](#removeasynctresourceid-tmemberid-cancellationtoken-long) | Takes a member off the resource, with every role it holds. |
 | [`RemoveAsync(TResource, TMemberId, CancellationToken, long?)`](#removeasynctresource-tmemberid-cancellationtoken-long) | Takes a member off the resource, as [`RemoveAsync`](#removeasynctresourceid-tmemberid-cancellationtoken-long) does with the resource's id. |
+| [`RemoveLeaverAsync(TResourceId, TMemberId, CancellationToken, long?)`](#removeleaverasynctresourceid-tmemberid-cancellationtoken-long) | Takes a person who left the organization off the resource, with every role the person holds. |
 | [`LeaveAsync(TResourceId, CancellationToken, long?)`](#leaveasynctresourceid-cancellationtoken-long) | Takes the caller off the resource, with every role it holds there. |
 | [`LeaveAsync(TResource, CancellationToken, long?)`](#leaveasynctresource-cancellationtoken-long) | Takes the caller off the resource, as [`LeaveAsync`](#leaveasynctresourceid-cancellationtoken-long) does with the resource's id. |
 | [`NameOwnerAsync(TResourceId, TMemberId, FormerOwner<TRoleId>, CancellationToken, long?)`](#nameownerasynctresourceid-tmemberid-formerownertroleid-cancellationtoken-long) | Names another owner. |
@@ -778,6 +779,44 @@ Takes a member off the resource, as [`RemoveAsync`](#removeasynctresourceid-tmem
 **Remarks**
 
 Fails with [`MembershipErrors.NotFound`](refusals.md#membershiperrorsnotfound), [`MembershipErrors.NotPermitted`](refusals.md#membershiperrorsnotpermitted) without the permission that manages the members of the member's role set, [`MembershipErrors.MemberNotFound`](refusals.md#membershiperrorsmembernotfound), [`MembershipErrors.OwnerProtected`](refusals.md#membershiperrorsownerprotected) and [`MembershipErrors.LastOwner`](refusals.md#membershiperrorslastowner). The resource's guard throws what it refuses.
+
+#### `RemoveLeaverAsync(TResourceId, TMemberId, CancellationToken, long?)`
+
+```csharp
+public Task<Result<TResource>> RemoveLeaverAsync(
+    TResourceId resource,
+    TMemberId leaver,
+    CancellationToken cancellationToken,
+    long? expectedVersion = null)
+```
+
+Takes a person who left the organization off the resource, with every role the person holds. On a resource marked [`OwnersByRoleAttribute`](resource-and-members.md#ownersbyroleattribute), the method also removes the last owner. The resource then has no owner until [`ChangeOwnersAsync`](#changeownersasynctresourceid-ireadonlycollectiontmemberid-ireadonlycollectiontmemberid-cancellationtoken-long) adds one. Call the method from the handler of the event that ends a seat, as system work.
+
+**Parameters**
+
+- `resource`: The resource.
+- `leaver`: The member who left the organization.
+- `cancellationToken`: Cancels the work.
+- `expectedVersion`: The version of the resource the caller last read, or `null`.
+
+**Returns**: The resource, without the member.
+
+**Exceptions**
+
+- `ConcurrencyConflictException`: The resource is not at `expectedVersion`, or the resource changed while the method saved the change.
+
+**Remarks**
+
+Fails with [`MembershipErrors.NotFound`](refusals.md#membershiperrorsnotfound), [`MembershipErrors.NotPermitted`](refusals.md#membershiperrorsnotpermitted) without the permission that manages the members of the member's role set, [`MembershipErrors.MemberNotFound`](refusals.md#membershiperrorsmembernotfound), and [`MembershipErrors.OwnerProtected`](refusals.md#membershiperrorsownerprotected) for the property marked `[Owner]`. The resource's guard throws what it refuses.
+
+**Example**
+
+```csharp
+foreach (var project in await reading.CrewsToLeaveAsync(notification.SeatId, cancellationToken))
+{
+    _ = (await crew.RemoveLeaverAsync(project, notification.SeatId, cancellationToken)).Value;
+}
+```
 
 #### `LeaveAsync(TResourceId, CancellationToken, long?)`
 
