@@ -587,8 +587,9 @@ element type, and copies the converter, max length, unicode, precision and scale
 generated registration installed.
 
 A domain project without a reference to Entity Framework needs nothing extra. The generator cannot write
-`[BackingField]` there, and the convention finds the generated field `_tags` by its name. A property that you write by
-hand, such as `public IReadOnlyList<string> Remarks => _remarks;`, stays out of the model.
+`[BackingField]` there. The convention then recognizes a generated property by its two fields, the list `_tags` and the
+view `__tagsView`. A property that you write by hand, such as `public IReadOnlyList<string> Remarks => _remarks;`, has no
+view field and stays out of the model.
 
 The convention throws an `InvalidOperationException` when a generated list cannot become a column:
 
