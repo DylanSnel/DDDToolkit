@@ -923,7 +923,7 @@ this skill:
 | The activity and the duration of each request (`DtsTelemetry`), OpenTelemetry in a host | `telemetry` |
 | Files through `IObjectStorage` and Supabase Storage | `supabase-storage` |
 | A table of files with kinds, slots, usage and clean-up (DTS Pro Storage) | `storage/overview` |
-| Features that a tenant can have or miss (DTS Pro Features) | `features/overview` |
+| Features that a tenant can have or miss (DTS Pro Features) | `features/overview`, `features/using-features`, `features/copies`, `features/rules` |
 | The colours and the logos of a tenant (DTS Pro Branding) | `branding/overview`, `branding/colours`, `branding/mail-colours-and-logos` |
 | Clients with contacts, locations and a log (DTS Pro Clients) | `clients/overview`, `clients/using-clients` |
 | The history of a record, who changed what and when (DTS Pro Audit) | `audit/overview` |

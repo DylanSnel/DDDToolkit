@@ -104,7 +104,12 @@ const sidebars = {
           label: 'Features',
           collapsed: false,
           link: { type: 'doc', id: 'features/overview' },
-          items: [{ type: 'doc', id: 'features/overview', label: 'Overview' }],
+          items: [
+            { type: 'doc', id: 'features/overview', label: 'Overview' },
+            { type: 'doc', id: 'features/using-features', label: 'Declaring and changing' },
+            { type: 'doc', id: 'features/copies', label: 'Copy per module' },
+            { type: 'doc', id: 'features/rules', label: 'When a feature is active' },
+          ],
         },
         {
           type: 'category',

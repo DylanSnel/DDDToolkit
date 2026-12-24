@@ -14,8 +14,8 @@ DTS Pro has the new supporting domain Features, for the parts of an application 
 
 ### Added
 
-- The page `docs/features/overview.md` describes the catalogue, the packages, `[RequiresFeature]`, the copy per module and
-  the order of the rules.
+- The pages in `docs/features/` describe the catalogue, the packages, `[RequiresFeature]`, the copy per module and the order
+  of the rules.
 - The agent skill has the section Features.
 
 ## [0.66.0] - 2026-12-24

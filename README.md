@@ -121,7 +121,10 @@ public partial class Order { }
 | [Audit: recording changes](docs/audit/recording.md) | `[Audited]` and `[AuditScope]`, `AddAudit`, the kinds of values, hidden values and actions without a change |
 | [Audit: storing and reading entries](docs/audit/storing-and-reading.md) | The table and its retention, the row access rules, `IAuditReader`, the DataLoader and Audit with Tenancy |
 | [Storage](docs/storage/overview.md) | A supporting domain for files: stored files with kinds, uploads through signed URLs, slots, usage per category and kind, and the sweep |
-| [Features](docs/features/overview.md) | A supporting domain for the parts of an application that a tenant can have or miss: the catalogue, rollout rules, grants, switches, `[RequiresFeature]` and the copy per module |
+| [Features](docs/features/overview.md) | A supporting domain for the parts of an application that a tenant can have or miss: its scope, its packages and how the classes connect |
+| [Features: declaring and changing](docs/features/using-features.md) | The catalogue, the classes, the registration, `[RequiresFeature]`, `FeatureService` and features per resource |
+| [Features: copy of the facts per module](docs/features/copies.md) | The events, the table `FeatureCopies` and the handlers of a module |
+| [Features: when a feature is active](docs/features/rules.md) | The order of the rules, the override, the grant, the switch and the lock |
 | [Branding](docs/branding/overview.md) | A supporting domain for the house style of a tenant: its scope, its packages and how the classes connect |
 | [Theme colours of an owner](docs/branding/colours.md) | The class of the application, `IBrandingService`, the event and the errors |
 | [Mail colours and logo slots](docs/branding/mail-colours-and-logos.md) | `MailPalette` for the colours of a mail, and `BrandImageSlots` for the logo that replaces a missing logo |
