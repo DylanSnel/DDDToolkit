@@ -91,7 +91,7 @@ public sealed partial class Client
 
 - A dot names one part of a value object. `"Registration.LegalName"` keeps the legal name, and a change of the VAT number
   gives no entry. The name `"Registration"` keeps every part.
-- The properties of the class itself keep their own `[Audited]`, such as `PaymentDays`.
+- A property that the class declares keeps `[Audited]` on the property, such as `PaymentDays`.
 - `[Mask]` and the other attributes for sensitive values on the base class still leave the value out of the entry.
 - `Properties` takes the name of a property or a value object in the row of the aggregate root. For the name of another member,
   such as the list `Contacts`, the first save and `AuditedProperties.Of` throw an `InvalidOperationException`.
