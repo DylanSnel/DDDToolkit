@@ -183,6 +183,10 @@ var sorted = found.Value.OrderByField(schema, FieldKey.Create("berth"));
 
 `AddExtensibilityTypes()` adds the types to a schema. The package adds no query and no mutation.
 
+Each value in the list `fields` has a GraphQL type that fits the type of the field. For example, the text `B1` of the field
+`berth` is a `TextFieldValue`. A number is a `NumberFieldValue`, and the chosen option of a discipline is an
+`OptionFieldValue`. Every type has the `key` of the field and the definition in `field`.
+
 ```graphql
 query {
   workOrders {

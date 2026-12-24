@@ -58,14 +58,12 @@ classDiagram
     cssClass "WorkOrderFields" muted
 ```
 
-- **`WorkOrderFields`** is a class of the application with the supplied `FieldDefinition` values.
-- **`EntityDefinition`** is the application's class for the copy. Harbor Works has one row per record kind, such as
-  `Works.WorkOrder`.
-- **`FieldSchema`** has the fields that apply for the current tenant. `FieldSchema` checks new values and
-  reads stored values.
-- **`WorkOrder`** is an aggregate root with `[Extensible]`. The generator writes the property `Fields` and the method
-  `ChangeFields`.
-- **`IFieldService`** gives the schema of the tenant, makes the copy and changes the copy.
+- **`WorkOrderFields`** is a class of the application with the supplied fields, such as `description` and `discipline`.
+- **`EntityDefinition`** is the application's class for the copy, with one row for the work order fields of Harbor Works.
+- **`FieldSchema`** has the fields of the current tenant, so for Harbor Works `FieldSchema` accepts the value `B1` in the
+  field `berth`.
+- **`WorkOrder`** is an aggregate root with `[Extensible]`, and stores the value `B1` of the field `berth` in `Fields`.
+- **`IFieldService`** makes the copy of Harbor Works and adds the field `berth` to the copy.
 
 ## The packages
 

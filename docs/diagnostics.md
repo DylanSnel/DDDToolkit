@@ -4745,7 +4745,7 @@ The generator of [Extensibility](extensibility/overview.md) writes `RecordKind`,
 
 - is not `partial`, or is nested in a type that is not `partial`;
 - has type parameters;
-- has a member with one of these names, or inherits one;
+- has a member called `RecordKind`, `Fields`, `ChangeFields` or `ChangeFieldsByModule`, or inherits such a member;
 - has a record kind that is not the module and the kind joined by a period, such as `Works.WorkOrder`;
 - has a record kind of more than 100 characters.
 
