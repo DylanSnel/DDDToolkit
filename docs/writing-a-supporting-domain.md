@@ -1338,8 +1338,10 @@ declares the classes: `[assembly: SubscriptionIds<SubscriptionId, InvoiceLineId>
 - every class of `[TemplateFacade]` whose type parameters take only ids, written into the project with the line, in
   its root namespace. In the global namespace it would meet the declaring module's class in every project that sees
   both, the host first;
-- a `global using` alias for every interface of `[TemplateFacade]` whose type parameters take only ids. The alias has the
-  name of the interface without the `I`, and it works in the project with the line;
+- a `global using` alias for every interface of `[TemplateFacade]` whose type parameters take only ids. Only the project with
+  the line sees the alias. By default the alias has the name of the interface without the `I`, such as `TenancyClient` for
+  `ITenancyClient<...>`. The alias keeps the `I` when the package also has a class of the name without the `I`. An
+  `[assembly: TemplateFacadeName]` in the project gives the alias another name;
 - every `[TemplateRegistration]` whose type parameters take only ids, in the project of the module that holds its
   context, below the one with the line.
 
