@@ -84,7 +84,7 @@ public sealed partial class EntityDefinition
 
 `AddExtensibility` maps the tables. The argument `scope` names the property that holds the tenant of a copy.
 
-**Works.Infrastructure/WorksContext.cs**
+**Works.Infrastructure/WorksContext.cs, the model**
 
 ```csharp
 protected override void OnModelCreating(ModelBuilder modelBuilder)
@@ -96,7 +96,7 @@ protected override void OnModelCreating(ModelBuilder modelBuilder)
 
 The registrations add `IFieldService`, the current tenant on a new copy, and the DataLoader.
 
-**Works.Infrastructure/WorksInfrastructure.cs**
+**Works.Infrastructure/WorksInfrastructure.cs, the registrations**
 
 ```csharp
 services.AddExtensibilityEntityFramework<WorksContext>();
@@ -116,10 +116,10 @@ services.AddExtensibilityDataLoaders();
 
 ## Changing the values of a record
 
-A handler reads the fields of the tenant as a `FieldSchema`. `FieldInput` holds a new value for one field, such as the text `B1`
-for the field `berth`.
+A handler takes `IFieldService fields`. `GetSchemaAsync<WorkOrder>` returns the fields of the tenant as a `FieldSchema`.
+`FieldInput` holds a new value for one field, such as the text `B1` for the field `berth`.
 
-**Works.Application/ChangeWorkOrderFields.cs**
+**Works.Application/WorkOrders/ChangeWorkOrderFields/ChangeWorkOrderFields.cs, the call**
 
 ```csharp
 var schema = await fields.GetSchemaAsync<WorkOrder>(cancellationToken);
@@ -137,7 +137,7 @@ var changed = workOrder.ChangeFields(schema, [FieldInput.Text(FieldKey.Create("b
 `IFieldService` changes the copy of the current tenant. Without a copy, each change returns
 `Extensibility.Fields.NotCustomizable`.
 
-**Works.Application/AddWorkOrderField.cs**
+**Works.Application/WorkOrders/AddWorkOrderField/AddWorkOrderField.cs, the call**
 
 ```csharp
 await fields.CreateCopiesAsync(cancellationToken);
@@ -168,7 +168,7 @@ the type `pump`. `FieldAddress` names a field with its key and its subtype. Two 
 `WhereFields` takes a list of `FieldFilter` values. For example, `FieldFilter.Contains` keeps the work orders with `B1` in the
 field `berth`.
 
-**Works.Infrastructure/WorkOrderReads.cs**
+**Works.Infrastructure/WorkOrderReads.cs, the query**
 
 ```csharp
 var found = context.WorkOrders.WhereFields(schema, [FieldFilter.Contains(FieldKey.Create("berth"), "B1")]);
