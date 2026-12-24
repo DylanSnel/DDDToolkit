@@ -30,11 +30,13 @@ namespace DTS.DDD.EntityFramework.Outbox;
 /// first with the domain event and the sinks follow with the published contract.
 /// </para>
 /// <para>
-/// Guarantees: at-least-once. A message is marked processed (and saved) only after everything it was
-/// handed to returned; a crash in between redelivers it. Consumers must therefore be idempotent, keyed by
-/// <see cref="IDomainEvent.EventId"/> (= <see cref="OutboxMessage.Id"/> =
-/// <see cref="IntegrationEventMessage.MessageId"/> for an event with one contract). On the receiving side,
-/// <c>DomainEventInbox&lt;TContext&gt;</c> stores each <c>MessageId</c> and skips a message whose id it already stored.
+/// Every message is delivered at least once. The processor marks a message as processed after every sink and the
+/// dispatch delegate have returned. A crash before that mark delivers the message again. Consumers must therefore be
+/// idempotent, keyed by <see cref="IntegrationEventMessage.MessageId"/>. For an event with one contract, the
+/// <see cref="IDomainEvent.EventId"/> is also the <see cref="OutboxMessage.Id"/> and the <c>MessageId</c>. For an event
+/// with several contracts, each <c>MessageId</c> is derived from the <c>EventId</c> and the contract's published name. On
+/// the receiving side, <c>DomainEventInbox&lt;TContext&gt;</c> stores each <c>MessageId</c> and skips a message whose id it
+/// already stored.
 /// </para>
 /// <para>
 /// <b>Two processors on one table.</b> A batch starts with a claim: one <c>UPDATE</c> that writes a new
