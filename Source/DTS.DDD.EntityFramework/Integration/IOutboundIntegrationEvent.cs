@@ -5,7 +5,7 @@ namespace DTS.DDD.EntityFramework.Integration;
 /// <summary>
 /// What one domain event becomes when it leaves this module: the outbound counterpart of
 /// <see cref="IIntegrationEventHandler{TContract}"/>. Implement it in the module that raises the event,
-/// once per event it publishes. The generated <c>outbox.Add{Module}IntegrationEvents()</c> registers it on
+/// once per contract it publishes. The generated <c>outbox.Add{Module}IntegrationEvents()</c> registers it on
 /// the outbox; by hand, it is <c>outbox.PublishWith&lt;TDomainEvent, TContract&gt;(...)</c>.
 /// <code>
 /// public sealed class PublishOrderPlaced : IOutboundIntegrationEvent&lt;OrderPlaced, OrderPlacedV2&gt;
@@ -34,6 +34,10 @@ namespace DTS.DDD.EntityFramework.Integration;
 /// (<see cref="DTS.DDD.Access.CurrentUserServiceCollectionExtensions.RequireExplicitCurrentUser"/>), it runs inside the
 /// processor's <c>CurrentUserSnapshot.System</c>, which under row level security reads past every policy: read only rows
 /// the event's own module may publish, such as the aggregate the event is about.
+/// </para>
+/// <para>
+/// <b>One domain event can become several contracts.</b> Write one class per contract. Each contract needs a published
+/// name of its own, and goes out as a message with its own id.
 /// </para>
 /// <para>
 /// Returning <see langword="null"/> drops that one occurrence. Throwing fails the delivery like a

@@ -646,9 +646,11 @@ scanned at start-up.
 the row, converts it and hands it to the other modules. Ordering has committed by then. So a consumer that fails
 cannot undo the order, and a consumer that hits a concurrency conflict retries.
 
-In the example, Inventory and Payments handle `OrderPlacedV1` and answer with contracts of their own. Ordering
-confirms the order when both have answered yes. Ordering cancels the order when either answers no. This is the same
-mechanism in the other direction. Shipping waits for `OrderConfirmedV1`.
+In the example, Ordering publishes a second contract for a placed order, `PaymentRequestedV1`, with the amount to
+charge. Inventory handles `OrderPlacedV1`, and Payments handles `PaymentRequestedV1`. Both modules publish their result
+through an outbox, and Ordering handles that result in an `IIntegrationEventHandler<TContract>` class. Ordering confirms
+the order after `StockReservedV1` and `PaymentSucceededV1`. Ordering cancels the order when one of the two modules
+publishes a failure. Shipping waits for `OrderConfirmedV1`.
 
 The diagram shows the checkout as messages between the modules. Every contract goes to every module that handles it.
 The diagram shows only the modules that act on a contract. The green band ends with a confirmed order, and the red
@@ -662,7 +664,7 @@ sequenceDiagram
     participant Shipping
 
     Ordering->>Inventory: OrderPlacedV1
-    Ordering->>Payments: OrderPlacedV1
+    Ordering->>Payments: PaymentRequestedV1
     Note over Payments: opens a pending payment
     alt enough stock
         Inventory->>Ordering: StockReservedV1

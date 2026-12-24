@@ -9,9 +9,9 @@ namespace Examples.Webshop.Payments.Application.Payments;
 
 /// <summary>An order was placed: open a payment for its total, but take nothing yet.</summary>
 [IntegrationEventConsumer("payments.opener")]
-public sealed class OpenPayment(PaymentsContext context) : IIntegrationEventHandler<OrderPlacedV1>
+public sealed class OpenPayment(PaymentsContext context) : IIntegrationEventHandler<PaymentRequestedV1>
 {
-    public Task HandleAsync(OrderPlacedV1 contract, IntegrationEventMessage message, CancellationToken cancellationToken)
+    public Task HandleAsync(PaymentRequestedV1 contract, IntegrationEventMessage message, CancellationToken cancellationToken)
     {
         context.Payments.Add(new Payment(PaymentId.Create(), contract.OrderId, new Money(contract.Total, contract.Currency)));
         return Task.CompletedTask;
@@ -21,7 +21,7 @@ public sealed class OpenPayment(PaymentsContext context) : IIntegrationEventHand
 /// <summary>The stock is set aside: now take the money.</summary>
 /// <remarks>
 /// Two things can arrive in the wrong order here. With a broker between the modules, Inventory's answer
-/// can reach this handler before Ordering's <c>OrderPlacedV1</c> has, and then there is no payment yet.
+/// can reach this handler before Ordering's <c>PaymentRequestedV1</c> has, and then there is no payment yet.
 /// Throwing is the answer: the message is retried, and by then the payment exists.
 /// <para>
 /// The charge is an outside call inside a handler that may be retried after it succeeded, so the

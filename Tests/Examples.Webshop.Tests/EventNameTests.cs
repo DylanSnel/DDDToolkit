@@ -36,6 +36,7 @@ public sealed class EventNameTests
     public static TheoryData<Type, string, int, string> Contracts => new()
     {
         { typeof(OrderPlacedV1), "ordering.order-placed", 1, Ordering.Contracts.OrderingEventNames.OrderPlaced },
+        { typeof(PaymentRequestedV1), "ordering.payment-requested", 1, Ordering.Contracts.OrderingEventNames.PaymentRequested },
         { typeof(OrderConfirmedV1), "ordering.order-confirmed", 1, Ordering.Contracts.OrderingEventNames.OrderConfirmed },
         { typeof(OrderCancelledV1), "ordering.order-cancelled", 1, Ordering.Contracts.OrderingEventNames.OrderCancelled },
         { typeof(ProductPricedV1), "catalog.product-priced", 1, Catalog.Contracts.CatalogEventNames.ProductPriced },
