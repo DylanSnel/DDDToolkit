@@ -309,7 +309,8 @@ public sealed record ListTemplatesQuery : IQuery<IReadOnlyList<Template>>, IFili
 
 - The generator writes `MemberAccess.OnAny<DocumentId>(DocumentPermissions.Edit)`.
 - The check sends one statement, which stops at the first document. System work passes without a statement.
-- A role of the member, owning the resource and a permission from above count, the same as for `[OnResource(p)]`.
+- The check counts the same ways to hold the permission as `[OnResource(p)]`. These are a role of the member, ownership of
+  the resource and a permission from above.
 - A caller without the permission on any document gets `Membership.NotPermitted`, which names the permission.
 - The check keeps no hold, because the request names no document. A request that names its document uses
   `[OnResource(p)]` on that member.
@@ -320,10 +321,11 @@ public sealed record ListTemplatesQuery : IQuery<IReadOnlyList<Template>>, IFili
 
 ### In a module that does not own the resource
 
-The module that owns the resource needs no more registration. Its `Add{Resource}MemberAccess<TRequests>()` decides this
-requirement too. Another module registers `MemberOnAnyCheck<TResourceId>` for its request interface. The check needs only the
-id of the resource, which is in the contracts of the module that owns it. In the Tenancy sample, the module Clients searches
-the company register. This query accepts `clients.manage` for the whole tenant, or `projects.edit` on any project:
+The module that owns the resource needs no more registration. Its `Add{Resource}MemberAccess<TRequests>()` registers
+`MemberAccessCheck<TResource, TResourceId>`, which also decides this requirement. Another module registers
+`MemberOnAnyCheck<TResourceId>` for its request interface. This check needs only the id of the resource, which is in the
+contracts of the module that owns the resource. In the Tenancy sample, the module Clients searches the company register. This
+query accepts `clients.manage` for the whole tenant, or `projects.edit` on any project:
 
 ```csharp
 public sealed record SearchCompaniesQuery(string Search) : IResultQuery<IReadOnlyList<RegisteredCompany>>, IClientsRequest
@@ -345,8 +347,8 @@ flowchart LR
     ada["<b>Ada</b><br/><small>clients.manage for the whole tenant</small>"] --> any
     leo["<b>Leo</b><br/><small>projects.edit on Pier 7</small>"] --> any
     tove["<b>Tove</b><br/><small>projects.view on Bay bridge</small>"] --> any
-    any["<b>Any</b><br/><small>AtTenant or OnAny</small>"] --> yes["Ada and Leo<br/>search"]
-    any --> no["Tove gets<br/>Access.Refused"]
+    any["<b>Any</b><br/><small>AtTenant or OnAny</small>"] --> yes["<b>Ada and Leo</b><br/><small>search</small>"]
+    any --> no["<b>Tove</b><br/><small>Access.Refused</small>"]
 
     classDef strong fill:#5b2ec933,stroke:#5b2ec9,stroke-width:2px
     classDef good fill:#1f8a5b26,stroke:#1f8a5b
