@@ -2102,7 +2102,7 @@ Whether the caller holds `permission` on one resource of the kind or more, now, 
 public Task<Result> RequireOnAnyAsync(string permission, CancellationToken cancellationToken)
 ```
 
-Requires the caller to hold `permission` on one resource of the kind or more, now. Another caller gets `Membership.NotPermitted`, which names the permission. Rules with [`MemberSource.Resolved`](rules.md#resolveddatabasefunction) first refuse a caller whom `ICurrentMember.Require` of the application refuses.
+Requires the caller to hold `permission` on one resource of the kind or more, now. Another caller gets `Membership.NotPermitted`, which names the permission. When the rules use [`MemberSource.Resolved`](rules.md#resolveddatabasefunction), the method first calls `ICurrentMember.Require` of the application. That method throws the refusal of the application.
 
 **Parameters**
 
@@ -3346,11 +3346,11 @@ The generator writes a call of [`MemberAccess.OnAny<TResourceId>`](#onanystring)
 
 **Remarks**
 
-A caller without the permission on any resource gets `Membership.NotPermitted` before the handler runs. A request that names the resource it is about uses `[OnResource(permission)]` on that member, because this attribute compares no resource of the request.
+A caller without the permission on any resource gets `Membership.NotPermitted` before the handler runs. This attribute compares no resource of the request. A request that names a resource uses `[OnResource(permission)]` on that member.
 
 In the module that owns the resource, the access check of the resource decides the requirement. Another module registers [`MemberOnAnyCheck<TResourceId>`](#memberonanychecktresourceid) for its request interface, for example `services.AddAccessCheck<IClientsRequest, MemberOnAnyCheck<ProjectId>>()`.
 
-A permission from above counts only where the rules of the resource say `reachFromAbove`. Two attributes on one request both apply. A request that accepts this requirement or another one writes `IRequireAccess.RequiredAccess` in code, with `AccessRequirement.Any(other, MemberAccess.OnAny<ProjectId>(permission))`.
+A permission from above counts only when the [`MembershipRules`](rules.md#membershiprules) of the resource set `reachFromAbove` to `true`. A request with two attributes requires both. A request that accepts this requirement or another requirement writes `IRequireAccess.RequiredAccess` in code, with `AccessRequirement.Any(other, MemberAccess.OnAny<ProjectId>(permission))`.
 
 | Member | Summary |
 |---|---|
@@ -3371,11 +3371,11 @@ The primary constructor. The summary of the type describes what the constructor 
 
 **Remarks**
 
-A caller without the permission on any resource gets `Membership.NotPermitted` before the handler runs. A request that names the resource it is about uses `[OnResource(permission)]` on that member, because this attribute compares no resource of the request.
+A caller without the permission on any resource gets `Membership.NotPermitted` before the handler runs. This attribute compares no resource of the request. A request that names a resource uses `[OnResource(permission)]` on that member.
 
 In the module that owns the resource, the access check of the resource decides the requirement. Another module registers [`MemberOnAnyCheck<TResourceId>`](#memberonanychecktresourceid) for its request interface, for example `services.AddAccessCheck<IClientsRequest, MemberOnAnyCheck<ProjectId>>()`.
 
-A permission from above counts only where the rules of the resource say `reachFromAbove`. Two attributes on one request both apply. A request that accepts this requirement or another one writes `IRequireAccess.RequiredAccess` in code, with `AccessRequirement.Any(other, MemberAccess.OnAny<ProjectId>(permission))`.
+A permission from above counts only when the [`MembershipRules`](rules.md#membershiprules) of the resource set `reachFromAbove` to `true`. A request with two attributes requires both. A request that accepts this requirement or another requirement writes `IRequireAccess.RequiredAccess` in code, with `AccessRequirement.Any(other, MemberAccess.OnAny<ProjectId>(permission))`.
 
 ### `MemberAccess.OnAny`
 

@@ -300,7 +300,8 @@ register belongs to no project. Leo leads the project Pier 7 and looks up the co
 `projects.edit` on Pier 7 and has no role at a unit.
 
 `[OnAnyResource<TResourceId>(p)]` on the request requires a caller who holds the permission on one resource of the kind or
-more:
+more. The templates for new documents are another example. A template belongs to no document. A person who edits one document
+or more may list the templates:
 
 ```csharp
 [OnAnyResource<DocumentId>(DocumentPermissions.Edit)]
