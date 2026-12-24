@@ -75,7 +75,7 @@ flowchart TD
     classDef bad fill:#c93c3c24,stroke:#c93c3c
     class req strong
     class ok good
-    class no bad
+    class tove,no bad
 ```
 
 - `MemberAccess.Sees` requires that the caller sees the document, whether or not the caller holds the permission.
@@ -355,8 +355,8 @@ flowchart LR
     classDef good fill:#1f8a5b26,stroke:#1f8a5b
     classDef bad fill:#c93c3c24,stroke:#c93c3c
     class any strong
-    class yes good
-    class no bad
+    class ada,leo,yes good
+    class tove,no bad
 ```
 
 - `AddMembership` registers the service `IHeldOnAny<TResourceId>`, which the check calls. A host without the module that owns
