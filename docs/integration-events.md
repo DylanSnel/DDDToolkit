@@ -860,9 +860,9 @@ handler's changes without their row, and the retry would apply them a second tim
 of a module on one context, so the next save is usually the next consumer's save. Entities that the context tracked
 before the attempt stay tracked.
 
-A handler can fail because it adds an entity whose key the context already tracks. Entity Framework throws and keeps a
-part of the refused entity in its change tracker. The inbox removes that part too. The next message on the same context
-is then saved as usual, and only the failed message is retried.
+A handler can fail because it adds an entity whose key the context already tracks. Entity Framework throws, but the entry
+of the refused entity stays in the list of added entries with the state `Detached`. The inbox removes that entry from the
+list. The next message on the same context is then saved as usual, and the outbox retries only the failed message.
 
 In the diagram, the red band is the failed handler. Its transaction rolls back, and its rows are detached:
 

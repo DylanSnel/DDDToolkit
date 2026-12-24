@@ -290,8 +290,8 @@ public sealed class DomainEventInbox<TContext> where TContext : DbContext
     /// <summary>
     /// Removes an entry that Entity Framework refused to track because the context tracks another instance with the
     /// same key. Entity Framework puts the entry in the list of its new state before it finds the other instance, and
-    /// throws before it sets the state. The entry then stays in the list as <see cref="EntityState.Detached"/>, setting
-    /// that state again does nothing, and every later save on the context fails with
+    /// throws before it sets the state. The entry then stays in the list as <see cref="EntityState.Detached"/>. Setting
+    /// the state <c>Detached</c> again does not remove the entry. Every later save on the context fails with
     /// "Unexpected entry.EntityState: Detached".
     /// </summary>
     private void RemoveRefusedEntry(EntityEntry entry)
@@ -311,7 +311,8 @@ public sealed class DomainEventInbox<TContext> where TContext : DbContext
         }
         catch (MissingFieldException exception)
         {
-            // Another version of Entity Framework can rename the field. The failure of the handler is the one to report.
+            // Another version of Entity Framework can rename the field. The method logs a warning and does not throw, so the
+            // caller gets the exception of the handler.
             _logger.LogWarning(exception, "The refused entry of {EntityType} could not be removed from {Context}.", entry.Metadata.DisplayName(), typeof(TContext).Name);
         }
     }
