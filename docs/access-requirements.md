@@ -493,7 +493,7 @@ a request implements `RequiredAccess` ([Any and All in RequiredAccess](#any-and-
 |---|---|---|
 | `[AllowAnonymous]` | No other requirement attribute, on the request or on a base request, and not the property. | [DDD00079](diagnostics.md#ddd00079), [DDD00078](diagnostics.md#ddd00078) |
 | any other requirement attribute | Other requirement attributes, on the request and on its base requests. All of them must hold. Not the property. | [DDD00078](diagnostics.md#ddd00078) |
-| `[InTenant]`, `[SignedIn]` | A neighbour that does not already require it. So not `[InTenant]` next to a permission of Tenancy's, not `[SignedIn]` next to `[Operator]`, neither next to `[OwnOnly]` with `[Own]` on a member whose own value already requires it, and not the same attribute on a base request. On a sealed request, also not alone when it repeats the module's default. | [DDD00084](diagnostics.md#ddd00084), a warning |
+| `[InTenant]`, `[SignedIn]` | A neighbour that does not already require it. The build reports `[InTenant]` without a `[ForTenant]` member next to a permission of Tenancy's. The build reports `[SignedIn]` next to `[Operator]`. The build reports each of the two next to `[OwnOnly]` with `[Own]` on a member whose own value already requires the attribute. The build reports an attribute that a base request already has. On a sealed request, the build reports an attribute that repeats the default of the module. | [DDD00084](diagnostics.md#ddd00084), a warning |
 | `[RequiresPermission]` | A package that declares where a permission without a marker is held, such as Tenancy. Beside markers, and on a base request, it adds one more permission. | [DDD00080](diagnostics.md#ddd00080) |
 | `[AtUnit(permission)]` or `[OnResource(permission)]` | A permission, on a member of the id type that the marker takes, which is never null. A request may have any number of markers, also two of one kind. For `[OnResource]`, a permission declared `[On<TResource>]` for that resource. | [DDD00080](diagnostics.md#ddd00080), [DDD00081](diagnostics.md#ddd00081), [DDD00093](diagnostics.md#ddd00093) |
 | `[ExpectedVersion]`, `[ExpectedVersion<TResource>]` | The `[OnResource]` it belongs to, on a `long?`. Once for that marker. | [DDD00080](diagnostics.md#ddd00080), [DDD00081](diagnostics.md#ddd00081) |
@@ -516,8 +516,8 @@ Why these combinations are reported:
 
 - `[AllowAnonymous]` next to a permission would let anyone in where the permission should keep them out. The build
   cannot know which one was meant.
-- `[InTenant]` next to `[RequiresPermission]` or `[AtUnit(permission)]` adds nothing, because only a seat in the
-  tenant, or system work there, holds a permission of Tenancy's.
+- `[InTenant]` without a `[ForTenant]` member adds nothing next to `[RequiresPermission]`, `[AtUnit(permission)]` or
+  `[AtAnyUnit(permission)]`, because only a seat in the tenant, or system work there, holds a permission of Tenancy's.
 - `[Operator]` next to `[InTenant]` or a permission refuses every caller. An operator holds no seat and no
   permission, and a seat is no operator. A request that either may send implements the property with
   `AccessRequirement.Any` ([Any and All in RequiredAccess](#any-and-all-in-requiredaccess)).
@@ -670,7 +670,7 @@ attribute, `PlanCheck` and its registration.
 
 - **`[AllowAnonymous]` with another attribute is an error.** The two contradict each other, and the build reports
   [DDD00079](diagnostics.md#ddd00079).
-- **An attribute that adds nothing is a warning.** `[InTenant]` next to a permission of Tenancy's, and `[SignedIn]`
+- **An attribute that adds nothing is a warning.** `[InTenant]` without a `[ForTenant]` member next to a permission of Tenancy's, and `[SignedIn]`
   next to `[Operator]`, add nothing to what the other attribute already requires. The build reports
   [DDD00084](diagnostics.md#ddd00084). A package states what its requirement already requires with `Implies` on its
   `[StatesRequirement]` or `[PermissionMarker]`, so a module's own attribute follows the same rule.

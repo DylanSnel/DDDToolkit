@@ -112,7 +112,7 @@ A permission is retired with `Retired` and never removed. A retired permission g
 | `string Name { get; init; }` | The permission, such as `projects.edit`: lowercase, dotted, with at least one dot, and at most [`MaxNameLength`](#permission) characters. |
 | `string Module { get; init; }` | The module that owns it, such as `Projects`. |
 | `string Description { get; init; }` | What holding it lets a seat do, for the screens that assign roles. |
-| `IReadOnlyList<string>? Implies { get; init; }` | Permissions that come with this one, such as the permission to view with the permission to edit. One hop only: a permission that another implies implies nothing itself. |
+| `IReadOnlyList<string>? Implies { get; init; }` | Permissions that come with this permission. For example, the permission to edit implies the permission to view. A permission in this list can imply other permissions. A role with this permission also holds those implied permissions. A cycle stops the application at start-up. |
 | `bool Retired { get; init; }` | Whether the permission is retired. |
 | `int Order { get; init; }` | Where it is listed within its module; lower first. |
 | [`ManagesAccess`](#managesaccess) | Whether holding the permission gives power over other people's access. |
@@ -139,7 +139,7 @@ The primary constructor. The summary of the type describes what the constructor 
 - `Name`: The permission, such as `projects.edit`: lowercase, dotted, with at least one dot, and at most [`MaxNameLength`](#permission) characters.
 - `Module`: The module that owns it, such as `Projects`.
 - `Description`: What holding it lets a seat do, for the screens that assign roles.
-- `Implies`: Permissions that come with this one, such as the permission to view with the permission to edit. One hop only: a permission that another implies implies nothing itself.
+- `Implies`: Permissions that come with this permission. For example, the permission to edit implies the permission to view. A permission in this list can imply other permissions. A role with this permission also holds those implied permissions. A cycle stops the application at start-up.
 - `Retired`: Whether the permission is retired.
 - `Order`: Where it is listed within its module; lower first.
 - `ManagesAccess`: Whether holding the permission gives power over other people's access. A role holding such a permission is given and taken away only by a seat that holds the permission there itself, for at least as long, and never by a seat to itself, as long as the application keeps such permissions contained, which it does unless it turns [`ApplicationCatalogue.ContainAccessManagingPermissions`](#containaccessmanagingpermissions) off. Any other role is given by whoever holds [`TenancyPermissions.GrantsManage`](#tenancypermissions) where the seat is placed.

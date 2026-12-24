@@ -29,6 +29,13 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 - `ConvertAsync`, `TryDescribeContract` and `TryConvert` of `IntegrationEventMap` throw an `InvalidOperationException` for
   an event with several contracts.
 - Two mappings of one domain event to contracts with different published names no longer throw at start-up.
+- The pages of Tenancy and the agent skill describe `[AtAnyUnit(permission)]` and permissions that imply others in a chain, both
+  new in DTS Pro 0.66.0.
+
+### Fixed
+
+- The diagnostic DDD00084 no longer reports a requirement attribute whose call takes a marked member of the request. An example is Tenancy's
+  `[InTenant]` with a `[ForTenant]` member beside `[RequiresPermission]`.
 
 ## [0.65.0] - 2026-12-24
 

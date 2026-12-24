@@ -750,12 +750,14 @@ answer `RequiredAccess` in that interface.
 
 ## DDD00084
 
-Warning, at a stacked requirement attribute its neighbour already requires: `[InTenant]` beside `[RequiresPermission]` or
-`[AtUnit(permission)]` (a permission of Tenancy's is held only by a seat in the tenant or system work there), `[SignedIn]`
+Warning, at a stacked requirement attribute its neighbour already requires: `[InTenant]` beside `[RequiresPermission]`,
+`[AtUnit(permission)]` or `[AtAnyUnit(permission)]` (only a seat in the tenant or system work there holds a permission of
+Tenancy's), `[SignedIn]`
 beside `[Operator]`, `[SignedIn]` beside `[OwnOnly]` with `[Own]` on a `Guid` (only a signed-in user has an
 identity), `[InTenant]` or `[SignedIn]` beside `[OwnOnly]` with `[Own]` on the seat id, `[InTenant]` beside a permission of
 Tenancy's with `[OrOwn]` on the seat id (either way the caller is in the tenant), and an attribute a request the
-request derives from carries already. Take it off. Not reported: `[SignedIn]` beside `[RequiresPermission]` (it keeps system
+request derives from carries already. Take it off. Not reported: `[InTenant]` with a `[ForTenant]` member beside a permission (`[InTenant]` also
+checks the tenant that the member names, so keep it), `[SignedIn]` beside `[RequiresPermission]` (it keeps system
 work out), with or without `[OrOwn]`, and `[InTenant]` beside a permission with `[OrOwn]` on a `Guid`. A package says what its
 requirement implies with `Implies` on its mark, and what its caller's own implies with `Implies` on
 `[assembly: OwnedByCurrentUser]`. Also reported: a sealed request's own attributes that say exactly what its module's default

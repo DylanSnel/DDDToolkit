@@ -710,7 +710,7 @@ refused with `tenants.seat.display-name`, as for a seat.
 | `GET /me/join-requests` | `ListMyJoinRequestsQuery` | The caller's requests in every tenant, newest first. |
 | `POST /me/join-requests` | `JoinTenantCommand` | The request, pending or approved. The body is `{ tenantId, displayName }`. |
 | `DELETE /me/join-requests/{id}` | `WithdrawJoinRequestCommand` | The request, withdrawn. |
-| `GET /tenancy/join-requests` | `ListPendingJoinRequestsQuery` | The pending requests at the units where the caller holds `tenancy.seats.invite`. |
+| `GET /tenancy/join-requests` | `ListPendingJoinRequestsQuery` | The pending requests at the units where the caller holds `tenancy.seats.invite`. A caller without that permission at any unit is refused with `Tenancy.NotPermitted`. |
 | `POST /tenancy/join-requests/{id}/approve` | `ApproveJoinRequestCommand` | The request with its new seat. |
 | `POST /tenancy/join-requests/{id}/decline` | `DeclineJoinRequestCommand` | The request, declined. The body is `{ reason }`. |
 
