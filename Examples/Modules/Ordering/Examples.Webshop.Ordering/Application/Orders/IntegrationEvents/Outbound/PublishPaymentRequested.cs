@@ -3,7 +3,7 @@ using Examples.Webshop.Ordering.Contracts;
 
 namespace Examples.Webshop.Ordering.Application.Orders;
 
-/// <summary>Creates the <see cref="PaymentRequestedV1"/> that tells Payments what to charge for a placed order.</summary>
+/// <summary>Creates the <see cref="PaymentRequestedV1"/> with the amount that Payments charges for a placed order.</summary>
 /// <remarks>
 /// <see cref="PublishOrderPlaced"/> creates another contract from the same <see cref="OrderPlaced"/>. The outbox publishes
 /// both, each as a message with an id of its own.

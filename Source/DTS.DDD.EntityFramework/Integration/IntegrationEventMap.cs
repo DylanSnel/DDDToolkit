@@ -5,8 +5,8 @@ using DTS.DDD.Interfaces;
 namespace DTS.DDD.EntityFramework.Integration;
 
 /// <summary>
-/// Says which domain events leave this process, and as what. A domain event type has one entry per contract, so the
-/// outbox can publish one domain event as several contracts.
+/// Lists the domain events that the outbox publishes and the contract of each. A domain event type has one entry per
+/// contract. The outbox can therefore publish one domain event as several contracts.
 /// <para>
 /// A domain event is internal. You rename it, split it, add a field to it, and nothing outside should
 /// care. The moment it crosses the process boundary it becomes a schema other teams depend on, and
@@ -26,7 +26,7 @@ public sealed class IntegrationEventMap
     /// <param name="Convert">Runs the entry.</param>
     /// <param name="Immediate">The same conversion when it needs no services and completes at once; null for an <see cref="IOutboundIntegrationEvent{TDomainEvent, TContract}"/>.</param>
     /// <param name="ContractName">The published name of the contract type, or null for <see cref="DoNotPublish{TDomainEvent}"/>.</param>
-    /// <param name="Contract">The published name and version of the contract, when the registration said them; otherwise they are read off the contract when it is published.</param>
+    /// <param name="Contract">The published name and version of the contract, when the registration passed them. Null for a <see cref="PublishAs{TDomainEvent, TContract}"/> entry, whose name and version the processor reads from the contract.</param>
     internal sealed record Entry(Conversion Convert, Func<IDomainEvent, object?>? Immediate, string? ContractName, (string Name, int Version)? Contract = null);
 
     private readonly Dictionary<Type, List<Entry>> _entries = [];
@@ -193,8 +193,8 @@ public sealed class IntegrationEventMap
     }
 
     /// <summary>
-    /// Converts <paramref name="domainEvent"/> to every object that should be published: one contract per entry, in the
-    /// order of registration, or the event itself when nothing is mapped (see <see cref="IsMapped"/>). An entry that
+    /// Converts <paramref name="domainEvent"/> to every object that should be published. The list holds one contract per
+    /// entry, in the order of registration, or the event itself when nothing is mapped (see <see cref="IsMapped"/>). An entry that
     /// returns <see langword="null"/> adds nothing. The list is empty for an event that must not be published.
     /// </summary>
     /// <param name="domainEvent">The event read back from the outbox.</param>
@@ -290,13 +290,13 @@ public sealed class IntegrationEventMap
 
         if (entry.ContractName is null || entries[0].ContractName is null)
         {
-            throw new ArgumentException($"'{domainEventType}' is already mapped; {nameof(DoNotPublish)} cannot be combined with another mapping of the same event.", nameof(domainEventType));
+            throw new ArgumentException($"'{domainEventType}' is already mapped. {nameof(DoNotPublish)} cannot be combined with another mapping of the same event.", nameof(domainEventType));
         }
 
         // The message id of a contract is derived from its published name, so one name cannot go out twice for one event.
         if (entries.Exists(existing => string.Equals(existing.ContractName, entry.ContractName, StringComparison.Ordinal)))
         {
-            throw new ArgumentException($"'{domainEventType}' is already mapped to '{entry.ContractName}'; a domain event is published once per contract name.", nameof(domainEventType));
+            throw new ArgumentException($"'{domainEventType}' is already mapped to '{entry.ContractName}'. A domain event is published once per contract name.", nameof(domainEventType));
         }
 
         entries.Add(entry);

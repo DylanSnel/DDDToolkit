@@ -33,8 +33,8 @@ namespace DTS.DDD.EntityFramework.Outbox;
 /// Guarantees: at-least-once. A message is marked processed (and saved) only after everything it was
 /// handed to returned; a crash in between redelivers it. Consumers must therefore be idempotent, keyed by
 /// <see cref="IDomainEvent.EventId"/> (= <see cref="OutboxMessage.Id"/> =
-/// <see cref="IntegrationEventMessage.MessageId"/> for an event with one contract); <c>DomainEventInbox&lt;TContext&gt;</c>
-/// does that for you on the receiving side.
+/// <see cref="IntegrationEventMessage.MessageId"/> for an event with one contract). On the receiving side,
+/// <c>DomainEventInbox&lt;TContext&gt;</c> stores each <c>MessageId</c> and skips a message whose id it already stored.
 /// </para>
 /// <para>
 /// <b>Two processors on one table.</b> A batch starts with a claim: one <c>UPDATE</c> that writes a new
@@ -789,15 +789,16 @@ public sealed class OutboxProcessor<TContext> where TContext : DbContext
             return null;
         }
 
-        // The entry says the name and version when it was registered with them, as the generated registration does. A
-        // PublishAs lambda leaves them to the contract's attributes.
+        // Entry.Contract holds the name and version when the registration passed them, as the generated PublishWith line
+        // does. For a PublishAs entry, the processor reads them from the type of the contract.
         var (name, version) = entry.Contract ?? (IntegrationEventContract.NameOf(contract), IntegrationEventContract.VersionOf(contract));
         return Envelope(message, messageId, name, version, JsonSerializer.Serialize(contract, contract.GetType(), outbox.JsonOptions), contract);
     }
 
     /// <summary>
-    /// The message of an event without a mapping: the payload the outbox already stored, under the name the event type is
-    /// registered under today. That is the row's own name, except for a row written before events were named by convention.
+    /// Creates the message of an event without a mapping, from the payload that the outbox row stores. The message has the
+    /// name that the event type is registered under today. A row written before events were named by convention can hold
+    /// another name.
     /// </summary>
     private static IntegrationEventMessage AsItStands(OutboxMessage message, IDomainEvent domainEvent, OutboxOptions outbox)
     {
