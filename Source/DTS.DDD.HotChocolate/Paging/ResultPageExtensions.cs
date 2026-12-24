@@ -3,7 +3,8 @@ using HotChocolate.Types.Pagination;
 
 namespace DTS.DDD.HotChocolate.Paging;
 
-// Inside the namespace, so Result<T> is the toolkit's and not GreenDonut.Result<T>.
+// The compiler resolves Result<T> to DTS.DDD.Results.Result<T> before GreenDonut.Result<T>, because this directive is
+// inside the namespace.
 using DTS.DDD.Results;
 
 /// <summary>Turns the <see cref="Result{T}"/> of a query that returns a page into the connection of a GraphQL field.</summary>
