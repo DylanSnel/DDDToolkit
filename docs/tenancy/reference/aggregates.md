@@ -442,7 +442,8 @@ Every method that changes the tenant takes who makes the change, `by`, and puts 
 | [`Activate(TenancyActor<TSeatId>?)`](#activatetenancyactortseatid) | Puts a provisioned tenant in use. |
 | [`Suspend(string, TenancyActor<TSeatId>?)`](#suspendstring-tenancyactortseatid) | Stops an active tenant for now. |
 | [`Reactivate(TenancyActor<TSeatId>?)`](#reactivatetenancyactortseatid) | Puts a suspended tenant back in use. |
-| [`Close(string, TenancyActor<TSeatId>?)`](#closestring-tenancyactortseatid) | Stops an active or suspended tenant for good. |
+| [`Reopen(TenancyActor<TSeatId>?)`](#reopentenancyactortseatid) | Puts a closed tenant back in use. |
+| [`Close(string, TenancyActor<TSeatId>?)`](#closestring-tenancyactortseatid) | Stops an active or suspended tenant until system work reopens it. |
 | [`ChangeShape(TenantShape, TenancyActor<TSeatId>?)`](#changeshapetenantshape-tenancyactortseatid) | Changes a flat tenant into a hierarchical one. |
 | [`GetOwnInvariantViolations()`](#getowninvariantviolations) | Runs the rules and `CheckInvariants()` of this aggregate, and returns every broken rule without throwing. |
 | [`EnsureOwnInvariants()`](#ensureowninvariants) | Runs the rules and `CheckInvariants()` of this aggregate, and throws when a rule is broken. |
@@ -515,6 +516,25 @@ Puts a suspended tenant back in use. The reason it was suspended stays as the la
 
 **Returns**: A success, or `Tenancy.Tenant.State` when it is not suspended.
 
+#### `Reopen(TenancyActor<TSeatId>?)`
+
+```csharp
+public Result Reopen<TSeatId>(TenancyActor<TSeatId>? by = null)
+    where TSeatId : struct, IEntityId, IEquatable<TSeatId>
+```
+
+Puts a closed tenant back in use. The seats of the tenant have the roles that they had at the closing. The reason of the closing stays in [`StatusReason`](#tenant-tenantaggregatettenantid).
+
+**Parameters**
+
+- `by`: The actor that the event names, or `null`.
+
+**Type parameters**
+
+- `TSeatId`: The application's seat id. The actor is closed over this id, because a tenant does not know the seat id.
+
+**Returns**: A success, or `Tenancy.Tenant.State` when the tenant is not closed.
+
 #### `Close(string, TenancyActor<TSeatId>?)`
 
 ```csharp
@@ -522,7 +542,7 @@ public Result Close<TSeatId>(string reason, TenancyActor<TSeatId>? by = null)
     where TSeatId : struct, IEntityId, IEquatable<TSeatId>
 ```
 
-Stops an active or suspended tenant for good. A tenant still being provisioned is not closed; it was never open.
+Stops an active or suspended tenant until system work reopens it. A tenant that is still being provisioned was never open, so the method refuses it.
 
 **Parameters**
 
@@ -624,14 +644,14 @@ Whether a tenant's organization is a tree or only its root. A tenant starts flat
 public enum TenantStatus
 ```
 
-Where a tenant is in its life. It moves one way: provisioned, then active, suspended and active again as often as needed, and closed once, for good.
+The status of a tenant. A provisioned tenant becomes active. System work in the tenant, such as an operator's command marked `[Operator]`, suspends and reactivates the tenant, and closes and reopens it.
 
 | Member | Summary |
 |---|---|
 | `Provisioning = 0` | Being set up; nobody works in it yet. |
 | `Active = 1` | In use. |
 | `Suspended = 2` | Stopped for now, with a reason, and able to be reactivated. |
-| `Closed = 3` | Stopped for good, with a reason. Nothing changes a closed tenant. |
+| `Closed = 3` | Stopped, with a reason. The access check refuses every seat of the tenant. `ReopenAsync` makes the tenant active again. |
 
 ### `TenantAggregate.ClosedAndSuspendedHaveAReason`
 
@@ -745,7 +765,7 @@ public sealed record TenantClosed<TTenantId, TSeatId> : DomainEvent, ITenantEven
     where TSeatId : struct, IEntityId, IEquatable<TSeatId>
 ```
 
-A tenant was closed, for good.
+A tenant was closed. `TenantReopened` follows when system work in the tenant reopens the tenant.
 
 | Member | Summary |
 |---|---|
@@ -832,6 +852,35 @@ The primary constructor. The summary of the type describes what the constructor 
 **Parameters**
 
 - `TenantId`: The tenant reactivated.
+- `By`: Who made the change: the actor of the caller whose command raised it, a seat as itself, or the system, an operator, a token or an integration the work was begun for ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)). `null` only where the aggregate was changed outside the package's services, with no actor handed to it.
+
+### `TenantReopened<TTenantId, TSeatId>`
+
+```csharp
+public sealed record TenantReopened<TTenantId, TSeatId> : DomainEvent, ITenantEvent<TTenantId>, IDomainEvent, INotification, IMessage
+    where TTenantId : struct, IEntityId, IEquatable<TTenantId>
+    where TSeatId : struct, IEntityId, IEquatable<TSeatId>
+```
+
+A closed tenant became active again.
+
+| Member | Summary |
+|---|---|
+| [`TenantReopened(TTenantId, TenancyActor<TSeatId>?)`](#tenantreopenedttenantid-tenancyactortseatid) | The primary constructor. The summary of the type describes what the constructor makes. |
+| `TTenantId TenantId { get; init; }` | The tenant reopened. |
+| `TenancyActor<TSeatId>? By { get; init; }` | Who made the change: the actor of the caller whose command raised it, a seat as itself, or the system, an operator, a token or an integration the work was begun for ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)). `null` only where the aggregate was changed outside the package's services, with no actor handed to it. |
+
+#### `TenantReopened(TTenantId, TenancyActor<TSeatId>?)`
+
+```csharp
+public TenantReopened(TTenantId TenantId, TenancyActor<TSeatId>? By)
+```
+
+The primary constructor. The summary of the type describes what the constructor makes.
+
+**Parameters**
+
+- `TenantId`: The tenant reopened.
 - `By`: Who made the change: the actor of the caller whose command raised it, a seat as itself, or the system, an operator, a token or an integration the work was begun for ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)). `null` only where the aggregate was changed outside the package's services, with no actor handed to it.
 
 ### `TenantShapeChanged<TTenantId, TSeatId>`

@@ -46,9 +46,9 @@ public class TenantService<TTenant, TTenantId, TOrganization, TUnit, TUnitId, TS
     where TRoleId : struct, ICreatableEntityId<TRoleId>, IEquatable<TRoleId>
 ```
 
-A tenant's life and settings: provisioning it with everything it needs to be used, changing its shape, and suspending, reactivating or closing it; and, for the application's operators, the tenants there are. Your code takes it as `TenantService`, a class the generator writes, closed over your classes and ids, and the container makes per scope. Each command returns the tenant as it changed it, the one the unit of work keeps.
+Provisions a tenant with its roles and its first administrator, changes the shape of a tenant, and suspends, reactivates, closes and reopens a tenant. For the application's operators, the service lists the tenants. Your code takes the service as `TenantService`, a class that the generator writes, closed over your classes and ids. The container makes the service per scope. Each command returns the changed tenant of the unit of work.
 
-Provisioning is the one thing system work outside any tenant does. Suspending, reactivating and closing are system work inside the tenant, and act on that tenant: whoever carries them out begins `access.BeginSystemIn(tenant)` first, or sends a command marked `[Operator]` with the tenant on a `[ForTenant]` member, which runs as operator work in that tenant, so acting on another tenant cannot be expressed.
+Provisioning is the one thing system work outside any tenant does. Suspending, reactivating, closing and reopening are system work inside the tenant, and act on that tenant: whoever carries them out begins `access.BeginSystemIn(tenant)` first, or sends a command marked `[Operator]` with the tenant on a `[ForTenant]` member, which runs as operator work in that tenant, so acting on another tenant cannot be expressed.
 
 The organization's name is the tenant's name, and `OrganizationService.RenameAsync` changes it.
 
@@ -60,7 +60,8 @@ The organization's name is the tenant's name, and `OrganizationService.RenameAsy
 | [`ChangeShapeAsync(TenantShape, IReadOnlyDictionary<string, TRoleId>?, CultureInfo?, CancellationToken)`](#changeshapeasynctenantshape-ireadonlydictionarystring-troleid-cultureinfo-cancellationtoken) | Changes a flat tenant into a hierarchical one, and gives it a copy of every starter role seeded for the new shape it has no copy of yet. |
 | [`SuspendAsync(string, CancellationToken)`](#suspendasyncstring-cancellationtoken) | Suspends the caller's tenant: system work in that tenant only. |
 | [`ReactivateAsync(CancellationToken)`](#reactivateasynccancellationtoken) | Puts the caller's suspended tenant back in use: system work in that tenant only. |
-| [`CloseAsync(string, CancellationToken)`](#closeasyncstring-cancellationtoken) | Closes the caller's tenant for good: system work in that tenant only. |
+| [`ReopenAsync(CancellationToken)`](#reopenasynccancellationtoken) | Puts the caller's closed tenant back in use. |
+| [`CloseAsync(string, CancellationToken)`](#closeasyncstring-cancellationtoken) | Closes the caller's tenant. |
 | [`ListAsync(string?, int, CancellationToken)`](#listasyncstring-int-cancellationtoken) | A page of the tenants of the application, for its operators, by slug: those after the last tenant of the page before, or the first ones. |
 | [`NameAsync(TTenantId, CancellationToken)`](#nameasyncttenantid-cancellationtoken) | The name of `tenant`, which is its organization's name, for a caller outside that tenant. |
 
@@ -241,13 +242,43 @@ using (access.BeginSystemIn(invoice.Tenant))
 }
 ```
 
+#### `ReopenAsync(CancellationToken)`
+
+```csharp
+public Task<Result<TTenant>> ReopenAsync(CancellationToken cancellationToken)
+```
+
+Puts the caller's closed tenant back in use. Only system work in that tenant can call this method. The seats, the units, the roles and the grants are as they were at the closing. The next `services.SyncStarterRoles()` gives the tenant the changes that the starter roles got in the meantime. System work can remove the last administrator of a closed tenant. This method does not check that an administrator remains.
+
+**Parameters**
+
+- `cancellationToken`: Cancels the work.
+
+**Returns**: The tenant, active again.
+
+**Exceptions**
+
+- `InvalidOperationException`: The caller is system work outside any tenant.
+
+**Remarks**
+
+The refusals of the result: `Access.SystemOnly` for a seat, `Tenancy.Tenant.State`.
+
+**Example**
+
+In the handler of an operator's command marked `[Operator]`, with the tenant on a `[ForTenant]` member:
+
+```csharp
+return await tenants.ReopenAsync(cancellationToken);
+```
+
 #### `CloseAsync(string, CancellationToken)`
 
 ```csharp
 public Task<Result<TTenant>> CloseAsync(string reason, CancellationToken cancellationToken)
 ```
 
-Closes the caller's tenant for good: system work in that tenant only.
+Closes the caller's tenant. Only system work in that tenant can call this method. [`ITenantService.ReopenAsync`](#reopenasynccancellationtoken-1) puts the tenant back in use.
 
 **Parameters**
 
@@ -442,7 +473,8 @@ The interface of `TenantService`, closed over the same classes. Your code takes 
 | [`ChangeShapeAsync(TenantShape, IReadOnlyDictionary<string, TRoleId>?, CultureInfo?, CancellationToken)`](#changeshapeasynctenantshape-ireadonlydictionarystring-troleid-cultureinfo-cancellationtoken-1) | Changes a flat tenant into a hierarchical one, and gives it a copy of every starter role seeded for the new shape it has no copy of yet. |
 | [`SuspendAsync(string, CancellationToken)`](#suspendasyncstring-cancellationtoken-1) | Suspends the caller's tenant: system work in that tenant only. |
 | [`ReactivateAsync(CancellationToken)`](#reactivateasynccancellationtoken-1) | Puts the caller's suspended tenant back in use: system work in that tenant only. |
-| [`CloseAsync(string, CancellationToken)`](#closeasyncstring-cancellationtoken-1) | Closes the caller's tenant for good: system work in that tenant only. |
+| [`ReopenAsync(CancellationToken)`](#reopenasynccancellationtoken-1) | Puts the caller's closed tenant back in use. |
+| [`CloseAsync(string, CancellationToken)`](#closeasyncstring-cancellationtoken-1) | Closes the caller's tenant. |
 | [`ListAsync(string?, int, CancellationToken)`](#listasyncstring-int-cancellationtoken-1) | A page of the tenants of the application, for its operators, by slug: those after the last tenant of the page before, or the first ones. |
 | [`NameAsync(TTenantId, CancellationToken)`](#nameasyncttenantid-cancellationtoken-1) | The name of `tenant`, which is its organization's name, for a caller outside that tenant. |
 
@@ -598,13 +630,43 @@ using (access.BeginSystemIn(invoice.Tenant))
 }
 ```
 
+#### `ReopenAsync(CancellationToken)`
+
+```csharp
+Task<Result<TTenant>> ReopenAsync(CancellationToken cancellationToken)
+```
+
+Puts the caller's closed tenant back in use. Only system work in that tenant can call this method. The seats, the units, the roles and the grants are as they were at the closing. The next `services.SyncStarterRoles()` gives the tenant the changes that the starter roles got in the meantime. System work can remove the last administrator of a closed tenant. This method does not check that an administrator remains.
+
+**Parameters**
+
+- `cancellationToken`: Cancels the work.
+
+**Returns**: The tenant, active again.
+
+**Exceptions**
+
+- `InvalidOperationException`: The caller is system work outside any tenant.
+
+**Remarks**
+
+The refusals of the result: `Access.SystemOnly` for a seat, `Tenancy.Tenant.State`.
+
+**Example**
+
+In the handler of an operator's command marked `[Operator]`, with the tenant on a `[ForTenant]` member:
+
+```csharp
+return await tenants.ReopenAsync(cancellationToken);
+```
+
 #### `CloseAsync(string, CancellationToken)`
 
 ```csharp
 Task<Result<TTenant>> CloseAsync(string reason, CancellationToken cancellationToken)
 ```
 
-Closes the caller's tenant for good: system work in that tenant only.
+Closes the caller's tenant. Only system work in that tenant can call this method. [`ReopenAsync`](#reopenasynccancellationtoken-1) puts the tenant back in use.
 
 **Parameters**
 

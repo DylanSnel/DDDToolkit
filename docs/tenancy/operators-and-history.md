@@ -97,10 +97,11 @@ options.OperatorTokenRoles.UnionWith(ShopOperators.TokenRoles);
 
 `TenantService` changes the status of a tenant. Only system work in that tenant can call `SuspendAsync`,
 `ReactivateAsync`, `CloseAsync` and `ReopenAsync`. A command marked `[Operator]` with a `[ForTenant]` member runs as
-operator work in the tenant that the member names. Use `SuspendAsync` for a pause, for example an unpaid invoice. Use `CloseAsync` when the contract of a tenant ends.
+operator work in the tenant that the member names. Use `SuspendAsync` for a pause, for example an unpaid invoice. Use
+`CloseAsync` when the contract of a tenant ends.
 
-The diagram shows the statuses (purple: the active tenant; red: the access check refuses the seats of the tenant with
-`Tenancy.Tenant.Inactive`).
+The diagram shows the statuses (green: the access check lets the seats of the tenant through; red: the access check refuses
+the seats of the tenant with `Tenancy.Tenant.Inactive`).
 
 ```mermaid
 flowchart LR
@@ -109,9 +110,9 @@ flowchart LR
     active -->|CloseAsync| closed["<b>Closed</b><br/><small>keeps the reason</small>"]
     suspended -->|CloseAsync| closed
     closed -->|ReopenAsync| active
-    classDef strong fill:#5b2ec933,stroke:#5b2ec9,stroke-width:2px
+    classDef good fill:#1f8a5b26,stroke:#1f8a5b
     classDef bad fill:#c93c3c24,stroke:#c93c3c
-    class active strong
+    class active good
     class suspended,closed bad
 ```
 
