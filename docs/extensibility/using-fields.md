@@ -20,8 +20,8 @@ public sealed partial class WorkOrder
 }
 ```
 
-- `Works.WorkOrder` is the name of the record kind: the module and the kind. The copies store the name, so keep the name when
-  the class gets another name.
+- `Works.WorkOrder` is the name of the record kind. The name is the module and the kind, joined by a period. The copies store
+  the name, so keep the name when the class gets another name.
 - The generator writes the static property `RecordKind`, the property `Fields`, and the methods `ChangeFields` and
   `ChangeFieldsByModule`.
 - [DDD12001](../diagnostics.md#ddd12001) reports a class that cannot take these members.
@@ -42,9 +42,9 @@ public static class WorkOrderFields
 ```
 
 - The field types are `Text`, `LongText`, `Number`, `Boolean`, `Date` and `Option`.
-- `Source` says who writes the value. A person changes a `Declared` field. The module changes a `Measured` or an `External`
+- `Source` holds who writes the value. A person changes a `Declared` field. The module changes a `Measured` or an `External`
   field with `ChangeFieldsByModule`.
-- `IsRequired` tells a form to mark an empty field. A save accepts a record without the value. `FieldSchema.Missing` returns the
+- A form marks an empty field that has `IsRequired`. A save accepts a record without the value. `FieldSchema.Missing` returns the
   required fields without a value, for an application that refuses a next step.
 
 **Works.Domain/EntityDefinition.cs**
@@ -82,7 +82,8 @@ services.AddExtensibilityDataLoaders();
 - `AddExtensibility` maps the tables `EntityDefinitions` and `FieldDefinitions`, and the column `Fields` in the table of every
   `[Extensible]` class. A migration gives the existing rows the value `{}`.
 - The context calls `configurationBuilder.AddDDDToolkitConventions()`.
-- Postgres 15 or later is required. Sqlite works for tests, without a filter or a sort order on a number.
+- Postgres 15 or later is required. Sqlite works for tests. On Sqlite, a filter or a sort order on a `Number`
+  field does not work.
 - A project that declares the class for the copies and sees the tenant and seat classes calls `AddExtensibilityTenancy()`
   without type arguments.
 - An outbox registers the events with `outbox.AddExtensibilityDomainEvents()`.
@@ -163,7 +164,8 @@ query {
 }
 ```
 
-- The resolver of `fields` reads the schema with `IFieldSchemaDataLoader`, so a list of records reads the fields once.
+- The resolver of `fields` reads the schema with `IFieldSchemaDataLoader`, so one query reads the fields
+  for a list of records.
 - `FieldValueInput` and `FieldFilterInput` are the inputs. `inputs.ToInputs()` gives the inputs of `ChangeFields`, and
   `filters.ToFilters()` gives the filters of `WhereFields`.
 

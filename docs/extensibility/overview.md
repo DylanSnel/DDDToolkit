@@ -18,7 +18,7 @@ not get the field.
 - **A copy per tenant.** The service copies the supplied fields into the tables of the module. A release does not change the
   copy. The application decides which tenant gets a copy, for example a tenant with a paid module.
 - **Values.** Every record has its values in one column, `Fields`. The column is `jsonb` on Postgres.
-- **Filters and sort orders.** A list filters and sorts on the fields of the tenant.
+- **Filters and sort orders.** `WhereFields` and `OrderByField` filter and sort a query on the fields of the tenant.
 - **GraphQL.** The schema is the same for every tenant. A record returns its fields as a list of keys and values.
 
 Extensibility has no permissions. The application puts an access attribute on its request, such as
@@ -30,26 +30,39 @@ The diagram shows the fields of a work order of Harbor Works. Purple: the copy o
 grey: the supplied fields, which the copy replaces.
 
 ```mermaid
-flowchart LR
-    supplied["<b>WorkOrderFields</b><br/><small>supplied in code</small>"]
-    copy["<b>EntityDefinition</b><br/><small>the copy of Harbor Works</small>"]
-    schema["<b>FieldSchema</b><br/><small>description, discipline, berth</small>"]
-    order["<b>WorkOrder</b><br/><small>Fields: berth = B1</small>"]
-    supplied -- "CreateCopiesAsync" --> copy
-    copy -- "GetSchemaAsync" --> schema
-    schema -- "ChangeFields" --> order
+classDiagram
+    direction LR
+    class WorkOrderFields {
+        <<supplied>>
+        description, discipline
+    }
+    class EntityDefinition {
+        <<copy of Harbor Works>>
+        description, discipline, berth
+    }
+    class IFieldService
+    class FieldSchema
+    class WorkOrder {
+        <<aggregate>>
+        Fields
+    }
+    IFieldService --> EntityDefinition : makes and changes the copy
+    IFieldService --> FieldSchema : returns the fields of the tenant
+    EntityDefinition ..> WorkOrderFields : starts as a copy
+    WorkOrder ..> FieldSchema : checks new values
     classDef strong fill:#5b2ec933,stroke:#5b2ec9,stroke-width:2px
     classDef good fill:#1f8a5b26,stroke:#1f8a5b
     classDef muted fill:none,stroke:#9a9ab5,stroke-dasharray:4 3,color:#9a9ab5
-    class copy strong
-    class schema,order good
-    class supplied muted
+    cssClass "EntityDefinition" strong
+    cssClass "FieldSchema,WorkOrder" good
+    cssClass "WorkOrderFields" muted
 ```
 
 - **`WorkOrderFields`** is a class of the application with the supplied `FieldDefinition` values.
 - **`EntityDefinition`** is the application's class for the copy. Harbor Works has one row per record kind, such as
   `Works.WorkOrder`.
-- **`FieldSchema`** has the fields that apply for the current tenant. It checks new values and reads stored values.
+- **`FieldSchema`** has the fields that apply for the current tenant. `FieldSchema` checks new values and
+  reads stored values.
 - **`WorkOrder`** is an aggregate root with `[Extensible]`. The generator writes the property `Fields` and the method
   `ChangeFields`.
 - **`IFieldService`** gives the schema of the tenant, makes the copy and changes the copy.

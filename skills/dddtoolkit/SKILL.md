@@ -630,8 +630,8 @@ services.AddExtensibilityDataLoaders();                          // IFieldSchema
 
 - A tenant without a copy has the supplied fields. `IFieldService.CreateCopiesAsync()` makes the copy, and the other methods
   change it. Check the caller in the access attribute of the request.
-- Change values with `workOrder.ChangeFields(await fields.GetSchemaAsync<WorkOrder>(ct), inputs)`. Read them with
-  `schema.Read(workOrder.Fields)`.
+- Change values with `workOrder.ChangeFields(await fields.GetSchemaAsync<WorkOrder>(ct), inputs)`. Read the
+  values with `schema.Read(workOrder.Fields)`.
 - Filter and sort with `WhereFields(schema, filters)` and `OrderByField(schema, key)`. Write no SQL on the column `Fields`.
 - `AddExtensibilityTypes()` adds the GraphQL types. The schema is the same for every tenant.
 - Full pages: `extensibility/overview` and `extensibility/using-fields`.
