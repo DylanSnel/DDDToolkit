@@ -81,7 +81,7 @@ public partial class TemplateFacadeTests
     /// </summary>
     private static readonly string[] TenancyAliases =
         ["IInvitationService", "IOrganizationService", "IRoleService", "ISeatService", "ITenantService",
-         "InvitationRepository", "OrganizationRepository", "RoleRepository", "SeatRepository", "TenancyRepositories", "TenancyUnitOfWork", "TenantRepository"];
+         "InvitationRepository", "OrganizationRepository", "RoleRepository", "SeatRepository", "TenancyClient", "TenancyRepositories", "TenancyUnitOfWork", "TenantRepository"];
 
     /// <summary>Every class and alias Tenancy asks for, in the order of their names.</summary>
     private static readonly string[] TenancyNames = [.. TenancyClasses.Concat(TenancyAliases).Order(StringComparer.Ordinal)];

@@ -7512,6 +7512,326 @@ The primary constructor. The summary of the type describes what the constructor 
 - `Domain`: The verified domain, such as `harborworks.example`.
 - `Policy`: [`JoinPolicy.Open`](aggregates.md#joinpolicy) when `JoinService.JoinAsync` gives a seat at once, [`JoinPolicy.OnApproval`](aggregates.md#joinpolicy) when a seat approves the request first.
 
+## The client for another module
+
+Namespace `DTS.Tenancy.Client`.
+
+### `ITenancyClient<TSeatId, TUnitId, TRoleId>`
+
+```csharp
+public interface ITenancyClient<TSeatId, TUnitId, TRoleId> : ITenancyRoleClient<TRoleId>
+    where TSeatId : struct, IEntityId, IEquatable<TSeatId>
+    where TUnitId : struct, IEntityId, IEquatable<TUnitId>
+    where TRoleId : struct, IEntityId, IEquatable<TRoleId>
+```
+
+Reads the roles, permissions and units of the current tenant for a module that does not own them. The module keeps no copy and maps no table of Tenancy. Your code takes the interface as `TenancyClient`, an alias that the generator writes, closed over your ids:
+
+```csharp
+public sealed class OpenWorkshopHandler(IWorkshopRepository workshops, TenancyClient tenancy)
+{
+    // ...
+    if (!await tenancy.IsActiveUnitAsync(command.Unit, cancellationToken))
+    {
+        return new UnitNotActive();
+    }
+}
+```
+
+The client writes nothing. A module changes a role or a unit with a command of the module that owns Tenancy.
+
+`AddTenancy` registers an implementation that reads the database of Tenancy, over a context of its own for each call. Calls can therefore run at the same time in one scope. A module that runs in a process without Tenancy registers another implementation, for example one that calls a service with gRPC, and its handlers stay the same.
+
+Each method reads as the current caller, with the row access rules of that caller. System work in a tenant reads that tenant. A caller who is nobody reads nothing. Every method throws an `InvalidOperationException` for system work outside every tenant.
+
+Every method returns a finished list or record. A call is no part of a transaction of the module. Another caller can archive a role or a unit right after the call.
+
+To filter a list of a module in the database of Tenancy, compose `db.Tenancy().UnitsWhereIHold(...)` into the query of the module. The database then filters in one statement. A module in another database uses [`ListUnitsWhereIHoldAsync`](#listunitswhereiholdasyncstring-cancellationtoken). A role or a unit comes back without its name. The services of Tenancy return the names.
+
+**Type parameters**
+
+- `TSeatId`: The application's seat id.
+- `TUnitId`: The application's unit id.
+- `TRoleId`: The application's role id.
+
+| Member | Summary |
+|---|---|
+| [`FindUnitAsync(TUnitId, CancellationToken)`](#findunitasynctunitid-cancellationtoken) | The unit `unit`, archived or not, or `null` when the current tenant has no such unit. |
+| [`IsActiveUnitAsync(TUnitId, CancellationToken)`](#isactiveunitasynctunitid-cancellationtoken) | Whether `unit` is an active unit of the current tenant. |
+| [`ListActiveUnitsAsync(CancellationToken)`](#listactiveunitsasynccancellationtoken) | The active units of the current tenant, in the order of their ids. |
+| [`HoldsAtAsync(string, TUnitId, CancellationToken)`](#holdsatasyncstring-tunitid-cancellationtoken) | Whether the caller holds `permission` now at `unit` or at a unit above it. |
+| [`ListUnitsWhereIHoldAsync(string, CancellationToken)`](#listunitswhereiholdasyncstring-cancellationtoken) | The ids of every unit where the caller holds `permission` now: the units of the caller's grants and every unit below them. |
+| [`HoldsAtTenantAsync(string, CancellationToken)`](#holdsattenantasyncstring-cancellationtoken) | Whether the caller holds `permission` now for the whole tenant. |
+| [`ListGrantsWithPermissionAtAsync(string, TUnitId, CancellationToken)`](#listgrantswithpermissionatasyncstring-tunitid-cancellationtoken) | The grants that give `permission` at `unit` now, each with its seat, unit and role. |
+
+#### `FindUnitAsync(TUnitId, CancellationToken)`
+
+```csharp
+Task<TenancyUnit<TUnitId>?> FindUnitAsync(TUnitId unit, CancellationToken cancellationToken)
+```
+
+The unit `unit`, archived or not, or `null` when the current tenant has no such unit.
+
+**Parameters**
+
+- `unit`: The id of the unit.
+- `cancellationToken`: Cancels the read.
+
+#### `IsActiveUnitAsync(TUnitId, CancellationToken)`
+
+```csharp
+Task<bool> IsActiveUnitAsync(TUnitId unit, CancellationToken cancellationToken)
+```
+
+Whether `unit` is an active unit of the current tenant. A unit of another tenant gives `false`.
+
+**Parameters**
+
+- `unit`: The id of the unit.
+- `cancellationToken`: Cancels the read.
+
+#### `ListActiveUnitsAsync(CancellationToken)`
+
+```csharp
+Task<IReadOnlyList<TenancyUnit<TUnitId>>> ListActiveUnitsAsync(CancellationToken cancellationToken)
+```
+
+The active units of the current tenant, in the order of their ids.
+
+**Parameters**
+
+- `cancellationToken`: Cancels the read.
+
+#### `HoldsAtAsync(string, TUnitId, CancellationToken)`
+
+```csharp
+Task<bool> HoldsAtAsync(string permission, TUnitId unit, CancellationToken cancellationToken)
+```
+
+Whether the caller holds `permission` now at `unit` or at a unit above it. To protect a request, put `[AtUnit(permission)]` on its unit instead.
+
+**Parameters**
+
+- `permission`: A permission of the catalogue.
+- `unit`: The id of the unit.
+- `cancellationToken`: Cancels the read.
+
+**Exceptions**
+
+- `ArgumentException`: The catalogue does not know `permission`.
+
+#### `ListUnitsWhereIHoldAsync(string, CancellationToken)`
+
+```csharp
+Task<IReadOnlyList<TUnitId>> ListUnitsWhereIHoldAsync(
+    string permission,
+    CancellationToken cancellationToken)
+```
+
+The ids of every unit where the caller holds `permission` now: the units of the caller's grants and every unit below them. A module in another database filters its rows on these ids.
+
+**Parameters**
+
+- `permission`: A permission of the catalogue.
+- `cancellationToken`: Cancels the read.
+
+**Exceptions**
+
+- `ArgumentException`: The catalogue does not know `permission`.
+
+#### `HoldsAtTenantAsync(string, CancellationToken)`
+
+```csharp
+Task<bool> HoldsAtTenantAsync(string permission, CancellationToken cancellationToken)
+```
+
+Whether the caller holds `permission` now for the whole tenant.
+
+**Parameters**
+
+- `permission`: A permission of the catalogue.
+- `cancellationToken`: Cancels the read.
+
+**Exceptions**
+
+- `ArgumentException`: The catalogue does not know `permission`.
+
+#### `ListGrantsWithPermissionAtAsync(string, TUnitId, CancellationToken)`
+
+```csharp
+Task<IReadOnlyList<PermissionGrant<TSeatId, TUnitId, TRoleId>>> ListGrantsWithPermissionAtAsync(
+    string permission,
+    TUnitId unit,
+    CancellationToken cancellationToken)
+```
+
+The grants that give `permission` at `unit` now, each with its seat, unit and role. A seat reads every such grant for a permission in [`ApplicationCatalogue.HoldersShown`](catalogue.md#applicationcatalogue), and for another permission the grants that it may read, as with [`ITenancyQueries.GrantsWithPermissionAt`](queries.md#grantswithpermissionatstring-tunitid).
+
+**Parameters**
+
+- `permission`: A permission of the catalogue.
+- `unit`: The id of the unit.
+- `cancellationToken`: Cancels the read.
+
+**Exceptions**
+
+- `ArgumentException`: The catalogue does not know `permission`.
+
+### `ITenancyRoleClient<TRoleId>`
+
+```csharp
+public interface ITenancyRoleClient<TRoleId>
+    where TRoleId : struct, IEntityId, IEquatable<TRoleId>
+```
+
+The part of [`ITenancyClient<TSeatId, TUnitId, TRoleId>`](#itenancyclienttseatid-tunitid-troleid) that reads the roles of the current tenant. A package that needs only the role id takes this interface. `AddTenancy` registers it.
+
+**Type parameters**
+
+- `TRoleId`: The application's role id.
+
+| Member | Summary |
+|---|---|
+| [`FindRoleAsync(TRoleId, CancellationToken)`](#findroleasynctroleid-cancellationtoken) | The role `role`, archived or not, or `null` when the current tenant has no such role. |
+| [`RolesByIdAsync(IReadOnlyCollection<TRoleId>, CancellationToken)`](#rolesbyidasyncireadonlycollectiontroleid-cancellationtoken) | The roles of `roles` that the current tenant has, archived ones included, by their id. |
+| [`ListActiveRolesAsync(CancellationToken)`](#listactiverolesasynccancellationtoken) | The active roles of the current tenant, in the order of their ids. |
+| [`FindStarterRoleAsync(string, CancellationToken)`](#findstarterroleasyncstring-cancellationtoken) | The active role that the current tenant has as its copy of the starter role `starterRole`, or `null` when the tenant has no such role or archived it. |
+
+#### `FindRoleAsync(TRoleId, CancellationToken)`
+
+```csharp
+Task<TenancyRole<TRoleId>?> FindRoleAsync(TRoleId role, CancellationToken cancellationToken)
+```
+
+The role `role`, archived or not, or `null` when the current tenant has no such role.
+
+**Parameters**
+
+- `role`: The id of the role.
+- `cancellationToken`: Cancels the read.
+
+#### `RolesByIdAsync(IReadOnlyCollection<TRoleId>, CancellationToken)`
+
+```csharp
+Task<IReadOnlyDictionary<TRoleId, TenancyRole<TRoleId>>> RolesByIdAsync(
+    IReadOnlyCollection<TRoleId> roles,
+    CancellationToken cancellationToken)
+```
+
+The roles of `roles` that the current tenant has, archived ones included, by their id. Use it in a DataLoader.
+
+**Parameters**
+
+- `roles`: The ids of the roles. The result leaves out an id that is no role of the tenant.
+- `cancellationToken`: Cancels the read.
+
+#### `ListActiveRolesAsync(CancellationToken)`
+
+```csharp
+Task<IReadOnlyList<TenancyRole<TRoleId>>> ListActiveRolesAsync(CancellationToken cancellationToken)
+```
+
+The active roles of the current tenant, in the order of their ids.
+
+**Parameters**
+
+- `cancellationToken`: Cancels the read.
+
+#### `FindStarterRoleAsync(string, CancellationToken)`
+
+```csharp
+Task<TenancyRole<TRoleId>?> FindStarterRoleAsync(
+    string starterRole,
+    CancellationToken cancellationToken)
+```
+
+The active role that the current tenant has as its copy of the starter role `starterRole`, or `null` when the tenant has no such role or archived it. Each tenant has its copy with an id of its own, and can rename the copy.
+
+**Parameters**
+
+- `starterRole`: The key of the starter role, such as `"workshop-lead"`.
+- `cancellationToken`: Cancels the read.
+
+### `TenancyRole<TRoleId>`
+
+```csharp
+public sealed record TenancyRole<TRoleId>
+    where TRoleId : struct, IEntityId, IEquatable<TRoleId>
+```
+
+A role of the current tenant, as [`ITenancyRoleClient<TRoleId>`](#itenancyroleclienttroleid) returns it. The record has no name of the role.
+
+**Type parameters**
+
+- `TRoleId`: The application's role id.
+
+| Member | Summary |
+|---|---|
+| [`TenancyRole(TRoleId, RoleAudience, Guid?, string?, RoleStatus, IReadOnlyList<string>)`](#tenancyroletroleid-roleaudience-guid-string-rolestatus-ireadonlyliststring) | The primary constructor. The summary of the type describes what the constructor makes. |
+| `TRoleId Id { get; init; }` | The id of the role. |
+| `RoleAudience Audience { get; init; }` | What the role is meant for: a unit, or one resource such as a workshop. |
+| `Guid? ResourceId { get; init; }` | The id of the one resource that the role is for, or `null` for a role that a member of every resource can hold. |
+| `string? FromStarterRole { get; init; }` | The key of the starter role that the role was copied from, or `null`. A tenant can rename its copy, and the key stays. |
+| `RoleStatus Status { get; init; }` | Whether the role is in use. |
+| `IReadOnlyList<string> Permissions { get; init; }` | The permissions that the role grants. |
+
+#### `TenancyRole(TRoleId, RoleAudience, Guid?, string?, RoleStatus, IReadOnlyList<string>)`
+
+```csharp
+public TenancyRole(
+    TRoleId Id,
+    RoleAudience Audience,
+    Guid? ResourceId,
+    string? FromStarterRole,
+    RoleStatus Status,
+    IReadOnlyList<string> Permissions)
+```
+
+The primary constructor. The summary of the type describes what the constructor makes.
+
+**Parameters**
+
+- `Id`: The id of the role.
+- `Audience`: What the role is meant for: a unit, or one resource such as a workshop.
+- `ResourceId`: The id of the one resource that the role is for, or `null` for a role that a member of every resource can hold.
+- `FromStarterRole`: The key of the starter role that the role was copied from, or `null`. A tenant can rename its copy, and the key stays.
+- `Status`: Whether the role is in use.
+- `Permissions`: The permissions that the role grants.
+
+### `TenancyUnit<TUnitId>`
+
+```csharp
+public sealed record TenancyUnit<TUnitId>
+    where TUnitId : struct, IEntityId, IEquatable<TUnitId>
+```
+
+A unit of the current tenant, as [`ITenancyClient<TSeatId, TUnitId, TRoleId>`](#itenancyclienttseatid-tunitid-troleid) returns it. The record has no name of the unit.
+
+**Type parameters**
+
+- `TUnitId`: The application's unit id.
+
+| Member | Summary |
+|---|---|
+| [`TenancyUnit(TUnitId, TUnitId?, UnitStatus)`](#tenancyunittunitid-tunitid-unitstatus) | The primary constructor. The summary of the type describes what the constructor makes. |
+| `TUnitId Id { get; init; }` | The id of the unit. |
+| `TUnitId? ParentId { get; init; }` | The unit above it, or `null` for the root. |
+| `UnitStatus Status { get; init; }` | Whether the unit is in use. |
+
+#### `TenancyUnit(TUnitId, TUnitId?, UnitStatus)`
+
+```csharp
+public TenancyUnit(TUnitId Id, TUnitId? ParentId, UnitStatus Status)
+```
+
+The primary constructor. The summary of the type describes what the constructor makes.
+
+**Parameters**
+
+- `Id`: The id of the unit.
+- `ParentId`: The unit above it, or `null` for the root.
+- `Status`: Whether the unit is in use.
+
 ## Repositories
 
 Where the services load and save: a repository per aggregate, `ITenancyRepositories` with all four and the reads, and `ITenancyUnitOfWork`, whose `SaveAsync` writes what the command changed. A storage package implements these interfaces and registers them. `DTS.Tenancy.EntityFramework` registers them in `AddTenancy`, `AddTenancyInvitations`, `AddTenancyDomains` and `AddTenancyJoinRequests`. Your code takes the services. A command of yours that changes a field of your own on one of the aggregates takes a repository by the name that the generator writes, such as `SeatRepository` or `TenancyRepositories`. The generator writes `InvitationRepository` for an invitation class, `TenantDomainRepository` for a tenant domain class and `JoinRequestRepository` for a join request class. Each name is an alias closed over your classes.

@@ -18,6 +18,9 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
   event with one contract keeps the `EventId` as its `MessageId`.
 - A contract that cannot be created or sent does not stop the other contracts of the event. The outbox row is retried.
 - `IntegrationEventMap.ConvertAllAsync` returns every contract of a domain event.
+- An assembly line of a supporting domain with `[TemplateIds]`, such as `[assembly: TenancyIds<...>]`, also gives the project
+  the `global using` alias of each interface whose type parameters all take ids. A module of DTS Pro takes
+  `ITenancyClient<...>` as `TenancyClient`.
 - In the webshop example, Ordering publishes `OrderPlaced` as `OrderPlacedV1` for Inventory and as `PaymentRequestedV1` for
   Payments.
 

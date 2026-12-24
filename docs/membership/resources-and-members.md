@@ -22,6 +22,7 @@ beside Tenancy.
 | `DylansTechStack.Pro.Membership.Abstractions` | Membership's markers for domain classes: `[At]`, on each property that says where a resource hangs, one per kind of place, nullable where a place may be empty, in the namespace `DTS.Membership`. No Entity Framework. `DTS.Membership` references it. |
 | `DylansTechStack.Pro.Membership.EntityFramework` | The mapping by convention, with `HasMembers()` and `IsCustomRole()` for names of your own, the registrations, the stores the services load and save through, and `WhereIHold` for your own queries, on any provider. Its generator writes the [join with Tenancy](beside-an-organization.md#with-tenancy). |
 | `DylansTechStack.Pro.Membership.DataLoaders` | The GreenDonut DataLoader that reads the members of several resources in one query ([Members in GraphQL](#members-in-graphql)). |
+| `DylansTechStack.Pro.Membership.Tenancy` | For an application with Tenancy: `AddStarterRoleOwner` and `AddTenancyMemberRoles` ([Roles that a member can hold](beside-an-organization.md#roles-that-a-member-can-hold)). It references `DylansTechStack.Pro.Tenancy`. |
 | `DylansTechStack.Pro.Membership.Postgres` | The functions your row access rules call, the lock on the member rows, and a start-up check ([On Postgres](postgres.md)). |
 
 - **Membership needs no dispatcher and no Tenancy.** Members are your users unless the rules say
@@ -546,18 +547,15 @@ public sealed partial class Workshop
 ```
 
 The application registers an `IOwnerRole<Workshop, RoleId>`, which returns the owner role. In this example the owner
-role is the copy that the tenant has of the starter role with the key `WorkshopMembership.LeadRole`:
+role is the copy that the tenant has of the starter role with the key `WorkshopMembership.LeadRole`. The package
+`DylansTechStack.Pro.Membership.Tenancy` has a registration for that case:
 
 ```csharp
-public sealed class WorkshopLead(IRoleService roles) : IOwnerRole<Workshop, RoleId>
-{
-    public async ValueTask<RoleId?> FindAsync(Workshop resource, CancellationToken cancellationToken)
-        => (await roles.ListAsync(RoleAudience.Resource, cancellationToken)).Value
-            .FirstOrDefault(role => role.FromStarterRole == WorkshopMembership.LeadRole)?.Id;
-}
-
-services.AddScoped<IOwnerRole<Workshop, RoleId>, WorkshopLead>();
+services.AddStarterRoleOwner<Workshop, RoleId>(WorkshopMembership.LeadRole);
 ```
+
+A tenant can rename its copy, and the copy keeps the key. A tenant without an active copy has no owner role. For another owner
+role, write a class that implements `IOwnerRole<Workshop, RoleId>` and register it per scope.
 
 One handler opens the workshop with its first owners. Another handler changes the owners later. `OpenAsync` and
 `ChangeOwnersAsync` return a `Result<Workshop>`. Each handler returns the result of its call:
