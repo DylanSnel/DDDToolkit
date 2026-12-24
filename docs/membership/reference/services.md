@@ -2056,7 +2056,7 @@ The reach contains the resources where the caller holds one permission. A member
 public MemberReach<TResource> ReachSeen()
 ```
 
-The resources that the caller sees, as a set for a statement of your own. The caller sees the resources with the caller as a member now, also without a role, and the resources that the caller owns. When the rules let a resource be reached from above, the caller also sees each resource at or below a place where the caller holds [`MembershipRules.EveryMemberPermission`](rules.md#everymemberpermission). System work sees every resource. [`HoldAsync`](#holdasynctresource-string-cancellationtoken) and [`PermissionsOnAsync`](#permissionsonasyncireadonlycollectiontresource-ireadonlycollectionstring-cancellationtoken) answer for the same resources.
+The resources that the caller sees, as a set for a statement of your own. The caller sees each resource where the caller is a member now, also without a role. The caller also sees each resource that the caller owns. When the rules let a resource be reached from above, the caller also sees each resource at or below a place where the caller holds [`MembershipRules.EveryMemberPermission`](rules.md#everymemberpermission). System work sees every resource. [`HoldAsync`](#holdasynctresource-string-cancellationtoken) and [`PermissionsOnAsync`](#permissionsonasyncireadonlycollectiontresource-ireadonlycollectionstring-cancellationtoken) answer for the same resources.
 
 #### `HoldAsync(TResource, string, CancellationToken)`
 

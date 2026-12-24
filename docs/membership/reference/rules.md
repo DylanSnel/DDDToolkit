@@ -533,8 +533,10 @@ Where the roles a member holds on a resource come from: one choice of three, whi
 ```csharp
 Roles.Fixed([new("contributor", [DocumentPermissions.View, DocumentPermissions.Edit]), new("onlooker", [DocumentPermissions.View])])
 Roles.Custom(starters: [new("editor", [BoardPermissions.View, BoardPermissions.Edit])])
-Roles.External(TenancyFunctions.RolesWithPermission)
+Roles.External(OrganizationFunctions.RolesWithPermission)
 ```
+
+In the examples, `OrganizationFunctions` stands for the class of your organization package that names the functions of that package in the database.
 
 - **Fixed**: roles in code, the same for everybody, changed with a deploy. A member holds one by its name, as a [`NamedRole`](resource-and-members.md#namedrole).
 - **Custom**: rows a customer makes for itself while the application runs, of the application's role class ([`CustomRoleAttribute<TRoleId, TResource>`](resource-and-members.md#customroleattributetroleid-tresource)), with a name, permissions of the resource's and an archive. A member holds one by the class's id. The starter roles are what a customer's first rows are made from.
@@ -619,7 +621,7 @@ Roles the application keeps in a repository of its own, such as the roles of its
 
   ```csharp
   Roles.External(
-      TenancyFunctions.RolesWithPermission,
+      OrganizationFunctions.RolesWithPermission,
       sets:
       [
           RoleSet.Named("Staff", kinds: [SeatKinds.InOrganization]),
@@ -627,7 +629,7 @@ Roles the application keeps in a repository of its own, such as the roles of its
       ])
   ```
 
-  The package that keeps an organization's roles puts its roles for seats outside the organization in the second set. The package puts every other role in the first set. Rules with these roles therefore have two sets at most.
+  `OrganizationFunctions` stands for the class of your organization package that names the functions of that package in the database. The package that keeps an organization's roles puts its roles for seats outside the organization in the second set. The package puts every other role in the first set. Rules with these roles therefore have two sets at most.
 
 **Exceptions**
 

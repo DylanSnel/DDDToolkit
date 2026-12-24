@@ -1553,7 +1553,7 @@ The active roles of `tenant` that grant `permission`, also when the caller may n
 
 **Remarks**
 
-The function [`TenancyFunctionNames.RolesWithPermission`](#tenancyfunctionnames) returns the roles. The conditions are those of [`SeatToAdmitAsync`](#seattoadmitasyncttenantid-tseatid-cancellationtoken). The context also has to send its commands as the caller, because the function reads the tenant of the calling seat.
+The function [`TenancyFunctionNames.RolesWithPermission`](#tenancyfunctionnames) returns the roles. This method returns the query when three conditions hold, and `null` otherwise. The database keeps the rights. The model of the context maps the read model, as `AddTenancyReadFunctions` does. The context sends its commands as the caller, because the function reads the tenant of the calling seat.
 
 ### `TenancyRights`
 
