@@ -389,6 +389,7 @@ and takes nothing from the check. Do not write an access check in a handler.
 | a signed-in user | `[SignedIn]` |
 | a permission without a marker | `[RequiresPermission(permission)]` |
 | a permission at the place the member names | a package's permission marker on the member: `[AtUnit(permission)]`, `[OnResource(permission)]` |
+| a permission at one unit or more, or on one resource or more | a package's attribute on the request: `[AtAnyUnit(permission)]`, `[OnAnyResource<TResourceId>(permission)]` |
 | the caller's own value, or the request's only permission | `[OrOwn]` on the member |
 | the caller's own value, or one of several permissions | `[OrOwn<TResource>]` on the member |
 | the caller's own value only | `[Own]` on the member. `[OwnOnly]` on the request is optional. |
