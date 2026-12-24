@@ -17,6 +17,20 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 - The diagnostics page and the agent skill describe `DDD12001` and `DDD12002`. The agent skill has the section Customizable
   fields.
 
+## [0.69.0] - 2026-12-24
+
+DTS Pro 0.69.0 comes out with this release.
+
+### Changed
+
+- `AddDDDToolkitTypes()` registers `ConnectionTotalCountInterceptor`. The interceptor removes `totalCount` from the connection
+  type of a `PageConnection<T>` when `IncludeTotalCount` is `false` for every field that returns the connection. `false` is
+  the default of HotChocolate. Before this version a query for `totalCount` on such a field got an error when the query ran.
+  An application that keeps `totalCount` sets `[UseConnection(IncludeTotalCount = true)]` on a field that returns the
+  connection, or calls `ModifyPagingOptions(options => options.IncludeTotalCount = true)`.
+- The page `docs/audit/storing-and-reading.md` and the agent skill describe the paging of DTS Pro 0.69.0. The key of
+  `IAuditTrailDataLoader<TEntry>` takes `PagingArguments`, and the DataLoader returns a `Result<Page<TEntry>>`.
+
 ### Fixed
 
 - `DomainEventInbox` also removes an entity that Entity Framework refused to track, because the context tracks another
