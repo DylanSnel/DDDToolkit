@@ -736,7 +736,9 @@ outbox.AddClientsDomainEvents().AddClientNoteDomainEvents();
 
 An application that shows who changed what uses Audit of DTS Pro (`DylansTechStack.Pro.Audit`). Put `[Audited]` on the
 aggregate root and on each property that the audit keeps. The save records the old and the new value of each such
-property. `[AuditScope]` marks the id of the record above. `services.AddAudit<ProjectsContext>()` goes in each module
+property. A property of a base class in a package, such as the name of a client, goes in `Properties` of `[Audited]` on
+the class: `[Audited(Properties = [nameof(Client.Name), "Registration.LegalName"])]`. `[AuditScope]` marks the id of the
+record above. `services.AddAudit<ProjectsContext>()` goes in each module
 with an outbox, and `Keep<TEvent>()` keeps a domain event. One module has the table:
 `AddTenantAuditEntries<AuditEntry, TenantId>(Database, keepFor)` in its context, `AddAuditStore<AuditContext,
 AuditEntry>()` and `AddAuditTenancy<AuditEntry, TenantId, SeatId>()` in its registration, and two
