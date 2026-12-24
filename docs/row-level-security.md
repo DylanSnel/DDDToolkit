@@ -1787,6 +1787,28 @@ public static partial class ProjectMembersReadTheClients
 }
 ```
 
+The diagram shows this rule for two seats of Harbor Works. Purple is the rule, green is a caller that reads rows, and
+red is a caller that reads no rows.
+
+```mermaid
+flowchart LR
+    rhea["<b>Rhea</b><br/><small>clients.view on one project</small>"]
+    leo["<b>Leo</b><br/><small>clients.view on no project</small>"]
+    rule["<b>ProjectMembersReadTheClients</b><br/><small>Holds(clients.view).Any()</small>"]
+    all["<b>Every client</b><br/><small>of Harbor Works</small>"]
+    none["<b>No client</b>"]
+    rhea --> rule
+    leo --> rule
+    rule -->|"the set holds one id"| all
+    rule -->|"the set is empty"| none
+    classDef strong fill:#5b2ec933,stroke:#5b2ec9,stroke-width:2px
+    classDef good fill:#1f8a5b26,stroke:#1f8a5b
+    classDef bad fill:#c93c3c24,stroke:#c93c3c
+    class rule strong
+    class rhea,all good
+    class leo,none bad
+```
+
 The generator writes `EXISTS (SELECT 1 FROM ...)`, which Postgres runs once per statement. A role on a project gives a
 permission of another module only when the rules of the project allow it with
 [`OtherPermissions`](membership/reference/rules.md#otherpermissions).
