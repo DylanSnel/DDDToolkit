@@ -154,6 +154,6 @@ before you show the list to a tenant.
 ## Features per resource
 
 A project of Harbor Works can leave out `phasing`. The module Projects stores the choice in a `FeatureSet` on the
-project, with `FeatureSetConverter` for the column. `FeatureSet.Create(catalogue, keys)` accepts only features with
-`PerResource`. A handler checks that the feature is active for the tenant and that the set of the project contains the
-key.
+project. `FeatureSet` is a [value object](../value-objects.md) with one text, so the generator writes the Entity
+Framework converter for the column. `FeatureSet.Create(catalogue, keys)` accepts only features with `PerResource`. A
+handler checks that the feature is active for the tenant and that the set of the project contains the key.
