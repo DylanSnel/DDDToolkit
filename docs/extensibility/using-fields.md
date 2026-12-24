@@ -155,8 +155,9 @@ var berth = await fields.AddAsync<WorkOrder>(new FieldLabel([new("en", "Berth")]
 
 - A tenant adds at most 100 fields to a record kind.
 - A module can get a second record kind in a later release, for example `Works.Installation` next to `Works.WorkOrder`. A tenant
-  that already has copies then has no copy of the new record kind, and follows its supplied fields. The application calls
-  `CreateCopiesAsync` again for each tenant that has the module for customizable fields. The call makes only the missing copy.
+  that already has copies has no copy of `Works.Installation`. Until the tenant gets a copy, the tenant has the supplied
+  fields of `Works.Installation`. The application calls `CreateCopiesAsync` again for each tenant that has the module for
+  customizable fields. The call makes only the missing copy.
 - A request can save a value while another request deletes the field. That value stays in the column `Fields`, and
   `FieldSchema.Read` leaves it out. `AddAsync` and `AddOptionAsync` skip a key that a record still has as a value. A new field
   `Berth` then gets the key `berth_2`.
