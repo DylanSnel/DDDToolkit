@@ -17,7 +17,8 @@ DTS Pro 0.69.0 comes out with this release.
 - `AddDDDToolkitTypes()` registers `ConnectionTotalCountInterceptor`. The interceptor removes `totalCount` from the connection
   type of a `PageConnection<T>` when `IncludeTotalCount` is `false` for every field that returns the connection. `false` is
   the default of HotChocolate. Before this version a query for `totalCount` on such a field got an error when the query ran.
-  A client that asks for the field needs `[UseConnection(IncludeTotalCount = true)]` on the field.
+  An application that keeps `totalCount` sets `[UseConnection(IncludeTotalCount = true)]` on a field that returns the
+  connection, or calls `ModifyPagingOptions(options => options.IncludeTotalCount = true)`.
 - The page `docs/audit/storing-and-reading.md` and the agent skill describe the paging of DTS Pro 0.69.0. The key of
   `IAuditTrailDataLoader<TEntry>` takes `PagingArguments`, and the DataLoader returns a `Page<TEntry>`.
 

@@ -163,7 +163,7 @@ the same node id for the type `Project`.
 The handler of the query returns that result:
 
 ```csharp
-public async ValueTask<Result<Page<AuditEntry>>> Handle(GetProjectHistoryQuery query, CancellationToken cancellationToken)
+public async ValueTask<Result<Page<AuditEntry>>> Handle(ListProjectHistoryQuery query, CancellationToken cancellationToken)
     => await trails.LoadRequiredAsync(
         new AuditTrailKey(new AuditSubject("Project", query.Project.Value), query.Paging), cancellationToken);
 ```
@@ -172,7 +172,7 @@ public async ValueTask<Result<Page<AuditEntry>>> Handle(GetProjectHistoryQuery q
 [UseConnection(IncludeTotalCount = false, AllowBackwardPagination = false, MaxPageSize = 100)]
 public static async Task<PageConnection<AuditEntry>> GetHistoryAsync(
     [Parent] Project project, PagingArguments paging, ISender sender, CancellationToken cancellationToken)
-    => await sender.Send(new GetProjectHistoryQuery(project.Id, paging), cancellationToken).ToConnectionAsync();
+    => await sender.Send(new ListProjectHistoryQuery(project.Id, paging), cancellationToken).ToConnectionAsync();
 ```
 
 - A page has 25 entries without `first`, and at most 200 entries.
