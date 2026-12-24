@@ -1088,8 +1088,9 @@ A module that is split into projects by layer ([A module in layers](modules.md#a
 Framework out of its domain and contracts projects. The generator writes Entity Framework's parts only into a project
 that references Entity Framework. So those projects get no nested converters, no `[Owned]` and no `[BackingField]` on
 the field behind a generated collection. The infrastructure project, which holds the context, does that mapping
-instead. The call of the infrastructure project to `AddDDDToolkitConventions()` maps the child entities. `[ComplexType]` on a
-`[ValueObject]` record is an attribute of the framework, so the core generator writes the attribute in every project.
+instead. The infrastructure project calls `AddDDDToolkitConventions()`. `ChildEntityConvention` then maps the child
+entities as owned types. `[ComplexType]` on a `[ValueObject]` record is an attribute of the framework, so the core
+generator writes the attribute in every project.
 
 The diagram shows which code in the infrastructure project maps each part of the domain. Purple: the infrastructure
 code.
