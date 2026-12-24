@@ -1977,7 +1977,7 @@ The caller holds `permission` at one unit of the tenant or more, now ([`TenancyR
 
 **Parameters**
 
-- `permission`: The permission the request needs at a unit: one of the catalogue's.
+- `permission`: The permission that the request needs at a unit. The permission is in the catalogue.
 
 **Exceptions**
 
@@ -2153,7 +2153,7 @@ The primary constructor. The summary of the type describes what the constructor 
 
 **Parameters**
 
-- `permission`: The permission the caller holds at a unit: a constant, one of the catalogue's.
+- `permission`: The permission that the caller holds at a unit. The argument is a constant of a permission in the catalogue.
 
 **Remarks**
 
