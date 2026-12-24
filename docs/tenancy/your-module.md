@@ -564,7 +564,8 @@ where you declare them. The last column says where each closed form is available
   [assembly: TenancyIds<TenantId, SeatId, OrganizationUnitId, RoleId>]
   ```
 
-  The generator then writes `TenancyAccessManager` into that project's root namespace. The module's project that
+  The generator then writes `TenancyAccessManager` into that project's root namespace, and the alias
+  [`TenancyClient`](#reading-roles-and-units-from-another-module). The module's project that
   holds its context gets `db.Tenancy()`, `services.AddTenancyAccess<TRequests, TContext>()` and
   `modelBuilder.AddTenancyReadFunctions(schema)`. None of them names an id. The services are not written there: only
   the module that declares Tenancy's classes changes them. A class that the module declares with one of Tenancy's
@@ -611,6 +612,85 @@ using (access.BeginSystemIn(tenant, scope: "billing"))
 ```
 
 </details>
+
+## Reading roles and units from another module
+
+A module such as Projects sometimes needs a fact about a role or a unit. For example, a project goes only into an active
+unit, and the first member of a team gets the role "Project lead". The module Tenants owns the units and the roles. Projects
+asks for them through `ITenancyClient`, the contract of Tenancy for other modules.
+
+The diagram shows the calls. Purple is the client. Green is the module that owns the data. Grey is the way that the client
+replaces.
+
+```mermaid
+flowchart LR
+    handler["<b>Handler of Projects</b><br/><small>OpenProject</small>"]
+    client["<b>TenancyClient</b><br/><small>IsActiveUnitAsync(unit)</small>"]
+    tenancy["<b>Module Tenants</b><br/><small>units and roles</small>"]
+    query["<b>Query on Tenancy's rows</b><br/><small>in the context of Projects</small>"]
+    handler --> client --> tenancy
+    handler -.-> query
+    classDef strong fill:#5b2ec933,stroke:#5b2ec9,stroke-width:2px
+    classDef good fill:#1f8a5b26,stroke:#1f8a5b
+    classDef muted fill:none,stroke:#9a9ab5,stroke-dasharray:4 3,color:#9a9ab5
+    class client strong
+    class tenancy good
+    class query muted
+```
+
+`AddTenancy` registers the client. A project with the [`TenancyIds` line](#calls-closed-over-your-ids) takes it by the name
+`TenancyClient`, an alias that the generator writes for your ids. A handler of Projects refuses an archived unit like this:
+
+```csharp
+public sealed class OpenProjectHandler(TenancyClient tenancy, IProjectRepository projects)
+    : IResultCommandHandler<OpenProjectCommand, ProjectId>
+{
+    public async ValueTask<Result<ProjectId>> Handle(OpenProjectCommand command, CancellationToken cancellationToken)
+    {
+        if (!await tenancy.IsActiveUnitAsync(command.Unit, cancellationToken))
+        {
+            return new UnitNotActive(command.Unit);
+        }
+
+        // open the project
+    }
+}
+```
+
+| Method | What it returns |
+|---|---|
+| `IsActiveUnitAsync(unit)` | `true` when the unit is an active unit of the current tenant. |
+| `FindUnitAsync(unit)` | A `TenancyUnit` with the id, the parent and the status. `null` when the tenant has no such unit. |
+| `ListActiveUnitsAsync()` | The active units of the tenant. |
+| `FindRoleAsync(role)` | A `TenancyRole` with the audience, the starter role, the status and the permissions. `null` when the tenant has no such role. |
+| `RolesByIdAsync(roles)` | Several roles in one call, for a DataLoader. |
+| `FindStarterRoleAsync(key)` | The tenant's active copy of a starter role. |
+| `ListActiveRolesAsync()` | The active roles of the tenant, for a role picker. |
+| `HoldsAtAsync(permission, unit)`, `HoldsAtTenantAsync(permission)` | Whether the caller holds the permission at the unit, or for the whole tenant. |
+| `ListUnitsWhereIHoldAsync(permission)` | The units where the caller holds the permission, and every unit below them. |
+| `ListGrantsWithPermissionAtAsync(permission, unit)` | The grants that give the permission at the unit. |
+
+- **The current caller.** The client reads as the current caller and in the current tenant. It returns nothing of another
+  tenant. System work outside a tenant gets an `InvalidOperationException`.
+- **Data and no query.** Every method returns a finished result. A module cannot join its tables with the tables of Tenancy
+  through the client.
+- **Names.** A role or a unit has no name in the client. The module stores the id. The GraphQL gateway or the screen reads the
+  name from the module Tenants.
+- **Reads only.** A change of a role, a unit or a grant is a command of the module Tenants.
+- **Transactions.** The client reads through the context of the module Tenants, in a scope of its own. A call is no part of the
+  transaction of your handler. Another caller can archive the unit right after the check.
+- **Lists.** To filter a list on what the caller may see, use [`db.Tenancy()`](who-may-do-what.md#tenancys-queries) in the
+  query of your module. The database then filters in one SQL statement.
+- **Reactions.** To act on a change in Tenancy, such as a deactivated seat, handle an
+  [integration event](#publishing-an-event).
+- **A separate service.** In a modular monolith the client runs in the same process, without a network call. When the module
+  Tenants becomes a separate service, register another `ITenancyClient`, for example one that calls the service with gRPC.
+  The handlers stay the same. The access check and RLS then need a copy of the rights in the database of the module.
+
+Membership has two registrations on the client, in the package `DylansTechStack.Pro.Membership.Tenancy`. They
+return the owner role of a resource and the roles that a member can hold
+([Several owners](../membership/resources-and-members.md#several-owners),
+[Roles that a member can hold](../membership/beside-an-organization.md#roles-that-a-member-can-hold)).
 
 ## How your classes add behaviour
 

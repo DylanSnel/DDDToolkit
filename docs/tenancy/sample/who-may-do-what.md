@@ -448,8 +448,10 @@ flowchart LR
     class vic muted
 ```
 
-- `WorkshopLead` implements `IOwnerRole<Workshop, RoleId>`. `WorkshopLead` returns the tenant's copy of the starter role
-  with the key `workshop-lead`. The tenant can rename its copy, and the copy keeps the key.
+- `AddStarterRoleOwner<Workshop, RoleId>("workshop-lead")` makes a member with the tenant's copy of the starter role
+  `workshop-lead` a lead. The tenant can rename its copy, and the copy keeps the key.
+- `ProjectTenancy` asks `TenancyClient.IsActiveUnitAsync` whether the unit is active. An archived unit gets no new workshop and
+  no new project ([Reading roles and units from another module](../your-module.md#reading-roles-and-units-from-another-module)).
 - `POST /workshops` opens a workshop. The body names the unit and the first leads. Without leads, the caller becomes
   the lead. Rhea may open a workshop, because Area manager holds `projects.workshops.open`.
 - `GET /workshops` lists the workshops that the caller sees, by name and then by id. `size` and `after` select a page of at

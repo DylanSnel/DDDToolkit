@@ -140,7 +140,7 @@ public sealed partial class ShopSeat
    connection with another system) and `access.TenantsToSweepAsync(scope, ct)`. A module that sees only
    Tenancy's ids says which they are once, in its application project,
    `[assembly: TenancyIds<TenantId, SeatId, OrganizationUnitId, RoleId>]`, and gets `TenancyAccessManager` in its
-   root namespace, `db.Tenancy()` and `services.AddTenancyAccess<TRequests, TContext>()` in its infrastructure
+   root namespace, the alias `TenancyClient`, `db.Tenancy()` and `services.AddTenancyAccess<TRequests, TContext>()` in its infrastructure
    project. Write no `TenancyWork.BeginSystem<TenantId, SeatId>()`.
 
    ```csharp
@@ -255,6 +255,12 @@ public sealed partial class ShopSeat
   `db.Tenancy().UnitsWhereIHold(permission)` is a query, not a list: use it in `Where(project =>
   held.Contains(project.UnitId))` and it becomes a subquery. Do not fetch the units first, and do not ask
   `HoldsAtAsync` per row. A read source that is not Entity Framework asks `access.In(source, executor)`.
+- **A handler of another module reads roles and units through `TenancyClient`**, the alias of `ITenancyClient<...>` that the
+  `TenancyIds` line writes. `AddTenancy` registers it. The methods are `IsActiveUnitAsync`, `FindUnitAsync`,
+  `ListActiveUnitsAsync`, `FindRoleAsync`, `RolesByIdAsync`, `FindStarterRoleAsync(key)`, `ListActiveRolesAsync`,
+  `HoldsAtAsync`, `HoldsAtTenantAsync`, `ListUnitsWhereIHoldAsync` and `ListGrantsWithPermissionAtAsync`. They return
+  `TenancyUnit` and `TenancyRole` records without names. Use `db.Tenancy()` only inside a query of the module that filters rows
+  on what the caller may see. Keep no copy of roles and units in the module.
 - **Permission sets draw a screen; a command asks again.** A list may carry what the caller can do with each row.
   The service still checks when it runs.
 - **A module answers ids, never Tenancy's names.** The read model has ids, permissions, periods and statuses, and
