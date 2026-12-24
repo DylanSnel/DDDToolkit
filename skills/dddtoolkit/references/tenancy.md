@@ -334,6 +334,8 @@ public sealed partial class ShopSeat
   what it lost is taken out, what the tenant changed itself stays, and each role that changes raises `RoleFollowedItsStarterRole`,
   which the access history keeps. It needs the roles' nullable `PermissionsFromStarterRole` column: add a migration. A host
   that syncs from a deployment step runs `IStarterRoleSync` instead; one tenant is `RoleService.FollowStarterRolesAsync`.
+- **Events that change who may do what.** `TenancyAccessEvents.Of<TTenantId, TSeatId, TUnitId, TRoleId>()` lists the classes
+  of these domain events. `AddTenancyEventLog` and `KeepAccessEvents()` of `DTS.Audit.Tenancy` keep the events of the list.
 - **A refusal is an `Error` with a code**: `Tenancy.NotPermitted`, `Tenancy.NotSeated`,
   `Tenancy.Grant.ExceedsOwn`, `Tenancy.Seat.LastAdmin`. Branch on `Error.Code` or on the record type
   (`TenancyErrors.GrantExceedsOwn`), never on the message. A request gets

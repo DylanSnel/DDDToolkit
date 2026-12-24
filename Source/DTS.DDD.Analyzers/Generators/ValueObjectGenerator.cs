@@ -75,7 +75,7 @@ public sealed class ValueObjectGenerator : IIncrementalGenerator
                     writer.Line();
                 }
 
-                writer.Line("/// <summary>The always-valid twin. Throws when the value is invalid; call TryToValid() to be handed the failures instead.</summary>");
+                writer.Line("/// <summary>The always-valid twin. Throws when the value is invalid. TryToValid() returns the failures instead.</summary>");
                 writer.Line(KnownTypes.InternalAttributeUsage);
                 writer.Line("public " + validName + " ToValid() => new(this);");
 
