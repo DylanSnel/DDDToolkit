@@ -167,7 +167,9 @@ A permission nobody marks is given by every grants manager, to anyone placed whe
 public sealed record StarterRole
 ```
 
-A ready-made role the application offers. A tenant is given a copy of every starter role seeded for its shape when it is provisioned, and the copy remembers the starter role it came from; from then on the copy is the tenant's own to rename and to give other permissions. When the application changes the starter role, the copy follows it once the host syncs the starter roles (`services.SyncStarterRoles()`): what the starter role gained is added, what it lost is taken out, and what the tenant changed itself stays. The sync also gives an existing tenant a copy of a starter role that the application added later.
+A ready-made role the application offers. A tenant is given a copy of every starter role seeded for its shape when it is provisioned. The copy stores the key of its starter role. The tenant can rename the copy and change its permissions.
+
+When the host calls `services.SyncStarterRoles()`, the copy gets the permissions that the starter role gained, and loses the permissions that the starter role lost. Changes that the tenant made stay. An existing tenant also gets a copy of a starter role that the application added later.
 
 | Member | Summary |
 |---|---|
