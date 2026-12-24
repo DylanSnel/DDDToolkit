@@ -98,7 +98,7 @@ A seat outside the organization holds no right and has no placement. While the c
 | [`ReadableUnits()`](#readableunits) | The units the caller belongs to: each unit it is placed in, and every unit below it. |
 | [`UnitsUnder(TUnitId)`](#unitsundertunitid) | `unit` and every unit below it, in the caller's tenant: the part of the tree that hangs under one unit, read from the closure. |
 | [`RolesWithPermission(string)`](#roleswithpermissionstring) | The tenant's active roles that grant `permission`. |
-| [`RolesThatGive(string)`](#rolesthatgivestring) | The tenant's active roles that grant `permission`, also for a seat outside the organization that reads no roles (`NarrowOutsideSeats`). |
+| [`RolesThatGive(string)`](#rolesthatgivestring) | The tenant's active roles that grant `permission`. |
 | [`RolesWithPermission(IReadOnlyCollection<string>)`](#roleswithpermissionireadonlycollectionstring) | Every pair of one of the tenant's active roles and a permission of `permissions` it grants: [`RolesWithPermission`](#roleswithpermissionstring) for several permissions in one query. |
 | [`PermissionsIHoldAt(TUnitId)`](#permissionsiholdattunitid) | Every live permission the caller holds now that reaches `unit`, each once. |
 | [`SeatsHoldingPermissionAt(string, TUnitId)`](#seatsholdingpermissionatstring-tunitid) | Who holds `permission` at `unit` now: the active seats with a right for it that applies now, held at the unit or at a unit above it. |
@@ -250,7 +250,7 @@ var leading = await db.Tenancy().RolesWithPermission("projects.crew.manage").ToL
 IQueryable<TRoleId> RolesThatGive(string permission)
 ```
 
-The tenant's active roles that grant `permission`, also for a seat outside the organization that reads no roles (`NarrowOutsideSeats`). Take this query in an access check that compares a role the caller holds with the roles that grant the permission. A list or a picker takes [`RolesWithPermission`](#roleswithpermissionstring).
+The tenant's active roles that grant `permission`. The query also returns the roles to a seat outside the organization while `ApplicationCatalogue.NarrowOutsideSeats` is on. That setting is on by default and hides the roles from such a seat. Take this query in an access check that compares a role the caller holds with the roles that grant the permission. A list or a picker takes [`RolesWithPermission`](#roleswithpermissionstring).
 
 **Parameters**
 
