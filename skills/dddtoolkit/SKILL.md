@@ -722,8 +722,8 @@ leaves the module, the record, the scope, the actor and the tenant of the entry 
 `GetBy([Parent] AuditEntry entry)` that returns `RecordedActor<SeatId>`. `AuditChange.ItemId` and
 `AuditValue.ReferenceType` have `[Bookkeeping]` too (0.69.0). `IAuditTrailDataLoader<AuditEntry>` takes
 `new AuditTrailKey(subject, paging)` with HotChocolate's `PagingArguments` and returns a `Result<Page<AuditEntry>>`
-(0.69.0), so the paged field ends in `.ToConnectionAsync()`. Set `AllowBackwardPagination = false` on that field. Full pages: `audit/overview` and
-`audit/storing-and-reading`.
+(0.69.0), so the paged field ends in `.ToConnectionAsync()`. Set `AllowBackwardPagination = false` on that field.
+Full pages: `audit/overview` and `audit/storing-and-reading`.
 
 ## Sign-in for a web app (BFF)
 

@@ -181,7 +181,8 @@ public static async Task<PageConnection<AuditEntry>> GetHistoryAsync(
     => await sender.Send(new ListProjectHistoryQuery(project.Id, paging), cancellationToken).ToConnectionAsync();
 ```
 
-- A page has 25 entries without `first`, and at most 200 entries.
+- A page has 25 entries without `first`. The reader returns at most 200 entries. `MaxPageSize = 100` limits the field in this
+  example to 100 entries.
 - The reader does not count the entries, so the page has no total count. The connection type has no field `totalCount`. See
   [Total count of a connection](../graphql.md#total-count-of-a-connection).
 - `AuditTrailKey` throws an `ArgumentException` for paging arguments with `last` or `before`. The history is read from the
