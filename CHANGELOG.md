@@ -38,6 +38,10 @@ DTS Pro 0.69.0 comes out with this release.
   change tracker. Every later message of the batch on the same context then failed with "Unexpected entry.EntityState:
   Detached". The outbox delivered the failed messages again after the retry delay.
 
+### Documentation
+
+- The Tenancy docs and the skill describe `TenantService.ReopenAsync` of DTS Pro, with a diagram of the statuses of a tenant.
+
 ## [0.68.0] - 2026-12-24
 
 DTS Pro 0.68.0 comes out with this release.

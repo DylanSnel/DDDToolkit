@@ -27,7 +27,7 @@ their names can still change.
 
 | | Contains | Rules the package enforces |
 |---|---|---|
-| **Tenant** | Its slug, status and shape | A tenant goes from provisioned to active. It can be suspended and reactivated. A closed tenant stays closed. The shape changes only from flat to hierarchical. |
+| **Tenant** | Its slug, status and shape | A tenant goes from provisioned to active. It can be suspended and reactivated. It can be closed and [reopened](operators-and-history.md#status-of-a-tenant). The shape changes only from flat to hierarchical. |
 | **Organization** | The tree of **OrganizationUnits** | One root, no cycles, a depth of at most 32. A unit is archived and never deleted. |
 | **Seat** | A person in a tenant, of one **kind**, with **Placements** at units and **RoleGrants** at each placement | One placement per unit, and one primary placement. Only active roles are granted. An invited seat has no identity until its invitation is accepted. After that the seat's identity and kind never change. A seat of a kind outside the organization has no placements. |
 | **Role** | A name and its **Permissions** | Only permissions from the catalogue. The permissions they imply are added. |
