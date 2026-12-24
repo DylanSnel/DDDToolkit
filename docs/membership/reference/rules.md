@@ -122,11 +122,11 @@ public IReadOnlyList<string> EveryMemberPermissions { get; }
 The permissions marked `EveryMember`, in the order they are declared. No two of them list the same kind of seat, so a member holds at most one of these permissions by being a member. A member sees the resource with the permission that its kind may hold.
 
 ```csharp
-[On<Workshop>(EveryMember = true)] public const string View = "workshops.view";
-[On<Workshop>(EveryMember = true, Kinds = [HarborSeatKinds.Guest])] public const string Visit = "workshops.visit";
+[On<Quay>(EveryMember = true)] public const string View = "quays.view";
+[On<Quay>(EveryMember = true, Kinds = [HarborSeatKinds.Guest])] public const string Visit = "quays.visit";
 ```
 
-Rhea has a seat inside the organization and holds `workshops.view` on each workshop with Rhea as a member. Mira is a guest and holds `workshops.visit` on each workshop with Mira as a member.
+Rhea has a seat inside the organization and holds `quays.view` on each quay with Rhea as a member. Mira is a guest and holds `quays.visit` on each quay with Mira as a member.
 
 #### `ManagesMembersPermission`
 
@@ -958,7 +958,7 @@ public bool EveryMember { get; set; }
 
 Whether every member holds the permission by being a member, whatever roles it holds, or none. Usually the permission that sees the resource. `false` unless said.
 
-`EveryMember = true`: being put on a resource is enough to hold it, for as long as the membership runs. Where the rules let a resource be reached from above it is also the permission that sees it from there: a caller that holds it where the resource sits sees the resource. A resource has at most one such permission for each kind of seat. A second permission is marked for other [`Kinds`](#kinds), such as `workshops.visit` for visitors, who then see the resource without holding `workshops.view`. The permission for the kinds inside the organization is the one that sees the resource from above.
+With `EveryMember = true`, a member holds the permission for as long as the membership runs. The rules can let a resource be reached from above. A caller that holds this permission where the resource sits then sees the resource. A resource has at most one such permission for each kind of seat. Mark a second permission for other [`Kinds`](#kinds), such as `quays.visit` for guests. A guest then sees the resource without holding `quays.view`. Only the permission for the kinds inside the organization shows the resource to a caller from above.
 
 #### `InRoles`
 

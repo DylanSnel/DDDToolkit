@@ -324,7 +324,8 @@ public sealed partial class ShopSeat
   whether a role with that audience may hold the permission. A role screen calls `IsFor` to build its list of
   permissions. `SeatService.GrantAsync` gives a role of every audience at a unit. A handler that refuses a role for a
   resource checks `role.Audience`. The column `Roles.Audience` needs an EF Core migration.
-- **A role for a guest on a resource has `RoleAudience.Outside`.** It may hold the same permissions as `Resource`. Declare two sets
+- **A role for a guest on a resource has `RoleAudience.Outside`.** A role with `Outside` may hold the same
+  permissions as a role with `Resource`. Declare two sets
   on the resource: `Roles.External(TenancyFunctions.RolesWithPermission, sets: [RoleSet.Named("Staff", kinds:
   [SeatKinds.InOrganization]), RoleSet.Named("Visitors", kinds: [HarborSeatKinds.Guest], membersManagedWith:
   WorkshopPermissions.Visitors)])`. Roles with `Outside` are in the second set, all others in the first. The member service refuses
