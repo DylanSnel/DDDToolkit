@@ -13,6 +13,8 @@ not get the field.
 
 ## Scope of Extensibility
 
+- **Record kinds.** A record kind is the kind of record that a field belongs to. For example, `Works.WorkOrder` is the
+  record kind of the work orders.
 - **Supplied fields.** The application writes the definitions in code. A tenant without a copy has these fields, and gets a
   new field with the release that adds it.
 - **A copy per tenant.** `IFieldService.CreateCopiesAsync` copies the supplied fields into the tables of the module.
