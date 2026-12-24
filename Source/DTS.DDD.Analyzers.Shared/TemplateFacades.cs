@@ -111,7 +111,8 @@ namespace DTS.DDD.Analyzers.Common;
 /// the module's own name for the package's class, and in the global namespace it would meet the class of the module that
 /// declares the classes in every project that sees both. So the module's code under that namespace names it, and no
 /// other module sees it there. What is in the way of it is judged in that namespace, as in the global one for the others.
-/// The project also gets the alias of each interface whose type parameters all take ids, closed over the line's.
+/// The project also gets an alias of each interface whose type parameters all take ids, closed over the ids that the line
+/// names. The alias is global.
 /// </para>
 /// <para>
 /// <b>An interface.</b> The storage of a package implements the interface of the package, and the container returns that
@@ -564,7 +565,8 @@ internal static class TemplateFacades
         var line = names.TryGetValue(type, out var here) ? here : null;
         var name = line?.Name ?? DefaultNameOf(type);
 
-        // An alias has no namespace, and it works in this project only, so it meets no alias of another module.
+        // A global using alias has no namespace. The alias is visible only in this project, so its name cannot clash with an
+        // alias of another module.
         var space = type.TypeKind == TypeKind.Interface ? string.Empty : scope;
         var closing = new Closing(type, name, takes, where, module, line, space, OverALine: true);
         var outcome = Closed(closing, take => fromLines[take.Key], static _ => false, compilation, cancellationToken);
@@ -835,7 +837,7 @@ internal static class TemplateFacades
     /// </param>
     /// <param name="Namespace">
     /// Where the class is written: the global namespace, empty, for a class closed over classes; the project's root
-    /// namespace for one closed over a line's ids.
+    /// namespace for a class closed over the ids of a line. Empty for the alias of an interface.
     /// </param>
     /// <param name="OverALine">Whether the ids come from a line of this project and not from its classes.</param>
     private sealed record Closing(INamedTypeSymbol Type, string Name, TemplateRegistrations.Take[] Takes, LocationInfo? Where, string? Module, GivenName? Line, string Namespace = "", bool OverALine = false);

@@ -616,26 +616,26 @@ using (access.BeginSystemIn(tenant, scope: "billing"))
 ## Reading roles and units from another module
 
 A module such as Projects sometimes needs a fact about a role or a unit. For example, a project goes only into an active
-unit, and the first member of a team gets the role "Project lead". The module Tenants owns the units and the roles. Projects
-asks for them through `ITenancyClient`, the contract of Tenancy for other modules.
+unit, and the first member of a team gets the role "Project lead". The Tenants module owns the units and the roles. A handler
+of Projects calls `ITenancyClient`, the contract of Tenancy for other modules.
 
-The diagram shows the calls. Purple is the client. Green is the module that owns the data. Grey is the way that the client
-replaces.
+The diagram shows the call. Purple is the client. Green is the module that owns the data. Grey is the client for a separate
+service, which this application does not have.
 
 ```mermaid
 flowchart LR
     handler["<b>Handler of Projects</b><br/><small>OpenProject</small>"]
     client["<b>TenancyClient</b><br/><small>IsActiveUnitAsync(unit)</small>"]
     tenancy["<b>Module Tenants</b><br/><small>units and roles</small>"]
-    query["<b>Query on Tenancy's rows</b><br/><small>in the context of Projects</small>"]
+    service["<b>Tenants as a service</b><br/><small>a client of your own, with gRPC</small>"]
     handler --> client --> tenancy
-    handler -.-> query
+    client -.-> service
     classDef strong fill:#5b2ec933,stroke:#5b2ec9,stroke-width:2px
     classDef good fill:#1f8a5b26,stroke:#1f8a5b
     classDef muted fill:none,stroke:#9a9ab5,stroke-dasharray:4 3,color:#9a9ab5
     class client strong
     class tenancy good
-    class query muted
+    class service muted
 ```
 
 `AddTenancy` registers the client. A project with the [`TenancyIds` line](#calls-closed-over-your-ids) takes it by the name
@@ -672,20 +672,21 @@ public sealed class OpenProjectHandler(TenancyClient tenancy, IProjectRepository
 
 - **The current caller.** The client reads as the current caller and in the current tenant. It returns nothing of another
   tenant. System work outside a tenant gets an `InvalidOperationException`.
-- **Data and no query.** Every method returns a finished result. A module cannot join its tables with the tables of Tenancy
-  through the client.
+- **Finished results.** Every method returns a finished list or record. A module cannot join its tables with the tables of
+  Tenancy through the client.
 - **Names.** A role or a unit has no name in the client. The module stores the id. The GraphQL gateway or the screen reads the
-  name from the module Tenants.
-- **Reads only.** A change of a role, a unit or a grant is a command of the module Tenants.
-- **Transactions.** The client reads through the context of the module Tenants, in a scope of its own. A call is no part of the
+  name from the Tenants module.
+- **Reads only.** A change of a role, a unit or a grant is a command of the Tenants module.
+- **Transactions.** The client reads through the context of the Tenants module, in a scope of its own. A call is no part of the
   transaction of your handler. Another caller can archive the unit right after the check.
 - **Lists.** To filter a list on what the caller may see, use [`db.Tenancy()`](who-may-do-what.md#tenancys-queries) in the
   query of your module. The database then filters in one SQL statement.
 - **Reactions.** To act on a change in Tenancy, such as a deactivated seat, handle an
   [integration event](#publishing-an-event).
-- **A separate service.** In a modular monolith the client runs in the same process, without a network call. When the module
-  Tenants becomes a separate service, register another `ITenancyClient`, for example one that calls the service with gRPC.
-  The handlers stay the same. The access check and RLS then need a copy of the rights in the database of the module.
+- **A separate service.** In a modular monolith the client runs in the same process, without a network call. When the Tenants
+  module becomes a separate service, register another `ITenancyClient`, for example one that calls the service with gRPC.
+  The handlers stay the same. The access check and row level security (RLS) then need a copy of the permissions and the
+  grants in the database of the module.
 
 Membership has two registrations on the client, in the package `DylansTechStack.Pro.Membership.Tenancy`. They
 return the owner role of a resource and the roles that a member can hold

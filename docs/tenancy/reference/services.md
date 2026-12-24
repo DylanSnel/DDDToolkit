@@ -7544,7 +7544,7 @@ The client writes nothing. A module changes a role or a unit with a command of t
 
 Each method reads as the current caller, with the row access rules of that caller. System work in a tenant reads that tenant. A caller who is nobody reads nothing. Every method throws an `InvalidOperationException` for system work outside every tenant.
 
-The methods return data and no query, and a call is no part of a transaction of the module. Another caller can archive a role or a unit right after the call.
+Every method returns a finished list or record. A call is no part of a transaction of the module. Another caller can archive a role or a unit right after the call.
 
 To filter a list of a module in the database of Tenancy, compose `db.Tenancy().UnitsWhereIHold(...)` into the query of the module. The database then filters in one statement. A module in another database uses [`ListUnitsWhereIHoldAsync`](#listunitswhereiholdasyncstring-cancellationtoken). A role or a unit comes back without its name. The services of Tenancy return the names.
 
