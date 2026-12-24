@@ -413,7 +413,7 @@ A later version of your application can declare a new starter role, for example 
 it is provisioned. An existing tenant gets the role from the sync:
 
 - The sync makes a role for each starter role that is seeded for the tenant's shape and that the tenant has no copy of. The role
-  has the name and the description of the catalogue, because the sync does not know the language of the tenant.
+  has the name and the description of the catalogue. The sync translates neither of them.
 - No seat holds the new role. An administrator grants it.
 - An archived copy counts as a copy, so the sync does not make an archived role again.
 - When another role of the tenant has the name, the sync makes no role and logs a warning with the id of the tenant and the
