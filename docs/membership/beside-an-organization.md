@@ -352,8 +352,8 @@ flowchart LR
     class tove bad
 ```
 
-A guest and a seat inside the organization can hold different permissions to see the same resource. For example, a client visits a quay without
-reading the list of the crew. Mark one `EveryMember` permission for each side. The generator reports
+A guest and a seat inside the organization can hold different permissions to see the same resource. For example, a guest such as Mira visits a quay
+without reading the list of the crew. Mark one `EveryMember` permission for each side. The generator reports
 [DDD00093](../diagnostics.md#ddd00093) when the two permissions have a kind in common:
 
 ```csharp
