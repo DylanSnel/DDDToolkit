@@ -95,8 +95,9 @@ options.OperatorTokenRoles.UnionWith(ShopOperators.TokenRoles);
 
 ### Status of a tenant
 
-`TenantService` changes the status of a tenant, and only system work in that tenant can call these methods. A command
-marked `[Operator]` with a `[ForTenant]` member runs as such work. Use `SuspendAsync` for a pause, for example an unpaid
+`TenantService` changes the status of a tenant. Only system work in that tenant can call `SuspendAsync`,
+`ReactivateAsync`, `CloseAsync` and `ReopenAsync`. A command marked `[Operator]` with a `[ForTenant]` member runs as system
+work in the tenant that the member names. Use `SuspendAsync` for a pause, for example an unpaid
 invoice. Use `CloseAsync` when the contract of a tenant ends.
 
 The diagram shows the statuses (purple: the active tenant; red: the access check refuses the seats of the tenant with

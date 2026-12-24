@@ -304,8 +304,9 @@ public sealed partial class ShopSeat
 - **Suspend, close and reopen a tenant.** `tenants.SuspendAsync(reason, ct)`, `ReactivateAsync(ct)`, `CloseAsync(reason, ct)`
   and `ReopenAsync(ct)` accept only system work in that tenant. Call them from a command with `[Operator]` and
   `[ForTenant] TenantId Tenant`. The access check refuses the seats of a suspended or closed tenant with
-  `Tenancy.Tenant.Inactive`. A closed tenant keeps every row, and `ReopenAsync` makes the tenant active with the seats, units,
-  roles and grants that it had. `ReopenAsync` does not check that an administrator remains.
+  `Tenancy.Tenant.Inactive`. A closed tenant keeps every row. `ReopenAsync` makes the tenant active again with the
+  seats, units, roles and grants that the tenant had at the closing. `ReopenAsync` does not check that an administrator
+  remains.
 - **Role keys.** Every role has a `Key` (the value object `RoleKey`, such as `site-lead`), unique in the tenant and
   fixed when the role is made. Refer to a role by its key in configuration that moves between environments, never by
   its id. A copy of a starter role gets the starter role's key. `roles.CreateAsync(name, ..., key:)` takes a key for
