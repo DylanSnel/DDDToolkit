@@ -644,7 +644,7 @@ Whether a tenant's organization is a tree or only its root. A tenant starts flat
 public enum TenantStatus
 ```
 
-The status of a tenant. A provisioned tenant becomes active. System work in the tenant, such as an operator's command marked `[Operator]`, suspends and reactivates the tenant, and closes and reopens it.
+The status of a tenant. A provisioned tenant becomes active. System work in the tenant suspends and reactivates the tenant, and closes and reopens the tenant. The handler of a command marked `[Operator]` runs as operator work in the tenant of its `[ForTenant]` member.
 
 | Member | Summary |
 |---|---|
@@ -772,7 +772,7 @@ A tenant was closed. `TenantReopened` follows when system work in the tenant reo
 | [`TenantClosed(TTenantId, string, TenancyActor<TSeatId>?)`](#tenantclosedttenantid-string-tenancyactortseatid) | The primary constructor. The summary of the type describes what the constructor makes. |
 | `TTenantId TenantId { get; init; }` | The tenant closed. |
 | `string Reason { get; init; }` | Why it was closed, as the command gave it. |
-| `TenancyActor<TSeatId>? By { get; init; }` | Who made the change: the actor of the caller whose command raised it, a seat as itself, or the system, an operator, a token or an integration the work was begun for ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)). `null` only where the aggregate was changed outside the package's services, with no actor handed to it. |
+| `TenancyActor<TSeatId>? By { get; init; }` | The actor who closed the tenant ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)). The actor is a seat, the system, an operator, a token or an integration. The value is `null` when code changed the aggregate outside the services of the package and passed no actor. |
 
 #### `TenantClosed(TTenantId, string, TenancyActor<TSeatId>?)`
 
@@ -786,7 +786,7 @@ The primary constructor. The summary of the type describes what the constructor 
 
 - `TenantId`: The tenant closed.
 - `Reason`: Why it was closed, as the command gave it.
-- `By`: Who made the change: the actor of the caller whose command raised it, a seat as itself, or the system, an operator, a token or an integration the work was begun for ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)). `null` only where the aggregate was changed outside the package's services, with no actor handed to it.
+- `By`: The actor who closed the tenant ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)). The actor is a seat, the system, an operator, a token or an integration. The value is `null` when code changed the aggregate outside the services of the package and passed no actor.
 
 ### `TenantProvisioned<TTenantId, TSeatId>`
 
@@ -868,7 +868,7 @@ A closed tenant became active again.
 |---|---|
 | [`TenantReopened(TTenantId, TenancyActor<TSeatId>?)`](#tenantreopenedttenantid-tenancyactortseatid) | The primary constructor. The summary of the type describes what the constructor makes. |
 | `TTenantId TenantId { get; init; }` | The tenant reopened. |
-| `TenancyActor<TSeatId>? By { get; init; }` | Who made the change: the actor of the caller whose command raised it, a seat as itself, or the system, an operator, a token or an integration the work was begun for ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)). `null` only where the aggregate was changed outside the package's services, with no actor handed to it. |
+| `TenancyActor<TSeatId>? By { get; init; }` | The actor who reopened the tenant ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)). The actor is a seat, the system, an operator, a token or an integration. The value is `null` when code changed the aggregate outside the services of the package and passed no actor. |
 
 #### `TenantReopened(TTenantId, TenancyActor<TSeatId>?)`
 
@@ -881,7 +881,7 @@ The primary constructor. The summary of the type describes what the constructor 
 **Parameters**
 
 - `TenantId`: The tenant reopened.
-- `By`: Who made the change: the actor of the caller whose command raised it, a seat as itself, or the system, an operator, a token or an integration the work was begun for ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)). `null` only where the aggregate was changed outside the package's services, with no actor handed to it.
+- `By`: The actor who reopened the tenant ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)). The actor is a seat, the system, an operator, a token or an integration. The value is `null` when code changed the aggregate outside the services of the package and passed no actor.
 
 ### `TenantShapeChanged<TTenantId, TSeatId>`
 

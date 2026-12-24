@@ -48,7 +48,7 @@ public class TenantService<TTenant, TTenantId, TOrganization, TUnit, TUnitId, TS
 
 Provisions a tenant with its roles and its first administrator, changes the shape of a tenant, and suspends, reactivates, closes and reopens a tenant. For the application's operators, the service lists the tenants. Your code takes the service as `TenantService`, a class that the generator writes, closed over your classes and ids. The container makes the service per scope. Each command returns the changed tenant of the unit of work.
 
-Provisioning is the one thing system work outside any tenant does. Suspending, reactivating, closing and reopening are system work inside the tenant, and act on that tenant: whoever carries them out begins `access.BeginSystemIn(tenant)` first, or sends a command marked `[Operator]` with the tenant on a `[ForTenant]` member, which runs as operator work in that tenant, so acting on another tenant cannot be expressed.
+Provisioning is the only change that system work outside any tenant makes. `SuspendAsync`, `ReactivateAsync`, `CloseAsync` and `ReopenAsync` accept only system work in the caller's tenant, and they change that tenant. Before the call, your code begins `access.BeginSystemIn(tenant)`. Your code can also send a command marked `[Operator]` with the tenant on a `[ForTenant]` member. The pipeline runs the handler of that command as operator work in the named tenant. A caller cannot use these methods to change another tenant.
 
 The organization's name is the tenant's name, and `OrganizationService.RenameAsync` changes it.
 
