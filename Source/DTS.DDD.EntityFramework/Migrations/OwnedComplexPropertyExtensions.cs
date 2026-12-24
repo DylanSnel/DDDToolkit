@@ -1,7 +1,8 @@
 using Microsoft.EntityFrameworkCore.Metadata;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
-// The model snapshot that `dotnet ef` writes always imports this namespace, so the snapshot finds the method.
+// The model snapshot that `dotnet ef` writes always imports this namespace, so the compiler resolves b1.ComplexProperty(...) to
+// the method below.
 #pragma warning disable IDE0130
 namespace Microsoft.EntityFrameworkCore;
 #pragma warning restore IDE0130
