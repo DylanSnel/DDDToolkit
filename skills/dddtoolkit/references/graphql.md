@@ -125,7 +125,9 @@ public static async Task<IReadOnlyDictionary<ProjectId, ProjectCrew>> GetCrewByP
   with its parent. No hand-written `BatchDataLoader` class.
 - A list is paged by HotChocolate: the query takes GreenDonut's `PagingArguments` and answers `Page<T>`,
   the read orders by keys that together are unique and calls `ToPageAsync`, and the field answers
-  `PageConnection<T>` (`[UseConnection]` for page sizes or a total count). A field cannot return
+  `PageConnection<T>` (`[UseConnection]` for page sizes or a total count). `AddDDDToolkitTypes()` leaves `totalCount` out of a
+  connection when `IncludeTotalCount` is `false` for every field that returns the connection (0.69.0). A field without the
+  option has the value of `ModifyPagingOptions`, which is `false` by default. A field cannot return
   `Result<PageConnection<T>>`. For a query that returns `Result<Page<T>>`, write
   `=> await sender.Send(query, ct).ToConnectionAsync();` (`DTS.DDD.HotChocolate.Paging`, 0.65.0). A failed result
   becomes the coded GraphQL error. A REST route maps `size` and

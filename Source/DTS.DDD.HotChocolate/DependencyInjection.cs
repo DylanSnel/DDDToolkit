@@ -26,6 +26,8 @@ public static class DependencyInjection
     /// the application names it.</item>
     /// <item><see cref="ShareableValueObjectsInterceptor"/> marks value objects <c>@shareable</c> in a Fusion source
     /// schema.</item>
+    /// <item><see cref="ConnectionTotalCountInterceptor"/> leaves <c>totalCount</c> out of a connection when
+    /// <c>IncludeTotalCount</c> is <c>false</c> for every field that returns the connection.</item>
     /// </list>
     /// </summary>
     /// <remarks>
@@ -60,6 +62,7 @@ public static class DependencyInjection
         builder.TryAddTypeInterceptor(typeof(PersonalDataAndBookkeepingFieldsInterceptor));
         builder.TryAddTypeInterceptor(typeof(DisplayNameTypesInterceptor));
         builder.TryAddTypeInterceptor(typeof(ShareableValueObjectsInterceptor));
+        builder.TryAddTypeInterceptor(typeof(ConnectionTotalCountInterceptor));
 
         // The fields of a class marked for another schema, [GraphQLSchema(name)], leave this one.
         var kind = schemaKind ?? builder.Name;
