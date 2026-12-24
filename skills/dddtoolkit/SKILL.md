@@ -742,6 +742,8 @@ module has the table, and the other modules publish.
 - Write `[RowAccess]` rules for the row class and for `WorkItemVersion`. A seat reads its own rows and no version.
 - A handler reads through `IWorkItemsByPersonDataLoader<SeatId>`. A row gives no permission. The command of the module that owns the
   work checks the permission.
+- `PersonId`, `ScopeType` and `ScopeId` of a row have `[Bookkeeping]`. A type extension returns the record that the work
+  belongs to.
 
 Full pages: `worklist/overview`, `worklist/publishing-work` and `worklist/storing-and-reading`.
 
