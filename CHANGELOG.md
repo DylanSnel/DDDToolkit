@@ -16,12 +16,30 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
   `RoleAudience.Outside` and the parameter `sets` of `Roles.External` of DTS Pro.
 - The page of DDD00093 and the agent skill describe two permissions with `EveryMember` for different kinds of seat.
 
+## [0.69.0] - 2026-12-24
+
+DTS Pro 0.69.0 comes out with this release.
+
+### Changed
+
+- `AddDDDToolkitTypes()` registers `ConnectionTotalCountInterceptor`. The interceptor removes `totalCount` from the connection
+  type of a `PageConnection<T>` when `IncludeTotalCount` is `false` for every field that returns the connection. `false` is
+  the default of HotChocolate. Before this version a query for `totalCount` on such a field got an error when the query ran.
+  An application that keeps `totalCount` sets `[UseConnection(IncludeTotalCount = true)]` on a field that returns the
+  connection, or calls `ModifyPagingOptions(options => options.IncludeTotalCount = true)`.
+- The page `docs/audit/storing-and-reading.md` and the agent skill describe the paging of DTS Pro 0.69.0. The key of
+  `IAuditTrailDataLoader<TEntry>` takes `PagingArguments`, and the DataLoader returns a `Result<Page<TEntry>>`.
+
 ### Fixed
 
 - `DomainEventInbox` also removes an entity that Entity Framework refused to track, because the context tracks another
   instance with the same key. Before this version, a message whose handler failed on a tracked key left the entity in the
   change tracker. Every later message of the batch on the same context then failed with "Unexpected entry.EntityState:
   Detached". The outbox delivered the failed messages again after the retry delay.
+
+### Documentation
+
+- The Tenancy docs and the skill describe `TenantService.ReopenAsync` of DTS Pro, with a diagram of the statuses of a tenant.
 
 ## [0.68.0] - 2026-12-24
 
