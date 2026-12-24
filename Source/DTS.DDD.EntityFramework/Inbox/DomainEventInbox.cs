@@ -1,8 +1,11 @@
+using System.Runtime.CompilerServices;
 using DTS.DDD.BaseTypes;
 using DTS.DDD.EntityFramework.Integration;
 using DTS.DDD.EntityFramework.Options;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.ChangeTracking;
+using Microsoft.EntityFrameworkCore.ChangeTracking.Internal;
+using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 
@@ -268,12 +271,55 @@ public sealed class DomainEventInbox<TContext> where TContext : DbContext
     {
         foreach (var entry in Entries())
         {
-            if (!trackedBefore.Contains(entry.Entity))
+            if (trackedBefore.Contains(entry.Entity))
             {
-                entry.State = EntityState.Detached;
+                continue;
             }
+
+            if (entry.State == EntityState.Detached)
+            {
+                RemoveRefusedEntry(entry);
+                continue;
+            }
+
+            entry.State = EntityState.Detached;
         }
     }
+
+#pragma warning disable EF1001 // The state manager is Entity Framework's internal API.
+    /// <summary>
+    /// Removes an entry that Entity Framework refused to track because the context tracks another instance with the
+    /// same key. Entity Framework puts the entry in the list of its new state before it finds the other instance, and
+    /// throws before it sets the state. The entry then stays in the list as <see cref="EntityState.Detached"/>, setting
+    /// that state again does nothing, and every later save on the context fails with
+    /// "Unexpected entry.EntityState: Detached".
+    /// </summary>
+    private void RemoveRefusedEntry(EntityEntry entry)
+    {
+        if (_context.GetService<IStateManager>() is not StateManager manager)
+        {
+            return;
+        }
+
+        try
+        {
+            var lists = EntriesByState(manager);
+            foreach (var state in (ReadOnlySpan<EntityState>)[EntityState.Added, EntityState.Modified, EntityState.Deleted, EntityState.Unchanged])
+            {
+                lists.Update(entry.GetInfrastructure(), EntityState.Detached, state);
+            }
+        }
+        catch (MissingFieldException exception)
+        {
+            // Another version of Entity Framework can rename the field. The failure of the handler is the one to report.
+            _logger.LogWarning(exception, "The refused entry of {EntityType} could not be removed from {Context}.", entry.Metadata.DisplayName(), typeof(TContext).Name);
+        }
+    }
+
+    /// <summary>The lists in which the state manager keeps its entries by state. No public member removes a refused entry from them.</summary>
+    [UnsafeAccessor(UnsafeAccessorKind.Field, Name = "_entityReferenceMap")]
+    private static extern ref readonly EntityReferenceMap EntriesByState(StateManager manager);
+#pragma warning restore EF1001
 
     /// <summary>The tracked entries as they stand, without the change detection a plain read would run first.</summary>
     private List<EntityEntry> Entries()

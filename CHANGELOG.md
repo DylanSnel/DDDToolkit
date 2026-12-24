@@ -10,6 +10,13 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 
 ## [Unreleased]
 
+### Fixed
+
+- `DomainEventInbox` also removes an entity that Entity Framework refused to track, because the context tracks another
+  instance with the same key. Before this version such a failed message left the entity in the change tracker. Every later
+  message on the same context in that batch then failed with "Unexpected entry.EntityState: Detached", and the outbox
+  delivered those messages again after the retry delay.
+
 ## [0.68.0] - 2026-12-24
 
 DTS Pro 0.68.0 comes out with this release.
