@@ -12,8 +12,9 @@ The client has the contact Tove and the location Pier 12.
 
 ## Scope of Clients
 
-- **Client.** A client has a unique name and an optional unique code. It also has contact details, a billing address and
-  registration numbers, such as the number of the Dutch chamber of commerce (KVK).
+- **Client.** A client has a name and an optional code. Both are unique in the scope that the application sets, such as the
+  tenant. A client also has contact details, a billing address and registration numbers, such as the number of the Dutch
+  chamber of commerce (KVK).
 - **Company register.** A form can search a register such as the Dutch trade register. The client stores which values come
   from the register and when the application read them.
 - **Parent.** An organization can have an organization above it, on any number of levels. The service refuses a cycle.

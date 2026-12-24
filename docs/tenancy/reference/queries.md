@@ -333,7 +333,7 @@ IQueryable<PermissionGrant<TSeatId, TUnitId, TRoleId>> GrantsWithPermissionAt(
 
 The grants that give `permission` at `unit` now. Each row has the seat, the unit of the grant and the role. The grant is at the unit or at a unit above it, and its seat is active.
 
-For a permission in `ApplicationCatalogue.HoldersShown`, a seat reads every such grant of its tenant. A seat outside the organization does not, while the catalogue narrows such seats. For another permission a seat reads the same grants as with [`SeatsHoldingPermissionAt`](#seatsholdingpermissionatstring-tunitid). System work in a tenant reads every grant of that tenant. A caller without a sign-in reads no grant.
+For a permission in `ApplicationCatalogue.HoldersShown`, a seat reads every such grant of its tenant. A seat outside the organization reads none of these grants while the catalogue narrows such seats. For another permission a seat reads the same grants as with [`SeatsHoldingPermissionAt`](#seatsholdingpermissionatstring-tunitid). System work in a tenant reads every grant of that tenant. A caller without a sign-in reads no grant.
 
 **Parameters**
 

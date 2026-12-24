@@ -62,6 +62,13 @@ public sealed partial class ClientNote
 
 ## Map the tables
 
+Two methods map the classes in the context of the module. `AddClients` maps `Clients`, `ClientContacts` and
+`ClientLocations`. `AddClientNotes` maps `ClientNotes`.
+
+The argument `scope` of `AddClients` is the first column of the unique indexes on the name and the code. With the tenant as
+the scope, two tenants can each have a client with the name Eastport Authority. Without a `scope` a name is unique in the
+table.
+
 **Infrastructure/Persistence/ClientsContext.cs**
 
 ```csharp
@@ -72,12 +79,13 @@ protected override void OnModelCreating(ModelBuilder modelBuilder)
 }
 ```
 
-`AddClients` maps `Clients`, `ClientContacts` and `ClientLocations`. `AddClientNotes` maps `ClientNotes`. The `scope` is the
-first column of the unique indexes on the name and the code. With the tenant as the scope, two tenants can each have a client
-with the name Eastport Authority. Without a `scope` a name is unique in the table. Add a migration to your context after this
-step, because the package has no migrations.
+Add a migration to your context after this step, because the package has no migrations.
 
 ## Register Clients
+
+The host registers the services, the tables and the DataLoaders of Clients. The application gives the list of roles that a
+contact can have, such as `invoicing` for a person who gets the invoices. An application with Tenancy also registers the
+classes that get the tenant of the caller.
 
 **Program.cs**
 

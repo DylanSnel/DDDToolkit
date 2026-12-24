@@ -1740,7 +1740,7 @@ Namespace `DTS.Tenancy.EntityFramework`.
 public static class TenancyAccessEvents
 ```
 
-The domain events of Tenancy that change who may do what. The event log keeps them with `AddTenancyEventLog`, and the audit keeps them with `KeepAccessEvents` of `DTS.Audit.Tenancy`.
+The domain events of Tenancy that change who may do what. `AddTenancyEventLog` stores these events in the event log. `KeepAccessEvents` of `DTS.Audit.Tenancy` stores these events in the audit.
 
 | Member | Summary |
 |---|---|
