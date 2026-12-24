@@ -677,8 +677,9 @@ callers lets a seat read the entries of its tenant. The rule for `RowAccessRoles
 The request that reads a history has the access attribute for the record, such as `[OnResource(permission)]`. Its
 handler reads through `IAuditReader<AuditEntry>` or `IAuditTrailDataLoader<AuditEntry>`. A property with `[Mask]`,
 `[MaskEmail]`, `[Secret]` or `[PersonalData]` gives a change without the value. `ExecuteUpdate` gives no entry. Do not
-write a history table, a trigger or a comparison of old and new values by hand. In GraphQL, `AddDDDToolkitTypes()` leaves
-out the module, the record, the actor and the tenant of the entry, which have `[Bookkeeping]`. Add the actor with a resolver
+write a history table, a trigger or a comparison of old and new values by hand. `AddDDDToolkitTypes()`
+leaves the module, the record, the scope, the actor and the tenant of the entry out of the GraphQL type. These members have
+`[Bookkeeping]`. Add the actor with a resolver
 `GetBy([Parent] AuditEntry entry)` that returns `RecordedActor<SeatId>`. Full pages: `audit/overview` and
 `audit/storing-and-reading`.
 

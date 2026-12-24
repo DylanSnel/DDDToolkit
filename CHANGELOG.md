@@ -17,7 +17,7 @@ DTS Pro 0.67.0 comes out with this release.
 ### Changed
 
 - The page `docs/audit/storing-and-reading.md` and the agent skill describe the GraphQL type of an audit entry. DTS Pro 0.67.0
-  marks the module, the record and the actor of the entry with `[Bookkeeping]`.
+  marks the module, the record, the scope, the actor and the tenant of the entry with `[Bookkeeping]`.
 
 ## [0.66.0] - 2026-12-24
 

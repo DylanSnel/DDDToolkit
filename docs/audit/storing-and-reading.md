@@ -106,9 +106,9 @@ The request that reads the history states the permission on the record with an a
 `Module`, `SubjectType`, `SubjectId`, `ScopeType`, `ScopeId`, `ActedByKind`, `ActedById`, `ActedByScope` and `TenantId`.
 
 The application adds the actor with a resolver. In an application with Tenancy, the resolver returns
-`RecordedActor<SeatId>`, and `AddTenancyRecordedTypes` declares its GraphQL type `Actor`. The Fusion gateway combines the
-GraphQL schemas of the modules into one schema. The gateway reads `displayName` of the seat through the seat lookup of the module that
-has the seats. See [Who changed a row in GraphQL](../tenancy/operators-and-history.md#who-changed-a-row-in-graphql).
+`RecordedActor<SeatId>`. `AddTenancyRecordedTypes` declares the GraphQL type `Actor` for `RecordedActor<SeatId>`. The Fusion
+gateway combines the GraphQL schemas of the modules into one schema. The gateway reads `displayName` of the seat through the
+seat lookup of the module that has the seats. See [Who changed a row in GraphQL](../tenancy/operators-and-history.md#who-changed-a-row-in-graphql).
 
 **Audit.Api/AuditEntryType.cs**
 
