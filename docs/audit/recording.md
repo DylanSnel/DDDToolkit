@@ -71,6 +71,50 @@ public sealed partial class ProjectMember
 - `[AuditScope]` marks the id of the record above, such as the project of an inspection. One query then reads the
   entries of all inspections of the project.
 
+## Mark the properties of a base class
+
+A client of [Clients](../clients/overview.md) has its name and its code from the base class `ClientAggregate` of the package. The
+application cannot put an attribute on these properties. `Properties` of `[Audited]` on the class names them:
+
+**Domain/Client.cs**
+
+```csharp
+[ClientAggregate<ClientId>]
+[Audited(Properties = [nameof(Client.Name), nameof(Client.Code), nameof(Client.IsActive), "Registration.LegalName"])]
+public sealed partial class Client
+{
+    [OfTenant] public TenantId TenantId { get; private set; }
+
+    [Audited] public int? PaymentDays { get; private set; }
+}
+```
+
+- A dot names one part of a value object. `"Registration.LegalName"` keeps the legal name, and a change of the KVK number
+  gives no entry. The name `"Registration"` keeps every part.
+- The properties of the class itself keep their own `[Audited]`, such as `PaymentDays`.
+- `[Mask]` and the other attributes for sensitive values on the base class still leave the value out of the entry.
+- A name works for a property or a value object in the row of the aggregate root. A name of another member, such as the list
+  `Contacts`, throws an `InvalidOperationException` at the first save and in `AuditedProperties.Of`.
+
+The diagram shows a client in this example. Purple: the class of the application; green: the properties that the audit keeps;
+grey: the properties that give no entry.
+
+```mermaid
+flowchart LR
+    client["<b>Client</b><br/><small>[Audited(Properties = ...)]</small>"]:::strong
+    named["<b>Name, Code, IsActive</b><br/><small>of ClientAggregate</small>"]:::good
+    legal["<b>LegalName</b><br/><small>of Registration</small>"]:::good
+    days["<b>PaymentDays</b><br/><small>of the application</small>"]:::good
+    rest["<b>KvkNumber, BillingAddress</b><br/><small>not named</small>"]:::muted
+    client --> named
+    client --> legal
+    client --> days
+    client -.-> rest
+    classDef strong fill:#5b2ec933,stroke:#5b2ec9,stroke-width:2px
+    classDef good fill:#1f8a5b26,stroke:#1f8a5b
+    classDef muted fill:none,stroke:#9a9ab5,stroke-dasharray:4 3,color:#9a9ab5
+```
+
 ## Values for a screen
 
 `AuditValue` has the value as text and a `Kind`, such as `Date`. The screen formats the value for the language of the
