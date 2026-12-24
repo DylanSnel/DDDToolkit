@@ -4737,7 +4737,7 @@ public sealed class WorkOrder;                  // DDD12001: not partial
 
 [AggregateRoot<Guid>]
 [Extensible("work order")]
-public sealed partial class Permit;             // DDD12001: no record kind
+public sealed partial class Permit;             // DDD12001: the record kind has no module
 ```
 
 The generator of [Extensibility](extensibility/overview.md) writes `RecordKind`, `Fields`, `ChangeFields` and
