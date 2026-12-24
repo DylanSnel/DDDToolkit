@@ -45,7 +45,7 @@ Three things are said apart from each other, and any of the one goes with any of
 | `IReadOnlyList<ResourcePermission> Permissions { get; }` | The permissions on the resource, each once, as they are declared: every permission asked about on a resource of this kind. |
 | `bool OwnersByRole { get; }` | Whether the resource is marked [`OwnersByRoleAttribute`](resource-and-members.md#ownersbyroleattribute). The owners of a marked resource are the members that hold the owner role. The resource has no owner column, and nobody holds a permission by owning the resource. |
 | `IReadOnlyList<string> OwnerPermissions { get; }` | The permissions the owner holds by owning the resource, those marked `Owner`, in the order they are declared. The owner holds no role, so this is all it holds by owning it. Empty for a resource whose owners hold a role ([`OwnersByRole`](#membershiprules)). |
-| [`EveryMemberPermission`](#everymemberpermission) | The permission every member holds by being one, whatever roles it holds, or `null`: usually the one that sees the resource. |
+| [`EveryMemberPermission`](#everymemberpermission) | The permission every member holds by being one, whatever roles it holds, or `null`. |
 | [`EveryMemberPermissions`](#everymemberpermissions) | The permissions marked `EveryMember`, in the order they are declared. |
 | `RolePermissions RolePermissions { get; }` | Which permissions a member's role can give on the resource, wherever the roles come from. |
 | [`ManagesMembersPermission`](#managesmemberspermission) | The permission that manages the members of a resource, the one marked `ManagesMembers`, or `null`. |
@@ -109,7 +109,7 @@ A permission held from above is not cut by what a role gives ([`OnAttribute.InRo
 public string? EveryMemberPermission { get; }
 ```
 
-The permission every member holds by being one, whatever roles it holds, or `null`: usually the one that sees the resource. Without one a resource is still seen by its members, and by its owner, and that is all membership alone gives. Where a resource is reached from above ([`ReachFromAbove`](#reachfromabove)) it is the permission that sees it from there as well.
+The permission every member holds by being one, whatever roles it holds, or `null`. The permission is usually the one that sees the resource. Without this permission, only the members and the owner see the resource. Where a resource is reached from above ([`ReachFromAbove`](#reachfromabove)), a caller there needs this permission to see the resource.
 
 Where the rules mark a permission per kind of seat ([`EveryMemberPermissions`](#everymemberpermissions)), it is the one whose `Kinds` list `SeatKinds.InOrganization`, or the first when none does.
 
@@ -123,10 +123,10 @@ The permissions marked `EveryMember`, in the order they are declared. No two of 
 
 ```csharp
 [On<Workshop>(EveryMember = true)] public const string View = "workshops.view";
-[On<Workshop>(EveryMember = true, Kinds = [HarborSeatKinds.Visitor])] public const string Visit = "workshops.visit";
+[On<Workshop>(EveryMember = true, Kinds = [HarborSeatKinds.Guest])] public const string Visit = "workshops.visit";
 ```
 
-Rhea is an employee, so she holds `workshops.view` on each workshop she is a member of. Tove is a visitor, so Tove holds `workshops.visit` there and not `workshops.view`.
+Rhea has a seat inside the organization and holds `workshops.view` on each workshop with Rhea as a member. Mira is a guest and holds `workshops.visit` on each workshop with Mira as a member.
 
 #### `ManagesMembersPermission`
 
@@ -615,15 +615,15 @@ Roles the application keeps in a repository of its own, such as the roles of its
 
 - `function`: The function that answers the roles that give a permission in the database, one a package ships or the application declares: the organization package's `roles_with_permission` for the roles of its organization. It takes the permission as text and answers the ids of the roles, as a member's row stores them. Left out by an application whose database does not answer the questions itself; whatever writes the resource's functions refuses rules that name none. It is asked by the resource's functions, which run as their owner, so it reads every row whatever policies its tables have: where the roles are some customer's, it keeps to the caller's by a condition of its own, never by a policy. It is never asked without a permission.
 - `otherPermissions`: Which permissions of other modules a role gives on the resource besides the resource's permissions: none when left out. Roles of an organization usually hold permissions of many modules, so say it where those reach the resource.
-- `sets`: The role sets, without roles, because the application keeps the roles. Left out, the rules have one set, for the kinds inside the organization. [`IMemberRoles.FindAsync`](#findasynctroleid-cancellationtoken) returns the set of a role in [`FoundRole.Set`](#foundrole), and the member service refuses a role of another set than the member's. The database does not know the set of such a role. There the `Kinds` of a permission keep a role from giving it to a member of another kind.
+- `sets`: The role sets, without roles, because the application keeps the roles. Left out, the rules have one set, for the kinds inside the organization. [`IMemberRoles.FindAsync`](#findasynctroleid-cancellationtoken) returns the set of a role in [`FoundRole.Set`](#foundrole), and the member service refuses a role of another set than the member's. The member rows in the database store no set for such a role. On Postgres, the `Kinds` of a permission keep a role from giving the permission to a member of another kind.
 
   ```csharp
   Roles.External(
       OrganizationFunctions.RolesWithPermission,
       sets:
       [
-          RoleSet.Named("Crew", kinds: [SeatKinds.InOrganization]),
-          RoleSet.Named("Visitors", kinds: [HarborSeatKinds.Visitor], membersManagedWith: WorkshopPermissions.ManageVisitors),
+          RoleSet.Named("Staff", kinds: [SeatKinds.InOrganization]),
+          RoleSet.Named("Visitors", kinds: [HarborSeatKinds.Guest], membersManagedWith: WorkshopPermissions.Visitors),
       ])
   ```
 

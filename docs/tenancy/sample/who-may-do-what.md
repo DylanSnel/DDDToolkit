@@ -291,7 +291,7 @@ for the tenant's shape.
 - `projects.crew.manage`, because at a unit it puts anyone on every crew there, in any role, the holder included.
 - `projects.guests.manage`, because at a unit it decides which guests see every project there.
 - `projects.workshops.staff`, because a seat that holds this permission at a unit can change the leads of every workshop there.
-- `projects.workshops.visitors`, because at a unit it decides which guests see every workshop there.
+- `projects.workshops.visitors`, because a seat that holds this permission at a unit can add guests to every workshop there.
 
 So a seat can give Crew lead or Area manager only when it holds the role's access-managing permissions at the unit,
 for at least as long. Nobody can give either role to themselves ([Who may give a role](../roles-and-permissions.md#who-may-give-a-role)).

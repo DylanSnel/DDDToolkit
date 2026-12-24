@@ -329,11 +329,11 @@ Roles.External(
 - The member service takes the set from the kind of the seat. A role of the other set is refused with
   `Membership.Role.NotInSet`.
 - Changing the members of the first set requires the permission marked `ManagesMembers`. Changing the members of the second
-  set requires its `membersManagedWith`. On Postgres the membership lock checks the same permission for each row.
+  set requires its `membersManagedWith`. On Postgres the policy of the member table checks the same permission for each row.
 - Rules without `sets` have one set, for the kinds inside the organization. A role with the audience `Outside` is then in no
   set, so nobody can hold it on the resource.
-- `Kinds` on a permission decides whether a guest can hold it
-  ([Role sets and kinds](permissions-and-roles.md#kinds-of-seat-and-role-sets)). A role for guests gives a guest only the permissions
+- `Kinds` on a permission lists the kinds of seat that can hold the permission
+  ([Kinds of seat and role sets](permissions-and-roles.md#kinds-of-seat-and-role-sets)). A role for guests gives a guest only the permissions
   that list the kind of the guest.
 
 The diagram shows who can hold which role in the workshop Crane shed. Purple is a role, green is a member who can hold the
