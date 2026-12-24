@@ -30,6 +30,9 @@ public sealed class WorklistContext(DbContextOptions<WorklistContext> options) :
 }
 ```
 
+The registration runs the handlers of the inbox as system work with the scope `WorklistWork.SystemScope`, a constant of the
+package with the value `worklist`:
+
 **Worklist.Infrastructure/WorklistInfrastructure.cs**
 
 ```csharp
@@ -43,7 +46,7 @@ services.AddModuleIntegrationEvents<WorklistContext>(events => events
 - `AddWorklistStore` registers the handler of `WorkItemChangedV1` and `IWorklistReader<WorkItem, SeatId>`.
 - `AddWorklistTenancy` limits the reader to the rows of the current tenant.
 - `AddWorklistDataLoaders` registers `IWorkItemsByPersonDataLoader<SeatId>`.
-- `Around` runs the handler as system work with the scope `WorklistWork.SystemScope`, which is `worklist`.
+- `Around` begins the system work before the handler runs.
 - An application without Tenancy derives its row class from `WorkItem<TPersonId>` and leaves out `AddWorklistTenancy`.
 
 A row class with columns of its own overrides `Fill` and calls the base. The store calls `Fill` for a new row and for each
@@ -89,7 +92,8 @@ No rule on `WorkItemVersion` names a signed-in caller, so a seat reads no row of
 ## Read the list of the caller
 
 The handler of the request reads through the DataLoader. Two fields in one document that ask for the same list read the
-database once:
+database once. `IWorklistRequest` is the interface that every request of the module implements. The
+[access check](../access-requirements.md) of the module checks the requests with this interface:
 
 ```csharp
 [InTenant]

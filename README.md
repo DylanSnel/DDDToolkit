@@ -247,7 +247,7 @@ not published on nuget.org. Their docs are on this site.
 | `DylansTechStack.Pro.Audit.Tenancy` | The tenant on every entry, the reader for the current tenant and `KeepAccessEvents()`. |
 | `DylansTechStack.Pro.Audit.DataLoaders` | A GreenDonut DataLoader for a page of the history of a record. |
 | `DylansTechStack.Pro.Worklist.Abstractions` | `WorkAssignment` and its errors, for a domain project. |
-| `DylansTechStack.Pro.Worklist` | [Worklist](docs/worklist/overview.md), a supporting domain. The package has the row, the integration event and the interface to read the list. It references no database. |
+| `DylansTechStack.Pro.Worklist` | [Worklist](docs/worklist/overview.md), a supporting domain. The package has the row, the integration events `WorkItemChangedV1` and `WorkItemsChangedV1` and the interface to read the list. It references no database. |
 | `DylansTechStack.Pro.Worklist.EntityFramework` | The tables `WorkItems` and `WorkItemVersions` in a context of your own, the handler that stores the rows and the reader. |
 | `DylansTechStack.Pro.Worklist.Tenancy` | The tenant on every row and the reader for the current tenant. |
 | `DylansTechStack.Pro.Worklist.DataLoaders` | A GreenDonut DataLoader for the list of a person. |

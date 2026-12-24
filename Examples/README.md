@@ -588,7 +588,7 @@ permissions their commands ask.
 | **Inspections** | inspections recorded on a project | Projects, through `IProjectGate`: may the caller do this to that project | Domain, Application, Infrastructure, Api |
 | **Clients** | the clients of a tenant with their contacts, locations and notes, on the Clients packages, with GraphQL and no routes | Tenancy: whether the caller holds a permission at the tenant | Domain, Application, Infrastructure, Api |
 | **Audit** | the entries with the changes of every module, on the Audit packages, and the history of a project | Projects, through `IProjectGate`: does the caller see that project | Application, Infrastructure, Api |
-| **Worklist** | the open work of each seat from every module, on the Worklist packages, with GraphQL and no routes | nothing: Projects publishes the projects that their owner must plan | Application, Infrastructure, Api |
+| **Worklist** | the open work of each seat from every module, on the Worklist packages, with GraphQL and no routes | nothing. Projects publishes the projects that their owner must plan | Application, Infrastructure, Api |
 
 | Project | What it is |
 |---|---|

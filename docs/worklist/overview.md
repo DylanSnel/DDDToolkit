@@ -42,6 +42,9 @@ classDiagram
         Persons
         TenantId
     }
+    class WorkItemsChangedV1 {
+        Items
+    }
     class WorkItemContent {
         Title, Subtitle, Instructions
         Status
@@ -55,13 +58,14 @@ classDiagram
     }
     class IWorklistReader
     WorkAssignment --> WorkItemContent : holder
+    WorkItemsChangedV1 --> WorkItemChangedV1 : many items
     WorkItemChangedV1 --> WorkItemContent : content
     WorkItemChangedV1 --> WorkItem : one row per person
     IWorklistReader --> WorkItem : reads
     classDef strong fill:#5b2ec933,stroke:#5b2ec9,stroke-width:2px
     classDef good fill:#1f8a5b26,stroke:#1f8a5b
     cssClass "WorkItem" strong
-    cssClass "WorkAssignment,WorkItemChangedV1,IWorklistReader" good
+    cssClass "WorkAssignment,WorkItemChangedV1,WorkItemsChangedV1,IWorklistReader" good
 ```
 
 - **`WorkAssignment<TPersonId, TRoleId>`** is a value on the aggregate that is the work. The inspection of Pier 7 is for the
@@ -80,7 +84,7 @@ classDiagram
 |---|---|
 | `DylansTechStack.Pro.Worklist.Abstractions` | `WorkAssignment` and its errors, for a domain project. |
 | `DylansTechStack.Pro.Worklist` | `WorkItem`, the integration events `WorkItemChangedV1` and `WorkItemsChangedV1`, and `IWorklistReader`. |
-| `DylansTechStack.Pro.Worklist.EntityFramework` | `AddWorkItems`, which maps the tables, and `AddWorklistStore`, which stores and reads the rows. |
+| `DylansTechStack.Pro.Worklist.EntityFramework` | `AddWorkItems`, which maps the tables, and `AddWorklistStore`, which registers the handler that stores the rows and the reader. |
 | `DylansTechStack.Pro.Worklist.Tenancy` | The tenant on every row and the reader for the current tenant. |
 | `DylansTechStack.Pro.Worklist.DataLoaders` | A GreenDonut DataLoader for the list of a person. |
 
