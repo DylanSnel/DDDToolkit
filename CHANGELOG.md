@@ -10,6 +10,14 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 
 ## [Unreleased]
 
+### Fixed
+
+- `AddDDDToolkitConventions()` maps a generated `IReadOnlyList<T>` of ids, value objects or primitives from a domain project
+  without a reference to Entity Framework. Before this version such a list got no column and no warning, and a save lost its
+  values. An application with such a list gets a new column in its next migration.
+- `ReadOnlyCollectionConvention` throws an `InvalidOperationException` for a generated list of single value objects without a
+  converter in the context, and for a generated list that Entity Framework refuses to map.
+
 ## [0.70.0] - 2026-12-24
 
 DTS Pro 0.70.0 comes out with this release.
@@ -26,14 +34,6 @@ DTS Pro 0.70.0 comes out with this release.
 - The page `docs/membership/beside-an-organization.md` describes the roles of Tenancy for guests on a resource, with
   `RoleAudience.Outside` and the parameter `sets` of `Roles.External` of DTS Pro.
 - The page of DDD00093 and the agent skill describe two permissions with `EveryMember` for different kinds of seat.
-
-### Fixed
-
-- `AddDDDToolkitConventions()` maps a generated `IReadOnlyList<T>` of ids, value objects or primitives from a domain project
-  without a reference to Entity Framework. Before this version such a list got no column and no warning, and a save lost its
-  values. An application with such a list gets a new column in its next migration.
-- `ReadOnlyCollectionConvention` throws an `InvalidOperationException` for a generated list of single value objects without a
-  converter in the context, and for a generated list that Entity Framework refuses to map.
 
 ## [0.69.0] - 2026-12-24
 
