@@ -17,7 +17,7 @@ tenant or locks the feature. The tenant switches some features on and off.
 
 - **Catalogue.** Each module declares its features in code, with a key, a name and who has the feature.
 - **Rollout.** A rule releases a feature for every tenant or for the tenants with a label, such as `beta`. A rule can have a
-  period, a priority and the setting enforced.
+  period and a priority. An enforced rule also counts for a tenant with an override.
 - **Override.** An operator releases a feature for one tenant, or holds the feature back for that tenant.
 - **Grant.** An operator grants a feature to one tenant, with a source such as `Trial` and an end.
 - **Switch.** A tenant switches a feature that it has, when the catalogue allows the switch.

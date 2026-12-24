@@ -11,8 +11,14 @@ that change them.
 ## Declare the features
 
 A module lists its features in a static property of type `IReadOnlyList<Feature>`. The attribute `[Features]` marks the
-property. `services.AddFeatures(options => options.AddFrom(typeof(ProjectFeatures)))` adds the list to the catalogue. In the
-example, every tenant has the feature `phasing`, and a tenant gets the feature `assets` with a grant.
+property. `services.AddFeatures(options => options.AddFrom(typeof(ProjectFeatures)))` adds the list to the catalogue.
+
+The example declares two features:
+
+- `phasing` has `Availability.Included`, so every tenant has the feature. With `PerResource`, a project of Harbor Works can
+  leave out `phasing`.
+- `assets` has `Availability.Granted`, so a tenant has the feature after a grant. With `SwitchMode.OffByDefault`, a tenant
+  with the grant has a switch that starts in the off position.
 
 **Projects.Application/ProjectFeatures.cs**
 
@@ -39,7 +45,7 @@ public static class ProjectFeatures
 | `PerResource` | One resource, such as a project, can leave the feature out. See [Features per resource](#features-per-resource). |
 
 A key has 1 to 64 lowercase letters, digits and underscores, and starts with a letter. Rows refer to a feature by its
-key. The start of the host fails when two features have one key.
+key. The start of the host fails when two features have the same key.
 
 ## Declare the classes and register them
 
