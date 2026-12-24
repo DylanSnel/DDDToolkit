@@ -100,18 +100,20 @@ rows as system work in the scope `features` and returns the decision without the
 ## Refuse a command
 
 `[RequiresFeature]` names the feature that a command belongs to. In the example, the command sets up the phases of a
-project, and `[OnResource]` requires a permission on that project.
+project, and `[OnResource]` on the member `Project` requires a permission on that project.
 
 **Projects.Application/SetUpPhasing.cs**
 
 ```csharp
-[RequiresFeature(ProjectFeatures.Phasing), OnResource(ProjectPermissions.ManagePhases)]
-public sealed record SetUpPhasingCommand(ProjectId Project) : IResultCommand<Project>, IProjectsRequest;
+[RequiresFeature(ProjectFeatures.Phasing)]
+public sealed record SetUpPhasingCommand([OnResource(ProjectPermissions.ManagePhases)] ProjectId Project)
+    : IResultCommand<Project>, IProjectsRequest;
 ```
 
 - The access check refuses the command with `Features.Feature.NotActive` while the feature is not active. The refusal
   also holds for system work.
-- `[RequiresFeature]` checks no permission. Put an access attribute such as `[OnResource]` on the same command.
+- `[RequiresFeature]` checks no permission. Put an access attribute such as `[SignedIn]` on the command, or a
+  permission marker such as `[OnResource(permission)]` on its member.
 - Put the attribute on commands. A query without it keeps the data readable after the tenant switched the feature off.
 - `services.AddFeatureAccess<IProjectsRequest>()` registers the check. The start of the host fails when a request names a
   feature that no module declared.

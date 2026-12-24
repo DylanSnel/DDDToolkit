@@ -594,8 +594,9 @@ public static class ProjectFeatures
     public static IReadOnlyList<Feature> All { get; } = [new(Phasing, "Phasing", Availability.Included) { PerResource = true }];
 }
 
-[RequiresFeature(ProjectFeatures.Phasing), OnResource(ProjectPermissions.ManagePhases)]   // commands only
-public sealed record SetUpPhasingCommand(ProjectId Project) : IResultCommand<Project>, IProjectsRequest;
+[RequiresFeature(ProjectFeatures.Phasing)]   // commands only
+public sealed record SetUpPhasingCommand([OnResource(ProjectPermissions.ManagePhases)] ProjectId Project)
+    : IResultCommand<Project>, IProjectsRequest;
 
 services.AddFeatures(options => options.AddFrom(typeof(ProjectFeatures)));
 services.AddFeatureCopy<IProjectsRequest, ProjectsContext>();   // modelBuilder.AddFeatureCopy() maps FeatureCopies
