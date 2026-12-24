@@ -65,7 +65,9 @@ events of the same work are stored at the same moment, the second save fails and
 ## Row access rules
 
 The application writes the [row access rules](../row-level-security.md) for both tables. A seat reads the rows that are for
-the seat. System work with the scope `worklist` stores the rows and the versions:
+the seat. System work with the scope `worklist` stores the rows and the versions.
+
+**Worklist.Infrastructure/Access/WorklistRowAccess.cs**
 
 ```csharp
 [RowAccess<WorkItem>(RowOperations.Read, To = [RowAccessRoles.User])]
@@ -93,7 +95,9 @@ No rule on `WorkItemVersion` names a signed-in caller, so a seat reads no row of
 
 The handler of the request reads through the DataLoader. Two fields in one document that ask for the same list read the
 database once. `IWorklistRequest` is the interface that every request of the module implements. The
-[access check](../access-requirements.md) of the module checks the requests with this interface:
+[access check](../access-requirements.md) of the module checks the requests with this interface.
+
+**Worklist.Application/MyWork/ListMyWork.cs**
 
 ```csharp
 [InTenant]

@@ -17,7 +17,7 @@ Pier 7 that she must do.
 - **Work for a person or a role.** `WorkAssignment` has the person or the role that the work is for. One person claims the
   work of a role.
 - **Deadlines.** A row has the last day and the moment from which the work is overdue. The module that owns the work
-  computes that moment in its time zone.
+  computes that moment in the time zone of the work, such as the time zone of the project.
 
 Worklist has no commands that start or complete work. The module that owns the work has these commands and checks their
 permission. A row on the list gives no permission on the work.
@@ -65,7 +65,7 @@ classDiagram
     classDef strong fill:#5b2ec933,stroke:#5b2ec9,stroke-width:2px
     classDef good fill:#1f8a5b26,stroke:#1f8a5b
     cssClass "WorkItem" strong
-    cssClass "WorkAssignment,WorkItemChangedV1,WorkItemsChangedV1,IWorklistReader" good
+    cssClass "WorkAssignment,WorkItemChangedV1,WorkItemsChangedV1,WorkItemContent,IWorklistReader" good
 ```
 
 - **`WorkAssignment<TPersonId, TRoleId>`** is a value on the aggregate that is the work. The inspection of Pier 7 is for the

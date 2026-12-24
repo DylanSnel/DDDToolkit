@@ -42,7 +42,7 @@ open project without planned days on the list of its owner. The class uses these
 - `IPlanningEvent` is an interface of the module with the id of the project and the tenant. One method handles every event
   with this interface.
 - `WorkItemKey` has the type and the id of the work, such as `projects.planning` and the id of Quay wall. The module chooses
-  the type. The rows hold the type, so it does not change after the first release.
+  the type. Do not change the type after the first release, because the stored rows hold the type.
 - `WorkItemContent` has what the list shows, such as the title and the last day.
 
 **Projects.Infrastructure/IntegrationEvents/PublishPlanningWork.cs**
@@ -96,7 +96,9 @@ internal sealed class PublishPlanningWork(ProjectsContext context, TenancyAccess
 A module with work for a role also publishes the state when a person gets or loses the role. Every open piece of work for that
 role then has other persons. The outbox turns one domain event into one message per contract, so the module puts all that work
 in `WorkItemsChangedV1`. In the example, `ProjectRoleTaken` is the domain event of a person who loses a role on a project.
-`WorkOfProjects` is a class of the module that makes a `WorkItemChangedV1` for each open piece of work of the project:
+`WorkOfProjects` is a class of the module that makes a `WorkItemChangedV1` for each open piece of work of the project.
+
+**Projects.Infrastructure/IntegrationEvents/PublishWorkOfRole.cs**
 
 ```csharp
 internal sealed class PublishWorkOfRole(WorkOfProjects work)
