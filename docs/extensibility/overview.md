@@ -26,7 +26,7 @@ Extensibility has no permissions. The application puts an access attribute on it
 
 ## How the pieces connect
 
-The diagram shows the fields of a work order of Harbor Works. Purple: the copy of the tenant; green: what the record uses;
+The diagram shows the fields of a work order of Harbor Works. Purple: the copy of the tenant; green: the service and what the record uses;
 grey: the supplied fields, which the copy replaces.
 
 ```mermaid
@@ -54,7 +54,7 @@ classDiagram
     classDef good fill:#1f8a5b26,stroke:#1f8a5b
     classDef muted fill:none,stroke:#9a9ab5,stroke-dasharray:4 3,color:#9a9ab5
     cssClass "EntityDefinition" strong
-    cssClass "FieldSchema,WorkOrder" good
+    cssClass "FieldSchema,WorkOrder,IFieldService" good
     cssClass "WorkOrderFields" muted
 ```
 
