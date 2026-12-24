@@ -11,12 +11,13 @@ expert hold.
 
 ## Requirements that combine
 
-Membership adds two requirements to [the vocabulary](../access-requirements.md#requirements-and-their-attributes):
+Membership adds these requirements to [the vocabulary](../access-requirements.md#requirements-and-their-attributes):
 
 | On the request | The call | For |
 |---|---|---|
 | `[OnResource(p)]` on the resource, and `[ExpectedVersion]` on the version read | `MemberAccess.On(p, resource, expectedVersion)` | a request on a resource |
 | `[OnResource(p)]` on a collection of ids | `MemberAccess.OnEach(p, resources)` | a request on several resources of one kind |
+| `[OnAnyResource<TResourceId>(p)]` | `MemberAccess.OnAny<TResourceId>(p)` | a request about no single resource ([A permission on any resource](#a-permission-on-any-resource)) |
 | `[SeenWith<TResourceId>(p)]` | `MemberAccess.SeenWith<TResourceId>(p)` | a list ([Access in your own queries](#access-in-your-own-queries)) |
 
 Both [combine](../access-requirements.md#requirements-that-combine) with the other requirements. Each package
@@ -141,7 +142,7 @@ a query of your own, through `WhereIHold`. Each answer runs one statement. The e
 
 ### The access manager
 
-[`MembershipAccessManager<Document>`](reference/services.md#membershipaccessservicetresource) answers questions about
+[`MembershipAccessManager<Document>`](reference/services.md#membershipaccessmanagertresource) answers questions about
 the current caller and documents. `AddDocumentMembership` registers it per scope, and a handler takes it like any
 service. Every answer is filtered by the kind on the caller's member row
 ([Kinds of seat and role sets](permissions-and-roles.md#kinds-of-seat-and-role-sets)). Each question takes the
@@ -291,6 +292,74 @@ var via = answer is null ? null : edit.Via(answer.AsMember, answer.FromAbove);
 - **A reach works on any context.** Some reaches add a subquery of their own, over custom role rows or over
   [what you return](beside-an-organization.md#an-organization-of-your-own). On a context other than the request's,
   pass that context as well: `db.Crates.Within(reach, db)`.
+
+## A permission on any resource
+
+Some data belongs to no single resource, and a role on any resource gives access to it. In Harbor Works, the company
+register belongs to no project. Leo leads the project Pier 7 and looks up the company of its client. Leo holds
+`projects.edit` on Pier 7 and has no role at a unit.
+
+`[OnAnyResource<TResourceId>(p)]` on the request requires a caller who holds the permission on one resource of the kind or
+more:
+
+```csharp
+[OnAnyResource<DocumentId>(DocumentPermissions.Edit)]
+public sealed record ListTemplatesQuery : IQuery<IReadOnlyList<Template>>, IFilingRequest;
+```
+
+- The generator writes `MemberAccess.OnAny<DocumentId>(DocumentPermissions.Edit)`.
+- The check sends one statement, which stops at the first document. System work passes without a statement.
+- A role of the member, owning the resource and a permission from above count, the same as for `[OnResource(p)]`.
+- A caller without the permission on any document gets `Membership.NotPermitted`, which names the permission.
+- The check keeps no hold, because the request names no document. A request that names its document uses
+  `[OnResource(p)]` on that member.
+- The attribute goes on a query or a command. A list of the resources themselves uses
+  [`[SeenWith<TResourceId>(p)]`](#lists-and-seenwith).
+- A handler asks the same question with `documentAccess.HoldsOnAnyAsync(DocumentPermissions.Edit, cancellationToken)`, which
+  returns a `bool`. `RequireOnAnyAsync` returns a `Result` with the refusal.
+
+### In a module that does not own the resource
+
+The module that owns the resource needs no more registration. Its `Add{Resource}MemberAccess<TRequests>()` decides this
+requirement too. Another module registers `MemberOnAnyCheck<TResourceId>` for its request interface. The check needs only the
+id of the resource, which is in the contracts of the module that owns it. In the Tenancy sample, the module Clients searches
+the company register. This query accepts `clients.manage` for the whole tenant, or `projects.edit` on any project:
+
+```csharp
+public sealed record SearchCompaniesQuery(string Search) : IResultQuery<IReadOnlyList<RegisteredCompany>>, IClientsRequest
+{
+    AccessRequirement IRequireAccess.RequiredAccess => AccessRequirement.Any(
+        TenancyAccess.AtTenant(ClientPermissionNames.Manage),
+        MemberAccess.OnAny<ProjectId>(ProjectPermissionNames.Edit));
+}
+```
+
+```csharp
+services.AddAccessCheck<IClientsRequest, MemberOnAnyCheck<ProjectId>>();
+```
+
+The diagram shows who may search. Purple: the requirement. Green: let through. Red: refused.
+
+```mermaid
+flowchart LR
+    ada["<b>Ada</b><br/><small>clients.manage for the whole tenant</small>"] --> any
+    leo["<b>Leo</b><br/><small>projects.edit on Pier 7</small>"] --> any
+    tove["<b>Tove</b><br/><small>projects.view on Bay bridge</small>"] --> any
+    any["<b>Any</b><br/><small>AtTenant or OnAny</small>"] --> yes["Ada and Leo<br/>search"]
+    any --> no["Tove gets<br/>Access.Refused"]
+
+    classDef strong fill:#5b2ec933,stroke:#5b2ec9,stroke-width:2px
+    classDef good fill:#1f8a5b26,stroke:#1f8a5b
+    classDef bad fill:#c93c3c24,stroke:#c93c3c
+    class any strong
+    class yes good
+    class no bad
+```
+
+- `AddMembership` registers the service `IHeldOnAny<TResourceId>`, which the check asks. A host without the module that owns
+  the resource has no such service, and the container then throws an `InvalidOperationException`.
+- The query filter and the row access rules of your table still apply. A row access rule for the same callers uses
+  `user.Holds<ProjectId>(permission).Any()`.
 
 ## System work
 

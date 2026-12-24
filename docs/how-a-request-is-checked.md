@@ -310,7 +310,7 @@ a module adds come after it, in the order they were added.
 | `CurrentUserAccessCheck` | every set, first | `SignedIn()`, `Own(value)`, `OwnerOf(id)` |
 | Tenancy's check of operators | `services.AddTenancyAccess<IProjectsRequest, ProjectsContext>()` | `Operator()`, `Operator(tenant)` |
 | `TenancyAccessCheck` over `ProjectsContext` | the same call | every other `TenancyRequirement` |
-| `MemberAccessCheck<Project, ProjectId>` | `services.AddProjectMemberAccess<IProjectsRequest>()`, generated for the project's members | `MemberAccess<ProjectId>`: `On`, `Sees`, `SeenWith` |
+| `MemberAccessCheck<Project, ProjectId>` | `services.AddProjectMemberAccess<IProjectsRequest>()`, generated for the project's members | `MemberAccess<ProjectId>`: `On`, `OnEach`, `OnAny`, `Sees`, `SeenWith` |
 | `ProjectsAccessCheck` | `services.AddAccessCheck<IProjectsRequest, ProjectsAccessCheck>()` | `ProjectsRequirement`, the module's own case |
 
 Each check's `Decides` method is a type test on the requirement, such as `requirement is TenancyRequirement`. It reads
