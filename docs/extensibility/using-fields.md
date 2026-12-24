@@ -104,7 +104,7 @@ var changed = workOrder.ChangeFields(schema, [FieldInput.Text(FieldKey.Create("b
 ## Changing the fields of a tenant
 
 `IFieldService` changes the copy of the current tenant. Without a copy, each change returns
-`Extensibility.Fields.Not-Customizable`.
+`Extensibility.Fields.NotCustomizable`.
 
 ```csharp
 await fields.CreateCopiesAsync(cancellationToken);
@@ -171,21 +171,21 @@ query {
 
 | Code | When |
 |---|---|
-| `Extensibility.Fields.Not-Customizable` | The tenant has no copy. |
+| `Extensibility.Fields.NotCustomizable` | The tenant has no copy. |
 | `Extensibility.Field.Unknown` | The key is no field, or the tenant removed the field. |
 | `Extensibility.Field.Subtype-Mismatch` | The field belongs to another subtype. |
 | `Extensibility.Field.Subtype-Invalid` | The key of the subtype has more than 100 characters. |
-| `Extensibility.Field.Has-Values` | A record has a value, so the field cannot be deleted. |
+| `Extensibility.Field.HasValues` | A record has a value, so the field cannot be deleted. |
 | `Extensibility.Field.Supplied` | The application supplies the field, so the field cannot be deleted. |
 | `Extensibility.Field.Limit-Reached` | The tenant has 100 fields of its own on the record kind. |
-| `Extensibility.Field.No-Options` | The field has another type than `Option`. |
-| `Extensibility.Option.In-Use` | A record has the option as its value. |
+| `Extensibility.Field.NoOptions` | The field has another type than `Option`. |
+| `Extensibility.Option.InUse` | A record has the option as its value. |
 | `Extensibility.Option.Limit-Reached` | The field has 200 options. |
 | `Extensibility.Value.Type-Mismatch` | The value has another type than the field. |
 | `Extensibility.Value.TooLong` | The text has more than 500 characters, or more than 10,000 for a long text. |
 | `Extensibility.Value.Option-Unknown` | The field does not have the option. |
 | `Extensibility.Value.NotEditable` | A person changes a measured or an external field. |
-| `Extensibility.Value.Too-Many` | A GraphQL input has two values. |
-| `Extensibility.Filter.Not-Filterable` | The field has no `IsFilterable`. |
+| `Extensibility.Value.TooMany` | A GraphQL input has two values. |
+| `Extensibility.Filter.NotFilterable` | The field has no `IsFilterable`. |
 | `Extensibility.Filter.Operator-Mismatch` | The operator does not work on the type of the field. |
 | `Extensibility.Filter.Value-Mismatch` | A GraphQL filter misses the value of its operator, or has another value. |
