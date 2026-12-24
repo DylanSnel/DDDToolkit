@@ -815,7 +815,8 @@ var me = holders.Single().CallerHolds;     // false for Leo
   export.
 - `db.Tenancy().GrantsWithPermissionAt(permission, unit)` returns the grant of each holder at a unit: the seat, the unit of
   the grant and the role. A module calls the query on its own `DbContext`, for example to list who sees a project through a
-  grant at North. The query follows the same list `HoldersShown`.
+  grant at North. For a permission in `HoldersShown` the query returns the grants of every holder. For another
+  permission the query returns only the grants that the caller may read.
 - `RoleService.HolderCountsAsync` counts the active holders per role. It counts the grants the caller reads.
 
 ### What grants managers can do

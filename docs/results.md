@@ -296,6 +296,8 @@ public static async Task<PageConnection<Reservation>> GetReservationsAsync(
     => await sender.Send(new ListReservationsQuery(warehouse.Id, paging), cancellationToken).ToConnectionAsync();
 ```
 
+The Tenancy sample of DTS Pro pages its workshops in this way, in `WorkshopsPagedQueries`.
+
 The diagram shows the two outcomes of `ToConnectionAsync()` for this field. Purple is the call, green is the connection of a
 page, and red is the error of a failed result:
 
