@@ -723,7 +723,7 @@ IQueryable<PermissionGrant<TSeatId, TUnitId, TRoleId>>? GrantsWithPermissionAt(
     TUnitId unit)
 ```
 
-The grants that give `permission` at `unit` now, as the storage reads them for the calling seat. The value is `null` when the storage has no such query. The query then reads the rows above. The storage returns the grants that [`ITenancyQueries.GrantsWithPermissionAt`](#grantswithpermissionatstring-tunitid) describes.
+The grants that give `permission` at `unit` now, as the storage reads them for the calling seat. The value is `null` when the storage has no such query. `TenancyQueries` then reads [`SeatRights`](#itenancyreadsourcettenantid-tseatid-tunitid-troleid), [`UnitPaths`](#itenancyreadsourcettenantid-tseatid-tunitid-troleid) and [`Seats`](#itenancyreadsourcettenantid-tseatid-tunitid-troleid). The storage returns the grants that [`ITenancyQueries.GrantsWithPermissionAt`](#grantswithpermissionatstring-tunitid) describes.
 
 **Parameters**
 
