@@ -104,9 +104,9 @@ flowchart LR
 A command of an operator that changes a tenant has both attributes. A request about the operators themselves needs only
 `[RequiresOperatorPermission]`.
 
-The operators need a context with a database schema apart from the schema of Tenancy. The start-up check of Tenancy refuses a
-function in the schema of Tenancy that the database role of an operator may run. A row access rule on the table `Operators` makes such a
-function.
+The operators need a context with a database schema apart from the schema of Tenancy. A row access rule on the table `Operators`
+calls an access function, and the generator writes that function into the schema of the context. The database role of an operator
+may run the function. The start-up check of Tenancy refuses a function in the schema of Tenancy that this database role may run.
 
 ## The packages
 

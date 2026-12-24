@@ -714,16 +714,29 @@ public sealed partial class Operator;
 [OperatorRoleGrant<OperatorRoleGrantId>]
 public sealed partial class OperatorRoleGrant;
 
+// Constants of the application.
+public static class OperatorRoles
+{
+    public const string Admin = "admin";
+    public const string Support = "support";
+}
+
+public static class OperatorPermissionNames
+{
+    public const string View = "platform.operators.view";
+    public const string Manage = "platform.operators.manage";
+}
+
 services.AddOperators(options => options
-    .AddRole("admin", "platform.operators.view", "platform.operators.manage")
-    .AddRole("support", "platform.operators.view"));
+    .AddRole(OperatorRoles.Admin, OperatorPermissionNames.View, OperatorPermissionNames.Manage)
+    .AddRole(OperatorRoles.Support, OperatorPermissionNames.View));
 services.AddOperatorAccess<IBackofficeRequest>();                // checks [RequiresOperatorPermission]
 services.AddOperatorsEntityFramework<BackofficeContext>();       // IOperatorService
 services.AddOperatorsDataLoaders();                              // optional, IOperatorByIdDataLoader
 modelBuilder.AddOperators();
 outbox.AddOperatorsDomainEvents();
 
-[RequiresOperatorPermission("platform.operators.manage")]
+[RequiresOperatorPermission(OperatorPermissionNames.Manage)]
 public sealed record AddOperatorCommand(OperatorAddress Address, OperatorName Name) : IResultCommand<Operator>, IBackofficeRequest;
 ```
 
@@ -731,7 +744,7 @@ public sealed record AddOperatorCommand(OperatorAddress Address, OperatorName Na
   check refuses the next request that needs a permission of the revoked role. The refusals are `Operators.Caller.NotAnOperator` and `Operators.Caller.NotPermitted`.
 - `[Operator]` of Tenancy lets the handler read and change every tenant. A command of an operator that changes a tenant has both
   attributes. A request about the operators needs only `[RequiresOperatorPermission]`.
-- `IOperatorService` checks no permission. It has `ListAsync`, `GetAsync`, `GetCallerAsync`, `AddAsync`, `GrantRoleAsync`,
+- `IOperatorService` checks no permission. `IOperatorService` has `ListAsync`, `GetAsync`, `GetCallerAsync`, `AddAsync`, `GrantRoleAsync`,
   `RevokeRoleAsync` and `OffboardAsync`. An operator cannot revoke a role of themself or offboard themself.
 - A start-up task calls `AddFirstAsync` as system work to add the first operator. The host calls `SignInAsync` after the sign-in,
   as system work, with an address that the identity provider verified.

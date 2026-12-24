@@ -32,6 +32,25 @@ A class can have more members, such as a phone number.
 
 ## The registration
 
+The keys of the roles and the names of the permissions are constants of the application, because the registration, the
+requests and the row access rules use them.
+
+**Backoffice.Domain/OperatorNames.cs**
+
+```csharp
+public static class OperatorRoles
+{
+    public const string Admin = "admin";
+    public const string Support = "support";
+}
+
+public static class OperatorPermissionNames
+{
+    public const string View = "platform.operators.view";
+    public const string Manage = "platform.operators.manage";
+}
+```
+
 `AddOperators` declares the roles. Each role has a key and its permissions. `AddOperatorAccess` adds the check of
 `[RequiresOperatorPermission]` to the requests of one module.
 
@@ -39,8 +58,8 @@ A class can have more members, such as a phone number.
 
 ```csharp
 services.AddOperators(options => options
-    .AddRole("admin", "platform.operators.view", "platform.operators.manage")
-    .AddRole("support", "platform.operators.view"));
+    .AddRole(OperatorRoles.Admin, OperatorPermissionNames.View, OperatorPermissionNames.Manage)
+    .AddRole(OperatorRoles.Support, OperatorPermissionNames.View));
 services.AddOperatorAccess<IBackofficeRequest>();
 ```
 
@@ -69,7 +88,7 @@ The attribute names the permission. The handler calls the service. `IOperatorSer
 **Backoffice.Application/Staff/AddOperator.cs**
 
 ```csharp
-[RequiresOperatorPermission("platform.operators.manage")]
+[RequiresOperatorPermission(OperatorPermissionNames.Manage)]
 public sealed record AddOperatorCommand(OperatorAddress Address, OperatorName Name) : IResultCommand<Operator>, IBackofficeRequest;
 
 public sealed class AddOperatorCommandHandler(IOperatorService operators) : IResultCommandHandler<AddOperatorCommand, Operator>
@@ -87,7 +106,7 @@ public sealed class AddOperatorCommandHandler(IOperatorService operators) : IRes
 | `ListAsync(ids, ct)` | Reads the operators with the ids. |
 | `GetAsync(id, ct)` | Reads one operator. |
 | `GetCallerAsync(ct)` | Reads the operator that the signed-in caller is. |
-| `AddAsync(address, name, ct)` | Adds an operator without a role. The person needs no account yet. An operator who has the address already gets the name. |
+| `AddAsync(address, name, ct)` | Adds an operator without a role. The person needs no account yet. When an operator with the address exists, the method changes the name of that operator and adds no new operator. |
 | `AddFirstAsync(address, name, role, ct)` | Adds the first operator with a role. The method changes nothing when the table has an operator. |
 | `GrantRoleAsync(id, role, note, ct)` | Gives a role. The method changes nothing when the operator has the role. |
 | `RevokeRoleAsync(id, role, reason, ct)` | Revokes a role. The method refuses an operator who revokes a role of themself. |
@@ -102,10 +121,12 @@ manage the operators.
 A new environment has no operator, so nobody can send `AddOperatorCommand`. A start-up task adds the first operator as
 system work, with the address from the configuration:
 
+**Backoffice.Infrastructure/FirstOperatorSeeder.cs**
+
 ```csharp
 using (access.BeginSystem("operators"))
 {
-    await operators.AddFirstAsync(address, name, OperatorRoleKey.Create("admin"), cancellationToken);
+    await operators.AddFirstAsync(address, name, OperatorRoleKey.Create(OperatorRoles.Admin), cancellationToken);
 }
 ```
 
@@ -128,6 +149,8 @@ The access check reads the grants of the caller through these rules, so every op
 their row. A rule that reads the row of the caller in the table `Operators` calls an access function, because a policy cannot read its
 table:
 
+**Backoffice.Infrastructure/OperatorRowAccess.cs**
+
 ```csharp
 [AccessFunction<Operator>("admins_i_am", Shape = AccessFunctionShape.Set)]
 public static partial class AdminsIAm
@@ -135,7 +158,7 @@ public static partial class AdminsIAm
     public static bool Allows(Operator @operator, IRowUser user)
         => @operator.IdentityId == user.Id
             && @operator.Status == OperatorStatus.Active
-            && @operator.Grants.Any(grant => grant.RevokedAt == null && grant.Role == "admin");
+            && @operator.Grants.Any(grant => grant.RevokedAt == null && grant.Role == OperatorRoles.Admin);
 }
 
 [RowAccess<Operator>(RowOperations.Create | RowOperations.Change, To = [RowAccessRoles.TokenPrefix + "operator"])]
