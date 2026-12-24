@@ -3126,7 +3126,7 @@ protected override void Validate(ValidationErrorBuilder errors)
 
 The rules, as a list of reasons. Override this instead of `ValueObject.Validate` when a caller needs to know *why* a value was refused. A run that adds nothing to `errors` is a pass.
 
-Both overloads run. The value is valid when `ValueObject.Validate` returns `true` and this method adds no failure. Overriding only one is the normal case. With DTS.DDD.FluentValidation referenced, the generator writes this method. Override neither then, and write rules instead.
+Both overloads run. The value is valid when `ValueObject.Validate` returns `true` and this method adds no failure. Overriding only one is the normal case. With DTS.DDD.FluentValidation referenced, the generator writes this method. Then override neither overload and write rules instead.
 
 **Parameters**
 

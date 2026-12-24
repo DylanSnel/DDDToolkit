@@ -66,7 +66,8 @@ public abstract record ValueObject : IValueObject
     /// <para>
     /// Both overloads run. The value is valid when <see cref="Validate()"/> returns <see langword="true"/> and this
     /// method adds no failure. Overriding only one is the normal case. With DTS.DDD.FluentValidation referenced, the
-    /// generator writes this method. Override neither then, and write rules instead.
+    /// generator writes this method. Then override neither
+    /// overload and write rules instead.
     /// </para>
     /// </summary>
     /// <param name="errors">Collects this run's failures.</param>
