@@ -110,8 +110,8 @@ public sealed record SetUpPhasingCommand([OnResource(ProjectPermissions.ManagePh
     : IResultCommand<Project>, IProjectsRequest;
 ```
 
-- The access check refuses the command with `Features.Feature.NotActive` while the feature is not active. The refusal
-  also holds for system work.
+- The access check refuses the command with `Features.Feature.NotActive` while the feature is not active. The access
+  check also refuses the command in system work.
 - `[RequiresFeature]` checks no permission. Put an access attribute such as `[SignedIn]` on the command, or a
   permission marker such as `[OnResource(permission)]` on its member.
 - Put the attribute on commands. A query without it keeps the data readable after the tenant switched the feature off.
@@ -125,10 +125,10 @@ public sealed record SetUpPhasingCommand([OnResource(ProjectPermissions.ManagePh
 | `SwitchAsync` | a seat with a permission | Sets the switch of the current tenant. |
 | `GrantAsync`, `RevokeAsync` | an operator | Grants a feature with `Availability.Granted`, or removes the grant. |
 | `LockAsync`, `UnlockAsync` | an operator | Locks the feature on or off, or removes the lock. |
-| `OverrideReleaseAsync`, `ClearReleaseOverrideAsync` | an operator | Releases the feature for one tenant or holds it back. |
-| `AddRuleAsync`, `ChangeRuleAsync`, `RemoveRuleAsync` | an operator | Changes the rules. |
-| `CreateLabelAsync`, `DescribeLabelAsync`, `RemoveLabelAsync` | an operator | Changes the labels. |
-| `AssignLabelAsync`, `UnassignLabelAsync` | an operator | Gives a label to the current tenant, or takes it back. |
+| `OverrideReleaseAsync`, `ClearReleaseOverrideAsync` | an operator | Releases the feature for one tenant or holds it back, or removes the override. |
+| `AddRuleAsync`, `ChangeRuleAsync`, `RemoveRuleAsync` | an operator | Adds, changes or removes a rule. |
+| `CreateLabelAsync`, `DescribeLabelAsync`, `RemoveLabelAsync` | an operator | Creates a label, changes its name and description, or removes the label. |
+| `AssignLabelAsync`, `UnassignLabelAsync` | an operator | Gives a label to the current tenant, or removes the label from the tenant. |
 
 - A manual grant and an enforced rule need a reason of at least 10 characters.
 - A grant with the source `Purchased` has no end.

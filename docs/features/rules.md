@@ -5,7 +5,7 @@ sidebar_label: When a feature is active
 
 # When a feature is active
 
-A feature is active when it is released and one of these holds:
+A feature is active when it is released and one of these statements is true:
 
 - An operator locked the feature on.
 - No lock is set, the tenant has the feature, and its switch is on.
