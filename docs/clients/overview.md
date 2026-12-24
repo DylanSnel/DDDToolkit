@@ -8,7 +8,7 @@ slug: /clients
 
 Clients is a supporting domain of DTS Pro for the clients of an application, which are organizations and persons. A client
 has contacts, locations and a log of notes. For example, Harbor Works inspects quays for its client Eastport Authority.
-The client has the contact Wren Holt and the location Pier 12.
+The client has the contact Tove and the location Pier 12.
 
 ## Scope of Clients
 
@@ -77,9 +77,9 @@ classDiagram
 ```
 
 - **The client** is the application's class, declared with a template. Harbor Works adds a payment term to it.
-- **A contact** is a person at the client, such as Wren Holt, who receives the invoices.
+- **A contact** is a person at the client, such as Tove, who receives the invoices.
 - **A location** is a place of the client, such as the quay Pier 12.
-- **A note** is a line in the log, such as a phone call with Wren about the planning.
+- **A note** is a line in the log, such as a phone call with Tove about the planning.
 - **`IClientService`** creates and changes clients, contacts and locations.
 - **`IClientNoteService`** adds notes.
 - **`ICompanyRegister`** finds companies, such as Eastport Authority, for the form of a client.

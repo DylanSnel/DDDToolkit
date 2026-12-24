@@ -1781,7 +1781,7 @@ on the row. In this rule, a seat with `clients.view` on at least one project rea
 
 ```csharp
 [RowAccess<Client>(RowOperations.Read)]
-public static partial class ProjectMembersReadTheClients
+public static partial class SeatsThatViewClientsOnAProjectReadEveryClient
 {
     public static bool Allows(Client client, IRowUser user) => user.Holds<ProjectId>("clients.view").Any();
 }
@@ -1794,7 +1794,7 @@ red is a caller that reads no rows.
 flowchart LR
     rhea["<b>Rhea</b><br/><small>clients.view on one project</small>"]
     leo["<b>Leo</b><br/><small>clients.view on no project</small>"]
-    rule["<b>ProjectMembersReadTheClients</b><br/><small>Holds(clients.view).Any()</small>"]
+    rule["<b>SeatsThatViewClientsOnAProjectReadEveryClient</b><br/><small>Holds(clients.view).Any()</small>"]
     all["<b>Every client</b><br/><small>of Harbor Works</small>"]
     none["<b>No client</b>"]
     rhea --> rule
