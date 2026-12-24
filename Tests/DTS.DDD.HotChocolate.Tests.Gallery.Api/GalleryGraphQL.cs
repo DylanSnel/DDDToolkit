@@ -110,6 +110,12 @@ public sealed record GalleryRoom(string Name);
 [DTS.DDD.Abstractions.Attributes.ErrorCode("Room.Closed", "The room is closed.")]
 public sealed partial record RoomClosed : DTS.DDD.Results.NotFoundError;
 
+public sealed record WallLabel(string Text);
+
+public sealed record FloorPlan(string Text);
+
+public sealed record OpeningHour(string Day);
+
 /// <summary>A type class whose resolvers answer a result, as a handler of a module answers one.</summary>
 [ObjectType<GalleryRoom>]
 public static partial class GalleryRoomType
@@ -127,6 +133,33 @@ public static partial class GalleryRoomType
         => new(room.Name == "closed"
             ? new RoomClosed()
             : DTS.DDD.Results.Result<Page<LoanOverview>>.Success(Page<LoanOverview>.Create([.. desk.LoansOf(1)], false, false, loan => loan.Lender, 2)));
+
+    /// <summary>Two paged fields over one node type, both without a count.</summary>
+    [UseConnection(IncludeTotalCount = false)]
+    public static Task<PageConnection<WallLabel>> GetLabelsAsync([Parent] GalleryRoom room, PagingArguments paging)
+        => Task.FromResult(PageOf(new WallLabel("north")));
+
+    /// <inheritdoc cref="GetLabelsAsync"/>
+    [UseConnection(IncludeTotalCount = false)]
+    public static Task<PageConnection<WallLabel>> GetOldLabelsAsync([Parent] GalleryRoom room, PagingArguments paging)
+        => Task.FromResult(PageOf(new WallLabel("south")));
+
+    /// <summary>Two paged fields over one node type. Only the second field has a count.</summary>
+    [UseConnection(IncludeTotalCount = false)]
+    public static Task<PageConnection<FloorPlan>> GetPlansAsync([Parent] GalleryRoom room, PagingArguments paging)
+        => Task.FromResult(PageOf(new FloorPlan("ground floor")));
+
+    /// <inheritdoc cref="GetPlansAsync"/>
+    [UseConnection(IncludeTotalCount = true)]
+    public static Task<PageConnection<FloorPlan>> GetCountedPlansAsync([Parent] GalleryRoom room, PagingArguments paging)
+        => Task.FromResult(PageOf(new FloorPlan("first floor")));
+
+    /// <summary>A paged field that leaves the count to the options of the schema.</summary>
+    [UseConnection]
+    public static Task<PageConnection<OpeningHour>> GetHoursAsync([Parent] GalleryRoom room, PagingArguments paging)
+        => Task.FromResult(PageOf(new OpeningHour("Monday")));
+
+    private static PageConnection<T> PageOf<T>(T item) => new(Page<T>.Create([item], false, false, _ => "1", 1));
 
     /// <summary>A result of a list, in a task.</summary>
     public static Task<DTS.DDD.Results.Result<IReadOnlyList<string>>> GetWallsAsync([Parent] GalleryRoom room)

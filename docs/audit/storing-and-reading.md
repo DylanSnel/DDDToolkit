@@ -94,7 +94,7 @@ var page = await audit.ListAsync(
 - A page has at most 200 entries. `EndCursor` is the `After` of the next page. A cursor that the reader did not write gets
   the refusal `Audit.Cursor.Invalid`.
 - `AddAuditDataLoaders<AuditEntry>()` registers `IAuditTrailDataLoader<AuditEntry>`. Its key is
-  `AuditTrailKey(subject, page)`.
+  `AuditTrailKey(subject, paging)`. See [Page the history in GraphQL](#page-the-history-in-graphql).
 
 The request that reads the history states the permission on the record with an access attribute, such as
 `[OnResource(permission)]`. The reader checks no permission.
@@ -104,6 +104,7 @@ The request that reads the history states the permission on the record with an a
 `AddDDDToolkitTypes()` leaves the members of an entry with
 [`[Bookkeeping]`](../graphql.md#personal-data-and-bookkeeping-are-left-out) out of the GraphQL type. These members are
 `Module`, `SubjectType`, `SubjectId`, `ScopeType`, `ScopeId`, `ActedByKind`, `ActedById`, `ActedByScope` and `TenantId`.
+`AuditChange.ItemId` and `AuditValue.ReferenceType` have `[Bookkeeping]` too.
 
 The application adds the actor with a resolver. In an application with Tenancy, the resolver returns
 `RecordedActor<SeatId>`. `AddTenancyRecordedTypes` declares the GraphQL type `Actor` for `RecordedActor<SeatId>`. The Fusion
@@ -131,6 +132,54 @@ public static partial class AuditEntryType
 ```
 
 The type `AuditEntry` in this example is `DTS.Audit.AuditEntry`. `Actor` has no field for the identity of an operator.
+
+### Show a reference in GraphQL
+
+A value with the kind `Reference` has the id of another record in `Value`, and the name of the record's type in
+`ReferenceType`. The application adds a resolver that returns the node id of that record. The client then reads the name of
+the record with `node(id:)`:
+
+**Audit.Api/AuditValueType.cs**
+
+```csharp
+[EntityId<Guid>("RECORD")]
+public readonly partial record struct RecordId;
+
+[ObjectType<AuditValue>]
+public static partial class AuditValueType
+{
+    [GraphQLType<IdType>]
+    public static string? GetReference([Parent] AuditValue value, INodeIdSerializer ids)
+        => value is { Kind: AuditValueKind.Reference, ReferenceType: { } type } ? ids.Format(type, new RecordId(Guid.Parse(value.Value))) : null;
+}
+```
+
+The generator writes the node id serializer of `RecordId`. A `RecordId` and a `ProjectId` over the same `Guid` therefore give
+the same node id for the type `Project`.
+
+### Page the history in GraphQL
+
+`IAuditTrailDataLoader<AuditEntry>` takes the `PagingArguments` of a GraphQL field and returns a `Result<Page<AuditEntry>>`.
+The handler of the query returns that result:
+
+```csharp
+public async ValueTask<Result<Page<AuditEntry>>> Handle(GetProjectHistoryQuery query, CancellationToken cancellationToken)
+    => await trails.LoadRequiredAsync(
+        new AuditTrailKey(new AuditSubject("Project", query.Project.Value), query.Paging), cancellationToken);
+```
+
+```csharp
+[UseConnection(IncludeTotalCount = false, AllowBackwardPagination = false, MaxPageSize = 100)]
+public static async Task<PageConnection<AuditEntry>> GetHistoryAsync(
+    [Parent] Project project, PagingArguments paging, ISender sender, CancellationToken cancellationToken)
+    => await sender.Send(new GetProjectHistoryQuery(project.Id, paging), cancellationToken).ToConnectionAsync();
+```
+
+- A page has 25 entries without `first`, and at most 200 entries.
+- The reader does not count the entries, so the page has no total count. The connection type has no field `totalCount`. See
+  [Total count of a connection](../graphql.md#total-count-of-a-connection).
+- `AuditTrailKey` throws an `ArgumentException` for paging arguments with `last` or `before`. The history is read from the
+  newest entry to the oldest.
 
 ## Audit with Tenancy
 

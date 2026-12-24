@@ -48,7 +48,7 @@ builder.Services
 ```
 
 `AddDDDToolkitTypes()` registers the conventions. A schema calls it once, and a second call changes nothing. The
-call does four things, each explained further down:
+call does five things, each explained further down:
 
 - `IgnoreInternalFieldsInterceptor` removes `[Internal]` members, the toolkit's bookkeeping. See
   [Internal members are removed from the schema](#internal-members-are-removed-from-the-schema).
@@ -57,6 +57,8 @@ call does four things, each explained further down:
 - The call adds the `DomainEvent` interface type. See [The DomainEvent interface](#the-domainevent-interface).
 - In a Fusion source schema, and only there, the call marks value objects `@shareable`. See
   [Value objects in a Fusion source schema](#value-objects-in-a-fusion-source-schema).
+- `ConnectionTotalCountInterceptor` removes `totalCount` from a connection that no field counts. See
+  [Total count of a connection](#total-count-of-a-connection).
 
 `Add{Module}GraphQlRuntimeBindings()` is generated. For the ids and single value objects of an assembly, it
 registers:
@@ -1313,6 +1315,35 @@ SingleValueCursorKeySerializer<OrderId, Guid>.Register();
 `ToPageAsync` is HotChocolate's, in `GreenDonut.Data.EntityFramework`. The project that holds the context references
 that package, directly or through `HotChocolate.Data.EntityFramework`. This package does not reference it, because
 the serializer needs only what HotChocolate itself brings.
+
+## Total count of a connection
+
+HotChocolate's generator writes one connection type per node type, such as `OrderConnection` for `PageConnection<Order>`.
+Each of these types has the field `totalCount: Int!`. A field with `[UseConnection(IncludeTotalCount = false)]` does not count
+its rows, so a client that asked for `totalCount` got an error when the query ran.
+
+`AddDDDToolkitTypes()` registers `ConnectionTotalCountInterceptor`, which removes `totalCount` from such a connection. A
+query for `totalCount` then fails the validation, before a resolver runs:
+
+```csharp
+[UseConnection(IncludeTotalCount = false, AllowBackwardPagination = false)]
+public static async Task<PageConnection<Order>> GetOrdersAsync(
+    PagingArguments paging, ISender sender, CancellationToken cancellationToken)
+    => await sender.Send(new ListOrdersQuery(paging), cancellationToken).ToConnectionAsync();
+```
+
+```graphql
+type OrderConnection {
+  edges: [OrderEdge!]
+  nodes: [Order!]
+  pageInfo: PageInfo!
+}
+```
+
+- A field without `IncludeTotalCount` has the value of the paging options of the schema. The default of HotChocolate is
+  `false`. `ModifyPagingOptions(options => options.IncludeTotalCount = true)` turns the count on for these fields.
+- Two fields can return `PageConnection<Order>`. `totalCount` stays when one of the two fields counts, because both fields
+  share the type `OrderConnection`.
 
 ## The DomainEvent interface
 

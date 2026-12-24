@@ -10,6 +10,17 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 
 ## [Unreleased]
 
+DTS Pro 0.69.0 comes out with this release.
+
+### Changed
+
+- `AddDDDToolkitTypes()` registers `ConnectionTotalCountInterceptor`. The interceptor removes `totalCount` from the connection
+  type of a `PageConnection<T>` when `IncludeTotalCount` is `false` for every field that returns the connection. `false` is
+  the default of HotChocolate. Before this version a query for `totalCount` on such a field got an error when the query ran.
+  A client that asks for the field needs `[UseConnection(IncludeTotalCount = true)]` on the field.
+- The page `docs/audit/storing-and-reading.md` and the agent skill describe the paging of DTS Pro 0.69.0. The key of
+  `IAuditTrailDataLoader<TEntry>` takes `PagingArguments`, and the DataLoader returns a `Page<TEntry>`.
+
 ## [0.68.0] - 2026-12-24
 
 DTS Pro 0.68.0 comes out with this release.
