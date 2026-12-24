@@ -12,7 +12,14 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 
 ## [0.67.0] - 2026-12-24
 
-DTS Pro 0.67.0 comes out with this release.
+DTS Pro 0.67.0 comes out with this release. DTS Pro has the new supporting domain Features, for the parts of an application
+that a tenant can have or miss.
+
+### Added
+
+- The pages in `docs/features/` describe the catalogue, the packages, `[RequiresFeature]`, the copy per module and the order
+  of the rules.
+- The agent skill has the section Features.
 
 ### Changed
 
