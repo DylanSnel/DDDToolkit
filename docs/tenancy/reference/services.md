@@ -4417,15 +4417,17 @@ Each change of a role takes the role, or its id. Both check the same: the servic
 
 Each change needs [`TenancyPermissions.RolesManage`](catalogue.md#tenancypermissions) for the whole tenant. A caller with [`TenancyPermissions.ResourceRolesCreate`](catalogue.md#tenancypermissions) for the whole tenant may call [`CreateForResourceAsync`](#createforresourceasyncguid-string-string-ireadonlycollectionstring-cancellationtoken-troleid-rolekey-1) too. [`FollowStarterRolesAsync`](#followstarterrolesasynccancellationtoken-1) gives the roles the changes of their starter roles. The method refuses every caller except system work.
 
-A holder of [`TenancyPermissions.RolesManage`](catalogue.md#tenancypermissions) may put any live permission into any role, also a permission that the holder does not hold. [`TenancyPermissions.RolesManage`](catalogue.md#tenancypermissions) is the permission of an administrator, and an administrator can give themselves any permission.
+A holder of [`TenancyPermissions.RolesManage`](catalogue.md#tenancypermissions) may put any live permission into any role, also a permission that the holder does not hold. The administrators have this permission, and an administrator can already give themselves any permission. Only an administrator, who holds [`TenancyPermissions.RolesManage`](catalogue.md#tenancypermissions) at the root with no end, may change which permissions that manage access a role holds. Such a change adds a permission that manages access, removes one, or archives a role that holds one.
 
-There is one exception, for the permissions that manage access. Only an administrator who holds the role permission at the root without an end date adds such a permission to a role or takes one out. The same administrator archives a role that holds one. A role gives an added permission to every seat that holds the role, also to a seat that gave itself the role. A role takes a removed permission from every holder at once. Without the exception, a seat that holds the permission for one week could give access that lasts longer than that week. The same seat could take a permission from every holder of a role, also where the seat cannot revoke the grant of a holder.
+A role that gains a permission gives the permission to every seat that holds the role, also to a seat that gave itself the role. A role that loses a permission takes the permission from every holder at once. A change of a role's permissions reaches every seat that holds the role at the next save.
 
-A change of a role's permissions reaches every seat that holds the role at the next save. The service checks before the change that the tenant keeps an administrator, so a refused command leaves nothing for a later save to write.
+A seat that holds [`TenancyPermissions.RolesManage`](catalogue.md#tenancypermissions) for a limited time, for example for one week, cannot add a permission that manages access to a role. The role would keep the permission after the grant of that seat ends. The seat cannot remove such a permission from a role either, because the seat could not revoke the grants of the role one by one. The service refuses both with `Tenancy.Grant.ExceedsOwn`.
 
-The exception is called containment. An application can turn containment off ([`ApplicationCatalogue.ContainAccessManagingPermissions`](catalogue.md#containaccessmanagingpermissions)). Every change of a role then needs only the role permission for the whole tenant. A tenant keeps an administrator with both settings.
+The service checks that the tenant keeps an administrator before the role changes, so a refused command leaves no change for a later save.
 
-The reads return roles of the caller's tenant as the role class of the application. A seat of the tenant, or system work in the tenant, needs no permission for the reads. [`ManagesAccess`](#managesaccesstrole-1) returns whether a role manages access.
+This rule for permissions that manage access is containment. An application turns containment off with [`ApplicationCatalogue.ContainAccessManagingPermissions`](catalogue.md#containaccessmanagingpermissions). Every change of a role then needs only [`TenancyPermissions.RolesManage`](catalogue.md#tenancypermissions) for the whole tenant. A tenant keeps an administrator in both cases.
+
+The reads return the roles of the caller's tenant as the application's role class. A seat of the tenant and system work in the tenant need no permission to read. [`ManagesAccess`](#managesaccesstrole-1) returns whether a role manages access.
 
 | Member | Summary |
 |---|---|

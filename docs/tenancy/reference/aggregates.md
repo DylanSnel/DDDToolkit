@@ -2726,7 +2726,7 @@ Its permissions come from the catalogue only, with the permissions they imply ad
 
 A role made from a starter role follows it ([`FollowStarterRole<TSeatId>`](#followstarterroletenancycatalogue-tenancyactortseatid)): it remembers what the starter role gave it ([`PermissionsFromStarterRole`](#role-roleaggregatetroleid-ttenantid)), so a permission the starter role gains later is added to it, a permission the starter role loses is taken out, and what the tenant changed itself stays as the tenant left it. The application runs that for every tenant with `services.SyncStarterRoles()`; nothing else changes a role behind the tenant's back.
 
-Whoever holds [`TenancyPermissions.RolesManage`](catalogue.md#tenancypermissions) may put any permission into any role. That is on purpose: that permission is the administrator's permission, and an administrator can give themselves anything already. A permission added to a role reaches every seat that holds the role, seats that gave themselves the role included, so the service lets an administrator alone add or take out a permission that manages access, or archive a role that holds one.
+Whoever holds [`TenancyPermissions.RolesManage`](catalogue.md#tenancypermissions) may put any permission into any role. The administrators have this permission, and an administrator can already give themselves any permission. A permission added to a role reaches every seat that holds the role, seats that gave themselves the role included, so the service lets an administrator alone add or take out a permission that manages access, or archive a role that holds one.
 
 Every method that changes the role takes who makes the change, `by`, and puts it on the event it raises. The services pass the actor of their caller. A role is declared without the seat class and does not know the seat id's type, so the methods take it: it follows from a caller's actor (`role.Archive(caller.Actor)`), and code that names nobody, an import or a test, names the type instead (`role.Archive<SeatId>()`).
 
@@ -3126,7 +3126,7 @@ protected override void Validate(ValidationErrorBuilder errors)
 
 Adds a failure for each rule that the value breaks. Override this method in place of `ValueObject.Validate` when a caller needs the reason of a refusal.
 
-Both overloads run. The value is valid when `ValueObject.Validate` returns `true` and this method adds no failure. Overriding only one is the normal case. With DTS.DDD.FluentValidation referenced, the generator writes this method. Then override neither overload and write rules instead.
+Both overloads run. The value is valid when `ValueObject.Validate` returns `true` and this method adds no failure. Most value objects override only one of the two. In a project that references `DTS.DDD.FluentValidation`, the generator writes this method. Then override neither overload and write rules instead.
 
 **Parameters**
 
@@ -3154,7 +3154,7 @@ The value. Set DDD\_ImplicitConversions to false for no conversions.
 public static implicit operator RoleKey(string value)
 ```
 
-A value object of the value. The conversion does not validate the value. ToValid() checks it. Set DDD\_ImplicitConversions to false for no conversions.
+A value object of the value. The conversion does not validate the value. ToValid() validates it. Set DDD\_ImplicitConversions to false for no conversions.
 
 ### `ValidRoleKey`
 
@@ -3168,7 +3168,7 @@ public record ValidRoleKey : RoleKey, IAlwaysValid, ISingleValue<ValidRoleKey, s
 |---|---|
 | [`ValidRoleKey(RoleKey)`](#validrolekeyrolekey) | *No documentation.* |
 | [`ValidRoleKey(string)`](#validrolekeystring) | *No documentation.* |
-| [`implicit operator ValidRoleKey(string)`](#implicit-operator-validrolekeystring) | The value, validated. |
+| [`implicit operator ValidRoleKey(string)`](#implicit-operator-validrolekeystring) | Validates the value. |
 
 #### `ValidRoleKey(RoleKey)`
 

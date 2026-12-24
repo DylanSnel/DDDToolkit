@@ -857,20 +857,20 @@ public record DomainName : SingleValueObject<string>, IValidatable<ValidDomainNa
 
 Namespace `DTS.Tenancy`.
 
-The mail domain of a tenant domain, such as `harbor.example`. A domain has at most 253 characters. The characters are lowercase letters, digits, dots and dashes. The domain ends in a dot and a top-level domain of two or more letters.
+The mail domain of a tenant domain, such as `harbor.example`. A domain has at most 253 characters, which are lowercase letters, digits, dots and hyphens. The domain ends in a dot and a top-level domain of two or more letters.
 
-[`Create`](#createstring) trims and lowercases its argument, so `" Harbor.Example "` and `harbor.example` are the same domain. [`OfAddress`](#ofaddressstring) takes the part of an address after the `@`. The generator writes `ValidDomainName`, a type that holds only valid domains.
+[`Create`](#createstring) trims the value and makes it lowercase, so `" Harbor.Example "` and `harbor.example` give the same domain. [`OfAddress`](#ofaddressstring) takes the part of an address after the last `@`. The generator writes `ValidDomainName`, the twin that is always valid.
 
 | Member | Summary |
 |---|---|
-| `MaxLength = 253` | The longest domain has 253 characters, the limit of a DNS name. |
-| `Pattern = "^[a-z0-9.-]+\\.[a-z]{2,}$"` | The regular expression of a domain with lowercase letters, digits, dots, dashes and a top-level domain of two or more letters. |
+| `MaxLength = 253` | The most characters a domain can have. The limit of a DNS name is 253 characters. |
+| `Pattern = "^[a-z0-9.-]+\\.[a-z]{2,}$"` | The regular expression that a domain matches. The top-level domain has two or more letters. |
 | [`DomainName(string)`](#domainnamestring) | *No documentation.* |
 | [`DomainName()`](#domainname-1) | *No documentation.* |
 | `bool IsWellFormed { get; }` | Whether the domain follows [`Pattern`](#domainname) and is at most [`MaxLength`](#domainname) characters. |
-| [`Create(string)`](#createstring) | Makes a domain from text that a person typed. |
-| [`OfAddress(string?)`](#ofaddressstring) | Returns the domain of an e-mail address. |
-| [`Validate(ValidationErrorBuilder)`](#validatevalidationerrorbuilder) | The rules, as a list of reasons. |
+| [`Create(string)`](#createstring) | Makes a domain from the text that a person typed. |
+| [`OfAddress(string?)`](#ofaddressstring) | Returns the domain of an email address, which is the part after the last `@`, trimmed and in lowercase. |
+| [`Validate(ValidationErrorBuilder)`](#validatevalidationerrorbuilder) | Adds a failure for each rule that the value breaks. |
 | [`ToValid()`](#tovalid) | The always-valid twin. |
 | [`implicit operator string(DomainName)`](#implicit-operator-stringdomainname) | The value. |
 | [`implicit operator DomainName(string)`](#implicit-operator-domainnamestring) | A value object of the value. |
@@ -897,7 +897,7 @@ protected DomainName()
 public static DomainName Create(string value)
 ```
 
-Makes a domain from text that a person typed. The method trims and lowercases the text and does not check the domain.
+Makes a domain from the text that a person typed. The method trims the text, makes it lowercase and does not validate it.
 
 **Parameters**
 
@@ -909,7 +909,7 @@ Makes a domain from text that a person typed. The method trims and lowercases th
 public static DomainName? OfAddress(string? address)
 ```
 
-Returns the domain of an e-mail address. The domain is the part after the last `@`, trimmed and lowercased. The method returns `null` for an address without an `@` or with nothing after it.
+Returns the domain of an email address, which is the part after the last `@`, trimmed and in lowercase. The method returns `null` for an address without an `@`, or with nothing after the `@`.
 
 **Parameters**
 
@@ -923,7 +923,7 @@ protected override void Validate(ValidationErrorBuilder errors)
 
 Adds a failure for each rule that the value breaks. Override this method in place of `ValueObject.Validate` when a caller needs the reason of a refusal.
 
-Both overloads run. The value is valid when `ValueObject.Validate` returns `true` and this method adds no failure. Overriding only one is the normal case. With DTS.DDD.FluentValidation referenced, the generator writes this method. Then override neither overload and write rules instead.
+Both overloads run. The value is valid when `ValueObject.Validate` returns `true` and this method adds no failure. Most value objects override only one of the two. In a project that references `DTS.DDD.FluentValidation`, the generator writes this method. Then override neither overload and write rules instead.
 
 **Parameters**
 
@@ -951,7 +951,7 @@ The value. Set DDD\_ImplicitConversions to false for no conversions.
 public static implicit operator DomainName(string value)
 ```
 
-A value object of the value. The conversion does not validate the value. ToValid() checks it. Set DDD\_ImplicitConversions to false for no conversions.
+A value object of the value. The conversion does not validate the value. ToValid() validates it. Set DDD\_ImplicitConversions to false for no conversions.
 
 ### `TenantSlug`
 
@@ -972,7 +972,7 @@ The short name that a caller sends to select a tenant, such as `harbor`. A slug 
 | [`TenantSlug(string)`](#tenantslugstring) | *No documentation.* |
 | [`TenantSlug()`](#tenantslug-1) | *No documentation.* |
 | [`Create(string)`](#createstring-1) | Makes a slug from text that a person typed. |
-| [`Validate(ValidationErrorBuilder)`](#validatevalidationerrorbuilder-1) | The rules, as a list of reasons. |
+| [`Validate(ValidationErrorBuilder)`](#validatevalidationerrorbuilder-1) | Adds a failure for each rule that the value breaks. |
 | [`ToValid()`](#tovalid-1) | The always-valid twin. |
 | [`implicit operator string(TenantSlug)`](#implicit-operator-stringtenantslug) | The value. |
 | [`implicit operator TenantSlug(string)`](#implicit-operator-tenantslugstring) | A value object of the value. |
@@ -1013,7 +1013,7 @@ protected override void Validate(ValidationErrorBuilder errors)
 
 Adds a failure for each rule that the value breaks. Override this method in place of `ValueObject.Validate` when a caller needs the reason of a refusal.
 
-Both overloads run. The value is valid when `ValueObject.Validate` returns `true` and this method adds no failure. Overriding only one is the normal case. With DTS.DDD.FluentValidation referenced, the generator writes this method. Then override neither overload and write rules instead.
+Both overloads run. The value is valid when `ValueObject.Validate` returns `true` and this method adds no failure. Most value objects override only one of the two. In a project that references `DTS.DDD.FluentValidation`, the generator writes this method. Then override neither overload and write rules instead.
 
 **Parameters**
 
@@ -1041,7 +1041,7 @@ The value. Set DDD\_ImplicitConversions to false for no conversions.
 public static implicit operator TenantSlug(string value)
 ```
 
-A value object of the value. The conversion does not validate the value. ToValid() checks it. Set DDD\_ImplicitConversions to false for no conversions.
+A value object of the value. The conversion does not validate the value. ToValid() validates it. Set DDD\_ImplicitConversions to false for no conversions.
 
 ### `ValidDomainName`
 
@@ -1057,7 +1057,7 @@ Namespace `DTS.Tenancy`.
 |---|---|
 | [`ValidDomainName(DomainName)`](#validdomainnamedomainname) | *No documentation.* |
 | [`ValidDomainName(string)`](#validdomainnamestring) | *No documentation.* |
-| [`implicit operator ValidDomainName(string)`](#implicit-operator-validdomainnamestring) | The value, validated. |
+| [`implicit operator ValidDomainName(string)`](#implicit-operator-validdomainnamestring) | Validates the value. |
 
 #### `ValidDomainName(DomainName)`
 
@@ -1097,7 +1097,7 @@ Namespace `DTS.Tenancy`.
 |---|---|
 | [`ValidTenantSlug(TenantSlug)`](#validtenantslugtenantslug) | *No documentation.* |
 | [`ValidTenantSlug(string)`](#validtenantslugstring) | *No documentation.* |
-| [`implicit operator ValidTenantSlug(string)`](#implicit-operator-validtenantslugstring) | The value, validated. |
+| [`implicit operator ValidTenantSlug(string)`](#implicit-operator-validtenantslugstring) | Validates the value. |
 
 #### `ValidTenantSlug(TenantSlug)`
 
