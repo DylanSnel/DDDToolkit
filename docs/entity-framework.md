@@ -594,8 +594,10 @@ The convention throws an `InvalidOperationException` when a generated list canno
 
 - The elements are single value objects, and the context has no converter for them. Call the generated
   `Add{Module}Converters()` of their assembly in `ConfigureConventions`, or put `[NotMapped]` on the property.
-- Entity Framework refuses the property. Map the property in `OnModelCreating`, or exclude it with `[NotMapped]` or
-  `Ignore()`.
+- Entity Framework refuses the property. Put `[NotMapped]` on the property.
+
+The convention runs when `modelBuilder.Entity<T>()` adds the class. A call of `Ignore()` in the lambda of
+`Entity<T>(...)` comes after the exception.
 
 The convention only considers public get-only properties. A `protected partial IReadOnlyList<T>` is not mapped as a
 primitive collection.
@@ -614,8 +616,8 @@ Entity Framework Core 10 accepts only arrays and `IList<T>` implementations as p
 error. The message:
 
 - names the type and the property;
-- says that the backing field is a `HashSet`, and that only arrays and `IList<T>` qualify;
-- tells you to declare `IReadOnlyList<T>` instead, or to exclude the property with `[NotMapped]` or `Ignore()`.
+- says that the backing field is a `HashSet`, and that only an array or an `IList<T>` can be a primitive collection;
+- tells you to declare the property as `IReadOnlyList<T>`, or to put `[NotMapped]` on the property.
 
 You see the error on the first use of the context, before any save.
 

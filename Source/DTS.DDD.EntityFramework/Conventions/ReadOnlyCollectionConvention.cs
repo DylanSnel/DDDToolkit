@@ -33,7 +33,8 @@ namespace DTS.DDD.EntityFramework.Conventions;
 /// generated <c>IReadOnlySet&lt;T&gt;</c> (backed by <see cref="HashSet{T}"/>) of primitives therefore
 /// cannot be mapped; this convention throws for it instead of leaving it unmapped, because a property
 /// the generator created for persistence should not vanish silently. Use <c>IReadOnlyList&lt;T&gt;</c>,
-/// or ignore the property explicitly.
+/// or put <c>[NotMapped]</c> on the property. The convention runs before the lambda of <c>Entity&lt;T&gt;(...)</c>, so a call of
+/// <c>Ignore()</c> there comes too late.
 /// </para>
 /// </summary>
 public sealed class ReadOnlyCollectionConvention : IEntityTypeAddedConvention
@@ -73,8 +74,8 @@ public sealed class ReadOnlyCollectionConvention : IEntityTypeAddedConvention
                 if (backingField is not null && IsSingleValue(elementType))
                 {
                     throw new InvalidOperationException(
-                        $"'{clrType.Name}.{property.Name}' is a generated read-only collection of '{elementType.Name}', and the context has no converter for its elements, so the values would not reach the database. " +
-                        $"Call the generated Add{{Module}}Converters() of the assembly of '{elementType.Name}' in ConfigureConventions, or exclude the property with [NotMapped].");
+                        $"'{clrType.Name}.{property.Name}' is a generated read-only collection of '{elementType.Name}'. The context has no converter for '{elementType.Name}'. A save would lose the values. " +
+                        $"Call the generated Add{{Module}}Converters() of the assembly of '{elementType.Name}' in ConfigureConventions, or put [NotMapped] on the property.");
                 }
 
                 continue;
@@ -89,8 +90,8 @@ public sealed class ReadOnlyCollectionConvention : IEntityTypeAddedConvention
                 }
 
                 throw new InvalidOperationException(
-                    $"'{clrType.Name}.{property.Name}' is a generated read-only collection backed by '{collectionType.Name}', but EF Core can only map primitive collections that are arrays or implement IList<T>. " +
-                    $"Declare it as IReadOnlyList<{elementType.Name}> instead, or exclude it with [NotMapped] / Ignore().");
+                    $"'{clrType.Name}.{property.Name}' is a generated read-only collection backed by '{collectionType.Name}'. EF Core maps a primitive collection only when it is an array or implements IList<T>. " +
+                    $"Declare the property as IReadOnlyList<{elementType.Name}>, or put [NotMapped] on the property.");
             }
 
 #if NET11_0_OR_GREATER
@@ -125,8 +126,8 @@ public sealed class ReadOnlyCollectionConvention : IEntityTypeAddedConvention
         if (backingField is not null)
         {
             throw new InvalidOperationException(
-                $"Entity Framework refused to map the generated read-only collection '{clrType.Name}.{property.Name}', so its values would not reach the database. " +
-                "Map the property in OnModelCreating, or exclude it with [NotMapped] / Ignore().");
+                $"Entity Framework refused to map the generated read-only collection '{clrType.Name}.{property.Name}'. A save would lose the values. " +
+                "Put [NotMapped] on the property.");
         }
     }
 

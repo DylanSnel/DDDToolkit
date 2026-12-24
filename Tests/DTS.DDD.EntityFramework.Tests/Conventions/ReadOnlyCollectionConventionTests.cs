@@ -71,13 +71,21 @@ public sealed class ReadOnlyCollectionConventionTests : IDisposable
     }
 
     [Fact]
+    public void A_set_with_NotMapped_stays_out_of_the_model()
+    {
+        using var context = Create();
+
+        context.Model.FindEntityType(typeof(Silo))!.FindProperty(nameof(Silo.Refused)).Should().BeNull();
+    }
+
+    [Fact]
     public void A_set_of_value_objects_gives_an_error()
     {
         using var context = new YardContext(_db.Options<YardContext>());
 
         var model = () => context.Model;
 
-        model.Should().Throw<InvalidOperationException>().WithMessage("'Yard.Cargo' is a generated read-only collection backed by 'HashSet*Declare it as IReadOnlyList<CargoCode>*");
+        model.Should().Throw<InvalidOperationException>().WithMessage("'Yard.Cargo' is a generated read-only collection backed by 'HashSet*Declare the property as IReadOnlyList<CargoCode>*");
     }
 
     [Fact]

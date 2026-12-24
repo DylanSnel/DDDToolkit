@@ -1,3 +1,4 @@
+using System.ComponentModel.DataAnnotations.Schema;
 using DTS.DDD.Abstractions.Attributes;
 
 namespace Convoys.Domain;
@@ -17,6 +18,10 @@ public partial class Silo
     public partial IReadOnlyList<BargeId> Visitors { get; }
 
     public partial IReadOnlyList<Bay> Bays { get; }
+
+    /// <summary>Entity Framework cannot map a set of value objects. <c>[NotMapped]</c> leaves the property out of the model.</summary>
+    [NotMapped]
+    public partial IReadOnlySet<CargoCode> Refused { get; }
 
     /// <summary>Written by hand, so the convention leaves the property out of the model.</summary>
     public IReadOnlyList<string> Remarks => _remarks;
