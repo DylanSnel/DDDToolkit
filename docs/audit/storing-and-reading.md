@@ -106,8 +106,9 @@ The request that reads the history states the permission on the record with an a
 `Module`, `SubjectType`, `SubjectId`, `ScopeType`, `ScopeId`, `ActedByKind`, `ActedById`, `ActedByScope` and `TenantId`.
 
 The application adds the actor with a resolver. In an application with Tenancy, the resolver returns
-`RecordedActor<SeatId>`, and `AddTenancyRecordedTypes` declares its GraphQL type `Actor`. The gateway then reads the name
-of the seat from Tenancy:
+`RecordedActor<SeatId>`, and `AddTenancyRecordedTypes` declares its GraphQL type `Actor`. The Fusion gateway combines the
+GraphQL schemas of the modules into one schema. The gateway reads `displayName` of the seat through the seat lookup of the module that
+has the seats. See [Who changed a row in GraphQL](../tenancy/operators-and-history.md#who-changed-a-row-in-graphql).
 
 **Audit.Api/AuditEntryType.cs**
 
@@ -119,9 +120,12 @@ public static partial class AuditEntryType
     {
         var kind = TenancyActorKinds.Parse(entry.ActedByKind);
         Guid? id = entry.ActedById is { } text ? Guid.Parse(text) : null;
-        return kind == TenancyActorKind.Seat
-            ? new(kind, new SeatId(id!.Value), Identity: null, entry.ActedByScope)
-            : new(kind, Seat: null, id, entry.ActedByScope);
+        return kind switch
+        {
+            TenancyActorKind.Seat => new(kind, new SeatId(id!.Value), Identity: null, Scope: null),
+            TenancyActorKind.Operator or TenancyActorKind.Integration => new(kind, Seat: null, id, entry.ActedByScope),
+            _ => new(kind, Seat: null, Identity: null, entry.ActedByScope),
+        };
     }
 }
 ```
