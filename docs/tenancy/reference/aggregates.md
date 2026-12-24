@@ -3076,7 +3076,7 @@ The key of a role, such as `site-lead`: 1 to 64 lowercase letters `a` to `z`, di
 | [`Validate(ValidationErrorBuilder)`](#validatevalidationerrorbuilder) | The rules, as a list of reasons. |
 | [`ToValid()`](#tovalid) | The always-valid twin. |
 | [`implicit operator string(RoleKey)`](#implicit-operator-stringrolekey) | The value. |
-| [`implicit operator RoleKey(string)`](#implicit-operator-rolekeystring) | A value object of the value, not validated: ToValid() checks it. |
+| [`implicit operator RoleKey(string)`](#implicit-operator-rolekeystring) | A value object of the value. |
 
 #### `RoleKey(string)`
 
@@ -3126,7 +3126,7 @@ protected override void Validate(ValidationErrorBuilder errors)
 
 The rules, as a list of reasons. Override this instead of `ValueObject.Validate` when a caller needs to know *why* a value was refused. A run that adds nothing to `errors` is a pass.
 
-Both overloads run, and both must be happy: the value is valid when `ValueObject.Validate` returned `true` and no failure was added here. Overriding only one is the normal case. With DTS.DDD.FluentValidation referenced this overload is generated for you, so override neither and write rules instead.
+Both overloads run. The value is valid when `ValueObject.Validate` returns `true` and this method adds no failure. Overriding only one is the normal case. With DTS.DDD.FluentValidation referenced, the generator writes this method. Override neither then, and write rules instead.
 
 **Parameters**
 
@@ -3138,7 +3138,7 @@ Both overloads run, and both must be happy: the value is valid when `ValueObject
 public ValidRoleKey ToValid()
 ```
 
-The always-valid twin. Throws when the value is invalid; call TryToValid() to be handed the failures instead.
+The always-valid twin. Throws when the value is invalid. TryToValid() returns the failures instead.
 
 #### `implicit operator string(RoleKey)`
 
@@ -3154,7 +3154,7 @@ The value. Set DDD\_ImplicitConversions to false for no conversions.
 public static implicit operator RoleKey(string value)
 ```
 
-A value object of the value, not validated: ToValid() checks it. Set DDD\_ImplicitConversions to false for no conversions.
+A value object of the value. The conversion does not validate the value. ToValid() checks it. Set DDD\_ImplicitConversions to false for no conversions.
 
 ### `ValidRoleKey`
 

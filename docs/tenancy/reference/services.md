@@ -4425,7 +4425,7 @@ A change of a role's permissions reaches every seat that holds the role at the n
 
 The exception is called containment. An application can turn containment off ([`ApplicationCatalogue.ContainAccessManagingPermissions`](catalogue.md#containaccessmanagingpermissions)). Every change of a role then needs only the role permission for the whole tenant. A tenant keeps an administrator with both settings.
 
-The reads answer roles as the application's own class, whole, and read the roles of the caller's tenant: a seat of it, or system work in it, asks no permission. Whether a role manages access is [`ManagesAccess`](#managesaccesstrole-1).
+The reads return roles of the caller's tenant as the role class of the application. A seat of the tenant, or system work in the tenant, needs no permission for the reads. [`ManagesAccess`](#managesaccesstrole-1) returns whether a role manages access.
 
 | Member | Summary |
 |---|---|
