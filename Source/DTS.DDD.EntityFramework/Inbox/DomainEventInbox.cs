@@ -317,7 +317,7 @@ public sealed class DomainEventInbox<TContext> where TContext : DbContext
         }
     }
 
-    /// <summary>The lists in which the state manager keeps its entries by state. No public member removes a refused entry from them.</summary>
+    /// <summary>The lists in which the state manager keeps its entries by state. No public member removes a refused entry from these lists.</summary>
     [UnsafeAccessor(UnsafeAccessorKind.Field, Name = "_entityReferenceMap")]
     private static extern ref readonly EntityReferenceMap EntriesByState(StateManager manager);
 #pragma warning restore EF1001

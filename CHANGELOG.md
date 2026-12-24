@@ -13,9 +13,9 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 ### Fixed
 
 - `DomainEventInbox` also removes an entity that Entity Framework refused to track, because the context tracks another
-  instance with the same key. Before this version such a failed message left the entity in the change tracker. Every later
-  message on the same context in that batch then failed with "Unexpected entry.EntityState: Detached", and the outbox
-  delivered those messages again after the retry delay.
+  instance with the same key. Before this version, a message whose handler failed on a tracked key left the entity in the
+  change tracker. Every later message of the batch on the same context then failed with "Unexpected entry.EntityState:
+  Detached". The outbox delivered the failed messages again after the retry delay.
 
 ## [0.68.0] - 2026-12-24
 
