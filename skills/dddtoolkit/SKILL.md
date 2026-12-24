@@ -727,8 +727,8 @@ outbox.AddOperatorsDomainEvents();
 public sealed record AddOperatorCommand(OperatorAddress Address, OperatorName Name) : IResultCommand<Operator>, IBackofficeRequest;
 ```
 
-- The access check reads the grants of the caller from the database at every request, so a revoked role stops at the next
-  request. The refusals are `Operators.Caller.NotAnOperator` and `Operators.Caller.NotPermitted`.
+- The access check reads the grants of the caller from the database at every request. After a revoke, the access
+  check refuses the next request that needs a permission of the revoked role. The refusals are `Operators.Caller.NotAnOperator` and `Operators.Caller.NotPermitted`.
 - `[Operator]` of Tenancy lets the handler read and change every tenant. A command of an operator that changes a tenant has both
   attributes. A request about the operators needs only `[RequiresOperatorPermission]`.
 - `IOperatorService` checks no permission. It has `ListAsync`, `GetAsync`, `GetCallerAsync`, `AddAsync`, `GrantRoleAsync`,
@@ -737,7 +737,8 @@ public sealed record AddOperatorCommand(OperatorAddress Address, OperatorName Na
   as system work, with an address that the identity provider verified.
 - Put the operators in a context with a schema apart from Tenancy. The start-up check of Tenancy refuses a function in its schema that
   the database role of an operator may run.
-- The application writes the `[RowAccess]` rules of `Operator`. A rule about the caller asks an `[AccessFunction<Operator>]`.
+- The application writes the `[RowAccess]` rules of `Operator`. A rule that reads the row of the caller calls an
+  `[AccessFunction<Operator>]`.
 - Do not write a staff table or a check of a staff role by hand. Full pages: `operators/overview` and
   `operators/using-operators`.
 

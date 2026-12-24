@@ -122,10 +122,11 @@ rules of the Tenancy sample are:
 |---|---|---|
 | `ActiveOperatorsSeeEveryOperator` | an active operator | reads every operator |
 | `AdminsManageTheOperators` | an operator with the role `admin` | adds and changes operators |
-| `OperatorWorkAddsTheFirstOperator` | system work with the scope `operators` | adds the first operator and links the account |
+| `OperatorWorkManagesTheOperators` | system work with the scope `operators` | reads, adds and changes every operator. The seeder adds the first operator with it. |
 
 The access check reads the grants of the caller through these rules, so every operator needs a rule that lets the operator read
-their row. A rule that asks the table about the caller goes through an access function, because a policy cannot read its table:
+their row. A rule that reads the row of the caller in the table `Operators` calls an access function, because a policy cannot read its
+table:
 
 ```csharp
 [AccessFunction<Operator>("admins_i_am", Shape = AccessFunctionShape.Set)]

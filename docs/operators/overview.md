@@ -66,12 +66,13 @@ classDiagram
 - **A role** has a key and permissions. The table with the grants stores the key.
 - **`IOperatorService`** adds an operator, grants and revokes a role, and offboards an operator.
 
-## How the access check decides
+## Access check of a request
 
-The access check reads the operator and the grants of the caller from the database at every request. A revoked role stops at the
-next request, also when the token of the caller is still valid.
+The access check reads the operator and the grants of the caller from the database at every request. After a revoke,
+the access check refuses the next request that needs a permission of the revoked role, also when the token of the caller is
+still valid.
 
-The diagram shows how the access check decides about a request with `[RequiresOperatorPermission("platform.operators.manage")]`.
+The diagram shows the steps of the access check for a request with `[RequiresOperatorPermission("platform.operators.manage")]`.
 Purple: the check; green: the handler runs; red: the refusal.
 
 ```mermaid
@@ -92,7 +93,8 @@ flowchart LR
 
 ## Operators next to Tenancy
 
-`[Operator]` of Tenancy and `[RequiresOperatorPermission]` do different work.
+`[Operator]` of Tenancy reads the role in the token of the caller. `[RequiresOperatorPermission]` reads the grants in the table
+`OperatorRoleGrants`.
 
 | Attribute | What it reads | What it does |
 |---|---|---|
