@@ -236,7 +236,7 @@ public Task<Result<TResource>> AddAsync(
     long? expectedVersion = null)
 ```
 
-Adds a member for `period`. The period can start later. When `role` is given, the member holds the role for the same period. The errors are those of [`AddAsync`](#addasynctresourceid-tmemberid-troleid-datetimeoffset-cancellationtoken-long).
+Adds a member for `period`. The period can start later. When `role` is given, the member holds the role for the same period. The refusals are those of [`AddAsync`](#addasynctresourceid-tmemberid-troleid-datetimeoffset-cancellationtoken-long).
 
 **Parameters**
 
@@ -343,7 +343,7 @@ Adds the people of `people` who are not members yet, each with its roles, in one
 
 **Remarks**
 
-The first person or role that the service refuses fails the call, and the service then saves nothing. The errors are those of [`AddAsync`](#addasynctresourceid-tmemberid-troleid-datetimeoffset-cancellationtoken-long), without [`MembershipErrors.AlreadyMember`](refusals.md#membershiperrorsalreadymember).
+The first person or role that the service refuses fails the call, and the service then saves nothing. The refusals are those of [`AddAsync`](#addasynctresourceid-tmemberid-troleid-datetimeoffset-cancellationtoken-long), without [`MembershipErrors.AlreadyMember`](refusals.md#membershiperrorsalreadymember).
 
 The caller needs the permission that manages the members of the role set of each new member. A caller who does not see the resource gets [`MembershipErrors.NotFound`](refusals.md#membershiperrorsnotfound).
 
@@ -384,7 +384,7 @@ Adds the people who are not members yet, as [`AddMissingAsync`](#addmissingasync
 
 **Remarks**
 
-The first person or role that the service refuses fails the call, and the service then saves nothing. The errors are those of [`AddAsync`](#addasynctresourceid-tmemberid-troleid-datetimeoffset-cancellationtoken-long), without [`MembershipErrors.AlreadyMember`](refusals.md#membershiperrorsalreadymember).
+The first person or role that the service refuses fails the call, and the service then saves nothing. The refusals are those of [`AddAsync`](#addasynctresourceid-tmemberid-troleid-datetimeoffset-cancellationtoken-long), without [`MembershipErrors.AlreadyMember`](refusals.md#membershiperrorsalreadymember).
 
 The caller needs the permission that manages the members of the role set of each new member. A caller who does not see the resource gets [`MembershipErrors.NotFound`](refusals.md#membershiperrorsnotfound).
 
@@ -440,7 +440,7 @@ public Task<Result<TResource>> GiveRoleAsync(
     long? expectedVersion = null)
 ```
 
-Gives a member a role for `period`. The period can start later. The errors are those of [`GiveRoleAsync`](#giveroleasynctresourceid-tmemberid-troleid-datetimeoffset-cancellationtoken-long).
+Gives a member a role for `period`. The period can start later. The refusals are those of [`GiveRoleAsync`](#giveroleasynctresourceid-tmemberid-troleid-datetimeoffset-cancellationtoken-long).
 
 **Parameters**
 
