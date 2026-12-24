@@ -10,6 +10,10 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 
 ## [Unreleased]
 
+## [0.70.0] - 2026-12-24
+
+DTS Pro 0.70.0 comes out with this release.
+
 ### Changed
 
 - The page `docs/membership/beside-an-organization.md` describes the roles of Tenancy for guests on a resource, with
