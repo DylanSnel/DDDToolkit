@@ -509,9 +509,9 @@ and "Who may change a seat's columns".
   - Membership's `[SeenWith<TResourceId>(permission)]` for a query that shows the resources the permission is held on;
   - Membership's `[OnAnyResource<TResourceId>(permission)]` on a request about no single resource, for a caller who holds the
     permission on one resource of the kind or more. The refusal is `Membership.NotPermitted`. A module that does not own the
-    resource registers `services.AddAccessCheck<IClientsRequest, MemberOnAnyCheck<ProjectId>>()`. A role at a unit or on any
-    project is `AccessRequirement.Any(TenancyAccess.AtAnyUnit(permission), MemberAccess.OnAny<ProjectId>(permission))` in
-    code. The row access rule with the same callers uses `user.Holds<ProjectId>(permission).Any()`;
+    resource registers `services.AddAccessCheck<IClientsRequest, MemberOnAnyCheck<ProjectId>>()`. A request that
+    accepts the permission at a unit or on any project writes `IRequireAccess.RequiredAccess` in code, as
+    `AccessRequirement.Any(TenancyAccess.AtAnyUnit(permission), MemberAccess.OnAny<ProjectId>(permission))`. The row access rule with the same callers uses `user.Holds<ProjectId>(permission).Any()`;
   - the core's `[OrOwn]` on a seat beside the request's only permission, for the caller's own seat or the permission
     (`RenameSeat`). It does not pair with `[AtUnit]`. Beside several permissions, use `[OrOwn<TResource>]`;
   - `[Own]` for the seat alone.

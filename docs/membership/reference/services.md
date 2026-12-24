@@ -3266,7 +3266,7 @@ services.AddAccessCheck<IClientsRequest, MemberOnAnyCheck<ProjectId>>();
 
 **Remarks**
 
-The module that owns the resource needs no second check, because [`MemberAccessCheck<TResource, TResourceId>`](#memberaccesschecktresource-tresourceid) decides this requirement too. The check takes [`IHeldOnAny<TResourceId>`](#iheldonanytresourceid), which `AddMembership` registers with the resource. Both modules run in one host.
+The module that owns the resource needs no second check, because [`MemberAccessCheck<TResource, TResourceId>`](#memberaccesschecktresource-tresourceid) decides this requirement too. The check takes [`IHeldOnAny<TResourceId>`](#iheldonanytresourceid), which `AddMembership` registers with the resource. The check needs the module that owns the resource in the same host. Without that module, the container has no [`IHeldOnAny<TResourceId>`](#iheldonanytresourceid) and throws an `InvalidOperationException`.
 
 | Member | Summary |
 |---|---|
@@ -3288,7 +3288,7 @@ The primary constructor. The summary of the type describes what the constructor 
 
 **Remarks**
 
-The module that owns the resource needs no second check, because [`MemberAccessCheck<TResource, TResourceId>`](#memberaccesschecktresource-tresourceid) decides this requirement too. The check takes [`IHeldOnAny<TResourceId>`](#iheldonanytresourceid), which `AddMembership` registers with the resource. Both modules run in one host.
+The module that owns the resource needs no second check, because [`MemberAccessCheck<TResource, TResourceId>`](#memberaccesschecktresource-tresourceid) decides this requirement too. The check takes [`IHeldOnAny<TResourceId>`](#iheldonanytresourceid), which `AddMembership` registers with the resource. The check needs the module that owns the resource in the same host. Without that module, the container has no [`IHeldOnAny<TResourceId>`](#iheldonanytresourceid) and throws an `InvalidOperationException`.
 
 #### `Decides(AccessRequirement)`
 
