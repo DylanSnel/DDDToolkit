@@ -99,6 +99,35 @@ var page = await audit.ListAsync(
 The request that reads the history states the permission on the record with an access attribute, such as
 `[OnResource(permission)]`. The reader checks no permission.
 
+## Show the entries in GraphQL
+
+`AddDDDToolkitTypes()` leaves the members of an entry with
+[`[Bookkeeping]`](../graphql.md#personal-data-and-bookkeeping-are-left-out) out of the GraphQL type. These members are
+`Module`, `SubjectType`, `SubjectId`, `ScopeType`, `ScopeId`, `ActedByKind`, `ActedById`, `ActedByScope` and `TenantId`.
+
+The application adds the actor with a resolver. In an application with Tenancy, the resolver returns
+`RecordedActor<SeatId>`, and `AddTenancyRecordedTypes` declares its GraphQL type `Actor`. The gateway then reads the name
+of the seat from Tenancy:
+
+**Audit.Api/AuditEntryType.cs**
+
+```csharp
+[ObjectType<AuditEntry>]
+public static partial class AuditEntryType
+{
+    public static RecordedActor<SeatId> GetBy([Parent] AuditEntry entry)
+    {
+        var kind = TenancyActorKinds.Parse(entry.ActedByKind);
+        Guid? id = entry.ActedById is { } text ? Guid.Parse(text) : null;
+        return kind == TenancyActorKind.Seat
+            ? new(kind, new SeatId(id!.Value), Identity: null, entry.ActedByScope)
+            : new(kind, Seat: null, id, entry.ActedByScope);
+    }
+}
+```
+
+The type `AuditEntry` in this example is `DTS.Audit.AuditEntry`. `Actor` has no field for the identity of an operator.
+
 ## Audit with Tenancy
 
 `AddAuditTenancy` sets the tenant of an entry from the first of these that has a value:
