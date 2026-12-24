@@ -5,8 +5,8 @@ sidebar_label: Declaring and changing
 
 # Declaring and changing features
 
-A module declares its features in code. One module of the application, called Features here, has the tables and the requests
-that change them.
+A module declares its features in code. One module of the application, called Features here, has the tables and the
+requests that change them.
 
 ## Declare the features
 
@@ -15,10 +15,10 @@ property. `services.AddFeatures(options => options.AddFrom(typeof(ProjectFeature
 
 The example declares two features:
 
-- `phasing` has `Availability.Included`, so every tenant has the feature. With `PerResource`, a project of Harbor Works can
-  leave out `phasing`.
-- `assets` has `Availability.Granted`, so a tenant has the feature after a grant. With `SwitchMode.OffByDefault`, a tenant
-  with the grant has a switch that starts in the off position.
+- `phasing` has `Availability.Included`, so every tenant has the feature. With `PerResource`, a project of Harbor Works
+  can leave out `phasing`.
+- `assets` has `Availability.Granted`, so a tenant has the feature after a grant. With `SwitchMode.OffByDefault`, a
+  tenant with the grant has a switch that starts in the off position.
 
 **Projects.Application/ProjectFeatures.cs**
 
@@ -50,8 +50,8 @@ key. The start of the host fails when two features have the same key.
 ## Declare the classes and register them
 
 The module that owns the tables declares five partial classes. Each class has the attribute of its template, such as
-`[FeatureControlAggregate<FeatureControlId>]` on `FeatureControl`, and the generator adds the base class. With Tenancy, the
-control, the switch and the label assignment have the id of the tenant, marked `[OfTenant]`.
+`[FeatureControlAggregate<FeatureControlId>]` on `FeatureControl`, and the generator adds the base class. With Tenancy,
+the control, the switch and the label assignment have the id of the tenant, marked `[OfTenant]`.
 
 **Features.Domain/Features.cs**
 
@@ -82,11 +82,13 @@ services.AddFeaturesEntityFramework<FeaturesContext>();
 services.AddFeaturesTenancy();
 ```
 
-The argument `scope` of `AddFeatures` is the name of the property with the id of the tenant. The unique indexes start with
-that column, so Harbor Works and another tenant can each have a switch for `assets`. The context maps the tables with
-`modelBuilder.AddFeatures(scope: nameof(FeatureSwitch.TenantId))`. The generator writes
-`AddFeatures`, `AddFeaturesEntityFramework` and `AddFeaturesTenancy` for the five classes. A project gets these methods when
-it declares the classes or references the project that declares them.
+The context maps the tables with `modelBuilder.AddFeatures(scope: nameof(FeatureSwitch.TenantId))`. The argument `scope`
+is the name of the property with the id of the tenant. The unique indexes start with that column, so Harbor Works and
+another tenant can each have a switch for `assets`.
+
+The generator writes `modelBuilder.AddFeatures`, `services.AddFeaturesEntityFramework` and `services.AddFeaturesTenancy`
+for the five classes. A project gets these methods when it declares the classes or references the project that declares
+them.
 
 | Table | One row per |
 |---|---|
@@ -96,9 +98,10 @@ it declares the classes or references the project that declares them.
 | `FeatureLabels` | label, such as `beta` |
 | `LabelAssignments` | tenant and label |
 
-Only an operator may read the reasons in `FeatureControls`. Give seats no row access rule on that table. `IFeatures` reads the
-rows as system work and returns the decision without the reasons. The scope of system work is a name that a row access rule
-can allow. The scope of this read is `features`, and the constant `IFeatureScope.SystemScope` has that name.
+Only an operator may read the reasons in `FeatureControls`. Give seats no [row access rule](../row-level-security.md) on
+that table. `IFeatures` reads the rows as system work, which is work of the application without a signed-in caller, and
+returns the decision without the reasons. The scope of system work is a name that a row access rule can allow. The scope
+of this read is `features`, and the constant `IFeatureScope.SystemScope` has that name.
 
 ## Refuse a command
 
@@ -115,11 +118,11 @@ public sealed record SetUpPhasingCommand([OnResource(ProjectPermissions.ManagePh
 
 - The access check refuses the command with `Features.Feature.NotActive` while the feature is not active. The access
   check also refuses the command in system work.
-- `[RequiresFeature]` checks no permission. Put an access attribute such as `[SignedIn]` on the command, or a
-  permission marker such as `[OnResource(permission)]` on its member.
+- `[RequiresFeature]` checks no permission. Put an access attribute such as `[SignedIn]` on the command, or a permission
+  marker such as `[OnResource(permission)]` on its member.
 - Put the attribute on commands. A query without it keeps the data readable after the tenant switched the feature off.
-- `services.AddFeatureAccess<IProjectsRequest>()` registers the check. The start of the host fails when a request names a
-  feature that no module declared.
+- `services.AddFeatureAccess<IProjectsRequest>()` registers the check. The start of the host fails when a request names
+  a feature that no module declared.
 
 ## Change the features
 
@@ -140,14 +143,15 @@ public sealed record SetUpPhasingCommand([OnResource(ProjectPermissions.ManagePh
   the feature exists.
 - `RemoveLabelAsync` refuses a label that a rule uses, with `Features.Label.InUse`. After the removal no tenant has the
   label.
-- `CreateLabelAsync` refuses the key of a removed label with `Features.Label.Removed`, because the copy of another module can
-  still have the key for a tenant.
+- `CreateLabelAsync` refuses the key of a removed label with `Features.Label.Removed`, because the copy of another
+  module can still have the key for a tenant.
 
-`IFeatures.ListAsync` returns a `FeatureDecision` for every feature. Leave out the features with `IsReleased` false before
-you show the list to a tenant.
+`IFeatures.ListAsync` returns a `FeatureDecision` for every feature. Leave out the features with `IsReleased` false
+before you show the list to a tenant.
 
 ## Features per resource
 
 A project of Harbor Works can leave out `phasing`. The module Projects stores the choice in a `FeatureSet` on the
 project, with `FeatureSetConverter` for the column. `FeatureSet.Create(catalogue, keys)` accepts only features with
-`PerResource`. A handler checks that the feature is active for the tenant and that the set of the project contains the key.
+`PerResource`. A handler checks that the feature is active for the tenant and that the set of the project contains the
+key.

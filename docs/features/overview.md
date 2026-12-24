@@ -7,17 +7,17 @@ slug: /features
 # Features
 
 Features is a supporting domain of DTS Pro for the parts of an application that a tenant can have or miss. For example,
-Harbor Works has the feature `assets` and another tenant does not. The attribute `[RequiresFeature]` refuses a command of a
-feature that is not active for the tenant.
+Harbor Works has the feature `assets` and another tenant does not. The attribute `[RequiresFeature]` refuses a command
+of a feature that is not active for the tenant.
 
-An operator is a person of the company that runs the application. An operator releases a feature, grants the feature to a
-tenant or locks the feature. The tenant switches some features on and off.
+An operator is a person of the company that runs the application. An operator releases a feature, grants the feature to
+a tenant or locks the feature. The tenant switches some features on and off.
 
 ## Scope of Features
 
 - **Catalogue.** Each module declares its features in code, with a key, a name and who has the feature.
-- **Rollout.** A rule releases a feature for every tenant or for the tenants with a label, such as `beta`. A rule can have a
-  period and a priority. An enforced rule also counts for a tenant with an override.
+- **Rollout.** A rule releases a feature for every tenant or for the tenants with a label, such as `beta`. A rule can
+  have a period and a priority. An enforced rule also counts for a tenant with an override.
 - **Override.** An operator releases a feature for one tenant, or holds the feature back for that tenant.
 - **Grant.** An operator grants a feature to one tenant, with a source such as `Trial` and an end.
 - **Switch.** A tenant switches a feature that it has, when the catalogue allows the switch.
@@ -92,7 +92,8 @@ classDiagram
 - **`FeatureLabel`** is a label, such as `beta`.
 - **`LabelAssignment`** gives a label to one tenant, with a reason.
 - **`FeatureCopies`** is the table with the facts in the schema of another module, such as Projects.
-- **`FeatureService`** changes the rows. **`IFeatures`** returns a `FeatureDecision` for a feature of the current tenant.
+- **`FeatureService`** changes the rows. **`IFeatures`** returns a `FeatureDecision` for a feature of the current
+  tenant.
 - **`FeatureDecision`** holds whether a feature is released, available and active for the tenant.
 - **`FeatureSet`** holds the features of one resource, such as a project of Harbor Works.
 
@@ -106,7 +107,7 @@ classDiagram
 
 ## Pages
 
-- [Declaring and changing features](./using-features.md) has the catalogue, the classes, the registration, the attribute on a
-  command and the methods of `FeatureService`.
+- [Declaring and changing features](./using-features.md) has the catalogue, the classes, the registration, the attribute
+  on a command and the methods of `FeatureService`.
 - [Copy of the facts per module](./copies.md) has the events, the table `FeatureCopies` and the handlers.
 - [When a feature is active](./rules.md) has the order of the rules.
