@@ -31,7 +31,7 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 
 ### Fixed
 
-- DDD00084 no longer reports a requirement attribute whose call takes a marked member of the request. An example is Tenancy's
+- The diagnostic DDD00084 no longer reports a requirement attribute whose call takes a marked member of the request. An example is Tenancy's
   `[InTenant]` with a `[ForTenant]` member beside `[RequiresPermission]`.
 
 ## [0.65.0] - 2026-12-24

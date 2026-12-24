@@ -1668,7 +1668,7 @@ public sealed record TenantRoles : IQuery<IReadOnlyList<RoleListing>>, ITenantsR
 
 **Remarks**
 
-The toolkit's generator turns it into `TenancyAccess.InTenant()` at compile time, in the module's request interface (`[AccessRequests]`, declared `partial`), and the check that `services.AddTenancyAccess<TRequests, TContext>()` adds holds the caller to it. A request handed to a service that asks more than this, a permission the service reads where it acts, says this much and the service asks the rest. Beside a permission of Tenancy's, from `[RequiresPermission]` or `[AtUnit(permission)]`, `[InTenant]` without a `[ForTenant]` member adds nothing, because only a caller in the tenant holds such a permission. The diagnostic DDD00084 reports it as a warning.
+The toolkit's generator writes a call of `TenancyAccess.InTenant()` for the attribute, in the module's request interface (`[AccessRequests]`, declared `partial`). The check that `services.AddTenancyAccess<TRequests, TContext>()` adds refuses a caller who is not in the tenant. A service that a request is handed to can check more, such as a permission at the unit that the service reads. Beside a permission of Tenancy's, from `[RequiresPermission]`, `[AtUnit(permission)]` or `[AtAnyUnit(permission)]`, `[InTenant]` without a `[ForTenant]` member adds nothing, because only a caller in the tenant holds such a permission. The diagnostic DDD00084 reports it as a warning.
 
 On the module's interface it is the module's default, said once where nearly every request reads the tenant's data: a request of the module that states nothing of its own requires a caller in the tenant, and one that states its own, a permission say, keeps only its own.
 
@@ -2219,11 +2219,11 @@ The caller holds the permission at one unit of the tenant or more, now. The chec
 
 **Remarks**
 
-The check sends one statement, on the context it was registered over.
+The check runs one SQL statement on the context that `services.AddTenancyAccess<TRequests, TContext>()` names.
 
 | Member | Summary |
 |---|---|
-| `string Permission { get; }` | The permission the request needs at one unit or more. |
+| `string Permission { get; }` | The permission that the request needs at one unit or more. |
 
 ### `TenancyRequirement.AtTenant`
 

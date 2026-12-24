@@ -3295,7 +3295,7 @@ adds nothing:
   nothing.
 
 `[InTenant]` with a `[ForTenant]` member also checks the tenant that the member names. No permission requires that check, so
-the attribute is not reported in this request:
+DDD00084 does not report the attribute in this request:
 
 ```csharp
 [InTenant, RequiresPermission(BillingPermissions.Close)]            // no DDD00084

@@ -283,8 +283,8 @@ The outbox sends none of these events to another module until the application ma
 | `Clients.Contact.NotFound` | The client has no contact with the id. |
 | `Clients.Location.NotFound` | The client has no location with the id. |
 | `Clients.Note.NotFound` | No note has the id, or the caller may not see the note. |
-| `Clients.Name.Taken` | Another client has the name, also in other upper or lower case. |
-| `Clients.Code.Taken` | Another client has the code, also in other upper or lower case. |
+| `Clients.Name.Taken` | Another client has the name in any upper or lower case. |
+| `Clients.Code.Taken` | Another client has the code in any upper or lower case. |
 | `Clients.Parent.NotOrganization` | The client or the parent is a person, or a person would keep clients below it. |
 | `Clients.Parent.Cycle` | The parent is the client itself or a client below it. |
 | `Clients.Registration.Person` | The client is a person and has registration numbers. |
