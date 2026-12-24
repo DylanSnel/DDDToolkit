@@ -37,7 +37,7 @@ public interface IAccessCheck
     /// <see cref="Decides"/> returned <see langword="true"/>.
     /// </summary>
     /// <param name="requirement">The requirement of the request.</param>
-    /// <param name="request">The request that the handler gets. The check keeps data for the handler under this request.</param>
+    /// <param name="request">The request that the handler gets. A check that keeps data for the handler keeps the data under this request.</param>
     /// <param name="cancellationToken">Cancels the queries of the check.</param>
     /// <exception cref="Results.ErrorException">The caller does not meet the requirement.</exception>
     ValueTask RequireAsync(AccessRequirement requirement, IRequireAccess request, CancellationToken cancellationToken);

@@ -3238,7 +3238,7 @@ Checks the caller against `requirement`. The method returns when the caller meet
 **Parameters**
 
 - `requirement`: The requirement of the request.
-- `request`: The request that the handler gets. The check keeps data for the handler under this request.
+- `request`: The request that the handler gets. A check that keeps data for the handler keeps the data under this request.
 - `cancellationToken`: Cancels the queries of the check.
 
 **Exceptions**
@@ -3316,7 +3316,7 @@ Checks the caller against `requirement`. The method returns when the caller meet
 **Parameters**
 
 - `requirement`: The requirement of the request.
-- `request`: The request that the handler gets. The check keeps data for the handler under this request.
+- `request`: The request that the handler gets. A check that keeps data for the handler keeps the data under this request.
 - `cancellationToken`: Cancels the queries of the check.
 
 **Exceptions**
