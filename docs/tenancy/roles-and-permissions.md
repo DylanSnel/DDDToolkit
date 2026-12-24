@@ -422,7 +422,8 @@ it is provisioned. An existing tenant gets the role from the sync:
 - A starter role with `SeedOnProvision: false` goes into no tenant.
 
 The diagram shows what the sync does with one starter role in one existing tenant. Purple marks the starter role, green marks a
-role that the sync makes or updates, and grey marks a role that stays as it is.
+role that the sync makes or updates, and grey marks what the sync leaves out: an archived copy, and a starter role whose name
+another role has.
 
 ```mermaid
 flowchart LR

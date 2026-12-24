@@ -702,7 +702,7 @@ What a sync of the starter roles did ([`IStarterRoleSync`](#istarterrolesync)), 
 | `int RolesChanged { get; init; }` | How many roles gained or lost a permission. |
 | `int RolesKeptForAnAdministrator { get; init; }` | How many roles it left as they were, because following their starter role would leave a tenant without an administrator. |
 | `int RolesWithoutTheirStarterRole { get; init; }` | How many roles were made from a starter role that is no longer declared, and kept their permissions. |
-| `int StarterRolesWithTakenName { get; init; }` | How many of Tenancy's starter roles became no role in a tenant, because another role of the tenant has the name. |
+| `int StarterRolesWithTakenName { get; init; }` | How many of Tenancy's starter roles the sync did not make in a tenant, because another role of the tenant has the name. |
 | `IReadOnlyList<(string Tenant, Exception Error)> Failed { get; init; }` | Each tenant it could not sync, by its id, with what went wrong; the next run tries it again. A tenant is named once for each part that failed: Tenancy's own roles, and each [`ITenantStarterRoles`](#itenantstarterroles). |
 | `bool Succeeded { get; }` | Whether every tenant was synced. |
 
@@ -728,7 +728,7 @@ The primary constructor. The summary of the type describes what the constructor 
 - `RolesChanged`: How many roles gained or lost a permission.
 - `RolesKeptForAnAdministrator`: How many roles it left as they were, because following their starter role would leave a tenant without an administrator.
 - `RolesWithoutTheirStarterRole`: How many roles were made from a starter role that is no longer declared, and kept their permissions.
-- `StarterRolesWithTakenName`: How many of Tenancy's starter roles became no role in a tenant, because another role of the tenant has the name.
+- `StarterRolesWithTakenName`: How many of Tenancy's starter roles the sync did not make in a tenant, because another role of the tenant has the name.
 - `Failed`: Each tenant it could not sync, by its id, with what went wrong; the next run tries it again. A tenant is named once for each part that failed: Tenancy's own roles, and each [`ITenantStarterRoles`](#itenantstarterroles).
 
 ### `TenantStarterRolesFollowed`
