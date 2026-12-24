@@ -117,12 +117,13 @@ flowchart LR
 
 - Closing a tenant deletes no rows. After `ReopenAsync`, the seats, the units, the roles and the grants are as they were
   at the closing. For example, Ada is an administrator of Harbor Works again.
-- `ReopenAsync` refuses a tenant that is not closed with `Tenancy.Tenant.State`. Use `ReactivateAsync` for a suspended tenant.
+- `ReopenAsync` refuses a tenant that is not closed. The refusal code is `Tenancy.Tenant.State`. Use `ReactivateAsync` for a
+  suspended tenant.
 - The next `SyncStarterRoles()` gives a reopened tenant the changes that the starter roles got in the meantime.
 - System work can remove the last administrator of a closed tenant. `ReopenAsync` does not check that an administrator
   remains.
-- `ReopenAsync` raises `TenantReopened`, and the [access history](#access-history) keeps the event with the operator who
-  reopened the tenant.
+- `ReopenAsync` raises `TenantReopened`. The [access history](#access-history) keeps the event with the operator who reopened
+  the tenant.
 
 ## Who changed a row
 
