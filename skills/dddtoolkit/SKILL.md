@@ -646,6 +646,36 @@ services.AddBrandingDataLoaders();                        // IBrandingByOwnerDat
 - Do not write a colour type, a contrast calculation or a table of colours by hand. Full pages: `branding/colours`
   and `branding/mail-colours-and-logos`.
 
+## Customizable fields
+
+An application whose tenants change the fields of a record uses Extensibility of DTS Pro (`DylansTechStack.Pro.Extensibility`).
+
+```csharp
+[AggregateRoot<Guid>]
+[Extensible("Works.WorkOrder")]                                  // writes RecordKind, Fields and ChangeFields
+public sealed partial class WorkOrder;
+
+[SuppliedFields<WorkOrder>]                                      // the FieldDefinition values that the application supplies
+public static class WorkOrderFields;
+
+[EntityDefinitionAggregate<EntityDefinitionId>]                  // the copy that a tenant has of the fields
+public sealed partial class EntityDefinition { [OfTenant] public TenantId TenantId { get; private set; } }
+
+modelBuilder.AddExtensibility(Database, scope: copy => copy.TenantId);
+services.AddExtensibilityEntityFramework<WorksContext>();         // IFieldService
+services.AddExtensibilityTenancy<EntityDefinition, EntityDefinitionId, TenantId, SeatId>();
+services.AddExtensibilityDataLoaders();                          // IFieldSchemaDataLoader
+```
+
+- A tenant without a copy has the supplied fields. `IFieldService.CreateCopiesAsync()` makes the copy, and the other methods
+  change it. Check the caller in the access attribute of the request.
+- Call `CreateCopiesAsync()` again after a release that adds a record kind. The call makes only the missing copies.
+- Change values with `workOrder.ChangeFields(await fields.GetSchemaAsync<WorkOrder>(ct), inputs)`. Read the
+  values with `schema.Read(workOrder.Fields)`.
+- Filter and sort with `WhereFields(schema, filters)` and `OrderByField(schema, key)`. Write no SQL on the column `Fields`.
+- `AddExtensibilityTypes()` adds the GraphQL types. The schema is the same for every tenant.
+- Full pages: `extensibility/overview` and `extensibility/using-fields`.
+
 ## Clients
 
 An application with clients uses Clients of DTS Pro (`DylansTechStack.Pro.Clients`). A client is an organization or a person
@@ -937,6 +967,7 @@ this skill:
 | A table of files with kinds, slots, usage and clean-up (DTS Pro Storage) | `storage/overview` |
 | Features that a tenant can have or miss (DTS Pro Features) | `features/overview`, `features/using-features`, `features/copies`, `features/rules` |
 | The colours and the logos of a tenant (DTS Pro Branding) | `branding/overview`, `branding/colours`, `branding/mail-colours-and-logos` |
+| Customizable fields per tenant (DTS Pro Extensibility) | `extensibility/overview`, `extensibility/using-fields` |
 | Clients with contacts, locations and a log (DTS Pro Clients) | `clients/overview`, `clients/using-clients` |
 | The history of a record, who changed what and when (DTS Pro Audit) | `audit/overview` |
 | A web app that signs in through the API and holds no token (`AddBff`, `AddSupabaseBff`, `UseBff`, `MapSupabaseBff`) | `bff` |

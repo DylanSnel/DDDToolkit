@@ -10,6 +10,13 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 
 ## [Unreleased]
 
+### Added
+
+- The pages `docs/extensibility/overview.md` and `docs/extensibility/using-fields.md` describe Extensibility of DTS Pro, a
+  supporting domain for customizable fields per tenant.
+- The diagnostics page and the agent skill describe `DDD12001` and `DDD12002`. The agent skill has the section Customizable
+  fields.
+
 ### Changed
 
 - The page `docs/audit/recording.md` and the agent skill describe `[Audited(Properties = [...])]` of DTS Pro, which names the
