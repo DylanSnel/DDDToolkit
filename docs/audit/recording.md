@@ -73,8 +73,8 @@ public sealed partial class ProjectMember
 
 ## Mark the properties of a base class
 
-A client of [Clients](../clients/overview.md) has its name and its code from the base class `ClientAggregate` of the package. The
-application cannot put an attribute on these properties. `Properties` of `[Audited]` on the class names them:
+The template `[ClientAggregate<ClientId>]` of [Clients](../clients/overview.md) gives a client the properties `Name` and `Code` from
+a base class of the package. The application cannot put an attribute on these properties. `Properties` of `[Audited]` on the class names them:
 
 **Domain/Client.cs**
 
@@ -89,12 +89,12 @@ public sealed partial class Client
 }
 ```
 
-- A dot names one part of a value object. `"Registration.LegalName"` keeps the legal name, and a change of the KVK number
+- A dot names one part of a value object. `"Registration.LegalName"` keeps the legal name, and a change of the VAT number
   gives no entry. The name `"Registration"` keeps every part.
 - The properties of the class itself keep their own `[Audited]`, such as `PaymentDays`.
 - `[Mask]` and the other attributes for sensitive values on the base class still leave the value out of the entry.
-- A name works for a property or a value object in the row of the aggregate root. A name of another member, such as the list
-  `Contacts`, throws an `InvalidOperationException` at the first save and in `AuditedProperties.Of`.
+- `Properties` takes the name of a property or a value object in the row of the aggregate root. For the name of another member,
+  such as the list `Contacts`, the first save and `AuditedProperties.Of` throw an `InvalidOperationException`.
 
 The diagram shows a client in this example. Purple: the class of the application; green: the properties that the audit keeps;
 grey: the properties that give no entry.
@@ -102,10 +102,10 @@ grey: the properties that give no entry.
 ```mermaid
 flowchart LR
     client["<b>Client</b><br/><small>[Audited(Properties = ...)]</small>"]:::strong
-    named["<b>Name, Code, IsActive</b><br/><small>of ClientAggregate</small>"]:::good
+    named["<b>Name, Code, IsActive</b><br/><small>of the template</small>"]:::good
     legal["<b>LegalName</b><br/><small>of Registration</small>"]:::good
     days["<b>PaymentDays</b><br/><small>of the application</small>"]:::good
-    rest["<b>KvkNumber, BillingAddress</b><br/><small>not named</small>"]:::muted
+    rest["<b>VatNumber, BillingAddress</b><br/><small>not named</small>"]:::muted
     client --> named
     client --> legal
     client --> days
