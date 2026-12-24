@@ -316,6 +316,7 @@ The generator writes two services for a resource, into the project of the member
 | `AddAsync(resource, member, role, until)` | adds a member from now, with a role for the same period where one is given | the permission marked `ManagesMembers` |
 | `GiveRoleAsync(resource, member, role, until)` | gives a member a role from now | the permission marked `ManagesMembers` |
 | `AddAsync(resource, member, role, period)`, `GiveRoleAsync(resource, member, role, period)` | the same for a `MemberPeriod`, which can start later | the permission marked `ManagesMembers` |
+| `AddMissingAsync(resource, people, until)` | adds the people who are not members yet, each with its roles, in one save | the permission marked `ManagesMembers` |
 | `ChangePeriodAsync(resource, member, from, until)` | changes when a membership counts. `from: null` keeps the start, and `until: null` removes the end | the permission marked `ManagesMembers` |
 | `ChangeRolePeriodAsync(resource, member, role, from, until)` | changes when a role of a member counts, with the same meaning of `null` | the permission marked `ManagesMembers` |
 | `TakeRoleAsync(resource, member, role)` | takes a role from a member | the permission marked `ManagesMembers` |
@@ -361,6 +362,45 @@ The hooks are `partial` methods that the generator declares on the resource. Imp
 | `OnOwnersChanged(changed)` | after owners were added or removed, on a resource marked `[OwnersByRole]`, instead of `OnOwnerNamed` |
 
 Raise your own domain events from the hooks. The package raises none.
+
+### Several people in one change
+
+`AddMissingAsync` puts several people on a member list, each with its roles, and saves once. An example is a team that
+joins every new board:
+
+```csharp
+var board = await members.AddMissingAsync(
+    command.Board,
+    [new(rhea, [editor]), new(leo, [editor, reviewer]), new(tove, [])],
+    until: null,
+    cancellationToken);
+```
+
+The diagram shows the call on a board where Rhea is a member already (purple: the call; green: added; grey: not changed).
+
+```mermaid
+flowchart LR
+    call["<b>AddMissingAsync</b><br/><small>Rhea, Leo, Tove</small>"]
+    rhea["<b>Rhea</b><br/><small>the roles and the period stay</small>"]
+    leo["<b>Leo</b><br/><small>editor, reviewer</small>"]
+    tove["<b>Tove</b><br/><small>no role</small>"]
+    call --> leo
+    call --> tove
+    call -.-> rhea
+    classDef strong fill:#5b2ec933,stroke:#5b2ec9,stroke-width:2px
+    classDef good fill:#1f8a5b26,stroke:#1f8a5b
+    classDef muted fill:none,stroke:#9a9ab5,stroke-dasharray:4 3,color:#9a9ab5
+    class call strong
+    class leo,tove good
+    class rhea muted
+```
+
+- Each item is a `NewMember<TMemberId, TRoleId>`, with the person and the roles. Each person is in the list once.
+- The service checks each person who is not a member yet as `AddAsync` does. For a member of the resource the service checks
+  nothing and changes nothing.
+- A person whose membership has ended is added again.
+- A refusal of one person or one role fails the call, and the service saves nothing. Leave out the people who are not active
+  before the call when the others have to join.
 
 ### The member's kind
 

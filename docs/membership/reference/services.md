@@ -63,6 +63,8 @@ Each change takes the resource, or its id. Both do the same: the service loads t
 | [`AddAsync(TResourceId, TMemberId, TRoleId?, MemberPeriod, CancellationToken, long?)`](#addasynctresourceid-tmemberid-troleid-memberperiod-cancellationtoken-long) | Adds a member for `period`. |
 | [`AddAsync(TResource, TMemberId, TRoleId?, DateTimeOffset?, CancellationToken, long?)`](#addasynctresource-tmemberid-troleid-datetimeoffset-cancellationtoken-long) | Adds a member, as [`AddAsync`](#addasynctresourceid-tmemberid-troleid-datetimeoffset-cancellationtoken-long) does with the resource's id. |
 | [`AddAsync(TResource, TMemberId, TRoleId?, MemberPeriod, CancellationToken, long?)`](#addasynctresource-tmemberid-troleid-memberperiod-cancellationtoken-long) | Adds a member for a period, as [`AddAsync`](#addasynctresourceid-tmemberid-troleid-memberperiod-cancellationtoken-long) does with the resource's id. |
+| [`AddMissingAsync(TResourceId, IReadOnlyCollection<NewMember<TMemberId, TRoleId>>, DateTimeOffset?, CancellationToken, long?)`](#addmissingasynctresourceid-ireadonlycollectionnewmembertmemberid-troleid-datetimeoffset-cancellationtoken-long) | Adds the people of `people` who are not members yet, each with its roles, in one save. |
+| [`AddMissingAsync(TResource, IReadOnlyCollection<NewMember<TMemberId, TRoleId>>, DateTimeOffset?, CancellationToken, long?)`](#addmissingasynctresource-ireadonlycollectionnewmembertmemberid-troleid-datetimeoffset-cancellationtoken-long) | Adds the people who are not members yet, as [`AddMissingAsync`](#addmissingasynctresourceid-ireadonlycollectionnewmembertmemberid-troleid-datetimeoffset-cancellationtoken-long) does with the resource's id. |
 | [`GiveRoleAsync(TResourceId, TMemberId, TRoleId, DateTimeOffset?, CancellationToken, long?)`](#giveroleasynctresourceid-tmemberid-troleid-datetimeoffset-cancellationtoken-long) | Gives a member a role, from now until `until` or for good, next to whatever roles it holds. |
 | [`GiveRoleAsync(TResourceId, TMemberId, TRoleId, MemberPeriod, CancellationToken, long?)`](#giveroleasynctresourceid-tmemberid-troleid-memberperiod-cancellationtoken-long) | Gives a member a role for `period`. |
 | [`GiveRoleAsync(TResource, TMemberId, TRoleId, DateTimeOffset?, CancellationToken, long?)`](#giveroleasynctresource-tmemberid-troleid-datetimeoffset-cancellationtoken-long) | Gives a member a role, as [`GiveRoleAsync`](#giveroleasynctresourceid-tmemberid-troleid-datetimeoffset-cancellationtoken-long) does with the resource's id. |
@@ -310,6 +312,88 @@ Adds a member for a period, as [`AddAsync`](#addasynctresourceid-tmemberid-trole
 - `expectedVersion`: The version of the resource the caller last read, or `null`.
 
 **Returns**: The resource, with the member on it.
+
+#### `AddMissingAsync(TResourceId, IReadOnlyCollection<NewMember<TMemberId, TRoleId>>, DateTimeOffset?, CancellationToken, long?)`
+
+```csharp
+public Task<Result<TResource>> AddMissingAsync(
+    TResourceId resource,
+    IReadOnlyCollection<NewMember<TMemberId, TRoleId>> people,
+    DateTimeOffset? until,
+    CancellationToken cancellationToken,
+    long? expectedVersion = null)
+```
+
+Adds the people of `people` who are not members yet, each with its roles, in one save. The memberships and the roles start now and end at `until`. A person who is a member keeps its roles and its period. The method checks nothing about that person and adds no role. A person whose membership has ended is added again.
+
+**Parameters**
+
+- `resource`: The resource.
+- `people`: The people to add. Each person is in the list once.
+- `until`: When the memberships and the roles end, or `null` for no end.
+- `cancellationToken`: Cancels the work.
+- `expectedVersion`: The version of the resource the caller last read, or `null`.
+
+**Returns**: The resource, with the new members on it. When everybody is a member already, the resource did not change.
+
+**Exceptions**
+
+- `ArgumentException`: `people` holds a person twice.
+- `ConcurrencyConflictException`: The resource is not at `expectedVersion`, or the resource changed while the method saved the change.
+
+**Remarks**
+
+The first person or role that the service refuses fails the call, and the service then saves nothing. The errors are those of [`AddAsync`](#addasynctresourceid-tmemberid-troleid-datetimeoffset-cancellationtoken-long), without [`MembershipErrors.AlreadyMember`](refusals.md#membershiperrorsalreadymember).
+
+The caller needs the permission that manages the members of the role set of each new member. A caller who does not see the resource gets [`MembershipErrors.NotFound`](refusals.md#membershiperrorsnotfound).
+
+**Example**
+
+```csharp
+var board = await members.AddMissingAsync(
+    command.Board, [new(rhea, [editor]), new(leo, [])], until: null, cancellationToken);
+```
+
+#### `AddMissingAsync(TResource, IReadOnlyCollection<NewMember<TMemberId, TRoleId>>, DateTimeOffset?, CancellationToken, long?)`
+
+```csharp
+public Task<Result<TResource>> AddMissingAsync(
+    TResource resource,
+    IReadOnlyCollection<NewMember<TMemberId, TRoleId>> people,
+    DateTimeOffset? until,
+    CancellationToken cancellationToken,
+    long? expectedVersion = null)
+```
+
+Adds the people who are not members yet, as [`AddMissingAsync`](#addmissingasynctresourceid-ireadonlycollectionnewmembertmemberid-troleid-datetimeoffset-cancellationtoken-long) does with the resource's id.
+
+**Parameters**
+
+- `resource`: The resource.
+- `people`: The people to add. Each person is in the list once.
+- `until`: When the memberships and the roles end, or `null` for no end.
+- `cancellationToken`: Cancels the work.
+- `expectedVersion`: The version of the resource the caller last read, or `null`.
+
+**Returns**: The resource, with the new members on it. When everybody is a member already, the resource did not change.
+
+**Exceptions**
+
+- `ArgumentException`: `people` holds a person twice.
+- `ConcurrencyConflictException`: The resource is not at `expectedVersion`, or the resource changed while the method saved the change.
+
+**Remarks**
+
+The first person or role that the service refuses fails the call, and the service then saves nothing. The errors are those of [`AddAsync`](#addasynctresourceid-tmemberid-troleid-datetimeoffset-cancellationtoken-long), without [`MembershipErrors.AlreadyMember`](refusals.md#membershiperrorsalreadymember).
+
+The caller needs the permission that manages the members of the role set of each new member. A caller who does not see the resource gets [`MembershipErrors.NotFound`](refusals.md#membershiperrorsnotfound).
+
+**Example**
+
+```csharp
+var board = await members.AddMissingAsync(
+    command.Board, [new(rhea, [editor]), new(leo, [])], until: null, cancellationToken);
+```
 
 #### `GiveRoleAsync(TResourceId, TMemberId, TRoleId, DateTimeOffset?, CancellationToken, long?)`
 
