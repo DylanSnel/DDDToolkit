@@ -1963,7 +1963,9 @@ internal sealed record RequestRequirement(
         /// <c>[PermissionWithoutMarker]</c>. The caller's own of <c>[OwnOnly]</c> requires what its package says the own of the
         /// member's type requires, <c>[assembly: OwnedByCurrentUser(..., Implies = ...)]</c>: a sign-in for a <see cref="Guid"/>,
         /// a seat in the tenant for Tenancy's seat id. The permission <c>[OrOwn]</c> pairs with lets either through, so only what
-        /// both the permission and the caller's own require is counted for it.
+        /// both the permission and the caller's own require is counted for it. An attribute whose call takes a marked member of the
+        /// request, such as Tenancy's <c>[InTenant]</c> with <c>[ForTenant]</c>, checks that member as well, so no neighbour
+        /// requires it already.
         /// </summary>
         private void Redundant()
         {
@@ -2015,7 +2017,8 @@ internal sealed record RequestRequirement(
 
             foreach (var each in stated.Where(static each => each.InheritedFrom is null && each.Kind != StatedKind.Permission))
             {
-                var by = implied.FirstOrDefault(pair => SymbolEqualityComparer.Default.Equals(pair.Implied.OriginalDefinition, each.Class.OriginalDefinition)).By;
+                var takesAMember = markers.Any(marker => marker.Kind == MarkerKind.RequirementArgument && marker.GoesWithClass(each.Class));
+                var by = takesAMember ? null : implied.FirstOrDefault(pair => SymbolEqualityComparer.Default.Equals(pair.Implied.OriginalDefinition, each.Class.OriginalDefinition)).By;
                 if (by is null && stated.FirstOrDefault(other => other.InheritedFrom is not null && SymbolEqualityComparer.Default.Equals(other.Class.OriginalDefinition, each.Class.OriginalDefinition)) is { InheritedFrom: { } from })
                 {
                     by = "'" + from.Name + "' it derives from";

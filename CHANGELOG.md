@@ -8,6 +8,18 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 [commit log](https://github.com/DylansTechStack/DDDToolkit/commits/main) and the
 [git tags](https://github.com/DylansTechStack/DDDToolkit/tags).
 
+## [0.66.0] - Unreleased
+
+### Fixed
+
+- DDD00084 no longer reports a requirement attribute whose call takes a marked member of the request. An example is Tenancy's
+  `[InTenant]` with a `[ForTenant]` member beside `[RequiresPermission]`.
+
+### Changed
+
+- The pages of Tenancy and the agent skill describe `[AtAnyUnit(permission)]` and permissions that imply others in a chain, both
+  new in DTS Pro 0.66.0.
+
 ## [0.65.0] - 2026-12-24
 
 DTS Pro 0.65.0 comes out with this release. DTS Pro has no version 0.64.0, so DTS Pro 0.65.0 also has the changes that 0.64.0 of

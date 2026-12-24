@@ -32,8 +32,11 @@ public abstract class PermissionLevelAttribute : Attribute
 
     /// <summary>
     /// The permissions that come with this one, such as the permission that sees a board with the permission that edits it: a role
-    /// that holds this one holds those as well, wherever it holds this. One hop only: a permission another implies
-    /// implies nothing itself. Empty unless said.
+    /// that holds this one holds those as well, wherever it holds this. Empty unless said.
+    /// <para>
+    /// In the catalogue of Tenancy, a permission in this list can imply other permissions, and the role holds those too. In the
+    /// rules of Membership, a permission in this list implies nothing itself.
+    /// </para>
     /// <para>
     /// Consequence: a role made with only this permission does what the implied ones let it do too, so a screen that
     /// lists a role's permissions shows them as part of it.

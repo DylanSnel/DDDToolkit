@@ -3289,10 +3289,18 @@ public sealed record OpenLedger([AtUnit(BillingPermissions.OpenLedger)] Organiza
 A request requires every requirement attribute and marker on it. So an attribute that its neighbour already requires
 adds nothing:
 
-- Only a seat in the tenant, or system work there, holds a permission of Tenancy's, from `[RequiresPermission]` or
-  from `[AtUnit(permission)]`. So `[InTenant]` beside such a permission adds nothing.
+- Only a seat in the tenant, or system work there, holds a permission of Tenancy's, from `[RequiresPermission]`,
+  `[AtUnit(permission)]` or `[AtAnyUnit(permission)]`. So `[InTenant]` beside such a permission adds nothing.
 - `[Operator]` lets through only a signed-in caller with an operator's token role. So `[SignedIn]` beside it adds
   nothing.
+
+`[InTenant]` with a `[ForTenant]` member also checks the tenant that the member names. No permission requires that check, so
+the attribute is not reported in this request:
+
+```csharp
+[InTenant, RequiresPermission(BillingPermissions.Close)]            // no DDD00084
+public sealed record ListOpenLedgers([ForTenant] TenantId Tenant) : IQuery<IReadOnlyList<Ledger>>, IBillingRequest;
+```
 
 The extra attribute changes nothing that is checked, and the generator writes the line. A reader takes it for a
 second condition and looks for what it adds. So DDD00084 is a warning. Remove the attribute.
