@@ -26,8 +26,8 @@ public static class DependencyInjection
     /// the application names it.</item>
     /// <item><see cref="ShareableValueObjectsInterceptor"/> marks value objects <c>@shareable</c> in a Fusion source
     /// schema.</item>
-    /// <item><see cref="ConnectionTotalCountInterceptor"/> leaves <c>totalCount</c> out of a connection when no
-    /// field that returns the connection has <c>[UseConnection(IncludeTotalCount = true)]</c>.</item>
+    /// <item><see cref="ConnectionTotalCountInterceptor"/> leaves <c>totalCount</c> out of a connection when
+    /// <c>IncludeTotalCount</c> is <c>false</c> for every field that returns the connection.</item>
     /// </list>
     /// </summary>
     /// <remarks>

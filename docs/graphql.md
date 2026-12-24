@@ -1324,7 +1324,7 @@ The generator gives each type the field `totalCount: Int!`. A field with
 
 `AddDDDToolkitTypes()` registers `ConnectionTotalCountInterceptor`. The interceptor removes `totalCount` from the connection
 type when no field that returns the connection counts. The validation refuses a query for `totalCount` on that type. The
-query below returns such a connection:
+field below returns such a connection:
 
 **Ordering.Api/OrderQueries.cs**
 
