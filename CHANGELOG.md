@@ -10,6 +10,17 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 
 ## [Unreleased]
 
+## [0.68.0] - 2026-12-24
+
+DTS Pro 0.68.0 comes out with this release.
+
+### Added
+
+- `DylansTechStack.DDD.EntityFramework` adds the extension method `OwnedNavigationBuilder.ComplexProperty(...)`. The model
+  snapshot of a migration calls this method for a `[ValueObject]` on a child entity. Before this version the build failed on
+  a model snapshot with `b1.ComplexProperty(...)`, because Entity Framework Core 10 and 11 have no method `ComplexProperty` on
+  `OwnedNavigationBuilder`.
+
 ## [0.67.0] - 2026-12-24
 
 DTS Pro 0.67.0 comes out with this release. DTS Pro has the new supporting domain Features, for the parts of an application
@@ -20,13 +31,6 @@ that a tenant can have or miss.
 - The pages in `docs/features/` describe the catalogue, the packages, `[RequiresFeature]`, the copy per module and the order
   of the rules.
 - The agent skill has the section Features.
-
-### Added
-
-- `DylansTechStack.DDD.EntityFramework` adds the extension method `OwnedNavigationBuilder.ComplexProperty(...)`. The model
-  snapshot of a migration calls this method for a `[ValueObject]` on a child entity. Before this version the build failed on
-  such a snapshot, because Entity Framework Core 10 and 11 have no method with that name on
-  `OwnedNavigationBuilder`.
 
 ### Changed
 
