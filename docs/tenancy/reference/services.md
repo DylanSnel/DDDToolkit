@@ -4415,9 +4415,15 @@ The tenant's roles: making them, renaming them, changing their permissions and a
 
 Each change of a role takes the role, or its id. Both check the same: the service loads the role itself and asks the caller's rights over what it loaded, never over the state of a role it was handed. Each returns the role as it changed it, the one the unit of work keeps.
 
-Each change needs [`TenancyPermissions.RolesManage`](catalogue.md#tenancypermissions) for the whole tenant. A caller with [`TenancyPermissions.ResourceRolesCreate`](catalogue.md#tenancypermissions) for the whole tenant may call [`CreateForResourceAsync`](#createforresourceasyncguid-string-string-ireadonlycollectionstring-cancellationtoken-troleid-rolekey-1) too. [`FollowStarterRolesAsync`](#followstarterrolesasynccancellationtoken-1) gives the roles the changes of their starter roles. The method refuses every caller except system work. A holder of [`TenancyPermissions.RolesManage`](catalogue.md#tenancypermissions) may put any live permission into any role, also a permission that the holder does not hold. That is on purpose: it is the administrator's permission, and an administrator can give themselves anything already. One exception: an administrator alone, holding it at the root with no end, changes which permissions that manage access a role holds, by adding one, taking one out or archiving a role that holds one. A role that gains one gives it to every seat that holds the role, seats that gave themselves the role included, and a role that loses one takes it from every holder at once, so someone holding the permission for a week neither gives lasting power over access that way nor takes away what it could not revoke grant by grant. A change of a role's permissions reaches every seat that holds the role at the next save. Whether a change leaves the tenant an administrator is decided before the role changes, so a refused command leaves nothing for a later save to write.
+Each change needs [`TenancyPermissions.RolesManage`](catalogue.md#tenancypermissions) for the whole tenant. A caller with [`TenancyPermissions.ResourceRolesCreate`](catalogue.md#tenancypermissions) for the whole tenant may call [`CreateForResourceAsync`](#createforresourceasyncguid-string-string-ireadonlycollectionstring-cancellationtoken-troleid-rolekey-1) too. [`FollowStarterRolesAsync`](#followstarterrolesasynccancellationtoken-1) gives the roles the changes of their starter roles. The method refuses every caller except system work.
 
-That exception is containment, and goes when the application turns containment off ([`ApplicationCatalogue.ContainAccessManagingPermissions`](catalogue.md#containaccessmanagingpermissions)): then the role permission for the whole tenant is all any change of a role takes. The administrator a tenant keeps stays either way.
+A holder of [`TenancyPermissions.RolesManage`](catalogue.md#tenancypermissions) may put any live permission into any role, also a permission that the holder does not hold. That is on purpose. [`TenancyPermissions.RolesManage`](catalogue.md#tenancypermissions) is the permission of an administrator, and an administrator can give themselves any permission.
+
+There is one exception, for the permissions that manage access. Only an administrator who holds the role permission at the root without an end date adds such a permission to a role or takes one out. The same administrator archives a role that holds one. A role gives an added permission to every seat that holds the role, also to a seat that gave itself the role. A role takes a removed permission from every holder at once. Without the exception, a seat that holds the permission for one week could give access that lasts longer than that week.
+
+A change of a role's permissions reaches every seat that holds the role at the next save. The service checks before the change that the tenant keeps an administrator, so a refused command leaves nothing for a later save to write.
+
+The exception is called containment. An application can turn containment off ([`ApplicationCatalogue.ContainAccessManagingPermissions`](catalogue.md#containaccessmanagingpermissions)). Every change of a role then needs only the role permission for the whole tenant. A tenant keeps an administrator with both settings.
 
 The reads answer roles as the application's own class, whole, and read the roles of the caller's tenant: a seat of it, or system work in it, asks no permission. Whether a role manages access is [`ManagesAccess`](#managesaccesstrole-1).
 
@@ -6671,7 +6677,7 @@ It uses the named `HttpClient` [`HttpClientName`](#dnsoverhttpstxtlookup), so th
 |---|---|
 | `HttpClientName = "DTS.Tenancy.DnsOverHttps"` | The name of the `HttpClient` the lookup uses. |
 | [`DnsOverHttpsTxtLookup(IHttpClientFactory, IEnumerable<Uri>, TimeSpan, ILogger<DnsOverHttpsTxtLookup>)`](#dnsoverhttpstxtlookupihttpclientfactory-ienumerableuri-timespan-iloggerdnsoverhttpstxtlookup) | Makes the lookup. |
-| [`FindAsync(string, string, CancellationToken)`](#findasyncstring-string-cancellationtoken) | Looks up the TXT records of `domain` and compares each with `value`. |
+| [`FindAsync(DomainName, string, CancellationToken)`](#findasyncdomainname-string-cancellationtoken) | Looks up the TXT records of `domain` and compares each with `value`. |
 
 #### `DnsOverHttpsTxtLookup(IHttpClientFactory, IEnumerable<Uri>, TimeSpan, ILogger<DnsOverHttpsTxtLookup>)`
 
@@ -6692,11 +6698,11 @@ Makes the lookup. `AddTenancyDomains` calls it with the options of the applicati
 - `timeout`: The time one resolver gets to answer.
 - `logger`: Logs a resolver that gives no answer.
 
-#### `FindAsync(string, string, CancellationToken)`
+#### `FindAsync(DomainName, string, CancellationToken)`
 
 ```csharp
 public Task<DomainTxtLookupResult> FindAsync(
-    string domain,
+    DomainName domain,
     string value,
     CancellationToken cancellationToken)
 ```
@@ -6721,13 +6727,13 @@ Looks up whether a domain publishes a TXT record with a given value. [`TenantDom
 
 | Member | Summary |
 |---|---|
-| [`FindAsync(string, string, CancellationToken)`](#findasyncstring-string-cancellationtoken-1) | Looks up the TXT records of `domain` and compares each with `value`. |
+| [`FindAsync(DomainName, string, CancellationToken)`](#findasyncdomainname-string-cancellationtoken-1) | Looks up the TXT records of `domain` and compares each with `value`. |
 
-#### `FindAsync(string, string, CancellationToken)`
+#### `FindAsync(DomainName, string, CancellationToken)`
 
 ```csharp
 Task<DomainTxtLookupResult> FindAsync(
-    string domain,
+    DomainName domain,
     string value,
     CancellationToken cancellationToken)
 ```
@@ -6982,15 +6988,15 @@ The tenant that verified the domain of an address, as `TenantDomainService.Login
 
 | Member | Summary |
 |---|---|
-| [`LoginPolicy(TTenantId, string, bool)`](#loginpolicyttenantid-string-bool) | The primary constructor. The summary of the type describes what the constructor makes. |
+| [`LoginPolicy(TTenantId, TenantSlug, bool)`](#loginpolicyttenantid-tenantslug-bool) | The primary constructor. The summary of the type describes what the constructor makes. |
 | `TTenantId TenantId { get; init; }` | The tenant that verified the domain. |
-| `string TenantSlug { get; init; }` | The slug of that tenant. |
+| `TenantSlug TenantSlug { get; init; }` | The slug of that tenant. |
 | `bool IsSsoEnforced { get; init; }` | Whether the tenant allows only a sign-in through its identity provider for the domain. |
 
-#### `LoginPolicy(TTenantId, string, bool)`
+#### `LoginPolicy(TTenantId, TenantSlug, bool)`
 
 ```csharp
-public LoginPolicy(TTenantId TenantId, string TenantSlug, bool IsSsoEnforced)
+public LoginPolicy(TTenantId TenantId, TenantSlug TenantSlug, bool IsSsoEnforced)
 ```
 
 The primary constructor. The summary of the type describes what the constructor makes.
@@ -7476,21 +7482,21 @@ A tenant that a person may join through the verified domain of their address, fr
 
 | Member | Summary |
 |---|---|
-| [`JoinableTenant(TTenantId, string, string, string, JoinPolicy)`](#joinabletenantttenantid-string-string-string-joinpolicy) | The primary constructor. The summary of the type describes what the constructor makes. |
+| [`JoinableTenant(TTenantId, string, TenantSlug, DomainName, JoinPolicy)`](#joinabletenantttenantid-string-tenantslug-domainname-joinpolicy) | The primary constructor. The summary of the type describes what the constructor makes. |
 | `TTenantId TenantId { get; init; }` | The tenant, which `JoinService.JoinAsync` takes. |
 | `string Name { get; init; }` | What the tenant is called. |
-| `string Slug { get; init; }` | The slug of the tenant. |
-| `string Domain { get; init; }` | The verified domain, such as `harborworks.example`. |
+| `TenantSlug Slug { get; init; }` | The slug of the tenant. |
+| `DomainName Domain { get; init; }` | The verified domain, such as `harborworks.example`. |
 | `JoinPolicy Policy { get; init; }` | [`JoinPolicy.Open`](aggregates.md#joinpolicy) when `JoinService.JoinAsync` gives a seat at once, [`JoinPolicy.OnApproval`](aggregates.md#joinpolicy) when a seat approves the request first. |
 
-#### `JoinableTenant(TTenantId, string, string, string, JoinPolicy)`
+#### `JoinableTenant(TTenantId, string, TenantSlug, DomainName, JoinPolicy)`
 
 ```csharp
 public JoinableTenant(
     TTenantId TenantId,
     string Name,
-    string Slug,
-    string Domain,
+    TenantSlug Slug,
+    DomainName Domain,
     JoinPolicy Policy)
 ```
 

@@ -849,6 +849,110 @@ Tenancy's generator writes `All` into the class: every kind as a [`SeatKind`](#s
 
 A value is lowercase letters, digits and dashes, and starts with a letter. An application with one kind inside the organization has that kind as its default. An application with several marks one of them `[InOrganization(Default = true)]`. The generator refuses a class that breaks one of these rules (DDD10001 to DDD10003). An application that declares no kinds has one built-in kind, [`SeatKinds.Member`](#seatkinds), inside the organization.
 
+### `DomainName`
+
+```csharp
+public record DomainName : SingleValueObject<string>, IValidatable<ValidDomainName>, IValueObject, ISingleValue<DomainName, string>
+```
+
+Namespace `DTS.Tenancy`.
+
+The mail domain of a tenant domain, such as `harbor.example`: at most 253 characters, lowercase letters, digits, dots and dashes, ending in a dot and a top-level domain of two or more letters.
+
+[`Create`](#createstring) trims and lowercases what it is given, so `" Harbor.Example "` and `harbor.example` are the same domain. [`OfAddress`](#ofaddressstring) takes the part of an address after the `@`. The generator adds `ValidDomainName`, the twin that is valid by construction.
+
+| Member | Summary |
+|---|---|
+| `MaxLength = 253` | The longest domain: 253 characters, the limit of a DNS name. |
+| `Pattern = "^[a-z0-9.-]+\\.[a-z]{2,}$"` | What a domain looks like: lowercase letters, digits, dots and hyphens, and a top-level domain of two letters or more. |
+| [`DomainName(string)`](#domainnamestring) | *No documentation.* |
+| [`DomainName()`](#domainname-1) | *No documentation.* |
+| `bool IsWellFormed { get; }` | Whether the domain follows [`Pattern`](#domainname) and is at most [`MaxLength`](#domainname) characters. |
+| [`Create(string)`](#createstring) | A domain from what a person typed: trimmed and lowercased, and not yet checked. |
+| [`OfAddress(string?)`](#ofaddressstring) | The domain of an e-mail address: the part after its last `@`, trimmed and lowercased. |
+| [`Validate(ValidationErrorBuilder)`](#validatevalidationerrorbuilder) | The rules, as a list of reasons. |
+| [`ToValid()`](#tovalid) | The always-valid twin. |
+| [`implicit operator string(DomainName)`](#implicit-operator-stringdomainname) | The value. |
+| [`implicit operator DomainName(string)`](#implicit-operator-domainnamestring) | A value object of the value, not validated: ToValid() checks it. |
+
+#### `DomainName(string)`
+
+```csharp
+protected DomainName(string value)
+```
+
+*No documentation.*
+
+#### `DomainName()`
+
+```csharp
+protected DomainName()
+```
+
+*No documentation.*
+
+#### `Create(string)`
+
+```csharp
+public static DomainName Create(string value)
+```
+
+A domain from what a person typed: trimmed and lowercased, and not yet checked.
+
+**Parameters**
+
+- `value`: The domain as given.
+
+#### `OfAddress(string?)`
+
+```csharp
+public static DomainName? OfAddress(string? address)
+```
+
+The domain of an e-mail address: the part after its last `@`, trimmed and lowercased. `null` for an address without an `@` or with nothing after it.
+
+**Parameters**
+
+- `address`: An address, such as `ada@harbor.example`.
+
+#### `Validate(ValidationErrorBuilder)`
+
+```csharp
+protected override void Validate(ValidationErrorBuilder errors)
+```
+
+The rules, as a list of reasons. Override this instead of `ValueObject.Validate` when a caller needs to know *why* a value was refused. A run that adds nothing to `errors` is a pass.
+
+Both overloads run, and both must be happy: the value is valid when `ValueObject.Validate` returned `true` and no failure was added here. Overriding only one is the normal case. With DTS.DDD.FluentValidation referenced this overload is generated for you, so override neither and write rules instead.
+
+**Parameters**
+
+- `errors`: Collects this run's failures.
+
+#### `ToValid()`
+
+```csharp
+public ValidDomainName ToValid()
+```
+
+The always-valid twin. Throws when the value is invalid; call TryToValid() to be handed the failures instead.
+
+#### `implicit operator string(DomainName)`
+
+```csharp
+public static implicit operator string(DomainName value)
+```
+
+The value. Set DDD\_ImplicitConversions to false for no conversions.
+
+#### `implicit operator DomainName(string)`
+
+```csharp
+public static implicit operator DomainName(string value)
+```
+
+A value object of the value, not validated: ToValid() checks it. Set DDD\_ImplicitConversions to false for no conversions.
+
 ### `TenantSlug`
 
 ```csharp
@@ -859,7 +963,7 @@ Namespace `DTS.Tenancy`.
 
 The short name a tenant is selected by, such as `harbor`: 2 to 63 characters, each a lowercase letter, a digit or a dash, the first not a dash. It is set when the tenant is provisioned and never changes, because it is what callers send to say which tenant they mean.
 
-[`Create`](#createstring) trims and lowercases what it is given, so `" Harbor "` and `harbor` are the same slug. The generator adds `ValidTenantSlug`, the twin that is valid by construction.
+[`Create`](#createstring-1) trims and lowercases what it is given, so `" Harbor "` and `harbor` are the same slug. The generator adds `ValidTenantSlug`, the twin that is valid by construction.
 
 | Member | Summary |
 |---|---|
@@ -867,9 +971,9 @@ The short name a tenant is selected by, such as `harbor`: 2 to 63 characters, ea
 | `Pattern = "^[a-z0-9][a-z0-9-]{1,62}$"` | What a slug looks like. A slug may end in a dash, which a DNS label may not: a host that puts slugs in host names checks that itself. |
 | [`TenantSlug(string)`](#tenantslugstring) | *No documentation.* |
 | [`TenantSlug()`](#tenantslug-1) | *No documentation.* |
-| [`Create(string)`](#createstring) | A slug from what a person typed: trimmed and lowercased, and not yet checked. |
-| [`Validate(ValidationErrorBuilder)`](#validatevalidationerrorbuilder) | The rules, as a list of reasons. |
-| [`ToValid()`](#tovalid) | The always-valid twin. |
+| [`Create(string)`](#createstring-1) | A slug from what a person typed: trimmed and lowercased, and not yet checked. |
+| [`Validate(ValidationErrorBuilder)`](#validatevalidationerrorbuilder-1) | The rules, as a list of reasons. |
+| [`ToValid()`](#tovalid-1) | The always-valid twin. |
 | [`implicit operator string(TenantSlug)`](#implicit-operator-stringtenantslug) | The value. |
 | [`implicit operator TenantSlug(string)`](#implicit-operator-tenantslugstring) | A value object of the value, not validated: ToValid() checks it. |
 
@@ -938,6 +1042,46 @@ public static implicit operator TenantSlug(string value)
 ```
 
 A value object of the value, not validated: ToValid() checks it. Set DDD\_ImplicitConversions to false for no conversions.
+
+### `ValidDomainName`
+
+```csharp
+public record ValidDomainName : DomainName, IAlwaysValid, ISingleValue<ValidDomainName, string>
+```
+
+Namespace `DTS.Tenancy`.
+
+*No documentation.*
+
+| Member | Summary |
+|---|---|
+| [`ValidDomainName(DomainName)`](#validdomainnamedomainname) | *No documentation.* |
+| [`ValidDomainName(string)`](#validdomainnamestring) | *No documentation.* |
+| [`implicit operator ValidDomainName(string)`](#implicit-operator-validdomainnamestring) | The value, validated. |
+
+#### `ValidDomainName(DomainName)`
+
+```csharp
+public ValidDomainName(DomainName value)
+```
+
+*No documentation.*
+
+#### `ValidDomainName(string)`
+
+```csharp
+public ValidDomainName(string value)
+```
+
+*No documentation.*
+
+#### `implicit operator ValidDomainName(string)`
+
+```csharp
+public static implicit operator ValidDomainName(string value)
+```
+
+The value, validated. Throws InvalidValueObjectException when it is invalid. Set DDD\_ImplicitConversions to false for no conversions.
 
 ### `ValidTenantSlug`
 
