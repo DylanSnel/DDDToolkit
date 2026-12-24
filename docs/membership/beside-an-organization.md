@@ -300,12 +300,35 @@ A role of the tenant for a resource has the audience `RoleAudience.Resource`
 ([The audience of a role](../tenancy/roles-and-permissions.md#the-audience-of-a-role)). List the roles that a member can get
 with `roles.ListAsync(RoleAudience.Resource, cancellationToken)`. The member service accepts a role of either audience. An
 application that refuses an `Organization` role on a resource checks `role.Audience` in its handler, or registers an
-`IMemberRolePolicy`.
+`IMemberRolePolicy`. [Roles that a member can hold](#roles-that-a-member-can-hold) describes a policy on the permissions of
+the role.
 
 A role of the tenant can be for one resource
 ([A role for one resource](../tenancy/roles-and-permissions.md#a-role-for-one-resource)). `FoundRole.ResourceId` holds the id
 of that resource. The member service refuses the role on another resource, with `Membership.Role.NotForMembers`. List the
 roles for the members of one lab with `roles.ListForResourceAsync(lab.Id.Value, cancellationToken)`.
+
+### Roles that a member can hold
+
+A tenant makes its roles and changes their permissions. A role such as People office holds permissions of Tenancy only, so it
+gives a member of a workshop nothing. `AddTenancyMemberRoles` of the package `DylansTechStack.Pro.Membership.Tenancy` makes
+the member service refuse such a role with `Membership.Role.NotForMembers`:
+
+```csharp
+services.AddTenancyMemberRoles<WorkshopId, RoleId>(WorkshopMembership.Rules, "tenant-admin");
+```
+
+- A member can hold a role with at least one permission of the resource, and a role without permissions.
+- A member cannot hold a role that has only other permissions.
+- A member cannot hold the tenant's copy of a starter role that the registration names. In the example that is `tenant-admin`.
+- The registration reads the permissions that the role has at that moment, through
+  [`TenancyClient`](../tenancy/your-module.md#reading-roles-and-units-from-another-module).
+
+A role picker shows the same roles. Take `TenancyMemberRoles<WorkshopId, RoleId>` and filter the active roles with `CanHold`:
+
+```csharp
+var roles = (await tenancy.ListActiveRolesAsync(cancellationToken)).Where(memberRoles.CanHold);
+```
 
 ### Where the class is generated
 

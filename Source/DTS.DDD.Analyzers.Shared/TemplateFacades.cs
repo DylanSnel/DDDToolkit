@@ -111,6 +111,8 @@ namespace DTS.DDD.Analyzers.Common;
 /// the module's own name for the package's class, and in the global namespace it would meet the class of the module that
 /// declares the classes in every project that sees both. So the module's code under that namespace names it, and no
 /// other module sees it there. What is in the way of it is judged in that namespace, as in the global one for the others.
+/// The project also gets an alias of each interface whose type parameters all take ids, closed over the ids that the line
+/// names. The alias is global.
 /// </para>
 /// <para>
 /// <b>An interface.</b> The storage of a package implements the interface of the package, and the container returns that
@@ -414,8 +416,7 @@ internal static class TemplateFacades
             if (declared.FirstOrDefault(definition => definition.TemplateKey is { } key && takes.Any(take => take.Key == key)) is not { } anchor)
             {
                 // An interface's alias above the classes is closed over what the classes were closed over, AliasesAbove.
-                if (type.TypeKind != TypeKind.Interface
-                    && ClosedOverALine(type, takes, lines, names, scope, module, compilation, cancellationToken) is { } closedOverALine)
+                if (ClosedOverALine(type, takes, lines, names, scope, module, compilation, cancellationToken) is { } closedOverALine)
                 {
                     own.Add(closedOverALine);
                 }
@@ -526,10 +527,10 @@ internal static class TemplateFacades
     }
 
     /// <summary>
-    /// The class closed over the ids this project's lines name, when every type parameter takes an id and a line names
-    /// one for each: in the project's root namespace, named as the package's class is unless a line of this project
-    /// names it. Null for a class a type parameter of which takes a class, or an id no line names, which is not for a
-    /// project that sees only the ids.
+    /// The class or the alias closed over the ids this project's lines name, when every type parameter takes an id and a line
+    /// names one for each. A class is in the project's root namespace, and an alias of an interface is global. Each is named as
+    /// the package's type is, unless a line of this project names it. Null for a type with a type parameter that takes a
+    /// class, or an id that no line names. Such a type is not for a project that sees only the ids.
     /// </summary>
     private static (Closing Closing, FacadeOutcome? Outcome)? ClosedOverALine(
         INamedTypeSymbol type,
@@ -562,10 +563,14 @@ internal static class TemplateFacades
 
         var where = fromLines.Values.SelectMany(static found => found).Select(static source => source.LineLocation).FirstOrDefault(static location => location is not null);
         var line = names.TryGetValue(type, out var here) ? here : null;
-        var name = line?.Name ?? type.Name;
-        var closing = new Closing(type, name, takes, where, module, line, scope);
+        var name = line?.Name ?? DefaultNameOf(type);
+
+        // A global using alias has no namespace. The alias is visible only in this project, so its name cannot clash with an
+        // alias of another module.
+        var space = type.TypeKind == TypeKind.Interface ? string.Empty : scope;
+        var closing = new Closing(type, name, takes, where, module, line, space, OverALine: true);
         var outcome = Closed(closing, take => fromLines[take.Key], static _ => false, compilation, cancellationToken);
-        return (closing, outcome?.File is not null && OwnTypeNamed(name, compilation, cancellationToken, except: scope) is { } mine ? HiddenBy(closing, mine) : outcome);
+        return (closing, outcome?.File is not null && OwnTypeNamed(name, compilation, cancellationToken, except: space.Length > 0 ? space : null) is { } mine ? HiddenBy(closing, mine) : outcome);
     }
 
     /// <summary>
@@ -832,9 +837,10 @@ internal static class TemplateFacades
     /// </param>
     /// <param name="Namespace">
     /// Where the class is written: the global namespace, empty, for a class closed over classes; the project's root
-    /// namespace for one closed over a line's ids.
+    /// namespace for a class closed over the ids of a line. Empty for the alias of an interface.
     /// </param>
-    private sealed record Closing(INamedTypeSymbol Type, string Name, TemplateRegistrations.Take[] Takes, LocationInfo? Where, string? Module, GivenName? Line, string Namespace = "");
+    /// <param name="OverALine">Whether the ids come from a line of this project and not from its classes.</param>
+    private sealed record Closing(INamedTypeSymbol Type, string Name, TemplateRegistrations.Take[] Takes, LocationInfo? Where, string? Module, GivenName? Line, string Namespace = "", bool OverALine = false);
 
     /// <summary>
     /// The package's class closed over the one class of each of its templates; DDD00065 instead when a template
@@ -849,7 +855,7 @@ internal static class TemplateFacades
         Compilation compilation,
         CancellationToken cancellationToken)
     {
-        var (type, name, takes, _, module, line, space) = closing;
+        var (type, name, takes, _, module, line, space, _) = closing;
         var parameters = type.TypeParameters;
         var texts = new string[parameters.Length];
         var symbols = new ITypeSymbol?[parameters.Length];
@@ -973,7 +979,7 @@ internal static class TemplateFacades
         // Public where everything it is closed over is, so the projects above see it; otherwise as far as the
         // application's own internal class reaches, which a public class could not derive over.
         var isPublic = IsPublicEverywhere(type) && symbols.All(static symbol => symbol is null || IsPublicEverywhere(symbol));
-        var over = space.Length > 0 ? "the ids this project's line names as the package's"
+        var over = closing.OverALine ? "the ids this project's line names as the package's"
             : module is not null ? "the classes of the module " + module
             : "the classes of this project";
         var isAlias = type.TypeKind == TypeKind.Interface;

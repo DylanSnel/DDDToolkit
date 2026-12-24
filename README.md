@@ -226,6 +226,7 @@ not published on nuget.org. Their docs are on this site.
 | `DylansTechStack.Pro.Membership` | [Membership](docs/membership/overview.md), a supporting domain: access to a resource through its members, the roles they hold for a period, and roles a customer makes. No database in it. Its generator writes the member list on your aggregate. |
 | `DylansTechStack.Pro.Membership.Abstractions` | Membership's markers for domain classes, `[At]` on the property that says where a resource hangs. Membership's package references it. |
 | `DylansTechStack.Pro.Membership.EntityFramework` | A resource's members in a context of your own, mapped by convention, a registration named after each resource, and queries inside your own statements (`db.Boards.WhereIHold(permission)`). Its generator joins a resource to Tenancy where an application has both. |
+| `DylansTechStack.Pro.Membership.Tenancy` | Connects a resource's members to the roles of Tenancy: a starter role that makes a member an owner, and which roles a member can hold. |
 | `DylansTechStack.Pro.Membership.Postgres` | A resource's access queries as SQL functions for your row access rules, and a start-up check. |
 | `DylansTechStack.Pro.Clients` | [Clients](docs/clients/overview.md), a supporting domain: organizations and persons with contacts, locations and a log of notes. The package contains no database code. |
 | `DylansTechStack.Pro.Clients.Abstractions` | The value objects of Clients, such as `ClientName` and `PostalAddress`, for a contracts project. |

@@ -796,7 +796,9 @@ composed over several: [references/graphql.md](references/graphql.md). The mista
   returns what the service returns. The resource has no method that changes members. A guard goes in its
   `partial void OnChangingMembers()`, and events go in `OnMemberAdded` and the other hooks.
 - A resource with several owners is marked `[OwnersByRole]` and has no `[Owner]` property. The members with the owner role
-  are the owners. Register an `IOwnerRole<TResource, TRoleId>` that returns the role. Open the resource with
+  are the owners. Register an `IOwnerRole<TResource, TRoleId>` that returns the role. When the role is the tenant's copy of a
+  starter role of Tenancy, call `services.AddStarterRoleOwner<Workshop, RoleId>("workshop-lead")` of
+  `DylansTechStack.Pro.Membership.Tenancy` and write no class. Open the resource with
   `OpenAsync(resource, owners, ct)`. The last owner stays (`Membership.Owner.Last`). The hook is `OnOwnersChanged(changed)`.
 - `members.HoldersAsync(resource, permission, ct)` returns who holds a permission on a resource: `Members`, `FromAbove`
   and `ToNotify` (the members, or the people from above when no member holds it). Call `HoldersAsync` from system work
@@ -804,6 +806,10 @@ composed over several: [references/graphql.md](references/graphql.md). The mista
 - With Tenancy, the generated class returns the holders at a unit. For a place of the application, such as a berth,
   register an `IHoldersAtPlace<TResourceId, TPlaceId, TMemberId>`. `HoldersAsync` throws an `InvalidOperationException`
   for a place of the application without this registration.
+- `services.AddTenancyMemberRoles<WorkshopId, RoleId>(WorkshopMembership.Rules, "tenant-admin")` of
+  `DylansTechStack.Pro.Membership.Tenancy` makes the member service refuse a role of Tenancy without a permission of the
+  resource, and the copies of the named starter roles. A role picker takes `TenancyMemberRoles<WorkshopId, RoleId>` and calls
+  `CanHold(role)`.
 - `services.AddBoardMembersDataLoader()` of `DylansTechStack.Pro.Membership.DataLoaders` registers
   `IMembersDataLoader<BoardId, BoardMember>` for a GraphQL field that shows members. Do not write that loader by hand.
 - `RenameAsync` of a role service takes a name only. `SetDescriptionAsync` sets the description. The role class has
