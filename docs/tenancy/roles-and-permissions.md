@@ -83,8 +83,8 @@ public static class OrderingPermissions
   every level the permission is in the catalogue under its module, so a role of the organization can hold it.
 - A permission with only the level `[AtTenant]` gets `Permission.TenantWide` in the catalogue. A role for one resource
   cannot hold the permission ([The audience of a role](#the-audience-of-a-role)).
-- `Implies` lists the permissions that come with this one. A permission in the list can imply
-  other permissions, and a role with the first permission holds those too. For example, `orders.manage` implies
+- `Implies` lists the permissions that come with this permission. A permission in the list can imply
+  other permissions. A role with the first permission also holds those implied permissions. For example, `orders.manage` implies
   `orders.refund`, and `orders.refund` implies `orders.view`. A role with `orders.manage` then holds all three. A cycle stops the
   application at start-up. A permission with the level `[On<TResource>]` follows the rule of Membership, where
   [implication goes one step](../membership/permissions-and-roles.md#the-settings-of-a-permission).

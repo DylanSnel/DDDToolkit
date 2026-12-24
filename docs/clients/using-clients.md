@@ -140,9 +140,9 @@ public sealed class CreateClientHandler(IClientService clients) : IResultCommand
 | Locations | `AddLocationAsync`, `RenameLocationAsync`, `ChangeLocationAddressAsync`, `ChangeLocationContactAsync`, `ChangePrimaryLocationAsync`, `RemoveLocationAsync` |
 | Reads | `GetAsync`, `ListAsync`, `ListSubsidiariesAsync`, `ListAncestorsAsync`, `ListByContactAsync`, `ListByLocationAsync` |
 
-- The service compares names and codes without upper and lower case. It refuses `port of north` with `Clients.Name.Taken` when
-  another client has the name `Port of North`. The unique indexes of the database compare the case, so two saves at the same
-  moment with a different case can both succeed.
+- The service ignores upper and lower case when it compares names and codes. The service refuses `port of north` with
+  `Clients.Name.Taken` when another client has the name `Port of North`. The unique indexes of the database treat
+  `Port of North` and `port of north` as different names, so two saves at the same moment can both succeed.
 - `FindOrCreateAsync(name)` returns the client with the name, or creates it. Two calls at the same moment with the same name
   return one client.
 - The first contact of a client is not the default contact. `ChangeDefaultContactAsync` gives a contact the marker and

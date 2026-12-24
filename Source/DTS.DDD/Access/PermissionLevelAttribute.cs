@@ -31,15 +31,16 @@ public abstract class PermissionLevelAttribute : Attribute
     public string? Description { get; set; }
 
     /// <summary>
-    /// The permissions that come with this one, such as the permission that sees a board with the permission that edits it: a role
-    /// that holds this one holds those as well, wherever it holds this. The list is empty by default.
+    /// The permissions that come with this permission. For example, the permission that edits a board comes with the permission
+    /// that reads the board. A role that holds this permission also holds the listed permissions, at every place where the role
+    /// holds this permission. The list is empty by default.
     /// <para>
-    /// In the catalogue of Tenancy, a permission in this list can imply other permissions, and the role holds those too. In the
-    /// rules of Membership, a permission in this list implies nothing itself.
+    /// In the catalogue of Tenancy, a permission in this list can imply other permissions. A role that holds this permission also
+    /// holds those implied permissions. In the rules of Membership, a permission in this list implies no other permission.
     /// </para>
     /// <para>
-    /// Consequence: a role made with only this permission does what the implied ones let it do too, so a screen that
-    /// lists a role's permissions shows them as part of it.
+    /// A role with only this permission can also do what the implied permissions allow. A screen that lists the permissions of a
+    /// role shows the implied permissions too.
     /// </para>
     /// </summary>
     public string[]? Implies { get; set; }
