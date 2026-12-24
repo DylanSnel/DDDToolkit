@@ -93,6 +93,37 @@ options.OperatorTokenRoles.UnionWith(ShopOperators.TokenRoles);
 - `EnsurePoliciesAreInPlaceAsync` checks at start-up that the options and the `[TenancyOperators]` mark agree. With
   the options and no mark, an operator gets an empty directory.
 
+### Status of a tenant
+
+`TenantService` changes the status of a tenant, and only system work in that tenant can call these methods. A command
+marked `[Operator]` with a `[ForTenant]` member runs as such work. Use `SuspendAsync` for a pause, for example an unpaid
+invoice. Use `CloseAsync` when the contract of a tenant ends.
+
+The diagram shows the statuses (purple: the active tenant; red: the access check refuses the seats of the tenant with
+`Tenancy.Tenant.Inactive`).
+
+```mermaid
+flowchart LR
+    active["<b>Active</b><br/><small>seats can work</small>"] -->|SuspendAsync| suspended["<b>Suspended</b><br/><small>keeps the reason</small>"]
+    suspended -->|ReactivateAsync| active
+    active -->|CloseAsync| closed["<b>Closed</b><br/><small>keeps the reason</small>"]
+    suspended -->|CloseAsync| closed
+    closed -->|ReopenAsync| active
+    classDef strong fill:#5b2ec933,stroke:#5b2ec9,stroke-width:2px
+    classDef bad fill:#c93c3c24,stroke:#c93c3c
+    class active strong
+    class suspended,closed bad
+```
+
+- Closing a tenant deletes no rows. After `ReopenAsync`, the seats, the units, the roles and the grants are as they were
+  at the closing. For example, Ada is an administrator of Harbor Works again.
+- `ReopenAsync` returns a refusal for a tenant that is not closed. Use `ReactivateAsync` for a suspended tenant.
+- The next `SyncStarterRoles()` gives a reopened tenant the changes that the starter roles got in the meantime.
+- System work can remove the last administrator of a closed tenant. `ReopenAsync` does not check that an administrator
+  remains.
+- `ReopenAsync` raises `TenantReopened`, and the [access history](#access-history) keeps the event with the operator who
+  reopened the tenant.
+
 ## Who changed a row
 
 Mark an aggregate root with `[RecordsWhoChanged<SeatId>]`. Tenancy's generator adds the properties `Created` and
@@ -230,7 +261,7 @@ options.UseOutbox<ShopTenancyContext>(outbox => outbox
 
 | About | Events kept |
 |---|---|
-| The tenant | `tenancy.tenant-provisioned`, `tenancy.tenant-activated`, `tenancy.tenant-suspended`, `tenancy.tenant-reactivated`, `tenancy.tenant-closed`, `tenancy.tenant-shape-changed` |
+| The tenant | `tenancy.tenant-provisioned`, `tenancy.tenant-activated`, `tenancy.tenant-suspended`, `tenancy.tenant-reactivated`, `tenancy.tenant-closed`, `tenancy.tenant-reopened`, `tenancy.tenant-shape-changed` |
 | A unit | `tenancy.organization-unit-added`, `tenancy.organization-unit-moved`, `tenancy.organization-unit-archived` |
 | A seat | `tenancy.seat-added`, `tenancy.seat-suspended`, `tenancy.seat-reactivated`, `tenancy.seat-deactivated`, `tenancy.seat-placed`, `tenancy.seat-withdrawn`, `tenancy.primary-placement-changed` |
 | A seat's roles | `tenancy.organization-role-granted`, `tenancy.organization-role-revoked` |
