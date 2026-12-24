@@ -31,7 +31,7 @@ public abstract class PermissionLevelAttribute : Attribute
     public string? Description { get; set; }
 
     /// <summary>
-    /// The permissions that come with this permission. For example, the permission that edits a board comes with the permission
+    /// The permissions that come with this permission. For example, the permission that edits a board implies the permission
     /// that reads the board. A role that holds this permission also holds the listed permissions, at every place where the role
     /// holds this permission. The list is empty by default.
     /// <para>
