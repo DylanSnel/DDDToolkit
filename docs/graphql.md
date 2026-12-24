@@ -1319,11 +1319,14 @@ the serializer needs only what HotChocolate itself brings.
 ## Total count of a connection
 
 HotChocolate's generator writes one connection type per node type, such as `OrderConnection` for `PageConnection<Order>`.
-Each of these types has the field `totalCount: Int!`. A field with `[UseConnection(IncludeTotalCount = false)]` does not count
-its rows, so a client that asked for `totalCount` got an error when the query ran.
+The generator gives each type the field `totalCount: Int!`. A field with
+`[UseConnection(IncludeTotalCount = false)]` does not count its rows. The page of such a field has no total count.
 
-`AddDDDToolkitTypes()` registers `ConnectionTotalCountInterceptor`, which removes `totalCount` from such a connection. A
-query for `totalCount` then fails the validation, before a resolver runs:
+`AddDDDToolkitTypes()` registers `ConnectionTotalCountInterceptor`. The interceptor removes `totalCount` from the connection
+type when no field that returns the connection counts. The validation refuses a query for `totalCount` on that type. The
+query below returns such a connection:
+
+**Ordering.Api/OrderQueries.cs**
 
 ```csharp
 [UseConnection(IncludeTotalCount = false, AllowBackwardPagination = false)]

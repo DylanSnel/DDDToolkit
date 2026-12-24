@@ -162,11 +162,17 @@ the same node id for the type `Project`.
 `IAuditTrailDataLoader<AuditEntry>` takes the `PagingArguments` of a GraphQL field and returns a `Result<Page<AuditEntry>>`.
 The handler of the query returns that result:
 
+**Audit.Application/ListProjectHistory/ListProjectHistory.cs**
+
 ```csharp
 public async ValueTask<Result<Page<AuditEntry>>> Handle(ListProjectHistoryQuery query, CancellationToken cancellationToken)
     => await trails.LoadRequiredAsync(
         new AuditTrailKey(new AuditSubject("Project", query.Project.Value), query.Paging), cancellationToken);
 ```
+
+The field sends the query and returns the connection of the page:
+
+**Audit.Api/ProjectType.cs**
 
 ```csharp
 [UseConnection(IncludeTotalCount = false, AllowBackwardPagination = false, MaxPageSize = 100)]
