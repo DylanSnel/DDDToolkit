@@ -669,6 +669,7 @@ services.AddExtensibilityDataLoaders();                          // IFieldSchema
 
 - A tenant without a copy has the supplied fields. `IFieldService.CreateCopiesAsync()` makes the copy, and the other methods
   change it. Check the caller in the access attribute of the request.
+- Call `CreateCopiesAsync()` again after a release that adds a record kind. The call makes only the missing copies.
 - Change values with `workOrder.ChangeFields(await fields.GetSchemaAsync<WorkOrder>(ct), inputs)`. Read the
   values with `schema.Read(workOrder.Fields)`.
 - Filter and sort with `WhereFields(schema, filters)` and `OrderByField(schema, key)`. Write no SQL on the column `Fields`.
