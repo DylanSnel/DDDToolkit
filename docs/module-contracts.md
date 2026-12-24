@@ -147,7 +147,7 @@ flowchart LR
 
     catalog -->|"ProductPricedV1"| ordering
     ordering -->|"OrderPlacedV1, OrderCancelledV1"| inventory
-    ordering -->|"OrderPlacedV1, OrderCancelledV1"| payments
+    ordering -->|"PaymentRequestedV1, OrderCancelledV1"| payments
     inventory -->|"StockReservedV1"| payments
     inventory -->|"StockReservedV1, StockReservationFailedV1"| ordering
     payments -->|"PaymentSucceededV1, PaymentFailedV1"| ordering
