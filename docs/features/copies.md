@@ -38,6 +38,12 @@ An application with one module needs no copy. `[RequiresFeature]` then reads the
 
 ## Keep a copy in a module
 
+The module Projects registers three things:
+
+- `AddFeatures` adds the features of the module to the catalogue.
+- `AddFeatureCopy` stores the copy in the context of the module.
+- `AddFeatureAccess` registers the check of `[RequiresFeature]`.
+
 **Projects.Infrastructure/ProjectsInfrastructure.cs**
 
 ```csharp
@@ -49,8 +55,13 @@ services.AddFeatureAccess<IProjectsRequest>();
 The context of the module maps the table with `modelBuilder.AddFeatureCopy()`. The export writes row level security
 (RLS) for `FeatureCopies` that lets only system work read and write the rows.
 
-The module Features publishes the facts after a change. The events of a tenant share `ITenantFeatureEvent`, which has the
-tenant as text.
+The module Features publishes the facts after a change, in the integration event `TenantFeaturesChangedV1` of its contracts.
+`IFeatureFactsReader` reads the facts from the tables of Features. `ReadTenantAsync` reads the facts of one tenant, and
+`ReadRulesAsync` reads the rules. The package raises the domain events `FeatureSwitched`, `FeatureControlChanged` and
+`LabelAssignmentChanged` for a tenant. These events share the interface `ITenantFeatureEvent`, which has the tenant as text.
+
+`PublishTenantFeatures` maps the three domain events to `TenantFeaturesChangedV1`. The outbox runs without a caller, so the
+class begins system work in the tenant of the event.
 
 **Features.Infrastructure/PublishTenantFeatures.cs**
 
@@ -69,6 +80,9 @@ public sealed class PublishTenantFeatures(IFeatureFactsReader reader, TenancyAcc
 }
 ```
 
+`AddFeaturesDomainEvents` registers the events of the package with the outbox. The generator writes
+`AddFeaturesIntegrationEvents` for the mappings of the module, such as `PublishTenantFeatures`.
+
 **Features.Infrastructure/FeaturesInfrastructure.cs**
 
 ```csharp
@@ -76,9 +90,10 @@ services.AddDDDToolkitEntityFramework(options => options.UseOutbox<FeaturesConte
     outbox.AddFeaturesDomainEvents().AddFeaturesIntegrationEvents()));
 ```
 
-`AddFeaturesDomainEvents` registers the events of the package with the outbox. The generator writes
-`AddFeaturesIntegrationEvents` for the mappings of the module, such as `PublishTenantFeatures`. The outbox sends an event
-only when a mapping exists for it.
+The outbox sends an event only when a mapping exists for it.
+
+In Projects, a handler of `TenantFeaturesChangedV1` calls `SetTenantAsync` of `IFeatureCopy<IProjectsRequest>`, which writes
+the facts to `FeatureCopies`.
 
 **Projects.Infrastructure/SyncTenantFeatures.cs**
 
@@ -94,8 +109,8 @@ public sealed class SyncTenantFeatures(IFeatureCopy<IProjectsRequest> copy) : II
 - `Around` of the inbox of the module begins system work in the tenant of the event. The handler runs in that system work.
 - A second event carries the rules. A mapping turns `FeatureRuleChanged` into a contract with the result of `ReadRulesAsync`,
   and the handler of that contract calls `SetRulesAsync`.
-- The contract has the time at which the read of the facts began. The copy skips facts that were read earlier than the facts it holds,
-  so two events can arrive in any order. The hosts that publish the events need clocks that are in sync.
+- The contract has the time at which the read of the facts began. The copy skips facts that were read earlier than the
+  facts it holds, so two events can arrive in any order. The hosts that publish the events need clocks that are in sync.
 - Code of the module takes `IFeatures<IProjectsRequest>`. That interface reads the copy, and it reads the tables when the
   module has no copy.
 - A module that is added later has an empty copy. `IFeatures` then uses only the `Availability`, the `Switch` and the `Rollout`

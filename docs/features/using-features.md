@@ -10,6 +10,10 @@ that change them.
 
 ## Declare the features
 
+A module lists its features in a static property of type `IReadOnlyList<Feature>`. The attribute `[Features]` marks the
+property. `services.AddFeatures(options => options.AddFrom(typeof(ProjectFeatures)))` adds the list to the catalogue. In the
+example, every tenant has the feature `phasing`, and a tenant gets the feature `assets` with a grant.
+
 **Projects.Application/ProjectFeatures.cs**
 
 ```csharp
@@ -29,9 +33,9 @@ public static class ProjectFeatures
 
 | Member of `Feature` | What it sets |
 |---|---|
-| `Availability` | `Included`: every tenant has the feature. `Granted`: a tenant has the feature after a grant. |
-| `Switch` | `None` (the default): the tenant has no switch. `OffByDefault` or `OnByDefault`: the tenant has a switch with that first position. |
-| `Rollout` | `Everyone` (the default) or `Selected`: a feature with `Selected` is released only by a rule or an override. |
+| `Availability` | With `Included`, every tenant has the feature. With `Granted`, a tenant has the feature after a grant. |
+| `Switch` | `None` is the default and gives the tenant no switch. `OffByDefault` and `OnByDefault` give the tenant a switch with that first position. |
+| `Rollout` | `Everyone` is the default. A rule or an override releases a feature with `Selected`. |
 | `PerResource` | One resource, such as a project, can leave the feature out. See [Features per resource](#features-per-resource). |
 
 A key has 1 to 64 lowercase letters, digits and underscores, and starts with a letter. Rows refer to a feature by its
@@ -39,8 +43,9 @@ key. The start of the host fails when two features have one key.
 
 ## Declare the classes and register them
 
-The module that owns the tables declares five classes. With Tenancy, the control, the switch and the label assignment
-have a tenant marked `[OfTenant]`.
+The module that owns the tables declares five partial classes. Each class has the attribute of its template, such as
+`[FeatureControlAggregate<FeatureControlId>]` on `FeatureControl`, and the generator adds the base class. With Tenancy, the
+control, the switch and the label assignment have the id of the tenant, marked `[OfTenant]`.
 
 **Features.Domain/Features.cs**
 
@@ -61,11 +66,14 @@ public sealed partial class FeatureRule;
 public sealed partial class FeatureLabel;
 ```
 
+`AddFeaturesEntityFramework` registers `FeatureService`, which changes the rows, and `IFeatures`, which returns the
+decisions. `AddFeaturesTenancy` sets the current tenant in each new row.
+
 **Features.Infrastructure/FeaturesInfrastructure.cs**
 
 ```csharp
-services.AddFeaturesEntityFramework<FeaturesContext>();   // FeatureService and IFeatures
-services.AddFeaturesTenancy();                            // the current tenant
+services.AddFeaturesEntityFramework<FeaturesContext>();
+services.AddFeaturesTenancy();
 ```
 
 The context maps the tables with `modelBuilder.AddFeatures(scope: nameof(FeatureSwitch.TenantId))`. The generator writes
@@ -74,8 +82,8 @@ it declares the classes or references the project that declares them.
 
 | Table | One row per |
 |---|---|
-| `FeatureControls` | tenant and feature: the override, the lock and the grant, each with a reason |
-| `FeatureSwitches` | tenant and feature: the position of the switch |
+| `FeatureControls` | tenant and feature, with the override, the lock and the grant and their reasons |
+| `FeatureSwitches` | tenant and feature, with the position of the switch |
 | `FeatureRules` | rule |
 | `FeatureLabels` | label, such as `beta` |
 | `LabelAssignments` | tenant and label |
@@ -84,6 +92,9 @@ Only an operator may read the reasons in `FeatureControls`. Give seats no row ac
 rows as system work in the scope `features` and returns the decision without the reasons.
 
 ## Refuse a command
+
+`[RequiresFeature]` names the feature that a command belongs to. In the example, the command sets up the phases of a
+project, and `[OnResource]` requires a permission on that project.
 
 **Projects.Application/SetUpPhasing.cs**
 
@@ -128,4 +139,4 @@ you show the list to a tenant.
 
 A project of Harbor Works can leave out `phasing`. The module Projects stores the choice in a `FeatureSet` on the
 project, with `FeatureSetConverter` for the column. `FeatureSet.Create(catalogue, keys)` accepts only features with
-`PerResource`. A handler checks both: the feature is active for the tenant, and the set of the project contains the key.
+`PerResource`. A handler checks that the feature is active for the tenant and that the set of the project contains the key.
