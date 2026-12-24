@@ -117,6 +117,8 @@ public partial class Order { }
 | [Membership API: refusals](docs/membership/reference/refusals.md) | Generated from the code: every refusal code, the codes of one resource, and their texts |
 | [Clients](docs/clients/overview.md) | A supporting domain for the clients of an application: its scope, its packages, how the classes connect and how other modules use a client |
 | [Clients: declaring and changing clients](docs/clients/using-clients.md) | The templates, the tables, the registration, `IClientService`, organizations above and below, the DataLoaders, the events and the errors |
+| [Operators](docs/operators/overview.md) | A supporting domain for the people who run an application: its scope, its packages, how the access check decides and how `[RequiresOperatorPermission]` differs from `[Operator]` |
+| [Operators: declaring and changing operators](docs/operators/using-operators.md) | The templates, the roles, the registration, `IOperatorService`, the first operator, the row access rules, the events and the errors |
 | [Audit](docs/audit/overview.md) | A supporting domain for the history of records. One table has the actor, the changed values and the time of each change, for every module |
 | [Audit: recording changes](docs/audit/recording.md) | `[Audited]` and `[AuditScope]`, `AddAudit`, the kinds of values, hidden values and actions without a change |
 | [Audit: storing and reading entries](docs/audit/storing-and-reading.md) | The table and its retention, the row access rules, `IAuditReader`, the DataLoader and Audit with Tenancy |
@@ -238,6 +240,10 @@ not published on nuget.org. Their docs are on this site.
 | `DylansTechStack.Pro.Clients.DataLoaders` | GreenDonut DataLoaders for clients, contacts, locations, notes and the clients above and below a client. |
 | `DylansTechStack.Pro.Clients.Kvk` | A search for companies in the Dutch trade register, through the Zoeken API of the Dutch chamber of commerce (KVK). |
 | `DylansTechStack.Pro.Clients.Tenancy` | The tenant on every new client and note. |
+| `DylansTechStack.Pro.Operators` | [Operators](docs/operators/overview.md), a supporting domain: the people who run the application, with roles that are declared in code. The package contains no database code. |
+| `DylansTechStack.Pro.Operators.Abstractions` | The value objects of Operators, such as `OperatorAddress` and `OperatorRoleKey`, for a contracts project. |
+| `DylansTechStack.Pro.Operators.EntityFramework` | The tables of Operators in a context of your own, the repository and the registration of the service. |
+| `DylansTechStack.Pro.Operators.DataLoaders` | A GreenDonut DataLoader for operators by id. |
 | `DylansTechStack.Pro.Audit.Abstractions` | `[Audited]`, `[AuditScope]` and `AuditCategory`, for a domain project. |
 | `DylansTechStack.Pro.Audit` | [Audit](docs/audit/overview.md), a supporting domain. The package has the entry, its values and the interfaces to record and read. It references no database. |
 | `DylansTechStack.Pro.Audit.EntityFramework` | Records the changes of a context through its outbox, stores the entries of every module in one table and deletes expired entries. |

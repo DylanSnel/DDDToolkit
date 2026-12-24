@@ -702,6 +702,45 @@ outbox.AddClientsDomainEvents().AddClientNoteDomainEvents();
 - Do not write an address type, a contact table or a check for a cycle by hand. Full pages: `clients/overview` and
   `clients/using-clients`.
 
+## Operators
+
+An application with staff who run it uses Operators of DTS Pro (`DylansTechStack.Pro.Operators`). An operator works for the
+company behind the application and has no seat in a tenant. The package works without Tenancy.
+
+```csharp
+[OperatorAggregate<OperatorId>]
+public sealed partial class Operator;
+
+[OperatorRoleGrant<OperatorRoleGrantId>]
+public sealed partial class OperatorRoleGrant;
+
+services.AddOperators(options => options
+    .AddRole("admin", "platform.operators.view", "platform.operators.manage")
+    .AddRole("support", "platform.operators.view"));
+services.AddOperatorAccess<IBackofficeRequest>();                // checks [RequiresOperatorPermission]
+services.AddOperatorsEntityFramework<BackofficeContext>();       // IOperatorService
+services.AddOperatorsDataLoaders();                              // optional, IOperatorByIdDataLoader
+modelBuilder.AddOperators();
+outbox.AddOperatorsDomainEvents();
+
+[RequiresOperatorPermission("platform.operators.manage")]
+public sealed record AddOperatorCommand(OperatorAddress Address, OperatorName Name) : IResultCommand<Operator>, IBackofficeRequest;
+```
+
+- The access check reads the grants of the caller from the database at every request, so a revoked role stops at the next
+  request. The refusals are `Operators.Caller.NotAnOperator` and `Operators.Caller.NotPermitted`.
+- `[Operator]` of Tenancy lets the handler read and change every tenant. A command of an operator that changes a tenant has both
+  attributes. A request about the operators needs only `[RequiresOperatorPermission]`.
+- `IOperatorService` checks no permission. It has `ListAsync`, `GetAsync`, `GetCallerAsync`, `AddAsync`, `GrantRoleAsync`,
+  `RevokeRoleAsync` and `OffboardAsync`. An operator cannot revoke a role of themself or offboard themself.
+- A start-up task calls `AddFirstAsync` as system work to add the first operator. The host calls `SignInAsync` after the sign-in,
+  as system work, with an address that the identity provider verified.
+- Put the operators in a context with a schema apart from Tenancy. The start-up check of Tenancy refuses a function in its schema that
+  the database role of an operator may run.
+- The application writes the `[RowAccess]` rules of `Operator`. A rule about the caller asks an `[AccessFunction<Operator>]`.
+- Do not write a staff table or a check of a staff role by hand. Full pages: `operators/overview` and
+  `operators/using-operators`.
+
 ## History of records
 
 An application that shows who changed what uses Audit of DTS Pro (`DylansTechStack.Pro.Audit`). Put `[Audited]` on the
@@ -934,6 +973,7 @@ this skill:
 | Features that a tenant can have or miss (DTS Pro Features) | `features/overview`, `features/using-features`, `features/copies`, `features/rules` |
 | The colours and the logos of a tenant (DTS Pro Branding) | `branding/overview`, `branding/colours`, `branding/mail-colours-and-logos` |
 | Clients with contacts, locations and a log (DTS Pro Clients) | `clients/overview`, `clients/using-clients` |
+| The people who run the application, with roles in code (DTS Pro Operators) | `operators/overview`, `operators/using-operators` |
 | The history of a record, who changed what and when (DTS Pro Audit) | `audit/overview` |
 | A web app that signs in through the API and holds no token (`AddBff`, `AddSupabaseBff`, `UseBff`, `MapSupabaseBff`) | `bff` |
 | BFF sessions in a Postgres table (`AddBffSessions`, `AddBffEntityFrameworkStore<TContext>`, `AddBffKeys`, `PersistKeysToBffTable<TContext>`) | `bff-session-store` |

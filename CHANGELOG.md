@@ -10,6 +10,11 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 
 ## [Unreleased]
 
+### Documentation
+
+- `docs/operators/` and the agent skill describe Operators, a new supporting domain of DTS Pro for the people who run an
+  application.
+
 ## [0.68.0] - 2026-12-24
 
 DTS Pro 0.68.0 comes out with this release.
