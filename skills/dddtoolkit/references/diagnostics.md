@@ -1128,3 +1128,14 @@ Mark the request `[InTenant]`, add `[ForTenant] TenantId Tenant`, and pass `tena
 Error, at a class marked `[RecordsWhoChanged<SeatId>]` that the generator cannot write `Created` and `Changed` into. Make
 the class and the types around it `partial`, without type parameters. Rename a member of yours called `Created` or
 `Changed`. In a hierarchy, mark the root class alone.
+
+## DDD12001
+
+Error, at a class marked `[Extensible]` that the generator cannot write the fields into. Make the class and the types around it
+`partial`, without type parameters. Rename a member called `RecordKind`, `Fields`, `ChangeFields` or `ChangeFieldsByModule`.
+Write the record kind as the module and the kind, such as `Works.WorkOrder`.
+
+## DDD12002
+
+Error, at a class marked `[SuppliedFields<TRecord>]` that the generator cannot read. Make the class static, and public or
+internal. Put the class in the project of `TRecord`, which is marked `[Extensible]`.
