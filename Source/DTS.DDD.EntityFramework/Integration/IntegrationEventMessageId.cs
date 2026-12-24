@@ -8,11 +8,12 @@ internal static class IntegrationEventMessageId
 {
     /// <summary>
     /// An id for <paramref name="contractName"/> that is the same on every delivery of the event. The inbox and a broker
-    /// that removes duplicates key on the message id, so two contracts with one id would lose the second contract.
+    /// that removes duplicates skip a second message with the same id. A consumer of two contracts with one id would
+    /// therefore not get the second contract.
     /// </summary>
     /// <returns>
     /// A version 8 <see cref="Guid"/> from the SHA-256 hash of the event id and the contract name. A consumer stores
-    /// this id in its inbox, so another calculation would apply the retried messages a second time.
+    /// this id in its inbox. After a change to this calculation, the consumer applies a retried message a second time.
     /// </returns>
     public static Guid For(Guid eventId, string contractName)
     {

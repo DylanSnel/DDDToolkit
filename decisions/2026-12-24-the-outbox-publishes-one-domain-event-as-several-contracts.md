@@ -34,14 +34,15 @@ The inbox and a broker that removes duplicates key on `MessageId`, which was the
   address of a customer.
 - The `EventId` as `MessageId` of every contract. A consumer that handles two contracts of one event would skip the
   second one, because its inbox already holds the id.
-- A name-based `Guid` of version 5. That version uses SHA-1. .NET 10 has no method for it, so the core would need its
-  own code in both cases.
+- A name-based `Guid` of version 5. Version 5 requires SHA-1, which is no longer a safe hash. .NET 10 has no method that
+  creates a version 5 `Guid`, so that option saves no code either.
 
 ## Consequences
 
 - A module can publish a small contract for each consumer.
-- Consumers store the `MessageId` in their inbox. A change of the calculation makes a consumer apply the messages again
-  that are being retried at that moment, so such a change needs a breaking release.
-- A second contract for an event that had one changes the `MessageId` of the first contract. Rows that are being retried
-  during that deployment can be applied twice.
-- A failed contract costs a second delivery of the contracts that succeeded. The inbox skips those.
+- Consumers store the `MessageId` in their inbox. After a change to the calculation, a consumer applies a retried
+  message a second time. Such a change needs a breaking release.
+- A second contract for an event that had one changes the `MessageId` of the first contract. A consumer
+  can apply a message twice when the outbox retries its row during that deployment.
+- When one contract fails, the retry also delivers the contracts that succeeded a second time. The inbox skips those
+  messages.
