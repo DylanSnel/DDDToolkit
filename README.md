@@ -249,7 +249,7 @@ not published on nuget.org. Their docs are on this site.
 | `DylansTechStack.Pro.Branding.EntityFramework` | The table `Branding` in a context of your own, its repository and the registration of the service. |
 | `DylansTechStack.Pro.Branding.DataLoaders` | A GreenDonut DataLoader that reads the branding of several owners in one query. |
 | `DylansTechStack.Pro.Extensibility` | [Extensibility](docs/extensibility/overview.md), a supporting domain: `[Extensible]`, the fields of a tenant, the events and the errors. The package has no database code. |
-| `DylansTechStack.Pro.Extensibility.EntityFramework` | The tables and the column `Fields` in a context of your own, and the filters and sort orders on the fields. |
+| `DylansTechStack.Pro.Extensibility.EntityFramework` | The tables and the column `Fields` in the context of the application, and the filters and sort orders on the fields. |
 | `DylansTechStack.Pro.Extensibility.Tenancy` | The current tenant on every new copy of the fields. |
 | `DylansTechStack.Pro.Extensibility.DataLoaders` | A GreenDonut DataLoader that reads the fields per record kind in one query. |
 | `DylansTechStack.Pro.Extensibility.HotChocolate` | The GraphQL types and inputs of customizable fields. |

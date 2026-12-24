@@ -220,7 +220,7 @@ query {
 | `Extensibility.Field.Subtype-Invalid` | The key of the subtype has more than 100 characters. |
 | `Extensibility.Field.HasValues` | A record has a value, so the field cannot be deleted. |
 | `Extensibility.Field.Supplied` | The application supplies the field, so the field cannot be deleted. |
-| `Extensibility.Field.Limit-Reached` | The tenant has 100 fields of its own on the record kind. |
+| `Extensibility.Field.Limit-Reached` | The tenant added 100 fields to the record kind. |
 | `Extensibility.Field.NoOptions` | The field has another type than `Option`. |
 | `Extensibility.Option.InUse` | A record has the option as its value. |
 | `Extensibility.Option.Limit-Reached` | The field has 200 options. |

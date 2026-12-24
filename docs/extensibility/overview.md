@@ -7,7 +7,7 @@ slug: /extensibility
 # Extensibility
 
 Extensibility is a supporting domain of DTS Pro for customizable fields on the records of a module. The application supplies
-fields in code, such as the discipline of a work order. A tenant with its own copy of the fields adds, renames, moves and
+fields in code, such as the discipline of a work order. A tenant with a copy of the fields adds, renames, moves and
 removes fields. For example, Harbor Works adds the field `Berth` to its work orders, and the work orders of another tenant do
 not get the field.
 
