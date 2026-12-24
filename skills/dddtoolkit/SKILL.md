@@ -694,6 +694,7 @@ module has the table, and the other modules publish.
 - Each module with work maps its domain events to `WorkItemChangedV1` in an `IOutboundIntegrationEvent` class. The event has the
   current state and every person who has the work on the list. Return `WorkItemChangedV1.Removed(item, asOf)` when the work ends.
   Read the clock for `asOf` before the class reads the state. Set `TenantId` in an application with Tenancy.
+- Map a change of who holds a role to `WorkItemsChangedV1`, with one `WorkItemChangedV1` per open piece of work for that role.
 - The module computes `OverdueAt` in the time zone of the work. Do not write a background service that marks work as overdue.
 - The module with the table declares `class WorkItem : TenantWorkItem<TenantId, SeatId>`, calls
   `AddWorkItems<WorkItem, SeatId>(Database)` and `AddDomainEventInbox(Database)` in its context, and registers

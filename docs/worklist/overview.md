@@ -43,7 +43,8 @@ classDiagram
         TenantId
     }
     class WorkItemContent {
-        Title, Subtitle, Status
+        Title, Subtitle, Instructions
+        Status
         Scope, DueOn, OverdueAt
         Holder, PoolSize
     }
@@ -67,6 +68,8 @@ classDiagram
   role Inspector until Rhea claims it.
 - **`WorkItemChangedV1`** is the integration event with the current state of one piece of work and every person who has the
   work on the list.
+- **`WorkItemsChangedV1`** has the state of several pieces of work, for example of all open work for the role Inspector after
+  Rhea loses the role.
 - **`WorkItemContent`** is what the list shows, such as the title "Quay wall" and the last day.
 - **`WorkItem<TPersonId>`** is one row for one person.
 - **`IWorklistReader<TItem, TPersonId>`** reads the rows of one or more persons.
@@ -76,7 +79,7 @@ classDiagram
 | Package | Contents |
 |---|---|
 | `DylansTechStack.Pro.Worklist.Abstractions` | `WorkAssignment` and its errors, for a domain project. |
-| `DylansTechStack.Pro.Worklist` | `WorkItem`, the integration event `WorkItemChangedV1` and `IWorklistReader`. |
+| `DylansTechStack.Pro.Worklist` | `WorkItem`, the integration events `WorkItemChangedV1` and `WorkItemsChangedV1`, and `IWorklistReader`. |
 | `DylansTechStack.Pro.Worklist.EntityFramework` | `AddWorkItems`, which maps the tables, and `AddWorklistStore`, which stores and reads the rows. |
 | `DylansTechStack.Pro.Worklist.Tenancy` | The tenant on every row and the reader for the current tenant. |
 | `DylansTechStack.Pro.Worklist.DataLoaders` | A GreenDonut DataLoader for the list of a person. |

@@ -85,11 +85,28 @@ internal sealed class PublishPlanningWork(ProjectsContext context, TenancyAccess
   role until one person claims the work. After the claim it is the choice of the module whether the other holders keep the
   row. `Holder` shows who does the work.
 - `WorkItemChangedV1.Removed` makes the event without persons.
+- `Instructions` on `WorkItemContent` tells the person what to do in at most 4000 characters.
 - `asOf` is the moment before the read. The store ignores an event with an earlier `AsOf` than the last stored event of the
   same work, so a late delivery does not bring back an old state.
 
-A module with work for a role also publishes the event when a person gets or loses the role. The module handles the events
-about its roles or its members for that.
+## Publish several pieces of work after one change
+
+A module with work for a role also publishes the state when a person gets or loses the role. Every open piece of work for that
+role then has other persons. The outbox turns one domain event into one message per contract, so the module puts all that work
+in `WorkItemsChangedV1`:
+
+```csharp
+internal sealed class PublishWorkOfRole(WorkOfProjects work)
+    : IOutboundIntegrationEvent<ProjectRoleTaken, WorkItemsChangedV1>
+{
+    public async ValueTask<WorkItemsChangedV1?> CreateAsync(ProjectRoleTaken taken, CancellationToken cancellationToken)
+        => new WorkItemsChangedV1(await work.OfOpenWorkAsync(taken.ProjectId, cancellationToken));
+}
+```
+
+- `WorkOfProjects` is a class of the module that makes a `WorkItemChangedV1` for each open piece of work of the project.
+- The store handles each item as a `WorkItemChangedV1`, with the same check of `AsOf`.
+- The same event fits a change of a value that every row shows, such as the name of the project in `Subtitle`.
 
 ## Set the deadline
 
