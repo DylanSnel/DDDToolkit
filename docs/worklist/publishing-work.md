@@ -28,9 +28,9 @@ Result<WorkAssignment<SeatId, RoleId>> claimed = assignment.Claim(rhea, clock.Ge
 | `MoveToRole(role)` | The work goes to another role. The person who claimed the work keeps it. |
 | `Holder` | The person who does the work, or `null` while nobody claimed the work of a role. |
 
-- `Claim` returns `Worklist.Assignment.Already-Claimed` when another person claimed the work.
-- `Release` returns `Worklist.Assignment.Not-Claimed` when nobody claimed the work.
-- Both methods return `Worklist.Assignment.Not-Shared` for work of one person.
+- `Claim` returns `Worklist.Assignment.AlreadyClaimed` when another person claimed the work.
+- `Release` returns `Worklist.Assignment.NotClaimed` when nobody claimed the work.
+- Both methods return `Worklist.Assignment.NotShared` for work of one person.
 - The value does not know who holds a role. The command checks that the caller holds the role before it calls `Claim`.
 
 ## Publish the state of the work
