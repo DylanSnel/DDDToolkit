@@ -669,6 +669,7 @@ public sealed class OpenProjectHandler(TenancyClient tenancy, IProjectRepository
 | `HoldsAtAsync(permission, unit)`, `HoldsAtTenantAsync(permission)` | Whether the caller holds the permission at the unit, or for the whole tenant. |
 | `ListUnitsWhereIHoldAsync(permission)` | The units where the caller holds the permission, and every unit below them. |
 | `ListGrantsWithPermissionAtAsync(permission, unit)` | The grants that give the permission at the unit. |
+| `ListGrantsReachingAsync(unit)` | The grants at the unit and at the units above it that count now. Each `TenancyGrant` has the seat, the unit, the role, the start and the end. A seat reads its own grants and the grants at the units where it manages grants, seats or units. |
 
 - **The current caller.** The client reads as the current caller and in the current tenant. It returns nothing of another
   tenant. System work outside a tenant gets an `InvalidOperationException`.

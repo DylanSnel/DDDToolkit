@@ -7635,6 +7635,7 @@ To filter a list of a module in the database of Tenancy, compose `db.Tenancy().U
 | [`ListUnitsWhereIHoldAsync(string, CancellationToken)`](#listunitswhereiholdasyncstring-cancellationtoken) | The ids of every unit where the caller holds `permission` now: the units of the caller's grants and every unit below them. |
 | [`HoldsAtTenantAsync(string, CancellationToken)`](#holdsattenantasyncstring-cancellationtoken) | Whether the caller holds `permission` now for the whole tenant. |
 | [`ListGrantsWithPermissionAtAsync(string, TUnitId, CancellationToken)`](#listgrantswithpermissionatasyncstring-tunitid-cancellationtoken) | The grants that give `permission` at `unit` now, each with its seat, unit and role. |
+| [`ListGrantsReachingAsync(TUnitId, CancellationToken)`](#listgrantsreachingasynctunitid-cancellationtoken) | The grants that count at `unit` now: the grants at that unit and at the units above it, of active seats with active roles. |
 
 #### `FindUnitAsync(TUnitId, CancellationToken)`
 
@@ -7749,6 +7750,30 @@ The grants that give `permission` at `unit` now, each with its seat, unit and ro
 
 - `ArgumentException`: The catalogue does not know `permission`.
 
+#### `ListGrantsReachingAsync(TUnitId, CancellationToken)`
+
+```csharp
+Task<IReadOnlyList<TenancyGrant<TSeatId, TUnitId, TRoleId>>> ListGrantsReachingAsync(
+    TUnitId unit,
+    CancellationToken cancellationToken)
+```
+
+The grants that count at `unit` now: the grants at that unit and at the units above it, of active seats with active roles. System work in the tenant reads all of them. A seat reads its own grants, and the grants at the units where the seat holds `tenancy.grants.manage`, `tenancy.seats.manage` or `tenancy.units.manage`. A seat that holds `tenancy.roles.manage` for the whole tenant reads all of them. A seat outside the organization reads none when the catalogue narrows such seats.
+
+**Parameters**
+
+- `unit`: The id of the unit.
+- `cancellationToken`: Cancels the read.
+
+**Example**
+
+The people with a role at the unit of a new project, without an end:
+
+```csharp
+var grants = await tenancy.ListGrantsReachingAsync(project.Unit, cancellationToken);
+var people = grants.Where(grant => grant.EndsAt is null).Select(grant => grant.SeatId).Distinct();
+```
+
 ### `ITenancyRoleClient<TRoleId>`
 
 ```csharp
@@ -7823,6 +7848,53 @@ The active role that the current tenant has as its copy of the starter role `sta
 
 - `starterRole`: The key of the starter role, such as `"workshop-lead"`.
 - `cancellationToken`: Cancels the read.
+
+### `TenancyGrant<TSeatId, TUnitId, TRoleId>`
+
+```csharp
+public sealed record TenancyGrant<TSeatId, TUnitId, TRoleId>
+    where TSeatId : struct, IEntityId, IEquatable<TSeatId>
+    where TUnitId : struct, IEntityId, IEquatable<TUnitId>
+    where TRoleId : struct, IEntityId, IEquatable<TRoleId>
+```
+
+A grant of a role to a seat at a unit, as [`ITenancyClient<TSeatId, TUnitId, TRoleId>`](#itenancyclienttseatid-tunitid-troleid) returns it. The record has no name of the seat, the unit or the role.
+
+**Type parameters**
+
+- `TSeatId`: The application's seat id.
+- `TUnitId`: The application's unit id.
+- `TRoleId`: The application's role id.
+
+| Member | Summary |
+|---|---|
+| [`TenancyGrant(TSeatId, TUnitId, TRoleId, DateTimeOffset, DateTimeOffset?)`](#tenancygranttseatid-tunitid-troleid-datetimeoffset-datetimeoffset) | The primary constructor. The summary of the type describes what the constructor makes. |
+| `TSeatId SeatId { get; init; }` | The seat that has the grant. |
+| `TUnitId UnitId { get; init; }` | The unit of the grant. The role also counts at every unit below it. |
+| `TRoleId RoleId { get; init; }` | The role of the grant. |
+| `DateTimeOffset StartsAt { get; init; }` | The first moment the grant counts. |
+| `DateTimeOffset? EndsAt { get; init; }` | The first moment the grant no longer counts, or `null` for a grant without an end. |
+
+#### `TenancyGrant(TSeatId, TUnitId, TRoleId, DateTimeOffset, DateTimeOffset?)`
+
+```csharp
+public TenancyGrant(
+    TSeatId SeatId,
+    TUnitId UnitId,
+    TRoleId RoleId,
+    DateTimeOffset StartsAt,
+    DateTimeOffset? EndsAt)
+```
+
+The primary constructor. The summary of the type describes what the constructor makes.
+
+**Parameters**
+
+- `SeatId`: The seat that has the grant.
+- `UnitId`: The unit of the grant. The role also counts at every unit below it.
+- `RoleId`: The role of the grant.
+- `StartsAt`: The first moment the grant counts.
+- `EndsAt`: The first moment the grant no longer counts, or `null` for a grant without an end.
 
 ### `TenancyRole<TRoleId>`
 

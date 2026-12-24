@@ -14,6 +14,8 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 
 - The page `docs/membership/resources-and-members.md` and the agent skill describe `AddMissingAsync` of DTS Pro. The method
   adds several people with their roles to a resource in one save.
+- The page `docs/tenancy/your-module.md` and the agent skill describe `ListGrantsReachingAsync` of DTS Pro. The method returns
+  the grants that count at a unit, with the start and the end of each grant.
 
 ## [0.70.0] - 2026-12-24
 
