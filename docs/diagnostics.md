@@ -3289,10 +3289,19 @@ public sealed record OpenLedger([AtUnit(BillingPermissions.OpenLedger)] Organiza
 A request requires every requirement attribute and marker on it. So an attribute that its neighbour already requires
 adds nothing:
 
-- Only a seat in the tenant, or system work there, holds a permission of Tenancy's, from `[RequiresPermission]` or
-  from `[AtUnit(permission)]`. So `[InTenant]` beside such a permission adds nothing.
+- Only a seat in the tenant, or system work there, holds a permission of Tenancy's, from `[RequiresPermission]`,
+  `[AtUnit(permission)]` or `[AtAnyUnit(permission)]`. So `[InTenant]` without a `[ForTenant]` member
+  adds nothing beside such a permission.
 - `[Operator]` lets through only a signed-in caller with an operator's token role. So `[SignedIn]` beside it adds
   nothing.
+
+`[InTenant]` with a `[ForTenant]` member also checks the tenant that the member names. No permission requires that check, so
+DDD00084 does not report the attribute in this request:
+
+```csharp
+[InTenant, RequiresPermission(BillingPermissions.Close)]            // no DDD00084
+public sealed record ListOpenLedgersQuery([ForTenant] TenantId Tenant) : IQuery<IReadOnlyList<Ledger>>, IBillingRequest;
+```
 
 The extra attribute changes nothing that is checked, and the generator writes the line. A reader takes it for a
 second condition and looks for what it adds. So DDD00084 is a warning. Remove the attribute.
@@ -3324,6 +3333,7 @@ Examples:
 | Beside | Reported | Because |
 |---|---|---|
 | `[SignedIn]` beside `[RequiresPermission]` | no | system work holds every permission and has no sign-in. So the two together require more than the permission alone |
+| `[InTenant]` with a `[ForTenant]` member beside `[RequiresPermission]` | no | `[InTenant]` also checks the tenant that the member names, and the permission does not require that check |
 | `[InTenant]` beside `[RequiresPermission]` with `[OrOwn]` on the seat id | yes | both ways through need a caller in the tenant: the caller's own seat, or a permission of Tenancy's |
 | `[InTenant]` beside `[RequiresPermission]` with `[OrOwn]` on a `Guid` | no | a verified identity is no seat, so the caller's own way through does not require the tenant |
 | `[InTenant]` beside `[OnResource(permission)]` and `[AtUnit(permission)]` | yes | the permission at the unit is held only in the tenant, whatever the resource requires |

@@ -140,6 +140,9 @@ public sealed class CreateClientHandler(IClientService clients) : IResultCommand
 | Locations | `AddLocationAsync`, `RenameLocationAsync`, `ChangeLocationAddressAsync`, `ChangeLocationContactAsync`, `ChangePrimaryLocationAsync`, `RemoveLocationAsync` |
 | Reads | `GetAsync`, `ListAsync`, `ListSubsidiariesAsync`, `ListAncestorsAsync`, `ListByContactAsync`, `ListByLocationAsync` |
 
+- The service ignores upper and lower case when it compares names and codes. The service refuses `port of north` with
+  `Clients.Name.Taken` when another client has the name `Port of North`. The unique indexes of the database treat
+  `Port of North` and `port of north` as different names, so two saves at the same moment can both succeed.
 - `FindOrCreateAsync(name)` returns the client with the name, or creates it. Two calls at the same moment with the same name
   return one client.
 - The first contact of a client is not the default contact. `ChangeDefaultContactAsync` gives a contact the marker and
@@ -280,8 +283,8 @@ The outbox sends none of these events to another module until the application ma
 | `Clients.Contact.NotFound` | The client has no contact with the id. |
 | `Clients.Location.NotFound` | The client has no location with the id. |
 | `Clients.Note.NotFound` | No note has the id, or the caller may not see the note. |
-| `Clients.Name.Taken` | Another client has the name. |
-| `Clients.Code.Taken` | Another client has the code. |
+| `Clients.Name.Taken` | Another client has the name in any upper or lower case. |
+| `Clients.Code.Taken` | Another client has the code in any upper or lower case. |
 | `Clients.Parent.NotOrganization` | The client or the parent is a person, or a person would keep clients below it. |
 | `Clients.Parent.Cycle` | The parent is the client itself or a client below it. |
 | `Clients.Registration.Person` | The client is a person and has registration numbers. |

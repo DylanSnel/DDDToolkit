@@ -76,15 +76,18 @@ public static class OrderingPermissions
 | Level | Where it is checked | Who holds it |
 |---|---|---|
 | `[AtTenant]` | For the whole tenant, by `TenancyAccess.AtTenant` or by `[RequiresPermission]` without a marker | A seat with a role granted at the root |
-| `[AtUnit]` | At a unit, by `TenancyAccess.AtUnit` or by a request's `[AtUnit(permission)]` member | A seat with a role granted at that unit or above it |
+| `[AtUnit]` | At a unit, by `TenancyAccess.AtUnit` or by a request's `[AtUnit(permission)]` member. At any unit, by `TenancyAccess.AtAnyUnit` or by `[AtAnyUnit(permission)]` on a request | A seat with a role granted at that unit or above it. For any unit, a seat with a role granted at one unit or more |
 | `[On<TResource>]`, [Membership's](../membership/permissions-and-roles.md#the-settings-of-a-permission) | On one resource with members | The resource's owner, its members through their roles, and a role granted at the resource's unit or above it, when the permission allows that (`FromAbove`) |
 
 - A permission that is checked at more than one level carries each level. Put each setting on one of the levels. At
   every level the permission is in the catalogue under its module, so a role of the organization can hold it.
 - A permission with only the level `[AtTenant]` gets `Permission.TenantWide` in the catalogue. A role for one resource
   cannot hold the permission ([The audience of a role](#the-audience-of-a-role)).
-- `Implies` lists the permissions that come with this one. Implication goes one step. A permission that another
-  permission implies cannot imply anything itself.
+- `Implies` lists the permissions that come with this permission. A permission in the list can imply
+  other permissions. A role with the first permission also holds those implied permissions. For example, `orders.manage` implies
+  `orders.refund`, and `orders.refund` implies `orders.view`. A role with `orders.manage` then holds all three. A cycle stops the
+  application at start-up. A permission with the level `[On<TResource>]` follows the rule of Membership, where
+  [implication goes one step](../membership/permissions-and-roles.md#the-settings-of-a-permission).
 - `Retired = true` makes the permission grant nothing. No role can receive it again, and no stored grant breaks.
   Retire a permission instead of deleting it. A permission that is declared and not retired is **live**.
 - `Description` is the English text that a screen for building roles shows. Without it, the constant's

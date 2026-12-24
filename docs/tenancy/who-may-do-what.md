@@ -199,12 +199,13 @@ public sealed record OpenLedger(                                // TenancyAccess
 | a caller in the tenant | `[InTenant]`, with `[ForTenant]` on the tenant a request names | `TenancyAccess.InTenant()`, `TenancyAccess.InTenant(tenant)` | a seat in the request's tenant, and system work in that tenant | the caller's refusal code, such as `Tenancy.NotSeated`. `Tenancy.Tenant.Mismatch` when `[ForTenant]` names another tenant than the request's tenant. |
 | a permission for the whole tenant | `[RequiresPermission(p)]` | `TenancyAccess.AtTenant(p)` | a caller who holds `p` at the root now, and system work in the tenant | `Tenancy.NotPermitted` |
 | a permission at a unit | `[AtUnit(p)]` on the unit | `TenancyAccess.AtUnit(p, unit)` | a caller who holds `p` at the unit now, from a grant there or above, and system work in the tenant | `Tenancy.NotPermitted`, with the unit |
+| a permission at any unit | `[AtAnyUnit(p)]` | `TenancyAccess.AtAnyUnit(p)` | a caller who holds `p` now at one unit of the tenant or more, and system work in the tenant | `Tenancy.NotPermitted` |
 | a permission at the unit of an aggregate | `[AtUnitOf<TAggregate>(p)]` on the aggregate's id | `TenancyAccess.AtUnitOf(p, id)` | a caller who holds `p` now at the unit of that aggregate, from a grant there or above, and system work in the tenant. An aggregate without a unit asks `p` for the whole tenant. | `Tenancy.NotPermitted`, with the unit; `Access.NotFound` for an aggregate the caller does not see |
 | an operator | `[Operator]`, with `[ForTenant]` on the tenant of a command that acts in one | `TenancyAccess.Operator()`, `TenancyAccess.Operator(tenant)` | an [operator](operators-and-history.md#operators). On a command, the handler then runs as operator work. | `Tenancy.OperatorsOnly`, also for seats and system work. `Tenancy.Tenant.Mismatch` when the request names another tenant than `[ForTenant]`. |
 | the caller's seat, or a permission | `[OrOwn]` on the seat, beside the request's one permission, such as `[RequiresPermission(p)]` | `AccessRequirement.Any(TenancyAccess.Own(seat), ...)` | the named seat when it is the caller's seat, and a caller who holds `p` | one `Access.Refused`, with both reasons |
 | the caller's seat only | `[Own]` on the seat. `[OwnOnly]` on the request is optional. | `TenancyAccess.Own(seat)` | the named seat when it is the caller's seat. System work has no seat, so it is refused. | `Access.NotOwn` |
 
-- **Cost.** `AtTenant` and `AtUnit` each run one SQL statement. The other cases read nothing from the database,
+- **Cost.** `AtTenant`, `AtUnit` and `AtAnyUnit` each run one SQL statement. The other cases read nothing from the database,
   except `[Operator(Tenant = OperatorTenant.FromRequest)]`, whose tenant selection looks up the slug.
   [Requirements](reference/access.md#requirements) lists every case in full.
 - **Level.** A permission's level is declared once, on its constant, with `[AtTenant]` or `[AtUnit]`
@@ -224,6 +225,12 @@ public sealed record OpenLedger(                                // TenancyAccess
   the invitation's unit from the module's context before the handler runs. It reads the one property of the aggregate
   whose type is your unit id. The member is the id of the class in the type argument, and on another type it is
   [DDD00081](../diagnostics.md#ddd00081).
+- **`[AtAnyUnit(p)]`** goes on the request. A request uses it for something that belongs to the whole tenant and that a role at
+  any unit gives access to. The sample's `ListPendingJoinRequestsQuery` has `[AtAnyUnit(TenancyPermissions.SeatsInvite)]`.
+  Rhea manages the seats at North in Harbor Works. `tenancy.seats.manage` implies `tenancy.seats.invite`, so the check accepts
+  the query from Rhea. Leo holds the permission at no unit of Harbor Works, so the check refuses the query from Leo with
+  `Tenancy.NotPermitted`. A request that names the unit it acts at uses `[AtUnit(p)]`, because
+  `[AtAnyUnit(p)]` compares no unit. A role on a resource with members, such as a project, does not count.
 - **An optional unit.** When the unit is an `OrganizationUnitId?`, compute the requirement:
   `Unit is { } unit ? TenancyAccess.AtUnit(p, unit) : TenancyAccess.AtTenant(p)`. The sample's `SeatGrants` does
   this.
