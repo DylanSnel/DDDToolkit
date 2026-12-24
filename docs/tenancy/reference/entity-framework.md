@@ -870,10 +870,10 @@ The mail domain of a tenant domain, such as `harbor.example`. A domain has at mo
 | `bool IsWellFormed { get; }` | Whether the domain follows [`Pattern`](#domainname) and is at most [`MaxLength`](#domainname) characters. |
 | [`Create(string)`](#createstring) | Makes a domain from the text that a person typed. |
 | [`OfAddress(string?)`](#ofaddressstring) | Returns the domain of an email address, which is the part after the last `@`, trimmed and in lowercase. |
-| [`Validate(ValidationErrorBuilder)`](#validatevalidationerrorbuilder) | The rules, as a list of reasons. |
+| [`Validate(ValidationErrorBuilder)`](#validatevalidationerrorbuilder) | Adds a failure for each rule that the value breaks. |
 | [`ToValid()`](#tovalid) | The always-valid twin. |
 | [`implicit operator string(DomainName)`](#implicit-operator-stringdomainname) | The value. |
-| [`implicit operator DomainName(string)`](#implicit-operator-domainnamestring) | A value object of the value, not validated: ToValid() checks it. |
+| [`implicit operator DomainName(string)`](#implicit-operator-domainnamestring) | A value object of the value. The conversion does not validate the value. ToValid() validates it. |
 
 #### `DomainName(string)`
 
@@ -921,9 +921,9 @@ Returns the domain of an email address, which is the part after the last `@`, tr
 protected override void Validate(ValidationErrorBuilder errors)
 ```
 
-The rules, as a list of reasons. Override this instead of `ValueObject.Validate` when a caller needs to know *why* a value was refused. A run that adds nothing to `errors` is a pass.
+Adds a failure for each rule that the value breaks. Override this method in place of `ValueObject.Validate` when a caller needs the reason of a refusal.
 
-Both overloads run, and both must be happy: the value is valid when `ValueObject.Validate` returned `true` and no failure was added here. Overriding only one is the normal case. With DTS.DDD.FluentValidation referenced this overload is generated for you, so override neither and write rules instead.
+Both overloads run. The value is valid when `ValueObject.Validate` returns `true` and this method adds no failure. Most value objects override only one of the two. In a project that references `DTS.DDD.FluentValidation`, the generator writes this method. Override neither there, and write rules.
 
 **Parameters**
 
@@ -935,7 +935,7 @@ Both overloads run, and both must be happy: the value is valid when `ValueObject
 public ValidDomainName ToValid()
 ```
 
-The always-valid twin. Throws when the value is invalid; call TryToValid() to be handed the failures instead.
+The always-valid twin. Throws when the value is invalid. TryToValid() returns the failures instead.
 
 #### `implicit operator string(DomainName)`
 
@@ -951,7 +951,7 @@ The value. Set DDD\_ImplicitConversions to false for no conversions.
 public static implicit operator DomainName(string value)
 ```
 
-A value object of the value, not validated: ToValid() checks it. Set DDD\_ImplicitConversions to false for no conversions.
+A value object of the value. The conversion does not validate the value. ToValid() validates it. Set DDD\_ImplicitConversions to false for no conversions.
 
 ### `TenantSlug`
 
@@ -972,10 +972,10 @@ The short name a tenant is selected by, such as `harbor`: 2 to 63 characters, ea
 | [`TenantSlug(string)`](#tenantslugstring) | *No documentation.* |
 | [`TenantSlug()`](#tenantslug-1) | *No documentation.* |
 | [`Create(string)`](#createstring-1) | A slug from what a person typed: trimmed and lowercased, and not yet checked. |
-| [`Validate(ValidationErrorBuilder)`](#validatevalidationerrorbuilder-1) | The rules, as a list of reasons. |
+| [`Validate(ValidationErrorBuilder)`](#validatevalidationerrorbuilder-1) | Adds a failure for each rule that the value breaks. |
 | [`ToValid()`](#tovalid-1) | The always-valid twin. |
 | [`implicit operator string(TenantSlug)`](#implicit-operator-stringtenantslug) | The value. |
-| [`implicit operator TenantSlug(string)`](#implicit-operator-tenantslugstring) | A value object of the value, not validated: ToValid() checks it. |
+| [`implicit operator TenantSlug(string)`](#implicit-operator-tenantslugstring) | A value object of the value. The conversion does not validate the value. ToValid() validates it. |
 
 #### `TenantSlug(string)`
 
@@ -1011,9 +1011,9 @@ A slug from what a person typed: trimmed and lowercased, and not yet checked.
 protected override void Validate(ValidationErrorBuilder errors)
 ```
 
-The rules, as a list of reasons. Override this instead of `ValueObject.Validate` when a caller needs to know *why* a value was refused. A run that adds nothing to `errors` is a pass.
+Adds a failure for each rule that the value breaks. Override this method in place of `ValueObject.Validate` when a caller needs the reason of a refusal.
 
-Both overloads run, and both must be happy: the value is valid when `ValueObject.Validate` returned `true` and no failure was added here. Overriding only one is the normal case. With DTS.DDD.FluentValidation referenced this overload is generated for you, so override neither and write rules instead.
+Both overloads run. The value is valid when `ValueObject.Validate` returns `true` and this method adds no failure. Most value objects override only one of the two. In a project that references `DTS.DDD.FluentValidation`, the generator writes this method. Override neither there, and write rules.
 
 **Parameters**
 
@@ -1025,7 +1025,7 @@ Both overloads run, and both must be happy: the value is valid when `ValueObject
 public ValidTenantSlug ToValid()
 ```
 
-The always-valid twin. Throws when the value is invalid; call TryToValid() to be handed the failures instead.
+The always-valid twin. Throws when the value is invalid. TryToValid() returns the failures instead.
 
 #### `implicit operator string(TenantSlug)`
 
@@ -1041,7 +1041,7 @@ The value. Set DDD\_ImplicitConversions to false for no conversions.
 public static implicit operator TenantSlug(string value)
 ```
 
-A value object of the value, not validated: ToValid() checks it. Set DDD\_ImplicitConversions to false for no conversions.
+A value object of the value. The conversion does not validate the value. ToValid() validates it. Set DDD\_ImplicitConversions to false for no conversions.
 
 ### `ValidDomainName`
 
@@ -1081,7 +1081,7 @@ public ValidDomainName(string value)
 public static implicit operator ValidDomainName(string value)
 ```
 
-The value, validated. Throws InvalidValueObjectException when it is invalid. Set DDD\_ImplicitConversions to false for no conversions.
+Validates the value. Throws InvalidValueObjectException when the value is invalid. Set DDD\_ImplicitConversions to false for no conversions.
 
 ### `ValidTenantSlug`
 
@@ -1121,7 +1121,7 @@ public ValidTenantSlug(string value)
 public static implicit operator ValidTenantSlug(string value)
 ```
 
-The value, validated. Throws InvalidValueObjectException when it is invalid. Set DDD\_ImplicitConversions to false for no conversions.
+Validates the value. Throws InvalidValueObjectException when the value is invalid. Set DDD\_ImplicitConversions to false for no conversions.
 
 ### `SeatKind`
 

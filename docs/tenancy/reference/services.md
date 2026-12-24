@@ -4427,7 +4427,7 @@ The service checks that the tenant keeps an administrator before the role change
 
 This rule for permissions that manage access is containment. An application turns containment off with [`ApplicationCatalogue.ContainAccessManagingPermissions`](catalogue.md#containaccessmanagingpermissions). Every change of a role then needs only [`TenancyPermissions.RolesManage`](catalogue.md#tenancypermissions) for the whole tenant. A tenant keeps an administrator in both cases.
 
-The reads return the roles of the caller's tenant as the application's role class. A seat of the tenant and system work in the tenant need no permission to read. [`ManagesAccess`](#managesaccesstrole-1) says whether a role manages access.
+The reads return the roles of the caller's tenant as the application's role class. A seat of the tenant and system work in the tenant need no permission to read. [`ManagesAccess`](#managesaccesstrole-1) returns whether a role manages access.
 
 | Member | Summary |
 |---|---|

@@ -411,7 +411,7 @@ public sealed class GrantRoleHandler(ISeatService seats) : IResultCommandHandler
   `Tenant`.
 - **What a read returns.** A read returns your classes. A read that adds data your class does not have returns a
   record that holds your objects: `SeatService.SeatOverview`, `OrganizationService.UnitInTree` and
-  `TenantService.TenantListing`. `roles.ManagesAccess(role)` says whether a role holds a permission that manages
+  `TenantService.TenantListing`. `roles.ManagesAccess(role)` returns whether a role holds a permission that manages
   access.
 - **The checks.** Each service checks the caller's permissions where it acts, after the access check before the
   handler ([Requests that call a service](who-may-do-what.md#requests-that-call-a-service)).
