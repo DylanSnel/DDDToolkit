@@ -57,7 +57,7 @@ Three things are said apart from each other, and any of the one goes with any of
 | [`NameOf()`](#nameof) | The name of `TResource` ([`IMembershipResource.MembershipName`](resource-and-members.md#imembershipresource)), such as `documents`. |
 | [`MembershipGives(string)`](#membershipgivesstring) | Whether being a member gives `permission` by itself, whatever roles the member holds. |
 | [`OwnerHolds(string)`](#ownerholdsstring) | Whether a resource's owner holds `permission` on it by being its owner: so for every one of [`OwnerPermissions`](#membershiprules), and for no other permission, with no end. |
-| [`MembersHold(string)`](#membersholdstring) | Whether a member can hold `permission` on the resource at all, by being a member or through a role: [`EveryMemberPermissions`](#everymemberpermissions), and every permission within [`RolePermissions`](#membershiprules). |
+| [`MembersHold(string)`](#membersholdstring) | Whether a member can hold `permission` on the resource, as a member or through a role. |
 | [`ReachesFromAbove(string)`](#reachesfromabovestring) | Whether `permission` held where the resource sits, or above it, reaches the resource: where the rules let a resource be reached from above, for every permission but the permissions marked `FromAbove = false`. |
 | [`IsOwnWork(CurrentUserSnapshot)`](#isownworkcurrentusersnapshot) | Whether `user` is system work for this resource, which holds every permission on every resource of this kind: `CurrentUserSnapshot.System`, always, and `CurrentUserSnapshot.SystemIn` in one of [`SystemScopes`](#membershiprules). |
 | [`RolesWith(string)`](#roleswithstring) | The fixed roles that give `permission` on the resource: those that list it, when a member's role can give it at all, in the order they are declared. |
@@ -220,7 +220,7 @@ Whether a resource's owner holds `permission` on it by being its owner: so for e
 public bool MembersHold(string permission)
 ```
 
-Whether a member can hold `permission` on the resource at all, by being a member or through a role: [`EveryMemberPermissions`](#everymemberpermissions), and every permission within [`RolePermissions`](#membershiprules).
+Whether a member can hold `permission` on the resource, as a member or through a role. A member can hold the permissions in [`EveryMemberPermissions`](#everymemberpermissions) and every permission within [`RolePermissions`](#membershiprules).
 
 **Parameters**
 
@@ -627,7 +627,7 @@ Roles the application keeps in a repository of its own, such as the roles of its
       ])
   ```
 
-  The package that keeps an organization's roles puts its roles for seats outside the organization in the second set, and every other role in the first, so rules with those roles have two sets at most.
+  The package that keeps an organization's roles puts its roles for seats outside the organization in the second set. The package puts every other role in the first set. Rules with these roles therefore have two sets at most.
 
 **Exceptions**
 
