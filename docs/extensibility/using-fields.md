@@ -60,8 +60,8 @@ public static class WorkOrderFields
   options, such as the disciplines `electrical` and `mechanical`.
 - `Source` holds who writes the value. A person changes a `Declared` field. The module changes a `Measured` or an `External`
   field with `ChangeFieldsByModule`.
-- A form marks an empty field that has `IsRequired`. A save accepts a record without the value. `FieldSchema.Missing` returns the
-  required fields without a value, for an application that refuses a next step.
+- Read `IsRequired` in a form of your application to mark an empty field. `ChangeFields` accepts a record without the value.
+  `FieldSchema.Missing` returns the required fields without a value, for an application that refuses a next step.
 
 The class for the copies has the attribute `[EntityDefinitionAggregate<TId>]`. One class holds the copies of every record kind
 of the module. For example, Harbor Works has one row for the fields of its work orders.
@@ -154,7 +154,8 @@ var berth = await fields.AddAsync<WorkOrder>(new FieldLabel([new("en", "Berth")]
 | `AddOptionAsync`, `RenameOptionAsync`, `MoveOptionAsync`, `DeleteOptionAsync` | Change the options of a field. |
 
 - A tenant adds at most 100 fields to a record kind.
-- The type and the source of a field do not change. The tenant deletes the field and adds a new one.
+- `IFieldService` cannot change the type or the source of a field. To get another type, the tenant deletes the field with
+  `DeleteAsync` and adds a new field. `DeleteAsync` works only when no record has a value for the key.
 
 ### Fields of a subtype
 

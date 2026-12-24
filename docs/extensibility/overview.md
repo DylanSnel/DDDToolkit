@@ -15,8 +15,8 @@ not get the field.
 
 - **Supplied fields.** The application writes the definitions in code. A tenant without a copy has these fields, and gets a
   new field with the release that adds it.
-- **A copy per tenant.** The service copies the supplied fields into the tables of the module. A release does not change the
-  copy. The application decides which tenant gets a copy, for example a tenant with a paid module.
+- **A copy per tenant.** `IFieldService.CreateCopiesAsync` copies the supplied fields into the tables of the module.
+  A release does not change the copy. The application decides which tenant gets a copy, for example a tenant with a paid module.
 - **Values.** Every record has its values in one column, `Fields`. The column is `jsonb` on Postgres.
 - **Filters and sort orders.** `WhereFields` and `OrderByField` filter and sort a query on the fields of the tenant.
 - **GraphQL.** The schema is the same for every tenant. A record returns its fields as a list of keys and values.
@@ -26,8 +26,8 @@ Extensibility has no permissions. The application puts an access attribute on it
 
 ## How the pieces connect
 
-The diagram shows the fields of a work order of Harbor Works. Purple: the copy of the tenant; green: the service and what the record uses;
-grey: the supplied fields, which the copy replaces.
+The diagram shows the fields of a work order of Harbor Works. Purple: the copy of the tenant; green: the service and what
+the record uses; grey: the supplied fields, which the copy replaces.
 
 ```mermaid
 classDiagram
