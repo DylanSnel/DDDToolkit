@@ -167,7 +167,9 @@ A permission nobody marks is given by every grants manager, to anyone placed whe
 public sealed record StarterRole
 ```
 
-A ready-made role the application offers. A tenant is given a copy of every starter role seeded for its shape when it is provisioned, and the copy remembers the starter role it came from; from then on the copy is the tenant's own to rename and to give other permissions. When the application changes the starter role, the copy follows it once the host syncs the starter roles (`services.SyncStarterRoles()`): what the starter role gained is added, what it lost is taken out, and what the tenant changed itself stays.
+A ready-made role that the application offers. A new tenant gets a copy of every starter role that is seeded for its shape. The copy stores the key of its starter role. The tenant can rename the copy and change its permissions.
+
+When the host calls `services.SyncStarterRoles()`, the copy gets the permissions that the starter role gained, and loses the permissions that the starter role lost. Changes that the tenant made stay. An existing tenant also gets a copy of a starter role that the application added later.
 
 | Member | Summary |
 |---|---|
@@ -696,16 +698,17 @@ What a sync of the starter roles did ([`IStarterRoleSync`](#istarterrolesync)), 
 
 | Member | Summary |
 |---|---|
-| [`StarterRoleSyncReport(int, int, int, int, int, IReadOnlyList<(string Tenant, Exception Error)>)`](#starterrolesyncreportint-int-int-int-int-ireadonlyliststring-tenant-exception-error) | The primary constructor. The summary of the type describes what the constructor makes. |
+| [`StarterRoleSyncReport(int, int, int, int, int, int, IReadOnlyList<(string Tenant, Exception Error)>)`](#starterrolesyncreportint-int-int-int-int-int-ireadonlyliststring-tenant-exception-error) | The primary constructor. The summary of the type describes what the constructor makes. |
 | `int Tenants { get; init; }` | How many tenants it visited. |
-| `int RolesMade { get; init; }` | How many roles another module made from a starter role the tenant lacked. Tenancy's sync makes no role of its own. |
+| `int RolesMade { get; init; }` | How many roles Tenancy and the other modules made from a starter role that the tenant had no copy of. |
 | `int RolesChanged { get; init; }` | How many roles gained or lost a permission. |
 | `int RolesKeptForAnAdministrator { get; init; }` | How many roles it left as they were, because following their starter role would leave a tenant without an administrator. |
 | `int RolesWithoutTheirStarterRole { get; init; }` | How many roles were made from a starter role that is no longer declared, and kept their permissions. |
+| `int StarterRolesWithTakenName { get; init; }` | How many of Tenancy's starter roles the sync did not make in a tenant, because another role of the tenant has the name. |
 | `IReadOnlyList<(string Tenant, Exception Error)> Failed { get; init; }` | Each tenant it could not sync, by its id, with what went wrong; the next run tries it again. A tenant is named once for each part that failed: Tenancy's own roles, and each [`ITenantStarterRoles`](#itenantstarterroles). |
 | `bool Succeeded { get; }` | Whether every tenant was synced. |
 
-#### `StarterRoleSyncReport(int, int, int, int, int, IReadOnlyList<(string Tenant, Exception Error)>)`
+#### `StarterRoleSyncReport(int, int, int, int, int, int, IReadOnlyList<(string Tenant, Exception Error)>)`
 
 ```csharp
 public StarterRoleSyncReport(
@@ -714,6 +717,7 @@ public StarterRoleSyncReport(
     int RolesChanged,
     int RolesKeptForAnAdministrator,
     int RolesWithoutTheirStarterRole,
+    int StarterRolesWithTakenName,
     IReadOnlyList<(string Tenant, Exception Error)> Failed)
 ```
 
@@ -722,10 +726,11 @@ The primary constructor. The summary of the type describes what the constructor 
 **Parameters**
 
 - `Tenants`: How many tenants it visited.
-- `RolesMade`: How many roles another module made from a starter role the tenant lacked. Tenancy's sync makes no role of its own.
+- `RolesMade`: How many roles Tenancy and the other modules made from a starter role that the tenant had no copy of.
 - `RolesChanged`: How many roles gained or lost a permission.
 - `RolesKeptForAnAdministrator`: How many roles it left as they were, because following their starter role would leave a tenant without an administrator.
 - `RolesWithoutTheirStarterRole`: How many roles were made from a starter role that is no longer declared, and kept their permissions.
+- `StarterRolesWithTakenName`: How many of Tenancy's starter roles the sync did not make in a tenant, because another role of the tenant has the name.
 - `Failed`: Each tenant it could not sync, by its id, with what went wrong; the next run tries it again. A tenant is named once for each part that failed: Tenancy's own roles, and each [`ITenantStarterRoles`](#itenantstarterroles).
 
 ### `TenantStarterRolesFollowed`
@@ -739,7 +744,7 @@ What one [`ITenantStarterRoles`](#itenantstarterroles) did in one tenant.
 | Member | Summary |
 |---|---|
 | [`TenantStarterRolesFollowed(int, int, int)`](#tenantstarterrolesfollowedint-int-int) | The primary constructor. The summary of the type describes what the constructor makes. |
-| `int RolesMade { get; init; }` | How many roles it made from a starter role the tenant lacked. |
+| `int RolesMade { get; init; }` | How many roles the module made from a starter role that the tenant had no copy of. |
 | `int RolesChanged { get; init; }` | How many roles gained or lost a permission. |
 | `int RolesWithoutTheirStarterRole { get; init; }` | How many roles were made from a starter role that is no longer declared, and kept their permissions. |
 
@@ -753,7 +758,7 @@ The primary constructor. The summary of the type describes what the constructor 
 
 **Parameters**
 
-- `RolesMade`: How many roles it made from a starter role the tenant lacked.
+- `RolesMade`: How many roles the module made from a starter role that the tenant had no copy of.
 - `RolesChanged`: How many roles gained or lost a permission.
 - `RolesWithoutTheirStarterRole`: How many roles were made from a starter role that is no longer declared, and kept their permissions.
 

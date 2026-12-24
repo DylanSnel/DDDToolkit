@@ -1729,7 +1729,7 @@ On a request it goes on a positional parameter of a record, or on a property. Th
 
 On a permission constant it is the permission's level. Tenancy's generator reads it into the catalogue under the module, with the settings of `PermissionLevelAttribute`. These settings have no effect on a request's member. `[AtUnit(permission)]` on a constant is DDD00092, because the constant is the permission. A permission asked at a unit is held there by a role of the organization granted at that unit or above it. The grant reaches every unit below.
 
-`[OrOwn]` does not pair with it. A caller could send the unit where the permission is checked together with another person's seat. A permission held at one unit would then act on a seat anywhere (DDD00085). Only a seat in the tenant, or system work there, holds a permission at a unit. So `[InTenant]` without a `[ForTenant]` member adds nothing beside the marker. The diagnostic DDD00084 reports `[InTenant]` as a warning.
+`[OrOwn]` does not pair with `[AtUnit(permission)]`. A caller could send the unit where the permission is checked together with another person's seat. A permission held at one unit would then act on a seat anywhere (DDD00085). Only a seat in the tenant, or system work there, holds a permission at a unit. So `[InTenant]` without a `[ForTenant]` member adds nothing beside the marker. The diagnostic DDD00084 reports `[InTenant]` as a warning.
 
 | Member | Summary |
 |---|---|
@@ -2128,11 +2128,11 @@ public sealed class AtAnyUnitAttribute : Attribute
 A request with this attribute requires a caller who holds the permission at one unit of the tenant or more. A request uses the attribute for something that belongs to the whole tenant and that a role at any unit gives access to:
 
 ```csharp
-[AtAnyUnit(ClientPermissions.Create)]
-public sealed record CreateClientByNameCommand(string Name) : ICommand<Client>, IClientsRequest;
+[AtAnyUnit(TenancyPermissions.SeatsInvite)]
+public sealed record ListPendingJoinRequestsQuery : IResultQuery<IReadOnlyList<JoinRequest>>, ITenantsRequest;
 ```
 
-The generator writes a call of [`TenancyAccess.AtAnyUnit`](#atanyunitstring): `TenancyAccess.AtAnyUnit(ClientPermissions.Create)`.
+The generator writes a call of [`TenancyAccess.AtAnyUnit`](#atanyunitstring): `TenancyAccess.AtAnyUnit(TenancyPermissions.SeatsInvite)`.
 
 **Remarks**
 

@@ -10,6 +10,10 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 
 ## [Unreleased]
 
+## [0.66.0] - 2026-12-24
+
+DTS Pro 0.66.0 comes out with this release.
+
 ### Added
 
 - The outbox publishes one domain event as several contracts. Write one `IOutboundIntegrationEvent<TDomainEvent, TContract>`
@@ -31,6 +35,8 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 - Two mappings of one domain event to contracts with different published names no longer throw at start-up.
 - The pages of Tenancy and the agent skill describe `[AtAnyUnit(permission)]` and permissions that imply others in a chain, both
   new in DTS Pro 0.66.0.
+- The page `docs/tenancy/roles-and-permissions.md` and the agent skill describe that `SyncStarterRoles()` of DTS Pro 0.66.0 makes
+  the role of a starter role that the application added later, in each existing tenant.
 
 ### Fixed
 

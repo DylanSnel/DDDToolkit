@@ -380,6 +380,7 @@ When you drop your own administrators' starter role and use the default, no tena
 
 A tenant keeps the roles that its starter roles created, whatever you change in the starter roles later. When the host
 runs `SyncStarterRoles()`, those roles follow their starter roles, in every tenant. What a tenant changed itself stays.
+The sync also [makes the role of a starter role that you added later](#a-starter-role-that-you-add-later).
 Another module's starter roles run with them ([Starter roles of another module](#starter-roles-of-another-module)).
 
 ### How a role follows its starter role
@@ -408,6 +409,40 @@ apart. The cases you are likely to meet:
 Permissions that manage access follow the same rule. Only your code puts a permission into a starter role, so the
 sync may add or remove permissions that manage access. The event lists those permissions separately, so you can tell
 the tenant.
+
+### A starter role that you add later
+
+A later version of your application can declare a new starter role, for example "Project lead". A new tenant gets the role when
+it is provisioned. An existing tenant gets the role from the sync:
+
+- The sync makes a role for each starter role that is seeded for the tenant's shape and that the tenant has no copy of. The role
+  has the name and the description of the catalogue. The sync translates neither of them.
+- No seat holds the new role. An administrator grants it.
+- An archived copy counts as a copy, so the sync does not make an archived role again.
+- When another role of the tenant has the name, the sync makes no role and logs a warning with the id of the tenant and the
+  key of the starter role. The sync makes the role once the name is free.
+- The sync makes no role for an administrators' starter role. An existing tenant has an administrators' role already.
+- A starter role with `SeedOnProvision: false` goes into no tenant.
+
+The diagram shows what the sync does with one starter role in one existing tenant. Purple marks the starter role, green marks a
+role that the sync makes or updates, and grey marks what the sync leaves out: an archived copy, and a starter role whose name
+another role has.
+
+```mermaid
+flowchart LR
+    starter["<b>Starter role</b><br/><small>seeded for the shape</small>"] --> copy{"Copy in<br/>the tenant?"}
+    copy -- active --> follow["<b>Role follows</b><br/><small>its starter role</small>"]
+    copy -- archived --> archived["<b>Role stays</b><br/><small>archived</small>"]
+    copy -- none --> name{"Name free?"}
+    name -- yes --> made["<b>New role</b><br/><small>held by nobody</small>"]
+    name -- no --> waits["<b>No role</b><br/><small>warning in the log</small>"]
+    classDef strong fill:#5b2ec933,stroke:#5b2ec9,stroke-width:2px
+    classDef good fill:#1f8a5b26,stroke:#1f8a5b
+    classDef muted fill:none,stroke:#9a9ab5,stroke-dasharray:4 3,color:#9a9ab5
+    class starter strong
+    class follow,made good
+    class archived,waits muted
+```
 
 ### Turning on the sync
 
@@ -458,7 +493,7 @@ public sealed record FollowStarterRolesIn([ForTenant] TenantId Tenant)
 public sealed class FollowStarterRolesInHandler(IRoleService roles)
     : IResultCommandHandler<FollowStarterRolesIn, RoleService.StarterRolesFollowed>
 {
-    // followed.Changed, followed.KeptForAnAdministrator, followed.WithoutTheirStarterRole
+    // followed.Made, followed.Changed, followed.KeptForAnAdministrator, followed.WithoutTheirStarterRole, followed.NameTaken
     public async ValueTask<Result<RoleService.StarterRolesFollowed>> Handle(FollowStarterRolesIn command, CancellationToken cancellationToken)
         => await roles.FollowStarterRolesAsync(cancellationToken);
 }
@@ -482,7 +517,7 @@ role class kept for a resource, and `AddBoardMembershipWithTenancy` registers it
 - In a sync, a failure belongs to that tenant, and `StarterRoleSyncReport.Failed` names it. The other modules and the other
   tenants go on.
 - `StarterRoleSyncReport` counts them with Tenancy's own: `RolesMade`, `RolesChanged` and `RolesWithoutTheirStarterRole`.
-  `RolesMade` is always another module's, because Tenancy's sync makes no role of its own.
+  `StarterRolesWithTakenName` counts only Tenancy's starter roles.
 
 To write one yourself, register it per scope with `TryAddEnumerable`, and make it save only when something changed, because
 it runs again at every start. A host on other storage runs them in its own `IStarterRoleSync` with

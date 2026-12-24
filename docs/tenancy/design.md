@@ -31,9 +31,6 @@ Three choices keep the access data small and the checks fast
 - **Publish integration events or create tables.** Your module publishes integration events, and your migrations
   create the tables.
 - **Link a seat to an e-mail address.** A seat links to a verified identity.
-- **Copy a starter role you add later into existing tenants.** A tenant gets the starter roles seeded for its shape
-  when it is provisioned or changes shape. The [sync](roles-and-permissions.md#starter-roles-after-provisioning) only updates
-  the roles a tenant already has.
 - **Send a message about what the sync changed.** The [access history](operators-and-history.md#access-history)
   keeps the sync's event, `tenancy.role-followed-its-starter-role`.
 
