@@ -127,7 +127,7 @@ const sidebars = {
           link: { type: 'doc', id: 'clients/overview' },
           items: [
             { type: 'doc', id: 'clients/overview', label: 'Overview' },
-            { type: 'doc', id: 'clients/using-clients', label: 'Declaring and changing fields' },
+            { type: 'doc', id: 'clients/using-clients', label: 'Declaring and changing' },
           ],
         },
         {
