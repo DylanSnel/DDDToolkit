@@ -18,7 +18,8 @@ DTS Pro 0.67.0 comes out with this release.
 
 - `DylansTechStack.DDD.EntityFramework` adds the extension method `OwnedNavigationBuilder.ComplexProperty(...)`. The model
   snapshot of a migration calls this method for a `[ValueObject]` on a child entity. Before this version the build failed on
-  such a snapshot, because Entity Framework has no method with that name on `OwnedNavigationBuilder`.
+  such a snapshot, because Entity Framework Core 10 and 11 have no method with that name on
+  `OwnedNavigationBuilder`.
 
 ### Changed
 

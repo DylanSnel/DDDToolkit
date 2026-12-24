@@ -7,9 +7,10 @@ namespace Microsoft.EntityFrameworkCore;
 #pragma warning restore IDE0130
 
 /// <summary>
-/// The method that a migration's model snapshot calls for a <c>[ValueObject]</c> on a child entity. Entity Framework maps
-/// the value object as a complex property and writes <c>b1.ComplexProperty(...)</c> in the snapshot, but its
-/// <see cref="OwnedNavigationBuilder"/> has no such method.
+/// The method that a migration's model snapshot calls for a <c>[ValueObject]</c> on a child entity.
+/// <c>AddDDDToolkitConventions()</c> maps the value object as a complex property of the owned type. <c>dotnet ef migrations add</c>
+/// then writes <c>b1.ComplexProperty(...)</c> in the snapshot. Entity Framework Core 10 and 11 have no such method on
+/// <see cref="OwnedNavigationBuilder"/>.
 /// </summary>
 public static class OwnedComplexPropertyExtensions
 {
