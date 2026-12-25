@@ -261,7 +261,7 @@ not published on nuget.org. Their docs are on this site.
 | `DylansTechStack.Pro.Tenancy.SupportAccess` | [Support access](docs/support-access/overview.md), an optional part of Tenancy. An operator reads what a seat reads, after that seat gave consent. The package contains no database code. |
 | `DylansTechStack.Pro.Tenancy.SupportAccess.Abstractions` | The value objects of Support access, such as `SupportReason` and `SupportOperatorName`, for a contracts project. |
 | `DylansTechStack.Pro.Tenancy.SupportAccess.EntityFramework` | The tables of Support access in the context with the tables of Tenancy, the repository and the registration of the service. |
-| `DylansTechStack.Pro.Erasure` | [Erasure](docs/erasure/overview.md), a supporting domain: requests to erase the personal data of a person, with one step per module. The package contains no database code. |
+| `DylansTechStack.Pro.Erasure` | [Erasure](docs/erasure/overview.md), a supporting domain for requests to erase the personal data of a person. A request has one step per module. The package contains no database code. |
 | `DylansTechStack.Pro.Erasure.Abstractions` | The value objects of Erasure, such as `ErasureScope` and `ErasureModule`, for a contracts project. |
 | `DylansTechStack.Pro.Erasure.EntityFramework` | The tables of the requests in a context of your own, the table of the receipts in each module that erases rows, and the registration of the service. |
 | `DylansTechStack.Pro.Audit.Abstractions` | `[Audited]`, `[AuditScope]` and `AuditCategory`, for a domain project. |
