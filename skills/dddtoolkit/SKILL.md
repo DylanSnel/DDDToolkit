@@ -1105,7 +1105,10 @@ composed over several: [references/graphql.md](references/graphql.md). The mista
 - `services.AddTenancyMemberRoles<WorkshopId, RoleId>(WorkshopMembership.Rules, "tenant-admin")` of
   `DylansTechStack.Pro.Membership.Tenancy` makes the member service refuse a role of Tenancy without a permission of the
   resource, and the copies of the named starter roles. A role picker takes `TenancyMemberRoles<WorkshopId, RoleId>` and calls
-  `CanHold(role)`.
+  `CanHold(role)`. A role picker for one person calls `CanHold(role, kind)` with the kind of the person's seat.
+- An `IMemberRoles<TResourceId, TRoleId>` that you write for `Roles.External` returns a `FoundRole`. For a role for some kinds of seat,
+  put the kinds in `FoundRole.Kinds`, for example `new FoundRole(null, Kinds: [HarborSeatKinds.Guest])`. For another role, put the
+  name of the role set in `FoundRole.Set`.
 - `services.AddBoardMembersDataLoader()` of `DylansTechStack.Pro.Membership.DataLoaders` registers
   `IMembersDataLoader<BoardId, BoardMember>` for a GraphQL field that shows members. Do not write that loader by hand.
 - `RenameAsync` of a role service takes a name only. `SetDescriptionAsync` sets the description. The role class has

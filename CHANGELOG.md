@@ -10,6 +10,19 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 
 ## [Unreleased]
 
+## [0.77.0] - 2026-12-25
+
+DTS Pro 0.77.0 comes out with this release.
+
+### Added
+
+- The docs and the agent skill describe `Kinds` on a role and on a permission of DTS Pro Tenancy.
+- The docs and the agent skill describe `membersMayManage` on a role set of DTS Pro Membership.
+- The docs and the agent skill describe `[At(MembersComeFromHere = true)]` of DTS Pro Membership.
+- The docs and the agent skill describe `managersWriteMembers` of `MembershipRules.For` in DTS Pro Membership.
+- The docs and the agent skill describe the overload of `IMemberRolePolicy` that takes the resource, in DTS Pro Membership.
+- The docs and the agent skill describe `role_to_admit(role)` of DTS Pro Tenancy.
+
 ### Changed
 
 - A commit that wrote rows to an outbox wakes the `OutboxBackgroundService<TContext>` of the same process. The service delivers

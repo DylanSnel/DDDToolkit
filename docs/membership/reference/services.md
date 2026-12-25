@@ -217,7 +217,7 @@ Adds a member, from now until `until` or for good, with `role` for the same peri
 
 **Remarks**
 
-Fails with [`MembershipErrors.NotFound`](refusals.md#membershiperrorsnotfound), [`MembershipErrors.NotPermitted`](refusals.md#membershiperrorsnotpermitted) without the permission that manages the members of the member's role set, [`MembershipErrors.MemberNotActive`](refusals.md#membershiperrorsmembernotactive), [`MembershipErrors.KindInNoSet`](refusals.md#membershiperrorskindinnoset), [`MembershipErrors.RoleNotForMembers`](refusals.md#membershiperrorsrolenotformembers), [`MembershipErrors.RoleNotInSet`](refusals.md#membershiperrorsrolenotinset), [`MembershipErrors.InvalidPeriod`](refusals.md#membershiperrorsinvalidperiod) and [`MembershipErrors.AlreadyMember`](refusals.md#membershiperrorsalreadymember). The resource's guard throws what it refuses.
+Fails with [`MembershipErrors.NotFound`](refusals.md#membershiperrorsnotfound), [`MembershipErrors.NotPermitted`](refusals.md#membershiperrorsnotpermitted) without the permission that manages the members of the member's role set, [`MembershipErrors.MemberNotActive`](refusals.md#membershiperrorsmembernotactive), [`MembershipErrors.MemberNotFromPlace`](refusals.md#membershiperrorsmembernotfromplace), [`MembershipErrors.KindInNoSet`](refusals.md#membershiperrorskindinnoset), [`MembershipErrors.RoleNotForMembers`](refusals.md#membershiperrorsrolenotformembers), [`MembershipErrors.RoleNotInSet`](refusals.md#membershiperrorsrolenotinset), [`MembershipErrors.InvalidPeriod`](refusals.md#membershiperrorsinvalidperiod) and [`MembershipErrors.AlreadyMember`](refusals.md#membershiperrorsalreadymember). The resource's guard throws what it refuses.
 
 **Example**
 
@@ -281,7 +281,7 @@ Adds a member, as [`AddAsync`](#addasynctresourceid-tmemberid-troleid-datetimeof
 
 **Remarks**
 
-Fails with [`MembershipErrors.NotFound`](refusals.md#membershiperrorsnotfound), [`MembershipErrors.NotPermitted`](refusals.md#membershiperrorsnotpermitted) without the permission that manages the members of the member's role set, [`MembershipErrors.MemberNotActive`](refusals.md#membershiperrorsmembernotactive), [`MembershipErrors.KindInNoSet`](refusals.md#membershiperrorskindinnoset), [`MembershipErrors.RoleNotForMembers`](refusals.md#membershiperrorsrolenotformembers), [`MembershipErrors.RoleNotInSet`](refusals.md#membershiperrorsrolenotinset), [`MembershipErrors.InvalidPeriod`](refusals.md#membershiperrorsinvalidperiod) and [`MembershipErrors.AlreadyMember`](refusals.md#membershiperrorsalreadymember). The resource's guard throws what it refuses.
+Fails with [`MembershipErrors.NotFound`](refusals.md#membershiperrorsnotfound), [`MembershipErrors.NotPermitted`](refusals.md#membershiperrorsnotpermitted) without the permission that manages the members of the member's role set, [`MembershipErrors.MemberNotActive`](refusals.md#membershiperrorsmembernotactive), [`MembershipErrors.MemberNotFromPlace`](refusals.md#membershiperrorsmembernotfromplace), [`MembershipErrors.KindInNoSet`](refusals.md#membershiperrorskindinnoset), [`MembershipErrors.RoleNotForMembers`](refusals.md#membershiperrorsrolenotformembers), [`MembershipErrors.RoleNotInSet`](refusals.md#membershiperrorsrolenotinset), [`MembershipErrors.InvalidPeriod`](refusals.md#membershiperrorsinvalidperiod) and [`MembershipErrors.AlreadyMember`](refusals.md#membershiperrorsalreadymember). The resource's guard throws what it refuses.
 
 **Example**
 
@@ -427,7 +427,7 @@ Gives a member a role, from now until `until` or for good, next to whatever role
 
 **Remarks**
 
-Fails with [`MembershipErrors.NotFound`](refusals.md#membershiperrorsnotfound), [`MembershipErrors.NotPermitted`](refusals.md#membershiperrorsnotpermitted) without the permission that manages the members of the role's set, [`MembershipErrors.RoleNotForMembers`](refusals.md#membershiperrorsrolenotformembers), [`MembershipErrors.RoleNotInSet`](refusals.md#membershiperrorsrolenotinset) for a role of another set than the member's, [`MembershipErrors.InvalidPeriod`](refusals.md#membershiperrorsinvalidperiod), [`MembershipErrors.MemberNotFound`](refusals.md#membershiperrorsmembernotfound), [`MembershipErrors.RoleHeld`](refusals.md#membershiperrorsroleheld), and [`MembershipErrors.OwnerProtected`](refusals.md#membershiperrorsownerprotected) for the owner. The resource's guard throws what it refuses.
+Fails with [`MembershipErrors.NotFound`](refusals.md#membershiperrorsnotfound), [`MembershipErrors.NotPermitted`](refusals.md#membershiperrorsnotpermitted) without the permission that manages the members of the role's set, [`MembershipErrors.RoleNotForMembers`](refusals.md#membershiperrorsrolenotformembers), [`MembershipErrors.MemberNotFromPlace`](refusals.md#membershiperrorsmembernotfromplace), [`MembershipErrors.RoleNotInSet`](refusals.md#membershiperrorsrolenotinset) for a role of another set or for another kind of seat than the member's, [`MembershipErrors.InvalidPeriod`](refusals.md#membershiperrorsinvalidperiod), [`MembershipErrors.MemberNotFound`](refusals.md#membershiperrorsmembernotfound), [`MembershipErrors.RoleHeld`](refusals.md#membershiperrorsroleheld), and [`MembershipErrors.OwnerProtected`](refusals.md#membershiperrorsownerprotected) for the owner. For a role with [`FoundRole.Kinds`](rules.md#foundrole) the caller needs the permission that manages the member's set. The resource's guard throws what it refuses.
 
 #### `GiveRoleAsync(TResourceId, TMemberId, TRoleId, MemberPeriod, CancellationToken, long?)`
 
@@ -485,7 +485,7 @@ Gives a member a role, as [`GiveRoleAsync`](#giveroleasynctresourceid-tmemberid-
 
 **Remarks**
 
-Fails with [`MembershipErrors.NotFound`](refusals.md#membershiperrorsnotfound), [`MembershipErrors.NotPermitted`](refusals.md#membershiperrorsnotpermitted) without the permission that manages the members of the role's set, [`MembershipErrors.RoleNotForMembers`](refusals.md#membershiperrorsrolenotformembers), [`MembershipErrors.RoleNotInSet`](refusals.md#membershiperrorsrolenotinset) for a role of another set than the member's, [`MembershipErrors.InvalidPeriod`](refusals.md#membershiperrorsinvalidperiod), [`MembershipErrors.MemberNotFound`](refusals.md#membershiperrorsmembernotfound), [`MembershipErrors.RoleHeld`](refusals.md#membershiperrorsroleheld), and [`MembershipErrors.OwnerProtected`](refusals.md#membershiperrorsownerprotected) for the owner. The resource's guard throws what it refuses.
+Fails with [`MembershipErrors.NotFound`](refusals.md#membershiperrorsnotfound), [`MembershipErrors.NotPermitted`](refusals.md#membershiperrorsnotpermitted) without the permission that manages the members of the role's set, [`MembershipErrors.RoleNotForMembers`](refusals.md#membershiperrorsrolenotformembers), [`MembershipErrors.MemberNotFromPlace`](refusals.md#membershiperrorsmembernotfromplace), [`MembershipErrors.RoleNotInSet`](refusals.md#membershiperrorsrolenotinset) for a role of another set or for another kind of seat than the member's, [`MembershipErrors.InvalidPeriod`](refusals.md#membershiperrorsinvalidperiod), [`MembershipErrors.MemberNotFound`](refusals.md#membershiperrorsmembernotfound), [`MembershipErrors.RoleHeld`](refusals.md#membershiperrorsroleheld), and [`MembershipErrors.OwnerProtected`](refusals.md#membershiperrorsownerprotected) for the owner. For a role with [`FoundRole.Kinds`](rules.md#foundrole) the caller needs the permission that manages the member's set. The resource's guard throws what it refuses.
 
 #### `GiveRoleAsync(TResource, TMemberId, TRoleId, MemberPeriod, CancellationToken, long?)`
 
@@ -1176,10 +1176,13 @@ Where the member service of one kind of resource loads, adds and saves the resou
 | Member | Summary |
 |---|---|
 | `TMemberId? CurrentMember { get; }` | Who the current caller is as a member of the resource, as its rules say, or `null` for a caller that is nobody's member, system work among them: who a change is recorded as made by. |
+| `MemberKind CurrentKind { get; }` | The kind of seat of the current caller. A storage package implements `CurrentKindOrNull`, and this property reads it. |
+| `MemberKind? CurrentKindOrNull { get; }` | The kind of seat of the current caller, or `null` for a caller that is nobody's member, system work among them. By default every member is [`MemberKind.Member`](rules.md#memberkind). |
 | [`FindAsync(TResourceId, long?, CancellationToken)`](#findasynctresourceid-long-cancellationtoken) | The resource with its members, tracked by the unit of work for a change and its save; or `null` when it is not there for the caller. |
 | [`ReadAsync(IReadOnlyCollection<TResourceId>, MemberReach<TResource>, CancellationToken)`](#readasyncireadonlycollectiontresourceid-memberreachtresource-cancellationtoken) | The resources of `resources` within `reach`, each with its members, read for showing: the unit of work does not track them. |
 | [`RolesWithAsync(string, CancellationToken)`](#roleswithasyncstring-cancellationtoken) | The roles in use that give `permission` to a member of the resource: from the rules, from the rows of the resource's role class, or from the application for roles kept elsewhere. |
 | [`HoldersFromAboveAsync(TResource, string, CancellationToken)`](#holdersfromaboveasynctresource-string-cancellationtoken) | The people who hold `permission` at a place of `resource`, or above that place, each once and in no order. |
+| [`FromPlaceAsync(TResource, IReadOnlyCollection<TMemberId>, CancellationToken)`](#fromplaceasynctresource-ireadonlycollectiontmemberid-cancellationtoken) | Returns the members in `members` that are now members of the place that the members of `resource` come from (`[At(MembersComeFromHere = true)]`). |
 | [`Add(TResource)`](#addtresource) | Adds a new resource to the unit of work. |
 | [`ChangedBesides(IReadOnlySet<object>)`](#changedbesidesireadonlysetobject) | What the unit of work would write besides `parts`: the name of each kind of thing it holds a change to that is none of them, or none. |
 | [`SaveAsync(CancellationToken)`](#saveasynccancellationtoken) | Saves everything the unit of work holds, with the domain events raised, in one transaction. |
@@ -1257,6 +1260,23 @@ The people who hold `permission` at a place of `resource`, or above that place, 
 **Exceptions**
 
 - `InvalidOperationException`: Nothing registered returns the holders at a place of the resource.
+
+#### `FromPlaceAsync(TResource, IReadOnlyCollection<TMemberId>, CancellationToken)`
+
+```csharp
+Task<IReadOnlyCollection<TMemberId>> FromPlaceAsync(
+    TResource resource,
+    IReadOnlyCollection<TMemberId> members,
+    CancellationToken cancellationToken)
+```
+
+Returns the members in `members` that are now members of the place that the members of `resource` come from (`[At(MembersComeFromHere = true)]`). For a resource without that setting, the method returns all of them.
+
+**Parameters**
+
+- `resource`: The resource, as it was loaded.
+- `members`: Members from outside the organization.
+- `cancellationToken`: Cancels the query.
 
 #### `Add(TResource)`
 
@@ -1996,7 +2016,9 @@ public interface IMemberRolePolicy<TResourceId, TRoleId>
 
 Says whether a role that exists may go to a member of one kind of resource: a rule of the application's own on top of the roles there are, such as roles an organization keeps for itself and never gives on a resource. The member service of that kind of resource asks it when a role is given; what was given once can always be taken back, so it is not asked when a role is taken.
 
-Optional. Without one every role there is may go to a member. It is asked about the role alone: whether this caller may give it is the service's to check by the permission that manages the members, and a rule of the application's own beyond that is asked in its handler, before the service is called.
+Without an implementation, a member can get every role. The member service checks the permission that manages the members before the caller gives a role.
+
+Implement one of the two methods. A rule about the role alone goes in [`MayHoldAsync`](#mayholdasynctroleid-cancellationtoken). A rule that depends on the resource, or on who gives the role, goes in [`MayHoldAsync`](#mayholdasynctresourceid-troleid-memberkind-cancellationtoken), for example a list of roles that a guest may give in a workshop. The member service calls `MayHoldAsync(resource, role, giver, cancellationToken)`. By default, that overload calls `MayHoldAsync(role, cancellationToken)`.
 
 **Type parameters**
 
@@ -2005,7 +2027,8 @@ Optional. Without one every role there is may go to a member. It is asked about 
 
 | Member | Summary |
 |---|---|
-| [`MayHoldAsync(TRoleId, CancellationToken)`](#mayholdasynctroleid-cancellationtoken) | Whether `role` may be given to a member of the resource. |
+| [`MayHoldAsync(TRoleId, CancellationToken)`](#mayholdasynctroleid-cancellationtoken) | Whether `role` may be given to a member of any resource of this kind. |
+| [`MayHoldAsync(TResourceId, TRoleId, MemberKind?, CancellationToken)`](#mayholdasynctresourceid-troleid-memberkind-cancellationtoken) | Whether `giver` may give `role` to a member of `resource`. |
 
 #### `MayHoldAsync(TRoleId, CancellationToken)`
 
@@ -2013,11 +2036,30 @@ Optional. Without one every role there is may go to a member. It is asked about 
 ValueTask<bool> MayHoldAsync(TRoleId role, CancellationToken cancellationToken)
 ```
 
-Whether `role` may be given to a member of the resource.
+Whether `role` may be given to a member of any resource of this kind. `true` by default.
 
 **Parameters**
 
 - `role`: A role that exists.
+- `cancellationToken`: Cancels the lookup.
+
+#### `MayHoldAsync(TResourceId, TRoleId, MemberKind?, CancellationToken)`
+
+```csharp
+ValueTask<bool> MayHoldAsync(
+    TResourceId resource,
+    TRoleId role,
+    MemberKind? giver,
+    CancellationToken cancellationToken)
+```
+
+Whether `giver` may give `role` to a member of `resource`. By default the method returns the result of [`MayHoldAsync`](#mayholdasynctroleid-cancellationtoken).
+
+**Parameters**
+
+- `resource`: The resource whose member gets the role.
+- `role`: A role that exists.
+- `giver`: The kind of seat of the caller, or `null` for system work and for a caller that is nobody's member.
 - `cancellationToken`: Cancels the lookup.
 
 ### `IOwnerRole<in TResource, TRoleId>`

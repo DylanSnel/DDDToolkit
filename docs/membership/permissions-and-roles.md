@@ -174,6 +174,23 @@ return await staff.AddAsync(command.Folder, command.Staff, command.Role, command
     [for as long as the caller sees the resource](beside-an-organization.md#reach-from-above).
 - **`MemberHold.Via`** says how the caller holds the permission (`Members`, `Above` or `System`), for a rule that
   depends on it.
+- **Limit the roles per resource and per giver with an `IMemberRolePolicy`.** The member service calls the policy each time that a
+  caller gives a role. The policy gets the resource, the role and the kind of the seat of the caller. `giver` is `null` for system
+  work. This policy lets a guest who manages members give only the roles that the workshop allows:
+
+```csharp
+public sealed class WorkshopRolePolicy(HarborContext db) : IMemberRolePolicy<WorkshopId, RoleId>
+{
+    public async ValueTask<bool> MayHoldAsync(WorkshopId workshop, RoleId role, MemberKind? giver, CancellationToken cancellationToken)
+        => giver is not { InOrganization: false }
+           || await db.WorkshopRoles.AnyAsync(allowed => allowed.WorkshopId == workshop && allowed.RoleId == role, cancellationToken);
+}
+
+services.AddScoped<IMemberRolePolicy<WorkshopId, RoleId>, WorkshopRolePolicy>();
+```
+
+  The refusal is `Membership.Role.NotForMembers`. A policy about the role alone implements `MayHoldAsync(role, cancellationToken)`.
+  The policy runs in C# only. No policy of the database checks this limit.
 - **The package adds no rule of this kind.** Neither "no longer than your own hold" nor "never to yourself" is built
   in.
 - **The permission's `Kinds` say which kinds manage members.** A permission marked `ManagesMembers`, or named as a
@@ -304,11 +321,17 @@ set, the permission or the entry:
 
 **The start-up check.** The rules name kinds by value without knowing them, and cannot tell which side a kind is on.
 With Tenancy, the generated join adds the start-up check `membership.kinds-fit-the-catalogue.<name>`, such as
-`membership.kinds-fit-the-catalogue.boards`. It calls `rules.ProblemsWith(kinds)` with the catalogue's kinds of seat,
-and stops the host for each problem it finds:
+`membership.kinds-fit-the-catalogue.boards`. The check calls `rules.ProblemsWith(...)` with the kinds of seat and the permissions
+of the catalogue. The host refuses to start for each of these problems:
 
 - a permission or a set that names a kind the catalogue does not declare;
-- a kind in two sets, through the group of its side in one set and by its value in the other.
+- a kind in two sets, through the group of its side in one set and by its value in the other;
+- a permission that manages access and lists a kind outside the organization. Such a permission is marked `ManagesMembers` or
+  `NamesOwner`, is named in `membersManagedWith`, or has `ManagesAccess` in the catalogue. A role set with `membersMayManage: true`
+  allows the permission that manages the set for the kinds of that set
+  ([A kind outside the organization that manages members](#a-kind-outside-the-organization-that-manages-members));
+- a permission whose `Kinds` on the resource has a kind that the `Permission` record of the catalogue leaves out. The generator
+  writes the record with the same `Kinds`. The problem occurs for a record that you write by hand.
 
 ### A permission of another resource
 
@@ -377,8 +400,11 @@ What the code does:
 
 ### A kind outside the organization that manages members
 
-A kind outside the organization manages members when the permission that manages them lists that kind. The package
-has no setting for it. You open it with three things you write anyway:
+A kind outside the organization cannot manage members by default. The host refuses to start when a permission that manages members
+lists a kind outside the organization. Four things in your code let a kind outside the organization manage members:
+
+- **The role set has `membersMayManage: true`.** The members of the set may then manage this set and no other set. The permission
+  marked `NamesOwner` never lists a kind outside the organization.
 
 - **The permission lists the kind.** The managing permission's `Kinds` names the kind beside
   `SeatKinds.InOrganization`. The owner holds it only while the list holds that group. Reach from above gives it to a
@@ -397,13 +423,17 @@ public const string ManageGuests = "boards.guests.manage";
 
 RoleSet.Named("Guests", kinds: [HarborSeatKinds.Guest],
     starters: [new("visitor", [BoardPermissions.View]), new("guest-host", [BoardPermissions.View, BoardPermissions.ManageGuests])],
-    membersManagedWith: BoardPermissions.ManageGuests)
+    membersManagedWith: BoardPermissions.ManageGuests,
+    membersMayManage: true)
 ```
 
 - **A guest manages the Guests set alone.** `boards.members.manage` lists no kinds, so a guest never adds a member of
   Team.
 - **Without `HarborSeatKinds.Guest` in the list, nothing changes.** The rules refuse `guest-host`, and no role gives a
   guest the permission.
+- **With the tenant's roles (`Roles.External`), a guest gives a role by its id.** The member service reads that one role through
+  `role_to_admit(role)`. While `NarrowOutsideSeats` is on, a guest still lists no roles of the tenant
+  ([Several kinds outside the organization](beside-an-organization.md#several-kinds-outside-the-organization)).
 - **A guest adds a seat it does not read.** While `NarrowOutsideSeats` is on, a guest reads its own seats and the
   seats of its fellow members alone
   ([What a seat outside the organization reads](../tenancy/postgres.md#what-a-seat-outside-the-organization-reads)).

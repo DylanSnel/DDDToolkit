@@ -1227,6 +1227,7 @@ The marker is in a package of its own, with no Entity Framework and nothing else
 | Member | Summary |
 |---|---|
 | [`Fixed`](#fixed) | `Fixed = true` keeps the aggregate at the place it was added at. |
+| [`MembersComeFromHere`](#memberscomefromhere) | `MembersComeFromHere = true` limits the members of the aggregate from outside the organization to the members of the place. |
 
 #### `Fixed`
 
@@ -1241,6 +1242,22 @@ public bool Fixed { get; set; }
 ```
 
 It holds for the property it is on, and for no other place of the aggregate. Membership's mapping fixes the column once the row exists, as `IsFixedAfterInsert()` does in a context. Entity Framework throws on a save that changes it. A nullable fixed place keeps the value it was inserted with, an empty one included. The privileges a Postgres export writes leave the column out of `UPDATE`. The default is false, so an aggregate can be moved unless the domain says otherwise.
+
+#### `MembersComeFromHere`
+
+```csharp
+public bool MembersComeFromHere { get; set; }
+```
+
+`MembersComeFromHere = true` limits the members of the aggregate from outside the organization to the members of the place. The place is itself a resource with members, for example a project with its crew:
+
+```csharp
+[At(MembersComeFromHere = true)] public ProjectId ProjectId { get; private set; }
+```
+
+A member row whose seat is outside the organization counts only while the same seat is a member of that project. The access check reads the members of the project each time. When the seat leaves the project, its access to the aggregate ends and the row stays. When the seat returns to the project, the row counts again. The member service refuses to add a seat that is not a member of the project, with the refusal code `Membership.Member.NotFromPlace`. An empty place has no members, so no seat from outside the organization counts there. A seat inside the organization is a member as on any other aggregate.
+
+One property of an aggregate can have the setting. Map the place in the same context, with `HasMembers` and the same member id. The setting needs a `MemberKindSource` for the member class. The generator writes the `MemberKindSource` when the member id is the id of a seat with a kind. Without a `MemberKindSource`, every member counts as inside the organization, and the setting changes nothing. The default is false.
 
 ## Custom role
 

@@ -107,6 +107,7 @@ A seat outside the organization holds no right and has no placement. While the c
 | [`Roles()`](#roles) | The tenant's roles, archived ones included, as access facts. |
 | [`Seats()`](#seats) | The tenant's seats the caller reads, in any status, as access facts, without a name: whether each counts. |
 | [`SeatToAdmitAsync(TSeatId, CancellationToken)`](#seattoadmitasynctseatid-cancellationtoken) | The seat `seat` of the caller's tenant while it is active: its kind, and whether that kind is inside the organization. |
+| [`RoleToAdmitAsync(TRoleId, CancellationToken)`](#roletoadmitasynctroleid-cancellationtoken) | The active role `role` of the caller's tenant, also when the caller may not list the roles. |
 | [`HoldsAtTenantAsync(string, CancellationToken)`](#holdsattenantasyncstring-cancellationtoken) | Whether the caller holds `permission` now for the whole tenant: at its root. |
 | [`HoldsAtAsync(string, TUnitId, CancellationToken)`](#holdsatasyncstring-tunitid-cancellationtoken) | Whether the caller holds `permission` now at `unit`, held there or above it. |
 
@@ -473,6 +474,33 @@ It answers `null` for a seat of another tenant, one that is not active, and an i
 var kind = (await db.Tenancy().SeatToAdmitAsync(command.Seat, cancellationToken))?.Kind;
 ```
 
+#### `RoleToAdmitAsync(TRoleId, CancellationToken)`
+
+```csharp
+Task<RoleRow<TTenantId, TRoleId>?> RoleToAdmitAsync(
+    TRoleId role,
+    CancellationToken cancellationToken)
+```
+
+The active role `role` of the caller's tenant, also when the caller may not list the roles. A module calls this method for the role that a caller gives to a member of a resource. While `ApplicationCatalogue.NarrowOutsideSeats` is on (the default), [`Roles`](#roles) returns no roles to a seat outside the organization, and this method returns the one role by its id. On Postgres the method calls `role_to_admit(role)`, which runs as its owner.
+
+**Parameters**
+
+- `role`: The id of the role.
+- `cancellationToken`: Cancels the query.
+
+**Returns**: The role, or `null` for a role of another tenant, an archived role, an unknown id and a caller who is not signed in.
+
+**Exceptions**
+
+- `InvalidOperationException`: The caller is system work outside any tenant.
+
+**Example**
+
+```csharp
+var audience = (await db.Tenancy().RoleToAdmitAsync(command.Role, cancellationToken))?.Audience;
+```
+
 #### `HoldsAtTenantAsync(string, CancellationToken)`
 
 ```csharp
@@ -731,6 +759,7 @@ A source may already keep every set to the current tenant. The queries keep to t
 | [`HasUnitAsync(TTenantId, TUnitId, CancellationToken)`](#hasunitasyncttenantid-tunitid-cancellationtoken) | Whether `unit` is a unit of `tenant`, read by the storage with a query it keeps, or `null` when it has no such query and the question is worked out over [`Units`](#itenancyreadsourcettenantid-tseatid-tunitid-troleid). |
 | [`RolesThatGive(TTenantId, string)`](#rolesthatgivettenantid-string) | The active roles of `tenant` that grant `permission`, also when the caller may not read the roles. |
 | [`SeatToAdmitAsync(TTenantId, TSeatId, CancellationToken)`](#seattoadmitasyncttenantid-tseatid-cancellationtoken) | The seat `seat` of `tenant` while it is active, read by the storage past what the caller may read of the seats, or `null` when the storage has no such read and the question is worked out over [`Seats`](#itenancyreadsourcettenantid-tseatid-tunitid-troleid). |
+| [`RoleToAdmitAsync(TTenantId, TRoleId, CancellationToken)`](#roletoadmitasyncttenantid-troleid-cancellationtoken) | The active role `role` of `tenant`, also when the caller may not read the roles. |
 
 #### `SeatsHoldingPermissionAt(string, TUnitId)`
 
@@ -847,6 +876,23 @@ The seat `seat` of `tenant` while it is active, read by the storage past what th
 - `tenant`: The caller's tenant.
 - `seat`: The seat asked about.
 - `cancellationToken`: Stops the reading.
+
+#### `RoleToAdmitAsync(TTenantId, TRoleId, CancellationToken)`
+
+```csharp
+Task<RoleRow<TTenantId, TRoleId>?>? RoleToAdmitAsync(
+    TTenantId tenant,
+    TRoleId role,
+    CancellationToken cancellationToken)
+```
+
+The active role `role` of `tenant`, also when the caller may not read the roles. `null` instead of a task makes `TenancyQueries` read [`Roles`](#itenancyreadsourcettenantid-tseatid-tunitid-troleid). A storage whose policies hide the roles from a seat outside the organization returns the role here. The result of the task is `null` for a role of another tenant, an archived role and an unknown id.
+
+**Parameters**
+
+- `tenant`: The caller's tenant.
+- `role`: The id of the role.
+- `cancellationToken`: Cancels the read.
 
 ### `IQueryExecutor`
 
@@ -1008,7 +1054,7 @@ public sealed class RoleRow<TTenantId, TRoleId>
     where TRoleId : struct, IEntityId, IEquatable<TRoleId>
 ```
 
-A role of a tenant, as a row to read. The row has the audience, the resource, the starter role, the status and the permissions of the role. The row does not have the name of the role.
+A role of a tenant, as a row to read. The row has the audience, the kinds of seat, the resource, the starter role, the status and the permissions of the role. The row does not have the name of the role.
 
 | Member | Summary |
 |---|---|
@@ -1016,6 +1062,7 @@ A role of a tenant, as a row to read. The row has the audience, the resource, th
 | `TTenantId TenantId { get; set; }` | The role's tenant. |
 | `RoleAudience Audience { get; set; }` | What the role is meant for: a unit, or one resource such as a workshop. |
 | `Guid? ResourceId { get; set; }` | The id of the one resource that the role is for, or `null` for a role that a member of every resource can hold. |
+| `IReadOnlyList<string>? Kinds { get; set; }` | The kinds of seat outside the organization that the role is for, or `null`. A role with [`RoleAudience.Outside`](aggregates.md#roleaudience) and no kinds is for every kind outside the organization. |
 | `string? FromStarterRole { get; set; }` | The key of the starter role it was copied from, or `null`. |
 | `RoleStatus Status { get; set; }` | Whether the role is in use. |
 | `IReadOnlyList<string> Permissions { get; set; }` | The permissions it grants. |
@@ -1490,6 +1537,7 @@ The rules name [`RolesWithPermission`](#tenancyfunctions). Reach from above asks
 | `static DatabaseFunction RolesWithPermission { get; }` | Answers, for a permission, the roles of the caller's tenant in use that give it. As [`TenancyRowAccess.RolesWithPermission<TRoleId>`](#roleswithpermissionirowuser-string). |
 | `static DatabaseFunction TenantSeatsWithKinds { get; }` | Answers the seats the caller may read, each with its `Id`, `TenantId`, `Status`, `Kind` and `InOrganization`. It runs as its caller, so the policies on the seats decide its rows. |
 | `static DatabaseFunction SeatToAdmit { get; }` | Answers, for one seat id, that seat of the caller's tenant: its `Kind`, whether it is `InOrganization`, and whether it is `Active`. One row, or none for a seat of another tenant and an id no seat has. A calling seat is answered an active seat alone, so a seat that is not active gives no row either. Scoped system work is answered a seat of its tenant whatever its status. It runs as its owner, past what the caller reads of the seats, and answers the one id asked, so nobody lists the seats through it. Membership's kind guard asks it to hold a member row to its seat's kind, and the owner of a resource to a seat inside the organization. |
+| `static DatabaseFunction RoleToAdmit { get; }` | Returns one active role of the caller's tenant by its id, with the columns of `tenant_roles_with_kinds()`. The function returns no row for a role of another tenant, an archived role and an unknown id. The function runs as its owner, so a seat outside the organization that manages members can give a role that the seat cannot list. |
 
 ### `TenancyFellowSeatsAttribute`
 

@@ -110,6 +110,8 @@ class that proves it. The test classes are in the DTS Pro repository, under `Tes
 | To a signed-in user `seat_to_admit(seat)` answers one active seat of the caller's tenant. A seat that is not active, a seat of another tenant and an id no seat has give no row alike. It takes one id, so it lists no seats. | `OutsideSeatsManageMembersTests` | Postgres |
 | To scoped system work `seat_to_admit(seat)` answers a seat of the work's tenant whatever its status, so the application's own work writes a member row for a suspended seat. | `OutsideSeatsManageMembersTests` | Postgres |
 | `seat_to_admit(seat)` runs as its owner with an empty `search_path`. Only signed-in users and the scoped system role may run it. | `OutsideSeatsManageMembersTests`, `ContributionTests` | Postgres |
+| A manager outside the organization gives a role of the tenant by its id, also while `NarrowOutsideSeats` is on. The member service refuses an archived role. | `CrewsOfAPartnerTests` | SQLite, Postgres |
+| `role_to_admit(role)` returns one active role of the caller's tenant. A role of another tenant and an id no role has give no row. | `CrewsOfAPartnerTests` | Postgres |
 | A seat outside the organization issues no invitation itself. It is refused with `Tenancy.NotPermitted`, and on Postgres its own invitation row with `42501`. | `InvitationsIssuedByYourOwnCodeTests` | SQLite, Postgres |
 | An invitation issued by scoped system work is accepted without asking its issuer again. It records the seat the work was done for, and a cancelled one is refused. | `InvitationsIssuedByYourOwnCodeTests` | SQLite, Postgres |
 
@@ -122,6 +124,16 @@ class that proves it. The test classes are in the DTS Pro repository, under `Tes
 | What the caller sees from two places is one statement. | `SeveralPlacesTests` | SQLite |
 | A permission kept from above is kept from every place. | `SeveralPlacesTests` | SQLite |
 | A resource with members of the application's own can be a place of another resource. Its own membership answers it: `WhereIHold` in C#, and its `where_i_hold` function on Postgres, marked once with `[PlacesWhereIHold]`. A seat whose role on it gives a permission holds that permission on what hangs there. C# and the database's read policies give the same answers, and C# asks it in one statement. | `InternshipsReachedThroughTheirPartnerTests`, `InternshipsReachedThroughTheirPartnerInTheDatabaseTests` | SQLite, Postgres |
+
+## Members from a place
+
+| The packages guarantee | Test class | Runs on |
+|---|---|---|
+| With `[At(MembersComeFromHere = true)]`, the member service refuses a person from outside the organization who is no member of the place, with `Membership.Member.NotFromPlace`. | `CrewsOfAPartnerTests` | SQLite, Postgres |
+| A person who leaves the place has no access to the resource and manages nobody on it. The access returns when the person returns to the place. | `CrewsOfAPartnerTests` | SQLite, Postgres |
+| A person inside the organization joins the resource without being a member of the place. | `CrewsOfAPartnerTests` | SQLite, Postgres |
+| On Postgres, the functions of the resource follow the members of the place, and a policy refuses the member row of a person of another place. | `CrewsOfAPartnerTests` | Postgres |
+| With `managersWriteMembers: true`, a seat with a permission that manages members saves the members without a rule for a change of the resource. The seat changes no other column of the resource with SQL. | `CrewsOfAPartnerTests` | Postgres |
 
 ## C# and Postgres agree
 

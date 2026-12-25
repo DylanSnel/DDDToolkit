@@ -257,11 +257,12 @@ public sealed partial class ShopSeat
   `HoldsAtAsync` per row. A read source that is not Entity Framework asks `access.In(source, executor)`.
 - **A handler of another module reads the tenant, roles and units through `TenancyClient`**, the alias of
   `ITenancyClient<...>` that the `TenancyIds` line writes. `AddTenancy` registers it. The methods are `TenantAsync`,
-  `TenantOrNullAsync`, `IsActiveUnitAsync`, `FindUnitAsync`, `ListActiveUnitsAsync`, `FindRoleAsync`, `RolesByIdAsync`,
-  `FindStarterRoleAsync(key)`, `ListActiveRolesAsync`, `HoldsAtAsync`, `HoldsAtTenantAsync`, `ListUnitsWhereIHoldAsync`,
+  `TenantOrNullAsync`, `IsActiveUnitAsync`, `FindUnitAsync`, `ListActiveUnitsAsync`, `FindRoleAsync`, `FindRoleToAdmitAsync`,
+  `RolesByIdAsync`, `FindStarterRoleAsync(key)`, `ListActiveRolesAsync`, `HoldsAtAsync`, `HoldsAtTenantAsync`, `ListUnitsWhereIHoldAsync`,
   `ListGrantsWithPermissionAtAsync` and `ListGrantsReachingAsync(unit)`, which returns the grants at the unit and above it
   with their start and end. The methods return `TenancyTenant`, `TenancyUnit`, `TenancyRole` and `TenancyGrant` records
-  without names. `TenancyTenant` has the `TenantShape` and the `TenantStatus`. `TenantAsync` throws the refusal of a
+  without names. `FindRoleToAdmitAsync(role, ct)` returns one active role by its id, also to a seat outside the organization while
+  `NarrowOutsideSeats` is on. `TenancyTenant` has the `TenantShape` and the `TenantStatus`. `TenantAsync` throws the refusal of a
   caller who is nobody. `TenantOrNullAsync` returns `null` for a caller who is nobody and for system work outside every
   tenant. Use `db.Tenancy()` only inside a query of the module that filters rows on what the caller may see. Keep no copy
   of the shape, the roles and the units in the module.
@@ -341,12 +342,34 @@ public sealed partial class ShopSeat
   whether a role with that audience may hold the permission. A role screen calls `IsFor` to build its list of
   permissions. `SeatService.GrantAsync` gives a role of every audience at a unit. A handler that refuses a role for a
   resource checks `role.Audience`. The column `Roles.Audience` needs an EF Core migration.
-- **A role for a guest on a resource has `RoleAudience.Outside`.** A role with `Outside` may hold the same
-  permissions as a role with `Resource`. Declare two sets
-  on the resource: `Roles.External(TenancyFunctions.RolesWithPermission, sets: [RoleSet.Named("Staff", kinds:
-  [SeatKinds.InOrganization]), RoleSet.Named("Visitors", kinds: [HarborSeatKinds.Guest], membersManagedWith:
-  WorkshopPermissions.Visitors)])`. Roles with `Outside` are in the second set, all others in the first. The member service refuses
-  the other set's role with `Membership.Role.NotInSet`. A permission that a guest holds lists the guest's kind in `Kinds`.
+- **A role for a guest on a resource names the kinds of seat in `Kinds`.** Write `Kinds: [HarborSeatKinds.Guest]` on the
+  `StarterRole`, or call `roles.CreateAsync(..., kinds: [HarborSeatKinds.Guest])`. The role gets the audience
+  `RoleAudience.Outside`, so leave `Audience` out. `RoleAudience.Outside` without `Kinds` is a role for every kind outside the
+  organization. The kinds are fixed when the role is made. The column `Roles.Kinds` needs an EF Core migration.
+- **Every permission of a role with `Kinds` lists every kind of the role in the `Kinds` of the permission.** `CreateAsync` and
+  `SetPermissionsAsync` refuse a permission of another kind with `Tenancy.Role.Permission-NotForKind`. The catalogue refuses a
+  starter role with a permission of another kind at start-up. `CreateAsync` refuses an empty list and a kind inside the organization
+  with `Tenancy.Role.Kinds-Invalid`.
+- `roles.ListForKindAsync(kind, ct)` returns the roles for one kind. `catalogue.PermissionsFor(RoleAudience.Outside, kinds)` returns
+  the permissions for a role screen.
+- **Declare a role set for each kind on the resource.** The first set is for the kinds inside the organization:
+  `Roles.External(TenancyFunctions.RolesWithPermission, sets: [RoleSet.Named("Staff", kinds: [SeatKinds.InOrganization]),
+  RoleSet.Named("Visitors", kinds: [HarborSeatKinds.Guest], membersManagedWith: WorkshopPermissions.Visitors)])`. The member service
+  gives a role with `Outside` only to a member of the kinds of the role. The member service refuses the role for another member with
+  `Membership.Role.NotInSet`. A permission that a guest holds lists the guest's kind in `Kinds`.
+- **A kind outside the organization manages members only with `membersMayManage: true` on its `RoleSet.Named`.** The host refuses to
+  start when a permission that manages access lists a kind outside the organization without the setting. With `Roles.External`, a
+  manager outside the organization also gives a role by its id. `NarrowOutsideSeats` (on by default) still hides the list of roles, so a
+  role picker for a manager outside the organization needs a query of the application.
+- **`[At(MembersComeFromHere = true)] public ProjectId ProjectId` on `Shift` limits the guests of a shift to the crew of that project.**
+  The project is a resource with members in the same `DbContext`. The member service refuses another guest with
+  `Membership.Member.NotFromPlace`. A guest who leaves the crew has no access to the shift, and no member row changes. Write no
+  event handler that removes the guest from each shift.
+- **`managersWriteMembers: true` on `MembershipRules.For<Workshop>(...)` lets a seat that manages members save them on Postgres without a
+  `[RowAccess<Workshop>(RowOperations.Change)]` rule.** The seat can change only the
+  `Version` column of the workshop. The default is `false`.
+- **A limit on roles per resource or per giver is an `IMemberRolePolicy<WorkshopId, RoleId>`** with
+  `MayHoldAsync(workshop, role, giver, cancellationToken)`. `giver` is the kind of the seat of the caller, and `null` for system work.
 - **A query for an access check takes `db.Tenancy().RolesThatGive(permission)`.** `RolesWithPermission` returns nothing to a seat
   outside the organization while `NarrowOutsideSeats` is on.
 - **A role can be for one resource.** `roles.CreateForResourceAsync(workshop.Id.Value, name, description, permissions, ct)`
@@ -479,7 +502,9 @@ field of the caller's own seat; `user.IsInOrganization()` and `user.SeatKind()`,
 seats returns, a direct read, the services' reads, `tenant_seats_with_kinds()` and `db.Tenancy().Seats()`; never Tenancy's
 queries about the caller and rights, the placements (every member still reads each seat's id and units), or who writes.
 Membership's member service and its kind guard admit a seat by its id past the rule, through `db.Tenancy().SeatToAdmitAsync(seat)`
-and `seat_to_admit(seat)`, which answer an active seat of the caller's tenant and its kind alone (`member-not-active` otherwise). A read
+and `seat_to_admit(seat)`, which answer an active seat of the caller's tenant and its kind alone (`member-not-active` otherwise).
+`db.Tenancy().RoleToAdmitAsync(role)` and `role_to_admit(role)` return one active role of the caller's tenant by its id in the same
+way, so a member manager outside the organization can give a role that the list of roles hides. A read
 rule on any other class of Tenancy's is refused.
 To take away what Tenancy allows, write a restrictive rule, `[RowAccess<Organization>(RowOperations.Read, Restrictive = true)]`:
 AND-ed with Tenancy's policies, it narrows and never grants (`CurrentSeat<Seat>().Onboarding == OnboardingState.Done`

@@ -30,6 +30,7 @@ The texts say "member" and "role" and never what the resource is. An application
 | `NotFound = "Membership.Resource.NotFound"` | The resource is not one the caller may see: it does not exist, or is out of the caller's reach. One answer for both, so a refusal never tells anyone a resource exists. |
 | `NotPermitted = "Membership.NotPermitted"` | The caller may see the resource but does not hold the permission the request needs on it. Argument: `Permission`. |
 | `MemberNotActive = "Membership.Member.NotActive"` | The one to be made a member, or owner, is not active, or is not known where members come from. Argument: `Member`. |
+| `MemberNotFromPlace = "Membership.Member.NotFromPlace"` | The one to be made a member is from outside the organization and is not now a member of the place that the members of this resource come from (`[At(MembersComeFromHere = true)]`). Argument: `Member`. |
 | `RoleNotForMembers = "Membership.Role.NotForMembers"` | The role is not one that goes to a member of this resource: its rules do not know it, or what decides which roles go on a member list rules it out. Arguments: `Role`, and `Field`, which is `role`. |
 | `AlreadyMember = "Membership.Member.Duplicate"` | The member has a membership already, now or from a later start: a member is on the list once, and holds its roles there. A membership that has ended is not in the way. Argument: `Member`. |
 | `MemberNotFound = "Membership.Member.NotFound"` | The one named is not a member, or its membership has ended, which a role would not bring back. Argument: `Member`. |
@@ -281,6 +282,31 @@ The one named is not a member, or its membership has ended. Arguments: `Resource
 
 ```csharp
 public MemberNotFound(string Resource, object? Member)
+```
+
+The primary constructor. The summary of the type describes what the constructor makes.
+
+### `MembershipErrors.MemberNotFromPlace`
+
+```csharp
+public sealed record MemberNotFromPlace : ConflictError
+```
+
+The one to be made a member, or to be given a role, is from outside the organization and is not now a member of the place that the members of this resource come from (`[At(MembersComeFromHere = true)]`). Arguments: `Resource` and `Member`.
+
+| Member | Summary |
+|---|---|
+| [`MemberNotFromPlace(string, object?)`](#membernotfromplacestring-object) | The primary constructor. The summary of the type describes what the constructor makes. |
+| `string Resource { get; init; }` | *No documentation.* |
+| `object? Member { get; init; }` | *No documentation.* |
+| `override string Code { get; }` | The code from \[ErrorCode\]: `Membership.Member.NotFromPlace`. |
+| `override string Message { get; }` | The English message from \[ErrorCode\], filled in with the invariant culture. |
+| `override IReadOnlyDictionary<string, object?> Arguments { get; }` | The properties of the record, by name. |
+
+#### `MemberNotFromPlace(string, object?)`
+
+```csharp
+public MemberNotFromPlace(string Resource, object? Member)
 ```
 
 The primary constructor. The summary of the type describes what the constructor makes.
