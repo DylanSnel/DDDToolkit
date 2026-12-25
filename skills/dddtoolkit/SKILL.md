@@ -152,6 +152,9 @@ public partial record Address
   - `TryToValid(out var valid, out var errors)` never throws. Use it for input from outside. For a whole
     request, gather `errors.Prefixed("shipTo")` into one list and return
     `Results.ValidationProblem(errors.ToErrorDictionary())`.
+- A plain value and its twin are never equal: `Email == email` is false for a loaded `EmailAddress` and a
+  `ValidEmailAddress` with the same `Value`. Write `Email?.Value == email.Value`, or compare the components. Diagnostic
+  DDD00131 warns about the comparison.
 - A single value object's `ToString()` is the record's, listing its validation state too. Print
   `email.Value`.
 - Change a value with the generated `money.With(amount: 12.50m)`. A `with { }` expression only compiles

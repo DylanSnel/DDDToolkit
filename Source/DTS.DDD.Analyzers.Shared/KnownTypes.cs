@@ -16,6 +16,8 @@ internal static class KnownTypes
     public const string EntityIdAttributeName = "EntityIdAttribute";
 
     /// <summary>The marker interface every strongly typed id implements (metadata name of the non-generic one).</summary>
+    public const string AlwaysValid = "DTS.DDD.Abstractions.Interfaces.IAlwaysValid";
+
     public const string EntityIdInterface = "DTS.DDD.Abstractions.Interfaces.IEntityId";
 
     /// <summary>
@@ -154,6 +156,8 @@ internal static class KnownTypes
     public const string Result = "DTS.DDD.Results.Result";
 
     public const string ResultOfT = "DTS.DDD.Results.Result`1";
+
+    public const string ExpressionOfT = "System.Linq.Expressions.Expression`1";
 
     public const string ErrorException = "DTS.DDD.Results.ErrorException";
 

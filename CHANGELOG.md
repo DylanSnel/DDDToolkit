@@ -10,6 +10,12 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 
 ## [Unreleased]
 
+### Added
+
+- Diagnostic `DDD00131` warns about `==`, `!=` and `Equals` between a value object and its always-valid twin, such as an
+  `EmailAddress` and a `ValidEmailAddress`. The two are never equal. A project with `TreatWarningsAsErrors` fails its build on
+  such a comparison.
+
 ### Fixed
 
 - `AddDDDToolkitConventions()` maps a generated `IReadOnlyList<T>` of ids, value objects or primitives from a domain project
@@ -17,6 +23,8 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
   values. An application with such a list gets a new column in its next migration.
 - `ReadOnlyCollectionConvention` throws an `InvalidOperationException` for a generated list of single value objects without a
   converter in the context, and for a generated list that Entity Framework refuses to map.
+- `Product.ChangePrice` of the webshop example compares the amount and the currency. A loaded product raised
+  `ProductPriceChanged` for the price that the product already had.
 
 ## [0.70.0] - 2026-12-24
 
