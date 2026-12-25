@@ -598,14 +598,13 @@ write a job table or a polling `BackgroundService` by hand.
 - The host that runs jobs sets `options.RunWorker = true` and registers `services.AddJobHandler<MakeReport, MakeReportHandler>()`.
 - `IJobHandler<TInput>.RunAsync` returns a `Result`. An `UnexpectedError` and an exception get another attempt. Every other error
   fails the job at once. A job can run more than once, so use `run.JobId` in the path of a file.
-- With Tenancy, implement `IJobScope<Job>` in a class such as `TenantJobs`. `Fill` sets the tenant. `BeginSweep` returns
-  `BeginSystemBypassingRowAccess()`. `BeginFor` returns `BeginSystemIn(job.TenantId, scope: TenantJobs.Scope)`, where `Scope` is
-  a `const` of the class.
-- On Supabase the job class needs three `[RowAccess<Job>]` rules:
+- With Tenancy, implement `IJobScope<Job>`. `Fill` sets the tenant. `BeginSweep` returns `BeginSystemBypassingRowAccess()`.
+  `BeginFor` returns `BeginSystemIn(job.TenantId, scope: "inspections-jobs")`.
+- On Supabase the job class needs two `[RowAccess<Job>]` rules:
   - `Read | Create | Change` to `RowAccessRoles.User`, for the caller.
   - `Read | Remove` to `RowAccessRoles.System` with `Allows => true`, for `BeginSweep`.
-  - `Read | Change` to `RowAccessRoles.SystemIn` with `user.FindClaim("scope") == TenantJobs.Scope`, for `BeginFor`.
-- Each table that a handler reads or changes needs a rule for `RowAccessRoles.SystemIn` with the same scope.
+- Tenancy exports the policy for the run of a job, on every table with `[OfTenant]`. A handler that reads another table needs a
+  rule for `RowAccessRoles.SystemIn` on that table.
 
 `IDocumentConverter` of `DylansTechStack.Pro.DocumentConversion` converts a Word document to a PDF. Register it with
 `AddDocumentConversion()` and, when the host has Gotenberg, `AddGotenbergConversion(new GotenbergOptions { Url = ... }, password)`.
