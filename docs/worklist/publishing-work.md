@@ -70,7 +70,7 @@ internal sealed class PublishPlanningWork(ProjectsContext context, TenancyAccess
         }
 
         var owner = project.Crew.Single(member => member.MemberId == project.OwnerSeatId);
-        var content = new WorkItemContent(project.Name, "open", owner.StartsAt)
+        var content = new WorkItemContent(project.Name, "open", CreatedAt: owner.StartsAt)
         {
             Subtitle = project.Number,
             Scope = new WorkItemKey("Project", project.Id.Value),
@@ -84,8 +84,9 @@ internal sealed class PublishPlanningWork(ProjectsContext context, TenancyAccess
 ```
 
 - `Persons` has every person who has the work on the list. For work of a role, the module fills in every holder of the
-  role until one person claims the work. After the claim it is the choice of the module whether the other holders keep the
-  row. `Holder` shows who does the work.
+  role until one person claims the work. After the claim, the module chooses whether the other holders keep the row. `Holder` shows who does the work.
+- `CreatedAt` is the moment from which the person has the work. The example has no last day, so the class sets no `DueOn` and no
+  `OverdueAt`.
 - `WorkItemChangedV1.Removed` makes the event without persons.
 - `Instructions` on `WorkItemContent` holds the text with what the person must do, in at most 4000 characters.
 - `asOf` is the moment before the read. The store ignores an event with an earlier `AsOf` than the last stored event of the

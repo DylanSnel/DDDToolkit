@@ -589,8 +589,8 @@ number of unread ones. `MarkReadAsync`, `MarkReadBeforeAsync` and `DismissAsync`
 recipient and finds only the recipient's own notifications.
 
 `new NotificationPage(WithRetracted: true)` also returns the notifications that `RetractAsync` superseded. The list can then
-show Tove that Leo approved the invitation, with the reason in `SupersededReasonKey` and the person in `SupersededBy`. A
-notification that a newer one with the same `DedupeKey` replaced stays out of the page. `UnreadOnly` leaves out every
+show Tove that Leo approved the invitation, with the reason in `SupersededReasonKey` and the person in `SupersededBy`. The
+page leaves out a notification that a newer notification with the same `DedupeKey` replaced. `UnreadOnly` leaves out every
 retracted notification.
 
 ## Deliveries about a subject
