@@ -134,7 +134,7 @@ public partial class Order { }
 | [Declare, add and run jobs](docs/jobs/using-jobs.md) | The job class and its kinds, the registration, `JobQueue.EnqueueAsync`, a handler, the options and the states of a job |
 | [Jobs with Tenancy](docs/jobs/tenancy.md) | `IJobScope<TJob>` for a worker that runs each job in its tenant, and the row access rules of the table `Jobs` on Supabase |
 | [Document conversion](docs/document-conversion/overview.md) | `IDocumentConverter` for a Word document to a PDF, with Gotenberg as the provider |
-| [AI](docs/ai/overview.md) | `IAi` for a question to a language model and the text of a document, with an allowance and Azure AI Foundry as the provider |
+| [AI](docs/ai/overview.md) | `IAi` for a question to a language model and for reading the text of a document, with an allowance and Azure AI Foundry as the provider |
 | [Features](docs/features/overview.md) | A supporting domain for the parts of an application that a tenant can have or miss: its scope, its packages and how the classes connect |
 | [Features: declaring and changing](docs/features/using-features.md) | The catalogue, the classes, the registration, `[RequiresFeature]`, `FeatureService` and features per resource |
 | [Features: copy of the facts per module](docs/features/copies.md) | The events, the table `FeatureCopies` and the handlers of a module |
@@ -281,7 +281,7 @@ not published on nuget.org. Their docs are on this site.
 | `DylansTechStack.Pro.Jobs` | [Jobs](docs/jobs/overview.md), a supporting domain: the queue, the runner, the handlers and the progress of background work. No database in it. |
 | `DylansTechStack.Pro.Jobs.EntityFramework` | The table `Jobs` in a context of your own, its repository and the registration of the queue, the runner and the worker. |
 | `DylansTechStack.Pro.DocumentConversion` | [Document conversion](docs/document-conversion/overview.md): `IDocumentConverter` for a Word document to a PDF, through Gotenberg. |
-| `DylansTechStack.Pro.Ai` | [AI](docs/ai/overview.md): `IAi` for a question to a language model and the text of a document, through Azure AI Foundry. |
+| `DylansTechStack.Pro.Ai` | [AI](docs/ai/overview.md): `IAi` for a question to a language model and for reading the text of a document, through Azure AI Foundry. |
 | `DylansTechStack.Pro.Features` | [Features](docs/features/overview.md), a supporting domain: a catalogue of features, rollout rules, grants, switches and `[RequiresFeature]`. The package contains no database code. |
 | `DylansTechStack.Pro.Features.EntityFramework` | The tables of Features in a context of your own, the store of `FeatureService`, and the table `FeatureCopies` for a module with a copy. |
 | `DylansTechStack.Pro.Features.Tenancy` | The tenant on every new grant, switch and label assignment. |

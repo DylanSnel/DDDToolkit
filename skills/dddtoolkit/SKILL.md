@@ -624,10 +624,11 @@ var proposal = await ai.AskAsync<InspectionProposal>(question, cancellationToken
 
 services.AddAi();                                 // without a provider: Ai.Provider.NotConfigured
 services.AddAzureFoundryAi(options, key);         // or register an IAiProvider of the application
-services.AddScoped<IAiLedger, HarborLedger>();    // the allowance and the turns; without a ledger there is no limit
+services.AddScoped<IAiLedger, ProposalLedger>();  // the allowance and the turns
 ```
 
 - `AskAsync<T>` sends the JSON schema of `T`. `ReadDocumentAsync` returns the text of a PDF or an image per page.
+- Without an `IAiLedger`, `IAi` has no limit and stores no turn.
 - `Ai:AzureFoundry:Purposes:<key>:Deployment` gives one purpose another model. Do not name a model in a handler.
 - The client makes `RequestId` for one click. The ledger counts one served turn per id. A failed call costs no turn.
 - `IAi` uses the outbound channel `Ai`. Outside production, set `Outbound:CatchAll:Ai` to the host of the provider.

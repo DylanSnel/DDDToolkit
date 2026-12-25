@@ -6,12 +6,12 @@ slug: /ai
 
 # AI
 
-`IAi` sends a question to a language model and returns the text of a document. The package is `DylansTechStack.Pro.Ai`, and its
+`IAi` sends a question to a language model and returns the answer. `IAi` also reads the text of a document. The package is `DylansTechStack.Pro.Ai`, and its
 namespace is `DTS.Ai`. The package has a provider for Azure AI Foundry. The package has no table and references no supporting
 domain.
 
-A handler takes `IAi` and never the SDK of a vendor. The host registers the provider, so an installation with another AI service
-changes only its registration.
+A handler takes `IAi` and never the SDK of a vendor. The host registers the provider. A host with another AI
+service changes only the registration of the provider.
 
 The diagram shows the path of one question. Purple: the package; green: the code of the application; grey: outside the
 application.
@@ -112,8 +112,9 @@ return (await ai.AskAsync<InspectionProposal>(question, cancellationToken)).Map(
 ```
 
 - `AskAsync<T>` sends the JSON schema of `T` with the question and reads the answer as `T`. `AskAsync` without a type returns text.
-- `AiPurpose` says what the call is for. The key is the same in every environment.
+- `AiPurpose` names the purpose of the call, such as `inspection_proposal`. The key is the same in every environment.
 - `MaxTokens` limits the answer, with the reasoning included. The default is 4000.
+- `Timeout` of `AiQuestion` and of `AiDocument` limits the time of one call. The default is 2 minutes.
 - `RequestId` is an id that the client makes for one click. The ledger counts one served turn per id.
 - A model can be wrong. Show the proposal to the person, and save only what the person confirms.
 - To let a tenant switch a purpose off, put [`[RequiresFeature]`](../features/using-features.md) on the request.
@@ -127,21 +128,42 @@ var read = await ai.ReadDocumentAsync(new AiDocument(purpose, requestId, "applic
 ## Limit the turns
 
 A host that registers no `IAiLedger` has no limit and stores no turn. An application with an allowance registers its ledger as a
-scoped service, before or after `AddAi`.
+scoped service, before or after `AddAi`. The ledger of the Tenancy sample gives every tenant 20 proposals per calendar month.
+
+**Inspections.Infrastructure/Proposals/ProposalLedger.cs**
 
 ```csharp
-public sealed class HarborLedger(AiTurns turns, ICurrentTenant tenant) : IAiLedger
+internal sealed class ProposalLedger(ProposalTurns turns, TenancyAccessManager tenancy, TimeProvider clock) : IAiLedger
 {
-    public async Task<Result<AiStanding>> ReadAsync(AiPurpose purpose, CancellationToken cancellationToken)
-        => new AiStanding(Allowance: 250, Used: await turns.CountServedThisMonthAsync(cancellationToken), tenant.Id.ToString());
+    public const int Allowance = 20;
 
-    public Task RecordAsync(AiTurn turn) => turns.AddAsync(turn);
+    public Task<Result<AiStanding>> ReadAsync(AiPurpose purpose, CancellationToken cancellationToken)
+    {
+        var tenant = tenancy.CurrentTenant.Id;
+        return Task.FromResult<Result<AiStanding>>(new AiStanding(Allowance, turns.Count(tenant, clock.GetUtcNow()), tenant.ToString()));
+    }
+
+    public Task RecordAsync(AiTurn turn)
+    {
+        if (turn.Outcome == AiOutcome.Served)
+        {
+            turns.Add(tenancy.CurrentTenant.Id, clock.GetUtcNow(), turn.RequestId);
+        }
+
+        return Task.CompletedTask;
+    }
 }
-
-services.AddScoped<IAiLedger, HarborLedger>();
 ```
 
-`AiTurns` and `ICurrentTenant` in this example are classes of the application.
+**Inspections.Infrastructure/InspectionsInfrastructure.cs**
+
+```csharp
+services.AddSingleton<ProposalTurns>();
+services.AddScoped<IAiLedger, ProposalLedger>();
+```
+
+The generator of Tenancy writes `TenancyAccessManager`, which gives the tenant of the request. `ProposalTurns` of the sample keeps the request ids in memory, so a restart clears the turns. An application that bills or limits
+its tenants stores the turns in a table.
 
 - `IAi` calls `ReadAsync` before each call. With no turns left, `IAi` returns `Ai.Allowance.UsedUp` and sends the model no request.
 - `ReadAsync` can return an error of the application, such as a missing permission. `IAi` returns that error.
@@ -155,7 +177,7 @@ services.AddScoped<IAiLedger, HarborLedger>();
 |---|---|---|
 | `Ai.Provider.NotConfigured` | Conflict | The host has no provider, or the outbound policy refuses the call. |
 | `Ai.Provider.Unavailable` | Unexpected | The provider refused the call or failed. |
-| `Ai.Provider.TimedOut` | Unexpected | The model did not answer within `Timeout`. The default is 2 minutes. |
+| `Ai.Provider.TimedOut` | Unexpected | The model did not answer within `Timeout` of the question or the document. |
 | `Ai.Answer.Truncated` | Conflict | The answer is longer than `MaxTokens`. |
 | `Ai.Answer.Unreadable` | Unexpected | The answer does not have the shape of `T`. |
 | `Ai.Allowance.UsedUp` | Conflict | No turns are left in this period. |
