@@ -7,18 +7,18 @@ slug: /erasure
 # Erasure
 
 Erasure is a supporting domain of DTS Pro for a request to erase the personal data of a person. For example, Leo leaves Harbor
-Works and asks the company behind the inspection app to erase his data. Orla makes the request, and each module of the
+Works and asks the company behind the inspection app to erase the data of Leo. Orla makes the request, and each module of the
 application erases the rows of its own tables.
 
 ## Scope of Erasure
 
 - **Request.** A request has the id of the person, the scope, the tenant and the legal basis. The request has no name.
 - **Scope.** The scope says what a request erases. The application chooses the scopes, such as `seat` for the data of Leo in
-  one tenant and `account` for his sign-in.
+  one tenant and `account` for the sign-in of Leo.
 - **Module.** The application declares in code which modules hold personal data of a scope.
 - **Step.** A request has one step for each module of its scope. The step is done when the module reports how many rows the
   module erased.
-- **Receipt.** A module stores a receipt in its own tables. The receipt proves the erasure and keeps no name.
+- **Receipt.** A module stores a receipt in its own tables. The receipt records the number of erased rows. The receipt has no name of the person.
 - **Rejection.** A module that cannot erase the person rejects the request, for example because the person has no seat.
 
 The package erases no row by itself. The application writes one handler per module, because the columns with personal
@@ -27,7 +27,7 @@ data differ in each application. The package has no screens. The package works i
 ## How the pieces connect
 
 The diagram shows the classes of an application with a module Backoffice that keeps the requests. Purple: the classes in the
-tables of Backoffice; green: the class in the tables of each module that erases rows.
+tables of Backoffice. Each module that erases rows stores the class `ErasureReceipt` in its own tables.
 
 ```mermaid
 classDiagram
@@ -54,10 +54,8 @@ classDiagram
     ErasureRequest --> ErasureStep : one step per module
     ErasureReceipt ..> ErasureStep : reports to one step
     classDef strong fill:#5b2ec933,stroke:#5b2ec9,stroke-width:2px
-    classDef good fill:#1f8a5b26,stroke:#1f8a5b
     cssClass "ErasureRequest" strong
     cssClass "ErasureStep" strong
-    cssClass "ErasureReceipt" good
 ```
 
 - **The request** is the application's class, declared with a template. The request of Leo has the scope `seat`.
@@ -94,8 +92,8 @@ rejection gives the request the status `Rejected`, and later reports change noth
 ## Late events about an erased person
 
 A module can hold a copy of a person, such as a table of mail recipients that follows the seats. An integration event with the
-name of Leo can arrive after the erasure and create the copy again. `IsErasedAsync` reads the receipts of the module, so
-the handler of such an event can skip an erased person.
+name of Leo can arrive after the erasure. The handler of that event would then create the copy again. `IsErasedAsync` reads the receipts of the
+module, so the handler can skip an erased person.
 
 ## The packages
 
