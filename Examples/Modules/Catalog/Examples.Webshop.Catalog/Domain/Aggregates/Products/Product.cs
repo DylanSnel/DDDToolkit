@@ -42,7 +42,7 @@ public partial class Product
     {
         ArgumentNullException.ThrowIfNull(price);
 
-        // A loaded price is a Money, and a Money never equals a ValidMoney. The check compares the amount and the currency.
+        // A loaded price is a Money, and a Money never equals a ValidMoney.
         if (Price.Amount == price.Amount && Price.Currency == price.Currency)
         {
             return;
