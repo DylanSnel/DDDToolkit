@@ -366,7 +366,7 @@ flowchart LR
 - The default is `false`. The access file then has none of these policies.
 - The caller needs your row access rule for reading the resource. Without a rule for `RowOperations.Read` for `RowAccessRoles.User`,
   the export writes none of these policies.
-- A signed-in user with the permission can also write the member rows with SQL. Such a statement does not go through the
+- A signed-in caller with the permission can also write the member rows with SQL. Such a statement does not go through the
   member service. The checks of the member service that run in C# only, such as an `IMemberRolePolicy`, do not apply to such a statement. Write a restrictive
   row access rule for a limit that must also hold there.
 - `MembershipRules.For` throws an `ArgumentException` when the setting is `true` and no permission manages members.

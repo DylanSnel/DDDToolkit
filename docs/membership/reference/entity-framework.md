@@ -543,6 +543,7 @@ A model may map several kinds of resource with members, each marked on its own e
 | `PlacesAnnotation = "DDDToolkit:Membership:Places"` | The annotation `HasMembers` leaves on the entity type of a resource that says where it hangs: the names of the properties it marks `[At]`, one for each kind of place, ordered by name, as a `string` array. |
 | `MembersFromAnnotation = "DDDToolkit:Membership:MembersFrom"` | The annotation `HasMembers` leaves on the entity type of a resource whose members come from a place: the name of the property marked `[At(MembersComeFromHere = true)]`. |
 | `RoleOfAnnotation = "DDDToolkit:Membership:RoleOf"` | The annotation `IsCustomRole` leaves on the entity type of a role class: the full name of the resource the roles are of, as its template names it. |
+| `IdProperty = "Id"` | The name of the property with the id of an aggregate. |
 | [`MembersOf(IEntityType)`](#membersofientitytype) | The members of `resource`, as `HasMembers` mapped them, or `null` for an entity type it was not called on. |
 | [`For(IModel, Type)`](#forimodel-type) | The resource whose members are of `memberClass`, with those members, or `null` when `model` maps no such resource: a context of another module. |
 
