@@ -4,6 +4,13 @@ using DTS.DDD.Results;
 
 namespace DTS.DDD.Mediator.Tests.Requests;
 
+/// <summary>The permissions of the baskets.</summary>
+public static class BasketPermissions
+{
+    /// <summary>Reads the baskets of another user.</summary>
+    public const string Read = "baskets.read";
+}
+
 /// <summary>The caller has a permission.</summary>
 /// <param name="Permission">The permission, such as <c>baskets.read</c>.</param>
 public sealed record HoldsPermission(string Permission) : AccessRequirement
@@ -22,7 +29,7 @@ public sealed class RequiresBasketPermissionAttribute(string permission) : Attri
 }
 
 /// <summary>Counts the baskets of one user. A caller reads their own count, and the count of another user with the permission.</summary>
-[RequiresBasketPermission("baskets.read")]
+[RequiresBasketPermission(BasketPermissions.Read)]
 public sealed record CountBasketsQuery([OrOwn] Guid User) : IQuery<int>, IBasketRequest;
 
 /// <summary>Handles <see cref="CountBasketsQuery"/>.</summary>

@@ -149,15 +149,15 @@ sequenceDiagram
     App-->>Orla: Tenancy.Support.Ended
 ```
 
-The client leaves out the header `Support-Session` when it ends the session. The access check refuses
-every command with the header. This includes the command that ends the session.
+The client leaves out the header `Support-Session` when the client ends the session. The access check refuses
+every command with the header, also the command that ends the session.
 
 ## The methods of `ISupportAccessService`
 
 | Method | What it does |
 |---|---|
-| `ListOpenRequestsAsync(tenants, ct)` | Reads the open requests, newest first. `null` reads the requests of every tenant. |
-| `ListLiveConsentsAsync(tenants, ct)` | Reads the live consents, newest first. `null` reads the consents of every tenant. |
+| `ListOpenRequestsAsync(tenants, ct)` | Reads the open requests, newest first. When `tenants` is `null`, the method reads the requests of every tenant. |
+| `ListLiveConsentsAsync(tenants, ct)` | Reads the live consents, newest first. When `tenants` is `null`, the method reads the consents of every tenant. |
 | `RequestAsync(tenant, by, reason, ct)` | Asks a tenant for access. The method returns the open request of the operator when there is one, with the first reason. |
 | `WithdrawAsync(tenant, request, operatorIdentity, ct)` | Withdraws a request of the operator. |
 | `AllowAsync(tenant, seat, note, request, ct)` | Gives consent, and approves the request when the call names one. The method returns the live consent of the seat when there is one, with the same end. |
