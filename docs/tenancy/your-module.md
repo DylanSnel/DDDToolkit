@@ -874,6 +874,9 @@ using (access.BeginSystemIn(tenant.Id))
 }
 ```
 
+- The operator work of the command runs in no tenant, because the tenant does not exist yet. `BeginSystemIn` therefore begins
+  system work in the new tenant for the invitation.
+- The history records Orla as the actor of the new tenant, and the system as the actor of the invitation.
 - `ProvisionAsync` saves the tenant before the handler issues the invitation. When `IssueAsync` returns an error, the
   tenant exists without an invitation.
 - Until the administrator accepts the invitation, the access check refuses a signed-in caller in the tenant with `Tenancy.NotSeated`.

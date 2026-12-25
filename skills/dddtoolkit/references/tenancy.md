@@ -308,7 +308,9 @@ public sealed partial class ShopSeat
 - **Provision a tenant without an administrator.** `new TenantToProvision(...)` with `AdminIdentity: null` makes a tenant without a seat. System
   work in the tenant invites the first administrator with `InvitationService.IssueAsync`.
   Choose the ids first. Pass `RootId` and `RoleIds` with `[catalogue.AdministratorStarterRoleFor(shape).Key] = administrators`.
-  Then call `IssueAsync(address, root, administrators, ...)` inside `access.BeginSystemIn(tenant.Id)`.
+  Then call `IssueAsync(address, root, administrators, ...)` inside `access.BeginSystemIn(tenant.Id)`. The handler of an
+  `[Operator]` command writes this `using` too, because the operator work of the command runs in no tenant. The history
+  records the operator as the actor of the new tenant, and the system as the actor of the invitation.
 - **Suspend, close and reopen a tenant.** `tenants.SuspendAsync(reason, ct)`, `ReactivateAsync(ct)`, `CloseAsync(reason, ct)`
   and `ReopenAsync(ct)` accept only system work in the caller's tenant, and they change the caller's tenant. The
   `reason` of `SuspendAsync` and `CloseAsync` can be `null`. Call these
@@ -395,7 +397,8 @@ public sealed partial class ShopSeat
   tenant of the command's `[ForTenant] TenantId Tenant` member (another tenant beside it is
   `Tenancy.Tenant.Mismatch`), with `[Operator(Tenant = OperatorTenant.FromRequest)]` in the tenant the request
   names, with neither in no tenant (provisioning). `[Operator(Scope = "projects")]` for a module's own command. The
-  handler writes no `using`, and does the operator's act and nothing more. Not beside `[InTenant]` or
+  handler writes no `using`, and does the operator's act and nothing more. The one exception is an invitation in a tenant that
+  the same handler provisions. See "Provision a tenant without an administrator". Not beside `[InTenant]` or
   `[RequiresPermission]` (DDD00104); for an operator or a seat, `AccessRequirement.Any(TenancyAccess.Operator(),
   TenancyAccess.AtTenant(permission))`.
 - **Who acted** is a seat, an operator, the system, a token or an integration, on every event of Tenancy's (`By`) and on
