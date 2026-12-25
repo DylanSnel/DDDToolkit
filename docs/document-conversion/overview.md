@@ -59,7 +59,7 @@ connection.
 The Tenancy sample of DTS Pro returns the summary of the inspections of a project as a PDF, with
 `GET /projects/{id}/inspections/summary.pdf`. The handler writes a Word document of one page and converts it.
 
-**Inspections.Application/Summaries/Queries/ConvertInspectionSummary.cs**
+**Inspections.Application/Summaries/Queries/GetInspectionSummaryPdf.cs**
 
 ```csharp
 var document = SummaryDocument.Write(count, summary.From, summary.Until);
@@ -71,7 +71,7 @@ The route returns the bytes of the PDF with the content type of the result.
 **Inspections.Api/Summaries/Rest/SummariesEndpoints.cs**
 
 ```csharp
-var pdf = (await sender.Send(new ConvertInspectionSummaryQuery(id), cancellationToken)).Value;
+var pdf = (await sender.Send(new GetInspectionSummaryPdfQuery(id), cancellationToken)).Value;
 return Results.Bytes(pdf.Content, pdf.ContentType, "summary.pdf");
 ```
 
