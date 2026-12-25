@@ -14,6 +14,8 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 
 - The pages `docs/operators/overview.md` and `docs/operators/using-operators.md` describe Operators of DTS Pro, a supporting
   domain for the people who run an application. The agent skill has the section Operators.
+- The pages `docs/erasure/overview.md` and `docs/erasure/using-erasure.md` describe Erasure of DTS Pro, a supporting domain for a
+  request to erase the personal data of a person. The agent skill has the section Erasure.
 
 ## [0.71.0] - 2026-12-25
 

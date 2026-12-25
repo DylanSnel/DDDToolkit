@@ -1,0 +1,108 @@
+---
+title: Erasure
+sidebar_label: Overview
+slug: /erasure
+---
+
+# Erasure
+
+Erasure is a supporting domain of DTS Pro for a request to erase the personal data of a person. For example, Leo leaves Harbor
+Works and asks the company behind the inspection app to erase his data. Orla makes the request, and each module of the
+application erases the rows of its own tables.
+
+## Scope of Erasure
+
+- **Request.** A request has the id of the person, the scope, the tenant and the legal basis. The request has no name.
+- **Scope.** The scope says what a request erases. The application chooses the scopes, such as `seat` for the data of Leo in
+  one tenant and `account` for his sign-in.
+- **Module.** The application declares in code which modules hold personal data of a scope.
+- **Step.** A request has one step for each module of its scope. The step is done when the module reports how many rows the
+  module erased.
+- **Receipt.** A module stores a receipt in its own tables. The receipt proves the erasure and keeps no name.
+- **Rejection.** A module that cannot erase the person rejects the request, for example because the person has no seat.
+
+The package erases no row by itself. The application writes one handler per module, because only the application knows its
+columns. The package has no screens. The package works in an application without Tenancy.
+
+## How the pieces connect
+
+The diagram shows the classes of an application with a module Backoffice that keeps the requests. Purple: the classes in the
+tables of Backoffice; green: the class in the tables of each module that erases rows.
+
+```mermaid
+classDiagram
+    direction LR
+    class ErasureRequest {
+        <<aggregate>>
+        Scope, Subject, Tenant
+        LegalBasis
+        Status
+    }
+    class ErasureStep {
+        Module
+        Rows
+        CompletedAt
+    }
+    class ErasureReceipt {
+        <<aggregate>>
+        Module, Scope, Subject
+        Rows
+        Rejection
+    }
+    class IErasureService
+    IErasureService --> ErasureRequest : adds and closes
+    ErasureRequest --> ErasureStep : one step per module
+    ErasureReceipt ..> ErasureStep : reports to one step
+    classDef strong fill:#5b2ec933,stroke:#5b2ec9,stroke-width:2px
+    classDef good fill:#1f8a5b26,stroke:#1f8a5b
+    cssClass "ErasureRequest" strong
+    cssClass "ErasureStep" strong
+    cssClass "ErasureReceipt" good
+```
+
+- **The request** is the application's class, declared with a template. The request of Leo has the scope `seat`.
+- **A step** belongs to one module. The request of Leo has a step for the module `tenants`.
+- **A receipt** is a class of the package. The module `tenants` stores a receipt with 2 rows after it erased the seat and one
+  join request of Leo.
+- **`IErasureService`** adds a request, records the report of a module and rejects a request. For example, `RequestAsync` adds the
+  request of Leo.
+
+## The route of a request
+
+The modules tell each other about an erasure with integration events. The diagram shows the request of Leo. The application
+writes both integration events, and the names come from the Tenancy sample.
+
+```mermaid
+sequenceDiagram
+    actor Orla
+    participant B as Backoffice
+    participant T as Tenants
+    Orla->>B: request for the seat of Leo
+    B->>B: request with one step
+    B->>T: ErasureRequestedV1
+    T->>T: erase rows, add receipt
+    T->>B: ErasureReportedV1
+    B->>B: step done, request completed
+```
+
+The status of the request is `Running` until the last module reports. The request then gets the status `Completed`. A
+rejection gives the request the status `Rejected`, and later reports change nothing.
+
+## Late events about an erased person
+
+A module can hold a copy of a person, such as a table of mail recipients that follows the seats. An integration event with the
+name of Leo can arrive after the erasure and create the copy again. `IsErasedAsync` reads the receipts of the module, so
+the handler of such an event can skip an erased person.
+
+## The packages
+
+| Package | Contents |
+|---|---|
+| `DylansTechStack.Pro.Erasure.Abstractions` | The value objects, such as `ErasureScope` and `ErasureModule`. A contracts project can reference this package. |
+| `DylansTechStack.Pro.Erasure` | The templates, the receipt, `IErasureService`, the domain events and the errors. The package contains no database code. |
+| `DylansTechStack.Pro.Erasure.EntityFramework` | The tables `ErasureRequests`, `ErasureSteps` and `ErasureReceipts`, the repository, the registration of the service and the row level security of the receipts. |
+
+## Detailed page
+
+- [Requesting and carrying out an erasure](using-erasure.md): the classes, the registration, the handler of a module, the
+  methods of the service, the events and the errors.

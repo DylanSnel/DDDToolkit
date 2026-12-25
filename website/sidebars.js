@@ -154,6 +154,16 @@ const sidebars = {
         },
         {
           type: 'category',
+          label: 'Erasure',
+          collapsed: false,
+          link: { type: 'doc', id: 'erasure/overview' },
+          items: [
+            { type: 'doc', id: 'erasure/overview', label: 'Overview' },
+            { type: 'doc', id: 'erasure/using-erasure', label: 'Requesting and carrying out' },
+          ],
+        },
+        {
+          type: 'category',
           label: 'Audit',
           collapsed: false,
           link: { type: 'doc', id: 'audit/overview' },
