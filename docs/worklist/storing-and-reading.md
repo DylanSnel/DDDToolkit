@@ -118,5 +118,6 @@ public sealed class ListMyWorkHandler(IWorkItemsByPersonDataLoader<SeatId> work,
   selects the work of one record, such as one project.
 - The earliest `OverdueAt` comes first, and work without a deadline comes last.
 - The GraphQL type of the row class has no field for `PersonId`, `HolderId`, `ScopeType` and `ScopeId`, because these members have
-  `[Bookkeeping]`. A type extension of the application reads them, for example to return the holder as a seat.
+  `[Bookkeeping]`. A type extension of the application reads them. In the sample, `WorkItemType` returns the
+  holder as a seat and the scope as a project.
 - The reader checks no permission. An access attribute on the request sets whose list a caller may read.
