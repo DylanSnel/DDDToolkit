@@ -119,6 +119,13 @@ const sidebars = {
         },
         {
           type: 'category',
+          label: 'AI',
+          collapsed: false,
+          link: { type: 'doc', id: 'ai/overview' },
+          items: [{ type: 'doc', id: 'ai/overview', label: 'Overview' }],
+        },
+        {
+          type: 'category',
           label: 'Features',
           collapsed: false,
           link: { type: 'doc', id: 'features/overview' },

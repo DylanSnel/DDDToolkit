@@ -612,6 +612,28 @@ write a job table or a polling `BackgroundService` by hand.
 `AddDocumentConversion()` and, when the host has Gotenberg, `AddGotenbergConversion(new GotenbergOptions { Url = ... }, password)`.
 Full pages: `jobs/overview`, `jobs/using-jobs`, `jobs/tenancy` and `document-conversion/overview`.
 
+## AI
+
+A handler that needs a language model takes `IAi` of DTS Pro (`DylansTechStack.Pro.Ai`). Do not call the SDK of a vendor.
+
+```csharp
+public sealed record InspectionProposal([property: Description("At most 80 characters.")] string Title, IReadOnlyList<string> Checks);
+
+var question = new AiQuestion(new AiPurpose("inspection_proposal"), query.RequestId) { Messages = [AiMessage.User(query.Finding)] };
+var proposal = await ai.AskAsync<InspectionProposal>(question, cancellationToken);   // Result<AiAnswer<InspectionProposal>>
+
+services.AddAi();                                 // without a provider: Ai.Provider.NotConfigured
+services.AddAzureFoundryAi(options, key);         // or register an IAiProvider of the application
+services.AddScoped<IAiLedger, HarborLedger>();    // the allowance and the turns; without a ledger there is no limit
+```
+
+- `AskAsync<T>` sends the JSON schema of `T`. `ReadDocumentAsync` returns the text of a PDF or an image per page.
+- `Ai:AzureFoundry:Purposes:<key>:Deployment` gives one purpose another model. Do not name a model in a handler.
+- The client makes `RequestId` for one click. The ledger counts one served turn per id. A failed call costs no turn.
+- `IAi` uses the outbound channel `Ai`. Outside production, set `Outbound:CatchAll:Ai` to the host of the provider.
+- Put `[RequiresFeature]` on the request to let a tenant switch the purpose off.
+- Show the answer to the person before you save it. Full page: `ai/overview`.
+
 ## Features
 
 An application with parts that a tenant can have or miss uses Features of DTS Pro (`DylansTechStack.Pro.Features`).
@@ -1189,6 +1211,7 @@ this skill:
 | A table of files with kinds, slots, usage and clean-up (DTS Pro Storage) | `storage/overview` |
 | Background jobs with progress and attempts (DTS Pro Jobs) | `jobs/overview`, `jobs/using-jobs`, `jobs/tenancy` |
 | A Word document to a PDF with Gotenberg (DTS Pro Document conversion) | `document-conversion/overview` |
+| A question to a language model, and the text of a document (DTS Pro AI) | `ai/overview` |
 | Features that a tenant can have or miss (DTS Pro Features) | `features/overview`, `features/using-features`, `features/copies`, `features/rules` |
 | The colours and the logos of a tenant (DTS Pro Branding) | `branding/overview`, `branding/colours`, `branding/mail-colours-and-logos` |
 | Customizable fields per tenant (DTS Pro Extensibility) | `extensibility/overview`, `extensibility/using-fields` |
