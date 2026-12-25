@@ -578,7 +578,7 @@ Who is asking Tenancy, with the application's ids. Tenancy never takes this from
 | `TTenantId? NamedTenant { get; }` | The tenant an operator's request names, as tenant selection found it: where a command marked `[Operator(Tenant = OperatorTenant.FromRequest)]` acts, and what a `[ForTenant]` member is held to. `null` for every other caller. The operator holds nothing there, and the caller is nobody. |
 | `string? SeatKind { get; }` | The kind of the caller's seat, as the seat stores it, for a seat; `null` for every other caller, system work included. |
 | `bool InOrganization { get; }` | Whether the caller acts inside the organization: a seat of a kind inside it, and system work, which acts inside every part of it. False for a seat of a kind outside it, and for nobody. |
-| `string? SupportSession { get; }` | The id of the support session in which an operator reads what the seat reads, or `null` for every other caller. A caller with a support session changes nothing. |
+| `string? SupportSessionOrNull { get; }` | The id of the support session in which an operator reads what the seat reads, or `null` for every other caller. A caller with a support session changes nothing. |
 | [`Nobody(string)`](#nobodystring) | Nobody Tenancy lets in, and why. |
 | [`OperatorNaming(TTenantId)`](#operatornamingttenantid) | One of the application's operators, whose request names `tenant`. |
 | [`InSeat(TTenantId, TSeatId, string, bool)`](#inseatttenantid-tseatid-string-bool) | A person, through their seat in a tenant. |
@@ -724,7 +724,7 @@ A [`TenancyUser<TTenantId, TSeatId>`](#tenancyuserttenantid-tseatid) without its
 | `object? SeatId { get; }` | The caller's seat, or the seat system work acts for, boxed; `null` when there is none. |
 | `string? Refusal { get; }` | For [`TenancyUserKind.Nobody`](#tenancyuserkind), the refusal code that says why; otherwise `null`. |
 | `ITenancyActor? Actor { get; }` | Who a change this user makes is recorded as, without its id type; `null` for nobody, who changes nothing. |
-| `string? SupportSession { get; }` | The id of the support session in which an operator reads what the seat reads, or `null` for every other caller. A caller with a support session changes nothing. |
+| `string? SupportSessionOrNull { get; }` | The id of the support session in which an operator reads what the seat reads, or `null` for every other caller. A caller with a support session changes nothing. |
 
 ### `TenancyUsers`
 
@@ -1547,7 +1547,7 @@ Task<ITenancyUser> ResolveSupportAsync(
     CancellationToken cancellationToken)
 ```
 
-The Tenancy user of an operator in a support session. The user is the seat that gave the consent, with [`ITenancyUser.SupportSession`](#itenancyuser) set, or nobody with [`TenancyRefusals.SupportEnded`](refusals.md#tenancyrefusals). The default has no support sessions and always returns the result of [`ResolveAsync`](#resolveasynccurrentusersnapshot-string-cancellationtoken).
+The Tenancy user of an operator in a support session. The user is the seat that gave the consent, with [`ITenancyUser.SupportSessionOrNull`](#itenancyuser) set, or nobody with [`TenancyRefusals.SupportEnded`](refusals.md#tenancyrefusals). The default has no support sessions and always returns the result of [`ResolveAsync`](#resolveasynccurrentusersnapshot-string-cancellationtoken).
 
 **Parameters**
 
