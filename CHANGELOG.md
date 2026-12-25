@@ -19,7 +19,8 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 - The docs and the agent skill describe the new packages `DylansTechStack.Pro.Jobs`, `DylansTechStack.Pro.Jobs.EntityFramework` and
   `DylansTechStack.Pro.DocumentConversion` of DTS Pro.
 - The pages `docs/support-access/overview.md` and `docs/support-access/using-support-access.md` describe Support access of DTS Pro, an
-  optional part of Tenancy for operators who read what a seat reads, with the consent of that seat. The agent skill has the section Support access.
+  optional part of Tenancy for operators who read what a seat reads, with the consent of that seat.
+- The agent skill has the section Support access.
 
 ### Fixed
 
