@@ -20,6 +20,8 @@ not get the field.
 - **A copy per tenant.** `IFieldService.CreateCopiesAsync` copies the supplied fields into the tables of the module.
   A release does not change the copy. The application decides which tenant gets a copy, for example a tenant with a paid module.
 - **Values.** Every record has its values in one column, `Fields`. The column is `jsonb` on Postgres.
+- **Who filled in a value.** Every save stores the moment and the actor of each changed value.
+- **Units.** A number can have a unit, such as `kw`. The application has the list of units.
 - **Filters and sort orders.** `WhereFields` and `OrderByField` filter and sort a query on the fields of the tenant.
 - **GraphQL.** The schema is the same for every tenant. A record returns its fields as a list of keys and values.
 
@@ -73,7 +75,7 @@ classDiagram
 |---|---|
 | `DylansTechStack.Pro.Extensibility` | `[Extensible]` with its generator, the template `[EntityDefinitionAggregate<TId>]`, `FieldSchema`, `IFieldService`, the events and the errors. |
 | `DylansTechStack.Pro.Extensibility.EntityFramework` | The tables, the column `Fields`, the repository, and `WhereFields` and `OrderByField`. |
-| `DylansTechStack.Pro.Extensibility.Tenancy` | The current tenant on every new copy. |
+| `DylansTechStack.Pro.Extensibility.Tenancy` | The current tenant on every new copy, and `ToRecorded` for who filled in a value. |
 | `DylansTechStack.Pro.Extensibility.DataLoaders` | A GreenDonut DataLoader that reads the fields per record kind in one query. |
 | `DylansTechStack.Pro.Extensibility.HotChocolate` | The GraphQL types and inputs. |
 

@@ -53,6 +53,8 @@ public sealed class PgmqDatabase : IAsyncDisposable
                 .WithDatabase("ddd")
                 .WithUsername("postgres")
                 .WithPassword("postgres")
+                // Test classes share a container and keep connection pools open, which used up the default of 100 connections.
+                .WithCommand("-c", "max_connections=400")
                 .Build();
             await container.StartAsync(cancellationToken);
         }

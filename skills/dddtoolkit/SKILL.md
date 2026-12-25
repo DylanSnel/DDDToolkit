@@ -676,7 +676,14 @@ services.AddExtensibilityDataLoaders();                          // IFieldSchema
 - Change values with `workOrder.ChangeFields(await fields.GetSchemaAsync<WorkOrder>(ct), inputs)`. Read the
   values with `schema.Read(workOrder.Fields)`.
 - Filter and sort with `WhereFields(schema, filters)` and `OrderByField(schema, key)`. Write no SQL on the column `Fields`.
+- `FilledIn` of a value has the moment and the actor of the save that changed the value. Write no columns for the moment and
+  the actor of a value. With Tenancy, `filledIn.ToRecorded<SeatId>()` returns `Recorded<SeatId>`.
+- A number has a unit with `new NewField(label, FieldType.Number) { Unit = UnitKey.Create("kw") }` or `SetUnitAsync`. Keep the list
+  of units with their symbols in the application, and check the key against the list.
+- `MoveToEverySubtypeAsync` of the field service moves a field of one subtype to every record of the kind. The values stay.
 - `AddExtensibilityTypes()` adds the GraphQL types. The schema is the same for every tenant.
+  `AddExtensibilityTypes(filledIn => filledIn.ToRecorded<SeatId>())` also adds the field `filledIn`. Use the same call in every
+  source schema of a gateway.
 - Full pages: `extensibility/overview` and `extensibility/using-fields`.
 
 ## Clients
