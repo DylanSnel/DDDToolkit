@@ -876,7 +876,8 @@ using (access.BeginSystemIn(tenant.Id))
 
 - `ProvisionAsync` saves the tenant before the handler issues the invitation. When `IssueAsync` returns an error, the
   tenant exists without an invitation.
-- The access check refuses every request in the tenant with `Tenancy.NotSeated` until Vic accepts the invitation.
+- Until Vic accepts the invitation, the access check refuses a signed-in caller in the tenant with `Tenancy.NotSeated`.
+  System work and the commands of an operator still run.
 - The sample's handler also asks the identity provider for an account and mails the link, as its `InvitePerson` does.
 
 ### Handling an event in process
