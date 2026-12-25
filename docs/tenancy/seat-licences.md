@@ -6,7 +6,7 @@ sidebar_label: Licences for outside seats
 # Tenancy: licences for outside seats
 
 An application can sell seats to people from outside the organization. A **licence** on the seat limits what the roles of the
-person give. Each permission has a class of action, and a licence allows a set of classes. System work of the application changes the
+person give. Each permission has a class of action. A licence allows a set of classes. System work of the application changes the
 licence of a seat. The access check applies the licence in C# and on Postgres.
 
 [Kinds of seat](your-module.md#kinds-of-seat) explains the kinds inside and outside the organization.
@@ -14,19 +14,18 @@ licence of a seat. The access check applies the licence in C# and on Postgres.
 ## An example with a free and a paid seat
 
 Mira works for a client of Harbor Works and has a guest's seat. Mira is on the project HQ refit with the role Client contact.
-The role gives `projects.view`, and Ada adds `projects.close` to the role. The licence `free` allows only viewing. The licence
-`paid` also allows approving, and closing a project is an approval of the work.
+The role gives `projects.view`. Ada adds `projects.close` to the role. The permission `projects.close` has the class `Approve`,
+because Mira accepts the work by closing the project. The licence `free` allows only the class `View`. The licence `paid` also allows
+the class `Approve`.
 
-The diagram shows what Mira holds on HQ refit. Purple is the licence, green is a permission that Mira holds, and red
-is a permission that the licence refuses.
+The diagram shows what Mira holds on HQ refit with each licence. The role gives both permissions. Purple is the licence, green is a
+permission that Mira holds, and red is a permission that the licence refuses.
 
 ```mermaid
 flowchart LR
-    role["<b>Client contact</b><br/><small>Mira's role</small>"] --> free["<b>free</b><br/><small>View</small>"]
-    role --> paid["<b>paid</b><br/><small>View, Approve</small>"]
-    free --> view["<b>projects.view</b><br/><small>View</small>"]
+    free["<b>free</b><br/><small>View</small>"] --> view["<b>projects.view</b><br/><small>View</small>"]
     free -. refused .-> close["<b>projects.close</b><br/><small>Approve</small>"]
-    paid --> view2["<b>projects.view</b><br/><small>View</small>"]
+    paid["<b>paid</b><br/><small>View, Approve</small>"] --> view2["<b>projects.view</b><br/><small>View</small>"]
     paid --> close2["<b>projects.close</b><br/><small>Approve</small>"]
     classDef strong fill:#5b2ec933,stroke:#5b2ec9,stroke-width:2px
     classDef good fill:#1f8a5b26,stroke:#1f8a5b
@@ -110,7 +109,7 @@ also needs the operator permission `platform.tenants.manage`.
 ## Refusal when the licence does not allow a permission
 
 The access manager of Membership returns `Tenancy.Seat.Licence-Required` when the caller would hold the permission with another
-licence. The arguments are `Permission` and `Licence`, so a screen can offer a paid seat. A caller whose role does not give the
+licence. The arguments are `Permission` and `Licence`. A screen can use them to offer a paid seat. A caller whose role does not give the
 permission gets `Membership.NotPermitted`.
 
 ## Reading the licence of a seat

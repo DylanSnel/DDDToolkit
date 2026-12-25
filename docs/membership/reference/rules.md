@@ -1068,8 +1068,8 @@ public PermissionAction Action { get; set; }
 The class of action of the permission, such as `PermissionAction.Work`. The default is `PermissionAction.None`, no class. The licence of a seat allows the classes that the application lists for the licence. A permission whose [`Kinds`](#kinds) list a kind of seat with licences needs a class. When every member holds that permission, its class is `PermissionAction.View`. The rules of Membership do not read the class.
 
 ```csharp
-[On<Project>(Action = PermissionAction.Work, Kinds = [SeatKinds.InOrganization, HarborSeatKinds.Stakeholder])]
-public const string EditInspections = "inspections.edit";
+[On<Project>(Action = PermissionAction.Approve, Kinds = [SeatKinds.InOrganization, HarborSeatKinds.Guest])]
+public const string Close = "projects.close";
 ```
 
 ### `ResourcePermission`
@@ -1340,7 +1340,7 @@ The kind of member `user` is, or `null` when it has no kind that counts now. Rea
 Error? RefusalFor(CurrentUserSnapshot user, string permission)
 ```
 
-The refusal for a `permission` that the application does not allow `user` on any resource, for example because of the licence of the user. `null` means that the application sets no limit. With a refusal, a role, ownership and reach from above do not give the permission. A caller that would hold the permission without the limit gets this error. Every other caller gets [`MembershipErrors.NotPermitted`](refusals.md#membershiperrorsnotpermitted). Like [`Find`](#findcurrentusersnapshot), `RefusalFor` reads no row. The default implementation returns `null`.
+The refusal for a `permission` that the application does not allow `user` on any resource, for example because of the licence of the user. `null` means that the application sets no limit. When `RefusalFor` returns a refusal, the caller does not hold the permission. A role, ownership or reach from above does not change that. A caller that would hold the permission without the limit gets this refusal. Every other caller gets [`MembershipErrors.NotPermitted`](refusals.md#membershiperrorsnotpermitted). Like [`Find`](#findcurrentusersnapshot), `RefusalFor` reads no row. The default implementation returns `null`.
 
 **Parameters**
 

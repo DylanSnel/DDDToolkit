@@ -699,8 +699,8 @@ One licence for a kind of seat outside the organization, as the application list
 ```csharp
 SeatLicences:
 [
-    new(HarborSeatKinds.Stakeholder, "free", [PermissionAction.Approve], IsDefault: true),
-    new(HarborSeatKinds.Stakeholder, "paid", [PermissionAction.Approve, PermissionAction.Work]),
+    new(HarborSeatKinds.Guest, "free", [], IsDefault: true),
+    new(HarborSeatKinds.Guest, "paid", [PermissionAction.Approve]),
 ]
 ```
 
