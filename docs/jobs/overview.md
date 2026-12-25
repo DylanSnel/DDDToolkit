@@ -62,7 +62,8 @@ classDiagram
 - **`JobQueue`** adds a job to the unit of work of the caller. The command that asks for a summary calls the queue.
 - **`JobRunner`** claims a due job and calls its handler. The background worker calls `RunNextAsync` in a loop.
 - **`IJobHandler<TInput>`** does the work of one kind. `CountInspectionsHandler` counts the inspections of a project.
-- **`IJobScope<TJob>`** connects Jobs to the access model of the application. `InspectionJobs` runs each job in its tenant.
+- **`IJobScope<TJob>`** sets the tenant on a new job (`Fill`), and begins system work for the read of the due jobs (`BeginSweep`) and
+  for the run of one job (`BeginFor`). The sample implements the interface in `InspectionJobs`.
 
 ## The sample
 

@@ -56,9 +56,8 @@ connection.
 
 ## Convert a document
 
-A handler of the application sends the Word document and gets the PDF or an error.
-
-**Inspections/MakeReport/MakeReportHandler.cs**
+A handler of the application sends the Word document and gets the PDF or an error. This snippet is an example. The Tenancy
+sample converts no documents.
 
 ```csharp
 var pdf = await converter.ConvertToPdfAsync(

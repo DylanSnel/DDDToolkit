@@ -591,11 +591,11 @@ Work that takes too long for a request, such as the PDF of an inspection, is a j
 write a job table or a polling `BackgroundService` by hand.
 
 - Declare the class with `[JobAggregate<JobId>]`, map it with `modelBuilder.AddJobs(Database, scope: job => job.TenantId)`, and
-  register it with `services.AddJobs<Job>(options => options.AddKind<MakeReport>("make-report"))` and
+  register it with `services.AddJobs<Job>(options => options.AddKind<CountInspections>("count-inspections"))` and
   `services.AddJobsEntityFramework<TContext>()`.
-- `JobQueue.EnqueueAsync(new MakeReport(id), key: ...)` adds the job to the unit of work. The caller saves. At most one job of a
+- `JobQueue.EnqueueAsync(new CountInspections(projectId), key: ...)` adds the job to the unit of work. The caller saves. At most one job of a
   kind waits per key.
-- The host that runs jobs sets `options.RunWorker = true` and registers `services.AddJobHandler<MakeReport, MakeReportHandler>()`.
+- The host that runs jobs sets `options.RunWorker = true` and registers `services.AddJobHandler<CountInspections, CountInspectionsHandler>()`.
 - `IJobHandler<TInput>.RunAsync` returns a `Result`. An `UnexpectedError` and an exception get another attempt. Every other error
   fails the job at once. A job can run more than once, so use `run.JobId` in the path of a file.
 - With Tenancy, implement `IJobScope<Job>`. `Fill` sets the tenant. `BeginSweep` returns `BeginSystemBypassingRowAccess()`.
