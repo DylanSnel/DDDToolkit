@@ -285,7 +285,7 @@ public sealed class AccessBehaviorTests
         one.AddScoped<IStreamPipelineBehavior<BasketLines, string>, BasketAccessStreamBehavior<BasketLines, string>>();
 
         FluentActions.Invoking(() => AccessBehaviorChecks.EnsureBehaviorsAreRegistered(one)).Should().Throw<InvalidOperationException>()
-            .WithMessage("BasketAccessBehavior<TMessage, TResponse>, the pipeline behavior the toolkit wrote to ask the access checks of IBasketRequest, is in the pipeline of some of its messages and not of AuditBaskets, RenameBasket: those reach their handlers*");
+            .WithMessage("BasketAccessBehavior<TMessage, TResponse>, the pipeline behavior the toolkit wrote to ask the access checks of IBasketRequest, is in the pipeline of some of its messages and not of AuditBaskets, CountBasketsQuery, RenameBasket: those reach their handlers*");
     }
 
     /// <summary>A copy of what a host registered, to change without changing the host.</summary>

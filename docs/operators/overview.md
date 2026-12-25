@@ -110,7 +110,7 @@ flowchart LR
 ```
 
 `[OrOwn]` on an operator id in the request adds a second way through. An operator then reads their own row without the
-permission ([A request for the operator themself](using-operators.md#a-request-for-the-operator-themself)).
+permission ([A request about the operator of the caller](using-operators.md#a-request-about-the-operator-of-the-caller)).
 
 `[NoOperatorAccount]` refuses the account of an operator. An application puts `[NoOperatorAccount]` on a request that
 gives the caller a seat, such as the acceptance of an invitation

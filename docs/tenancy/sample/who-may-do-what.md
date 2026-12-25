@@ -582,8 +582,9 @@ staff. With the dev login, the role goes to the people that `DevLogin:Operators`
   `[ForTenant] TenantId Tenant` member. The access check runs each handler as operator work in that tenant. The work is
   recorded as `operator`, with Orla's identity. A `Tenant` header that names another tenant gets
   `Tenancy.Tenant.Mismatch`.
-  - `CloseTenantCommand` and `ReopenTenantCommand` declare `[Operator]`, because they change a table of Tenancy. They also
-    declare `[RequiresOperatorPermission(TenantOperatorPermissions.Manage)]`, and the role `admin` of Orla has that permission. After
+  - `CloseTenantCommand` and `ReopenTenantCommand` declare `[Operator]`, because the two commands change a table of
+    Tenancy. The two commands also declare `[RequiresOperatorPermission(TenantOperatorPermissions.Manage)]`. The role `admin` of Orla
+    has the permission `platform.tenants.manage`. After
     Orla closes Harbor Works, the access check refuses Ada with `Tenancy.Tenant.Inactive`. After Orla reopens Harbor Works,
     Ada has the same roles. The GraphQL fields are `tenantClose` and `tenantReopen`.
   - `RenameTenantProject` declares `[Operator(Scope = ProjectMembership.Scope)]`, the scope of the Projects module. The
