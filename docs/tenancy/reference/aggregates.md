@@ -1852,7 +1852,7 @@ Stops an active, suspended or invited seat. The placements and grants of the sea
 public Result ForgetIdentity()
 ```
 
-Removes [`Identity`](#seat-seataggregatetseatid-ttenantid-tunitid-troleid) from a deactivated seat, for a request to erase the data of the person. The seat stays, because other rows hold its id. A person who accepts a new invitation gets a new seat, and nobody can reactivate this one. The method raises no event.
+Removes [`Identity`](#seat-seataggregatetseatid-ttenantid-tunitid-troleid) from a deactivated seat, for a request to erase the data of the person. The seat stays, because other rows hold its id. A person who accepts a new invitation gets a new seat. Nobody can reactivate the erased seat. The method raises no event.
 
 **Returns**: A success, or `Tenancy.Seat.State` when the seat is not deactivated.
 
