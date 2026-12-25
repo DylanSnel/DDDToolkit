@@ -10,6 +10,10 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 
 ## [Unreleased]
 
+## [0.74.0] - 2026-12-25
+
+DTS Pro 0.74.0 comes out with this release. This version changes only the docs and the agent skill.
+
 ### Added
 
 - The pages below `worklist/` and the agent skill describe Worklist, a new supporting domain of DTS Pro.
