@@ -1159,7 +1159,7 @@ public sealed class PostgresRowAccessScriptTests(PostgresRowAccessDatabase datab
     }
 
     [Fact]
-    public void A_restrictive_rule_for_a_new_aggregate_leaves_the_tables_of_its_entities_alone()
+    public void A_restrictive_rule_for_a_new_aggregate_puts_no_policy_on_the_tables_of_its_entities()
     {
         var narrowing = RowAccessRule.For<Ticket>("Nobody opens a ticket", RowOperations.Create, "{restrictive}(FALSE)", RowAccessRoles.User);
 

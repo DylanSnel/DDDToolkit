@@ -95,7 +95,8 @@ flowchart LR
 - The middleware reads the session from the database at every request. After Ada revokes the consent, the next request of Orla is
   refused.
 - The session belongs to one operator. Another operator who sends the id of the session gets `Tenancy.Support.Ended`.
-- A request without the header `Support-Session` runs as before.
+- `UseTenantSelection()` runs a request without the header `Support-Session` as the seat of the caller in the tenant of the header
+  `Tenant`.
 
 **On Postgres** the function `current_seat()` in the access files of Tenancy checks the session again for each statement. The function
 returns the seat of the consent when the session is live and belongs to the caller. Every
