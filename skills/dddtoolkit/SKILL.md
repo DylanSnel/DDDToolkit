@@ -874,7 +874,7 @@ public sealed record AllowSupportAccessCommand(SupportNote? Note, SupportRequest
 - `SupportAccessOptions` has `RequestLifetime` (7 days) and `ConsentLifetime` (8 hours).
 - The application writes the `[RowAccess]` rules of `SupportRequest` and `SupportConsent`. A restrictive rule for
   `RowAccessRoles.SystemIn` stops a command of an operator from adding a consent.
-- `AddSupportAccess` fixes the seat, the operator and the times after the insert, and the access file adds policies that refuse a change of a
+- After the insert, `AddSupportAccess` fixes the seat, the operator and the times. The access file adds policies that refuse a change of a
   revoked consent and of an ended session. Write no column rule for these columns.
 - Do not write an impersonation of a seat by hand. Full pages: `support-access/overview` and `support-access/using-support-access`.
 
