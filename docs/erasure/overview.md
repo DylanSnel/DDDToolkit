@@ -21,8 +21,8 @@ application erases the rows of its own tables.
 - **Receipt.** A module stores a receipt in its own tables. The receipt proves the erasure and keeps no name.
 - **Rejection.** A module that cannot erase the person rejects the request, for example because the person has no seat.
 
-The package erases no row by itself. The application writes one handler per module, because only the application knows its
-columns. The package has no screens. The package works in an application without Tenancy.
+The package erases no row by itself. The application writes one handler per module, because the columns with personal
+data differ in each application. The package has no screens. The package works in an application without Tenancy.
 
 ## How the pieces connect
 
@@ -67,7 +67,7 @@ classDiagram
 - **`IErasureService`** adds a request, records the report of a module and rejects a request. For example, `RequestAsync` adds the
   request of Leo.
 
-## The route of a request
+## Integration events between the modules
 
 Backoffice sends `ErasureRequestedV1` to each module, and each module sends `ErasureReportedV1` back. The application
 writes both integration events, and the names come from the Tenancy sample. The diagram shows the request of Leo. Purple: the
