@@ -9441,7 +9441,7 @@ The operator cases, `[Operator]`, are decided by the check `AddTenancyOperatorAc
 
 It registers the module's access manager per scope as well: `TAccessManager`, the `TenancyAccessManager` the generator writes for the module and fills in here.
 
-A module without a context calls `services.AddTenancyAccess<IBillingRequest>()` of `DTS.Tenancy`. `AddTenancyAccess<TRequests>()` adds the checks of `[InTenant]` and `[Operator]` only.
+A module without a context calls `services.AddTenancyAccess<ITidesRequest>()` of `DTS.Tenancy`. `AddTenancyAccess<TRequests>()` adds the checks of `[InTenant]` and `[Operator]` only.
 
 **Parameters**
 

@@ -422,8 +422,7 @@ flowchart LR
 - `AddTenancyAccess<TRequests>()` decides `[InTenant]` and `[Operator]`, with or without `[ForTenant]`. The method is in
   `DylansTechStack.Pro.Tenancy`, in the namespace `DTS.Tenancy`. In a module without a context, a request with
   `[RequiresPermission]`, `[AtUnit]` or `[AtAnyUnit]` stops with an `InvalidOperationException`. The check of a permission
-  queries the context of the module. The message names `AddTenancyAccess<TRequests, TContext>()`. In the sample, the module
-  Tides has no context and calls `AddTenancyAccess<ITidesRequest>()`.
+  queries the context of the module. The message names `AddTenancyAccess<TRequests, TContext>()`.
 - The check runs its queries over the module's context. That context maps the
   [read model](#what-a-module-reads-of-tenancy), or is Tenancy's context. When you registered
   `IDbContextFactory<TContext>`, the check uses a separate context from that factory.
