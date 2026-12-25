@@ -591,11 +591,11 @@ Work that takes too long for a request, such as the PDF of an inspection, is a j
 write a job table or a polling `BackgroundService` by hand.
 
 - Declare the class with `[JobAggregate<JobId>]`, map it with `modelBuilder.AddJobs(Database, scope: job => job.TenantId)`, and
-  register it with `services.AddJobs<Job>(options => options.AddKind<MakeReport>("make-report"))` and
+  register it with `services.AddJobs<Job>(options => options.AddKind<CountInspections>("count-inspections"))` and
   `services.AddJobsEntityFramework<TContext>()`.
-- `JobQueue.EnqueueAsync(new MakeReport(id), key: ...)` adds the job to the unit of work. The caller saves. At most one job of a
+- `JobQueue.EnqueueAsync(new CountInspections(projectId), key: ...)` adds the job to the unit of work. The caller saves. At most one job of a
   kind waits per key.
-- The host that runs jobs sets `options.RunWorker = true` and registers `services.AddJobHandler<MakeReport, MakeReportHandler>()`.
+- The host that runs jobs sets `options.RunWorker = true` and registers `services.AddJobHandler<CountInspections, CountInspectionsHandler>()`.
 - `IJobHandler<TInput>.RunAsync` returns a `Result`. An `UnexpectedError` and an exception get another attempt. Every other error
   fails the job at once. A job can run more than once, so use `run.JobId` in the path of a file.
 - With Tenancy, implement `IJobScope<Job>`. `Fill` sets the tenant. `BeginSweep` returns `BeginSystemBypassingRowAccess()`.
@@ -608,7 +608,7 @@ write a job table or a polling `BackgroundService` by hand.
 
 `IDocumentConverter` of `DylansTechStack.Pro.DocumentConversion` converts a Word document to a PDF. Register it with
 `AddDocumentConversion()` and, when the host has Gotenberg, `AddGotenbergConversion(new GotenbergOptions { Url = ... }, password)`.
-Full pages: `jobs/overview` and `document-conversion/overview`.
+Full pages: `jobs/overview`, `jobs/using-jobs`, `jobs/tenancy` and `document-conversion/overview`.
 
 ## Features
 
@@ -1030,7 +1030,7 @@ this skill:
 | The activity and the duration of each request (`DtsTelemetry`), OpenTelemetry in a host | `telemetry` |
 | Files through `IObjectStorage` and Supabase Storage | `supabase-storage` |
 | A table of files with kinds, slots, usage and clean-up (DTS Pro Storage) | `storage/overview` |
-| Background jobs with progress and attempts (DTS Pro Jobs) | `jobs/overview` |
+| Background jobs with progress and attempts (DTS Pro Jobs) | `jobs/overview`, `jobs/using-jobs`, `jobs/tenancy` |
 | A Word document to a PDF with Gotenberg (DTS Pro Document conversion) | `document-conversion/overview` |
 | Features that a tenant can have or miss (DTS Pro Features) | `features/overview`, `features/using-features`, `features/copies`, `features/rules` |
 | The colours and the logos of a tenant (DTS Pro Branding) | `branding/overview`, `branding/colours`, `branding/mail-colours-and-logos` |

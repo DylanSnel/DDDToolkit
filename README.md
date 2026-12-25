@@ -125,6 +125,8 @@ public partial class Order { }
 | [Worklist: storing and reading the list](docs/worklist/storing-and-reading.md) | The registration, the tables, the row access rules, `IWorklistReader` and the DataLoader |
 | [Storage](docs/storage/overview.md) | A supporting domain for files: stored files with kinds, uploads through signed URLs, slots, usage per category and kind, and the sweep |
 | [Jobs](docs/jobs/overview.md) | A supporting domain for background work: a job in the transaction of the change, claims, progress, attempts and one waiting job per key |
+| [Declare, add and run jobs](docs/jobs/using-jobs.md) | The job class and its kinds, the registration, `JobQueue.EnqueueAsync`, a handler, the options and the states of a job |
+| [Jobs with Tenancy](docs/jobs/tenancy.md) | `IJobScope<TJob>` for a worker that runs each job in its tenant, and the row access rules of the table `Jobs` on Supabase |
 | [Document conversion](docs/document-conversion/overview.md) | `IDocumentConverter` for a Word document to a PDF, with Gotenberg as the provider |
 | [Features](docs/features/overview.md) | A supporting domain for the parts of an application that a tenant can have or miss: its scope, its packages and how the classes connect |
 | [Features: declaring and changing](docs/features/using-features.md) | The catalogue, the classes, the registration, `[RequiresFeature]`, `FeatureService` and features per resource |
