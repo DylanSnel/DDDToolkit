@@ -37,8 +37,9 @@ DTS Pro 0.75.0 comes out with this release.
 ### Fixed
 
 - A restrictive rule for only `RowOperations.Create` puts its policy on the table of the aggregate, and puts no policy on the
-  tables of its entities. Before this version the policy also refused a new entity in an aggregate that existed, which is a change of the
-  aggregate. The next build writes a new access migration for a context with such a rule.
+  tables of its entities.
+- Before this version the policy also refused a new entity in an aggregate that existed, which is a change of the aggregate.
+- The next build writes a new access migration for a context with such a rule.
 
 ### Changed
 

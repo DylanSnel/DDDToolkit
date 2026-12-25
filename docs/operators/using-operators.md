@@ -110,6 +110,26 @@ has the permission.
 public sealed record GetOperatorQuery([OrOwn] OperatorId Operator) : IResultQuery<Operator>, IBackofficeRequest;
 ```
 
+The diagram shows the access check of `GetOperatorQuery`. Purple marks the request, green marks the two ways through, and red marks
+the refusal.
+
+```mermaid
+flowchart LR
+    request["<b>GetOperatorQuery</b><br/><small>[OrOwn] OperatorId</small>"]
+    own["<b>Own row</b><br/><small>the id is Orla's operator</small>"]
+    permission["<b>Permission</b><br/><small>platform.operators.view</small>"]
+    refused["<b>Access.Refused</b><br/><small>neither of the two</small>"]
+    request --> own
+    request --> permission
+    request --> refused
+    classDef strong fill:#5b2ec933,stroke:#5b2ec9,stroke-width:2px
+    classDef good fill:#1f8a5b26,stroke:#1f8a5b
+    classDef bad fill:#c93c3c24,stroke:#c93c3c
+    class request strong
+    class own,permission good
+    class refused bad
+```
+
 The template marks the account of the operator with `[Owner]`, so the application registers nothing for `[OrOwn]`. The refusal
 is `Access.Refused`, with the reasons of both requirements.
 
