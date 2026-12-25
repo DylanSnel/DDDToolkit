@@ -191,6 +191,7 @@ var berth = await fields.AddAsync<WorkOrder>(new FieldLabel([new("en", "Berth")]
 | `AddAsync` | Adds a field. The key comes from the label, so `Berth` gets the key `berth`. |
 | `RenameAsync`, `MoveAsync`, `SetRequiredAsync`, `SetFilterableAsync` | Change a field. The key stays the same. |
 | `SetUnitAsync` | Sets or removes the unit of a number, when no record has a value for the key. |
+| `MoveToEverySubtypeAsync` | Moves a field of one subtype to every record of the kind. The key and the values stay. |
 | `RemoveAsync`, `RestoreAsync` | Hide a field and show it again. The records keep their values. |
 | `DeleteAsync` | Deletes a field that the tenant added, when no record has a value for the key. |
 | `AddOptionAsync`, `RenameOptionAsync`, `MoveOptionAsync`, `DeleteOptionAsync` | Change the options of a field. |
@@ -233,6 +234,10 @@ var power = await fields.AddAsync<WorkOrder>(new NewField(new FieldLabel([new("e
 A field with a `Subtype` belongs to a part of the records. For example, the field `pressure` belongs to the installations of
 the type `pump`. `FieldAddress` names a field with its key and its subtype. Two subtypes can each have a field `pressure`. With
 `[Extensible("Works.Installation", KeysAreUniqueAcrossSubtypes = true)]`, the second field gets the key `pressure_2`.
+
+`MoveToEverySubtypeAsync` moves the field `pressure` from `pump` to every installation. The installations keep their values.
+The method returns `Extensibility.Field.Key-Taken` when another subtype also has a field `pressure`. A removed field keeps its
+key too.
 
 ## Filters and sort orders
 
@@ -319,6 +324,7 @@ query {
 | `Extensibility.Field.Unknown` | The key is no field, or the tenant removed the field. |
 | `Extensibility.Field.Subtype-Mismatch` | The field belongs to another subtype. |
 | `Extensibility.Field.Subtype-Invalid` | The key of the subtype has more than 100 characters. |
+| `Extensibility.Field.Key-Taken` | Another subtype also has a field with the key, so the field cannot belong to every record. |
 | `Extensibility.Field.HasValues` | A record has a value, so the field cannot be deleted. |
 | `Extensibility.Field.Supplied` | The application supplies the field, so the field cannot be deleted. |
 | `Extensibility.Field.Limit-Reached` | The tenant added 100 fields to the record kind. |

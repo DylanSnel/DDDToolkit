@@ -12,7 +12,8 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 
 ### Added
 
-- The docs and the agent skill describe the unit of a number field and who filled in a value, in Extensibility of DTS Pro.
+- The docs and the agent skill describe three additions to Extensibility of DTS Pro: the unit of a number field, who filled in a
+  value, and `MoveToEverySubtypeAsync`.
 
 ## [0.71.0] - 2026-12-25
 

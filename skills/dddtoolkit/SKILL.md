@@ -680,6 +680,7 @@ services.AddExtensibilityDataLoaders();                          // IFieldSchema
   the actor of a value. With Tenancy, `filledIn.ToRecorded<SeatId>()` returns `Recorded<SeatId>`.
 - A number has a unit with `new NewField(label, FieldType.Number) { Unit = UnitKey.Create("kw") }` or `SetUnitAsync`. Keep the list
   of units with their symbols in the application, and check the key against the list.
+- `MoveToEverySubtypeAsync` of the field service moves a field of one subtype to every record of the kind. The values stay.
 - `AddExtensibilityTypes()` adds the GraphQL types. The schema is the same for every tenant.
   `AddExtensibilityTypes(filledIn => filledIn.ToRecorded<SeatId>())` also adds the field `filledIn`. Use the same call in every
   source schema of a gateway.
