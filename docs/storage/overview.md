@@ -282,9 +282,19 @@ The category comes from the content type by a fixed map: `Image`, `Document`, `S
 deletes the object and then the row. A delete that fails stays on the row with its error, and a later run tries again
 after 1, 2, 4 and up to 64 minutes.
 
-The sweep runs as system work without row access rules, because it handles the rows of every tenant. It asks the
-`IFileTargets` of each target type which targets still exist, in batches of `SweepBatchSize` (100). A target type
-without an `IFileTargets` stops the sweep with an error.
+The sweep asks the `IFileTargets` of each target type which targets still exist, in batches of `SweepBatchSize` (100). A
+target type without an `IFileTargets` stops the sweep with an error.
+
+With `AddStorageTenancy`, the sweep runs once in each active or suspended tenant, as system work in that tenant:
+
+- The sweep reads and deletes only files of that tenant. The sweep calls `IFileTargets.ExistingAsync` with target ids of that
+  tenant.
+- The policies that Tenancy writes let system work read and write the rows of its tenant. So the module needs no `[RowAccess]`
+  rule for the sweep, and none for the classes that an `IFileTargets` reads, when those classes belong to a tenant.
+- The files of an archived tenant wait until the tenant is active again.
+
+Without Tenancy, the sweep runs once, as system work without row access rules. An application with another scope registers its own
+`IStorageSweepScope<TStoredFile>`.
 
 ## The errors
 

@@ -10,6 +10,13 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 
 ## [Unreleased]
 
+## [0.77.1] - 2026-12-25
+
+### Changed
+
+- The page of Storage and the agent skill say that the sweep of DTS Pro 0.77.1 runs once in each tenant with `AddStorageTenancy`. A
+  module needs no `[RowAccess]` rule for the sweep.
+
 ## [0.77.0] - 2026-12-25
 
 DTS Pro 0.77.0 comes out with this release.
