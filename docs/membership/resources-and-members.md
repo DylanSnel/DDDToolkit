@@ -321,7 +321,7 @@ The generator writes two services for a resource, into the project of the member
 | `ChangeRolePeriodAsync(resource, member, role, from, until)` | changes when a role of a member counts, with the same meaning of `null` | the permission marked `ManagesMembers` |
 | `TakeRoleAsync(resource, member, role)` | takes a role from a member | the permission marked `ManagesMembers` |
 | `RemoveAsync(resource, member)` | takes a member off, with its roles | the permission marked `ManagesMembers` |
-| `RemoveLeaverAsync(resource, member)` | takes a person who left the organization off. The method also removes the last owner ([Several owners](#several-owners)) | the permission marked `ManagesMembers` |
+| `RemoveLeaverAsync(resource, member)` | takes a person who left the organization off. On a resource with several owners, the method also removes the last owner ([Several owners](#several-owners)) | the permission marked `ManagesMembers`. Your handler of the event that ends a seat calls the method as system work. The access check lets system work pass |
 | `LeaveAsync(resource)` | takes the caller off, with its roles | to see the resource, and to be a member that is not the owner |
 | `NameOwnerAsync(resource, owner, formerOwner)` | names another owner ([Rules of the member list](#rules-of-the-member-list)) | the permission marked `NamesOwner` |
 | `OpenAsync(resource, owners)` | adds a new resource with its first owners ([Several owners](#several-owners)) | nothing more than the request's check |
