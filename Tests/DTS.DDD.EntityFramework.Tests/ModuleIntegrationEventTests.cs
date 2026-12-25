@@ -239,6 +239,24 @@ public sealed class ModuleIntegrationEventTests : IDisposable
     }
 
     [Fact]
+    public async Task The_save_of_a_handler_in_the_publishing_module_does_not_change_the_outbox_row()
+    {
+        var seen = new OutboxRowStates();
+        using var host = CreateHost(
+            module => module.Handle<ShelfOpenedV3, OutboxRowWatcher>(),
+            services: collection => collection.AddSingleton(seen));
+        await SaveShelfAsync(host);
+
+        var processed = await ProcessAsync(host);
+
+        processed.Should().Be(1);
+        seen.States.Should().Equal([EntityState.Unchanged], "the handler saves as the user of its module, who may hold no permission to change an outbox row");
+        var row = Row();
+        row.Attempts.Should().Be(1);
+        row.ProcessedAt.Should().NotBeNull();
+    }
+
+    [Fact]
     public async Task Two_consuming_modules_each_run_their_own_handlers_under_their_own_inbox()
     {
         var board = new ShelfBoard();
@@ -352,6 +370,24 @@ public sealed class ModuleIntegrationEventTests : IDisposable
         {
             var id = new MemberId(new Guid(contract.DisplayName[0], 0, 0, new byte[8]));
             context.People.Add(new Person(id, new PersonName(contract.DisplayName, "Lovelace"), null, new ValidDateOfBirth(new DateOnly(1815, 12, 10))));
+            return Task.CompletedTask;
+        }
+    }
+
+    /// <summary>The states of the tracked outbox rows that <see cref="OutboxRowWatcher"/> saw, shared with the test through the container.</summary>
+    private sealed class OutboxRowStates
+    {
+        public List<EntityState> States { get; } = [];
+    }
+
+    /// <summary>A consumer in the publishing module that records the state of each tracked outbox row and writes through the context.</summary>
+    [IntegrationEventConsumer("library.outbox-row-watcher")]
+    private sealed class OutboxRowWatcher(LibraryContext context, OutboxRowStates seen) : IIntegrationEventHandler<ShelfOpenedV3>
+    {
+        public Task HandleAsync(ShelfOpenedV3 contract, BaseTypes.IntegrationEventMessage message, CancellationToken cancellationToken = default)
+        {
+            seen.States.AddRange(context.ChangeTracker.Entries<OutboxMessage>().Select(entry => entry.State));
+            context.People.Add(new Person(MemberId.CreateUnique(), new PersonName("Ada", "Lovelace"), null, new ValidDateOfBirth(new DateOnly(1815, 12, 10))));
             return Task.CompletedTask;
         }
     }

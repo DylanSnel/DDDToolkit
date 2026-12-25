@@ -15,6 +15,13 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 - The docs and the agent skill describe the new packages `DylansTechStack.Pro.Jobs`, `DylansTechStack.Pro.Jobs.EntityFramework` and
   `DylansTechStack.Pro.DocumentConversion` of DTS Pro.
 
+### Fixed
+
+- A module handles an integration event that the same module publishes. `OutboxProcessor` keeps the stored `Attempts` on
+  the outbox row while the sinks run, so the save of the inbox writes no outbox row. Before, that save wrote the raised
+  `Attempts` as the user of the module, and Postgres refused it with `42501 permission denied` when that user held no
+  `UPDATE` on the outbox table.
+
 ## [0.74.0] - 2026-12-25
 
 DTS Pro 0.74.0 comes out with this release. This version changes only the docs and the agent skill.
