@@ -10,6 +10,11 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 
 ## [Unreleased]
 
+### Changed
+
+- The pages `docs/tenancy/who-may-do-what.md` and `docs/how-a-request-is-checked.md` and the agent skill describe
+  `AddTenancyAccess<TRequests>()` of DTS Pro. The method adds the access check for a module without a context.
+
 ## [0.71.0] - 2026-12-25
 
 DTS Pro 0.71.0 comes out with this release.

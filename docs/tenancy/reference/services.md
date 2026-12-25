@@ -8935,6 +8935,7 @@ Registration of Tenancy's storage-agnostic parts. The storage package registers 
 | [`AddTenancyDomainsCore(IServiceCollection, Action<TenancyDomainOptions<TTenantDomainId>>?)`](#addtenancydomainscoreiservicecollection-actiontenancydomainoptionsttenantdomainid) | Registers the domain service, closed over the application's domain class, for an application whose tenants verify their sign-in domains: everything of domains except their repository, which the storage package registers. |
 | [`AddTenancyJoinRequestsCore(IServiceCollection)`](#addtenancyjoinrequestscoreiservicecollection) | Registers the join service, closed over the application's join request class, for an application whose tenants let people join through a verified domain. |
 | [`AddTenancyOperatorAccess(IServiceCollection)`](#addtenancyoperatoraccessiservicecollection) | Registers the check of Tenancy's operator cases for the requests of `TRequests`: [`TenancyRequirement.Operator`](access.md#tenancyrequirementoperator) and [`TenancyRequirement.OperatorIn<TTenantId>`](access.md#tenancyrequirementoperatorinttenantid), which a request declares with [`OperatorAttribute`](access.md#operatorattribute). |
+| [`AddTenancyAccess(IServiceCollection)`](#addtenancyaccessiservicecollection) | Adds Tenancy's access check for the requests of a module without a context. |
 | [`AddTenancyPermissions(IServiceCollection, IEnumerable<Permission>)`](#addtenancypermissionsiservicecollection-ienumerablepermission) | Adds permissions to the catalogue by hand. |
 | [`SyncStarterRoles(IServiceCollection)`](#syncstarterrolesiservicecollection) | Brings every tenant's roles up to the starter roles they were made from, in the background, once the host has started: after its start-up checks, when it runs them, and after every hosted service has started. |
 
@@ -9073,7 +9074,7 @@ public static IServiceCollection AddTenancyOperatorAccess<TTenantId, TSeatId, TU
     where TRequests : class, IRequireAccess
 ```
 
-Registers the check of Tenancy's operator cases for the requests of `TRequests`: [`TenancyRequirement.Operator`](access.md#tenancyrequirementoperator) and [`TenancyRequirement.OperatorIn<TTenantId>`](access.md#tenancyrequirementoperatorinttenantid), which a request declares with [`OperatorAttribute`](access.md#operatorattribute). It refuses every caller who is no operator, and runs a command an operator sends as operator work. The storage package's `AddTenancyAccess` calls it beside the check of Tenancy's other cases, so an application calls that one. Adding it twice adds it once.
+Registers the check of Tenancy's operator cases for the requests of `TRequests`: [`TenancyRequirement.Operator`](access.md#tenancyrequirementoperator) and [`TenancyRequirement.OperatorIn<TTenantId>`](access.md#tenancyrequirementoperatorinttenantid), which a request declares with [`OperatorAttribute`](access.md#operatorattribute). It refuses every caller who is no operator, and runs a command an operator sends as operator work. `AddTenancyAccess` calls it beside the check of Tenancy's other cases, so an application calls that one. Adding it twice adds it once.
 
 **Parameters**
 
@@ -9086,6 +9087,47 @@ Registers the check of Tenancy's operator cases for the requests of `TRequests`:
 - `TUnitId`: The application's unit id.
 - `TRoleId`: The application's role id.
 - `TRequests`: The module's request interface.
+
+#### `AddTenancyAccess(IServiceCollection)`
+
+```csharp
+public static IServiceCollection AddTenancyAccess<TTenantId, TSeatId, TUnitId, TRoleId, TAccessManager, TRequests>(this IServiceCollection services)
+    where TTenantId : struct, IEntityId, IEquatable<TTenantId>
+    where TSeatId : struct, IEntityId, IEquatable<TSeatId>
+    where TUnitId : struct, IEntityId, IEquatable<TUnitId>
+    where TRoleId : struct, IEntityId, IEquatable<TRoleId>
+    where TAccessManager : TenancyAccessManager<TTenantId, TSeatId, TUnitId, TRoleId>
+    where TRequests : class, IRequireAccess
+```
+
+Adds Tenancy's access check for the requests of a module without a context. An example is a module that only calls a tide service:
+
+```csharp
+services.AddTenancyAccess<ITidesRequest>();
+```
+
+The checks decide `[InTenant]` and `[Operator]`, with or without `[ForTenant]`, and query no database.
+
+The checks decide no permission, because the check of a permission queries the context of the module. A request with `[RequiresPermission]`, `[AtUnit]` or `[AtAnyUnit]` stops with an `InvalidOperationException` that names `AddTenancyAccess<TRequests, TContext>()` of `DTS.Tenancy.EntityFramework`. A module with such a request calls that registration.
+
+The generator writes `AddTenancyAccess<TRequests>()` into each project of a module that declares Tenancy's classes, or that names Tenancy's ids with `[assembly: TenancyIds<...>]`. The method is in the namespace `DTS.Tenancy`. `AddTenancy` registers Tenancy itself in the same container. A second call for the same interface adds nothing.
+
+**Parameters**
+
+- `services`: The service collection.
+
+**Type parameters**
+
+- `TTenantId`: The application's tenant id.
+- `TSeatId`: The application's seat id.
+- `TUnitId`: The application's unit id.
+- `TRoleId`: The application's role id.
+- `TAccessManager`: The access manager of the module, `TenancyAccessManager`. The call registers it per scope.
+- `TRequests`: The module's request interface, which every command and query of the module implements.
+
+**Exceptions**
+
+- `ArgumentNullException`: `services` is null.
 
 #### `AddTenancyPermissions(IServiceCollection, IEnumerable<Permission>)`
 
@@ -9191,7 +9233,7 @@ Registers Tenancy, stored with Entity Framework.
 | [`AddTenancyInvitations(IServiceCollection, Action<TenancyInvitationOptions<TInvitationId>>?)`](#addtenancyinvitationsiservicecollection-actiontenancyinvitationoptionstinvitationid) | Registers invitations over `TContext`, the context whose model calls `AddTenancyInvitations`, for an application that invites people into a tenant: the invitation manager, `TInvitationService`, the application's `InvitationService`, and the repositories it loads and keeps invitations through. |
 | [`AddTenancyDomains(IServiceCollection, Action<TenancyDomainOptions<TTenantDomainId>>?)`](#addtenancydomainsiservicecollection-actiontenancydomainoptionsttenantdomainid) | Registers tenant domains over `TContext`, the context whose model calls `AddTenancyDomains`, for an application whose tenants verify their sign-in domains: the domain service, `TTenantDomainService`, the application's `TenantDomainService`, the repository, and the TXT lookup over DNS-over-HTTPS. |
 | [`AddTenancyJoinRequests(IServiceCollection)`](#addtenancyjoinrequestsiservicecollection) | Registers joining a tenant through a verified domain over `TContext`, the context whose model calls `AddTenancyJoinRequests`. |
-| [`AddTenancyAccess(IServiceCollection)`](#addtenancyaccessiservicecollection) | Adds Tenancy's access check to the checks the requests of one module are held to (`AccessChecks<TRequests>`): what decides the cases of [`TenancyRequirement`](access.md#tenancyrequirement) a request of that module declares, before its handler runs. |
+| [`AddTenancyAccess(IServiceCollection)`](#addtenancyaccessiservicecollection-1) | Adds Tenancy's access check to the checks the requests of one module are held to (`AccessChecks<TRequests>`): what decides the cases of [`TenancyRequirement`](access.md#tenancyrequirement) a request of that module declares, before its handler runs. |
 
 #### `AddTenancy(IServiceCollection, Action<TenancyOptions<TTenantId, TSeatId, TUnitId, TRoleId>>?)`
 
@@ -9398,6 +9440,8 @@ The operator cases, `[Operator]`, are decided by the check `AddTenancyOperatorAc
 `AddTenancyAccess<IBillingRequest, BillingContext>` is generated into the project that declares Tenancy's classes, closed over their four ids (`TemplateRegistrationAttribute`), or into a project of the same `[assembly: Module]` that declares none. A module that only asks Tenancy declares none of the classes, and says which of its ids are Tenancy's once, with `[assembly: TenancyIds<TenantId, SeatId, OrganizationUnitId, RoleId>]` in its application project: the project of the module that holds its context then gets it too. Tenancy itself is registered by `AddTenancy`, in the same container; adding the check for an interface more than once is harmless.
 
 It registers the module's access manager per scope as well: `TAccessManager`, the `TenancyAccessManager` the generator writes for the module and fills in here.
+
+A module without a context calls `services.AddTenancyAccess<IBillingRequest>()` of `DTS.Tenancy`. That call adds the checks of `[InTenant]` and `[Operator]` only.
 
 **Parameters**
 
