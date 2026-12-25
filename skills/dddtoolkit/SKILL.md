@@ -839,7 +839,7 @@ The mistakes it prevents most often:
   generated into the module's project that holds the context, and into no project above it: an API project
   that composes the module calls that project's own public registration, not the generated one.
 - Child entities, value objects and collections need no mapping code, and child entities get no `DbSet`.
-- `AddDDDToolkitConventions()` stores an enum as the name of its value. Mark an enum `[StoredAsNumber]` to keep it a
+- `AddDDDToolkitConventions()` stores an enum as the name of its value, also in a value object (0.71.0). Mark an enum `[StoredAsNumber]` to keep it a
   number, for a large table or a hot index. An owned collection gets the table `{Owner}{Navigation}`, such as
   `OrderLines`.
 - A module never holds another module's entity (DDD00023) or names what it does not publish (DDD00022).
