@@ -149,8 +149,8 @@ sequenceDiagram
     App-->>Orla: Tenancy.Support.Ended
 ```
 
-The client leaves out the header `Support-Session` when it ends the session. A command with the header is refused, also the command that
-ends the session.
+The client leaves out the header `Support-Session` when it ends the session. The access check refuses
+every command with the header. This includes the command that ends the session.
 
 ## The methods of `ISupportAccessService`
 

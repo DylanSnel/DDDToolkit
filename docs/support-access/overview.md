@@ -6,7 +6,7 @@ slug: /support-access
 
 # Support access
 
-Support access is an optional part of [Tenancy](../tenancy/overview.md) of DTS Pro, with packages of its own. An operator reads what one seat of a
+Support access is an optional part of [Tenancy](../tenancy/overview.md) of DTS Pro. Its packages are separate from the packages of Tenancy. An operator reads what one seat of a
 tenant reads, after that seat gave consent. For example, Ada of Harbor Works has a question about the project Pier 7. Orla works
 for the company behind the application. Ada gives consent, and Orla opens the project with the permissions of Ada.
 
