@@ -778,7 +778,16 @@ public sealed record AddOperatorCommand(OperatorAddress Address, OperatorName Na
 - `[Operator]` of Tenancy lets the handler read and change every tenant. A command of an operator that changes a tenant has both
   attributes. A request about the operators needs only `[RequiresOperatorPermission]`.
 - `IOperatorService` checks no permission. `IOperatorService` has `ListAsync`, `GetAsync`, `GetCallerAsync`, `AddAsync`, `GrantRoleAsync`,
-  `RevokeRoleAsync` and `OffboardAsync`. An operator cannot revoke a role of themself or offboard themself.
+  `RevokeRoleAsync` and `OffboardAsync`. An operator cannot revoke a role of themself or offboard themself. An operator gives and
+  takes only the permissions that the operator has (`Operators.Role.ExceedsOwn`).
+- An application in which operators add and change roles declares `[OperatorRoleAggregate<OperatorRoleId>]` on a class
+  `OperatorRole`, calls `modelBuilder.AddOperatorRoles()` and `services.AddOperatorRolesEntityFramework<BackofficeContext>()`
+  after `AddOperatorsEntityFramework`, and gets `IOperatorRoleService` with `ListAsync`, `AddAsync`, `RenameAsync`,
+  `ChangePermissionsAsync` and `RemoveAsync`. A role in code is fixed.
+  `new OperatorRoleDefinition(key, permissions) { Name = …, IsStarter = true }` declares a starter role that an operator can
+  change. The start-up task calls `SyncAsync` before `AddFirstAsync`.
+- With stored roles, a `[RowAccess]` rule asks `user.HoldsOperatorPermission(permission)` of the package
+  `DylansTechStack.Pro.Operators.Postgres`. `[OperatorTokenRoles]` marks the list of token roles that may run its function.
 - A start-up task calls `AddFirstAsync` as system work to add the first operator. The host calls `SignInAsync` after the sign-in,
   as system work, with an address that the identity provider verified.
 - Put the operators in a context with a schema apart from Tenancy. The start-up check of Tenancy refuses a function in its schema that
