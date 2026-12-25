@@ -844,7 +844,7 @@ module keeps the requests. Each module with personal data erases the rows of its
 [ErasureStep<ErasureStepId>] public sealed partial class ErasureStep;
 
 // The module with the requests
-services.AddErasure(options => options.AddModule("tenants", "seat"));   // module, then its scopes
+services.AddErasure(options => options.AddModule(ErasureModules.Tenants, ErasureScopes.Seat));   // module, then its scopes
 services.AddErasureEntityFramework<BackofficeContext>();                // IErasureService
 modelBuilder.AddErasure();
 outbox.AddErasureDomainEvents();
