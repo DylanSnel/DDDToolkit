@@ -874,7 +874,7 @@ on the request is optional. Use `[Own]` for leaving a tenant, or for `CloseAccou
   and what the caller's own alternative must still meet there, with `OwnAlternative` on `[PermissionMarker]`.
 - **One permission, or a named resource.** The bare `[OrOwn]` pairs with the request's only permission, on a marker
   or in `[RequiresPermission]`. An attribute of a package that states a permission counts too, such as
-  `[RequiresOperatorPermission]` of [Operators](operators/using-operators.md#a-request). The package marks such an attribute with
+  `[RequiresOperatorPermission]` of [Operators](operators/using-operators.md#a-request-that-requires-an-operator-permission). The package marks such an attribute with
   `IsPermission = true` on `[StatesRequirement]`. Beside two or more permissions, `[OrOwn<TResource>]` names the resource of the
   `[OnResource]` it pairs with. The caller's own is then an alternative to that permission only. The `Any` takes the
   place of that marker's call among the request's requirements, and the request still requires every other
