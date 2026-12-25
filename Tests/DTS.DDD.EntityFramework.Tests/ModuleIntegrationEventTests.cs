@@ -250,7 +250,7 @@ public sealed class ModuleIntegrationEventTests : IDisposable
         var processed = await ProcessAsync(host);
 
         processed.Should().Be(1);
-        seen.States.Should().Equal([EntityState.Unchanged], "the handler saves as the user of its module, who may hold no permission to change an outbox row");
+        seen.States.Should().Equal([EntityState.Unchanged], "the handler saves as the scoped system role, which may hold no UPDATE privilege on the outbox table");
         var row = Row();
         row.Attempts.Should().Be(1);
         row.ProcessedAt.Should().NotBeNull();

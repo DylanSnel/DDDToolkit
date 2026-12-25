@@ -602,9 +602,9 @@ public sealed class OutboxProcessor<TContext> where TContext : DbContext
         }
 
         // The row holds its stored Attempts while the sinks run. InProcessSink hands the message to a handler of a
-        // module, and the inbox saves the work of that handler through this context as the user of the module. That
-        // user may hold no permission to change an outbox row, so the save must not write the row. The inbox row
-        // stops a second run of the handler after a lost lease.
+        // module. The inbox saves the work of that handler through this context as the scoped system role
+        // (ddd_system_in by default). That role may hold no UPDATE privilege on the outbox table, so the save must
+        // not write the row. The inbox row stops a second run of the handler after a lost lease.
         message.Attempts--;
         try
         {
