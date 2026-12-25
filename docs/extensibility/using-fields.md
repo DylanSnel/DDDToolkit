@@ -144,7 +144,8 @@ Rhea, and the berth gets the moment and the seat of Leo.
 The class `FieldFilledIn` holds the moment and the actor of a value. The property `FilledIn` of the value returns the
 `FieldFilledIn`.
 
-The diagram shows the save of Leo. Purple: the `FieldFilledIn` that the save writes; green: the `FieldFilledIn` that stays.
+The diagram shows the save of Leo. Purple: the `FieldFilledIn` that the save writes; green: the `FieldFilledIn` that stays; grey:
+the caller and the save.
 
 ```mermaid
 flowchart LR
@@ -153,8 +154,10 @@ flowchart LR
     save -- "the value is equal" --> discipline["<b>discipline</b><br/><small>Rhea, 24 December</small>"]
     classDef strong fill:#5b2ec933,stroke:#5b2ec9,stroke-width:2px
     classDef good fill:#1f8a5b26,stroke:#1f8a5b
+    classDef muted fill:none,stroke:#9a9ab5,stroke-dasharray:4 3,color:#9a9ab5
     class berth strong
     class discipline good
+    class leo,save muted
 ```
 
 **Works.Application/WorkOrders/GetWorkOrder/GetWorkOrder.cs, the read**
