@@ -3049,7 +3049,7 @@ What a new role is made from.
 | `RoleKey? Key { get; init; }` | The role's key, unique in its tenant ([`RoleKey`](#rolekey)). `null` gives the key from `FromStarterRole`, or else from `Name`, with [`RoleKey.FromText`](#fromtextstring). The services make the key unique before they make the role. |
 | `Guid? ResourceId { get; init; }` | The id of the one resource that the role is for, such as a workshop, or `null` for a role that a member of every resource can hold. Only a role with [`RoleAudience.Resource`](#roleaudience) has this id. |
 | `IReadOnlyCollection<string>? Kinds { get; init; }` | The kinds of seat outside the organization that the role is for. A role with kinds has the audience [`RoleAudience.Outside`](#roleaudience). `null` with that audience means every kind outside the organization. |
-| `RoleAudience Audience { get; init; }` | What the role is meant for. A role with [`Kinds`](#roledraft) has the audience [`RoleAudience.Outside`](#roleaudience). |
+| `RoleAudience Audience { get; init; }` | What the role is meant for ([`RoleAudience`](#roleaudience)). The audience never changes after the role is made. A role with [`Kinds`](#roledraft) has the audience [`RoleAudience.Outside`](#roleaudience). |
 
 #### `RoleDraft(string, string, IReadOnlyCollection<string>, string?, RoleKey?, RoleAudience, Guid?, IReadOnlyCollection<string>?)`
 
