@@ -507,6 +507,10 @@ await notifications.PublishAsync(
 - A `DedupeKey` supersedes the listed notification of the recipient with the same key.
 - `RetractAsync(subject, typeKeys, reasonKey, keep, by)` supersedes the notifications about a subject when the work is
   done, such as an approval that Leo already gave. Their deliveries that have not gone out are cancelled.
+- `DueAt` holds the deadline of the work, for example the last day of an inspection. The list of the recipient can then show that
+  the work is late. The property is `null` for a notification without a deadline.
+- `ChangeDueAtAsync(subject, typeKeys, dueAt)` changes the deadline of the listed notifications about a subject. The recipients
+  get no new notification and no new mail.
 
 ### A mail to an address
 
@@ -583,6 +587,11 @@ await notifications.PublishAsync(
 `ListAsync(recipient, page)` returns a page of the listed notifications, newest first. `CountUnreadAsync` returns the
 number of unread ones. `MarkReadAsync`, `MarkReadBeforeAsync` and `DismissAsync` change them. Each method takes the
 recipient and finds only the recipient's own notifications.
+
+`new NotificationPage(WithRetracted: true)` also returns the notifications that `RetractAsync` superseded. The list can then
+show Tove that Leo approved the invitation, with the reason in `SupersededReasonKey` and the person in `SupersededBy`. The
+page leaves out a notification that a newer notification with the same `DedupeKey` replaced. `UnreadOnly` leaves out every
+retracted notification.
 
 ## Deliveries about a subject
 
