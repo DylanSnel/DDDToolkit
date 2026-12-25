@@ -141,7 +141,9 @@ The save of the context stores the moment and the actor next to each value that 
 discipline `electrical` and the berth `B1`. Leo changes the berth to `B2` a day later. The discipline keeps the moment and the seat of
 Rhea, and the berth gets the moment and the seat of Leo.
 
-The diagram shows the save of Leo. Purple: the entry that the save writes; green: the entry that stays.
+The class `FieldFilledIn` holds the moment and the actor of a value. The property `FilledIn` of the value returns it.
+
+The diagram shows the save of Leo. Purple: the `FieldFilledIn` that the save writes; green: the `FieldFilledIn` that stays.
 
 ```mermaid
 flowchart LR
@@ -167,10 +169,10 @@ Recorded<SeatId>? filledIn = berth.FilledIn?.ToRecorded<SeatId>();
   the class of `Created` and `Changed` in Tenancy.
 - `FilledIn` is `null` for a value from before DTS Pro 0.72.0, and for a value that is not saved yet.
 - A value of system work has the kind `System`, for example a value from an import.
-- `AddExtensibilityEntityFramework` registers the interceptor that writes the entry. The options of the context must call
+- `AddExtensibilityEntityFramework` registers the interceptor that writes the `FieldFilledIn` of each changed value. The options of the context must call
   `UseDDDToolkit(provider)` to add the interceptor. The start-up check `entity-framework.toolkit-wired` and the first save refuse a
   context without the interceptor.
-- The column `Fields` stores the entries under the key `$filled`. A field key starts with a letter, so no field can have
+- The column `Fields` stores the `FieldFilledIn` of each value under the key `$filled`. A field key starts with a letter, so no field can have
   this key.
 
 ## Changing the fields of a tenant
