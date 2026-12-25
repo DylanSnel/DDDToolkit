@@ -8,9 +8,9 @@ slug: /jobs
 
 Jobs is a supporting domain of DTS Pro for work that takes too long for a request, such as the PDF of an inspection. A handler
 adds a job in the transaction of its change. A worker runs the job later, on the same host or on another host. The table
-`Jobs` holds the status, the progress and the result, so a screen can show them.
+`Jobs` has a column for the status, the progress and the result. A query reads these columns for a screen.
 
-## What it covers
+## Scope of Jobs
 
 - **One transaction.** The job and the change are saved together. A change that is rolled back leaves no job.
 - **Claims.** A worker claims a job for a fixed time, 5 minutes by default. When the worker stops, another worker claims the
@@ -116,7 +116,7 @@ services.AddScoped<IJobScope<Job>, TenantJobs>();
 | `MaxAttempts` of a kind | 5 | How many attempts a job gets. |
 | `ClaimFor` of a kind | 5 minutes | How long a worker holds a job. Each progress report starts the time again. |
 
-Each module with jobs has its job class, its table and its call to `AddJobs`. A host with two of these modules sees two classes
+Each module with jobs has its job class, its table and its call to `AddJobs`. A host with two of these modules has two classes
 with the name `JobQueue`. One module renames its classes with `[assembly: TemplateFacadeName("JobQueue", "InspectionJobs")]`.
 
 ## Add a job
@@ -195,7 +195,7 @@ flowchart LR
 ## Jobs with Tenancy
 
 The worker reads the due jobs of every tenant, and runs each job in the tenant of the job. The application implements
-`IJobScope<Job>` for both.
+`IJobScope<Job>` for the read of the due jobs and for the run of a job in its tenant.
 
 **Inspections/TenantJobs.cs**
 
@@ -206,11 +206,53 @@ public sealed class TenantJobs(TenancyAccessManager access) : IJobScope<Job>
 
     public IDisposable BeginSweep() => access.BeginSystemBypassingRowAccess();
 
-    public IDisposable BeginFor(Job job) => access.BeginSystemIn(job.TenantId, scope: "jobs");
+    public IDisposable BeginFor(Job job) => access.BeginSystemIn(job.TenantId, scope: "inspections-jobs");
 }
 ```
 
-The job class needs a `[RowAccess]` rule that lets the caller read the jobs of their tenant, as every table that the API reads.
+### Row access rules for a Supabase database
+
+On a Supabase database, a query fails when its role has no privilege on the table. The export writes the privileges and the
+policies from the `[RowAccess]` rules. The job class needs three rules, because three roles use the table `Jobs`:
+
+| Role | Operations | Who uses the role |
+|---|---|---|
+| `RowAccessRoles.User` | `Read`, `Create` and `Change` | A caller adds a job and reads its progress. `Change` is for a second request that updates the waiting job. |
+| `RowAccessRoles.System` | `Read` and `Remove` | `BeginSweep`: the worker reads the due jobs of every tenant and deletes old jobs. |
+| `RowAccessRoles.SystemIn` | `Read` and `Change` | `BeginFor`: the worker claims a job and saves its progress and its outcome. |
+
+**Inspections/JobWorkerFindsDueJobsAndDeletesOldJobs.cs**
+
+```csharp
+[RowAccess<Job>(RowOperations.Read | RowOperations.Remove, To = [RowAccessRoles.System])]
+public static partial class JobWorkerFindsDueJobsAndDeletesOldJobs
+{
+    public static bool Allows(Job job, IRowUser user) => true;
+}
+```
+
+**Inspections/JobWorkerRunsTheJobsOfATenant.cs**
+
+```csharp
+[RowAccess<Job>(RowOperations.Read | RowOperations.Change, To = [RowAccessRoles.SystemIn])]
+public static partial class JobWorkerRunsTheJobsOfATenant
+{
+    public static bool Allows(Job job, IRowUser user) => user.FindClaim("scope") == "inspections-jobs";
+}
+```
+
+- `FindClaim("scope")` reads the scope that `BeginSystemIn` got. System work with another scope gets no rows from this rule.
+- Each table that a handler reads or changes also needs a rule for `RowAccessRoles.SystemIn` with the scope. For example, the
+  handler of a summary counts inspections, so the class `Inspection` has a rule with `RowOperations.Read`.
+- Without the rule for `RowAccessRoles.System`, the query for the due jobs fails on a missing privilege, and no job runs.
+
+See [row level security](../row-level-security.md#the-scoped-system-role) for the roles.
+
+## The sample
+
+The Tenancy sample of DTS Pro has a job in the module Inspections. A member who sees a project asks for a summary of its
+inspections with `POST /projects/{id}/inspections/summary` or the mutation `inspectionsSummarize`. The worker counts the
+inspections. The field `inspectionSummary` of a project returns the status, the progress and the counts.
 
 ## Test a handler
 

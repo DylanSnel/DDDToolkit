@@ -599,7 +599,11 @@ write a job table or a polling `BackgroundService` by hand.
 - `IJobHandler<TInput>.RunAsync` returns a `Result`. An `UnexpectedError` and an exception get another attempt. Every other error
   fails the job at once. A job can run more than once, so use `run.JobId` in the path of a file.
 - With Tenancy, implement `IJobScope<Job>`: `Fill` sets the tenant, `BeginSweep` begins `BeginSystemBypassingRowAccess()` and
-  `BeginFor` begins `BeginSystemIn(job.TenantId, scope: "jobs")`.
+  `BeginFor` begins `BeginSystemIn(job.TenantId, scope: "inspections-jobs")`.
+- On Supabase the job class needs three `[RowAccess<Job>]` rules: `Read | Create | Change` to `RowAccessRoles.User`,
+  `Read | Remove` to `RowAccessRoles.System` with `Allows => true` for `BeginSweep`, and `Read | Change` to
+  `RowAccessRoles.SystemIn` with `user.FindClaim("scope") == "inspections-jobs"` for `BeginFor`. Each table that a handler reads
+  or changes needs a rule for `RowAccessRoles.SystemIn` with the same scope.
 
 `IDocumentConverter` of `DylansTechStack.Pro.DocumentConversion` converts a Word document to a PDF. Register it with
 `AddDocumentConversion()` and, when the host has Gotenberg, `AddGotenbergConversion(new GotenbergOptions { Url = ... }, password)`.
