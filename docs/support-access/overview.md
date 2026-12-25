@@ -60,7 +60,8 @@ classDiagram
 - **The request** holds the name of the operator and the reason. Orla asks Harbor Works for access because of a question about Pier 7.
 - **The consent** names the seat that gave it. Ada gives consent, so the consent names the seat of Ada.
 - **The session** holds the operator who works with the consent. Orla has one live session on the consent of Ada.
-- **`ISupportAccessService`** changes the three classes and lists the open requests and the live consents.
+- **`ISupportAccessService`** changes the three classes and lists the open requests and the live consents. For example, `AllowAsync` gives the
+  consent of Ada and approves the request of Orla.
 
 ## Access check of a session
 
