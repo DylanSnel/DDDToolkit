@@ -1767,6 +1767,7 @@ Every method that changes the seat takes who makes the change, `by`, and puts it
 | [`Suspend(TenancyActor<TSeatId>?)`](#suspendtenancyactortseatid) | Stops an active seat for now. |
 | [`Reactivate(TenancyActor<TSeatId>?)`](#reactivatetenancyactortseatid-1) | Makes a suspended or deactivated seat active again. |
 | [`Deactivate(DateTimeOffset, TenancyActor<TSeatId>?)`](#deactivatedatetimeoffset-tenancyactortseatid) | Stops an active, suspended or invited seat. |
+| [`ForgetIdentity()`](#forgetidentity) | Removes [`Identity`](#seat-seataggregatetseatid-ttenantid-tunitid-troleid) from a deactivated seat, for a request to erase the data of the person. |
 | [`Place(TUnitId, bool, DateTimeOffset, TSeatId?, TenancyActor<TSeatId>?)`](#placetunitid-bool-datetimeoffset-tseatid-tenancyactortseatid) | Places the seat in a unit. |
 | [`Withdraw(TUnitId, TenancyActor<TSeatId>?)`](#withdrawtunitid-tenancyactortseatid) | Withdraws the seat from a unit: every role it holds there is revoked first, each with its own event, and then the placement goes. |
 | [`MakePrimary(TUnitId, TenancyActor<TSeatId>?)`](#makeprimarytunitid-tenancyactortseatid) | Makes the placement in `unit` the seat's primary one. |
@@ -1844,6 +1845,16 @@ Stops an active, suspended or invited seat. The placements and grants of the sea
 - `by`: Who makes the change, for the event; `null` when nobody is named.
 
 **Returns**: A success, or `Tenancy.Seat.State` when the seat is already deactivated.
+
+#### `ForgetIdentity()`
+
+```csharp
+public Result ForgetIdentity()
+```
+
+Removes [`Identity`](#seat-seataggregatetseatid-ttenantid-tunitid-troleid) from a deactivated seat, for a request to erase the data of the person. The seat stays, because other rows hold its id. A person who accepts a new invitation gets a new seat, and nobody can reactivate this one. The method raises no event.
+
+**Returns**: A success, or `Tenancy.Seat.State` when the seat is not deactivated.
 
 #### `Place(TUnitId, bool, DateTimeOffset, TSeatId?, TenancyActor<TSeatId>?)`
 

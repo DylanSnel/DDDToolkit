@@ -876,6 +876,44 @@ public sealed record AllowSupportAccessCommand(SupportNote? Note, SupportRequest
   revoked consent and of an ended session. Write no column rule for these columns.
 - Do not write an impersonation of a seat by hand. Full pages: `support-access/overview` and `support-access/using-support-access`.
 
+## Erasure
+
+An application that erases the personal data of a person on request uses Erasure of DTS Pro (`DylansTechStack.Pro.Erasure`). One
+module keeps the requests. Each module with personal data erases the rows of its own tables and stores a receipt.
+
+```csharp
+[ErasureRequestAggregate<ErasureRequestId>] public sealed partial class ErasureRequest;
+[ErasureStep<ErasureStepId>] public sealed partial class ErasureStep;
+
+// The module with the requests
+services.AddErasure(options => options.AddModule(ErasureModules.Tenants, ErasureScopes.Seat));   // module, then its scopes
+services.AddErasureEntityFramework<BackofficeContext>();                // IErasureService
+modelBuilder.AddErasure();
+outbox.AddErasureDomainEvents();
+
+// Each module that erases rows
+modelBuilder.AddErasureReceipts();
+outbox.AddErasureReceiptEvents();
+```
+
+- `IErasureService` checks no permission. `IErasureService` has `ListAsync`, `RequestAsync`, `CompleteStepAsync` and `RejectAsync`. A request has
+  one step for each module of its scope, and the last report completes the request.
+- The application maps `ErasureRequested<TRequestId>` and `ErasureReported` to integration events of its own. Both maps are
+  `IOutboundIntegrationEvent` classes.
+- The handler of a module begins system work in the tenant of the request, erases the rows and adds
+  `new ErasureReceipt(request, module, scope, subject, rows, rejection, at)` in the same save. A receipt with a rejection says why
+  the module erased nothing.
+- Call a service of Tenancy, such as `ISeatService.DeactivateAsync`, in a service scope of its own. A refusal of the service
+  leaves its transaction open, and a receipt in that scope is lost.
+- A handler that copies a person from an integration event first asks `context.IsErasedAsync(scope, subject, ct)`, and skips an
+  erased person.
+- `seat.ForgetIdentity()` removes the user id of the person from a deactivated seat. A person who accepts a new invitation gets a
+  new seat. Without the call, the invitation reactivates the erased seat.
+- The project that exports the Supabase migrations references `DylansTechStack.Pro.Erasure.EntityFramework`, so the generator writes
+  the policies of `ErasureReceipts`. The application writes the `[RowAccess]` rules of its requests.
+- Write no name in the legal basis or the rejection, because the request stays. Full pages: `erasure/overview` and
+  `erasure/using-erasure`.
+
 ## History of records
 
 An application that shows who changed what uses Audit of DTS Pro (`DylansTechStack.Pro.Audit`). Put `[Audited]` on the
@@ -1147,6 +1185,7 @@ this skill:
 | Clients with contacts, locations and a log (DTS Pro Clients) | `clients/overview`, `clients/using-clients` |
 | The people who run the application, with roles in code or in a table (DTS Pro Operators) | `operators/overview`, `operators/using-operators` |
 | Operators who read what a seat reads, with its consent (DTS Pro Support access) | `support-access/overview`, `support-access/using-support-access` |
+| Requests to erase the personal data of a person (DTS Pro Erasure) | `erasure/overview`, `erasure/using-erasure` |
 | The history of a record, who changed what and when (DTS Pro Audit) | `audit/overview` |
 | One list with the open work of a person (DTS Pro Worklist) | `worklist/overview`, `worklist/publishing-work`, `worklist/storing-and-reading` |
 | A web app that signs in through the API and holds no token (`AddBff`, `AddSupabaseBff`, `UseBff`, `MapSupabaseBff`) | `bff` |
