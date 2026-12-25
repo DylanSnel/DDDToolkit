@@ -240,12 +240,12 @@ public sealed class OutboxSignalTests : IDisposable
         return host;
     }
 
-    /// <summary>Counts the updates that claim outbox rows.</summary>
+    /// <summary>Counts the updates that claim outbox rows. The mark of a delivered row is an update of <c>SaveChanges</c>.</summary>
     private sealed class Claims(OutboxSignalTests test) : DbCommandInterceptor
     {
         public override async ValueTask<int> NonQueryExecutedAsync(DbCommand command, CommandExecutedEventData eventData, int result, CancellationToken cancellationToken = default)
         {
-            if (eventData.CommandSource == CommandSource.ExecuteUpdate)
+            if (command.CommandText.StartsWith("UPDATE \"OutboxMessages\"", StringComparison.Ordinal) && eventData.CommandSource != CommandSource.SaveChanges)
             {
                 Interlocked.Increment(ref test._claims);
                 if (result == 0 && test._onClaimed is { } claimed)
