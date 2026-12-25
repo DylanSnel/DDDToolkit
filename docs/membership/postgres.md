@@ -345,6 +345,24 @@ The access file then has these policies for `authenticated`:
 | "Managers raise the version" on the resource | raise the `Version` of the resource. The function `workshops_row_kept` compares the new row with the stored row and refuses a change of another column. |
 | The policies on the two member tables | add, change and remove the rows of the members and of their roles. The lock policies still require the permission that manages the role set of the row. |
 
+The diagram shows a lead of the workshop who saves the members without a rule for a change. Purple marks the policies that the
+setting writes, green a change that Postgres accepts, and red a change that Postgres refuses.
+
+```mermaid
+flowchart LR
+    lead["<b>Workshop lead</b><br/><small>manages the staff</small>"] --> policies["<b>Managers raise the version</b><br/><small>calls workshops_row_kept</small>"]
+    lead --> locks["<b>Member policies</b><br/><small>check the role set</small>"]
+    policies --> version["<b>Version</b><br/><small>raised</small>"]
+    locks --> rows["<b>Two member tables</b><br/><small>rows written</small>"]
+    policies -. refused .-> name["<b>Name of the workshop</b><br/><small>unchanged</small>"]
+    classDef strong fill:#5b2ec933,stroke:#5b2ec9,stroke-width:2px
+    classDef good fill:#1f8a5b26,stroke:#1f8a5b
+    classDef bad fill:#c93c3c24,stroke:#c93c3c
+    class policies,locks strong
+    class version,rows good
+    class name bad
+```
+
 - The default is `false`. The access file then has none of these policies.
 - The caller needs your row access rule for reading the resource. Without a rule for `RowOperations.Read` for `RowAccessRoles.User`,
   the export writes none of these policies.
