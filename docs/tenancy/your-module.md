@@ -813,12 +813,12 @@ Result<Tenant> harbor = await tenants.ProvisionAsync(
 
 ### A tenant without an administrator
 
-An operator can make a tenant for a customer before the application knows the identity of an administrator. Pass `null` as `AdminIdentity`. The new tenant has an
-organization, a root unit and the starter roles, and has no seat. System work in the tenant then invites the first
-administrator with `InvitationService.IssueAsync` ([Invitations](invitations.md)).
+An operator can make a tenant for a customer before the administrator of the customer has an account. Pass `null` as
+`AdminIdentity`. The new tenant has an organization, a root unit and the starter roles, and has no seat. System work in
+the tenant then invites the first administrator with `InvitationService.IssueAsync` ([Invitations](invitations.md)).
 
-In the sample, the operator Orla makes a tenant for a new customer and invites the first administrator. The diagram shows the state after each step.
-Purple: the tenant without a seat; green: the first seat.
+In the sample, the operator Orla makes a tenant for a new customer and invites the first administrator. The diagram
+shows the state after each step. Purple: the tenant without a seat; green: the first seat.
 
 ```mermaid
 flowchart LR
@@ -837,7 +837,7 @@ flowchart LR
 ```csharp
 [Operator]
 [RequiresOperatorPermission(TenantOperatorPermissions.Manage)]
-public sealed record ProvisionTenantCommand(string Slug, string Name, string Administrator)
+public sealed partial record ProvisionTenantCommand(string Slug, string Name, [MaskEmail] string Administrator)
     : IResultCommand<InvitationService.IssuedInvitation>, ITenantsRequest;
 ```
 
@@ -878,7 +878,8 @@ using (access.BeginSystemIn(tenant.Id))
   tenant exists without an invitation.
 - Until the administrator accepts the invitation, the access check refuses a signed-in caller in the tenant with `Tenancy.NotSeated`.
   System work and the commands of an operator still run.
-- The sample exposes the command as the mutation `tenantProvision`. The sample's handler also asks the identity provider for an account and mails the link, as its `InvitePerson` does.
+- The sample exposes the command as the mutation `tenantProvision`. The handler of the sample also requests an
+  account from the identity provider and mails the link, as the handler of `InvitePerson` does.
 
 ### Handling an event in process
 
