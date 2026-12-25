@@ -439,7 +439,7 @@ These problems are found:
 - a permission or a role set names a kind by value that `declared` does not hold;
 - a declared kind is in two role sets, through the group of its side in one and by its value in the other;
 - a declared kind may hold two permissions marked `EveryMember`, through the group of its side in one permission and by its value in the other;
-- a permission that manages access lists a kind outside the organization. Such a permission is one that `managesAccess` returns `true` for, one marked `ManagesMembers` or `NamesOwner`, or one that a role set names in `membersManagedWith`. A role set with `membersMayManage: true` lets its kinds hold the permission that manages the set;
+- a permission that manages access lists a kind outside the organization. A permission manages access when `managesAccess` returns `true` for the permission, when it is marked `ManagesMembers` or `NamesOwner`, or when a role set names the permission in `membersManagedWith`. A role set with `membersMayManage: true` lets its kinds hold the permission that manages the set;
 - the catalogue leaves out a kind that a permission lists.
 
 ### `MembershipRulesAttribute<TMember>`
@@ -866,7 +866,7 @@ Rules that declare no sets have one set, with no name, for the kinds inside the 
 | `IReadOnlyList<string> Kinds { get; }` | The kinds of seat in the set: kinds by their value, and the groups `SeatKinds.InOrganization` and `SeatKinds.OutsideOrganization`. |
 | `IReadOnlyList<DeclaredRole> Declared { get; }` | The roles declared in the set: its starter roles, where a customer makes the roles, or its fixed roles. |
 | `string? MembersManagedWith { get; }` | The permission that manages the members of this set, or `null` for the first set, which is managed with the permission marked `ManagesMembers` ([`MembershipRules.MembersManagedWith`](#membersmanagedwithroleset)). |
-| `bool MembersMayManage { get; }` | Whether the members of this set may manage the set. The permission that manages the members of a set ([`MembershipRules.MembersManagedWith`](#membersmanagedwithroleset)) lists a kind outside the organization only when this is `true` and the set holds that kind. The host refuses to start otherwise. |
+| `bool MembersMayManage { get; }` | Whether the members of this set may manage the set. The permission that manages the members of a set ([`MembershipRules.MembersManagedWith`](#membersmanagedwithroleset)) lists a kind outside the organization only when `MembersMayManage` is `true` and the set holds that kind. Otherwise the host refuses to start. |
 | `bool HoldsInside { get; }` | Whether the set lists `SeatKinds.InOrganization`: every kind inside the organization is in it. |
 | `bool HoldsOutside { get; }` | Whether the set lists `SeatKinds.OutsideOrganization`: every kind outside the organization is in it. |
 | `IReadOnlyList<string> KindValues { get; }` | The kinds the set names by their value, such as `stakeholder`, without the two groups. |
