@@ -818,8 +818,8 @@ public sealed record AddOperatorCommand(OperatorAddress Address, OperatorName Na
 - The ids `GrantedBy` and `RevokedBy` of a grant have `[Bookkeeping]`. Add the operators to the GraphQL type of the grant with
   `IOperatorByIdDataLoader`.
 - `IOperatorService` checks no permission. `IOperatorService` has `ListAsync`, `GetAsync`, `GetCallerAsync`, `AddAsync`, `GrantRoleAsync`,
-  `RevokeRoleAsync` and `OffboardAsync`. An operator cannot revoke a role of themself or offboard themself. An operator gives and
-  takes only the permissions that the operator has (`Operators.Role.ExceedsOwn`).
+  `RevokeRoleAsync` and `OffboardAsync`. An operator cannot revoke a role of themself or offboard themself. An operator grants and
+  revokes only roles whose permissions the operator has (`Operators.Role.ExceedsOwn`).
 - An application in which operators add and change roles declares `[OperatorRoleAggregate<OperatorRoleId>]` on a class
   `OperatorRole`. The context calls `modelBuilder.AddOperatorRoles()`. The infrastructure calls
   `services.AddOperatorRolesEntityFramework<BackofficeContext>()` after `AddOperatorsEntityFramework`. `IOperatorRoleService` has
@@ -827,7 +827,8 @@ public sealed record AddOperatorCommand(OperatorAddress Address, OperatorName Na
   `new OperatorRoleDefinition(key, permissions) { Name = …, IsStarter = true }` declares a starter role that an operator can
   change. The start-up task calls `SyncAsync` before `AddFirstAsync`.
 - With stored roles, a `[RowAccess]` rule calls `user.HoldsOperatorPermission(permission)` of the package
-  `DylansTechStack.Pro.Operators.Postgres`. `[OperatorTokenRoles]` marks the list of token roles that may run its function.
+  `DylansTechStack.Pro.Operators.Postgres`. `[OperatorTokenRoles]` marks the list of token roles whose database
+  role may run the function `holds_operator_permission`.
 - A start-up task calls `AddFirstAsync` as system work to add the first operator. The host calls `SignInAsync` after the sign-in,
   as system work, with an address that the identity provider verified.
 - Put the operators in a context with a schema apart from Tenancy. The start-up check of Tenancy refuses a function in its schema that
@@ -874,7 +875,7 @@ public sealed record AllowSupportAccessCommand(SupportNote? Note, SupportRequest
 - `SupportAccessOptions` has `RequestLifetime` (7 days) and `ConsentLifetime` (8 hours).
 - The application writes the `[RowAccess]` rules of `SupportRequest` and `SupportConsent`. A restrictive rule for
   `RowAccessRoles.SystemIn` stops a command of an operator from adding a consent.
-- `AddSupportAccess` fixes the seat, the operator and the times after the insert, and the access file adds policies that refuse a change of a
+- After the insert, `AddSupportAccess` fixes the seat, the operator and the times. The access file adds policies that refuse a change of a
   revoked consent and of an ended session. Write no column rule for these columns.
 - Do not write an impersonation of a seat by hand. Full pages: `support-access/overview` and `support-access/using-support-access`.
 

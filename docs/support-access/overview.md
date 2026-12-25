@@ -67,7 +67,7 @@ classDiagram
 
 The client of the operator sends two headers with each request: `Tenant` with the tenant, and `Support-Session` with the id of the
 session. `UseTenantSelection()` of Tenancy reads both headers. The request then runs as the seat of the consent. The access check
-reads the permissions of this seat, and the operator reads no more than the seat reads.
+reads the permissions of this seat. The operator reads no more than the seat reads.
 
 The diagram shows the steps for a request with the header `Support-Session`. Purple: the check; green: the handler runs; red: the
 refusal.
