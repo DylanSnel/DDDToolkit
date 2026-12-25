@@ -64,14 +64,15 @@ jobs:
           wc -l .review/pr.diff
           rm -f .review/new.diff .review/previous.md
           mode=full
-          # Only a comment of this workflow counts. Everyone can write a comment on a public repository.
+          # Another person can write a comment that starts with the same marker. The filter on github-actions[bot] keeps
+          # only the comment of this workflow.
           gh api "repos/$GITHUB_REPOSITORY/issues/$NUMBER/comments?per_page=100" \
             --jq '[.[] | select(.user.login == "github-actions[bot]" and (.body | startswith("<!-- claude-review -->")))][0].body // empty' > .review/last.md
           read -r last verdict < <(sed -nE '2s/^<!-- reviewed ([0-9a-f]{40}) (PASS|FAIL) -->.*/\1 \2/p' .review/last.md) || true
           if [ -n "${last:-}" ] && git cat-file -e "$last^{commit}" 2>/dev/null; then
-            # The last reviewed commit, merged with the part of the base branch that the head has. The diff from that tree to
-            # the head leaves out what a merge of the base branch brought in. Exit code 1 means a conflict, and the
-            # tree then holds conflict markers.
+            # git merge-tree merges the last reviewed commit with the merge base of the base branch and the head, and writes
+            # the result as a tree. The diff from this tree to the head leaves out what a merge of the base branch
+            # brought in. git merge-tree exits with code 1 on a conflict, and the tree then holds conflict markers.
             tree=$(git merge-tree --write-tree "$last" "$(git merge-base "$BASE" "$HEAD")") && code=0 || code=$?
             if [ "$code" -le 1 ]; then
               git diff --find-renames "$(head -n 1 <<< "$tree")" "$HEAD" > .review/new.diff
@@ -116,8 +117,8 @@ jobs:
              or when no rule covers it.
           2. .review/new.diff holds the lines that changed since that review. Go through this diff file by file and check
              every line that it adds or changes.
-          The earlier review accepted all other lines of the pull request. Do not report them, also not when you see a
-          deviation. The one exception is a line that became wrong through a change in .review/new.diff, for example a
+          The earlier review accepted all other lines of the pull request. Do not report those lines, even when one of
+          those lines breaks a rule. The one exception is a line that became wrong through a change in .review/new.diff, for example a
           design that no longer matches the code. .review/pr.diff is there for context."
           else
             scope="This is the first review of the pull request. Later reviews read only new lines, so a deviation that you leave
@@ -174,7 +175,7 @@ jobs:
           HEAD: ${{ github.event.pull_request.head.sha }}
         run: |
           marker='<!-- claude-review -->'
-          # The commit is stored only with a verdict. Without a verdict the next push gets the same review again.
+          # Without a verdict the comment holds no reviewed commit, and the next push gets a review of the complete diff.
           verdict=$(grep -v '^[[:space:]]*$' .review/review.md | tail -n 1 | sed -nE 's/^[[:space:]]*VERDICT: (PASS|FAIL)[[:space:]]*$/\1/p')
           reviewed=""
           if [ -n "$verdict" ]; then reviewed="<!-- reviewed $HEAD $verdict -->"; fi
