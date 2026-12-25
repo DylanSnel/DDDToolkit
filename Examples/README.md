@@ -640,7 +640,7 @@ Tenancy/
       Examples.Tenancy.Audit.Infrastructure        the context with the entries and the inbox, marked [SupabaseMigrations], its migrations, EfHistoryReads, the row rules in Access/, AddAuditInfrastructure
       Examples.Tenancy.Audit.Api                   the module's entry, AuditModule, the route GET /projects/{id}/history and the GraphQL field project { history }
     Worklist/                                               no domain project, since DTS.Worklist has the row class
-      Examples.Tenancy.Worklist.Application        ListMyWorkQuery in the feature MyWork, which reads through the DataLoader of the package
+      Examples.Tenancy.Worklist.Application        ListMyWorkQuery, which reads through the DataLoader of the package
       Examples.Tenancy.Worklist.Infrastructure     the context with the rows and the inbox, marked [SupabaseMigrations], its migrations, the row rules in Access/, AddWorklistInfrastructure
       Examples.Tenancy.Worklist.Api                the module's entry, WorklistModule, and the GraphQL field myWork. The module has no routes
   Shared/

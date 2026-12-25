@@ -97,7 +97,7 @@ The handler of the request reads through the DataLoader. Two fields in one docum
 database once. `IWorklistRequest` is the interface that every request of the module implements. The
 [access check](../access-requirements.md) of the module checks the requests with this interface.
 
-**Worklist.Application/MyWork/ListMyWork.cs**
+**Worklist.Application/MyWork/ListMyWork/ListMyWork.cs**
 
 ```csharp
 [InTenant]
