@@ -207,7 +207,8 @@ public static partial class SystemWorkGivesNoSupportConsent
 A rule for an update covers every column of a row. A seat with `tenancy.settings.manage` can also write to the tables without the
 application, for example through the Data API of Supabase. The package therefore adds two limits to every application.
 
-`AddSupportAccess` fixes the other columns after the insert. The access file grants no role an `UPDATE` of a fixed column:
+After the insert, `AddSupportAccess` fixes every column that the table below does not list, such as the seat, the operator and the
+end time. The access file grants no role an `UPDATE` of a fixed column:
 
 | Table | Columns that an update can change |
 |---|---|
