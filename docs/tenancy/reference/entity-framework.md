@@ -1579,7 +1579,7 @@ The seats in `seats` of `tenant` whose licence allows `permission`. The storage 
 
 **Remarks**
 
-Read with the function [`TenancyFunctionNames.SeatsLicensedFor`](#tenancyfunctionnames) where the option [`TenancyDatabaseOptions.DatabaseKeepsRights`](#tenancydatabaseoptions) is on, and in a context that `AddTenancyReadFunctions` maps, whose rows have no licence. The value is `null` in every other case.
+The method calls the function [`TenancyFunctionNames.SeatsLicensedFor`](#tenancyfunctionnames) when the option [`TenancyDatabaseOptions.DatabaseKeepsRights`](#tenancydatabaseoptions) is on. A context that `AddTenancyReadFunctions` maps also calls the function, because the rows of that context have no licence. The method returns `null` in every other case.
 
 #### `RoleToAdmitAsync(TTenantId, TRoleId, CancellationToken)`
 

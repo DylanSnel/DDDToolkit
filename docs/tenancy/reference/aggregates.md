@@ -1863,7 +1863,7 @@ Gives the seat another licence. The roles, grants and memberships of the seat st
 
 - `licence`: The name of the licence.
 - `catalogue`: The licences there are for each kind of seat.
-- `by`: Who makes the change, for the event; `null` when nobody is named.
+- `by`: The actor of the change, for the event. The value is `null` when the caller names no actor.
 
 **Returns**: A success, or `Tenancy.Seat.Licence-Unknown` when the catalogue has no such licence for the seat's kind.
 

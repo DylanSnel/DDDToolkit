@@ -1065,7 +1065,7 @@ public const string View = "projects.view";
 public PermissionAction Action { get; set; }
 ```
 
-The class of action of the permission, such as `PermissionAction.Work`. The default is `PermissionAction.None`, no class. A package that keeps licences allows permissions by their class. A permission whose [`Kinds`](#kinds) list a kind of seat with licences then needs a class, and a permission that every member holds has the class `PermissionAction.View`. The rules of Membership do not read the class.
+The class of action of the permission, such as `PermissionAction.Work`. The default is `PermissionAction.None`, no class. The licence of a seat allows the classes that the application lists for the licence. A permission whose [`Kinds`](#kinds) list a kind of seat with licences needs a class. When every member holds that permission, its class is `PermissionAction.View`. The rules of Membership do not read the class.
 
 ```csharp
 [On<Project>(Action = PermissionAction.Work, Kinds = [SeatKinds.InOrganization, HarborSeatKinds.Stakeholder])]
@@ -1344,8 +1344,8 @@ The refusal for a `permission` that the application does not allow `user` on any
 
 **Parameters**
 
-- `user`: The caller a question is asked for: a signed-in user.
-- `permission`: The permission asked about.
+- `user`: The signed-in caller.
+- `permission`: The permission to check.
 
 #### `Require(CurrentUserSnapshot)`
 

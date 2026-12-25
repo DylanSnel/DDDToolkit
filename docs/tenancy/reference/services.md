@@ -2297,7 +2297,7 @@ Task<Result<TSeat>> ChangeLicenceAsync(
     CancellationToken cancellationToken)
 ```
 
-Gives a seat another licence of its kind. The method writes one column of the seat and no row of a role, a grant or a member. The seat holds what the new licence allows from its next request. Only system work in the tenant changes a licence, so the application checks first that the licence is paid.
+Gives a seat another licence of its kind. The method writes one column of the seat and no row of a role, a grant or a member. The seat holds what the new licence allows from its next request. Only system work in the tenant changes a licence. The application decides when a seat gets another licence, for example after a payment.
 
 **Parameters**
 
@@ -2319,7 +2319,7 @@ The refusals of the result: `Access.SystemOnly` for a seat, `Tenancy.Seat.NotFou
 
 ```csharp
 await using var scope = access.BeginSystemIn(tenant);
-await seats.ChangeLicenceAsync(mira, "paid", cancellationToken);
+var seat = await seats.ChangeLicenceAsync(mira, "paid", cancellationToken);
 ```
 
 #### `ChangeLicenceAsync(TSeat, string, CancellationToken)`
@@ -2352,7 +2352,7 @@ The refusals of the result: `Access.SystemOnly` for a seat, `Tenancy.Seat.NotFou
 **Example**
 
 ```csharp
-mira = await seats.ChangeLicenceAsync(mira, "paid", cancellationToken);
+var seat = await seats.ChangeLicenceAsync(mira, "paid", cancellationToken);
 ```
 
 #### `ReactivateAsync(TSeatId, CancellationToken)`
@@ -3308,7 +3308,7 @@ public Task<Result<TSeat>> ChangeLicenceAsync(
     CancellationToken cancellationToken)
 ```
 
-Gives a seat another licence of its kind. The method writes one column of the seat and no row of a role, a grant or a member. The seat holds what the new licence allows from its next request. Only system work in the tenant changes a licence, so the application checks first that the licence is paid.
+Gives a seat another licence of its kind. The method writes one column of the seat and no row of a role, a grant or a member. The seat holds what the new licence allows from its next request. Only system work in the tenant changes a licence. The application decides when a seat gets another licence, for example after a payment.
 
 **Parameters**
 
@@ -3330,7 +3330,7 @@ The refusals of the result: `Access.SystemOnly` for a seat, `Tenancy.Seat.NotFou
 
 ```csharp
 await using var scope = access.BeginSystemIn(tenant);
-await seats.ChangeLicenceAsync(mira, "paid", cancellationToken);
+var seat = await seats.ChangeLicenceAsync(mira, "paid", cancellationToken);
 ```
 
 #### `ChangeLicenceAsync(TSeat, string, CancellationToken)`
@@ -3363,7 +3363,7 @@ The refusals of the result: `Access.SystemOnly` for a seat, `Tenancy.Seat.NotFou
 **Example**
 
 ```csharp
-mira = await seats.ChangeLicenceAsync(mira, "paid", cancellationToken);
+var seat = await seats.ChangeLicenceAsync(mira, "paid", cancellationToken);
 ```
 
 #### `ReactivateAsync(TSeatId, CancellationToken)`

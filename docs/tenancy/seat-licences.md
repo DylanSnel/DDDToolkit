@@ -18,11 +18,11 @@ person give. This page covers:
 ## An example with a free and a paid seat
 
 Mira works for a client of Harbor Works and has a guest's seat. Mira is on the project HQ refit with the role Client contact.
-The role gives `projects.view`, and Ada adds `projects.close` to the role. The licence `free` allows only viewing. The licence `paid` also allows
-approving, and closing a project is an approval of the work.
+The role gives `projects.view`, and Ada adds `projects.close` to the role. The licence `free` allows only viewing. The licence
+`paid` also allows approving, and closing a project is an approval of the work.
 
-The diagram shows what Mira holds on HQ refit. Purple is the licence, green is a permission that Mira holds, red is a
-permission that the licence refuses, and grey is the role, which stays the same.
+The diagram shows what Mira holds on HQ refit. Purple is the licence, green is a permission that Mira holds, and red
+is a permission that the licence refuses.
 
 ```mermaid
 flowchart LR
@@ -35,8 +35,6 @@ flowchart LR
     classDef strong fill:#5b2ec933,stroke:#5b2ec9,stroke-width:2px
     classDef good fill:#1f8a5b26,stroke:#1f8a5b
     classDef bad fill:#c93c3c24,stroke:#c93c3c
-    classDef muted fill:none,stroke:#9a9ab5,stroke-dasharray:4 3,color:#9a9ab5
-    class role muted
     class free,paid strong
     class view,view2,close2 good
     class close bad
@@ -46,7 +44,7 @@ A licence gives no permission. Mira needs the role and the licence to close HQ r
 
 ## The class of action of a permission
 
-The module sets `Action` on the level of a permission. `PermissionAction` has four classes:
+The module sets `Action` in the `[On<T>]` attribute of a permission. `PermissionAction` has four classes:
 
 | Class | For a permission that |
 |---|---|
@@ -100,7 +98,7 @@ The application changes the licence as system work, for example after it receive
 
 ```csharp
 await using var scope = access.BeginSystemIn(tenant);
-await seats.ChangeLicenceAsync(mira, "paid", cancellationToken);
+(await seats.ChangeLicenceAsync(mira, "paid", cancellationToken)).ThrowIfFailure();
 ```
 
 - `ChangeLicenceAsync` writes the column `Licence` of one row of `Seats`. It writes no row of a role, a grant or a member.
@@ -113,7 +111,7 @@ await seats.ChangeLicenceAsync(mira, "paid", cancellationToken);
 An operator can also change a licence, with a command marked `[Operator]`. The sample has `ChangeSeatLicenceCommand`. The command
 also needs the operator permission `platform.tenants.manage`.
 
-## The refusal
+## Refusal when the licence does not allow a permission
 
 The access manager of Membership returns `Tenancy.Seat.Licence-Required` when the caller would hold the permission with another
 licence. The arguments are `Permission` and `Licence`, so a screen can offer a paid seat. A caller whose role does not give the

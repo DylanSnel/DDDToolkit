@@ -527,7 +527,7 @@ The licence that the seat of the user stores, or the default licence of the kind
 
 **Exceptions**
 
-- `InvalidOperationException`: The current user was made with other id types: two Tenancy registrations with different ids.
+- `InvalidOperationException`: The current user has the id types of another Tenancy registration.
 
 **Example**
 
