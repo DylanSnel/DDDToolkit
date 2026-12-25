@@ -14,6 +14,8 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 
 - The pages `docs/operators/overview.md` and `docs/operators/using-operators.md` describe Operators of DTS Pro, a supporting
   domain for the people who run an application. The agent skill has the section Operators.
+- `IsPermission = true` on `[StatesRequirement]` states that the attribute of a package requires a permission. `[OrOwn]` on a
+  member then pairs with that attribute. Without `IsPermission`, `[OrOwn]` beside the attribute stays `DDD00085`.
 - The docs and the agent skill describe the new packages `DylansTechStack.Pro.Jobs`, `DylansTechStack.Pro.Jobs.EntityFramework` and
   `DylansTechStack.Pro.DocumentConversion` of DTS Pro.
 

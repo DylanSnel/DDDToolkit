@@ -325,7 +325,8 @@ internal sealed record RequestRequirement(
                 && states.ConstructorArguments[1].Value is string method)
             {
                 var queriesOnly = states.NamedArguments.Any(static named => named.Key == "QueriesOnly" && named.Value.Value is true);
-                found.Add(new Stated(attribute, attributeClass, factory, method, queriesOnly, StatedKind.Call, ImpliesOf(states)));
+                var statesPermission = states.NamedArguments.Any(static named => named.Key == "IsPermission" && named.Value.Value is true);
+                found.Add(new Stated(attribute, attributeClass, factory, method, queriesOnly, StatedKind.Call, ImpliesOf(states)) { StatesPermission = statesPermission });
             }
         }
 
@@ -983,6 +984,9 @@ internal sealed record RequestRequirement(
     {
         public bool IsPermission => Kind == StatedKind.Permission;
 
+        /// <summary>Whether its package says that it requires a permission, with <c>IsPermission</c>, so that <c>[OrOwn]</c> pairs with it.</summary>
+        public bool StatesPermission { get; init; }
+
         public bool IsAnonymous => Is(Class, KnownTypes.AllowAnonymousAttribute);
 
         /// <summary>The class the request derives from that carries it, or <see langword="null"/> for one the request carries itself.</summary>
@@ -1087,11 +1091,15 @@ internal sealed record RequestRequirement(
     /// </summary>
     private sealed record Part(Stated? Stated, Marker? Place)
     {
-        /// <summary>Whether it is a permission: <c>[RequiresPermission]</c>, or a permission marker.</summary>
-        public bool IsPermission => Place is not null || Stated?.IsPermission == true;
+        /// <summary>
+        /// Whether it is a permission: <c>[RequiresPermission]</c>, a permission marker, or a requirement attribute whose
+        /// package marks it <c>[StatesRequirement(..., IsPermission = true)]</c>.
+        /// </summary>
+        public bool IsPermission => Place is not null || Stated is { IsPermission: true } or { StatesPermission: true };
 
-        /// <summary>What it shares with another permission of its kind: a marker's class and the type of its member, or <c>[RequiresPermission]</c>.</summary>
-        public string Kind => Place?.PlaceKind ?? KnownTypes.RequiresPermissionAttribute;
+        /// <summary>What it shares with another permission of its kind: a marker's class and the type of its member, or the requirement attribute.</summary>
+        public string Kind => Place?.PlaceKind
+            ?? (Stated is { StatesPermission: true } stated ? stated.Class.OriginalDefinition.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat) : KnownTypes.RequiresPermissionAttribute);
 
         /// <summary>The part as a message names it: <c>[InTenant]</c>, <c>'Unit' [AtUnit]</c>.</summary>
         public string Named => Place?.Named ?? Stated!.Named;
@@ -1590,8 +1598,8 @@ internal sealed record RequestRequirement(
 
             if (!type.IsAbstract)
             {
-                var unread = orOwn.Where(marker => permissions.Count == 0 && !ReadWithABase(marker, StatedKind.Permission)).Select(marker => (marker, "requires no permission. [OrOwn] makes the caller's own an alternative to a permission. Put a permission on the request, on a permission marker such as [OnResource(permission)] or with [RequiresPermission(permission)]. For the caller's own alone, mark the member [Own]"))
-                    .Concat(own.Where(marker => ownOnly is null && !ReadWithABase(marker, StatedKind.OwnOnly)).Select(marker => (marker, "is not [OwnOnly]. [Own] names the value of a request about the caller's own alone. Put [OwnOnly] on the request. For the caller's own or a permission, mark the member [OrOwn] beside the permission")))
+                var unread = orOwn.Where(marker => permissions.Count == 0 && !ReadWithABase(marker, static each => each.IsPermission || each.StatesPermission)).Select(marker => (marker, "requires no permission. [OrOwn] makes the caller's own an alternative to a permission. Put a permission on the request, on a permission marker such as [OnResource(permission)] or with an attribute such as [RequiresPermission(permission)]. For the caller's own alone, mark the member [Own]"))
+                    .Concat(own.Where(marker => ownOnly is null && !ReadWithABase(marker, static each => each.Kind == StatedKind.OwnOnly)).Select(marker => (marker, "is not [OwnOnly]. [Own] names the value of a request about the caller's own alone. Put [OwnOnly] on the request. For the caller's own or a permission, mark the member [OrOwn] beside the permission")))
                     .ToList();
                 if (unread.Count > 0)
                 {
@@ -1933,7 +1941,7 @@ internal sealed record RequestRequirement(
         /// request and the class that declares the marker, that one included, carries the attribute that reads it, and
         /// its line reads it.
         /// </summary>
-        private bool ReadWithABase(Marker marker, StatedKind readBy)
+        private bool ReadWithABase(Marker marker, Func<Stated, bool> readBy)
         {
             if (DeclaredHere(marker) || marker.Property?.ContainingType is not { } declaring)
             {
@@ -1942,7 +1950,7 @@ internal sealed record RequestRequirement(
 
             for (var current = type.BaseType; current is not null && current.SpecialType != SpecialType.System_Object; current = current.BaseType)
             {
-                if (StatedBy(current, cancellationToken).Any(each => each.Kind == readBy))
+                if (StatedBy(current, cancellationToken).Any(readBy))
                 {
                     return true;
                 }
@@ -2167,7 +2175,8 @@ internal sealed record RequestRequirement(
                             .Select(static marker => Designation + "." + Identifier(marker.Property!.Name))
                             .ToList();
                         reads |= members.Count > 0;
-                        return RequestRequirement.CallOf(each, members);
+                        held = RequestRequirement.CallOf(each, members);
+                        break;
                 }
             }
 
