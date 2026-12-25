@@ -1176,6 +1176,7 @@ Where the member service of one kind of resource loads, adds and saves the resou
 | Member | Summary |
 |---|---|
 | `TMemberId? CurrentMember { get; }` | Who the current caller is as a member of the resource, as its rules say, or `null` for a caller that is nobody's member, system work among them: who a change is recorded as made by. |
+| `MemberKind CurrentKind { get; }` | The kind of seat of the current caller. A storage package implements `CurrentKindOrNull`, and this property reads it. |
 | `MemberKind? CurrentKindOrNull { get; }` | The kind of seat of the current caller, or `null` for a caller that is nobody's member, system work among them. By default every member is [`MemberKind.Member`](rules.md#memberkind). |
 | [`FindAsync(TResourceId, long?, CancellationToken)`](#findasynctresourceid-long-cancellationtoken) | The resource with its members, tracked by the unit of work for a change and its save; or `null` when it is not there for the caller. |
 | [`ReadAsync(IReadOnlyCollection<TResourceId>, MemberReach<TResource>, CancellationToken)`](#readasyncireadonlycollectiontresourceid-memberreachtresource-cancellationtoken) | The resources of `resources` within `reach`, each with its members, read for showing: the unit of work does not track them. |
