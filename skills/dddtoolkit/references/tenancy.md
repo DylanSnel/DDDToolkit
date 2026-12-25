@@ -347,9 +347,10 @@ public sealed partial class ShopSeat
   [PermissionAction.Approve])]`. Each kind has one default licence, and a kind inside the organization has none. Set a class on each
   permission that lists the kind: `[On<Project>(Action = PermissionAction.Approve, Kinds = [...])]`. The classes are `View`, `Approve`,
   `Work` and `Manage`, and every licence allows `View`. Change a licence as system work with
-  `seats.ChangeLicenceAsync(seat, "paid", ct)`, which writes one column of the seat. A seat gets `Access.SystemOnly`. An unknown name gives
-  `Tenancy.Seat.Licence-Unknown`. A caller whose role gives the permission and whose licence does not gets
-  `Tenancy.Seat.Licence-Required`, with `Permission` and `Licence`. The column `Seats.Licence` needs an EF Core migration. Export the
+  `seats.ChangeLicenceAsync(seat, "paid", ct)`, which writes one column of the seat. A seat that calls
+  `ChangeLicenceAsync` gets the refusal `Access.SystemOnly`. `ChangeLicenceAsync` refuses an unknown name with
+  `Tenancy.Seat.Licence-Unknown`. The access check refuses with `Tenancy.Seat.Licence-Required` when a role of the seat gives the
+  permission and the licence does not allow it. The refusal has the arguments `Permission` and `Licence`. The column `Seats.Licence` needs an EF Core migration. Export the
   access files after a change of the licences or of a class.
 - **A role for a guest on a resource names the kinds of seat in `Kinds`.** Write `Kinds: [HarborSeatKinds.Guest]` on the
   `StarterRole`, or call `roles.CreateAsync(..., kinds: [HarborSeatKinds.Guest])`. The role gets the audience

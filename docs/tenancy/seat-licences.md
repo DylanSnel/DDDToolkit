@@ -123,8 +123,8 @@ permission gets `Membership.NotPermitted`.
 
 ## The licence on Postgres
 
-The access file writes the licences into the function `tenancy.licence_allows(permission)`. The functions that a policy on a
-resource calls, such as `projects_where_i_hold('projects.close')`, call `licence_allows` at most twice per statement.
+The export writes the licences into the function `tenancy.licence_allows(permission)` in the access file. The functions that
+a policy on a resource calls, such as `projects_where_i_hold('projects.close')`, call `licence_allows` at most twice per statement.
 `projects_where_i_hold` calls it once for the units and the roles above the project. `projects_as_member_with` calls it once for the member
 rows. The number of projects does not change that.
 
