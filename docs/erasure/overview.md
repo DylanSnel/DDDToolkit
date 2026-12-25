@@ -12,7 +12,7 @@ application erases the rows of its own tables.
 
 ## Scope of Erasure
 
-- **Request.** A request has the id of the person, the scope, the tenant and the legal basis. The request has no name.
+- **Request.** A request has the id of the person, the scope, the tenant and the legal basis. The request holds no name of the person.
 - **Scope.** The scope says what a request erases. The application chooses the scopes, such as `seat` for the data of Leo in
   one tenant and `account` for the sign-in of Leo.
 - **Module.** The application declares in code which modules hold personal data of a scope.
