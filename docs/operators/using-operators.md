@@ -116,6 +116,83 @@ public sealed class AddOperatorCommandHandler(IOperatorService operators) : IRes
 `RevokeRoleAsync` and `OffboardAsync` refuse a change by an operator to their own row. An operator therefore cannot remove
 their own permission to manage the operators.
 
+An operator gives and takes only the permissions that the operator has. `GrantRoleAsync` refuses a role with another
+permission with `Operators.Role.ExceedsOwn`. `RevokeRoleAsync` and `OffboardAsync` do the same for a role that the other
+operator has. System work without a person passes this rule.
+
+## Roles that an operator adds and changes
+
+An application can store the roles in a table, so that Orla adds the role `Customer care` in a screen. The application then
+declares a role class and its id:
+
+**Backoffice.Domain/OperatorRole.cs**
+
+```csharp
+[EntityId<Guid>("OPRO")]
+public readonly partial record struct OperatorRoleId;
+
+[OperatorRoleAggregate<OperatorRoleId>]
+public sealed partial class OperatorRole;
+```
+
+`OperatorRoleDefinition` gives a role in code a name and a description. The role `admin` is fixed. The role `support` is a
+starter role. The role `admin` also gets the permission `ManageRoles`, a new constant of `OperatorPermissionNames` with the
+value `platform.roles.manage`:
+
+**Backoffice.Application/BackofficeApplication.cs**
+
+```csharp
+services.AddOperators(options => options
+    .AddRole(new OperatorRoleDefinition(OperatorRoles.Admin, OperatorPermissionNames.View, OperatorPermissionNames.Manage, OperatorPermissionNames.ManageRoles)
+    {
+        Name = OperatorRoleName.Create("Administrator"),
+    })
+    .AddRole(new OperatorRoleDefinition(OperatorRoles.Support, OperatorPermissionNames.View)
+    {
+        Name = OperatorRoleName.Create("Support"),
+        IsStarter = true,
+    }));
+```
+
+A stored role can have the permissions that a role in code has. Give the fixed role every permission of the application.
+
+**Backoffice.Infrastructure/BackofficeInfrastructure.cs**
+
+```csharp
+services.AddOperatorsEntityFramework<BackofficeContext>();
+services.AddOperatorRolesEntityFramework<BackofficeContext>();   // IOperatorRoleService
+```
+
+**Backoffice.Infrastructure/BackofficeContext.cs**
+
+```csharp
+modelBuilder.AddOperators();
+modelBuilder.AddOperatorRoles();   // the table OperatorRoles
+```
+
+The start-up task calls `SyncAsync` before `AddFirstAsync`, as system work:
+
+| Role in code | What `SyncAsync` does |
+|---|---|
+| a fixed role | Writes the name, the description and the permissions of the code to the table at every start. |
+| a starter role | Adds the role once. The method leaves a starter role in the table unchanged, also when an operator removed the role. |
+| a fixed role that the code no longer declares | Removes the role. |
+
+### The methods of `IOperatorRoleService`
+
+| Method | What it does |
+|---|---|
+| `ListAsync(ct)` | Reads every role, sorted by name. The list includes the removed roles, because a revoked grant can name one. |
+| `SyncAsync(ct)` | Writes the roles of the code to the table. |
+| `AddAsync(name, description, permissions, ct)` | Adds a role. The key comes from the name, for example `customer-care`. |
+| `RenameAsync(id, name, description, ct)` | Changes the name and the description. The key stays the same. |
+| `ChangePermissionsAsync(id, permissions, ct)` | Replaces the permissions. The change holds from the next request of each operator with the role. |
+| `RemoveAsync(id, ct)` | Removes a role that no operator has. The row stays in the table. |
+
+`IOperatorRoleService` checks no permission, so the request has `[RequiresOperatorPermission]`. The service does check two
+rules. An operator gives and takes only the permissions that the operator has. An operator does not change a role of
+themself.
+
 ## The first operator and the sign-in
 
 A new environment has no operator, so nobody can send `AddOperatorCommand`. A start-up task adds the first operator as
@@ -143,11 +220,43 @@ rules of the Tenancy sample are:
 | Rule | Who | What |
 |---|---|---|
 | `ActiveOperatorsSeeEveryOperator` | an active operator | reads every operator |
-| `AdminsManageTheOperators` | an operator with the role `admin` | adds and changes operators |
+| `OperatorManagersChangeTheOperators` | an operator with the permission `platform.operators.manage` | adds and changes operators |
 | `OperatorWorkManagesTheOperators` | system work with the scope `OperatorWork.Scope` | reads, adds and changes every operator. The seeder adds the first operator through this rule. |
+| `ActiveOperatorsSeeEveryRole` | an active operator | reads every role |
+| `RoleManagersChangeTheRoles` | an operator with the permission `platform.roles.manage` | adds and changes roles |
+| `OperatorWorkManagesTheRoles` | system work with the scope `OperatorWork.Scope` | reads, adds and changes every role. `SyncAsync` writes through this rule. |
 
-The access check reads the grants of the caller through these rules, so every operator needs a rule that lets the operator read
-their row. A rule that reads the row of the caller in the table `Operators` calls an access function, because a policy cannot read its
+The access check reads the grants and the roles of the caller through these rules, so every operator needs a rule that lets
+the operator read their row and the roles.
+
+### Rules with stored roles
+
+The package `DylansTechStack.Pro.Operators.Postgres` writes the access function `holds_operator_permission`. The function
+reads the grants and the stored roles of the caller. A rule calls the function with `user.HoldsOperatorPermission`. The
+marked list names the token roles whose database role may run the function:
+
+**Backoffice.Infrastructure/OperatorRowAccess.cs**
+
+```csharp
+public static class BackofficeTokenRoles
+{
+    [OperatorTokenRoles]
+    public static IReadOnlyList<string> Operators { get; } = ["operator"];
+}
+
+[RowAccess<Operator>(RowOperations.Create | RowOperations.Change, To = [RowAccessRoles.TokenPrefix + "operator"])]
+public static partial class OperatorManagersChangeTheOperators
+{
+    public static bool Allows(Operator @operator, IRowUser user) => user.HoldsOperatorPermission(OperatorPermissionNames.Manage);
+}
+```
+
+The project that exports the migrations also references the package.
+
+### Rules with roles in code only
+
+The database does not know the permissions of a role in code. A rule therefore reads the key of the role in the grants. A
+rule that reads the row of the caller in the table `Operators` calls an access function, because a policy cannot read its
 table:
 
 **Backoffice.Infrastructure/OperatorRowAccess.cs**
@@ -182,6 +291,10 @@ The events hold ids and the key of the role. The outbox stores each event and se
 | `OperatorRoleGranted` | An operator gets a role. |
 | `OperatorRoleRevoked` | An operator loses a role, also by an offboarding. |
 | `OperatorOffboarded` | An operator left. |
+| `OperatorRoleAdded` | A role is added to the table. |
+| `OperatorRoleRenamed` | A role gets another name or description. |
+| `OperatorRolePermissionsChanged` | A role gets other permissions. The event holds the added and the removed permissions. |
+| `OperatorRoleRemoved` | A role is removed. |
 
 ## Refusals
 
@@ -193,6 +306,16 @@ The events hold ids and the key of the role. The outbox stores each event and se
 | `Operators.Operator.NotActive` | The operator left, so the operator gets no role and cannot leave again. |
 | `Operators.Operator.Offboard-Self` | An operator would offboard themself. |
 | `Operators.Role.Revoke-Self` | An operator would revoke a role of themself. |
-| `Operators.Role.Unknown` | `AddOperators` declares no role with the key. |
+| `Operators.Role.Unknown` | The application has no role with the key. |
+| `Operators.Role.ExceedsOwn` | A role has a permission that the operator who gives, takes or changes the role does not have. |
+| `Operators.Role.Change-Own` | An operator would rename a role of themself or change its permissions. |
+| `Operators.Role.Fixed` | The role is fixed, so an operator cannot change or remove it. |
+| `Operators.Role.InUse` | An operator has the role, so the role cannot be removed. |
+| `Operators.Role.NotFound` | No stored role has the id, or the role is removed. |
+| `Operators.Role.Name-Taken` | Another role has the name. |
+| `Operators.Role.Key-Taken` | Another request added a role with the key while this request ran. |
+| `Operators.Role.Name-Invalid` | The name is empty or has more than 100 characters. |
+| `Operators.Role.Description-Invalid` | The description is empty or has more than 500 characters. |
+| `Operators.Permission.Unknown` | No role in code has the permission. |
 | `Operators.Role.Granted` | Another request gave the operator the role while this request ran. |
 | `Operators.Address.Taken` | Another request gave the address to another operator while this request ran. |

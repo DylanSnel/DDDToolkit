@@ -13,7 +13,9 @@ Works. Orla adds tenants and helps Harbor Works with a question.
 ## Scope of Operators
 
 - **Operator.** An operator has an email address, a name and a status. The address is unique.
-- **Role.** The application declares the roles in code, such as `admin` and `support`, with the permissions of each role.
+- **Role.** The application declares the first roles in code, such as `admin` and `support`, with the permissions of each role.
+- **Stored role.** An application can store the roles in a table. Orla then adds the role `Customer care` and picks its
+  permissions. An application without the table uses the roles of the code.
 - **Grant.** An operator gets a role through a grant. A revoked grant stays in the table with the moment, the operator who
   revoked it and the reason.
 - **Permission.** `[RequiresOperatorPermission(permission)]` on a request requires an active operator with a role that has
@@ -28,8 +30,8 @@ operator, and the catalogue of Tenancy does not list the permission.
 
 ## How the pieces connect
 
-The diagram shows the classes of an application with Operators. Purple: the operator; grey: the role, which
-exists in code only.
+The diagram shows the classes of an application with stored roles. Purple: the operator and the role; grey: the roles that
+the code declares.
 
 ```mermaid
 classDiagram
@@ -46,31 +48,47 @@ classDiagram
         RevokedAt, RevokedBy
     }
     class IOperatorService
-    class Role {
-        key
-        permissions
+    class IOperatorRoleService
+    class OperatorRole {
+        <<aggregate>>
+        Key, Name, Description
+        Permissions
+        IsFixed
+    }
+    class OperatorRoleDefinition {
+        Key, Name
+        Permissions
+        IsStarter
     }
     IOperatorService --> Operator : reads and changes
     Operator --> OperatorRoleGrant : many grants
-    OperatorRoleGrant ..> Role : key of one role
+    OperatorRoleGrant ..> OperatorRole : key of one role
+    IOperatorRoleService --> OperatorRole : reads and changes
+    OperatorRoleDefinition ..> OperatorRole : stored at the start
     classDef strong fill:#5b2ec933,stroke:#5b2ec9,stroke-width:2px
     classDef muted fill:none,stroke:#9a9ab5,stroke-dasharray:4 3,color:#9a9ab5
     cssClass "Operator" strong
-    cssClass "Role" muted
+    cssClass "OperatorRole" strong
+    cssClass "OperatorRoleDefinition" muted
 ```
 
 - **The operator** is the application's class, declared with a template. Orla is an operator.
 - **A grant** gives one role to one operator. Orla has a grant of the role `admin`.
-- **A role** has a key and permissions. The role `admin` lets Orla read and manage the operators. The table with the grants stores the
-  key `admin`.
+- **A role** has a key, a name and permissions. The role `admin` lets Orla read and manage the operators. The table with the
+  grants stores the key `admin`.
+- **A role definition** is a role in code. The start of the application stores the definition of `admin` as a fixed role that
+  nobody can change. The definition of `support` is a starter role, so Orla can change the role `support` later.
 - **`IOperatorService`** adds an operator, grants and revokes a role, and offboards an operator. For example, `GrantRoleAsync` gives
   Orla the role `support` as well.
+- **`IOperatorRoleService`** adds, renames, changes and removes a stored role. For example, `AddAsync` adds the role
+  `Customer care`.
 
 ## Access check of a request
 
-The access check reads the operator and the grants of the caller from the database at every request. After a revoke,
-the access check refuses the next request that needs a permission of the revoked role, also when the token of the caller is
-still valid.
+The access check reads the operator and the grants of the caller from the database at every request. With stored roles, the
+access check also reads the permissions of the roles from the database. After a revoke, the access check refuses the next
+request that needs a permission of the revoked role, also when the token of the caller is still valid. A change of the
+permissions of a role holds from the next request in the same way.
 
 The diagram shows the steps of the access check for a request with `[RequiresOperatorPermission("platform.operators.manage")]`.
 Purple: the check; green: the handler runs; red: the refusal.
@@ -114,10 +132,11 @@ may run the function. The start-up check of Tenancy refuses a function in the sc
 |---|---|
 | `DylansTechStack.Pro.Operators.Abstractions` | The value objects, such as `OperatorAddress` and `OperatorRoleKey`. A contracts project can reference this package. |
 | `DylansTechStack.Pro.Operators` | The templates, `IOperatorService`, `[RequiresOperatorPermission]`, the domain events and the errors. The package contains no database code. |
-| `DylansTechStack.Pro.Operators.EntityFramework` | The tables `Operators` and `OperatorRoleGrants`, the repository and the registration of the service. |
+| `DylansTechStack.Pro.Operators.EntityFramework` | The tables `Operators`, `OperatorRoleGrants` and `OperatorRoles`, the repositories and the registration of the services. |
+| `DylansTechStack.Pro.Operators.Postgres` | The access function `holds_operator_permission` for the row access rules of an application with stored roles. |
 | `DylansTechStack.Pro.Operators.DataLoaders` | A GreenDonut DataLoader for operators by id. |
 
 ## Detailed page
 
-[Declaring and changing operators](using-operators.md) shows the classes, the registration, the row access rules, the
-service, the events and the errors.
+[Declaring and changing operators](using-operators.md) shows the classes, the registration, the stored roles, the
+row access rules, the services, the events and the errors.
