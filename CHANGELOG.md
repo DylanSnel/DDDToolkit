@@ -12,6 +12,15 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 
 ### Added
 
+- The docs and the agent skill describe the new packages `DylansTechStack.Pro.Jobs`, `DylansTechStack.Pro.Jobs.EntityFramework` and
+  `DylansTechStack.Pro.DocumentConversion` of DTS Pro.
+
+## [0.75.0] - 2026-12-25
+
+DTS Pro 0.75.0 comes out with this release.
+
+### Added
+
 - The pages `docs/operators/overview.md` and `docs/operators/using-operators.md` describe Operators of DTS Pro, a supporting
   domain for the people who run an application.
 - The agent skill has the section Operators.
@@ -21,8 +30,6 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 - `IsPermission = true` on `[StatesRequirement]` states that the attribute of a package requires a permission.
 - `[OrOwn]` on a member pairs with an attribute that has `IsPermission = true`.
 - `[OrOwn]` beside an attribute without `IsPermission` stays `DDD00085`.
-- The docs and the agent skill describe the new packages `DylansTechStack.Pro.Jobs`, `DylansTechStack.Pro.Jobs.EntityFramework` and
-  `DylansTechStack.Pro.DocumentConversion` of DTS Pro.
 - The pages `docs/support-access/overview.md` and `docs/support-access/using-support-access.md` describe Support access of DTS Pro, an
   optional part of Tenancy for operators who read what a seat reads, with the consent of that seat.
 - The agent skill has the section Support access.
