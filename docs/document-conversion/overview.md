@@ -41,7 +41,7 @@ if (configuration["Gotenberg:Url"] is { Length: > 0 } url)
 
 - A host without the setting has no provider. Every call then returns `DocumentConversion.Converter.NotConfigured`.
 - `AddGotenbergConversion` checks the address, the time and the credentials at start-up.
-- An application with another converter registers its own `IDocumentConverter` before `AddDocumentConversion`.
+- An application with another converter registers its `IDocumentConverter` before `AddDocumentConversion`.
 
 | Option | Default | What it does |
 |---|---|---|

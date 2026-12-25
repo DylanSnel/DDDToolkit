@@ -24,7 +24,7 @@ A job starts as soon as a worker is free. Jobs has no schedule for work at a fix
 
 ## The packages
 
-| Package | What it holds |
+| Package | Contents |
 |---|---|
 | `DylansTechStack.Pro.Jobs` | The template `[JobAggregate<TJobId>]`, `JobQueue`, `JobRunner`, `IJobHandler<TInput>` and `IJobScope<TJob>`. |
 | `DylansTechStack.Pro.Jobs.EntityFramework` | The table `Jobs` on PostgreSQL, SQL Server and SQLite, and the registration of the queue, the runner and the worker. |
@@ -66,7 +66,7 @@ classDiagram
 
 ## Declare the class and a kind
 
-The input of a job is a record. The table stores the input as JSON, so the record holds ids and no token or password.
+The input of a job is a record. The table stores the input as JSON, so put ids in the record and no token or password.
 
 **Domain/Job.cs**
 
@@ -114,7 +114,7 @@ services.AddScoped<IJobScope<Job>, TenantJobs>();
 | `PollInterval` | 2 seconds | How long the worker waits after it found no due job. |
 | `KeepFinishedFor` | 30 days | How long a finished job stays in the table. |
 | `MaxAttempts` of a kind | 5 | How many attempts a job gets. |
-| `ClaimFor` of a kind | 5 minutes | How long a worker holds a job. Each progress report starts the time again. |
+| `ClaimFor` of a kind | 5 minutes | How long a claim lasts. Each progress report starts the time again. |
 
 Each module with jobs has its job class, its table and its call to `AddJobs`. A host with two of these modules has two classes
 with the name `JobQueue`. One module renames its classes with `[assembly: TemplateFacadeName("JobQueue", "InspectionJobs")]`.
@@ -163,17 +163,17 @@ public sealed class MakeReportHandler(ReportFiles files, IDocumentConverter conv
 }
 ```
 
-- Each attempt gets a service scope, so the handler has a context of its own.
+- Each attempt gets a service scope, so the handler gets a new context.
 - An `UnexpectedError` and an exception get another attempt. Every other error fails the job at once, because a second attempt
   gives the same error.
 - The token is cancelled when the claim runs out and when the host stops. The attempt of a host that stops does not count.
-- `ErrorCode` holds the code of the error. An exception gives `Jobs.Job.Crashed`, and a claim that ran out gives
-  `Jobs.Job.TimedOut`. The log holds the exception.
+- `ErrorCode` is the code of the error. An exception gives `Jobs.Job.Crashed`, and a claim that ran out gives
+  `Jobs.Job.TimedOut`. The worker writes the exception to the log.
 - A job can run more than once, for example when the host stops after the handler stored the file. Use `run.JobId` in the path
   of a file, so a second run writes the same file.
 
-The diagram shows the states of a job. Purple: a worker holds the job; green: the work is done; red: no further attempt; grey: a
-newer job does the work.
+The diagram shows the states of a job. Purple: a claimed job; green: finished work; red: no further attempt; grey: replaced by a
+newer job.
 
 ```mermaid
 flowchart LR
@@ -220,8 +220,8 @@ policies from the `[RowAccess]` rules. The job class needs three rules, because 
 | Role | Operations | Who uses the role |
 |---|---|---|
 | `RowAccessRoles.User` | `Read`, `Create` and `Change` | A caller adds a job and reads its progress. `Change` is for a second request that updates the waiting job. |
-| `RowAccessRoles.System` | `Read` and `Remove` | `BeginSweep`: the worker reads the due jobs of every tenant and deletes old jobs. |
-| `RowAccessRoles.SystemIn` | `Read` and `Change` | `BeginFor`: the worker claims a job and saves its progress and its outcome. |
+| `RowAccessRoles.System` | `Read` and `Remove` | `BeginSweep` begins this role. The worker reads the due jobs of every tenant and deletes old jobs. |
+| `RowAccessRoles.SystemIn` | `Read` and `Change` | `BeginFor` begins this role. The worker claims a job and saves its progress and its outcome. |
 
 **Inspections/JobWorkerFindsDueJobsAndDeletesOldJobs.cs**
 
