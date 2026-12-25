@@ -10,6 +10,11 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 
 ## [Unreleased]
 
+### Added
+
+- The pages `docs/operators/overview.md` and `docs/operators/using-operators.md` describe Operators of DTS Pro, a supporting
+  domain for the people who run an application. The agent skill has the section Operators.
+
 ### Fixed
 
 - A restrictive rule for only `RowOperations.Create` narrows the table of the aggregate and leaves the tables of its entities
@@ -69,11 +74,6 @@ DTS Pro 0.70.0 comes out with this release.
 - The page `docs/membership/beside-an-organization.md` describes the roles of Tenancy for guests on a resource, with
   `RoleAudience.Outside` and the parameter `sets` of `Roles.External` of DTS Pro.
 - The page of DDD00093 and the agent skill describe two permissions with `EveryMember` for different kinds of seat.
-
-### Documentation
-
-- `docs/operators/` and the agent skill describe Operators, a new supporting domain of DTS Pro for the people who run an
-  application.
 
 ## [0.69.0] - 2026-12-24
 
