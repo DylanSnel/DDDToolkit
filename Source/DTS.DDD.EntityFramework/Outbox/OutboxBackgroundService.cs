@@ -27,9 +27,9 @@ public sealed class OutboxBackgroundServiceOptions<TContext> where TContext : Db
 /// and the handlers get a fresh <typeparamref name="TContext"/>. Failures are logged and the next
 /// drain tries again. Register with <c>services.AddOutboxBackgroundService&lt;TContext&gt;(interval)</c>.
 /// <para>
-/// The interceptors that <c>UseDDDToolkit</c> adds set the signal after the commit. A transaction that Entity
-/// Framework does not commit itself, such as a <c>TransactionScope</c> or a <c>DbTransaction</c> that the host commits,
-/// gives no signal after its commit, and its rows wait for the poll.
+/// The interceptors that <c>UseDDDToolkit</c> adds set the signal after the commit. Inside a
+/// <c>TransactionScope</c> the save sets the signal before the commit. The commit of a <c>DbTransaction</c> by the host
+/// sets no signal. The rows of both transactions wait for the poll.
 /// </para>
 /// <para>
 /// Where the host requires an explicit current user, system work is the current user from before the scope hands out its
@@ -111,7 +111,7 @@ public sealed class OutboxBackgroundService<TContext> : BackgroundService where 
 
     /// <summary>
     /// Waits for a commit or for the polling interval, whichever comes first. The wait clears the signal before the
-    /// drain reads the table, so a commit during the drain sets the signal again, and the service then runs one more drain.
+    /// drain reads the table. A commit during the drain sets the signal again. The service then runs one more drain.
     /// </summary>
     private async Task<bool> WaitForNextDrainAsync(OutboxSignal signal, CancellationToken cancellationToken)
     {

@@ -18,8 +18,8 @@ namespace DTS.DDD.EntityFramework.Tests;
 
 /// <summary>
 /// A commit wakes the <see cref="OutboxBackgroundService{TContext}"/> of its host. The polling interval is one hour, unless a
-/// test passes another interval, so the signal is the only cause of a delivery. Every host has connections of its own to one
-/// database file, as two replicas of an application have.
+/// test passes another interval, so the signal is the only cause of a delivery. Each host opens
+/// separate connections to one database file. Two replicas of an application do the same.
 /// </summary>
 public sealed class OutboxSignalTests : IDisposable
 {
@@ -136,7 +136,7 @@ public sealed class OutboxSignalTests : IDisposable
     }
 
     [Fact]
-    public async Task A_commit_during_a_drain_gets_a_drain_of_its_own()
+    public async Task A_commit_during_a_drain_starts_one_more_drain()
     {
         await using var host = await StartAsync(Never);
         _onClaimed = async () =>

@@ -521,10 +521,12 @@ The signal carries no message. The service claims its rows in the same way after
 replicas wake at the same moment, one of them claims each row and delivers it. When one or more commits happen during a
 drain, the service runs one more drain after it.
 
-These commits give no useful signal, and their rows wait for the poll:
+The rows of these commits wait for the poll:
 
-- A commit in a process that does not run the service for this context, such as a separate worker or a script.
-- A `TransactionScope`, or a `DbTransaction` that your code commits instead of Entity Framework.
+- A commit in a process that does not run the service for this context, such as a separate worker or a script. The
+  signal does not leave the process.
+- The commit of a `TransactionScope`. The save sets the signal before that commit, so the service finds no rows yet.
+- The commit of a `DbTransaction` by your code instead of by Entity Framework. That commit sets no signal.
 
 To run the processor yourself, from a job scheduler or a test, register the processor alone:
 
