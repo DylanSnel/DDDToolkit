@@ -10,9 +10,9 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 
 ## [Unreleased]
 
-## [0.76.0] - 2026-12-25
+## [0.77.0] - 2026-12-25
 
-DTS Pro 0.76.0 comes out with this release.
+DTS Pro 0.77.0 comes out with this release.
 
 ### Added
 
@@ -20,6 +20,13 @@ DTS Pro 0.76.0 comes out with this release.
   role set of Membership.
 - The docs and the agent skill describe `[At(MembersComeFromHere = true)]`, `managersWriteMembers` of `MembershipRules.For` and the
   overload of `IMemberRolePolicy` with the resource in DTS Pro Membership, and `role_to_admit(role)` of DTS Pro Tenancy.
+
+## [0.76.0] - 2026-12-25
+
+DTS Pro 0.76.0 comes out with this release.
+
+### Added
+
 - The docs and the agent skill describe the new packages `DylansTechStack.Pro.Jobs`, `DylansTechStack.Pro.Jobs.EntityFramework` and
   `DylansTechStack.Pro.DocumentConversion` of DTS Pro.
 
