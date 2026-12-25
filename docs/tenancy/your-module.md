@@ -669,7 +669,7 @@ public sealed class OpenProjectHandler(TenancyClient tenancy, IProjectRepository
 | `HoldsAtAsync(permission, unit)`, `HoldsAtTenantAsync(permission)` | Whether the caller holds the permission at the unit, or for the whole tenant. |
 | `ListUnitsWhereIHoldAsync(permission)` | The units where the caller holds the permission, and every unit below them. |
 | `ListGrantsWithPermissionAtAsync(permission, unit)` | The grants that give the permission at the unit. |
-| `ListGrantsReachingAsync(unit)` | The grants at the unit and at the units above it that count now. Each `TenancyGrant` has the seat, the unit, the role, the start and the end. Who reads which grant is in the list below. |
+| `ListGrantsReachingAsync(unit)` | The grants at the unit and at the units above it that count now. Each `TenancyGrant` has the seat, the unit, the role, the start and the end. |
 
 The diagram shows which grants `ListGrantsReachingAsync` returns for North Coast. Purple is the call, green is a grant in the
 result, and grey is a grant that does not count at North Coast now.
