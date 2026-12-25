@@ -11,10 +11,15 @@ public static partial class PostgresRowAccess
     /// operations of the rule that narrow each: changing the aggregate is adding, changing and removing the rows of its
     /// entities, as it is for a rule that allows.
     /// </summary>
+    /// <remarks>
+    /// A restrictive rule for <see cref="RowOperations.Create"/> narrows the aggregate's table only. The new rows of its entities
+    /// need the aggregate's row, which the policy on that table refuses. A policy on the table of an entity cannot tell a new
+    /// aggregate from an entity that a change adds, so it would also refuse the change.
+    /// </remarks>
     private static readonly (string Command, RowOperations Operations)[] FollowingCommands =
     [
         ("SELECT", RowOperations.Read),
-        ("INSERT", RowOperations.Create | RowOperations.Change),
+        ("INSERT", RowOperations.Change),
         ("UPDATE", RowOperations.Change),
         ("DELETE", RowOperations.Remove | RowOperations.Change),
     ];

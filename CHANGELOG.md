@@ -10,6 +10,12 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 
 ## [Unreleased]
 
+### Fixed
+
+- A restrictive rule for only `RowOperations.Create` narrows the table of the aggregate and leaves the tables of its entities
+  alone. Before this version the policy also refused a new entity in an aggregate that existed, which is a change of the
+  aggregate. The next build writes a new access migration for a context with such a rule.
+
 ## [0.71.0] - 2026-12-25
 
 DTS Pro 0.71.0 comes out with this release.

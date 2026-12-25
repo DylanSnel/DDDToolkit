@@ -1159,6 +1159,19 @@ public sealed class PostgresRowAccessScriptTests(PostgresRowAccessDatabase datab
     }
 
     [Fact]
+    public void A_restrictive_rule_for_a_new_aggregate_leaves_the_tables_of_its_entities_alone()
+    {
+        var narrowing = RowAccessRule.For<Ticket>("Nobody opens a ticket", RowOperations.Create, "{restrictive}(FALSE)", RowAccessRoles.User);
+
+        var script = ScriptFor(DeskRules.Owners, narrowing);
+
+        PoliciesOn(script, "Tickets").Where(name => name.StartsWith("Nobody opens a ticket", StringComparison.Ordinal))
+            .Should().Equal("Nobody opens a ticket (insert) for authenticated");
+        PoliciesOn(script, "TicketComments").Should().NotContain(name => name.StartsWith("Nobody opens a ticket", StringComparison.Ordinal),
+            "a new comment on a ticket that exists is a change of the ticket");
+    }
+
+    [Fact]
     public void A_restrictive_rule_about_the_caller_alone_is_asked_as_it_is_on_every_table()
     {
         var narrowing = RowAccessRule.For<Ticket>("Only the signed in", RowOperations.Read, "{restrictive}({user:signedin})", RowAccessRoles.User);

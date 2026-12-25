@@ -1065,6 +1065,9 @@ its own ([What a seat outside the organization reads](tenancy/postgres.md#what-a
   So narrowing who reads an organization also narrows who reads its units. A package can declare that a table
   follows an aggregate, as Tenancy declares for the closure of the tree. The rule then covers that table too. There
   the condition may check only the caller, because that table holds no row of the aggregate.
+- **A rule for only `RowOperations.Create`.** Its policy is on the aggregate's table only. For example, a rule that keeps
+  system work from adding an order still lets that work add an order line to an order that exists, because a new line is
+  a change of the order. An order line of a new order needs the row of that order, which the policy refuses.
 - **The roles it narrows.** A rule that names no role narrows the signed-in caller's role and the anonymous caller's
   role, where something lets them use the table. On Tenancy's organization, that is the signed-in user only. Where no
   role may use the table, there is nothing to narrow, and the script refuses the rule and names it.
