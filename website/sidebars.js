@@ -193,6 +193,17 @@ const sidebars = {
         },
         {
           type: 'category',
+          label: 'Worklist',
+          collapsed: false,
+          link: { type: 'doc', id: 'worklist/overview' },
+          items: [
+            { type: 'doc', id: 'worklist/overview', label: 'Overview' },
+            { type: 'doc', id: 'worklist/publishing-work', label: 'Publishing work' },
+            { type: 'doc', id: 'worklist/storing-and-reading', label: 'Storing and reading' },
+          ],
+        },
+        {
+          type: 'category',
           label: 'Membership',
           collapsed: false,
           link: { type: 'doc', id: 'membership/overview' },

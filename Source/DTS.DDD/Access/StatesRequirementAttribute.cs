@@ -63,7 +63,7 @@ public sealed class StatesRequirementAttribute(Type factory, string method) : At
 
     /// <summary>
     /// Whether the requirement is a permission of the caller, so that <see cref="OrOwnAttribute"/> on a member pairs with the
-    /// attribute. <c>[RequiresOperatorPermission]</c> of <c>DTS.Operators</c> sets it. A request with
+    /// attribute. <c>[RequiresOperatorPermission]</c> of <c>DTS.Operators</c> sets <c>IsPermission</c> to <see langword="true"/>. A request with
     /// <c>[RequiresOperatorPermission("operators.read")]</c> and <c>[OrOwn] OperatorId Operator</c> lets the caller through
     /// for their own operator, or with the permission. The default is <see langword="false"/>. <c>[OrOwn]</c> beside only an attribute
     /// without <c>IsPermission</c> is DDD00085.
