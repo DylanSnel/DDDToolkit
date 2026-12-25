@@ -568,8 +568,9 @@ where you declare them. The last column says where each closed form is available
   [`TenancyClient`](#reading-roles-and-units-from-another-module). The module's project that
   holds its context gets `db.Tenancy()`, `services.AddTenancyAccess<TRequests, TContext>()` and
   `modelBuilder.AddTenancyReadFunctions(schema)`. None of them names an id. The services are not written there: only
-  the module that declares Tenancy's classes changes them. A class that the module declares with one of Tenancy's
-  templates wins over the line.
+  the module that declares Tenancy's classes changes them. A module without a context calls
+  [`services.AddTenancyAccess<TRequests>()`](who-may-do-what.md#adding-the-check-to-a-module). A class that the module
+  declares with one of Tenancy's templates wins over the line.
 - **Some types always carry the ids**: `ITenancyQueries<...>`, and records such as `SeatOfUser<TenantId, SeatId>`.
   A module that sees only the ids can use these types. Name each one once per project with a `global using` alias.
 - **Two calls take the ids in every project**, the declaring project included:
