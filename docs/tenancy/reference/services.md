@@ -7597,7 +7597,7 @@ public interface ITenancyClient<TSeatId, TUnitId, TRoleId> : ITenancyRoleClient<
     where TRoleId : struct, IEntityId, IEquatable<TRoleId>
 ```
 
-Reads the roles, permissions and units of the current tenant for a module that does not own them. The module keeps no copy and maps no table of Tenancy. Your code takes the interface as `TenancyClient`, an alias that the generator writes, closed over your ids:
+Reads the shape, the roles, the permissions and the units of the current tenant for a module that does not own them. The module keeps no copy and maps no table of Tenancy. Your code takes the interface as `TenancyClient`, an alias that the generator writes, closed over your ids:
 
 ```csharp
 public sealed class OpenWorkshopHandler(IWorkshopRepository workshops, TenancyClient tenancy)
@@ -7628,6 +7628,7 @@ To filter a list of a module in the database of Tenancy, compose `db.Tenancy().U
 
 | Member | Summary |
 |---|---|
+| [`FindTenantAsync(CancellationToken)`](#findtenantasynccancellationtoken) | The shape and the status of the current tenant, or `null` for a caller who is nobody. |
 | [`FindUnitAsync(TUnitId, CancellationToken)`](#findunitasynctunitid-cancellationtoken) | The unit `unit`, archived or not, or `null` when the current tenant has no such unit. |
 | [`IsActiveUnitAsync(TUnitId, CancellationToken)`](#isactiveunitasynctunitid-cancellationtoken) | Whether `unit` is an active unit of the current tenant. |
 | [`ListActiveUnitsAsync(CancellationToken)`](#listactiveunitsasynccancellationtoken) | The active units of the current tenant, in the order of their ids. |
@@ -7636,6 +7637,26 @@ To filter a list of a module in the database of Tenancy, compose `db.Tenancy().U
 | [`HoldsAtTenantAsync(string, CancellationToken)`](#holdsattenantasyncstring-cancellationtoken) | Whether the caller holds `permission` now for the whole tenant. |
 | [`ListGrantsWithPermissionAtAsync(string, TUnitId, CancellationToken)`](#listgrantswithpermissionatasyncstring-tunitid-cancellationtoken) | The grants that give `permission` at `unit` now, each with its seat, unit and role. |
 | [`ListGrantsReachingAsync(TUnitId, CancellationToken)`](#listgrantsreachingasynctunitid-cancellationtoken) | The grants at `unit` and at the units above it that count now. |
+
+#### `FindTenantAsync(CancellationToken)`
+
+```csharp
+Task<TenancyTenant?> FindTenantAsync(CancellationToken cancellationToken)
+```
+
+The shape and the status of the current tenant, or `null` for a caller who is nobody. A seat outside the organization also gets `null` while `NarrowOutsideSeats` of the catalogue is on.
+
+**Parameters**
+
+- `cancellationToken`: Cancels the read.
+
+**Example**
+
+A module that adds everybody to a new project of a tenant without units below the root:
+
+```csharp
+var isFlat = await tenancy.FindTenantAsync(cancellationToken) is { Shape: TenantShape.Flat };
+```
 
 #### `FindUnitAsync(TUnitId, CancellationToken)`
 
@@ -7941,6 +7962,33 @@ The primary constructor. The summary of the type describes what the constructor 
 - `FromStarterRole`: The key of the starter role that the role was copied from, or `null`. A tenant can rename its copy, and the key stays.
 - `Status`: Whether the role is in use.
 - `Permissions`: The permissions that the role grants.
+
+### `TenancyTenant`
+
+```csharp
+public sealed record TenancyTenant
+```
+
+The current tenant, as [`ITenancyClient<TSeatId, TUnitId, TRoleId>`](#itenancyclienttseatid-tunitid-troleid) returns it. The record has no name and no slug of the tenant.
+
+| Member | Summary |
+|---|---|
+| [`TenancyTenant(TenantShape, TenantStatus)`](#tenancytenanttenantshape-tenantstatus) | The primary constructor. The summary of the type describes what the constructor makes. |
+| `TenantShape Shape { get; init; }` | Whether the organization of the tenant is only its root or a tree of units. |
+| `TenantStatus Status { get; init; }` | The status of the tenant: `Provisioning`, `Active`, `Suspended` or `Closed`. |
+
+#### `TenancyTenant(TenantShape, TenantStatus)`
+
+```csharp
+public TenancyTenant(TenantShape Shape, TenantStatus Status)
+```
+
+The primary constructor. The summary of the type describes what the constructor makes.
+
+**Parameters**
+
+- `Shape`: Whether the organization of the tenant is only its root or a tree of units.
+- `Status`: The status of the tenant: `Provisioning`, `Active`, `Suspended` or `Closed`.
 
 ### `TenancyUnit<TUnitId>`
 
