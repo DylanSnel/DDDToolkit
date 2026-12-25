@@ -25,7 +25,7 @@ Works. Orla adds tenants and helps Harbor Works with a question.
 
 The package works in an application without Tenancy. The package has no screens and no sign-in page.
 
-The permissions of an operator are apart from the permissions of a seat. A role of a tenant cannot have the permission of an
+The permissions of an operator are separate from the permissions of a seat. A role of a tenant cannot have the permission of an
 operator, and the catalogue of Tenancy does not list the permission.
 
 ## How the pieces connect
@@ -124,7 +124,7 @@ gives the caller a seat, such as the acceptance of an invitation
 A command of an operator that changes a tenant has both attributes. A request about the operators themselves needs only
 `[RequiresOperatorPermission]`.
 
-The operators need a context with a database schema apart from the schema of Tenancy. A row access rule on the table `Operators`
+The operators need a context with a database schema separate from the schema of Tenancy. A row access rule on the table `Operators`
 calls an access function, and the generator writes that function into the schema of the context. The database role of an operator
 may run the function. The start-up check of Tenancy refuses a function in the schema of Tenancy that this database role may run.
 

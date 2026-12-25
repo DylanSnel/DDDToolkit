@@ -831,8 +831,8 @@ public sealed record AddOperatorCommand(OperatorAddress Address, OperatorName Na
   role may run the function `holds_operator_permission`.
 - A start-up task calls `AddFirstAsync` as system work to add the first operator. The host calls `SignInAsync` after the sign-in,
   as system work, with an address that the identity provider verified.
-- Put the operators in a context with a schema apart from Tenancy. The start-up check of Tenancy refuses a function in its schema that
-  the database role of an operator may run.
+- Put the operators in a context with a schema separate from the schema of Tenancy. The start-up check of Tenancy refuses a
+  function in its schema that the database role of an operator may run.
 - The application writes the `[RowAccess]` rules of `Operator`. A rule that reads the row of the caller calls an
   `[AccessFunction<Operator>]`.
 - Do not write a table of operators or a check of an operator role by hand. Full pages: `operators/overview` and
