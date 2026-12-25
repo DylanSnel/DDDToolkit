@@ -262,7 +262,8 @@ flowchart LR
   of a shift. A guest who manages members and leaves the crew can no longer manage members.
 - **The member row stays.** Mira's row on the shift counts again when Mira returns to the crew. Call `RemoveAsync` to remove the row.
 - **An empty place has no members.** When the property is nullable and empty, nobody from outside the organization counts.
-- **On Postgres the functions of the shift follow the same rule**, and a policy refuses the member row of a guest who is not on the crew
+- **On Postgres, `shifts_as_member`, `shifts_as_member_with`, `shifts_fellow_members` and `shifts_hold` count the row of a guest only
+  while the guest is on the crew.** A restrictive policy refuses a new member row of a guest who is not on the crew
   ([Members from a place](postgres.md#members-from-a-place)).
 
 The project needs the same member id as the shift (`SeatId`), and `HasMembers` in the same `DbContext`. One property of an aggregate
