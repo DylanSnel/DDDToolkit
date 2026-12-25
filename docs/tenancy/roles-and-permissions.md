@@ -306,7 +306,7 @@ permission that the role cannot hold.
 
 ```mermaid
 flowchart LR
-    visitor["<b>Workshop visitor</b><br/><small>Kinds: guest</small>"] --> view["<b>projects.workshops.view</b><br/><small>inside, guest, contractor</small>"]
+    visitor["<b>Workshop visitor</b><br/><small>Kinds: guest</small>"] --> view["<b>projects.workshops.view</b><br/><small>guest, contractor, every kind<br/>inside the organization</small>"]
     contractor["<b>Crane contractor</b><br/><small>Kinds: contractor</small>"] --> view
     contractor --> report["<b>projects.workshops.report</b><br/><small>contractor</small>"]
     visitor -. refused .-> report2["<b>projects.workshops.report</b><br/><small>contractor</small>"]

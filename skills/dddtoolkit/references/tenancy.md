@@ -340,7 +340,7 @@ public sealed partial class ShopSeat
   organization. The kinds are fixed when the role is made. Every permission of the role must list every kind of the role in its
   `Kinds`. The refusal is `Tenancy.Role.Permission-NotForKind`, and the catalogue refuses a starter role with a
   permission of another kind at start-up. A list
-  with an inside kind, or an empty list, gives `Tenancy.Role.Kinds-Invalid`. List the roles for one kind with
+  with a kind inside the organization, or an empty list, gives `Tenancy.Role.Kinds-Invalid`. List the roles for one kind with
   `roles.ListForKindAsync(kind, ct)`. Build a role screen with `catalogue.PermissionsFor(RoleAudience.Outside, kinds)`. The column
   `Roles.Kinds` needs an EF Core migration. Declare a set for each kind
   on the resource: `Roles.External(TenancyFunctions.RolesWithPermission, sets: [RoleSet.Named("Staff", kinds:
