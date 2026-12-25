@@ -130,6 +130,7 @@ problem, and the fix.
 | [DDD00128](#ddd00128) | Warning | An error code starts with the prefix of its module |
 | [DDD00129](#ddd00129) | Error | [RateLimited] names a constant of a [RateLimits] class |
 | [DDD00130](#ddd00130) | Warning | A member of an entity leaves the schema through an attribute on the member |
+| [DDD00131](#ddd00131) | Warning | A value object is not compared with its always-valid twin |
 | [DDD10001](#ddd10001) | Error | A [SeatKinds] class is a static partial class |
 | [DDD10002](#ddd10002) | Error | A kind of seat is a string constant with one marker and a value of its own |
 | [DDD10003](#ddd10003) | Error | The kinds of seat have one default kind inside the organization |
@@ -4579,6 +4580,38 @@ by convention. A call to `Ignore()` hides the member in one type class only.
 
 The diagnostic is a warning. A project with `TreatWarningsAsErrors` fails its build on it. See
 [Personal data and bookkeeping are left out](graphql.md#personal-data-and-bookkeeping-are-left-out) for the interceptors that read the attributes.
+
+## DDD00131
+
+**A value object is not compared with its always-valid twin.**
+
+```csharp
+public void ChangeEmail(ValidEmailAddress email)
+{
+    if (Email == email)   // DDD00131: Email is an EmailAddress
+    {
+        return;
+    }
+
+    Email = email;
+}
+```
+
+`ValidEmailAddress` is the always-valid twin of `EmailAddress`. The two are records of different types, and record
+equality compares the runtime type. A loaded `EmailAddress` is therefore unequal to a `ValidEmailAddress` with the same
+`Value`. The example never returns early for a customer that the database loaded.
+
+The analyzer reports `==`, `!=` and `Equals` between a value object and its twin. Choose one of these comparisons:
+
+- Compare the value of a single value object: `Email?.Value == email.Value`.
+- Compare the components of a `[ValueObject]`: `price.Amount == other.Amount && price.Currency == other.Currency`.
+- Call `ToValid()` on the plain value: `Email.ToValid() == email`. `ToValid()` throws for an invalid value.
+
+The analyzer reads the declared types. Two variables of type `EmailAddress` get no diagnostic, although one of them can
+hold a `ValidEmailAddress`. A comparison in an expression tree, such as the `Where` of a query, gets no diagnostic,
+because Entity Framework compares the columns.
+
+See [The always-valid twin](value-objects.md#the-always-valid-twin) for the reason that the two types stay unequal.
 
 ## DDD10002
 

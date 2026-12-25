@@ -669,9 +669,32 @@ public sealed class OpenProjectHandler(TenancyClient tenancy, IProjectRepository
 | `HoldsAtAsync(permission, unit)`, `HoldsAtTenantAsync(permission)` | Whether the caller holds the permission at the unit, or for the whole tenant. |
 | `ListUnitsWhereIHoldAsync(permission)` | The units where the caller holds the permission, and every unit below them. |
 | `ListGrantsWithPermissionAtAsync(permission, unit)` | The grants that give the permission at the unit. |
+| `ListGrantsReachingAsync(unit)` | The grants at the unit and at the units above it that count now. Each `TenancyGrant` has the seat, the unit, the role, the start and the end. Who reads which grant is in the list below. |
+
+The diagram shows which grants `ListGrantsReachingAsync` returns for North Coast. Purple is the call, green is a grant in the
+result, and grey is a grant that does not count at North Coast now.
+
+```mermaid
+flowchart LR
+    ada["<b>Ada</b><br/><small>Admin at the root</small>"] --> list
+    rhea["<b>Rhea</b><br/><small>Project lead at North</small>"] --> list
+    leo["<b>Leo</b><br/><small>Editor at North Coast</small>"] --> list
+    tove["<b>Tove</b><br/><small>Editor at South Bay</small>"] -.-> list
+    list["<b>ListGrantsReachingAsync</b><br/><small>North Coast</small>"]
+    classDef strong fill:#5b2ec933,stroke:#5b2ec9,stroke-width:2px
+    classDef good fill:#1f8a5b26,stroke:#1f8a5b
+    classDef muted fill:none,stroke:#9a9ab5,stroke-dasharray:4 3,color:#9a9ab5
+    class list strong
+    class ada,rhea,leo good
+    class tove muted
+```
 
 - **The current caller.** The client reads as the current caller and in the current tenant. It returns nothing of another
   tenant. System work outside a tenant gets an `InvalidOperationException`.
+- **Grants that a seat reads.** `ListGrantsReachingAsync` returns all the grants to system work and to a seat with
+  `tenancy.roles.manage` for the whole tenant. Another seat gets its own grants, and the grants at the units where the seat
+  holds `tenancy.grants.manage`, `tenancy.seats.manage` or `tenancy.units.manage`. A seat outside the organization gets no
+  grant while `NarrowOutsideSeats` is on.
 - **Finished results.** Every method returns a finished list or record. A module cannot join its tables with the tables of
   Tenancy through the client.
 - **Names.** A role or a unit has no name in the client. The module stores the id. The GraphQL gateway or the screen reads the

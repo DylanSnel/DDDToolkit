@@ -258,8 +258,9 @@ public sealed partial class ShopSeat
 - **A handler of another module reads roles and units through `TenancyClient`**, the alias of `ITenancyClient<...>` that the
   `TenancyIds` line writes. `AddTenancy` registers it. The methods are `IsActiveUnitAsync`, `FindUnitAsync`,
   `ListActiveUnitsAsync`, `FindRoleAsync`, `RolesByIdAsync`, `FindStarterRoleAsync(key)`, `ListActiveRolesAsync`,
-  `HoldsAtAsync`, `HoldsAtTenantAsync`, `ListUnitsWhereIHoldAsync` and `ListGrantsWithPermissionAtAsync`. They return
-  `TenancyUnit` and `TenancyRole` records without names. Use `db.Tenancy()` only inside a query of the module that filters rows
+  `HoldsAtAsync`, `HoldsAtTenantAsync`, `ListUnitsWhereIHoldAsync`, `ListGrantsWithPermissionAtAsync` and
+  `ListGrantsReachingAsync(unit)`, which returns the grants at the unit and above it with their start and end. The methods
+  return `TenancyUnit`, `TenancyRole` and `TenancyGrant` records without names. Use `db.Tenancy()` only inside a query of the module that filters rows
   on what the caller may see. Keep no copy of roles and units in the module.
 - **Permission sets draw a screen; a command asks again.** A list may carry what the caller can do with each row.
   The service still checks when it runs.

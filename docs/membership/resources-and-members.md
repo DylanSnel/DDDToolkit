@@ -316,10 +316,12 @@ The generator writes two services for a resource, into the project of the member
 | `AddAsync(resource, member, role, until)` | adds a member from now, with a role for the same period where one is given | the permission marked `ManagesMembers` |
 | `GiveRoleAsync(resource, member, role, until)` | gives a member a role from now | the permission marked `ManagesMembers` |
 | `AddAsync(resource, member, role, period)`, `GiveRoleAsync(resource, member, role, period)` | the same for a `MemberPeriod`, which can start later | the permission marked `ManagesMembers` |
+| `AddMissingAsync(resource, people, until)` | adds the people who are not members yet, with their roles, in one save | the permission marked `ManagesMembers` |
 | `ChangePeriodAsync(resource, member, from, until)` | changes when a membership counts. `from: null` keeps the start, and `until: null` removes the end | the permission marked `ManagesMembers` |
 | `ChangeRolePeriodAsync(resource, member, role, from, until)` | changes when a role of a member counts, with the same meaning of `null` | the permission marked `ManagesMembers` |
 | `TakeRoleAsync(resource, member, role)` | takes a role from a member | the permission marked `ManagesMembers` |
 | `RemoveAsync(resource, member)` | takes a member off, with its roles | the permission marked `ManagesMembers` |
+| `RemoveLeaverAsync(resource, member)` | takes a person who left the organization off. The method also removes the last owner ([Several owners](#several-owners)) | the permission marked `ManagesMembers` |
 | `LeaveAsync(resource)` | takes the caller off, with its roles | to see the resource, and to be a member that is not the owner |
 | `NameOwnerAsync(resource, owner, formerOwner)` | names another owner ([Rules of the member list](#rules-of-the-member-list)) | the permission marked `NamesOwner` |
 | `OpenAsync(resource, owners)` | adds a new resource with its first owners ([Several owners](#several-owners)) | nothing more than the request's check |
@@ -361,6 +363,45 @@ The hooks are `partial` methods that the generator declares on the resource. Imp
 | `OnOwnersChanged(changed)` | after owners were added or removed, on a resource marked `[OwnersByRole]`, instead of `OnOwnerNamed` |
 
 Raise your own domain events from the hooks. The package raises none.
+
+### Several people in one save
+
+`AddMissingAsync` puts several people with their roles on a member list, and saves once. An example is a team that
+joins every new board:
+
+```csharp
+var board = await members.AddMissingAsync(
+    command.Board,
+    [new(rhea, [editor]), new(leo, [editor, reviewer]), new(tove, [])],
+    until: null,
+    cancellationToken);
+```
+
+The diagram shows the call on a board where Rhea is a member already (purple: the call; green: added; grey: not changed).
+
+```mermaid
+flowchart LR
+    call["<b>AddMissingAsync</b><br/><small>Rhea, Leo, Tove</small>"]
+    rhea["<b>Rhea</b><br/><small>the roles and the period stay</small>"]
+    leo["<b>Leo</b><br/><small>editor, reviewer</small>"]
+    tove["<b>Tove</b><br/><small>no role</small>"]
+    call --> leo
+    call --> tove
+    call -.-> rhea
+    classDef strong fill:#5b2ec933,stroke:#5b2ec9,stroke-width:2px
+    classDef good fill:#1f8a5b26,stroke:#1f8a5b
+    classDef muted fill:none,stroke:#9a9ab5,stroke-dasharray:4 3,color:#9a9ab5
+    class call strong
+    class leo,tove good
+    class rhea muted
+```
+
+- Each item is a `NewMember<TMemberId, TRoleId>`, with the person and the roles. Each person is in the list once.
+- The service checks each person who is not a member yet as `AddAsync` does. For a member of the resource the service checks
+  nothing and changes nothing.
+- A person whose membership has ended is added again.
+- When the service refuses a person or a role, `AddMissingAsync` returns that refusal and saves nothing.
+- The service refuses a person whose seat is not active. To add the other people, leave this person out of the list.
 
 ### The member's kind
 
@@ -595,6 +636,32 @@ flowchart LR
 - **At least one owner stays.** `ChangeOwnersAsync`, `TakeRoleAsync`, `RemoveAsync` and `LeaveAsync` refuse to take the
   last owner, with `Membership.Owner.Last`. `ChangePeriodAsync` and `ChangeRolePeriodAsync` refuse an end or a later start
   of the last owner with the same code. Another owner counts only when its membership and its owner role have no end.
+- **`RemoveLeaverAsync` takes a person who left the organization off the resource.** Your handler of the event that ends a
+  seat calls the method as system work. The method also removes the last owner. The resource then has no owner until
+  `ChangeOwnersAsync` adds one.
+
+  In the diagram, Rhea is the last owner of a board and leaves Harbor Works. Purple is the call. Green is a member of
+  the board. Grey is Rhea after the call, off the board.
+
+  ```mermaid
+  flowchart LR
+      subgraph before["Before"]
+          rhea1["<b>Rhea</b><br/><small>last owner</small>"]
+          leo1["<b>Leo</b><br/><small>member</small>"]
+      end
+      subgraph after["After"]
+          rhea2["<b>Rhea</b><br/><small>off the board</small>"]
+          leo2["<b>Leo</b><br/><small>member</small>"]
+      end
+      before --> remove["<b>RemoveLeaverAsync</b><br/><small>Rhea</small>"] --> after
+      classDef strong fill:#5b2ec933,stroke:#5b2ec9,stroke-width:2px
+      classDef good fill:#1f8a5b26,stroke:#1f8a5b
+      classDef muted fill:none,stroke:#9a9ab5,stroke-dasharray:4 3,color:#9a9ab5
+      class remove strong
+      class rhea1,leo1,leo2 good
+      class rhea2 muted
+  ```
+
 - **A new owner is a member from now on, with no end.** A member that becomes an owner keeps its other roles.
 - **A removed owner stays a member** with its other roles. Call `RemoveAsync` to take the member off the list.
 - **`GiveRoleAsync` and `AddAsync` with the owner role** make an owner as well. These two methods call the hooks `OnRoleGiven` and

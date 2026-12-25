@@ -150,6 +150,7 @@ not reach. It refuses nobody for seeing nothing.
 | `ChangeProjectName`, `PlanProject` | `projects.edit` on the project. | |
 | `MoveProjectToUnit` | `projects.edit` on the project and `projects.open` at the new unit, with a marker on each (`AccessRequirement.All`). | The new unit is active. |
 | `CloseProject`, `ReopenProject` | `projects.close` on the project. | |
+| `AddCrewMembersCommand` | `projects.crew.manage` on the project. | The command puts several seats on the crew in one save. The crew member service does the checks of `AddCrewMember` for each seat that is not on the crew yet. A seat on the crew keeps its roles and its period. |
 | `AddCrewMember`, `GiveCrewRole` | `projects.crew.manage` on the project. | The crew manager checks that a new member's seat is active, and that a role is one of the tenant's project roles in use. An end that has passed is `Membership.Period-Invalid`. |
 | `ChangeCrewRolePeriodCommand` | `projects.crew.manage` on the project. | The member holds the role (`Membership.Role.NotHeld`), and the end is after the start (`Membership.Period-Invalid`). |
 | `TakeCrewRole`, `RemoveCrewMember` | `projects.crew.manage` on the project. | When a seat changes its own place on the crew, the crew manager saves the change as the module's work. |
@@ -344,6 +345,7 @@ flowchart LR
 
 | Route | Body | Sends |
 |---|---|---|
+| `POST /projects/{id}/crew/people` | `{ people: [{ seatId, roleId? }], until? }` | `AddCrewMembersCommand`. |
 | `POST /projects/{id}/crew` | `{ seatId, roleId?, until? }` | `AddCrewMember`. A named role is given for the same period. |
 | `POST /projects/{id}/crew/{seatId}/roles` | `{ roleId, until? }` | `GiveCrewRole` |
 | `PUT /projects/{id}/crew/{seatId}/roles/{roleId}/period` | `{ from?, until? }` | `ChangeCrewRolePeriodCommand`. Without `from` the role keeps its start, and without `until` the role has no end. |

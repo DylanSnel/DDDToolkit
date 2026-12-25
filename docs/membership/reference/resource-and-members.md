@@ -1035,6 +1035,40 @@ public override void WriteAsPropertyName(
 
 *No documentation.*
 
+### `NewMember<TMemberId, TRoleId>`
+
+```csharp
+public sealed record NewMember<TMemberId, TRoleId>
+    where TMemberId : struct, IEntityId, IEquatable<TMemberId>
+    where TRoleId : struct, IEntityId, IEquatable<TRoleId>
+```
+
+A person to add to a resource with `AddMissingAsync` of the member service, with the roles that the person holds from the start.
+
+**Type parameters**
+
+- `TMemberId`: The id of a member.
+- `TRoleId`: The id of a role.
+
+| Member | Summary |
+|---|---|
+| [`NewMember(TMemberId, IReadOnlyCollection<TRoleId>)`](#newmembertmemberid-ireadonlycollectiontroleid) | The primary constructor. The summary of the type describes what the constructor makes. |
+| `TMemberId Member { get; init; }` | The id of the new member. |
+| `IReadOnlyCollection<TRoleId> Roles { get; init; }` | The roles of the new member. An empty list adds the member without a role. |
+
+#### `NewMember(TMemberId, IReadOnlyCollection<TRoleId>)`
+
+```csharp
+public NewMember(TMemberId Member, IReadOnlyCollection<TRoleId> Roles)
+```
+
+The primary constructor. The summary of the type describes what the constructor makes.
+
+**Parameters**
+
+- `Member`: The id of the new member.
+- `Roles`: The roles of the new member. An empty list adds the member without a role.
+
 ## The resource
 
 What the resource's own class says, or has written onto it: its name, its owner and where it hangs. `[At]` is Membership's, from `DTS.Membership.Abstractions`. `[Owner]` is the toolkit's, from `DTS.DDD.Abstractions`, and says what it says for every package that reads it.

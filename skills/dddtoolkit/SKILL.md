@@ -152,6 +152,9 @@ public partial record Address
   - `TryToValid(out var valid, out var errors)` never throws. Use it for input from outside. For a whole
     request, gather `errors.Prefixed("shipTo")` into one list and return
     `Results.ValidationProblem(errors.ToErrorDictionary())`.
+- A plain value and its twin are never equal. For example, `Email == email` is false for a loaded `EmailAddress` and
+  a `ValidEmailAddress` with the same `Value`. Write `Email?.Value == email.Value`, or compare the components. Diagnostic
+  DDD00131 warns about the comparison.
 - A single value object's `ToString()` is the record's, listing its validation state too. Print
   `email.Value`.
 - Change a value with the generated `money.With(amount: 12.50m)`. A `with { }` expression only compiles
@@ -836,7 +839,7 @@ The mistakes it prevents most often:
   generated into the module's project that holds the context, and into no project above it: an API project
   that composes the module calls that project's own public registration, not the generated one.
 - Child entities, value objects and collections need no mapping code, and child entities get no `DbSet`.
-- `AddDDDToolkitConventions()` stores an enum as the name of its value. Mark an enum `[StoredAsNumber]` to keep it a
+- `AddDDDToolkitConventions()` stores an enum as the name of its value, also in a value object (0.71.0). Mark an enum `[StoredAsNumber]` to keep it a
   number, for a large table or a hot index. An owned collection gets the table `{Owner}{Navigation}`, such as
   `OrderLines`.
 - A module never holds another module's entity (DDD00023) or names what it does not publish (DDD00022).
@@ -864,11 +867,15 @@ composed over several: [references/graphql.md](references/graphql.md). The mista
   gives an existing tenant the role of a starter role that you add later (0.66.0).
 - Members and custom roles change only through the services that Membership's generator writes. The services are in
   the global namespace and take the names of the member class and the role class:
-  - `BoardMemberService`: `OpenAsync`, `AddAsync`, `GiveRoleAsync`, `TakeRoleAsync`, `ChangePeriodAsync`,
-    `ChangeRolePeriodAsync`, `RemoveAsync`, `LeaveAsync`, `NameOwnerAsync`, `ListAsync`,
+  - `BoardMemberService`: `OpenAsync`, `AddAsync`, `AddMissingAsync`, `GiveRoleAsync`, `TakeRoleAsync`, `ChangePeriodAsync`,
+    `ChangeRolePeriodAsync`, `RemoveAsync`, `RemoveLeaverAsync`, `LeaveAsync`, `NameOwnerAsync`, `ListAsync`,
     `HoldersAsync`, and `ChangeOwnersAsync` for a resource with several owners.
   - `AddAsync` and `GiveRoleAsync` take an end or a `MemberPeriod`, which can start later. In `ChangePeriodAsync` and
     `ChangeRolePeriodAsync`, `from: null` keeps the start and `until: null` removes the end.
+  - `AddMissingAsync(board, [new(rhea, [editor]), new(leo, [])], until: null, ct)` adds several people with their roles in one
+    save. Each item is a `NewMember<TMemberId, TRoleId>`. A person who is a member already keeps the same roles and period.
+  - `RemoveLeaverAsync(board, member, ct)` takes a person who left the organization off. The method also removes the last owner of a
+    resource with several owners. `RemoveAsync` and `LeaveAsync` refuse the last owner with `Membership.Owner.Last`.
   - `BoardRoleService`: `CreateStarterRolesAsync`, `RenameAsync`, `SetDescriptionAsync`,
     `SetPermissionsAsync`, `ArchiveAsync`, `ListAsync`.
 - Every method of these services returns `Result<T>` or `Result`, except `ListAsync` of the role service. A handler
