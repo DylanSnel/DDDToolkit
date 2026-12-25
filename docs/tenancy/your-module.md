@@ -674,8 +674,8 @@ public sealed class OpenProjectHandler(TenancyClient tenancy, IProjectRepository
 | `ListGrantsWithPermissionAtAsync(permission, unit)` | The grants that give the permission at the unit. |
 | `ListGrantsReachingAsync(unit)` | The grants at the unit and at the units above it that count now. Each `TenancyGrant` has the seat, the unit, the role, the start and the end. |
 
-The diagram shows what `TenantAsync` returns per caller. Purple is the call. Green is a caller who gets the
-record, and the record. Red is a caller who gets a refusal, and the refusal.
+The diagram shows what `TenantAsync` returns for each caller (purple: the call; green: a caller who gets the record, and the
+record; red: a caller who is refused, and the refusal).
 
 ```mermaid
 flowchart LR

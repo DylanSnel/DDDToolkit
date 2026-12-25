@@ -17,7 +17,8 @@ DTS Pro 0.73.1 comes out with this release. This version changes only the docs a
 ### Changed
 
 - The docs and the agent skill describe `TenantAsync` and `TenantOrNullAsync` of `TenancyClient` in DTS Pro. These two methods
-  replace `FindTenantAsync`, the name in the docs of 0.73.0.
+  replace `FindTenantAsync`, the name in the docs of 0.73.0. A seat outside the organization gets the record from both methods
+  while `NarrowOutsideSeats` of the catalogue is on. The docs of 0.73.0 say that a seat outside the organization gets `null`.
 
 ## [0.73.0] - 2026-12-25
 

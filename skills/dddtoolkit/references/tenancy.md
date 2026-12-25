@@ -255,15 +255,16 @@ public sealed partial class ShopSeat
   `db.Tenancy().UnitsWhereIHold(permission)` is a query, not a list: use it in `Where(project =>
   held.Contains(project.UnitId))` and it becomes a subquery. Do not fetch the units first, and do not ask
   `HoldsAtAsync` per row. A read source that is not Entity Framework asks `access.In(source, executor)`.
-- **A handler of another module reads the tenant, roles and units through `TenancyClient`**, the alias of `ITenancyClient<...>` that the
-  `TenancyIds` line writes. `AddTenancy` registers it. The methods are `TenantAsync`,
-  `TenantOrNullAsync`, `IsActiveUnitAsync`, `FindUnitAsync`, `ListActiveUnitsAsync`, `FindRoleAsync`, `RolesByIdAsync`, `FindStarterRoleAsync(key)`, `ListActiveRolesAsync`,
-  `HoldsAtAsync`, `HoldsAtTenantAsync`, `ListUnitsWhereIHoldAsync`, `ListGrantsWithPermissionAtAsync` and
-  `ListGrantsReachingAsync(unit)`, which returns the grants at the unit and above it with their start and end. The methods
-  return `TenancyTenant`, `TenancyUnit`, `TenancyRole` and `TenancyGrant` records without names. `TenancyTenant` has the
-  `TenantShape` and the `TenantStatus`. `TenantAsync` throws the refusal of a caller who is nobody.
-  `TenantOrNullAsync` returns `null` for a caller who is nobody and for system work outside every tenant. Use `db.Tenancy()` only inside a query of the module that filters rows
-  on what the caller may see. Keep no copy of the shape, the roles and the units in the module.
+- **A handler of another module reads the tenant, roles and units through `TenancyClient`**, the alias of
+  `ITenancyClient<...>` that the `TenancyIds` line writes. `AddTenancy` registers it. The methods are `TenantAsync`,
+  `TenantOrNullAsync`, `IsActiveUnitAsync`, `FindUnitAsync`, `ListActiveUnitsAsync`, `FindRoleAsync`, `RolesByIdAsync`,
+  `FindStarterRoleAsync(key)`, `ListActiveRolesAsync`, `HoldsAtAsync`, `HoldsAtTenantAsync`, `ListUnitsWhereIHoldAsync`,
+  `ListGrantsWithPermissionAtAsync` and `ListGrantsReachingAsync(unit)`, which returns the grants at the unit and above it
+  with their start and end. The methods return `TenancyTenant`, `TenancyUnit`, `TenancyRole` and `TenancyGrant` records
+  without names. `TenancyTenant` has the `TenantShape` and the `TenantStatus`. `TenantAsync` throws the refusal of a
+  caller who is nobody. `TenantOrNullAsync` returns `null` for a caller who is nobody and for system work outside every
+  tenant. Use `db.Tenancy()` only inside a query of the module that filters rows on what the caller may see. Keep no copy
+  of the shape, the roles and the units in the module.
 - **Permission sets draw a screen; a command asks again.** A list may carry what the caller can do with each row.
   The service still checks when it runs.
 - **A module answers ids, never Tenancy's names.** The read model has ids, permissions, periods and statuses, and

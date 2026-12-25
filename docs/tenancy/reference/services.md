@@ -7614,7 +7614,7 @@ The client writes nothing. A module changes a role or a unit with a command of t
 
 `AddTenancy` registers an implementation that reads the database of Tenancy, over a context of its own for each call. Calls can therefore run at the same time in one scope. A module that runs in a process without Tenancy registers another implementation, for example one that calls a service with gRPC, and its handlers stay the same.
 
-Each method reads as the current caller, with the row access rules of that caller. System work in a tenant reads that tenant. A caller who is nobody reads nothing. [`TenantAsync`](#tenantasynccancellationtoken) throws the refusal of that caller. Every method except [`TenantOrNullAsync`](#tenantornullasynccancellationtoken) throws an `InvalidOperationException` for system work outside every tenant.
+Each method reads as the current caller, with the row access rules of that caller. System work in a tenant reads that tenant. A caller who is nobody reads nothing. [`TenantAsync`](#tenantasynccancellationtoken) throws the refusal of a caller who is nobody, such as `Tenancy.NotSeated`. Every method except [`TenantOrNullAsync`](#tenantornullasynccancellationtoken) throws an `InvalidOperationException` for system work outside every tenant.
 
 Every method returns a finished list or record. A call is no part of a transaction of the module. Another caller can archive a role or a unit right after the call.
 
@@ -7645,7 +7645,7 @@ To filter a list of a module in the database of Tenancy, compose `db.Tenancy().U
 Task<TenancyTenant> TenantAsync(CancellationToken cancellationToken)
 ```
 
-The shape and the status of the tenant that the current work acts in.
+The shape and the status of the tenant that the current work acts in. A seat outside the organization also gets the record while `NarrowOutsideSeats` of the catalogue is on.
 
 **Parameters**
 
