@@ -18,11 +18,11 @@ person give. This page covers:
 ## An example with a free and a paid seat
 
 Mira works for a client of Harbor Works and has a guest's seat. Mira is on the project HQ refit with the role Client contact.
-The role gives `projects.view` and `projects.close`. The licence `free` allows only viewing. The licence `paid` also allows
+The role gives `projects.view`, and Ada adds `projects.close` to the role. The licence `free` allows only viewing. The licence `paid` also allows
 approving, and closing a project is an approval of the work.
 
-The diagram shows what Mira holds on HQ refit. Purple is the licence, green is a permission that Mira holds, and red is a
-permission that the licence refuses.
+The diagram shows what Mira holds on HQ refit. Purple is the licence, green is a permission that Mira holds, red is a
+permission that the licence refuses, and grey is the role, which stays the same.
 
 ```mermaid
 flowchart LR
@@ -35,6 +35,8 @@ flowchart LR
     classDef strong fill:#5b2ec933,stroke:#5b2ec9,stroke-width:2px
     classDef good fill:#1f8a5b26,stroke:#1f8a5b
     classDef bad fill:#c93c3c24,stroke:#c93c3c
+    classDef muted fill:none,stroke:#9a9ab5,stroke-dasharray:4 3,color:#9a9ab5
+    class role muted
     class free,paid strong
     class view,view2,close2 good
     class close bad
@@ -117,17 +119,21 @@ The access manager of Membership returns `Tenancy.Seat.Licence-Required` when th
 licence. The arguments are `Permission` and `Licence`, so a screen can offer a paid seat. A caller whose role does not give the
 permission gets `Membership.NotPermitted`.
 
+## Reading the licence of a seat
+
 - `Seat.Licence` holds the stored name, or `null` for the default licence. `catalogue.LicenceOf(kind, licence)` returns the
   licence that applies.
-- `CurrentTenant.SeatLicence` returns the stored name for the seat of the caller, or `null` for the default licence.
+- `CurrentTenant.SeatLicenceIn(catalogue)` returns the licence that applies to the seat of the caller. The method returns `null` for a
+  seat of a kind without licences and for system work.
 - `HoldersAsync` of Membership returns only the people whose licence allows the permission.
 - An operator in a [support session](../support-access/using-support-access.md) has the licence of the seat that gave the consent.
 
 ## The licence on Postgres
 
 The access file writes the licences into the function `tenancy.licence_allows(permission)`. The functions that a policy on a
-resource calls, such as `projects_where_i_hold('projects.close')`, call `licence_allows` at most twice per statement. The number of
-projects does not change that.
+resource calls, such as `projects_where_i_hold('projects.close')`, call `licence_allows` at most twice per statement.
+`projects_where_i_hold` calls it once for the units and the roles above the project. `projects_as_member_with` calls it once for the member
+rows. The number of projects does not change that.
 
 - On a database with 5,000 resources of 20 members each, the query for the resources where the caller holds a permission took
   7.3 ms with licences and 6.5 ms without. With 16 callers at the same time, the query took 31.3 ms and 27.5 ms.

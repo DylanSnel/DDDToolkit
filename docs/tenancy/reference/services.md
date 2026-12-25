@@ -2297,7 +2297,7 @@ Task<Result<TSeat>> ChangeLicenceAsync(
     CancellationToken cancellationToken)
 ```
 
-Gives a seat another licence of its kind. The command writes one column of the seat and no row of a role, a grant or a member. The seat holds what the new licence allows from its next request. Only system work in the tenant changes a licence, so the application checks first that the licence is paid.
+Gives a seat another licence of its kind. The method writes one column of the seat and no row of a role, a grant or a member. The seat holds what the new licence allows from its next request. Only system work in the tenant changes a licence, so the application checks first that the licence is paid.
 
 **Parameters**
 
@@ -3308,7 +3308,7 @@ public Task<Result<TSeat>> ChangeLicenceAsync(
     CancellationToken cancellationToken)
 ```
 
-Gives a seat another licence of its kind. The command writes one column of the seat and no row of a role, a grant or a member. The seat holds what the new licence allows from its next request. Only system work in the tenant changes a licence, so the application checks first that the licence is paid.
+Gives a seat another licence of its kind. The method writes one column of the seat and no row of a role, a grant or a member. The seat holds what the new licence allows from its next request. Only system work in the tenant changes a licence, so the application checks first that the licence is paid.
 
 **Parameters**
 

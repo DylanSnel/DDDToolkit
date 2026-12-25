@@ -38,7 +38,7 @@ public static ApplicationCatalogue Application { get; } = new(
 | `IReadOnlyList<SeatKind>? SeatKinds { get; init; }` | The kinds of seat the tenants have, as the generator writes them into the class the application marks `[SeatKinds]`: `SeatKinds: HarborSeatKinds.All`. Each kind is inside the organization or outside it. A seat inside it is placed in units and holds organization roles. A seat outside it has neither, and reads what `NarrowOutsideSeats` says. Left out, the tenants have one kind, [`SeatKind.Member`](entity-framework.md#seatkind), inside the organization. The catalogue checks a list given here by the rules the generator checks, so a list written by hand is held to them too. |
 | `bool NarrowOutsideSeats { get; init; }` | Whether a seat outside the organization reads only its own seats and its tenant: on unless the application turns it off. While it is on, such a seat reads no unit, no path of the tree, no placement, no role and no other seat of its tenant. The services' reads answer so, and on Postgres restrictive policies do, which no read rule of the application's widens. Off, such a seat reads what any seat of the tenant reads. It holds no placement and no organization role either way. The export writes the setting into the access files, and on Postgres a start-up check refuses a database written with the other setting. |
 | `IReadOnlyList<string>? HoldersShown { get; init; }` | The permissions whose holders every seat of the organization may see, by name. `SeatService.HoldersAsync` and `ITenancyQueries.GrantsWithPermissionAt` return those holders. An example is [`TenancyPermissions.GrantsManage`](#tenancypermissions). A screen that shows "nobody may do this here yet" can then name the seats that can give the permission. When the list is left out or empty, no holders are shown. On Postgres the export writes the list into the functions `permission_holders` and `grants_with_permission_at`. Both functions read past the policies that give a seat no other seat's rights. Each entry must be a permission of the catalogue. |
-| `IReadOnlyList<SeatLicence>? SeatLicences { get; init; }` | The licences of the kinds of seat outside the organization. A licence limits what the roles of a seat give: the seat holds a permission only when its licence allows the class of the permission ([`Permission.Action`](#permission)). A kind without licences has no limit, and an application that leaves the list out limits no seat. Each kind with licences has one default licence. Each permission that lists such a kind has a class. `SeatService.ChangeLicenceAsync` changes the licence of a seat. The export writes the licences into the access files, and on Postgres a start-up check refuses a database written with other licences. |
+| `IReadOnlyList<SeatLicence>? SeatLicences { get; init; }` | The licences of the kinds of seat outside the organization. A licence limits what the roles of a seat give. The seat holds a permission only when its licence allows the class of the permission ([`Permission.Action`](#permission)). A kind without licences has no limit. An application without this list limits no seat. Each kind with licences has one default licence. Each permission that lists such a kind has a class. `SeatService.ChangeLicenceAsync` changes the licence of a seat. The export writes the licences into the access files, and on Postgres a start-up check refuses a database written with other licences. |
 | `IReadOnlyList<StarterRole> StarterRoles { get; init; }` | The starter roles, none when none are given: what is read is never `null`. |
 
 #### `ApplicationCatalogue(IReadOnlyList<StarterRole>?, IReadOnlyList<Permission>?, IReadOnlyList<string>?, bool, IReadOnlyList<SeatKind>?, bool, IReadOnlyList<string>?, IReadOnlyList<SeatLicence>?)`
@@ -77,7 +77,7 @@ The primary constructor. The summary of the type describes what the constructor 
 - `SeatKinds`: The kinds of seat the tenants have, as the generator writes them into the class the application marks `[SeatKinds]`: `SeatKinds: HarborSeatKinds.All`. Each kind is inside the organization or outside it. A seat inside it is placed in units and holds organization roles. A seat outside it has neither, and reads what `NarrowOutsideSeats` says. Left out, the tenants have one kind, [`SeatKind.Member`](entity-framework.md#seatkind), inside the organization. The catalogue checks a list given here by the rules the generator checks, so a list written by hand is held to them too.
 - `NarrowOutsideSeats`: Whether a seat outside the organization reads only its own seats and its tenant: on unless the application turns it off. While it is on, such a seat reads no unit, no path of the tree, no placement, no role and no other seat of its tenant. The services' reads answer so, and on Postgres restrictive policies do, which no read rule of the application's widens. Off, such a seat reads what any seat of the tenant reads. It holds no placement and no organization role either way. The export writes the setting into the access files, and on Postgres a start-up check refuses a database written with the other setting.
 - `HoldersShown`: The permissions whose holders every seat of the organization may see, by name. `SeatService.HoldersAsync` and `ITenancyQueries.GrantsWithPermissionAt` return those holders. An example is [`TenancyPermissions.GrantsManage`](#tenancypermissions). A screen that shows "nobody may do this here yet" can then name the seats that can give the permission. When the list is left out or empty, no holders are shown. On Postgres the export writes the list into the functions `permission_holders` and `grants_with_permission_at`. Both functions read past the policies that give a seat no other seat's rights. Each entry must be a permission of the catalogue.
-- `SeatLicences`: The licences of the kinds of seat outside the organization. A licence limits what the roles of a seat give: the seat holds a permission only when its licence allows the class of the permission ([`Permission.Action`](#permission)). A kind without licences has no limit, and an application that leaves the list out limits no seat. Each kind with licences has one default licence. Each permission that lists such a kind has a class. `SeatService.ChangeLicenceAsync` changes the licence of a seat. The export writes the licences into the access files, and on Postgres a start-up check refuses a database written with other licences.
+- `SeatLicences`: The licences of the kinds of seat outside the organization. A licence limits what the roles of a seat give. The seat holds a permission only when its licence allows the class of the permission ([`Permission.Action`](#permission)). A kind without licences has no limit. An application without this list limits no seat. Each kind with licences has one default licence. Each permission that lists such a kind has a class. `SeatService.ChangeLicenceAsync` changes the licence of a seat. The export writes the licences into the access files, and on Postgres a start-up check refuses a database written with other licences.
 
 #### `ContainAccessManagingPermissions`
 
@@ -268,10 +268,10 @@ Some permissions manage access: they give power over other people's access, and 
 | `SeatKind DefaultSeatKind { get; }` | The kind a seat added or invited without a kind gets: one inside the organization. |
 | `bool NarrowOutsideSeats { get; }` | Whether a seat outside the organization reads only its own seats and its tenant, as the application says in [`ApplicationCatalogue.NarrowOutsideSeats`](#applicationcatalogue): on unless it turns it off. The services' reads ask it, and the export writes it into the database's access files. |
 | `IReadOnlyList<string> HoldersShown { get; }` | The permissions whose holders every seat of the organization may see, in ordinal order, as the application lists them in [`ApplicationCatalogue.HoldersShown`](#applicationcatalogue): none when it lists none. `SeatService.HoldersAsync` answers these alone, and the export writes them into the database's access files. |
-| `IReadOnlyList<SeatLicence> SeatLicences { get; }` | The licences of the kinds of seat, in the order the application lists them in [`ApplicationCatalogue.SeatLicences`](#applicationcatalogue): none when it lists none. |
-| [`LicenceOf(string, string?)`](#licenceofstring-string) | The licence of a seat: the one it stores, or the default licence of its kind when it stores none or one that the catalogue no longer has. |
+| `IReadOnlyList<SeatLicence> SeatLicences { get; }` | The licences of the kinds of seat, in the order the application lists them in [`ApplicationCatalogue.SeatLicences`](#applicationcatalogue). The list is empty when the application lists none. |
+| [`LicenceOf(string, string?)`](#licenceofstring-string) | The licence that applies to a seat. |
 | [`LicenceAllows(string, string?, string)`](#licenceallowsstring-string-string) | Whether the licence of a seat allows `permission`. |
-| [`LicencesLimit(string, string)`](#licenceslimitstring-string) | Whether a licence can keep `permission` from seats of `kind`: the kind has licences, and the permission has another class than `PermissionAction.View`. |
+| [`LicencesLimit(string, string)`](#licenceslimitstring-string) | Whether a licence can keep `permission` from seats of `kind`. |
 | [`IsTenantWide(string)`](#istenantwidestring) | Whether the services ask `permission` for the whole tenant only ([`Permission.TenantWide`](#permission)). |
 | [`Build(IEnumerable<Permission>)`](#buildienumerablepermission) | Builds the catalogue of an application that adds nothing to it, from the modules' contributions alone, as the registration does when `TenancyOptions.Catalogue` is not set: Tenancy's permissions, the modules' permissions, and [`TenancyStarterRoles.DefaultAdministrators`](#defaultadministrators) as the one starter role. |
 | [`Build(ApplicationCatalogue, IEnumerable<Permission>)`](#buildapplicationcatalogue-ienumerablepermission) | Builds the catalogue from the application's part and the modules' contributions, and checks it as a whole. |
@@ -294,7 +294,7 @@ Some permissions manage access: they give power over other people's access, and 
 public SeatLicence? LicenceOf(string kind, string? licence)
 ```
 
-The licence of a seat: the one it stores, or the default licence of its kind when it stores none or one that the catalogue no longer has. `null` for a kind without licences.
+The licence that applies to a seat. A seat that stores no licence, or a licence that the catalogue no longer has, gets the default licence of its kind. `null` for a kind without licences.
 
 **Parameters**
 
@@ -307,7 +307,7 @@ The licence of a seat: the one it stores, or the default licence of its kind whe
 public bool LicenceAllows(string kind, string? licence, string permission)
 ```
 
-Whether the licence of a seat allows `permission`. It does for a kind without licences. A licence allows no permission that the catalogue does not know.
+Whether the licence of a seat allows `permission`. The method returns true for a kind without licences. A licence allows no permission that the catalogue does not know.
 
 **Parameters**
 
@@ -321,7 +321,7 @@ Whether the licence of a seat allows `permission`. It does for a kind without li
 public bool LicencesLimit(string kind, string permission)
 ```
 
-Whether a licence can keep `permission` from seats of `kind`: the kind has licences, and the permission has another class than `PermissionAction.View`.
+Whether a licence can keep `permission` from seats of `kind`. The method returns true when the kind has licences and the class of the permission is not `PermissionAction.View`.
 
 **Parameters**
 
@@ -709,7 +709,7 @@ SeatLicences:
 | `MaxNameLength = 64` | The longest name of a licence. |
 | [`SeatLicence(string, string, IReadOnlyList<PermissionAction>, bool)`](#seatlicencestring-string-ireadonlylistpermissionaction-bool) | The primary constructor. The summary of the type describes what the constructor makes. |
 | `string Kind { get; init; }` | The kind of seat that the licence is for, by its value. |
-| `string Name { get; init; }` | The name that a seat stores (`Seat.Licence`): lowercase letters, digits and dashes, starting with a letter, at most [`MaxNameLength`](#seatlicence) characters. The name is unique for the kind. |
+| `string Name { get; init; }` | The name that a seat stores (`Seat.Licence`). The name has lowercase letters, digits and dashes, starts with a letter and has at most [`MaxNameLength`](#seatlicence) characters. The name is unique for the kind. |
 | `IReadOnlyList<PermissionAction> Actions { get; init; }` | The classes of action that the licence allows besides `PermissionAction.View`, which every licence allows. |
 | `bool IsDefault { get; init; }` | Whether a seat without a stored licence has this licence. A seat whose stored licence is no longer in the catalogue has this licence too. Each kind with licences has one default licence. |
 | [`Allows(PermissionAction)`](#allowspermissionaction) | Whether the licence allows a permission of the class `action`. |
@@ -729,7 +729,7 @@ The primary constructor. The summary of the type describes what the constructor 
 **Parameters**
 
 - `Kind`: The kind of seat that the licence is for, by its value.
-- `Name`: The name that a seat stores (`Seat.Licence`): lowercase letters, digits and dashes, starting with a letter, at most [`MaxNameLength`](#seatlicence) characters. The name is unique for the kind.
+- `Name`: The name that a seat stores (`Seat.Licence`). The name has lowercase letters, digits and dashes, starts with a letter and has at most [`MaxNameLength`](#seatlicence) characters. The name is unique for the kind.
 - `Actions`: The classes of action that the licence allows besides `PermissionAction.View`, which every licence allows.
 - `IsDefault`: Whether a seat without a stored licence has this licence. A seat whose stored licence is no longer in the catalogue has this licence too. Each kind with licences has one default licence.
 

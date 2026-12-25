@@ -378,8 +378,8 @@ var board = Board.Open(BoardId.Create(), current.Id, command.Name, openedBy: cur
 | [`SeatOrNull`](#seatornull) | The user's seat in the tenant. |
 | [`IsSystem`](#issystem) | Whether the current work is system work, in a tenant or outside any tenant. |
 | [`SeatKind`](#seatkind) | The kind of the user's seat, as the seat stores it, such as [`SeatKinds.Member`](entity-framework.md#seatkinds). |
-| [`SeatLicence`](#seatlicence) | The name of the licence of the user's seat, as the seat stores it. |
 | [`InOrganization`](#inorganization) | Whether the current work acts inside the organization. |
+| [`SeatLicenceIn(TenancyCatalogue)`](#seatlicenceintenancycatalogue) | The licence that the seat of the user stores, or the default licence of the kind of the seat. |
 
 #### `IsAvailable`
 
@@ -490,18 +490,6 @@ The kind of the user's seat, as the seat stores it, such as [`SeatKinds.Member`]
 
 - `InvalidOperationException`: The current user was made with other id types: two Tenancy registrations with different ids.
 
-#### `SeatLicence`
-
-```csharp
-public string? SeatLicence { get; }
-```
-
-The name of the licence of the user's seat, as the seat stores it. `null` for a seat with the default licence of its kind, for system work and for nobody. [`TenancyCatalogue.LicenceOf`](catalogue.md#licenceofstring-string) returns the licence that applies.
-
-**Exceptions**
-
-- `InvalidOperationException`: The current user was made with other id types: two Tenancy registrations with different ids.
-
 #### `InOrganization`
 
 ```csharp
@@ -523,6 +511,28 @@ if (!access.CurrentTenant.InOrganization)
 {
     return [];
 }
+```
+
+#### `SeatLicenceIn(TenancyCatalogue)`
+
+```csharp
+public SeatLicence? SeatLicenceIn(TenancyCatalogue catalogue)
+```
+
+The licence that the seat of the user stores, or the default licence of the kind of the seat. `null` for a seat of a kind without licences, for system work and for a caller without a seat.
+
+**Parameters**
+
+- `catalogue`: The catalogue with the licences of each kind of seat.
+
+**Exceptions**
+
+- `InvalidOperationException`: The current user was made with other id types: two Tenancy registrations with different ids.
+
+**Example**
+
+```csharp
+var licence = access.CurrentTenant.SeatLicenceIn(catalogue)?.Name;
 ```
 
 ### `ITenantsToSweep<TTenantId>`
@@ -590,10 +600,10 @@ Who is asking Tenancy, with the application's ids. Tenancy never takes this from
 | `TenancyActor<TSeatId>? Actor { get; }` | The actor of a change by this user. A seat is recorded as itself. System work is recorded as the system with its scope, or as the operator, the token or the integration that [`TenancyWork`](#tenancywork) began it for. System work that the member service of Membership begins to save a request of a seat is recorded as that seat. `null` when the caller is nobody ([`TenancyUserKind.Nobody`](#tenancyuserkind)). Such a caller cannot save a change. An event log's rows, the columns of [`RecordsWhoChangedAttribute<TSeatId>`](entity-framework.md#recordswhochangedattributetseatid) and the records of Tenancy all take their actor from [`Actor`](#tenancyuserttenantid-tseatid), so they record the same actor. |
 | `TTenantId? NamedTenant { get; }` | The tenant an operator's request names, as tenant selection found it: where a command marked `[Operator(Tenant = OperatorTenant.FromRequest)]` acts, and what a `[ForTenant]` member is held to. `null` for every other caller. The operator holds nothing there, and the caller is nobody. |
 | `string? SeatKind { get; }` | The kind of the caller's seat, as the seat stores it, for a seat; `null` for every other caller, system work included. |
-| `string? SeatLicence { get; }` | The name of the licence of the caller's seat, as the seat stores it. `null` for a seat that has the default licence of its kind, and for every other caller. |
 | `bool InOrganization { get; }` | Whether the caller acts inside the organization: a seat of a kind inside it, and system work, which acts inside every part of it. False for a seat of a kind outside it, and for nobody. |
 | [`SupportSession`](#supportsession) | The id of the support session in which an operator reads what the seat reads. |
 | `string? SupportSessionOrNull { get; }` | The id of the support session in which an operator reads what the seat reads, or `null` for every other caller. A caller with a support session changes nothing. |
+| [`SeatLicenceIn(TenancyCatalogue)`](#seatlicenceintenancycatalogue-1) | The licence that the seat of the caller stores, or the default licence of the kind of the seat. |
 | [`Nobody(string)`](#nobodystring) | Nobody Tenancy lets in, and why. |
 | [`OperatorNaming(TTenantId)`](#operatornamingttenantid) | One of the application's operators, whose request names `tenant`. |
 | [`InSeat(TTenantId, TSeatId, string, bool, string?)`](#inseatttenantid-tseatid-string-bool-string) | A person, through their seat in a tenant. |
@@ -613,6 +623,18 @@ The id of the support session in which an operator reads what the seat reads.
 **Exceptions**
 
 - `ErrorException`: The caller has no support session (`Tenancy.Support.Required`).
+
+#### `SeatLicenceIn(TenancyCatalogue)`
+
+```csharp
+public SeatLicence? SeatLicenceIn(TenancyCatalogue catalogue)
+```
+
+The licence that the seat of the caller stores, or the default licence of the kind of the seat. `null` for a seat of a kind without licences, and for a caller without a seat.
+
+**Parameters**
+
+- `catalogue`: The catalogue with the licences of each kind of seat.
 
 #### `Nobody(string)`
 

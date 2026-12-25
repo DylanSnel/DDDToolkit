@@ -2028,7 +2028,7 @@ ValueTask<IReadOnlyCollection<TMemberId>> AllowedAsync(
     CancellationToken cancellationToken)
 ```
 
-The members among `members` that the application lets use `permission`. The member service asks it for the list of the holders of a permission. An application leaves out a member whose licence does not allow the permission, and reads the licences in one query. An implementation that leaves the method out answers every member.
+The members among `members` that the application lets use `permission`. The member service calls `AllowedAsync` when it lists the holders of a permission. An application leaves out a member whose licence does not allow the permission, and reads the licences in one query. The default implementation returns every member.
 
 **Parameters**
 
@@ -2609,7 +2609,7 @@ What the access manager read of one resource the caller may see: how the caller 
 | `MemberVia? Via { get; init; }` | How the caller holds the permission on the resource, or `null` when the caller sees the resource without the permission. A hold of [`MemberAccess.On`](#memberaccesson) always has a value here. A hold of [`MemberAccess.Sees`](#memberaccesssees) has `null` when the caller does not hold the permission. |
 | `long Version { get; init; }` | The resource's version when it was read. Under the expert hold a save of the resource at another version is a lost race, so what is changed is what was checked. |
 | [`Until`](#until) | The first moment the caller no longer holds the permission on the resource, as its membership and its roles stand now, or `null` when the hold has no end: so for the application's own work, and for a permission the resource's owner holds by owning it, the permissions marked `Owner` ([`MembershipRules.OwnerPermissions`](rules.md#membershiprules)). |
-| `Error? Refusal { get; init; }` | Why the caller does not hold the permission, when the application keeps it from the caller and the caller would hold it otherwise ([`ICurrentMember.RefusalFor`](rules.md#refusalforcurrentusersnapshot-string)), such as a licence that does not include the permission. [`Via`](#memberholdtresource) is then `null`. `null` in every other case. |
+| `Error? Refusal { get; init; }` | The refusal of the application ([`ICurrentMember.RefusalFor`](rules.md#refusalforcurrentusersnapshot-string)) when the caller would hold the permission without that refusal. An example is a licence that does not allow the permission. [`Via`](#memberholdtresource) is then `null`. `null` in every other case. |
 
 #### `MemberHold(TResource, MemberVia?, long, DateTimeOffset?)`
 
@@ -2754,7 +2754,7 @@ The storage answers, because whether a membership and a role apply now is compar
 | [`HoldAsync(TResourceId, string, CancellationToken)`](#holdasynctresourceid-string-cancellationtoken) | What the caller holds on one resource, in one statement: `null` when the caller does not see the resource, which is also the answer for a resource that does not exist; otherwise the resource, its version, and how the caller holds `permission` on it and until when, if it does. |
 | [`HoldEachAsync(IReadOnlyCollection<TResourceId>, string, CancellationToken)`](#holdeachasyncireadonlycollectiontresourceid-string-cancellationtoken) | What the caller holds on each of `resources`, in one statement. |
 | [`HoldsOnAnyAsync(string, CancellationToken)`](#holdsonanyasyncstring-cancellationtoken-1) | Whether the caller holds `permission` on one resource of the kind or more, now, in one statement. |
-| [`RefusalOnAnyAsync(string, CancellationToken)`](#refusalonanyasyncstring-cancellationtoken) | The refusal of the application for `permission`, for a caller that would hold the permission on a resource without it ([`MemberHold.Refusal`](#memberholdtresource)), or `null`. |
+| [`RefusalOnAnyAsync(string, CancellationToken)`](#refusalonanyasyncstring-cancellationtoken) | The refusal of the application for `permission` ([`MemberHold.Refusal`](#memberholdtresource)) when the caller would hold the permission on a resource without that refusal. |
 | [`PermissionsOnAsync(IReadOnlyCollection<TResourceId>, IReadOnlyCollection<string>, CancellationToken)`](#permissionsonasyncireadonlycollectiontresourceid-ireadonlycollectionstring-cancellationtoken) | The permissions of `permissions` the caller holds on each of `resources` it sees, in one statement whatever their number. |
 
 #### `RequireCurrentUser()`
@@ -2846,7 +2846,7 @@ Whether the caller holds `permission` on one resource of the kind or more, now, 
 Task<Error?> RefusalOnAnyAsync(string permission, CancellationToken cancellationToken)
 ```
 
-The refusal of the application for `permission`, for a caller that would hold the permission on a resource without it ([`MemberHold.Refusal`](#memberholdtresource)), or `null`. Asked after [`HoldsOnAnyAsync`](#holdsonanyasyncstring-cancellationtoken-1) answers `false`.
+The refusal of the application for `permission` ([`MemberHold.Refusal`](#memberholdtresource)) when the caller would hold the permission on a resource without that refusal. `null` in every other case. The access manager calls this method after [`HoldsOnAnyAsync`](#holdsonanyasyncstring-cancellationtoken-1) returns `false`.
 
 **Parameters**
 

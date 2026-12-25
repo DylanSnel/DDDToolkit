@@ -484,12 +484,12 @@ Task<IReadOnlyCollection<TSeatId>> SeatsLicensedForAsync(
     CancellationToken cancellationToken)
 ```
 
-The seats among `seats` whose licence allows `permission`, in one query. A seat of a kind without licences has no limit. The answer holds every seat asked about, without a query, when no licence of the catalogue limits the permission. It says nothing about the roles of the seats.
+The seats among `seats` whose licence allows `permission`, in one query. A seat of a kind without licences has no limit. The method returns every seat in `seats`, without a query, when no licence of the catalogue limits the permission. The method does not read the roles of the seats.
 
 **Parameters**
 
 - `seats`: Seats of the caller's tenant.
-- `permission`: A permission.
+- `permission`: The permission.
 - `cancellationToken`: Cancels the query.
 
 **Exceptions**
@@ -787,7 +787,7 @@ A source may already keep every set to the current tenant. The queries keep to t
 | [`HasUnitAsync(TTenantId, TUnitId, CancellationToken)`](#hasunitasyncttenantid-tunitid-cancellationtoken) | Whether `unit` is a unit of `tenant`, read by the storage with a query it keeps, or `null` when it has no such query and the question is worked out over [`Units`](#itenancyreadsourcettenantid-tseatid-tunitid-troleid). |
 | [`RolesThatGive(TTenantId, string)`](#rolesthatgivettenantid-string) | The active roles of `tenant` that grant `permission`, also when the caller may not read the roles. |
 | [`SeatToAdmitAsync(TTenantId, TSeatId, CancellationToken)`](#seattoadmitasyncttenantid-tseatid-cancellationtoken) | The seat `seat` of `tenant` while it is active, read by the storage past what the caller may read of the seats, or `null` when the storage has no such read and the question is worked out over [`Seats`](#itenancyreadsourcettenantid-tseatid-tunitid-troleid). |
-| [`SeatsLicensedFor(TTenantId, IReadOnlyCollection<TSeatId>, string)`](#seatslicensedforttenantid-ireadonlycollectiontseatid-string) | The seats among `seats` of `tenant` whose licence allows `permission`, read by the storage past what the caller may read of the seats. |
+| [`SeatsLicensedFor(TTenantId, IReadOnlyCollection<TSeatId>, string)`](#seatslicensedforttenantid-ireadonlycollectiontseatid-string) | The seats in `seats` of `tenant` whose licence allows `permission`. |
 | [`RoleToAdmitAsync(TTenantId, TRoleId, CancellationToken)`](#roletoadmitasyncttenantid-troleid-cancellationtoken) | The active role `role` of `tenant`, also when the caller may not read the roles. |
 
 #### `SeatsHoldingPermissionAt(string, TUnitId)`
@@ -915,12 +915,12 @@ IQueryable<TSeatId>? SeatsLicensedFor(
     string permission)
 ```
 
-The seats among `seats` of `tenant` whose licence allows `permission`, read by the storage past what the caller may read of the seats. `null` makes `TenancyQueries` compare the licences of [`Seats`](#itenancyreadsourcettenantid-tseatid-tunitid-troleid).
+The seats in `seats` of `tenant` whose licence allows `permission`. The storage also returns a seat that the caller cannot read. When the method returns `null`, `TenancyQueries` compares the licences of [`Seats`](#itenancyreadsourcettenantid-tseatid-tunitid-troleid).
 
 **Parameters**
 
 - `tenant`: The caller's tenant.
-- `seats`: The seats asked about, at least one.
+- `seats`: The seats to check, at least one.
 - `permission`: A permission of the catalogue.
 
 #### `RoleToAdmitAsync(TTenantId, TRoleId, CancellationToken)`
@@ -1152,7 +1152,7 @@ A tenant's seat, as a row to read: whether it counts and its kind, never its ide
 | `SeatStatus Status { get; set; }` | Whether the seat counts. |
 | `string Kind { get; set; }` | The seat's kind, as the seat stores it. |
 | `bool InOrganization { get; set; }` | Whether the seat's kind is inside the organization. |
-| `string? Licence { get; set; }` | The name of the seat's licence, or `null` for the default licence of its kind. A module that reads Tenancy through its database functions always gets `null`: the function of the seats returns no licence. The module calls `SeatsLicensedForAsync`. |
+| `string? Licence { get; set; }` | The name of the seat's licence, or `null` for the default licence of its kind. A module that reads Tenancy through its database functions always gets `null`, because the function of the seats returns no licence. The module calls `SeatsLicensedForAsync`. |
 
 ### `SeatToAdmit`
 
@@ -1584,7 +1584,7 @@ The rules name [`RolesWithPermission`](#tenancyfunctions). Reach from above asks
 | `static DatabaseFunction RolesWithPermission { get; }` | Answers, for a permission, the roles of the caller's tenant in use that give it. As [`TenancyRowAccess.RolesWithPermission<TRoleId>`](#roleswithpermissionirowuser-string). |
 | `static DatabaseFunction TenantSeatsWithKinds { get; }` | Answers the seats the caller may read, each with its `Id`, `TenantId`, `Status`, `Kind` and `InOrganization`. It runs as its caller, so the policies on the seats decide its rows. |
 | `static DatabaseFunction SeatToAdmit { get; }` | Answers, for one seat id, that seat of the caller's tenant: its `Kind`, whether it is `InOrganization`, and whether it is `Active`. One row, or none for a seat of another tenant and an id no seat has. A calling seat is answered an active seat alone, so a seat that is not active gives no row either. Scoped system work is answered a seat of its tenant whatever its status. It runs as its owner, past what the caller reads of the seats, and answers the one id asked, so nobody lists the seats through it. Membership's kind guard asks it to hold a member row to its seat's kind, and the owner of a resource to a seat inside the organization. |
-| `static DatabaseFunction LicenceAllows { get; }` | Answers whether the licence of the calling seat allows the permission in its parameter (`ApplicationCatalogue.SeatLicences`). True for a caller without a seat, and for a seat of a kind without licences. Membership's functions ask it once per statement, before a role of a member counts. |
+| `static DatabaseFunction LicenceAllows { get; }` | Returns whether the licence of the calling seat allows the permission in its parameter (`ApplicationCatalogue.SeatLicences`). The function returns true for a caller without a seat, and for a seat of a kind without licences. A statement calls it at most twice, once for the member rows and once for the permissions from above. |
 | `static DatabaseFunction RoleToAdmit { get; }` | Returns one active role of the caller's tenant by its id, with the columns of `tenant_roles_with_kinds()`. The function returns no row for a role of another tenant, an archived role and an unknown id. The function runs as its owner, so a seat outside the organization that manages members can give a role that the seat cannot list. |
 
 ### `TenancyFellowSeatsAttribute`

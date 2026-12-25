@@ -1857,7 +1857,7 @@ public Result ChangeLicence(
     TenancyActor<TSeatId>? by = null)
 ```
 
-Gives the seat another licence. The roles, grants and memberships of the seat stay as they are. The seat's present licence again changes nothing and raises nothing.
+Gives the seat another licence. The roles, grants and memberships of the seat stay as they are. A call with the licence that the seat already stores changes nothing and raises no event.
 
 **Parameters**
 
@@ -2640,7 +2640,7 @@ The licence of a seat was changed.
 | `TSeatId SeatId { get; init; }` | The seat. |
 | `string? From { get; init; }` | The name of the licence before the change, or `null` when the seat stored none and had the default licence. |
 | `string To { get; init; }` | The name of the licence after the change. |
-| `TenancyActor<TSeatId>? By { get; init; }` | Who made the change: the system, an operator, a token or an integration the work was begun for ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)). `null` only where the aggregate was changed outside the package's services, with no actor handed to it. |
+| `TenancyActor<TSeatId>? By { get; init; }` | The actor of the system work that changed the licence ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)): the system, an operator, a token or an integration. The value is `null` only when code changed the seat outside the services of the package and gave no actor. |
 
 #### `SeatLicenceChanged(TTenantId, TSeatId, string?, string, TenancyActor<TSeatId>?)`
 
@@ -2661,7 +2661,7 @@ The primary constructor. The summary of the type describes what the constructor 
 - `SeatId`: The seat.
 - `From`: The name of the licence before the change, or `null` when the seat stored none and had the default licence.
 - `To`: The name of the licence after the change.
-- `By`: Who made the change: the system, an operator, a token or an integration the work was begun for ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)). `null` only where the aggregate was changed outside the package's services, with no actor handed to it.
+- `By`: The actor of the system work that changed the licence ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)): the system, an operator, a token or an integration. The value is `null` only when code changed the seat outside the services of the package and gave no actor.
 
 ### `SeatPlaced<TTenantId, TSeatId, TUnitId>`
 
