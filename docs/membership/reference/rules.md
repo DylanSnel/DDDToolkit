@@ -74,7 +74,7 @@ Three things are said apart from each other, and any of the one goes with any of
 | [`SetOf(NamedRole)`](#setofnamedrole) | The set a fixed or starter role is declared in, or `null` for a role the rules do not declare. |
 | [`SetFor(MemberKind)`](#setformemberkind) | The one set whose kinds hold `kind`, by its value or the group of its side, or `null`. |
 | [`MembersManagedWith(RoleSet)`](#membersmanagedwithroleset) | The permission that manages the members of `set`: the one marked `ManagesMembers` for the first set, and the set's own for every other. |
-| [`ProblemsWith(IReadOnlyCollection<MemberKind>, Func<string, bool>?, Func<string, IReadOnlyList<string>?>?)`](#problemswithireadonlycollectionmemberkind-funcstring-bool-funcstring-ireadonlyliststring) | What of these rules does not fit the kinds of seat an application declares, one sentence per problem; none when they fit. |
+| [`ProblemsWith(IReadOnlyCollection<MemberKind>, Func<string, bool>?, Func<string, IReadOnlyList<string>?>?, Func<string, string, bool>?)`](#problemswithireadonlycollectionmemberkind-funcstring-bool-funcstring-ireadonlyliststring-funcstring-string-bool) | What of these rules does not fit the kinds of seat an application declares, one sentence per problem; none when they fit. |
 
 #### `ReachFromAbove`
 
@@ -415,13 +415,14 @@ The permission that manages the members of `set`: the one marked `ManagesMembers
 
 - `set`: A set of these rules.
 
-#### `ProblemsWith(IReadOnlyCollection<MemberKind>, Func<string, bool>?, Func<string, IReadOnlyList<string>?>?)`
+#### `ProblemsWith(IReadOnlyCollection<MemberKind>, Func<string, bool>?, Func<string, IReadOnlyList<string>?>?, Func<string, string, bool>?)`
 
 ```csharp
 public IReadOnlyList<string> ProblemsWith(
     IReadOnlyCollection<MemberKind> declared,
     Func<string, bool>? managesAccess = null,
-    Func<string, IReadOnlyList<string>?>? catalogued = null)
+    Func<string, IReadOnlyList<string>?>? catalogued = null,
+    Func<string, string, bool>? limited = null)
 ```
 
 What of these rules does not fit the kinds of seat an application declares, one sentence per problem; none when they fit. The rules name kinds by value without knowing them, so the join with the package that keeps the seats asks this when the host starts.
@@ -431,6 +432,7 @@ What of these rules does not fit the kinds of seat an application declares, one 
 - `declared`: The kinds of seat the application declares, each with its side of the organization.
 - `managesAccess`: Whether a permission manages access in the catalogue of the application, or `null` without a catalogue.
 - `catalogued`: The kinds that the catalogue lists for a permission, or `null` for a permission that the catalogue does not know. The caller leaves out `catalogued` when the application has no catalogue.
+- `limited`: Whether a licence of a kind can keep a permission from its seats. Its parameters are the permission and the kind. The caller leaves out `limited` when no kind has licences.
 
 **Exceptions**
 
@@ -444,7 +446,8 @@ These problems are found:
 - a declared kind is in two role sets, through the group of its side in one and by its value in the other;
 - a declared kind may hold two permissions marked `EveryMember`, through the group of its side in one permission and by its value in the other;
 - a permission that manages access lists a kind outside the organization. A permission manages access when `managesAccess` returns `true` for the permission, when it is marked `ManagesMembers` or `NamesOwner`, or when a role set names the permission in `membersManagedWith`. A role set with `membersMayManage: true` lets its kinds hold the permission that manages the set;
-- the catalogue leaves out a kind that a permission lists.
+- the catalogue leaves out a kind that a permission lists;
+- a licence of a kind can keep the permission marked `EveryMember` from the members of the kind.
 
 ### `MembershipRulesAttribute<TMember>`
 
@@ -969,6 +972,7 @@ The package's generator collects every permission on a resource into its rules, 
 | [`NamesOwner`](#namesowner) | Whether this is the permission that names the owner: the one the resource's member service requires to hand the resource to another owner. |
 | [`FromAbove`](#fromabove) | Whether the permission reaches the resource from above, where its rules let a resource be reached so: held where the resource sits, or above it. |
 | [`Kinds`](#kinds) | The kinds of seat that may hold the permission on the resource. |
+| [`Action`](#action) | The class of action of the permission, such as `PermissionAction.Work`. |
 
 #### `Owner`
 
@@ -1053,6 +1057,19 @@ A role on another resource may give the permission through `otherPermissions`. T
 ```csharp
 [On<Project>(EveryMember = true, Kinds = [SeatKinds.InOrganization, HarborSeatKinds.Stakeholder])]
 public const string View = "projects.view";
+```
+
+#### `Action`
+
+```csharp
+public PermissionAction Action { get; set; }
+```
+
+The class of action of the permission, such as `PermissionAction.Work`. The default is `PermissionAction.None`, no class. A package that keeps licences allows permissions by their class. A permission whose [`Kinds`](#kinds) list a kind of seat with licences then needs a class, and a permission that every member holds has the class `PermissionAction.View`. The rules of Membership do not read the class.
+
+```csharp
+[On<Project>(Action = PermissionAction.Work, Kinds = [SeatKinds.InOrganization, HarborSeatKinds.Stakeholder])]
+public const string EditInspections = "inspections.edit";
 ```
 
 ### `ResourcePermission`
@@ -1290,6 +1307,7 @@ It is asked for by the resource, so two kinds of resource whose members are know
 |---|---|
 | [`Find(CurrentUserSnapshot)`](#findcurrentusersnapshot) | The member id `user` has, or `null` when it has none that counts now: somebody the application does not know, or knows and no longer counts. |
 | [`KindOf(CurrentUserSnapshot)`](#kindofcurrentusersnapshot) | The kind of member `user` is, or `null` when it has no kind that counts now. |
+| [`RefusalFor(CurrentUserSnapshot, string)`](#refusalforcurrentusersnapshot-string) | The refusal for a `permission` that the application keeps from `user` on every resource, whatever roles the user has, or `null` when nothing does. |
 | [`Require(CurrentUserSnapshot)`](#requirecurrentusersnapshot) | Refuses a caller the questions cannot be asked about at all, with the application's own refusal: somebody who is nobody in the organization the resources belong to. |
 
 #### `Find(CurrentUserSnapshot)`
@@ -1315,6 +1333,19 @@ The kind of member `user` is, or `null` when it has no kind that counts now. Rea
 **Parameters**
 
 - `user`: The caller a question is asked for: a signed-in user.
+
+#### `RefusalFor(CurrentUserSnapshot, string)`
+
+```csharp
+Error? RefusalFor(CurrentUserSnapshot user, string permission)
+```
+
+The refusal for a `permission` that the application keeps from `user` on every resource, whatever roles the user has, or `null` when nothing does. A role, ownership and reach from above then give the user nothing. A caller that would hold the permission otherwise is refused with this error, and every other caller with [`MembershipErrors.NotPermitted`](refusals.md#membershiperrorsnotpermitted). An example is a licence of the user. Like [`Find`](#findcurrentusersnapshot), it answers without reading anything. An implementation that leaves it out limits nobody.
+
+**Parameters**
+
+- `user`: The caller a question is asked for: a signed-in user.
+- `permission`: The permission asked about.
 
 #### `Require(CurrentUserSnapshot)`
 
@@ -1407,14 +1438,15 @@ The join with a package that keeps seats writes the mark for every resource whos
 
 | Member | Summary |
 |---|---|
-| [`MemberKindSource(Type, DatabaseFunction)`](#memberkindsourcetype-databasefunction) | The primary constructor. The summary of the type describes what the constructor makes. |
+| [`MemberKindSource(Type, DatabaseFunction, DatabaseFunction?)`](#memberkindsourcetype-databasefunction-databasefunction) | The primary constructor. The summary of the type describes what the constructor makes. |
 | `Type MemberClass { get; init; }` | The application's member class, whose rows the guard holds. |
 | `DatabaseFunction Seat { get; init; }` | The function that answers one seat by its id, with the columns `Kind` and `InOrganization`, and no row for a seat the caller may not admit. It answers whatever seats the caller reads, so the guard admits a seat the caller cannot list. |
+| `DatabaseFunction? Licence { get; init; }` | The function that answers whether the application lets the caller use a permission at all, such as by the licence of the caller's seat: its parameter is the permission. The functions ask it once per statement, before a role or reach from above counts. `null` where nothing limits the caller. |
 
-#### `MemberKindSource(Type, DatabaseFunction)`
+#### `MemberKindSource(Type, DatabaseFunction, DatabaseFunction?)`
 
 ```csharp
-public MemberKindSource(Type MemberClass, DatabaseFunction Seat)
+public MemberKindSource(Type MemberClass, DatabaseFunction Seat, DatabaseFunction? Licence = null)
 ```
 
 The primary constructor. The summary of the type describes what the constructor makes.
@@ -1423,6 +1455,7 @@ The primary constructor. The summary of the type describes what the constructor 
 
 - `MemberClass`: The application's member class, whose rows the guard holds.
 - `Seat`: The function that answers one seat by its id, with the columns `Kind` and `InOrganization`, and no row for a seat the caller may not admit. It answers whatever seats the caller reads, so the guard admits a seat the caller cannot list.
+- `Licence`: The function that answers whether the application lets the caller use a permission at all, such as by the licence of the caller's seat: its parameter is the permission. The functions ask it once per statement, before a role or reach from above counts. `null` where nothing limits the caller.
 
 ### `MemberKindSourceAttribute`
 

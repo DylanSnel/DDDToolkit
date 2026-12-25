@@ -27,6 +27,7 @@ The **catalogue** is every permission the application knows. It combines Tenancy
 | `AccessManagingPermissions` | Permissions declared elsewhere, for example by a module, that manage access in your application | Only the permissions marked where they are declared ([Which permissions manage access](#which-permissions-manage-access)) |
 | `ContainAccessManagingPermissions` | Whether a seat may give a permission that manages access only where the seat holds that permission | On ([Containment, on or off](#containment-on-or-off)) |
 | `SeatKinds` | The kinds of seat, each inside or outside the organization, usually the `All` of your `[SeatKinds]` class | One kind, `member`, inside the organization ([Kinds of seat](your-module.md#kinds-of-seat)) |
+| `SeatLicences` | The licences of the kinds outside the organization, which limit what the roles of a seat give | None ([Licences for outside seats](seat-licences.md)) |
 | `NarrowOutsideSeats` | Whether a seat of a kind outside the organization reads only its own seats and its tenant | On ([What a seat outside the organization reads](postgres.md#what-a-seat-outside-the-organization-reads)) |
 
 - To use no catalogue, leave `options.Catalogue` unset. Tenancy then builds `new ApplicationCatalogue()`.

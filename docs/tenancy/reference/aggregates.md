@@ -1762,11 +1762,13 @@ Every method that changes the seat takes who makes the change, `by`, and puts it
 | `DateTimeOffset? DeactivatedAt { get; }` | The time of the deactivation. The value is `null` for a seat with another status, and for a seat that was deactivated before the application had this column. An invitation gives a person the deactivated seat back only when the invitation was issued after this time. |
 | `string Kind { get; }` | The kind of seat, one of the catalogue's [`TenancyCatalogue.SeatKinds`](catalogue.md#tenancycatalogue), as its name. Set when the seat is made and never changed: a person who changes kind gets a new account, and so a new seat. |
 | `bool InOrganization { get; }` | Whether the seat's kind is inside the organization, as the catalogue said when the seat was made. Set with [`Kind`](#seat-seataggregatetseatid-ttenantid-tunitid-troleid) and never changed. A seat outside the organization has no placement, and so no organization role. |
+| `string? Licence { get; }` | The name of the seat's licence, one of the catalogue's [`TenancyCatalogue.SeatLicences`](catalogue.md#tenancycatalogue) for its kind. `null` means the default licence of the kind. [`TenancyCatalogue.LicenceOf`](catalogue.md#licenceofstring-string) returns the licence that applies. |
 | `IReadOnlyList<Placement<TSeatId, TUnitId, TRoleId>> Placements { get; }` | The units the seat is placed in, with the roles it holds at each. A read-only view. |
 | [`Admit(Guid, TenancyActor<TSeatId>?)`](#admitguid-tenancyactortseatid) | Gives an invited seat the identity that accepted its invitation and makes it active, with the placements and grants the invitation gave it. |
 | [`Suspend(TenancyActor<TSeatId>?)`](#suspendtenancyactortseatid) | Stops an active seat for now. |
 | [`Reactivate(TenancyActor<TSeatId>?)`](#reactivatetenancyactortseatid-1) | Makes a suspended or deactivated seat active again. |
 | [`Deactivate(DateTimeOffset, TenancyActor<TSeatId>?)`](#deactivatedatetimeoffset-tenancyactortseatid) | Stops an active, suspended or invited seat. |
+| [`ChangeLicence(string, TenancyCatalogue, TenancyActor<TSeatId>?)`](#changelicencestring-tenancycatalogue-tenancyactortseatid) | Gives the seat another licence. |
 | [`ForgetIdentity()`](#forgetidentity) | Removes [`Identity`](#seat-seataggregatetseatid-ttenantid-tunitid-troleid) from a deactivated seat, for a request to erase the data of the person. |
 | [`Place(TUnitId, bool, DateTimeOffset, TSeatId?, TenancyActor<TSeatId>?)`](#placetunitid-bool-datetimeoffset-tseatid-tenancyactortseatid) | Places the seat in a unit. |
 | [`Withdraw(TUnitId, TenancyActor<TSeatId>?)`](#withdrawtunitid-tenancyactortseatid) | Withdraws the seat from a unit: every role it holds there is revoked first, each with its own event, and then the placement goes. |
@@ -1845,6 +1847,25 @@ Stops an active, suspended or invited seat. The placements and grants of the sea
 - `by`: Who makes the change, for the event; `null` when nobody is named.
 
 **Returns**: A success, or `Tenancy.Seat.State` when the seat is already deactivated.
+
+#### `ChangeLicence(string, TenancyCatalogue, TenancyActor<TSeatId>?)`
+
+```csharp
+public Result ChangeLicence(
+    string licence,
+    TenancyCatalogue catalogue,
+    TenancyActor<TSeatId>? by = null)
+```
+
+Gives the seat another licence. The roles, grants and memberships of the seat stay as they are. The seat's present licence again changes nothing and raises nothing.
+
+**Parameters**
+
+- `licence`: The name of the licence.
+- `catalogue`: The licences there are for each kind of seat.
+- `by`: Who makes the change, for the event; `null` when nobody is named.
+
+**Returns**: A success, or `Tenancy.Seat.Licence-Unknown` when the catalogue has no such licence for the seat's kind.
 
 #### `ForgetIdentity()`
 
@@ -2601,6 +2622,46 @@ The primary constructor. The summary of the type describes what the constructor 
 - `SeatId`: The invited seat.
 - `Kind`: The seat's kind, as it stores it: one of the catalogue's kinds, which the seat keeps.
 - `By`: Who made the change: the actor of the caller whose command raised it, a seat as itself, or the system, an operator, a token or an integration the work was begun for ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)). `null` only where the aggregate was changed outside the package's services, with no actor handed to it.
+
+### `SeatLicenceChanged<TTenantId, TSeatId>`
+
+```csharp
+public sealed record SeatLicenceChanged<TTenantId, TSeatId> : DomainEvent, ISeatEvent<TTenantId, TSeatId>, IDomainEvent, INotification, IMessage
+    where TTenantId : struct, IEntityId, IEquatable<TTenantId>
+    where TSeatId : struct, IEntityId, IEquatable<TSeatId>
+```
+
+The licence of a seat was changed.
+
+| Member | Summary |
+|---|---|
+| [`SeatLicenceChanged(TTenantId, TSeatId, string?, string, TenancyActor<TSeatId>?)`](#seatlicencechangedttenantid-tseatid-string-string-tenancyactortseatid) | The primary constructor. The summary of the type describes what the constructor makes. |
+| `TTenantId TenantId { get; init; }` | The tenant. |
+| `TSeatId SeatId { get; init; }` | The seat. |
+| `string? From { get; init; }` | The name of the licence before the change, or `null` when the seat stored none and had the default licence. |
+| `string To { get; init; }` | The name of the licence after the change. |
+| `TenancyActor<TSeatId>? By { get; init; }` | Who made the change: the system, an operator, a token or an integration the work was begun for ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)). `null` only where the aggregate was changed outside the package's services, with no actor handed to it. |
+
+#### `SeatLicenceChanged(TTenantId, TSeatId, string?, string, TenancyActor<TSeatId>?)`
+
+```csharp
+public SeatLicenceChanged(
+    TTenantId TenantId,
+    TSeatId SeatId,
+    string? From,
+    string To,
+    TenancyActor<TSeatId>? By)
+```
+
+The primary constructor. The summary of the type describes what the constructor makes.
+
+**Parameters**
+
+- `TenantId`: The tenant.
+- `SeatId`: The seat.
+- `From`: The name of the licence before the change, or `null` when the seat stored none and had the default licence.
+- `To`: The name of the licence after the change.
+- `By`: Who made the change: the system, an operator, a token or an integration the work was begun for ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)). `null` only where the aggregate was changed outside the package's services, with no actor handed to it.
 
 ### `SeatPlaced<TTenantId, TSeatId, TUnitId>`
 

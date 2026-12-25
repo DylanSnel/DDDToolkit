@@ -378,6 +378,7 @@ var board = Board.Open(BoardId.Create(), current.Id, command.Name, openedBy: cur
 | [`SeatOrNull`](#seatornull) | The user's seat in the tenant. |
 | [`IsSystem`](#issystem) | Whether the current work is system work, in a tenant or outside any tenant. |
 | [`SeatKind`](#seatkind) | The kind of the user's seat, as the seat stores it, such as [`SeatKinds.Member`](entity-framework.md#seatkinds). |
+| [`SeatLicence`](#seatlicence) | The name of the licence of the user's seat, as the seat stores it. |
 | [`InOrganization`](#inorganization) | Whether the current work acts inside the organization. |
 
 #### `IsAvailable`
@@ -489,6 +490,18 @@ The kind of the user's seat, as the seat stores it, such as [`SeatKinds.Member`]
 
 - `InvalidOperationException`: The current user was made with other id types: two Tenancy registrations with different ids.
 
+#### `SeatLicence`
+
+```csharp
+public string? SeatLicence { get; }
+```
+
+The name of the licence of the user's seat, as the seat stores it. `null` for a seat with the default licence of its kind, for system work and for nobody. [`TenancyCatalogue.LicenceOf`](catalogue.md#licenceofstring-string) returns the licence that applies.
+
+**Exceptions**
+
+- `InvalidOperationException`: The current user was made with other id types: two Tenancy registrations with different ids.
+
 #### `InOrganization`
 
 ```csharp
@@ -577,13 +590,14 @@ Who is asking Tenancy, with the application's ids. Tenancy never takes this from
 | `TenancyActor<TSeatId>? Actor { get; }` | The actor of a change by this user. A seat is recorded as itself. System work is recorded as the system with its scope, or as the operator, the token or the integration that [`TenancyWork`](#tenancywork) began it for. System work that the member service of Membership begins to save a request of a seat is recorded as that seat. `null` when the caller is nobody ([`TenancyUserKind.Nobody`](#tenancyuserkind)). Such a caller cannot save a change. An event log's rows, the columns of [`RecordsWhoChangedAttribute<TSeatId>`](entity-framework.md#recordswhochangedattributetseatid) and the records of Tenancy all take their actor from [`Actor`](#tenancyuserttenantid-tseatid), so they record the same actor. |
 | `TTenantId? NamedTenant { get; }` | The tenant an operator's request names, as tenant selection found it: where a command marked `[Operator(Tenant = OperatorTenant.FromRequest)]` acts, and what a `[ForTenant]` member is held to. `null` for every other caller. The operator holds nothing there, and the caller is nobody. |
 | `string? SeatKind { get; }` | The kind of the caller's seat, as the seat stores it, for a seat; `null` for every other caller, system work included. |
+| `string? SeatLicence { get; }` | The name of the licence of the caller's seat, as the seat stores it. `null` for a seat that has the default licence of its kind, and for every other caller. |
 | `bool InOrganization { get; }` | Whether the caller acts inside the organization: a seat of a kind inside it, and system work, which acts inside every part of it. False for a seat of a kind outside it, and for nobody. |
 | [`SupportSession`](#supportsession) | The id of the support session in which an operator reads what the seat reads. |
 | `string? SupportSessionOrNull { get; }` | The id of the support session in which an operator reads what the seat reads, or `null` for every other caller. A caller with a support session changes nothing. |
 | [`Nobody(string)`](#nobodystring) | Nobody Tenancy lets in, and why. |
 | [`OperatorNaming(TTenantId)`](#operatornamingttenantid) | One of the application's operators, whose request names `tenant`. |
-| [`InSeat(TTenantId, TSeatId, string, bool)`](#inseatttenantid-tseatid-string-bool) | A person, through their seat in a tenant. |
-| [`InSupportOf(TTenantId, TSeatId, Guid, string, string, bool)`](#insupportofttenantid-tseatid-guid-string-string-bool) | An operator in a support session, who reads what the seat reads and changes nothing. |
+| [`InSeat(TTenantId, TSeatId, string, bool, string?)`](#inseatttenantid-tseatid-string-bool-string) | A person, through their seat in a tenant. |
+| [`InSupportOf(TTenantId, TSeatId, Guid, string, string, bool, string?)`](#insupportofttenantid-tseatid-guid-string-string-bool-string) | An operator in a support session, who reads what the seat reads and changes nothing. |
 | [`SystemIn(TTenantId, TSeatId?)`](#systeminttenantid-tseatid) | System work inside one tenant, holding every permission there. |
 | [`SystemIn(TTenantId, TenancyActor<TSeatId>)`](#systeminttenantid-tenancyactortseatid) | System work inside one tenant, holding every permission there, recorded as `actor`: the system in a scope of its own, an operator the work is carried out for, or the token a link carried. |
 | [`SystemBy(TenancyActor<TSeatId>)`](#systembytenancyactortseatid) | System work outside any tenant, recorded as `actor`: an operator a tenant is provisioned for. |
@@ -628,14 +642,15 @@ One of the application's operators, whose request names `tenant`. To Tenancy the
 
 - `tenant`: The tenant the request names.
 
-#### `InSeat(TTenantId, TSeatId, string, bool)`
+#### `InSeat(TTenantId, TSeatId, string, bool, string?)`
 
 ```csharp
 public static TenancyUser<TTenantId, TSeatId> InSeat(
     TTenantId tenant,
     TSeatId seat,
     string kind = "member",
-    bool inOrganization = true)
+    bool inOrganization = true,
+    string? licence = null)
 ```
 
 A person, through their seat in a tenant.
@@ -646,8 +661,9 @@ A person, through their seat in a tenant.
 - `seat`: The person's seat in it.
 - `kind`: The seat's kind, as the seat stores it. Tenant selection passes the stored one. Left out, the kind of an application that declares none, [`SeatKinds.Member`](entity-framework.md#seatkinds).
 - `inOrganization`: Whether the seat's kind is inside the organization, as the seat stores it. Tenant selection passes the stored one.
+- `licence`: The name of the seat's licence, as the seat stores it, or `null` for the default licence of its kind.
 
-#### `InSupportOf(TTenantId, TSeatId, Guid, string, string, bool)`
+#### `InSupportOf(TTenantId, TSeatId, Guid, string, string, bool, string?)`
 
 ```csharp
 public static TenancyUser<TTenantId, TSeatId> InSupportOf(
@@ -656,7 +672,8 @@ public static TenancyUser<TTenantId, TSeatId> InSupportOf(
     Guid operatorIdentity,
     string session,
     string kind = "member",
-    bool inOrganization = true)
+    bool inOrganization = true,
+    string? licence = null)
 ```
 
 An operator in a support session, who reads what the seat reads and changes nothing. The actor is the operator. Tenant selection makes this user for a live session.
@@ -669,6 +686,7 @@ An operator in a support session, who reads what the seat reads and changes noth
 - `session`: The id of the session.
 - `kind`: The seat's kind, as the seat stores it.
 - `inOrganization`: Whether the seat's kind is inside the organization, as the seat stores it.
+- `licence`: The name of the seat's licence, as the seat stores it, or `null` for the default licence of its kind.
 
 **Exceptions**
 
@@ -1763,7 +1781,7 @@ A person's seat in one tenant, as the directory finds it for their verified iden
 
 | Member | Summary |
 |---|---|
-| [`SeatOfUser(TTenantId, string, string, TenantStatus, TSeatId, SeatStatus, string, bool)`](#seatofuserttenantid-string-string-tenantstatus-tseatid-seatstatus-string-bool) | The primary constructor. The summary of the type describes what the constructor makes. |
+| [`SeatOfUser(TTenantId, string, string, TenantStatus, TSeatId, SeatStatus, string, bool, string?)`](#seatofuserttenantid-string-string-tenantstatus-tseatid-seatstatus-string-bool-string) | The primary constructor. The summary of the type describes what the constructor makes. |
 | `TTenantId Tenant { get; init; }` | The tenant's id. |
 | `string Slug { get; init; }` | The slug the tenant is selected by. |
 | `string OrganizationName { get; init; }` | The tenant's name. |
@@ -1772,8 +1790,9 @@ A person's seat in one tenant, as the directory finds it for their verified iden
 | `SeatStatus SeatStatus { get; init; }` | Whether the seat counts. |
 | `string Kind { get; init; }` | The seat's kind, as the seat stores it. |
 | `bool InOrganization { get; init; }` | Whether the seat's kind is inside the organization, as the seat stores it. |
+| `string? Licence { get; init; }` | The name of the seat's licence, as the seat stores it, or `null` for the default licence of its kind. |
 
-#### `SeatOfUser(TTenantId, string, string, TenantStatus, TSeatId, SeatStatus, string, bool)`
+#### `SeatOfUser(TTenantId, string, string, TenantStatus, TSeatId, SeatStatus, string, bool, string?)`
 
 ```csharp
 public SeatOfUser(
@@ -1784,7 +1803,8 @@ public SeatOfUser(
     TSeatId Seat,
     SeatStatus SeatStatus,
     string Kind = "member",
-    bool InOrganization = true)
+    bool InOrganization = true,
+    string? Licence = null)
 ```
 
 The primary constructor. The summary of the type describes what the constructor makes.
@@ -1799,6 +1819,7 @@ The primary constructor. The summary of the type describes what the constructor 
 - `SeatStatus`: Whether the seat counts.
 - `Kind`: The seat's kind, as the seat stores it.
 - `InOrganization`: Whether the seat's kind is inside the organization, as the seat stores it.
+- `Licence`: The name of the seat's licence, as the seat stores it, or `null` for the default licence of its kind.
 
 ### `SupportedSeat<TTenantId, TSeatId>`
 

@@ -10,6 +10,14 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 
 ## [Unreleased]
 
+### Added
+
+- The enum `PermissionAction` has the classes of action of a permission: `View`, `Approve`, `Work` and `Manage`.
+- `Action` of `[On<T>]` in DTS Pro Membership takes a class of `PermissionAction`.
+- The page [Licences for outside seats](docs/tenancy/seat-licences.md) describes `SeatLicences` and `ChangeLicenceAsync` of DTS Pro
+  Tenancy.
+- The agent skill describes the licences of a seat in DTS Pro Tenancy.
+
 ## [0.77.0] - 2026-12-25
 
 DTS Pro 0.77.0 comes out with this release.
