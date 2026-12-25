@@ -1215,6 +1215,10 @@ The method binds these types:
   another module ([DDD00022](diagnostics.md#ddd00022)), so its schema can show only these.
 - **Every identifier and single value object of a shared kernel** that the project references: an assembly with
   `[assembly: SharedKernel]` ([A shared kernel](modules.md#a-shared-kernel)).
+- **The identifiers of a package whose template the module uses.** A module that declares a class with
+  `[NotificationSettingsAggregate<NotificationSettingsId, SeatId>]` of DTS Pro gets the package's child entity
+  `NotificationPreference` in its schema. The method then binds `NotificationPreferenceId`, so the field `id` of a
+  preference returns a node id. The template is an attribute marked `[AggregateRootTemplate]` or `[EntityTemplate]`.
 
 The method skips these types:
 
@@ -1222,8 +1226,8 @@ The method skips these types:
   `Add{Module}GraphQlRuntimeBindings()`. A project of the same module that references that project calls that
   method from its own method, and does not bind the type again. For a type in another module's project, the schema
   calls that module's method.
-- **A type of an assembly that declares no module and has no `[assembly: SharedKernel]`**, such as a package. The
-  package binds its own types. A project that declares no module binds only its own types.
+- **A type of an assembly that declares no module and has no `[assembly: SharedKernel]`**, such as the value objects of
+  a package. The package binds its own types. A project that declares no module binds only its own types.
 - **A type that the project cannot name**: an `internal` type, or a type over a value declared in an assembly that
   the project does not reference. Generated code that names such a type would not compile.
 

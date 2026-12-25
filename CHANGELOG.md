@@ -10,10 +10,20 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 
 ## [Unreleased]
 
+## [0.72.0] - 2026-12-25
+
+DTS Pro 0.72.0 comes out with this release.
+
 ### Added
 
 - The docs and the agent skill describe three additions to Extensibility of DTS Pro: the unit of a number field, who filled in a
   value, and `MoveToEverySubtypeAsync`.
+
+### Fixed
+
+- `Add{Module}GraphQlRuntimeBindings()` binds the identifiers of a package when the module declares a class with an
+  aggregate or entity template of that package. Before this version the field `id` of a child entity of the package, such as
+  `NotificationPreference` of DTS Pro Communication, failed with `No serializer registered for type`.
 
 ## [0.71.1] - 2026-12-25
 

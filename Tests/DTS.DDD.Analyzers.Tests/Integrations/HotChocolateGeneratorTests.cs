@@ -825,6 +825,106 @@ public partial class HotChocolateGeneratorTests
         result.ShouldNotContain("BindingExtensions", "ParcelId", "what the called bindings bound whole is left to them");
     }
 
+    /// <summary>A package without a module. It declares an aggregate root template, the entity id <c>SubscriptionLineId</c> and the single value object <c>PlanName</c>.</summary>
+    private const string SubscriptionPackage =
+        """
+        using System;
+        using DTS.DDD.Abstractions.Attributes;
+        using DTS.DDD.Abstractions.Interfaces;
+
+        namespace Subscriptions;
+
+        [AggregateRootBase]
+        public abstract partial class SubscriptionAggregate<TSubscriptionId>
+            where TSubscriptionId : IEntityId, IEquatable<TSubscriptionId>
+        {
+            protected SubscriptionAggregate(TSubscriptionId id) : base(id) { }
+        }
+
+        [AggregateRootTemplate(typeof(SubscriptionAggregate<>))]
+        [AttributeUsage(AttributeTargets.Class, Inherited = false)]
+        public sealed class SubscriptionAttribute<TSubscriptionId> : Attribute;
+
+        [EntityId<Guid>]
+        public readonly partial record struct SubscriptionLineId;
+
+        [SingleValueObject<string>]
+        public partial record PlanName;
+        """;
+
+    [Fact]
+    public void The_entity_ids_of_a_package_are_bound_by_the_module_that_declares_a_class_with_its_template()
+    {
+        // The template is used in the domain project, and the API project builds the schema.
+        var result = Api()
+            .WithHotChocolate()
+            .WithReferencedAssembly(SubscriptionPackage, "Subscriptions")
+            .WithReferencedProject(
+                "Sales.Domain",
+                project => project
+                    .WithReferencedAssembly(SubscriptionPackage, "Subscriptions")
+                    .WithSource(
+                        """
+                        using System;
+                        using DTS.DDD.Abstractions.Attributes;
+
+                        [assembly: Module("Sales")]
+
+                        namespace Sales.Domain;
+
+                        [EntityId<Guid>]
+                        public readonly partial record struct ShopSubscriptionId;
+
+                        [Subscriptions.Subscription<ShopSubscriptionId>]
+                        public sealed partial class ShopSubscription;
+                        """,
+                        "Domain.cs"))
+            .RunCoreAnd(GeneratorTestHost.HotChocolateGenerators());
+
+        result.ShouldCompile();
+        result.ShouldContain("BindingExtensions", Bound("global::Subscriptions.SubscriptionLineId", "UuidType"));
+        result.ShouldContain("BindingExtensions", Converted("global::Subscriptions.SubscriptionLineId", "global::System.Guid"));
+        result.ShouldContain("BindingExtensions", WrittenIntoNodeIds("global::Subscriptions.SubscriptionLineId", "global::System.Guid"));
+        result.ShouldNotContain("BindingExtensions", "PlanName", "only the ids of the package's entities are bound");
+    }
+
+    [Fact]
+    public void A_template_used_in_the_project_that_builds_the_schema_also_binds_the_ids_of_its_package()
+    {
+        var result = Api(source:
+                """
+                using System;
+                using DTS.DDD.Abstractions.Attributes;
+
+                namespace Sales.Api;
+
+                [EntityId<Guid>]
+                public readonly partial record struct ShopSubscriptionId;
+
+                [Subscriptions.Subscription<ShopSubscriptionId>]
+                public sealed partial class ShopSubscription;
+                """)
+            .WithHotChocolate()
+            .WithReferencedAssembly(SubscriptionPackage, "Subscriptions")
+            .RunCoreAnd(GeneratorTestHost.HotChocolateGenerators());
+
+        result.ShouldCompile();
+        result.ShouldContain("BindingExtensions", WrittenIntoNodeIds("global::Subscriptions.SubscriptionLineId", "global::System.Guid"));
+    }
+
+    [Fact]
+    public void A_module_without_a_class_of_a_packages_template_does_not_bind_the_ids_of_that_package()
+    {
+        var result = Api()
+            .WithHotChocolate()
+            .WithReferencedAssembly(SalesDomain, "Sales.Domain")
+            .WithReferencedAssembly(SubscriptionPackage, "Subscriptions")
+            .RunCoreAnd(GeneratorTestHost.HotChocolateGenerators());
+
+        result.ShouldCompile();
+        result.ShouldNotContain("BindingExtensions", "SubscriptionLineId");
+    }
+
     [Fact]
     public void A_project_without_a_module_binds_only_its_own()
     {
