@@ -27,6 +27,12 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
   tables of its entities. Before this version the policy also refused a new entity in an aggregate that existed, which is a change of the
   aggregate. The next build writes a new access migration for a context with such a rule.
 
+### Changed
+
+- The pages of Tenancy and the agent skill describe `SuspendAsync` and `CloseAsync` of DTS Pro with a `null` reason.
+- The pages of Tenancy and the agent skill describe `TenantToProvision` of DTS Pro with a `null` `AdminIdentity`, which makes a
+  tenant without an administrator.
+
 ## [0.74.0] - 2026-12-25
 
 DTS Pro 0.74.0 comes out with this release. This version changes only the docs and the agent skill.
