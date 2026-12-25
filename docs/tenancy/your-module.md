@@ -817,14 +817,14 @@ An operator can make a tenant for a customer before the application knows the id
 organization, a root unit and the starter roles, and has no seat. System work in the tenant then invites the first
 administrator with `InvitationService.IssueAsync` ([Invitations](invitations.md)).
 
-In the sample, the operator Orla makes the tenant Eastport and invites Vic. The diagram shows the state after each step.
+In the sample, the operator Orla makes a tenant for a new customer and invites the first administrator. The diagram shows the state after each step.
 Purple: the tenant without a seat; green: the first seat.
 
 ```mermaid
 flowchart LR
-    orla["<b>Orla</b><br/><small>ProvisionTenantCommand</small>"] --> tenant["<b>Eastport</b><br/><small>root and roles, no seat</small>"]
+    orla["<b>Orla</b><br/><small>ProvisionTenantCommand</small>"] --> tenant["<b>New tenant</b><br/><small>root and roles, no seat</small>"]
     tenant --> invitation["<b>Invitation</b><br/><small>root, administrators</small>"]
-    invitation -->|Vic accepts| seat["<b>Seat of Vic</b><br/><small>administrator</small>"]
+    invitation -->|accepted| seat["<b>First seat</b><br/><small>administrator</small>"]
 
     classDef strong fill:#5b2ec933,stroke:#5b2ec9,stroke-width:2px
     classDef good fill:#1f8a5b26,stroke:#1f8a5b
@@ -876,9 +876,9 @@ using (access.BeginSystemIn(tenant.Id))
 
 - `ProvisionAsync` saves the tenant before the handler issues the invitation. When `IssueAsync` returns an error, the
   tenant exists without an invitation.
-- Until Vic accepts the invitation, the access check refuses a signed-in caller in the tenant with `Tenancy.NotSeated`.
+- Until the administrator accepts the invitation, the access check refuses a signed-in caller in the tenant with `Tenancy.NotSeated`.
   System work and the commands of an operator still run.
-- The sample's handler also asks the identity provider for an account and mails the link, as its `InvitePerson` does.
+- The sample exposes the command as the mutation `tenantProvision`. The sample's handler also asks the identity provider for an account and mails the link, as its `InvitePerson` does.
 
 ### Handling an event in process
 
