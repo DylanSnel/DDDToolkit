@@ -36,6 +36,9 @@ services.AddDDDToolkitLocalization(options => options.AddResource<TenancyFailure
 |---|---|
 | `NotSeated = "Tenancy.NotSeated"` | The caller has no seat in the tenant it named. |
 | `SeatLookupFailed = "Tenancy.Seat.Lookup-Failed"` | The lookup of the caller's seat threw, for example because the database refused the connection. The Tenancy user is nobody for the rest of the request. A new request looks the seat up again. |
+| `SupportEnded = "Tenancy.Support.Ended"` | An operator names a support session that has ended, or that is not a session of this operator in this tenant. |
+| `SupportReadOnly = "Tenancy.Support.ReadOnly"` | An operator sends a command in a support session, or a query in a support session saves a change. |
+| `SupportRequired = "Tenancy.Support.Required"` | The code reads the support session of a caller who has none. |
 | `TenantRequired = "Tenancy.Tenant.Required"` | The caller named no tenant. It carries no field: the tenant is named beside the command, not in it. |
 | `SeatSuspended = "Tenancy.Seat.Suspended"` | The caller's seat in the tenant is suspended. |
 | `TenantInactive = "Tenancy.Tenant.Inactive"` | The tenant the caller named is not active. |
@@ -100,7 +103,6 @@ services.AddDDDToolkitLocalization(options => options.AddResource<TenancyFailure
 | `InvalidSlug = "Tenancy.Tenant.Slug-Invalid"` | A slug does not follow the pattern. Argument: `Field`, which is `slug`. |
 | `RoleKeyInvalid = "Tenancy.Role.Key-Invalid"` | A role key that is not 1 to 64 lowercase letters, digits and single hyphens, such as `site-lead`. |
 | `InvalidPeriod = "Tenancy.Grant.Period-Invalid"` | A grant would end at or before its start. Argument: `Field`, which is `until`. |
-| `ReasonRequired = "Tenancy.Tenant.Reason-Required"` | A tenant would be suspended or closed without a reason. Argument: `Field`, which is `reason`. |
 | `UnknownPermission = "Tenancy.Role.Permission-Unknown"` | Permissions that are new to a role are unknown to the catalogue, or retired. Arguments: `Permissions`, the permissions refused, and `Field`, which is `permissions`. |
 | `PermissionNotForResource = "Tenancy.Role.Permission-NotForResource"` | A role with the audience [`RoleAudience.Resource`](aggregates.md#roleaudience) would hold permissions that act on the tenant or its units. Arguments: `Permissions`, the permissions refused, and `Field`, which is `permissions`. |
 | `PermissionNotForKind = "Tenancy.Role.Permission-NotForKind"` | A role for seats outside the organization would get permissions that those seats may not hold. Arguments: `Permissions`, the permissions refused, `Kinds`, the kinds of seat that the role is for, and `Field`, which is `permissions`. |
@@ -861,20 +863,6 @@ A role's permissions are not expanded, or hold duplicates, or are out of order. 
 | `override string Message { get; }` | The English message from \[ErrorCode\], filled in with the invariant culture. |
 | `override IReadOnlyDictionary<string, object?> Arguments { get; }` | The properties of the record, by name. |
 
-### `TenancyErrors.ReasonRequired`
-
-```csharp
-public sealed record ReasonRequired : InvalidError
-```
-
-A tenant would be suspended or closed without a reason. Argument: `Field`, which is `reason`.
-
-| Member | Summary |
-|---|---|
-| `override string Code { get; }` | The code from \[ErrorCode\]: `Tenancy.Tenant.Reason-Required`. |
-| `override string Message { get; }` | The English message from \[ErrorCode\], filled in with the invariant culture. |
-| `override IReadOnlyDictionary<string, object?> Arguments { get; }` | The properties of the record, by name. |
-
 ### `TenancyErrors.RoleForOneResource`
 
 ```csharp
@@ -1198,6 +1186,48 @@ Only system work chooses when a grant starts.
 | Member | Summary |
 |---|---|
 | `override string Code { get; }` | The code from \[ErrorCode\]: `Tenancy.Grant.Start-SystemOnly`. |
+| `override string Message { get; }` | The English message from \[ErrorCode\], filled in with the invariant culture. |
+| `override IReadOnlyDictionary<string, object?> Arguments { get; }` | The properties of the record, by name. |
+
+### `TenancyErrors.SupportEnded`
+
+```csharp
+public sealed record SupportEnded : NotPermittedError
+```
+
+An operator names a support session that has ended, or that is not a session of this operator in this tenant.
+
+| Member | Summary |
+|---|---|
+| `override string Code { get; }` | The code from \[ErrorCode\]: `Tenancy.Support.Ended`. |
+| `override string Message { get; }` | The English message from \[ErrorCode\], filled in with the invariant culture. |
+| `override IReadOnlyDictionary<string, object?> Arguments { get; }` | The properties of the record, by name. |
+
+### `TenancyErrors.SupportReadOnly`
+
+```csharp
+public sealed record SupportReadOnly : NotPermittedError
+```
+
+An operator sends a command in a support session, or a query in a support session saves a change.
+
+| Member | Summary |
+|---|---|
+| `override string Code { get; }` | The code from \[ErrorCode\]: `Tenancy.Support.ReadOnly`. |
+| `override string Message { get; }` | The English message from \[ErrorCode\], filled in with the invariant culture. |
+| `override IReadOnlyDictionary<string, object?> Arguments { get; }` | The properties of the record, by name. |
+
+### `TenancyErrors.SupportRequired`
+
+```csharp
+public sealed record SupportRequired : NotPermittedError
+```
+
+The code reads the support session of a caller who has none.
+
+| Member | Summary |
+|---|---|
+| `override string Code { get; }` | The code from \[ErrorCode\]: `Tenancy.Support.Required`. |
 | `override string Message { get; }` | The English message from \[ErrorCode\], filled in with the invariant culture. |
 | `override IReadOnlyDictionary<string, object?> Arguments { get; }` | The properties of the record, by name. |
 

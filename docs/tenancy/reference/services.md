@@ -58,10 +58,10 @@ The organization's name is the tenant's name, and `OrganizationService.RenameAsy
 | [`TenantService(ITenancyRepositories<TTenant, TTenantId, TOrganization, TUnit, TUnitId, TSeat, TSeatId, TRole, TRoleId>, TenancyCatalogue, TimeProvider, TenancyOptions<TTenantId, TSeatId, TUnitId, TRoleId>, ICurrentUser, IStarterRoleTexts?, NewTenantStarterRoles?)`](#tenantserviceitenancyrepositoriesttenant-ttenantid-torganization-tunit-tunitid-tseat-tseatid-trole-troleid-tenancycatalogue-timeprovider-tenancyoptionsttenantid-tseatid-tunitid-troleid-icurrentuser-istarterroletexts-newtenantstarterroles) | The primary constructor. The summary of the type describes what the constructor makes. |
 | [`ProvisionAsync(TenantToProvision<TTenant, TTenantId, TUnit, TUnitId, TSeat, TSeatId, TRoleId>, CancellationToken)`](#provisionasynctenanttoprovisionttenant-ttenantid-tunit-tunitid-tseat-tseatid-troleid-cancellationtoken) | Provisions a tenant, in one save: the tenant, its organization with the root, a role copied from every starter role seeded for its shape, and a first seat for the administrator's identity, placed at the root and granted the administrators' role there with no end. |
 | [`ChangeShapeAsync(TenantShape, IReadOnlyDictionary<string, TRoleId>?, CultureInfo?, CancellationToken)`](#changeshapeasynctenantshape-ireadonlydictionarystring-troleid-cultureinfo-cancellationtoken) | Changes a flat tenant into a hierarchical one, and gives it a copy of every starter role seeded for the new shape it has no copy of yet. |
-| [`SuspendAsync(string, CancellationToken)`](#suspendasyncstring-cancellationtoken) | Suspends the caller's tenant: system work in that tenant only. |
+| [`SuspendAsync(string?, CancellationToken)`](#suspendasyncstring-cancellationtoken) | Suspends the caller's tenant: system work in that tenant only. |
 | [`ReactivateAsync(CancellationToken)`](#reactivateasynccancellationtoken) | Puts the caller's suspended tenant back in use: system work in that tenant only. |
 | [`ReopenAsync(CancellationToken)`](#reopenasynccancellationtoken) | Puts the caller's closed tenant back in use. |
-| [`CloseAsync(string, CancellationToken)`](#closeasyncstring-cancellationtoken) | Closes the caller's tenant. |
+| [`CloseAsync(string?, CancellationToken)`](#closeasyncstring-cancellationtoken) | Closes the caller's tenant. |
 | [`ListAsync(string?, int, CancellationToken)`](#listasyncstring-int-cancellationtoken) | A page of the tenants of the application, for its operators, by slug: those after the last tenant of the page before, or the first ones. |
 | [`NameAsync(TTenantId, CancellationToken)`](#nameasyncttenantid-cancellationtoken) | The name of `tenant`, which is its organization's name, for a caller outside that tenant. |
 
@@ -174,17 +174,17 @@ The refusals of the result: `Tenancy.NotPermitted` without [`TenancyPermissions.
 var tenant = await tenants.ChangeShapeAsync(TenantShape.Hierarchical, roleIds: null, language: null, cancellationToken);
 ```
 
-#### `SuspendAsync(string, CancellationToken)`
+#### `SuspendAsync(string?, CancellationToken)`
 
 ```csharp
-public Task<Result<TTenant>> SuspendAsync(string reason, CancellationToken cancellationToken)
+public Task<Result<TTenant>> SuspendAsync(string? reason, CancellationToken cancellationToken)
 ```
 
 Suspends the caller's tenant: system work in that tenant only.
 
 **Parameters**
 
-- `reason`: Why; required.
+- `reason`: Why, or `null` for no reason.
 - `cancellationToken`: Cancels the work.
 
 **Returns**: The tenant, suspended.
@@ -195,7 +195,7 @@ Suspends the caller's tenant: system work in that tenant only.
 
 **Remarks**
 
-The refusals of the result: `Access.SystemOnly` for a seat, `Tenancy.Tenant.State`, `Tenancy.Tenant.Reason-Required`.
+The refusals of the result: `Access.SystemOnly` for a seat, `Tenancy.Tenant.State`, `Tenancy.Name-Invalid` for a reason that is too long.
 
 **Example**
 
@@ -203,7 +203,7 @@ An operator's command. `[Operator]` runs its handler as operator work in the ten
 
 ```csharp
 [Operator]
-public sealed record SuspendTenant([ForTenant] TenantId Tenant, string Reason) : ICommand<Tenant>, ITenancyRequest;
+public sealed record SuspendTenantCommand([ForTenant] TenantId Tenant, string? Reason) : ICommand<Tenant>, ITenancyRequest;
 
 // In its handler:
 return await tenants.SuspendAsync(command.Reason, cancellationToken);
@@ -272,17 +272,17 @@ In the handler of an operator's command marked `[Operator]`, with the tenant on 
 return await tenants.ReopenAsync(cancellationToken);
 ```
 
-#### `CloseAsync(string, CancellationToken)`
+#### `CloseAsync(string?, CancellationToken)`
 
 ```csharp
-public Task<Result<TTenant>> CloseAsync(string reason, CancellationToken cancellationToken)
+public Task<Result<TTenant>> CloseAsync(string? reason, CancellationToken cancellationToken)
 ```
 
 Closes the caller's tenant. Only system work in that tenant can call this method. [`ITenantService.ReopenAsync`](#reopenasynccancellationtoken-1) puts the tenant back in use.
 
 **Parameters**
 
-- `reason`: Why; required.
+- `reason`: Why, or `null` for no reason.
 - `cancellationToken`: Cancels the work.
 
 **Returns**: The tenant, closed.
@@ -293,7 +293,7 @@ Closes the caller's tenant. Only system work in that tenant can call this method
 
 **Remarks**
 
-The refusals of the result: `Access.SystemOnly` for a seat, `Tenancy.Tenant.State`, `Tenancy.Tenant.Reason-Required`.
+The refusals of the result: `Access.SystemOnly` for a seat, `Tenancy.Tenant.State`, `Tenancy.Name-Invalid` for a reason that is too long.
 
 **Example**
 
@@ -398,12 +398,12 @@ Imports and seeding that need fixed ids pass them in: `TenantId`, `RootId`, `Adm
 
 | Member | Summary |
 |---|---|
-| [`TenantToProvision(string, string, TenantShape, string, Guid, TTenantId?, TUnitId?, TSeatId?, IReadOnlyDictionary<string, TRoleId>?, CultureInfo?, Action<TTenant>?, Action<TUnit>?, Action<TSeat>?)`](#tenanttoprovisionstring-string-tenantshape-string-guid-ttenantid-tunitid-tseatid-ireadonlydictionarystring-troleid-cultureinfo-actionttenant-actiontunit-actiontseat) | The primary constructor. The summary of the type describes what the constructor makes. |
+| [`TenantToProvision(string, string, TenantShape, string, Guid?, TTenantId?, TUnitId?, TSeatId?, IReadOnlyDictionary<string, TRoleId>?, CultureInfo?, Action<TTenant>?, Action<TUnit>?, Action<TSeat>?)`](#tenanttoprovisionstring-string-tenantshape-string-guid-ttenantid-tunitid-tseatid-ireadonlydictionarystring-troleid-cultureinfo-actionttenant-actiontunit-actiontseat) | The primary constructor. The summary of the type describes what the constructor makes. |
 | `string Slug { get; init; }` | The slug it is selected by; trimmed and lowercased. |
 | `string Name { get; init; }` | The tenant's name, which is its organization's. |
 | `TenantShape Shape { get; init; }` | Whether its organization is flat or a tree. |
 | `string RootName { get; init; }` | The root unit's name. |
-| `Guid AdminIdentity { get; init; }` | The verified identity of the first administrator. What their seat is shown by is the application's, set in `ConfigureFirstSeat` when its seat class keeps a name. |
+| `Guid? AdminIdentity { get; init; }` | The verified identity of the first administrator, or `null` for a tenant without a seat. The application can invite the first administrator later, with `InvitationService.IssueAsync` as system work in the tenant. The application sets the name of the seat in `ConfigureFirstSeat` when the seat class of the application has a name. |
 | `TTenantId? TenantId { get; init; }` | The tenant's id, for imports and seeding; a new one otherwise. |
 | `TUnitId? RootId { get; init; }` | The root's id, for imports and seeding; a new one otherwise. |
 | `TSeatId? AdminSeatId { get; init; }` | The first seat's id, for imports and seeding; a new one otherwise. |
@@ -411,9 +411,9 @@ Imports and seeding that need fixed ids pass them in: `TenantId`, `RootId`, `Adm
 | `CultureInfo? Language { get; init; }` | The language the tenant's roles are named in: each starter role's name and description are asked of the application's [`IStarterRoleTexts`](catalogue.md#istarterroletexts) in it. `null`, or an application that registered no texts, keeps the catalogue's own; the default administrators' starter role, which the package adds, falls back to the package's own texts in it, English or Dutch. The package keeps no language itself: where the tenant remembers its language is a field of the application's tenant class, set in `ConfigureTenant`. |
 | `Action<TTenant>? ConfigureTenant { get; init; }` | Sets the fields the application added to its tenant class, on the new tenant before it is activated, so they are saved in the same transaction and a domain event the class raises there goes out with the provisioning. When it throws, nothing is saved. |
 | `Action<TUnit>? ConfigureRoot { get; init; }` | The same for the fields the application added to its unit class, on the root: what kind of unit it is, say, when the class keeps one. A unit raises no events of its own; the organization raises the root's. |
-| `Action<TSeat>? ConfigureFirstSeat { get; init; }` | The same for the first administrator's seat, which is placed at the root and holds the administrators' role by then: the name it is shown by, say, when the class keeps one. |
+| `Action<TSeat>? ConfigureFirstSeat { get; init; }` | Sets the fields the application added to its seat class, on the seat of the first administrator. The service places this seat at the root and grants the administrators' role before it calls this action. For example, the action sets the name of the seat. A tenant without `AdminIdentity` has no first seat, so the service does not call this action. |
 
-#### `TenantToProvision(string, string, TenantShape, string, Guid, TTenantId?, TUnitId?, TSeatId?, IReadOnlyDictionary<string, TRoleId>?, CultureInfo?, Action<TTenant>?, Action<TUnit>?, Action<TSeat>?)`
+#### `TenantToProvision(string, string, TenantShape, string, Guid?, TTenantId?, TUnitId?, TSeatId?, IReadOnlyDictionary<string, TRoleId>?, CultureInfo?, Action<TTenant>?, Action<TUnit>?, Action<TSeat>?)`
 
 ```csharp
 public TenantToProvision(
@@ -421,7 +421,7 @@ public TenantToProvision(
     string Name,
     TenantShape Shape,
     string RootName,
-    Guid AdminIdentity,
+    Guid? AdminIdentity,
     TTenantId? TenantId = null,
     TUnitId? RootId = null,
     TSeatId? AdminSeatId = null,
@@ -440,7 +440,7 @@ The primary constructor. The summary of the type describes what the constructor 
 - `Name`: The tenant's name, which is its organization's.
 - `Shape`: Whether its organization is flat or a tree.
 - `RootName`: The root unit's name.
-- `AdminIdentity`: The verified identity of the first administrator. What their seat is shown by is the application's, set in `ConfigureFirstSeat` when its seat class keeps a name.
+- `AdminIdentity`: The verified identity of the first administrator, or `null` for a tenant without a seat. The application can invite the first administrator later, with `InvitationService.IssueAsync` as system work in the tenant. The application sets the name of the seat in `ConfigureFirstSeat` when the seat class of the application has a name.
 - `TenantId`: The tenant's id, for imports and seeding; a new one otherwise.
 - `RootId`: The root's id, for imports and seeding; a new one otherwise.
 - `AdminSeatId`: The first seat's id, for imports and seeding; a new one otherwise.
@@ -448,7 +448,7 @@ The primary constructor. The summary of the type describes what the constructor 
 - `Language`: The language the tenant's roles are named in: each starter role's name and description are asked of the application's [`IStarterRoleTexts`](catalogue.md#istarterroletexts) in it. `null`, or an application that registered no texts, keeps the catalogue's own; the default administrators' starter role, which the package adds, falls back to the package's own texts in it, English or Dutch. The package keeps no language itself: where the tenant remembers its language is a field of the application's tenant class, set in `ConfigureTenant`.
 - `ConfigureTenant`: Sets the fields the application added to its tenant class, on the new tenant before it is activated, so they are saved in the same transaction and a domain event the class raises there goes out with the provisioning. When it throws, nothing is saved.
 - `ConfigureRoot`: The same for the fields the application added to its unit class, on the root: what kind of unit it is, say, when the class keeps one. A unit raises no events of its own; the organization raises the root's.
-- `ConfigureFirstSeat`: The same for the first administrator's seat, which is placed at the root and holds the administrators' role by then: the name it is shown by, say, when the class keeps one.
+- `ConfigureFirstSeat`: Sets the fields the application added to its seat class, on the seat of the first administrator. The service places this seat at the root and grants the administrators' role before it calls this action. For example, the action sets the name of the seat. A tenant without `AdminIdentity` has no first seat, so the service does not call this action.
 
 ### `ITenantService<TTenant, TTenantId, TOrganization, TUnit, TUnitId, TSeat, TSeatId, TRole, TRoleId>`
 
@@ -471,10 +471,10 @@ The interface of `TenantService`, closed over the same classes. Your code takes 
 |---|---|
 | [`ProvisionAsync(TenantToProvision<TTenant, TTenantId, TUnit, TUnitId, TSeat, TSeatId, TRoleId>, CancellationToken)`](#provisionasynctenanttoprovisionttenant-ttenantid-tunit-tunitid-tseat-tseatid-troleid-cancellationtoken-1) | Provisions a tenant, in one save: the tenant, its organization with the root, a role copied from every starter role seeded for its shape, and a first seat for the administrator's identity, placed at the root and granted the administrators' role there with no end. |
 | [`ChangeShapeAsync(TenantShape, IReadOnlyDictionary<string, TRoleId>?, CultureInfo?, CancellationToken)`](#changeshapeasynctenantshape-ireadonlydictionarystring-troleid-cultureinfo-cancellationtoken-1) | Changes a flat tenant into a hierarchical one, and gives it a copy of every starter role seeded for the new shape it has no copy of yet. |
-| [`SuspendAsync(string, CancellationToken)`](#suspendasyncstring-cancellationtoken-1) | Suspends the caller's tenant: system work in that tenant only. |
+| [`SuspendAsync(string?, CancellationToken)`](#suspendasyncstring-cancellationtoken-1) | Suspends the caller's tenant: system work in that tenant only. |
 | [`ReactivateAsync(CancellationToken)`](#reactivateasynccancellationtoken-1) | Puts the caller's suspended tenant back in use: system work in that tenant only. |
 | [`ReopenAsync(CancellationToken)`](#reopenasynccancellationtoken-1) | Puts the caller's closed tenant back in use. |
-| [`CloseAsync(string, CancellationToken)`](#closeasyncstring-cancellationtoken-1) | Closes the caller's tenant. |
+| [`CloseAsync(string?, CancellationToken)`](#closeasyncstring-cancellationtoken-1) | Closes the caller's tenant. |
 | [`ListAsync(string?, int, CancellationToken)`](#listasyncstring-int-cancellationtoken-1) | A page of the tenants of the application, for its operators, by slug: those after the last tenant of the page before, or the first ones. |
 | [`NameAsync(TTenantId, CancellationToken)`](#nameasyncttenantid-cancellationtoken-1) | The name of `tenant`, which is its organization's name, for a caller outside that tenant. |
 
@@ -562,17 +562,17 @@ The refusals of the result: `Tenancy.NotPermitted` without [`TenancyPermissions.
 var tenant = await tenants.ChangeShapeAsync(TenantShape.Hierarchical, roleIds: null, language: null, cancellationToken);
 ```
 
-#### `SuspendAsync(string, CancellationToken)`
+#### `SuspendAsync(string?, CancellationToken)`
 
 ```csharp
-Task<Result<TTenant>> SuspendAsync(string reason, CancellationToken cancellationToken)
+Task<Result<TTenant>> SuspendAsync(string? reason, CancellationToken cancellationToken)
 ```
 
 Suspends the caller's tenant: system work in that tenant only.
 
 **Parameters**
 
-- `reason`: Why; required.
+- `reason`: Why, or `null` for no reason.
 - `cancellationToken`: Cancels the work.
 
 **Returns**: The tenant, suspended.
@@ -583,7 +583,7 @@ Suspends the caller's tenant: system work in that tenant only.
 
 **Remarks**
 
-The refusals of the result: `Access.SystemOnly` for a seat, `Tenancy.Tenant.State`, `Tenancy.Tenant.Reason-Required`.
+The refusals of the result: `Access.SystemOnly` for a seat, `Tenancy.Tenant.State`, `Tenancy.Name-Invalid` for a reason that is too long.
 
 **Example**
 
@@ -591,7 +591,7 @@ An operator's command. `[Operator]` runs its handler as operator work in the ten
 
 ```csharp
 [Operator]
-public sealed record SuspendTenant([ForTenant] TenantId Tenant, string Reason) : ICommand<Tenant>, ITenancyRequest;
+public sealed record SuspendTenantCommand([ForTenant] TenantId Tenant, string? Reason) : ICommand<Tenant>, ITenancyRequest;
 
 // In its handler:
 return await tenants.SuspendAsync(command.Reason, cancellationToken);
@@ -660,17 +660,17 @@ In the handler of an operator's command marked `[Operator]`, with the tenant on 
 return await tenants.ReopenAsync(cancellationToken);
 ```
 
-#### `CloseAsync(string, CancellationToken)`
+#### `CloseAsync(string?, CancellationToken)`
 
 ```csharp
-Task<Result<TTenant>> CloseAsync(string reason, CancellationToken cancellationToken)
+Task<Result<TTenant>> CloseAsync(string? reason, CancellationToken cancellationToken)
 ```
 
 Closes the caller's tenant. Only system work in that tenant can call this method. [`ReopenAsync`](#reopenasynccancellationtoken-1) puts the tenant back in use.
 
 **Parameters**
 
-- `reason`: Why; required.
+- `reason`: Why, or `null` for no reason.
 - `cancellationToken`: Cancels the work.
 
 **Returns**: The tenant, closed.
@@ -681,7 +681,7 @@ Closes the caller's tenant. Only system work in that tenant can call this method
 
 **Remarks**
 
-The refusals of the result: `Access.SystemOnly` for a seat, `Tenancy.Tenant.State`, `Tenancy.Tenant.Reason-Required`.
+The refusals of the result: `Access.SystemOnly` for a seat, `Tenancy.Tenant.State`, `Tenancy.Name-Invalid` for a reason that is too long.
 
 **Example**
 

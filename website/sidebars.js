@@ -162,6 +162,36 @@ const sidebars = {
         },
         {
           type: 'category',
+          label: 'Operators',
+          collapsed: false,
+          link: { type: 'doc', id: 'operators/overview' },
+          items: [
+            { type: 'doc', id: 'operators/overview', label: 'Overview' },
+            { type: 'doc', id: 'operators/using-operators', label: 'Declaring and changing' },
+          ],
+        },
+        {
+          type: 'category',
+          label: 'Support access',
+          collapsed: false,
+          link: { type: 'doc', id: 'support-access/overview' },
+          items: [
+            { type: 'doc', id: 'support-access/overview', label: 'Overview' },
+            { type: 'doc', id: 'support-access/using-support-access', label: 'Asking and consenting' },
+          ],
+        },
+        {
+          type: 'category',
+          label: 'Erasure',
+          collapsed: false,
+          link: { type: 'doc', id: 'erasure/overview' },
+          items: [
+            { type: 'doc', id: 'erasure/overview', label: 'Overview' },
+            { type: 'doc', id: 'erasure/using-erasure', label: 'Requesting and carrying out' },
+          ],
+        },
+        {
+          type: 'category',
           label: 'Audit',
           collapsed: false,
           link: { type: 'doc', id: 'audit/overview' },
@@ -169,6 +199,17 @@ const sidebars = {
             { type: 'doc', id: 'audit/overview', label: 'Overview' },
             { type: 'doc', id: 'audit/recording', label: 'Recording changes' },
             { type: 'doc', id: 'audit/storing-and-reading', label: 'Storing and reading' },
+          ],
+        },
+        {
+          type: 'category',
+          label: 'Worklist',
+          collapsed: false,
+          link: { type: 'doc', id: 'worklist/overview' },
+          items: [
+            { type: 'doc', id: 'worklist/overview', label: 'Overview' },
+            { type: 'doc', id: 'worklist/publishing-work', label: 'Publishing work' },
+            { type: 'doc', id: 'worklist/storing-and-reading', label: 'Storing and reading' },
           ],
         },
         {

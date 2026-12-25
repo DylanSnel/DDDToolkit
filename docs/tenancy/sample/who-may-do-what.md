@@ -205,7 +205,8 @@ declared, and then its own rules. The table names each service's method. The ref
 | `InvitePerson`, `CancelInvitation` | `InvitePerson` declares `tenancy.seats.invite` for the whole tenant. A cancel declares only "in a tenant". | `InvitationService.IssueAsync`, `CancelAsync` |
 | `InviteGuest` | `tenancy.externals.invite` at the unit. | `InvitationService.IssueOutsideAsync`, with the kind `guest` |
 | `AcceptInvitation` | Signed in, with no seat yet. | `InvitationService.AcceptAsync` |
-| `CloseTenantCommand`, `ReopenTenantCommand` | An operator only, in the tenant that the `[ForTenant]` member names. | `TenantService.CloseAsync`, `ReopenAsync` |
+| `ProvisionTenantCommand` | An operator only, with the operator permission `platform.tenants.manage`. | `TenantService.ProvisionAsync`, `InvitationService.IssueAsync` |
+| `CloseTenantCommand`, `ReopenTenantCommand` | An operator only, in the tenant that the `[ForTenant]` member names, with the operator permission `platform.tenants.manage`. | `TenantService.CloseAsync`, `ReopenAsync` |
 | `RenameSeat` | The caller's own seat, or `tenancy.seats.manage` for the whole tenant (`[OrOwn]`). | No service. The rule is the sample's own ([How a seat is shown](../names-and-languages.md#how-a-seat-is-shown)). A column rule enforces it in the database. |
 | `MarkTenantAsDemo` | In a tenant. No route sends it. | No service. The handler accepts only system work in the tenant it marks. Anyone else gets `Access.SystemOnly`. |
 | `AccessHistory` | `tenancy.history.view` for the whole tenant. | |
@@ -634,9 +635,14 @@ staff. With the dev login, the role goes to the people that `DevLogin:Operators`
   `[ForTenant] TenantId Tenant` member. The access check runs each handler as operator work in that tenant. The work is
   recorded as `operator`, with Orla's identity. A `Tenant` header that names another tenant gets
   `Tenancy.Tenant.Mismatch`.
-  - `CloseTenantCommand` and `ReopenTenantCommand` declare `[Operator]`, because they change a table of Tenancy. After
+  - `CloseTenantCommand` and `ReopenTenantCommand` declare `[Operator]`, because the two commands change a table of
+    Tenancy. The two commands also declare `[RequiresOperatorPermission(TenantOperatorPermissions.Manage)]`. The role `admin` of Orla
+    has the permission `platform.tenants.manage`. After
     Orla closes Harbor Works, the access check refuses Ada with `Tenancy.Tenant.Inactive`. After Orla reopens Harbor Works,
     Ada has the same roles. The GraphQL fields are `tenantClose` and `tenantReopen`.
+  - `ProvisionTenantCommand` makes a tenant that does not exist yet, so the command has no `[ForTenant]` member. The command
+    declares the same two attributes as `CloseTenantCommand`. The GraphQL field is `tenantProvision`. The sample has no route for
+    the command ([A tenant without an administrator](../your-module.md#a-tenant-without-an-administrator)).
   - `RenameTenantProject` declares `[Operator(Scope = ProjectMembership.Scope)]`, the scope of the Projects module. The
     GraphQL field is `tenantProjectRename`.
 - Every other route inside a tenant requires a seat, so Orla gets `Tenancy.NotSeated` there.

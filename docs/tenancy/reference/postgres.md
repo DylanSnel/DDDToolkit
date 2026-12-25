@@ -187,6 +187,7 @@ What Tenancy puts on a Postgres connection for its policies to read.
 | Member | Summary |
 |---|---|
 | [`TenantSetting`](#tenantsetting) | The setting the tenant of the current Tenancy user travels in, next to the caller's role and claims and in the same statement: the value of its id, written with the invariant culture (a `Guid` as `D`), or `''` when the caller acts in no tenant. |
+| `SupportSessionSetting = "tenancy.support_session"` | The setting with the id of the support session, for an operator who reads what a seat reads. The setting is empty for every other caller. `current_seat()` checks the session, the consent and the identity of the operator again, so a wrong value gives no seat. |
 
 #### `TenantSetting`
 
