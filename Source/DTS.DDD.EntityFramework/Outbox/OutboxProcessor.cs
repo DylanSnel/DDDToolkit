@@ -457,9 +457,10 @@ public sealed class OutboxProcessor<TContext> where TContext : DbContext
                     // failure on its own so the attempt count and the error survive.
                     await transaction.RollbackAsync(CancellationToken.None).ConfigureAwait(false);
 
-                    // An in-process handler that saved through this context saved the incremented Attempts
-                    // with it, and the rollback took that write back while the change tracker still counts it
-                    // as done. Mark the bookkeeping as changed so it is written whatever a handler saved.
+                    // An in-process handler that saved through this context also saved the incremented Attempts.
+                    // The rollback removed that write from the database. The change tracker still marks the row
+                    // as saved. Mark the bookkeeping as changed so the next save writes the row, whatever a
+                    // handler saved.
                     entry.Property(m => m.Attempts).IsModified = true;
                     entry.Property(m => m.NextAttemptAt).IsModified = true;
                     entry.Property(m => m.LastError).IsModified = true;
