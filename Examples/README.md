@@ -592,7 +592,7 @@ permissions their commands ask.
 
 | Project | What it is |
 |---|---|
-| `Examples.Tenancy.Host` | the API: the six modules, the dev sign-in, the tenant a request works in, refusals as problem+json, and the demonstration data |
+| `Examples.Tenancy.Host` | the API: the eight modules, the dev sign-in, the tenant a request works in, refusals as problem+json, and the demonstration data |
 | `Examples.Tenancy.Catalogue` | the application's permission catalogue, which the host runs with and the exported policies are written from |
 | `Examples.Tenancy.Exporter` | a program without routes whose build writes `Tenancy/supabase/migrations` |
 | `Examples.Tenancy.Ui` | a Blazor Web App, interactive on the server, that knows the API only over HTTP |

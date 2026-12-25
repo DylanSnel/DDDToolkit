@@ -87,7 +87,7 @@ internal sealed class PublishPlanningWork(ProjectsContext context, TenancyAccess
   role until one person claims the work. After the claim it is the choice of the module whether the other holders keep the
   row. `Holder` shows who does the work.
 - `WorkItemChangedV1.Removed` makes the event without persons.
-- `Instructions` on `WorkItemContent` tells the person what to do in at most 4000 characters.
+- `Instructions` on `WorkItemContent` holds the text with what the person must do, in at most 4000 characters.
 - `asOf` is the moment before the read. The store ignores an event with an earlier `AsOf` than the last stored event of the
   same work, so a late delivery does not bring back an old state.
 

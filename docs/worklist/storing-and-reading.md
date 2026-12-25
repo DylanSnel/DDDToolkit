@@ -93,8 +93,8 @@ No rule on `WorkItemVersion` names a signed-in caller, so a seat reads no row of
 
 ## Read the list of the caller
 
-The handler of the request reads through the DataLoader. Two fields in one document that ask for the same list read the
-database once. `IWorklistRequest` is the interface that every request of the module implements. The
+The handler of the request reads through the DataLoader. Two fields in one GraphQL document that select the same list
+read the database once. `IWorklistRequest` is the interface that every request of the module implements. The
 [access check](../access-requirements.md) of the module checks the requests with this interface.
 
 **Worklist.Application/MyWork/ListMyWork/ListMyWork.cs**
