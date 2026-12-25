@@ -287,16 +287,30 @@ kinds of each permission:
 | has the audience `Outside` and names no kinds | the permission lists at least one kind outside the organization |
 | has another audience | the catalogue does not compare the kinds |
 
-The diagram shows the two roles in Harbor Works. Purple is a role, green is a permission that the role can hold, and red is a
+The sample declares only the kind `guest`. For contractors, declare the kind `contractor`, list the kind on
+`projects.workshops.view`, and add a permission to report a repair:
+
+```csharp
+[On<Workshop>(EveryMember = true, Kinds = [SeatKinds.InOrganization, HarborSeatKinds.Guest, HarborSeatKinds.Contractor])]
+public const string WorkshopsView = "projects.workshops.view";
+
+[On<Workshop>(Kinds = [HarborSeatKinds.Contractor])]
+public const string WorkshopsReport = "projects.workshops.report";
+
+[On<Workshop>(ManagesMembers = true)]
+public const string WorkshopsStaff = "projects.workshops.staff";
+```
+
+The diagram shows the two roles with these three permissions. Purple is a role, green is a permission that the role can hold, and red is a
 permission that the role cannot hold.
 
 ```mermaid
 flowchart LR
-    visitor["<b>Workshop visitor</b><br/><small>Kinds: guest</small>"] --> view["<b>workshops.view</b><br/><small>guest, contractor</small>"]
+    visitor["<b>Workshop visitor</b><br/><small>Kinds: guest</small>"] --> view["<b>projects.workshops.view</b><br/><small>inside, guest, contractor</small>"]
     contractor["<b>Crane contractor</b><br/><small>Kinds: contractor</small>"] --> view
-    contractor --> report["<b>workshops.report</b><br/><small>contractor</small>"]
-    visitor -. refused .-> report2["<b>workshops.report</b><br/><small>contractor</small>"]
-    contractor -. refused .-> staff["<b>workshops.staff</b><br/><small>no Kinds</small>"]
+    contractor --> report["<b>projects.workshops.report</b><br/><small>contractor</small>"]
+    visitor -. refused .-> report2["<b>projects.workshops.report</b><br/><small>contractor</small>"]
+    contractor -. refused .-> staff["<b>projects.workshops.staff</b><br/><small>no Kinds</small>"]
     classDef strong fill:#5b2ec933,stroke:#5b2ec9,stroke-width:2px
     classDef good fill:#1f8a5b26,stroke:#1f8a5b
     classDef bad fill:#c93c3c24,stroke:#c93c3c
