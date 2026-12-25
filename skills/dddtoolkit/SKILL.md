@@ -788,6 +788,45 @@ public sealed record AddOperatorCommand(OperatorAddress Address, OperatorName Na
 - Do not write a table of operators or a check of an operator role by hand. Full pages: `operators/overview` and
   `operators/using-operators`.
 
+## Support access
+
+An application whose operators help a tenant uses Support access of DTS Pro (`DylansTechStack.Pro.SupportAccess`). The package needs
+Tenancy. An operator asks a tenant for access, a seat gives consent for 8 hours, and the operator starts a session on the consent. The
+operator then reads what this seat reads.
+
+```csharp
+[SupportRequestAggregate<SupportRequestId>]
+public sealed partial class SupportRequest;
+
+[SupportConsentAggregate<SupportConsentId>]
+public sealed partial class SupportConsent;
+
+[SupportSession<SupportSessionId>]
+public sealed partial class SupportSession;
+
+services.AddSupportAccess();                                     // the settings and SupportReadOnlyBehavior
+services.AddSupportAccessEntityFramework<TenantsContext>();      // ISupportAccessService
+modelBuilder.AddSupportAccess();                                 // in the context with the tables of Tenancy
+outbox.AddSupportAccessDomainEvents();
+
+[RequiresPermission(TenancyPermissions.SettingsManage)]
+public sealed record AllowSupportAccessCommand(SupportNote? Note, SupportRequestId? Request) : IResultCommand<SupportConsent>, ITenantsRequest;
+```
+
+- The client of the operator sends the id of the session in the header `Support-Session`, next to the header `Tenant`. The CORS policy of the
+  host allows the header (`TenantHeader.SupportSession`).
+- A session changes nothing. `SupportReadOnlyBehavior` refuses a command with `Tenancy.Support.Read-Only`. The client ends a session without
+  the header `Support-Session`.
+- A header that names no live session of the caller in the tenant gives `Tenancy.Support.Ended`. The database function `current_seat()` checks
+  the session again.
+- `ISupportAccessService` checks no permission. The methods for a tenant are `ListOpenRequestsAsync`, `ListLiveConsentsAsync`, `AllowAsync`,
+  `DeclineAsync` and `RevokeAsync`. The methods for an operator are `RequestAsync`, `WithdrawAsync`, `StartSessionAsync` and `EndSessionAsync`.
+- When an operator leaves, call `ListTenantsWithSessionOfAsync`, and `EndSessionsOfAsync` in each of these tenants.
+- `SupportAccessOptions` has `RequestLifetime` (7 days) and `ConsentLifetime` (8 hours).
+- The application writes the `[RowAccess]` rules of `SupportRequest` and `SupportConsent`. A restrictive rule for
+  `RowAccessRoles.SystemIn` stops a command of an operator from adding a consent.
+- Do not write an impersonation of a seat by hand. Full pages: `support-access/overview` and `support-access/using-support-access`.
+
 ## History of records
 
 An application that shows who changed what uses Audit of DTS Pro (`DylansTechStack.Pro.Audit`). Put `[Audited]` on the
@@ -1031,6 +1070,7 @@ this skill:
 | Customizable fields per tenant (DTS Pro Extensibility) | `extensibility/overview`, `extensibility/using-fields` |
 | Clients with contacts, locations and a log (DTS Pro Clients) | `clients/overview`, `clients/using-clients` |
 | The people who run the application, with roles in code (DTS Pro Operators) | `operators/overview`, `operators/using-operators` |
+| Operators who read what a seat reads, with its consent (DTS Pro Support access) | `support-access/overview`, `support-access/using-support-access` |
 | The history of a record, who changed what and when (DTS Pro Audit) | `audit/overview` |
 | A web app that signs in through the API and holds no token (`AddBff`, `AddSupabaseBff`, `UseBff`, `MapSupabaseBff`) | `bff` |
 | BFF sessions in a Postgres table (`AddBffSessions`, `AddBffEntityFrameworkStore<TContext>`, `AddBffKeys`, `PersistKeysToBffTable<TContext>`) | `bff-session-store` |

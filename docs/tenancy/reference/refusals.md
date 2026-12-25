@@ -36,6 +36,8 @@ services.AddDDDToolkitLocalization(options => options.AddResource<TenancyFailure
 |---|---|
 | `NotSeated = "Tenancy.NotSeated"` | The caller has no seat in the tenant it named. |
 | `SeatLookupFailed = "Tenancy.Seat.Lookup-Failed"` | The lookup of the caller's seat threw, for example because the database refused the connection. The Tenancy user is nobody for the rest of the request. A new request looks the seat up again. |
+| `SupportEnded = "Tenancy.Support.Ended"` | An operator names a support session that has ended, or that is not a session of this operator in this tenant. |
+| `SupportReadOnly = "Tenancy.Support.Read-Only"` | An operator sends a command in a support session. A support session only reads. |
 | `TenantRequired = "Tenancy.Tenant.Required"` | The caller named no tenant. It carries no field: the tenant is named beside the command, not in it. |
 | `SeatSuspended = "Tenancy.Seat.Suspended"` | The caller's seat in the tenant is suspended. |
 | `TenantInactive = "Tenancy.Tenant.Inactive"` | The tenant the caller named is not active. |
@@ -1147,6 +1149,34 @@ Only system work chooses when a grant starts.
 | Member | Summary |
 |---|---|
 | `override string Code { get; }` | The code from \[ErrorCode\]: `Tenancy.Grant.Start-SystemOnly`. |
+| `override string Message { get; }` | The English message from \[ErrorCode\], filled in with the invariant culture. |
+| `override IReadOnlyDictionary<string, object?> Arguments { get; }` | The properties of the record, by name. |
+
+### `TenancyErrors.SupportEnded`
+
+```csharp
+public sealed record SupportEnded : NotPermittedError
+```
+
+An operator names a support session that has ended, or that is not a session of this operator in this tenant.
+
+| Member | Summary |
+|---|---|
+| `override string Code { get; }` | The code from \[ErrorCode\]: `Tenancy.Support.Ended`. |
+| `override string Message { get; }` | The English message from \[ErrorCode\], filled in with the invariant culture. |
+| `override IReadOnlyDictionary<string, object?> Arguments { get; }` | The properties of the record, by name. |
+
+### `TenancyErrors.SupportReadOnly`
+
+```csharp
+public sealed record SupportReadOnly : NotPermittedError
+```
+
+An operator sends a command in a support session. A support session only reads.
+
+| Member | Summary |
+|---|---|
+| `override string Code { get; }` | The code from \[ErrorCode\]: `Tenancy.Support.Read-Only`. |
 | `override string Message { get; }` | The English message from \[ErrorCode\], filled in with the invariant culture. |
 | `override IReadOnlyDictionary<string, object?> Arguments { get; }` | The properties of the record, by name. |
 

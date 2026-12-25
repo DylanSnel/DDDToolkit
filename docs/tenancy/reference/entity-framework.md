@@ -547,6 +547,25 @@ The names of the tables, the four indexes and the three check constraints in sna
 modelBuilder.AddTenancy(TenancyTableNames.SnakeCase, Database);
 ```
 
+### `SupportSessionColumns`
+
+```csharp
+public static class SupportSessionColumns
+```
+
+Namespace `DTS.Tenancy.EntityFramework`.
+
+The names of the properties that the entity type with [`TenancyModel.SupportSessionAnnotation`](#tenancymodel) and its owner, the consent, must have. `DTS.SupportAccess.EntityFramework` maps classes with these properties.
+
+| Member | Summary |
+|---|---|
+| `OperatorIdentity = "OperatorIdentity"` | The identity of the operator, on the session. |
+| `EndedAt = "EndedAt"` | When someone ended the session, or null, on the session. |
+| `ExpiresAt = "ExpiresAt"` | The end, on the session and on the consent. |
+| `TenantId = "TenantId"` | The tenant, on the consent. |
+| `SeatId = "SeatId"` | The seat that gave the consent, on the consent. |
+| `RevokedAt = "RevokedAt"` | When a seat revoked the consent, or null, on the consent. |
+
 ### `TenancyAccessRevision<TTenantId>`
 
 ```csharp
@@ -580,6 +599,7 @@ What a model built with `AddTenancy`, `AddTenancyReadModel`, `AddTenancyReadFunc
 | Member | Summary |
 |---|---|
 | `ReadFunctionsAnnotation = "DDDToolkit:Tenancy:ReadFunctions"` | The annotation `AddTenancyReadFunctions` puts on a model: its read model is read from Tenancy's functions, and names no table of Tenancy's. [`ReadsThroughFunctions`](#readsthroughfunctionsireadonlymodel) answers it. |
+| `SupportSessionAnnotation = "DDDToolkit:Tenancy:SupportSession"` | The annotation on the entity type of the support sessions. The owner of the entity type is the consent. The SQL of `current_seat()` reads the properties of [`SupportSessionColumns`](#supportsessioncolumns) on both. |
 | [`ReadsThroughFunctions(IReadOnlyModel)`](#readsthroughfunctionsireadonlymodel) | Whether `model` reads Tenancy through its functions: its read model was mapped with `AddTenancyReadFunctions`, so each row the access questions read comes from the function of [`TenancyFunctionNames`](#tenancyfunctionnames) that answers it, and the model maps no table or view of Tenancy's. |
 | [`ReadsBeyondAccessFacts(IReadOnlyModel, string?, TenancyTableNames?)`](#readsbeyondaccessfactsireadonlymodel-string-tenancytablenames) | What a module's model reads of Tenancy's beyond the access facts, as one sentence per finding; empty when it reads nothing more. |
 | [`TableOf(IEntityType)`](#tableofientitytype) | Which of Tenancy's tables `entityType` is: one of the package's classes, or the application's class declared with its template, mapped to a table. |

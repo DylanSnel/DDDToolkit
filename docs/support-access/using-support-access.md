@@ -1,0 +1,223 @@
+---
+title: Asking for access and giving consent
+sidebar_label: Asking and consenting
+---
+
+# Asking for access and giving consent
+
+This page adds Support access to the module `Tenants`, the module with the classes of Tenancy. The Tenancy sample of DTS Pro has the
+same code. [The overview](overview.md) describes the scope of Support access.
+
+## The classes
+
+The application declares its request, its consent, its session and their ids. The templates add the members.
+
+**Tenants.Domain/SupportAccess.cs**
+
+```csharp
+[EntityId<Guid>("SPR")]
+public readonly partial record struct SupportRequestId;
+
+[EntityId<Guid>("SPC")]
+public readonly partial record struct SupportConsentId;
+
+[EntityId<Guid>("SPS")]
+public readonly partial record struct SupportSessionId;
+
+[SupportRequestAggregate<SupportRequestId>]
+public sealed partial class SupportRequest;
+
+[SupportConsentAggregate<SupportConsentId>]
+public sealed partial class SupportConsent;
+
+[SupportSession<SupportSessionId>]
+public sealed partial class SupportSession;
+```
+
+## The registration
+
+Put the three tables in the context that has the tables of Tenancy. The database function `current_seat()` reads the session, the
+consent and the seat in one query.
+
+**Tenants.Infrastructure/TenantsInfrastructure.cs**
+
+```csharp
+services.AddSupportAccess();                                 // the settings and SupportReadOnlyBehavior
+services.AddSupportAccessEntityFramework<TenantsContext>();  // ISupportAccessService
+outbox.AddSupportAccessDomainEvents();
+```
+
+**Tenants.Infrastructure/TenantsContext.cs**
+
+```csharp
+protected override void OnModelCreating(ModelBuilder modelBuilder)
+{
+    modelBuilder.AddTenancy();
+    modelBuilder.AddSupportAccess();
+}
+```
+
+Add a migration for the three tables. The next build also writes a new access migration, with the version of `current_seat()` that reads the
+session.
+
+`AddSupportAccess(options => options.ConsentLifetime = TimeSpan.FromHours(2))` makes a consent shorter.
+
+A browser client on another origin sends the header `Support-Session`, so the CORS policy of the host allows the header:
+
+```csharp
+policy.WithHeaders("Authorization", "Content-Type", TenantHeader.Name, TenantHeader.SupportSession);
+```
+
+## The requests of an operator
+
+`[Operator]` requires an operator. The handler of such a command runs as system work in the tenant that the command names.
+`ICurrentUser` has no id in system work. The access check records the operator as the actor of the work, and the handler reads the
+actor from `TenancyUsers.Ambient`.
+
+**Tenants.Application/Operators/RequestSupportAccess.cs**
+
+```csharp
+[Operator]
+public sealed partial record RequestSupportAccessCommand([ForTenant] TenantId Tenant, SupportReason Reason)
+    : IResultCommand<SupportRequest>, ITenantsRequest;
+
+public sealed class RequestSupportAccessCommandHandler(ISupportAccessService support, ICurrentUserSource requests)
+    : IResultCommandHandler<RequestSupportAccessCommand, SupportRequest>
+{
+    public async ValueTask<Result<SupportRequest>> Handle(RequestSupportAccessCommand command, CancellationToken cancellationToken)
+        => await support.RequestAsync(command.Tenant, CurrentOperator.ForSupport(requests), command.Reason, cancellationToken);
+}
+```
+
+`CurrentOperator.ForSupport` is a method of the application. The method returns a `SupportOperator` with the user id and the name of
+the operator. The tenant reads the name. Take the name from a source that the operator cannot change, such as the table of
+[Operators](../operators/overview.md).
+
+## The requests of a seat
+
+`ISupportAccessService` checks no permission. The attribute on the request names the permission. In the sample, a seat with
+`tenancy.settings.manage` answers a request and gives consent.
+
+**Tenants.Application/SupportAccess/AllowSupportAccess.cs**
+
+```csharp
+[RequiresPermission(TenancyPermissions.SettingsManage)]
+public sealed record AllowSupportAccessCommand(SupportNote? Note, SupportRequestId? Request)
+    : IResultCommand<SupportConsent>, ITenantsRequest;
+
+public sealed class AllowSupportAccessCommandHandler(ISupportAccessService support, TenancyAccessManager tenancy)
+    : IResultCommandHandler<AllowSupportAccessCommand, SupportConsent>
+{
+    public async ValueTask<Result<SupportConsent>> Handle(AllowSupportAccessCommand command, CancellationToken cancellationToken)
+        => await support.AllowAsync(tenancy.CurrentTenant.Id, tenancy.CurrentTenant.Seat, command.Note, command.Request, cancellationToken);
+}
+```
+
+The command takes no seat, so a seat gives consent for itself only.
+
+## The steps of a session
+
+The diagram shows the messages from the request to the refusal after the revocation. Purple: the request and the consent; green: the
+session.
+
+```mermaid
+sequenceDiagram
+    participant Orla
+    participant App as Application
+    participant Ada
+    rect rgba(91, 46, 201, 0.10)
+        Orla->>App: RequestSupportAccessCommand
+        Ada->>App: AllowSupportAccessCommand
+    end
+    rect rgba(31, 138, 91, 0.10)
+        Orla->>App: StartSupportSessionCommand
+        App-->>Orla: id of the session
+        Orla->>App: a query with Support-Session
+        App-->>Orla: the rows that Ada reads
+    end
+    Ada->>App: RevokeSupportAccessCommand
+    Orla->>App: a query with Support-Session
+    App-->>Orla: Tenancy.Support.Ended
+```
+
+The client leaves out the header `Support-Session` when it ends the session. A command with the header is refused, also the command that
+ends the session.
+
+## The methods of `ISupportAccessService`
+
+| Method | What it does |
+|---|---|
+| `ListOpenRequestsAsync(tenants, ct)` | Reads the open requests, newest first. `null` reads the requests of every tenant. |
+| `ListLiveConsentsAsync(tenants, ct)` | Reads the live consents, newest first. `null` reads the consents of every tenant. |
+| `RequestAsync(tenant, by, reason, ct)` | Asks a tenant for access. The method returns the open request of the operator when there is one, with the first reason. |
+| `WithdrawAsync(tenant, request, operatorIdentity, ct)` | Withdraws a request of the operator. |
+| `AllowAsync(tenant, seat, note, request, ct)` | Gives consent, and approves the request when the call names one. The method returns the live consent of the seat when there is one, with the same end. |
+| `DeclineAsync(tenant, seat, request, ct)` | Declines a request. |
+| `StartSessionAsync(consent, by, ct)` | Starts a session. The method returns the live session of the operator on the consent when there is one. |
+| `EndSessionAsync(session, operatorIdentity, ct)` | Ends a session of the operator. A session that has ended does not change. |
+| `RevokeAsync(tenant, by, ct)` | Revokes every live consent of the tenant and ends the sessions. The method returns the revoked consents. |
+| `ListTenantsWithSessionOfAsync(operatorIdentity, ct)` | Reads the tenants in which the operator has a live session. |
+| `EndSessionsOfAsync(tenant, operatorIdentity, ct)` | Ends the live sessions of the operator in one tenant. |
+
+When an operator leaves, call `ListTenantsWithSessionOfAsync` outside every tenant, and then `EndSessionsOfAsync` in each of these
+tenants. One save writes rows of one tenant.
+
+## Row access rules
+
+The application writes the rules of `SupportRequest` and `SupportConsent`, because the application chooses the permission. The rules of the
+sample are:
+
+| Rule | Who | What |
+|---|---|---|
+| `SettingsManagersSeeTheSupportRequests` | a seat with `tenancy.settings.manage` | reads the requests to its tenant |
+| `SettingsManagersAnswerTheSupportRequests` | a seat with `tenancy.settings.manage` | approves and declines the requests |
+| `SettingsManagersSeeTheSupportConsents` | a seat with `tenancy.settings.manage` | reads the consents of its tenant |
+| `SettingsManagersGiveTheirOwnSupportConsent` | a seat with `tenancy.settings.manage` | adds a consent for itself |
+| `SettingsManagersRevokeEverySupportConsent` | a seat with `tenancy.settings.manage` | revokes the consents of its tenant |
+| `OperatorsSeeEverySupportConsent` | an operator | reads the consents of every tenant |
+| `SystemWorkGivesNoSupportConsent` | system work in a tenant | adds no consent |
+
+The commands of an operator run as system work, and the policies of Tenancy let system work write every row of the tenant. The last
+rule is restrictive, so an operator cannot add a consent for a seat:
+
+**Tenants.Infrastructure/Access/SystemWorkGivesNoSupportConsent.cs**
+
+```csharp
+[RowAccess<SupportConsent>(RowOperations.Create, Restrictive = true, To = [RowAccessRoles.SystemIn])]
+public static partial class SystemWorkGivesNoSupportConsent
+{
+    public static bool Allows(SupportConsent row, IRowUser user) => false;
+}
+```
+
+[Row level security](../row-level-security.md) explains the rules.
+
+## Domain events
+
+The events hold ids. The events of a request and of a session also hold the user id of the operator. The outbox stores each event and
+sends none of them. Write an [`IOutboundIntegrationEvent`](../integration-events.md) class to send an event to another module, for
+example to notify the seats of a new request.
+
+| Event | When |
+|---|---|
+| `SupportRequested` | An operator asks a tenant for access. |
+| `SupportRequestAnswered` | A seat approves or declines a request. |
+| `SupportRequestWithdrawn` | The operator withdraws a request. |
+| `SupportConsentGiven` | A seat gives consent. |
+| `SupportConsentRevoked` | A seat revokes a consent. |
+| `SupportSessionStarted` | An operator starts a session. |
+| `SupportSessionEnded` | The operator ends the session, a seat revokes the consent, or the operator left. A session that expires raises no event. |
+
+## Refusals
+
+| Code | When |
+|---|---|
+| `Tenancy.Support.Ended` | The header `Support-Session` names no live session of the caller in the tenant. |
+| `Tenancy.Support.Read-Only` | A request in a session is a command, or a query saves a change. |
+| `SupportAccess.Request.NotFound` | The tenant has no request with the id, or the request is of another operator. |
+| `SupportAccess.Request.Closed` | A seat answered the request, the operator withdrew the request, or the request expired. |
+| `SupportAccess.Request.Open` | Another request of the same operator for the tenant was saved while this request ran. |
+| `SupportAccess.Consent.NotFound` | No consent has the id. |
+| `SupportAccess.Consent.Ended` | The consent expired, or a seat revoked the consent. |
+| `SupportAccess.Session.NotFound` | The operator has no session with the id. |
+| `SupportAccess.Session.Live` | Another session of the same operator on the consent was saved while this request ran. |

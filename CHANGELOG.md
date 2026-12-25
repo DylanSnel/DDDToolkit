@@ -14,6 +14,8 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 
 - The pages `docs/operators/overview.md` and `docs/operators/using-operators.md` describe Operators of DTS Pro, a supporting
   domain for the people who run an application. The agent skill has the section Operators.
+- The pages `docs/support-access/overview.md` and `docs/support-access/using-support-access.md` describe Support access of DTS Pro, a
+  supporting domain for operators who read what a seat reads, with the consent of that seat. The agent skill has the section Support access.
 
 ### Fixed
 

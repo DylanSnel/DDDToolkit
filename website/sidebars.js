@@ -154,6 +154,16 @@ const sidebars = {
         },
         {
           type: 'category',
+          label: 'Support access',
+          collapsed: false,
+          link: { type: 'doc', id: 'support-access/overview' },
+          items: [
+            { type: 'doc', id: 'support-access/overview', label: 'Overview' },
+            { type: 'doc', id: 'support-access/using-support-access', label: 'Asking and consenting' },
+          ],
+        },
+        {
+          type: 'category',
           label: 'Audit',
           collapsed: false,
           link: { type: 'doc', id: 'audit/overview' },
