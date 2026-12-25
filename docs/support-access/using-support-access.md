@@ -78,10 +78,14 @@ policy.WithHeaders("Authorization", "Content-Type", TenantHeader.Name, TenantHea
 that the command names. Operator work is system work that is recorded as the operator. `ICurrentUser` has no id in operator work,
 so the handler calls `CurrentOperator.ForSupport`.
 
+`[RequiresOperatorPermission]` requires a role with the permission. In the sample, the permission is `platform.tenants.support`
+and the role `admin` has it. An application without [Operators](../operators/overview.md) leaves this attribute out.
+
 **Tenants.Application/SupportAccess/RequestSupportAccess/RequestSupportAccess.cs**
 
 ```csharp
 [Operator]
+[RequiresOperatorPermission(TenantOperatorPermissions.Support)]
 public sealed partial record RequestSupportAccessCommand([ForTenant] TenantId Tenant, SupportReason Reason)
     : IResultCommand<SupportRequest>, ITenantsRequest;
 
