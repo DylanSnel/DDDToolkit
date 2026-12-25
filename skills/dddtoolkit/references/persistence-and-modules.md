@@ -80,6 +80,9 @@ public sealed class OrderingContext(DbContextOptions<OrderingContext> options) :
   projects can then use its types (`UserId`, `Locale`) without the analyzers of Entity Framework and HotChocolate.
   Keep `DTS.DDD.EntityFramework` and `DTS.DDD.HotChocolate` out of a shared kernel: their analyzers reach every
   project that references it.
+- A module that declares a class with a template of a package, such as `[NotificationSettingsAggregate<TId, TRecipientId>]`
+  of DTS Pro, gets the node id serializers of the package's entity ids (`NotificationPreferenceId`) in
+  `Add{Module}GraphQlRuntimeBindings()`. Write no `AddNodeIdValueSerializer<...>()` for these ids.
 - A project without Entity Framework, such as a module's domain or contracts project, has no converters of
   its own. The generated `Add{Module}Converters()` of a project of the same `[assembly: Module]` that does
   reference it registers them with `SingleValueConverter<T, TValue>`, through `ISingleValue<TSelf, TValue>`,
@@ -110,6 +113,9 @@ public sealed class OrderingContext(DbContextOptions<OrderingContext> options) :
   `OwnsMany`, `HasConversion` or `ComplexProperty` for these, and give owned children no `DbSet`.
   `AddDDDToolkitConventions()` also maps the `[Entity<T>]` children of a domain project without Entity Framework as owned
   types (0.65.0).
+  A generated `IReadOnlyList<T>` of ids, value objects or primitives from such a project becomes a column (0.71.0). The
+  model throws an `InvalidOperationException` for a generated list of single value objects when `ConfigureConventions` does
+  not call the generated `Add{Module}Converters()` of their assembly. `[NotMapped]` leaves the property out of the model.
   A `[ValueObject]` on a child entity needs no configuration either, and the model snapshot of its migration compiles
   (0.68.0).
   Column widths come from `ColumnLength:` on `[EntityId<T>]` and `[SingleValueObject<T>]`.

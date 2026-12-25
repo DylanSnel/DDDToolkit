@@ -301,12 +301,73 @@ A role of the tenant for a resource has the audience `RoleAudience.Resource`
 with `roles.ListAsync(RoleAudience.Resource, cancellationToken)`. The member service accepts a role of either audience. An
 application that refuses an `Organization` role on a resource checks `role.Audience` in its handler, or registers an
 `IMemberRolePolicy`. [Roles that a member can hold](#roles-that-a-member-can-hold) describes a policy on the permissions of
-the role.
+the role. A resource with guests also has roles for guests ([Tenant roles for guests](#tenant-roles-for-guests)).
 
 A role of the tenant can be for one resource
 ([A role for one resource](../tenancy/roles-and-permissions.md#a-role-for-one-resource)). `FoundRole.ResourceId` holds the id
 of that resource. The member service refuses the role on another resource, with `Membership.Role.NotForMembers`. List the
 roles for the members of one lab with `roles.ListForResourceAsync(lab.Id.Value, cancellationToken)`.
+
+### Tenant roles for guests
+
+A guest is a seat outside the organization, such as Mira, who works for a client of Harbor Works. A workshop can have guests
+beside its staff. The rules then declare two role sets under `Roles.External`:
+
+```csharp
+Roles.External(
+    TenancyFunctions.RolesWithPermission,
+    sets:
+    [
+        RoleSet.Named("Staff", kinds: [SeatKinds.InOrganization]),
+        RoleSet.Named("Visitors", kinds: [HarborSeatKinds.Guest], membersManagedWith: WorkshopPermissions.Visitors),
+    ])
+```
+
+- The sets hold names, kinds and a permission. The sets hold no roles, because the tenant makes its roles in Tenancy.
+- Declare the set of the guests second. The first set holds the tenant's roles with the audience `Organization` or `Resource`. The second set holds the roles with the
+  audience `RoleAudience.Outside`. Rules with the tenant's roles have two sets at most.
+- The member service takes the set from the kind of the seat. The member service refuses a role of the other set with
+  `Membership.Role.NotInSet`.
+- Changing the members of the first set requires the permission marked `ManagesMembers`. Changing the members of the second
+  set requires its `membersManagedWith`. On Postgres the policy of the member table checks the same permission for each row.
+- Rules without `sets` have one set, for the kinds inside the organization. A role with the audience `Outside` is then in no
+  set, so nobody can hold that role on the resource.
+- `Kinds` on a permission lists the kinds of seat that can hold the permission
+  ([Kinds of seat and role sets](permissions-and-roles.md#kinds-of-seat-and-role-sets)). A role for guests gives a guest only the permissions
+  that list the kind of the guest.
+
+The diagram shows who can hold which role in the workshop Crane shed. Purple is a role, green is a member who can hold the
+role, and red is a member for whom the member service refuses the role.
+
+```mermaid
+flowchart LR
+    lead["<b>Workshop lead</b><br/><small>audience Resource</small>"] --> leo["<b>Leo</b><br/><small>set Staff</small>"]
+    visitor["<b>Workshop visitor</b><br/><small>audience Outside</small>"] --> mira["<b>Mira</b><br/><small>set Visitors</small>"]
+    visitor -. refused .-> tove["<b>Tove</b><br/><small>set Staff</small>"]
+    classDef strong fill:#5b2ec933,stroke:#5b2ec9,stroke-width:2px
+    classDef good fill:#1f8a5b26,stroke:#1f8a5b
+    classDef bad fill:#c93c3c24,stroke:#c93c3c
+    class lead,visitor strong
+    class leo,mira good
+    class tove bad
+```
+
+A guest and a seat inside the organization can hold different permissions to see the same resource. For example, a guest such as Mira visits a quay
+without reading the list of the crew. Mark one `EveryMember` permission for each side. The generator reports
+[DDD00093](../diagnostics.md#ddd00093) when the two permissions have a kind in common:
+
+```csharp
+[On<Quay>(EveryMember = true, Description = "See a quay and its crew")]
+public const string View = "quays.view";
+
+[On<Quay>(EveryMember = true, Kinds = [HarborSeatKinds.Guest], Description = "See a quay as a guest")]
+public const string Visit = "quays.visit";
+```
+
+- A guest sees the quay with `quays.visit` and does not hold `quays.view`. The access check refuses a guest who sends a
+  request that requires `quays.view`, such as the list of the crew.
+- `MembershipRules.EveryMemberPermissions` lists both permissions. `EveryMemberPermission` is the permission for the kinds
+  inside the organization. A caller above the resource sees the resource only with `EveryMemberPermission`.
 
 ### Roles that a member can hold
 

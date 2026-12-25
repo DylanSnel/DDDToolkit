@@ -131,6 +131,8 @@ public partial class Order { }
 | [Branding](docs/branding/overview.md) | A supporting domain for the house style of a tenant: its scope, its packages and how the classes connect |
 | [Theme colours of an owner](docs/branding/colours.md) | The class of the application, `IBrandingService`, the event and the errors |
 | [Mail colours and logo slots](docs/branding/mail-colours-and-logos.md) | `MailPalette` for the colours of a mail, and `BrandImageSlots` for the logo that replaces a missing logo |
+| [Extensibility](docs/extensibility/overview.md) | A supporting domain for customizable fields per tenant: its scope, its packages and how the pieces connect |
+| [Declaring and changing fields](docs/extensibility/using-fields.md) | The classes, the tables, `IFieldService`, the filters, the GraphQL types and the errors |
 | [Membership API: Entity Framework](docs/membership/reference/entity-framework.md) | Generated from the code: the public API of the Entity Framework package |
 | [Membership API: Postgres](docs/membership/reference/postgres.md) | Generated from the code: the public API of the Postgres package |
 | [Communication](docs/communication/overview.md) | A supporting domain for the messages an application sends: `MailService`, your own `IMailTransport`, secret mails, and the start-up checks |
@@ -261,6 +263,11 @@ not published on nuget.org. Their docs are on this site.
 | `DylansTechStack.Pro.Branding.Abstractions` | `HexColor`, `MailPalette` and `BrandImageSlots`, for a contracts project. The package `DylansTechStack.Pro.Branding` references this package. |
 | `DylansTechStack.Pro.Branding.EntityFramework` | The table `Branding` in a context of your own, its repository and the registration of the service. |
 | `DylansTechStack.Pro.Branding.DataLoaders` | A GreenDonut DataLoader that reads the branding of several owners in one query. |
+| `DylansTechStack.Pro.Extensibility` | [Extensibility](docs/extensibility/overview.md), a supporting domain: `[Extensible]`, the fields of a tenant, the events and the errors. The package has no database code. |
+| `DylansTechStack.Pro.Extensibility.EntityFramework` | The tables and the column `Fields` in the context of the application, and the filters and sort orders on the fields. |
+| `DylansTechStack.Pro.Extensibility.Tenancy` | The current tenant on every new copy of the fields. |
+| `DylansTechStack.Pro.Extensibility.DataLoaders` | A GreenDonut DataLoader that reads the fields per record kind in one query. |
+| `DylansTechStack.Pro.Extensibility.HotChocolate` | The GraphQL types and inputs of customizable fields. |
 
 Requires .NET 10 or .NET 11. Every runtime package has a `net10.0` build and a `net11.0` build. The `net11.0` build
 depends on Entity Framework Core 11, ASP.NET Core 11 and Npgsql 11. The generators themselves target `netstandard2.0` and carry no runtime

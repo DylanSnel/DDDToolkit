@@ -154,9 +154,11 @@ public class SingleValueObjectTests
         var valid = email.ToValid();
 
         valid.Value.Should().Be(email.Value);
+#pragma warning disable DDD00131 // The comparison of a plain value with its twin is what the test is about.
         (email == valid).Should().BeFalse("a plain value and a twin are different runtime types");
         (valid == email).Should().BeFalse("equality has to agree in both directions");
         email.Equals(valid).Should().Be(valid.Equals(email));
+#pragma warning restore DDD00131
         valid.Should().Be(EmailAddress.Create("test@example.com").ToValid());
     }
 

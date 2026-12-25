@@ -15,6 +15,118 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 - The pages below `worklist/` and the agent skill describe Worklist, a new supporting domain of DTS Pro.
 - The page `communication/notifications` describes `DueAt`, `ChangeDueAtAsync` and `NotificationPage.WithRetracted` of DTS Pro.
 
+## [0.73.0] - 2026-12-25
+
+DTS Pro 0.73.0 comes out with this release. This version changes only the docs and the agent skill.
+
+### Added
+
+- The docs and the agent skill describe `FindTenantAsync` of `TenancyClient` in DTS Pro. The method returns the shape and the
+  status of the current tenant.
+
+## [0.72.0] - 2026-12-25
+
+DTS Pro 0.72.0 comes out with this release.
+
+### Added
+
+- The docs and the agent skill describe three additions to Extensibility of DTS Pro: the unit of a number field, who filled in a
+  value, and `MoveToEverySubtypeAsync`.
+
+### Fixed
+
+- `Add{Module}GraphQlRuntimeBindings()` binds the identifiers of a package when the module declares a class with an
+  aggregate or entity template of that package. Before this version the field `id` of a child entity of the package, such as
+  `NotificationPreference` of DTS Pro Communication, failed with `No serializer registered for type`.
+
+## [0.71.1] - 2026-12-25
+
+DTS Pro 0.71.1 comes out with this release. This version changes only the docs and the agent skill.
+
+### Changed
+
+- The pages `docs/tenancy/who-may-do-what.md` and `docs/how-a-request-is-checked.md` and the agent skill describe
+  `AddTenancyAccess<TRequests>()` of DTS Pro. The method adds the access check for a module without a context.
+
+## [0.71.0] - 2026-12-25
+
+DTS Pro has no version 0.71.0. DTS Pro 0.71.1 is the first version that uses these changes.
+
+### Added
+
+- Diagnostic `DDD00131` warns about `==`, `!=` and `Equals` between a value object and its always-valid twin, such as an
+  `EmailAddress` and a `ValidEmailAddress`. The two are never equal. A project with `TreatWarningsAsErrors` fails its build on
+  such a comparison.
+
+### Changed
+
+- **Breaking:** `EnumNameConvention` also stores an enum in a value object as the name of its value. Before this version such
+  an enum was stored as a number, and only an enum of an entity was stored as its name. The next migration of an application
+  with such an enum changes the column from a number to text. Add SQL to that migration that turns each number into its name,
+  for example `USING CASE "Terms_Kind" WHEN 0 THEN 'Fixed' ELSE 'Open' END` on Postgres. Put `[StoredAsNumber]` on the enum to
+  keep the number and to get no migration.
+- The page `docs/audit/recording.md` and the agent skill describe `[Audited(Properties = [...])]` of DTS Pro, which names the
+  properties of a base class that the audit keeps.
+- The page `docs/membership/resources-and-members.md` and the agent skill describe `AddMissingAsync` of DTS Pro. The method
+  adds several people with their roles to a resource in one save.
+- The page `docs/membership/resources-and-members.md` and the agent skill describe `RemoveLeaverAsync` of DTS Pro. The method
+  takes a person who left the organization off a resource. The method also removes the last owner of a resource with several
+  owners.
+- The page `docs/tenancy/your-module.md` and the agent skill describe `ListGrantsReachingAsync` of DTS Pro. The method returns
+  the grants that count at a unit, with the start and the end of each grant.
+
+### Fixed
+
+- `AddDDDToolkitConventions()` maps a generated `IReadOnlyList<T>` of ids, value objects or primitives from a domain project
+  without a reference to Entity Framework. Before this version such a list got no column and no warning, and a save lost its
+  values. An application with such a list gets a new column in its next migration.
+- `ReadOnlyCollectionConvention` throws an `InvalidOperationException` for a generated list of single value objects without a
+  converter in the context, and for a generated list that Entity Framework refuses to map.
+- `Product.ChangePrice` of the webshop example compares the amount and the currency. A loaded product raised
+  `ProductPriceChanged` for the price that the product already had.
+
+## [0.70.0] - 2026-12-24
+
+DTS Pro 0.70.0 comes out with this release.
+
+### Added
+
+- The pages `docs/extensibility/overview.md` and `docs/extensibility/using-fields.md` describe Extensibility of DTS Pro, a
+  supporting domain for customizable fields per tenant.
+- The diagnostics page and the agent skill describe `DDD12001` and `DDD12002`. The agent skill has the section Customizable
+  fields.
+
+### Changed
+
+- The page `docs/membership/beside-an-organization.md` describes the roles of Tenancy for guests on a resource, with
+  `RoleAudience.Outside` and the parameter `sets` of `Roles.External` of DTS Pro.
+- The page of DDD00093 and the agent skill describe two permissions with `EveryMember` for different kinds of seat.
+
+## [0.69.0] - 2026-12-24
+
+DTS Pro 0.69.0 comes out with this release.
+
+### Changed
+
+- `AddDDDToolkitTypes()` registers `ConnectionTotalCountInterceptor`. The interceptor removes `totalCount` from the connection
+  type of a `PageConnection<T>` when `IncludeTotalCount` is `false` for every field that returns the connection. `false` is
+  the default of HotChocolate. Before this version a query for `totalCount` on such a field got an error when the query ran.
+  An application that keeps `totalCount` sets `[UseConnection(IncludeTotalCount = true)]` on a field that returns the
+  connection, or calls `ModifyPagingOptions(options => options.IncludeTotalCount = true)`.
+- The page `docs/audit/storing-and-reading.md` and the agent skill describe the paging of DTS Pro 0.69.0. The key of
+  `IAuditTrailDataLoader<TEntry>` takes `PagingArguments`, and the DataLoader returns a `Result<Page<TEntry>>`.
+
+### Fixed
+
+- `DomainEventInbox` also removes an entity that Entity Framework refused to track, because the context tracks another
+  instance with the same key. Before this version, a message whose handler failed on a tracked key left the entity in the
+  change tracker. Every later message of the batch on the same context then failed with "Unexpected entry.EntityState:
+  Detached". The outbox delivered the failed messages again after the retry delay.
+
+### Documentation
+
+- The Tenancy docs and the skill describe `TenantService.ReopenAsync` of DTS Pro, with a diagram of the statuses of a tenant.
+
 ## [0.68.0] - 2026-12-24
 
 DTS Pro 0.68.0 comes out with this release.

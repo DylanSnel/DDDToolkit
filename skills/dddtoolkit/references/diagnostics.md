@@ -862,8 +862,10 @@ constant.
 
 Error, on a constant marked `[On<TResource>]`: `TResource` is no resource with members (no
 `[Member<TId, TMemberId, TRoleId, TResource>]` class names it), or a second permission of that resource says
-`EveryMember`, `ManagesMembers` or `NamesOwner`, or a permission is declared twice on it. Name the aggregate root whose members
-hold it, and keep one permission per setting. Membership's analyzer also reports it at a request's
+`ManagesMembers` or `NamesOwner`, or says `EveryMember` for a kind that the first one also lists, or a permission is declared
+twice on it. Name the aggregate root whose members hold it, and keep one permission per setting. Two `EveryMember` permissions
+are fine when their `Kinds` have no kind in common, for example `Kinds` left out (inside the organization) and
+`Kinds = [HarborSeatKinds.Guest]`. Membership's analyzer also reports it at a request's
 `[OnResource(permission)]` when the permission is declared only on another resource, or with no level on a resource. The
 rules of the marked resource never give such a permission. Name a permission declared on the marked resource, or mark
 the id of the resource it is declared on.
@@ -1115,6 +1117,12 @@ call and put `[Bookkeeping]` (stored, kept for a package's own work) or `[Intern
 `AddDDDToolkitTypes()` then hides it in every type. For a member of a package's template, change the template in the
 package. Do not write `Ignore()` for a member of an entity.
 
+## DDD00131
+
+Warning, at `==`, `!=` or `Equals` between a value object and its always-valid twin, such as a loaded `EmailAddress` and a
+`ValidEmailAddress`. The two are never equal. Compare `Value`, compare the components, or call `ToValid()` on the plain
+value. A comparison in an expression tree is not reported.
+
 ## DDD10004
 
 Error, at the creation of a request in a method with a `[Parent]` tenant parameter (the class marked
@@ -1126,3 +1134,14 @@ Mark the request `[InTenant]`, add `[ForTenant] TenantId Tenant`, and pass `tena
 Error, at a class marked `[RecordsWhoChanged<SeatId>]` that the generator cannot write `Created` and `Changed` into. Make
 the class and the types around it `partial`, without type parameters. Rename a member of yours called `Created` or
 `Changed`. In a hierarchy, mark the root class alone.
+
+## DDD12001
+
+Error, at a class marked `[Extensible]` that the generator cannot write the fields into. Make the class and the types around it
+`partial`, without type parameters. Rename a member called `RecordKind`, `Fields`, `ChangeFields` or `ChangeFieldsByModule`.
+Write the record kind as the module and the kind, such as `Works.WorkOrder`.
+
+## DDD12002
+
+Error, at a class marked `[SuppliedFields<TRecord>]` that the generator cannot read. Make the class static, and public or
+internal. Put the class in the project of `TRecord`, which is marked `[Extensible]`.

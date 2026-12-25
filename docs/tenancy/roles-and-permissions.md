@@ -195,15 +195,15 @@ another database than Postgres, fill the empty keys in your own migration.
 ## The audience of a role
 
 A role is given at a unit, or on one resource such as a workshop. `Role.Audience` holds the audience of the
-role: `Organization` for a grant at a unit, `Resource` for a member of one resource. The audience is set when the role is
-made and never changes. An application lists the roles of one audience on the screen where they are given.
+role: `Organization` for a grant at a unit, `Resource` for a member of one resource, and `Outside` for a member of one
+resource whose seat is outside the organization. The audience is set when the role is made and never changes. An application lists the roles of one audience on the screen where they are given.
 
-| | `RoleAudience.Organization` | `RoleAudience.Resource` |
-|---|---|---|
-| Meant for | a grant at a unit | a member of one resource |
-| In Harbor Works | Area manager, given to Rhea at North | Workshop lead, given to Leo on the workshop Crane shed |
-| May hold | every permission of the catalogue | every permission except those of Tenancy (`tenancy.*`) and those with `Permission.TenantWide` |
-| Default | yes, also for roles stored before 0.63.0 | no |
+| | `RoleAudience.Organization` | `RoleAudience.Resource` | `RoleAudience.Outside` |
+|---|---|---|---|
+| Meant for | a grant at a unit | a member of one resource | a guest who is a member of one resource |
+| In Harbor Works | Area manager, given to Rhea at North | Workshop lead, given to Leo on the workshop Crane shed | Workshop visitor, given to Mira on the workshop Crane shed |
+| May hold | every permission of the catalogue | every permission except those of Tenancy (`tenancy.*`) and those with `Permission.TenantWide` | the same permissions as `Resource` |
+| Default | yes, also for roles stored before 0.63.0 | no | no |
 
 The diagram shows where each role is given. Purple is a role, green is the place where the role is meant to be given,
 and red is a permission that a role for a resource does not hold.
@@ -212,11 +212,12 @@ and red is a permission that a role for a resource does not hold.
 flowchart LR
     area["<b>Area manager</b><br/><small>Organization</small>"] --> north["<b>North</b><br/><small>a unit</small>"]
     lead["<b>Workshop lead</b><br/><small>Resource</small>"] --> shed["<b>Crane shed</b><br/><small>a workshop</small>"]
+    visitor["<b>Workshop visitor</b><br/><small>Outside</small>"] --> shed
     lead -.- seats["<b>tenancy.seats.manage</b><br/><small>refused</small>"]
     classDef strong fill:#5b2ec933,stroke:#5b2ec9,stroke-width:2px
     classDef good fill:#1f8a5b26,stroke:#1f8a5b
     classDef bad fill:#c93c3c24,stroke:#c93c3c
-    class area,lead strong
+    class area,lead,visitor strong
     class north,shed good
     class seats bad
 ```
@@ -243,10 +244,13 @@ var forWorkshops = await roles.ListAsync(RoleAudience.Resource, cancellationToke
 - A starter role that administers has the audience `Organization`. The catalogue refuses another audience at start-up.
 - A role follows its starter role only while both have the same audience. Give a starter role a new key when its audience
   changes.
-- `SeatService.GrantAsync` gives a role of either audience at a unit. An application that refuses a grant of a role for a
+- `SeatService.GrantAsync` gives a role of every audience at a unit. An application that refuses a grant of a role for a
   resource checks `role.Audience` in its handler.
 - On Postgres, the trigger `tenancy_role_audience_is_fixed` refuses a statement that changes the column
   `Audience`.
+- `IMemberRoles.FindAsync` of Membership returns the second role set of a resource for a role with the audience `Outside`
+  ([Tenant roles for guests](../membership/beside-an-organization.md#tenant-roles-for-guests)). The member service refuses the
+  role for a member inside the organization.
 - A member class of Membership can hold the tenant's roles on a resource
   ([Resource roles and tenant roles](../membership/beside-an-organization.md#resource-roles-and-tenant-roles)).
 
@@ -644,13 +648,14 @@ new grant, or the refusal.
   `AccessManagingPermissions`:
 
 ```csharp
-// The sample's host marks four of its Projects module's permissions
+// The sample's host marks five of its Projects module's permissions
 public static ApplicationCatalogue Application { get; } = new(
     StarterRoles: [/* ... */],
     AccessManagingPermissions:
     [
         ProjectPermissionNames.ChangeOwner, ProjectPermissionNames.ManageCrew,
         ProjectPermissionNames.GuestsManage, ProjectPermissionNames.WorkshopsStaff,
+        ProjectPermissionNames.WorkshopsVisitors,
     ]);
 
 // A permission of your own, marked where it is declared
@@ -688,6 +693,7 @@ public async Task The_permissions_that_manage_access_are_exactly_these()
         "projects.crew.manage",
         "projects.guests.manage",
         "projects.workshops.staff",
+        "projects.workshops.visitors",
     ]);
 }
 ```

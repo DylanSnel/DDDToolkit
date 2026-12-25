@@ -225,7 +225,7 @@ chooser also shows the permissions of the work, how Tenancy records it, and whic
     `access.CurrentTenant.Id` and refuses the caller with `Access.SystemOnly` unless `access.CurrentTenant.IsSystem` is
     true.
   - Tenancy's system-only manager methods refuse every other caller with `Access.SystemOnly`. These are
-    `TenantService.ProvisionAsync`, `SuspendAsync`, `ReactivateAsync` and `CloseAsync`.
+    `TenantService.ProvisionAsync`, `SuspendAsync`, `ReactivateAsync`, `CloseAsync` and `ReopenAsync`.
 - Code that runs without a started Tenancy user is nobody to Tenancy. This holds where the toolkit's current user is
   system work past the row access rules. That is work begun with the core's `BeginSystemBypassingRowAccess()`, and the
   host's answer where nothing was begun in a host that does not

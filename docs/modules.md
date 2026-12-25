@@ -746,7 +746,7 @@ Projects/
     Access/                       the access check, the rules it asks, the permissions, and what it reads of a project
       Queries/                    PermissionOnProject.cs, PermissionsOnProjects.cs, PermissionsHeldAtRoot.cs
     Crew/
-      Commands/                   AddCrewMember.cs, GiveCrewRole.cs, ChangeCrewRolePeriod.cs, TakeCrewRole.cs, RemoveCrewMember.cs
+      Commands/                   AddCrewMember.cs, AddCrewMembers.cs, GiveCrewRole.cs, ChangeCrewRolePeriod.cs, TakeCrewRole.cs, RemoveCrewMember.cs
       Queries/                    AllCrewMembers.cs
       CrewOverview.cs             the result type that more than one use case returns, next to them
     Lifecycle/

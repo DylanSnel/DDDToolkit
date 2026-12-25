@@ -46,9 +46,9 @@ public class TenantService<TTenant, TTenantId, TOrganization, TUnit, TUnitId, TS
     where TRoleId : struct, ICreatableEntityId<TRoleId>, IEquatable<TRoleId>
 ```
 
-A tenant's life and settings: provisioning it with everything it needs to be used, changing its shape, and suspending, reactivating or closing it; and, for the application's operators, the tenants there are. Your code takes it as `TenantService`, a class the generator writes, closed over your classes and ids, and the container makes per scope. Each command returns the tenant as it changed it, the one the unit of work keeps.
+Provisions a tenant with its roles and its first administrator, changes the shape of a tenant, and suspends, reactivates, closes and reopens a tenant. For the application's operators, the service lists the tenants. Your code takes the service as `TenantService`, a class that the generator writes, closed over your classes and ids. The container makes the service per scope. Each command returns the changed tenant of the unit of work.
 
-Provisioning is the one thing system work outside any tenant does. Suspending, reactivating and closing are system work inside the tenant, and act on that tenant: whoever carries them out begins `access.BeginSystemIn(tenant)` first, or sends a command marked `[Operator]` with the tenant on a `[ForTenant]` member, which runs as operator work in that tenant, so acting on another tenant cannot be expressed.
+Provisioning is the only change that system work outside any tenant makes. `SuspendAsync`, `ReactivateAsync`, `CloseAsync` and `ReopenAsync` accept only system work in the caller's tenant, and they change that tenant. Before the call, your code begins `access.BeginSystemIn(tenant)`. Your code can also send a command marked `[Operator]` with the tenant on a `[ForTenant]` member. The pipeline runs the handler of that command as operator work in the named tenant. A caller cannot use these methods to change another tenant.
 
 The organization's name is the tenant's name, and `OrganizationService.RenameAsync` changes it.
 
@@ -60,7 +60,8 @@ The organization's name is the tenant's name, and `OrganizationService.RenameAsy
 | [`ChangeShapeAsync(TenantShape, IReadOnlyDictionary<string, TRoleId>?, CultureInfo?, CancellationToken)`](#changeshapeasynctenantshape-ireadonlydictionarystring-troleid-cultureinfo-cancellationtoken) | Changes a flat tenant into a hierarchical one, and gives it a copy of every starter role seeded for the new shape it has no copy of yet. |
 | [`SuspendAsync(string, CancellationToken)`](#suspendasyncstring-cancellationtoken) | Suspends the caller's tenant: system work in that tenant only. |
 | [`ReactivateAsync(CancellationToken)`](#reactivateasynccancellationtoken) | Puts the caller's suspended tenant back in use: system work in that tenant only. |
-| [`CloseAsync(string, CancellationToken)`](#closeasyncstring-cancellationtoken) | Closes the caller's tenant for good: system work in that tenant only. |
+| [`ReopenAsync(CancellationToken)`](#reopenasynccancellationtoken) | Puts the caller's closed tenant back in use. |
+| [`CloseAsync(string, CancellationToken)`](#closeasyncstring-cancellationtoken) | Closes the caller's tenant. |
 | [`ListAsync(string?, int, CancellationToken)`](#listasyncstring-int-cancellationtoken) | A page of the tenants of the application, for its operators, by slug: those after the last tenant of the page before, or the first ones. |
 | [`NameAsync(TTenantId, CancellationToken)`](#nameasyncttenantid-cancellationtoken) | The name of `tenant`, which is its organization's name, for a caller outside that tenant. |
 
@@ -241,13 +242,43 @@ using (access.BeginSystemIn(invoice.Tenant))
 }
 ```
 
+#### `ReopenAsync(CancellationToken)`
+
+```csharp
+public Task<Result<TTenant>> ReopenAsync(CancellationToken cancellationToken)
+```
+
+Puts the caller's closed tenant back in use. Only system work in that tenant can call this method. The seats, the units, the roles and the grants are as they were at the closing. The next `services.SyncStarterRoles()` gives the tenant the changes that the starter roles got in the meantime. System work can remove the last administrator of a closed tenant. This method does not check that an administrator remains.
+
+**Parameters**
+
+- `cancellationToken`: Cancels the work.
+
+**Returns**: The tenant, active again.
+
+**Exceptions**
+
+- `InvalidOperationException`: The caller is system work outside any tenant.
+
+**Remarks**
+
+The refusals of the result: `Access.SystemOnly` for a seat, `Tenancy.Tenant.State`.
+
+**Example**
+
+In the handler of an operator's command marked `[Operator]`, with the tenant on a `[ForTenant]` member:
+
+```csharp
+return await tenants.ReopenAsync(cancellationToken);
+```
+
 #### `CloseAsync(string, CancellationToken)`
 
 ```csharp
 public Task<Result<TTenant>> CloseAsync(string reason, CancellationToken cancellationToken)
 ```
 
-Closes the caller's tenant for good: system work in that tenant only.
+Closes the caller's tenant. Only system work in that tenant can call this method. [`ITenantService.ReopenAsync`](#reopenasynccancellationtoken-1) puts the tenant back in use.
 
 **Parameters**
 
@@ -442,7 +473,8 @@ The interface of `TenantService`, closed over the same classes. Your code takes 
 | [`ChangeShapeAsync(TenantShape, IReadOnlyDictionary<string, TRoleId>?, CultureInfo?, CancellationToken)`](#changeshapeasynctenantshape-ireadonlydictionarystring-troleid-cultureinfo-cancellationtoken-1) | Changes a flat tenant into a hierarchical one, and gives it a copy of every starter role seeded for the new shape it has no copy of yet. |
 | [`SuspendAsync(string, CancellationToken)`](#suspendasyncstring-cancellationtoken-1) | Suspends the caller's tenant: system work in that tenant only. |
 | [`ReactivateAsync(CancellationToken)`](#reactivateasynccancellationtoken-1) | Puts the caller's suspended tenant back in use: system work in that tenant only. |
-| [`CloseAsync(string, CancellationToken)`](#closeasyncstring-cancellationtoken-1) | Closes the caller's tenant for good: system work in that tenant only. |
+| [`ReopenAsync(CancellationToken)`](#reopenasynccancellationtoken-1) | Puts the caller's closed tenant back in use. |
+| [`CloseAsync(string, CancellationToken)`](#closeasyncstring-cancellationtoken-1) | Closes the caller's tenant. |
 | [`ListAsync(string?, int, CancellationToken)`](#listasyncstring-int-cancellationtoken-1) | A page of the tenants of the application, for its operators, by slug: those after the last tenant of the page before, or the first ones. |
 | [`NameAsync(TTenantId, CancellationToken)`](#nameasyncttenantid-cancellationtoken-1) | The name of `tenant`, which is its organization's name, for a caller outside that tenant. |
 
@@ -598,13 +630,43 @@ using (access.BeginSystemIn(invoice.Tenant))
 }
 ```
 
+#### `ReopenAsync(CancellationToken)`
+
+```csharp
+Task<Result<TTenant>> ReopenAsync(CancellationToken cancellationToken)
+```
+
+Puts the caller's closed tenant back in use. Only system work in that tenant can call this method. The seats, the units, the roles and the grants are as they were at the closing. The next `services.SyncStarterRoles()` gives the tenant the changes that the starter roles got in the meantime. System work can remove the last administrator of a closed tenant. This method does not check that an administrator remains.
+
+**Parameters**
+
+- `cancellationToken`: Cancels the work.
+
+**Returns**: The tenant, active again.
+
+**Exceptions**
+
+- `InvalidOperationException`: The caller is system work outside any tenant.
+
+**Remarks**
+
+The refusals of the result: `Access.SystemOnly` for a seat, `Tenancy.Tenant.State`.
+
+**Example**
+
+In the handler of an operator's command marked `[Operator]`, with the tenant on a `[ForTenant]` member:
+
+```csharp
+return await tenants.ReopenAsync(cancellationToken);
+```
+
 #### `CloseAsync(string, CancellationToken)`
 
 ```csharp
 Task<Result<TTenant>> CloseAsync(string reason, CancellationToken cancellationToken)
 ```
 
-Closes the caller's tenant for good: system work in that tenant only.
+Closes the caller's tenant. Only system work in that tenant can call this method. [`ReopenAsync`](#reopenasynccancellationtoken-1) puts the tenant back in use.
 
 **Parameters**
 
@@ -7535,7 +7597,7 @@ public interface ITenancyClient<TSeatId, TUnitId, TRoleId> : ITenancyRoleClient<
     where TRoleId : struct, IEntityId, IEquatable<TRoleId>
 ```
 
-Reads the roles, permissions and units of the current tenant for a module that does not own them. The module keeps no copy and maps no table of Tenancy. Your code takes the interface as `TenancyClient`, an alias that the generator writes, closed over your ids:
+Reads the shape, the roles, the permissions and the units of the current tenant for a module that does not own them. The module keeps no copy and maps no table of Tenancy. Your code takes the interface as `TenancyClient`, an alias that the generator writes, closed over your ids:
 
 ```csharp
 public sealed class OpenWorkshopHandler(IWorkshopRepository workshops, TenancyClient tenancy)
@@ -7566,6 +7628,7 @@ To filter a list of a module in the database of Tenancy, compose `db.Tenancy().U
 
 | Member | Summary |
 |---|---|
+| [`FindTenantAsync(CancellationToken)`](#findtenantasynccancellationtoken) | The shape and the status of the current tenant, or `null` for a caller who is nobody. |
 | [`FindUnitAsync(TUnitId, CancellationToken)`](#findunitasynctunitid-cancellationtoken) | The unit `unit`, archived or not, or `null` when the current tenant has no such unit. |
 | [`IsActiveUnitAsync(TUnitId, CancellationToken)`](#isactiveunitasynctunitid-cancellationtoken) | Whether `unit` is an active unit of the current tenant. |
 | [`ListActiveUnitsAsync(CancellationToken)`](#listactiveunitsasynccancellationtoken) | The active units of the current tenant, in the order of their ids. |
@@ -7573,6 +7636,27 @@ To filter a list of a module in the database of Tenancy, compose `db.Tenancy().U
 | [`ListUnitsWhereIHoldAsync(string, CancellationToken)`](#listunitswhereiholdasyncstring-cancellationtoken) | The ids of every unit where the caller holds `permission` now: the units of the caller's grants and every unit below them. |
 | [`HoldsAtTenantAsync(string, CancellationToken)`](#holdsattenantasyncstring-cancellationtoken) | Whether the caller holds `permission` now for the whole tenant. |
 | [`ListGrantsWithPermissionAtAsync(string, TUnitId, CancellationToken)`](#listgrantswithpermissionatasyncstring-tunitid-cancellationtoken) | The grants that give `permission` at `unit` now, each with its seat, unit and role. |
+| [`ListGrantsReachingAsync(TUnitId, CancellationToken)`](#listgrantsreachingasynctunitid-cancellationtoken) | The grants at `unit` and at the units above it that count now. |
+
+#### `FindTenantAsync(CancellationToken)`
+
+```csharp
+Task<TenancyTenant?> FindTenantAsync(CancellationToken cancellationToken)
+```
+
+The shape and the status of the current tenant, or `null` for a caller who is nobody. A seat outside the organization also gets `null` while `NarrowOutsideSeats` of the catalogue is on.
+
+**Parameters**
+
+- `cancellationToken`: Cancels the read.
+
+**Example**
+
+A module that adds everybody to a new project of a tenant without units below the root:
+
+```csharp
+var isFlat = await tenancy.FindTenantAsync(cancellationToken) is { Shape: TenantShape.Flat };
+```
 
 #### `FindUnitAsync(TUnitId, CancellationToken)`
 
@@ -7687,6 +7771,30 @@ The grants that give `permission` at `unit` now, each with its seat, unit and ro
 
 - `ArgumentException`: The catalogue does not know `permission`.
 
+#### `ListGrantsReachingAsync(TUnitId, CancellationToken)`
+
+```csharp
+Task<IReadOnlyList<TenancyGrant<TSeatId, TUnitId, TRoleId>>> ListGrantsReachingAsync(
+    TUnitId unit,
+    CancellationToken cancellationToken)
+```
+
+The grants at `unit` and at the units above it that count now. The list has only grants of an active seat with an active role. System work in the tenant reads all the grants. A seat reads its own grants, and the grants at the units where the seat holds `tenancy.grants.manage`, `tenancy.seats.manage` or `tenancy.units.manage`. A seat that holds `tenancy.roles.manage` for the whole tenant reads all the grants. A seat outside the organization reads no grant while `NarrowOutsideSeats` of the catalogue is on.
+
+**Parameters**
+
+- `unit`: The id of the unit.
+- `cancellationToken`: Cancels the read.
+
+**Example**
+
+The people with a role at the unit of a new project, without an end:
+
+```csharp
+var grants = await tenancy.ListGrantsReachingAsync(project.Unit, cancellationToken);
+var people = grants.Where(grant => grant.EndsAt is null).Select(grant => grant.SeatId).Distinct();
+```
+
 ### `ITenancyRoleClient<TRoleId>`
 
 ```csharp
@@ -7762,6 +7870,53 @@ The active role that the current tenant has as its copy of the starter role `sta
 - `starterRole`: The key of the starter role, such as `"workshop-lead"`.
 - `cancellationToken`: Cancels the read.
 
+### `TenancyGrant<TSeatId, TUnitId, TRoleId>`
+
+```csharp
+public sealed record TenancyGrant<TSeatId, TUnitId, TRoleId>
+    where TSeatId : struct, IEntityId, IEquatable<TSeatId>
+    where TUnitId : struct, IEntityId, IEquatable<TUnitId>
+    where TRoleId : struct, IEntityId, IEquatable<TRoleId>
+```
+
+A grant of a role to a seat at a unit, as [`ITenancyClient<TSeatId, TUnitId, TRoleId>`](#itenancyclienttseatid-tunitid-troleid) returns it. The record has no name of the seat, the unit or the role.
+
+**Type parameters**
+
+- `TSeatId`: The application's seat id.
+- `TUnitId`: The application's unit id.
+- `TRoleId`: The application's role id.
+
+| Member | Summary |
+|---|---|
+| [`TenancyGrant(TSeatId, TUnitId, TRoleId, DateTimeOffset, DateTimeOffset?)`](#tenancygranttseatid-tunitid-troleid-datetimeoffset-datetimeoffset) | The primary constructor. The summary of the type describes what the constructor makes. |
+| `TSeatId SeatId { get; init; }` | The seat that has the grant. |
+| `TUnitId UnitId { get; init; }` | The unit of the grant. The role also counts at every unit below it. |
+| `TRoleId RoleId { get; init; }` | The role of the grant. |
+| `DateTimeOffset StartsAt { get; init; }` | The first moment the grant counts. |
+| `DateTimeOffset? EndsAt { get; init; }` | The first moment the grant no longer counts, or `null` for a grant without an end. |
+
+#### `TenancyGrant(TSeatId, TUnitId, TRoleId, DateTimeOffset, DateTimeOffset?)`
+
+```csharp
+public TenancyGrant(
+    TSeatId SeatId,
+    TUnitId UnitId,
+    TRoleId RoleId,
+    DateTimeOffset StartsAt,
+    DateTimeOffset? EndsAt)
+```
+
+The primary constructor. The summary of the type describes what the constructor makes.
+
+**Parameters**
+
+- `SeatId`: The seat that has the grant.
+- `UnitId`: The unit of the grant. The role also counts at every unit below it.
+- `RoleId`: The role of the grant.
+- `StartsAt`: The first moment the grant counts.
+- `EndsAt`: The first moment the grant no longer counts, or `null` for a grant without an end.
+
 ### `TenancyRole<TRoleId>`
 
 ```csharp
@@ -7807,6 +7962,33 @@ The primary constructor. The summary of the type describes what the constructor 
 - `FromStarterRole`: The key of the starter role that the role was copied from, or `null`. A tenant can rename its copy, and the key stays.
 - `Status`: Whether the role is in use.
 - `Permissions`: The permissions that the role grants.
+
+### `TenancyTenant`
+
+```csharp
+public sealed record TenancyTenant
+```
+
+The current tenant, as [`ITenancyClient<TSeatId, TUnitId, TRoleId>`](#itenancyclienttseatid-tunitid-troleid) returns it. The record has no name and no slug of the tenant.
+
+| Member | Summary |
+|---|---|
+| [`TenancyTenant(TenantShape, TenantStatus)`](#tenancytenanttenantshape-tenantstatus) | The primary constructor. The summary of the type describes what the constructor makes. |
+| `TenantShape Shape { get; init; }` | Whether the organization of the tenant is only its root or a tree of units. |
+| `TenantStatus Status { get; init; }` | The status of the tenant: `Provisioning`, `Active`, `Suspended` or `Closed`. |
+
+#### `TenancyTenant(TenantShape, TenantStatus)`
+
+```csharp
+public TenancyTenant(TenantShape Shape, TenantStatus Status)
+```
+
+The primary constructor. The summary of the type describes what the constructor makes.
+
+**Parameters**
+
+- `Shape`: Whether the organization of the tenant is only its root or a tree of units.
+- `Status`: The status of the tenant: `Provisioning`, `Active`, `Suspended` or `Closed`.
 
 ### `TenancyUnit<TUnitId>`
 
@@ -8801,6 +8983,7 @@ Registration of Tenancy's storage-agnostic parts. The storage package registers 
 | [`AddTenancyDomainsCore(IServiceCollection, Action<TenancyDomainOptions<TTenantDomainId>>?)`](#addtenancydomainscoreiservicecollection-actiontenancydomainoptionsttenantdomainid) | Registers the domain service, closed over the application's domain class, for an application whose tenants verify their sign-in domains: everything of domains except their repository, which the storage package registers. |
 | [`AddTenancyJoinRequestsCore(IServiceCollection)`](#addtenancyjoinrequestscoreiservicecollection) | Registers the join service, closed over the application's join request class, for an application whose tenants let people join through a verified domain. |
 | [`AddTenancyOperatorAccess(IServiceCollection)`](#addtenancyoperatoraccessiservicecollection) | Registers the check of Tenancy's operator cases for the requests of `TRequests`: [`TenancyRequirement.Operator`](access.md#tenancyrequirementoperator) and [`TenancyRequirement.OperatorIn<TTenantId>`](access.md#tenancyrequirementoperatorinttenantid), which a request declares with [`OperatorAttribute`](access.md#operatorattribute). |
+| [`AddTenancyAccess(IServiceCollection)`](#addtenancyaccessiservicecollection) | Adds Tenancy's access check for the requests of a module without a context. |
 | [`AddTenancyPermissions(IServiceCollection, IEnumerable<Permission>)`](#addtenancypermissionsiservicecollection-ienumerablepermission) | Adds permissions to the catalogue by hand. |
 | [`SyncStarterRoles(IServiceCollection)`](#syncstarterrolesiservicecollection) | Brings every tenant's roles up to the starter roles they were made from, in the background, once the host has started: after its start-up checks, when it runs them, and after every hosted service has started. |
 
@@ -8939,7 +9122,7 @@ public static IServiceCollection AddTenancyOperatorAccess<TTenantId, TSeatId, TU
     where TRequests : class, IRequireAccess
 ```
 
-Registers the check of Tenancy's operator cases for the requests of `TRequests`: [`TenancyRequirement.Operator`](access.md#tenancyrequirementoperator) and [`TenancyRequirement.OperatorIn<TTenantId>`](access.md#tenancyrequirementoperatorinttenantid), which a request declares with [`OperatorAttribute`](access.md#operatorattribute). It refuses every caller who is no operator, and runs a command an operator sends as operator work. The storage package's `AddTenancyAccess` calls it beside the check of Tenancy's other cases, so an application calls that one. Adding it twice adds it once.
+Registers the check of Tenancy's operator cases for the requests of `TRequests`: [`TenancyRequirement.Operator`](access.md#tenancyrequirementoperator) and [`TenancyRequirement.OperatorIn<TTenantId>`](access.md#tenancyrequirementoperatorinttenantid), which a request declares with [`OperatorAttribute`](access.md#operatorattribute). The check refuses every caller who is no operator, and runs a command an operator sends as operator work. `AddTenancyAccess<TRequests, TContext>()` and `AddTenancyAccess<TRequests>()` call `AddTenancyOperatorAccess` beside the check of Tenancy's other cases. An application calls one of the two `AddTenancyAccess` methods instead. A second call for the same interface adds nothing.
 
 **Parameters**
 
@@ -8952,6 +9135,47 @@ Registers the check of Tenancy's operator cases for the requests of `TRequests`:
 - `TUnitId`: The application's unit id.
 - `TRoleId`: The application's role id.
 - `TRequests`: The module's request interface.
+
+#### `AddTenancyAccess(IServiceCollection)`
+
+```csharp
+public static IServiceCollection AddTenancyAccess<TTenantId, TSeatId, TUnitId, TRoleId, TAccessManager, TRequests>(this IServiceCollection services)
+    where TTenantId : struct, IEntityId, IEquatable<TTenantId>
+    where TSeatId : struct, IEntityId, IEquatable<TSeatId>
+    where TUnitId : struct, IEntityId, IEquatable<TUnitId>
+    where TRoleId : struct, IEntityId, IEquatable<TRoleId>
+    where TAccessManager : TenancyAccessManager<TTenantId, TSeatId, TUnitId, TRoleId>
+    where TRequests : class, IRequireAccess
+```
+
+Adds Tenancy's access check for the requests of a module without a context. An example is a module that only calls a tide service:
+
+```csharp
+services.AddTenancyAccess<ITidesRequest>();
+```
+
+The checks decide `[InTenant]` and `[Operator]`, with or without `[ForTenant]`, and query no database.
+
+The checks decide no permission, because the check of a permission queries the context of the module. A request with `[RequiresPermission]`, `[AtUnit]` or `[AtAnyUnit]` stops with an `InvalidOperationException` that names `AddTenancyAccess<TRequests, TContext>()`. A module with a request that declares a permission calls `AddTenancyAccess<TRequests, TContext>()` of `DTS.Tenancy.EntityFramework`.
+
+The generator writes `AddTenancyAccess<TRequests>()` into each project of a module that declares Tenancy's classes, or that names Tenancy's ids with `[assembly: TenancyIds<...>]`. The method is in the namespace `DTS.Tenancy`. `AddTenancy` registers Tenancy itself in the same container. A second call for the same interface adds nothing.
+
+**Parameters**
+
+- `services`: The service collection.
+
+**Type parameters**
+
+- `TTenantId`: The application's tenant id.
+- `TSeatId`: The application's seat id.
+- `TUnitId`: The application's unit id.
+- `TRoleId`: The application's role id.
+- `TAccessManager`: The access manager of the module, `TenancyAccessManager`. `AddTenancyAccess<TRequests>()` registers the access manager per scope.
+- `TRequests`: The module's request interface, which every command and query of the module implements.
+
+**Exceptions**
+
+- `ArgumentNullException`: `services` is null.
 
 #### `AddTenancyPermissions(IServiceCollection, IEnumerable<Permission>)`
 
@@ -9057,7 +9281,7 @@ Registers Tenancy, stored with Entity Framework.
 | [`AddTenancyInvitations(IServiceCollection, Action<TenancyInvitationOptions<TInvitationId>>?)`](#addtenancyinvitationsiservicecollection-actiontenancyinvitationoptionstinvitationid) | Registers invitations over `TContext`, the context whose model calls `AddTenancyInvitations`, for an application that invites people into a tenant: the invitation manager, `TInvitationService`, the application's `InvitationService`, and the repositories it loads and keeps invitations through. |
 | [`AddTenancyDomains(IServiceCollection, Action<TenancyDomainOptions<TTenantDomainId>>?)`](#addtenancydomainsiservicecollection-actiontenancydomainoptionsttenantdomainid) | Registers tenant domains over `TContext`, the context whose model calls `AddTenancyDomains`, for an application whose tenants verify their sign-in domains: the domain service, `TTenantDomainService`, the application's `TenantDomainService`, the repository, and the TXT lookup over DNS-over-HTTPS. |
 | [`AddTenancyJoinRequests(IServiceCollection)`](#addtenancyjoinrequestsiservicecollection) | Registers joining a tenant through a verified domain over `TContext`, the context whose model calls `AddTenancyJoinRequests`. |
-| [`AddTenancyAccess(IServiceCollection)`](#addtenancyaccessiservicecollection) | Adds Tenancy's access check to the checks the requests of one module are held to (`AccessChecks<TRequests>`): what decides the cases of [`TenancyRequirement`](access.md#tenancyrequirement) a request of that module declares, before its handler runs. |
+| [`AddTenancyAccess(IServiceCollection)`](#addtenancyaccessiservicecollection-1) | Adds Tenancy's access check to the checks the requests of one module are held to (`AccessChecks<TRequests>`): what decides the cases of [`TenancyRequirement`](access.md#tenancyrequirement) a request of that module declares, before its handler runs. |
 
 #### `AddTenancy(IServiceCollection, Action<TenancyOptions<TTenantId, TSeatId, TUnitId, TRoleId>>?)`
 
@@ -9264,6 +9488,8 @@ The operator cases, `[Operator]`, are decided by the check `AddTenancyOperatorAc
 `AddTenancyAccess<IBillingRequest, BillingContext>` is generated into the project that declares Tenancy's classes, closed over their four ids (`TemplateRegistrationAttribute`), or into a project of the same `[assembly: Module]` that declares none. A module that only asks Tenancy declares none of the classes, and says which of its ids are Tenancy's once, with `[assembly: TenancyIds<TenantId, SeatId, OrganizationUnitId, RoleId>]` in its application project: the project of the module that holds its context then gets it too. Tenancy itself is registered by `AddTenancy`, in the same container; adding the check for an interface more than once is harmless.
 
 It registers the module's access manager per scope as well: `TAccessManager`, the `TenancyAccessManager` the generator writes for the module and fills in here.
+
+A module without a context calls `services.AddTenancyAccess<ITidesRequest>()` of `DTS.Tenancy`. `AddTenancyAccess<TRequests>()` adds the checks of `[InTenant]` and `[Operator]` only.
 
 **Parameters**
 

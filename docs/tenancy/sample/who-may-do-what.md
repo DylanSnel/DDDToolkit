@@ -150,6 +150,7 @@ not reach. It refuses nobody for seeing nothing.
 | `ChangeProjectName`, `PlanProject` | `projects.edit` on the project. | |
 | `MoveProjectToUnit` | `projects.edit` on the project and `projects.open` at the new unit, with a marker on each (`AccessRequirement.All`). | The new unit is active. |
 | `CloseProject`, `ReopenProject` | `projects.close` on the project. | |
+| `AddCrewMembersCommand` | `projects.crew.manage` on the project. | The command puts several seats on the crew in one save. The crew member service does the checks of `AddCrewMember` for each seat that is not on the crew yet. A seat on the crew keeps its roles and its period. |
 | `AddCrewMember`, `GiveCrewRole` | `projects.crew.manage` on the project. | The crew manager checks that a new member's seat is active, and that a role is one of the tenant's project roles in use. An end that has passed is `Membership.Period-Invalid`. |
 | `ChangeCrewRolePeriodCommand` | `projects.crew.manage` on the project. | The member holds the role (`Membership.Role.NotHeld`), and the end is after the start (`Membership.Period-Invalid`). |
 | `TakeCrewRole`, `RemoveCrewMember` | `projects.crew.manage` on the project. | When a seat changes its own place on the crew, the crew manager saves the change as the module's work. |
@@ -160,6 +161,7 @@ not reach. It refuses nobody for seeing nothing.
 | `ListWorkshopStaffQuery` | In a tenant, the module default. | The DataLoader of the members returns `Membership.Resource.NotFound` for a workshop that the caller does not see. |
 | `OpenWorkshopCommand` | `projects.workshops.open` at the unit. | The unit is active. The member service admits the seat of each lead. |
 | `AddWorkshopStaffCommand` | `projects.workshops.staff` on the workshop. | The member service admits the seat, and refuses a role for another workshop (`Membership.Role.NotForMembers`). |
+| `AddWorkshopVisitorCommand` | `projects.workshops.visitors` on the workshop. | The member service admits the seat, and refuses a role for the other role set (`Membership.Role.NotInSet`). |
 | `ChangeWorkshopLeadsCommand` | `projects.workshops.staff` on the workshop. | The last lead stays (`Membership.Owner.Last`). |
 | `MakeProjectRoleCommand`, `RenameProjectRoleCommand`, `SetProjectRoleDescriptionCommand`, `SetProjectRolePermissionsCommand`, `ArchiveProjectRoleCommand` | `tenancy.roles.manage` for the whole tenant. | The role service checks the same permission, which the rules of the projects name in `managedWith`. |
 
@@ -200,6 +202,7 @@ declared, and then its own rules. The table names each service's method. The ref
 | `InvitePerson`, `CancelInvitation` | `InvitePerson` declares `tenancy.seats.invite` for the whole tenant. A cancel declares only "in a tenant". | `InvitationService.IssueAsync`, `CancelAsync` |
 | `InviteGuest` | `tenancy.externals.invite` at the unit. | `InvitationService.IssueOutsideAsync`, with the kind `guest` |
 | `AcceptInvitation` | Signed in, with no seat yet. | `InvitationService.AcceptAsync` |
+| `CloseTenantCommand`, `ReopenTenantCommand` | An operator only, in the tenant that the `[ForTenant]` member names. | `TenantService.CloseAsync`, `ReopenAsync` |
 | `RenameSeat` | The caller's own seat, or `tenancy.seats.manage` for the whole tenant (`[OrOwn]`). | No service. The rule is the sample's own ([How a seat is shown](../names-and-languages.md#how-a-seat-is-shown)). A column rule enforces it in the database. |
 | `MarkTenantAsDemo` | In a tenant. No route sends it. | No service. The handler accepts only system work in the tenant it marks. Anyone else gets `Access.SystemOnly`. |
 | `AccessHistory` | `tenancy.history.view` for the whole tenant. | |
@@ -260,19 +263,20 @@ still sees Pier 7, because he is on its crew.
 
 ## The organization's roles
 
-The catalogue declares eight starter roles. Each tenant's roles start as copies of the starter roles that are seeded
+The catalogue declares nine starter roles. Each tenant's roles start as copies of the starter roles that are seeded
 for the tenant's shape.
 
 | Starter role | Permissions | Manages access | Seeded for |
 |---|---|---|---|
 | Tenant admin | None listed, which means all. It is the administrators' starter role of a flat tenant. | yes | flat |
-| Access admin | All of Tenancy's permissions, `projects.owner.change`, `projects.crew.manage`, `projects.guests.manage`, `projects.view`, `projects.workshops.staff` and `projects.workshops.view`. A hierarchical tenant's administrators start with this role. | yes | hierarchical |
-| Area manager | `projects.view`, `projects.open`, `projects.edit`, `projects.close`, `projects.crew.manage`, `projects.guests.manage`, `projects.owner.change`, `inspections.record`, `projects.workshops.view`, `projects.workshops.open`, `projects.workshops.staff`, `tenancy.units.manage`, `tenancy.seats.manage` and `tenancy.grants.manage` | yes | hierarchical |
+| Access admin | All of Tenancy's permissions, `projects.owner.change`, `projects.crew.manage`, `projects.guests.manage`, `projects.view`, `projects.workshops.staff`, `projects.workshops.visitors` and `projects.workshops.view`. A hierarchical tenant's administrators start with this role. | yes | hierarchical |
+| Area manager | `projects.view`, `projects.open`, `projects.edit`, `projects.close`, `projects.crew.manage`, `projects.guests.manage`, `projects.owner.change`, `inspections.record`, `projects.workshops.view`, `projects.workshops.open`, `projects.workshops.staff`, `projects.workshops.visitors`, `tenancy.units.manage`, `tenancy.seats.manage` and `tenancy.grants.manage` | yes | hierarchical |
 | Crew lead | `projects.view`, `projects.edit`, `projects.close`, `projects.crew.manage`, `projects.guests.manage` and `inspections.record`. Granted at a unit, it leads every crew there. | yes | every shape |
 | Surveyor | `projects.view` and `inspections.record` | no | every shape |
 | Observer | `projects.view` | no | every shape |
 | People office | `tenancy.grants.manage` | yes | every shape |
-| Workshop lead | `projects.workshops.view` and `projects.workshops.staff`. The role has the audience `Resource`, for the [staff of a workshop](#workshops-and-their-leads). | yes | every shape |
+| Workshop lead | `projects.workshops.view`, `projects.workshops.staff` and `projects.workshops.visitors`. The role has the audience `Resource`, for the [staff of a workshop](#workshops-and-their-leads). | yes | every shape |
+| Workshop visitor | `projects.workshops.view`. The role has the audience `Outside`, for a [guest who visits a workshop](#workshops-and-their-leads). | no | every shape |
 
 - A flat tenant that turns hierarchical gets Access admin and Area manager.
 - In a **hierarchical** tenant, Access admin runs access and does none of the work. A seat with only Access admin
@@ -282,13 +286,14 @@ for the tenant's shape.
   does not start.
 
 **Which permissions manage access.** All of Tenancy's permissions except `tenancy.history.view`,
-`tenancy.roles.create-for-resource`, `tenancy.seats.invite` and `tenancy.externals.invite`, and four of Projects' permissions that the host marks (`AccessManagingPermissions` in
+`tenancy.roles.create-for-resource`, `tenancy.seats.invite` and `tenancy.externals.invite`, and five of Projects' permissions that the host marks (`AccessManagingPermissions` in
 `SampleCatalogue.cs`):
 
 - `projects.owner.change`, because the owner leads the crew until the organization names another owner.
 - `projects.crew.manage`, because at a unit it puts anyone on every crew there, in any role, the holder included.
 - `projects.guests.manage`, because at a unit it decides which guests see every project there.
 - `projects.workshops.staff`, because a seat that holds this permission at a unit can change the leads of every workshop there.
+- `projects.workshops.visitors`, because a seat that holds this permission at a unit can add guests to every workshop there.
 
 So a seat can give Crew lead or Area manager only when it holds the role's access-managing permissions at the unit,
 for at least as long. Nobody can give either role to themselves ([Who may give a role](../roles-and-permissions.md#who-may-give-a-role)).
@@ -340,6 +345,7 @@ flowchart LR
 
 | Route | Body | Sends |
 |---|---|---|
+| `POST /projects/{id}/crew/people` | `{ people: [{ seatId, roleId? }], until? }` | `AddCrewMembersCommand`. |
 | `POST /projects/{id}/crew` | `{ seatId, roleId?, until? }` | `AddCrewMember`. A named role is given for the same period. |
 | `POST /projects/{id}/crew/{seatId}/roles` | `{ roleId, until? }` | `GiveCrewRole` |
 | `PUT /projects/{id}/crew/{seatId}/roles/{roleId}/period` | `{ from?, until? }` | `ChangeCrewRolePeriodCommand`. Without `from` the role keeps its start, and without `until` the role has no end. |
@@ -459,6 +465,9 @@ flowchart LR
 - `PUT /workshops/{id}/leads` adds and removes leads in one change. A removed lead still works in the workshop.
 - `GET /workshops/{id}/staff` returns the seats that work in the workshop, with their roles.
 - `POST /workshops/{id}/staff` adds a seat to the staff, with a role.
+- `POST /workshops/{id}/visitors` lets a guest visit the workshop, with a role that has the audience `Outside`, such as
+  Workshop visitor. Leo adds Mira, because Workshop lead holds `projects.workshops.visitors`. Mira then reads the workshop and
+  its staff ([Tenant roles for guests](../../membership/beside-an-organization.md#tenant-roles-for-guests)).
 - `POST /tenancy/resources/{id}/roles` makes a role for one workshop. Access admin holds the permission
   `tenancy.roles.create-for-resource`.
 - `POST /tenancy/roles/{id}/open-to-every-resource` opens that role to every workshop
@@ -555,6 +564,8 @@ staff. With the dev login, the role goes to the people that `DevLogin:Operators`
 |---|---|---|
 | `GET /operations/tenants` | Tenants | Every tenant by slug, with its status and its number of active seats |
 | `GET /operations/tenants/{tenant}/history` | Tenants | That tenant's access history |
+| `POST /operations/tenants/{tenant}/close` | Tenants | The closed tenant. The body holds the `reason`. |
+| `POST /operations/tenants/{tenant}/reopen` | Tenants | The tenant, active again |
 | `GET /operations/tenants/{tenant}/projects` | Projects | Its projects, by number |
 | `GET /operations/tenants/{tenant}/projects/{project}/inspections` | Inspections | That project's inspections, newest first |
 | `PUT /operations/tenants/{tenant}/projects/{project}/name` | Projects | Nothing. It renames the project. |
@@ -566,10 +577,15 @@ staff. With the dev login, the role goes to the people that `DevLogin:Operators`
 - **The reads.** A query with `[Operator]` starts no work. It runs as Orla, through her database role, and reads past
   the tenant filter (`IgnoreTenantFilter()`) for the tenant in the path. Her database role
   holds only `SELECT`. It reads a table only where a row rule of the table's module allows it.
-- **The one change.** `RenameTenantProject` declares `[Operator(Scope = ProjectMembership.Scope)]` and names its tenant
-  with a `[ForTenant] TenantId Tenant` member. The access check runs its handler as operator work in that tenant, in the
-  Projects module's scope. The work is recorded as `operator`, with Orla's identity. A `Tenant` header that names
-  another tenant gets `Tenancy.Tenant.Mismatch`. The GraphQL field is `tenantProjectRename`.
+- **The changes.** `CloseTenantCommand`, `ReopenTenantCommand` and `RenameTenantProject` name their tenant with a
+  `[ForTenant] TenantId Tenant` member. The access check runs each handler as operator work in that tenant. The work is
+  recorded as `operator`, with Orla's identity. A `Tenant` header that names another tenant gets
+  `Tenancy.Tenant.Mismatch`.
+  - `CloseTenantCommand` and `ReopenTenantCommand` declare `[Operator]`, because they change a table of Tenancy. After
+    Orla closes Harbor Works, the access check refuses Ada with `Tenancy.Tenant.Inactive`. After Orla reopens Harbor Works,
+    Ada has the same roles. The GraphQL fields are `tenantClose` and `tenantReopen`.
+  - `RenameTenantProject` declares `[Operator(Scope = ProjectMembership.Scope)]`, the scope of the Projects module. The
+    GraphQL field is `tenantProjectRename`.
 - Every other route inside a tenant requires a seat, so Orla gets `Tenancy.NotSeated` there.
 
 Projects' read rule for the operators' role is below. Inspections has the same rule for its table.

@@ -63,6 +63,8 @@ Each change takes the resource, or its id. Both do the same: the service loads t
 | [`AddAsync(TResourceId, TMemberId, TRoleId?, MemberPeriod, CancellationToken, long?)`](#addasynctresourceid-tmemberid-troleid-memberperiod-cancellationtoken-long) | Adds a member for `period`. |
 | [`AddAsync(TResource, TMemberId, TRoleId?, DateTimeOffset?, CancellationToken, long?)`](#addasynctresource-tmemberid-troleid-datetimeoffset-cancellationtoken-long) | Adds a member, as [`AddAsync`](#addasynctresourceid-tmemberid-troleid-datetimeoffset-cancellationtoken-long) does with the resource's id. |
 | [`AddAsync(TResource, TMemberId, TRoleId?, MemberPeriod, CancellationToken, long?)`](#addasynctresource-tmemberid-troleid-memberperiod-cancellationtoken-long) | Adds a member for a period, as [`AddAsync`](#addasynctresourceid-tmemberid-troleid-memberperiod-cancellationtoken-long) does with the resource's id. |
+| [`AddMissingAsync(TResourceId, IReadOnlyCollection<NewMember<TMemberId, TRoleId>>, DateTimeOffset?, CancellationToken, long?)`](#addmissingasynctresourceid-ireadonlycollectionnewmembertmemberid-troleid-datetimeoffset-cancellationtoken-long) | Adds the people of `people` who are not members yet, with their roles, in one save. |
+| [`AddMissingAsync(TResource, IReadOnlyCollection<NewMember<TMemberId, TRoleId>>, DateTimeOffset?, CancellationToken, long?)`](#addmissingasynctresource-ireadonlycollectionnewmembertmemberid-troleid-datetimeoffset-cancellationtoken-long) | Adds the people who are not members yet, as [`AddMissingAsync`](#addmissingasynctresourceid-ireadonlycollectionnewmembertmemberid-troleid-datetimeoffset-cancellationtoken-long) does with the resource's id. |
 | [`GiveRoleAsync(TResourceId, TMemberId, TRoleId, DateTimeOffset?, CancellationToken, long?)`](#giveroleasynctresourceid-tmemberid-troleid-datetimeoffset-cancellationtoken-long) | Gives a member a role, from now until `until` or for good, next to whatever roles it holds. |
 | [`GiveRoleAsync(TResourceId, TMemberId, TRoleId, MemberPeriod, CancellationToken, long?)`](#giveroleasynctresourceid-tmemberid-troleid-memberperiod-cancellationtoken-long) | Gives a member a role for `period`. |
 | [`GiveRoleAsync(TResource, TMemberId, TRoleId, DateTimeOffset?, CancellationToken, long?)`](#giveroleasynctresource-tmemberid-troleid-datetimeoffset-cancellationtoken-long) | Gives a member a role, as [`GiveRoleAsync`](#giveroleasynctresourceid-tmemberid-troleid-datetimeoffset-cancellationtoken-long) does with the resource's id. |
@@ -75,6 +77,7 @@ Each change takes the resource, or its id. Both do the same: the service loads t
 | [`TakeRoleAsync(TResource, TMemberId, TRoleId, CancellationToken, long?)`](#takeroleasynctresource-tmemberid-troleid-cancellationtoken-long) | Takes a role from a member, as [`TakeRoleAsync`](#takeroleasynctresourceid-tmemberid-troleid-cancellationtoken-long) does with the resource's id. |
 | [`RemoveAsync(TResourceId, TMemberId, CancellationToken, long?)`](#removeasynctresourceid-tmemberid-cancellationtoken-long) | Takes a member off the resource, with every role it holds. |
 | [`RemoveAsync(TResource, TMemberId, CancellationToken, long?)`](#removeasynctresource-tmemberid-cancellationtoken-long) | Takes a member off the resource, as [`RemoveAsync`](#removeasynctresourceid-tmemberid-cancellationtoken-long) does with the resource's id. |
+| [`RemoveLeaverAsync(TResourceId, TMemberId, CancellationToken, long?)`](#removeleaverasynctresourceid-tmemberid-cancellationtoken-long) | Takes a person who left the organization off the resource, with every role the person holds. |
 | [`LeaveAsync(TResourceId, CancellationToken, long?)`](#leaveasynctresourceid-cancellationtoken-long) | Takes the caller off the resource, with every role it holds there. |
 | [`LeaveAsync(TResource, CancellationToken, long?)`](#leaveasynctresource-cancellationtoken-long) | Takes the caller off the resource, as [`LeaveAsync`](#leaveasynctresourceid-cancellationtoken-long) does with the resource's id. |
 | [`NameOwnerAsync(TResourceId, TMemberId, FormerOwner<TRoleId>, CancellationToken, long?)`](#nameownerasynctresourceid-tmemberid-formerownertroleid-cancellationtoken-long) | Names another owner. |
@@ -234,7 +237,7 @@ public Task<Result<TResource>> AddAsync(
     long? expectedVersion = null)
 ```
 
-Adds a member for `period`. The period can start later. When `role` is given, the member holds the role for the same period. The errors are those of [`AddAsync`](#addasynctresourceid-tmemberid-troleid-datetimeoffset-cancellationtoken-long).
+Adds a member for `period`. The period can start later. When `role` is given, the member holds the role for the same period. The refusals are those of [`AddAsync`](#addasynctresourceid-tmemberid-troleid-datetimeoffset-cancellationtoken-long).
 
 **Parameters**
 
@@ -311,6 +314,88 @@ Adds a member for a period, as [`AddAsync`](#addasynctresourceid-tmemberid-trole
 
 **Returns**: The resource, with the member on it.
 
+#### `AddMissingAsync(TResourceId, IReadOnlyCollection<NewMember<TMemberId, TRoleId>>, DateTimeOffset?, CancellationToken, long?)`
+
+```csharp
+public Task<Result<TResource>> AddMissingAsync(
+    TResourceId resource,
+    IReadOnlyCollection<NewMember<TMemberId, TRoleId>> people,
+    DateTimeOffset? until,
+    CancellationToken cancellationToken,
+    long? expectedVersion = null)
+```
+
+Adds the people of `people` who are not members yet, with their roles, in one save. The memberships and the roles start now and end at `until`. A person who is a member keeps the same roles and period. The method checks nothing about that person and adds no role. A person whose membership has ended is added again.
+
+**Parameters**
+
+- `resource`: The resource.
+- `people`: The people to add. Each person is in the list once.
+- `until`: When the memberships and the roles end, or `null` for no end.
+- `cancellationToken`: Cancels the work.
+- `expectedVersion`: The version of the resource the caller last read, or `null`.
+
+**Returns**: The resource, with the new members on it. When everybody is a member already, the resource did not change.
+
+**Exceptions**
+
+- `ArgumentException`: `people` holds a person twice.
+- `ConcurrencyConflictException`: The resource is not at `expectedVersion`, or the resource changed while the method saved the change.
+
+**Remarks**
+
+When the service refuses a person or a role, `AddMissingAsync` returns that refusal and saves nothing. The refusals are those of [`AddAsync`](#addasynctresourceid-tmemberid-troleid-datetimeoffset-cancellationtoken-long), without [`MembershipErrors.AlreadyMember`](refusals.md#membershiperrorsalreadymember).
+
+The caller needs the permission that manages the members of the role set of each new member. A caller who does not see the resource gets [`MembershipErrors.NotFound`](refusals.md#membershiperrorsnotfound).
+
+**Example**
+
+```csharp
+var board = await members.AddMissingAsync(
+    command.Board, [new(rhea, [editor]), new(leo, [])], until: null, cancellationToken);
+```
+
+#### `AddMissingAsync(TResource, IReadOnlyCollection<NewMember<TMemberId, TRoleId>>, DateTimeOffset?, CancellationToken, long?)`
+
+```csharp
+public Task<Result<TResource>> AddMissingAsync(
+    TResource resource,
+    IReadOnlyCollection<NewMember<TMemberId, TRoleId>> people,
+    DateTimeOffset? until,
+    CancellationToken cancellationToken,
+    long? expectedVersion = null)
+```
+
+Adds the people who are not members yet, as [`AddMissingAsync`](#addmissingasynctresourceid-ireadonlycollectionnewmembertmemberid-troleid-datetimeoffset-cancellationtoken-long) does with the resource's id.
+
+**Parameters**
+
+- `resource`: The resource.
+- `people`: The people to add. Each person is in the list once.
+- `until`: When the memberships and the roles end, or `null` for no end.
+- `cancellationToken`: Cancels the work.
+- `expectedVersion`: The version of the resource the caller last read, or `null`.
+
+**Returns**: The resource, with the new members on it. When everybody is a member already, the resource did not change.
+
+**Exceptions**
+
+- `ArgumentException`: `people` holds a person twice.
+- `ConcurrencyConflictException`: The resource is not at `expectedVersion`, or the resource changed while the method saved the change.
+
+**Remarks**
+
+When the service refuses a person or a role, `AddMissingAsync` returns that refusal and saves nothing. The refusals are those of [`AddAsync`](#addasynctresourceid-tmemberid-troleid-datetimeoffset-cancellationtoken-long), without [`MembershipErrors.AlreadyMember`](refusals.md#membershiperrorsalreadymember).
+
+The caller needs the permission that manages the members of the role set of each new member. A caller who does not see the resource gets [`MembershipErrors.NotFound`](refusals.md#membershiperrorsnotfound).
+
+**Example**
+
+```csharp
+var board = await members.AddMissingAsync(
+    command.Board, [new(rhea, [editor]), new(leo, [])], until: null, cancellationToken);
+```
+
 #### `GiveRoleAsync(TResourceId, TMemberId, TRoleId, DateTimeOffset?, CancellationToken, long?)`
 
 ```csharp
@@ -356,7 +441,7 @@ public Task<Result<TResource>> GiveRoleAsync(
     long? expectedVersion = null)
 ```
 
-Gives a member a role for `period`. The period can start later. The errors are those of [`GiveRoleAsync`](#giveroleasynctresourceid-tmemberid-troleid-datetimeoffset-cancellationtoken-long).
+Gives a member a role for `period`. The period can start later. The refusals are those of [`GiveRoleAsync`](#giveroleasynctresourceid-tmemberid-troleid-datetimeoffset-cancellationtoken-long).
 
 **Parameters**
 
@@ -694,6 +779,44 @@ Takes a member off the resource, as [`RemoveAsync`](#removeasynctresourceid-tmem
 **Remarks**
 
 Fails with [`MembershipErrors.NotFound`](refusals.md#membershiperrorsnotfound), [`MembershipErrors.NotPermitted`](refusals.md#membershiperrorsnotpermitted) without the permission that manages the members of the member's role set, [`MembershipErrors.MemberNotFound`](refusals.md#membershiperrorsmembernotfound), [`MembershipErrors.OwnerProtected`](refusals.md#membershiperrorsownerprotected) and [`MembershipErrors.LastOwner`](refusals.md#membershiperrorslastowner). The resource's guard throws what it refuses.
+
+#### `RemoveLeaverAsync(TResourceId, TMemberId, CancellationToken, long?)`
+
+```csharp
+public Task<Result<TResource>> RemoveLeaverAsync(
+    TResourceId resource,
+    TMemberId leaver,
+    CancellationToken cancellationToken,
+    long? expectedVersion = null)
+```
+
+Takes a person who left the organization off the resource, with every role the person holds. On a resource marked [`OwnersByRoleAttribute`](resource-and-members.md#ownersbyroleattribute), the method also removes the last owner. The resource then has no owner until [`ChangeOwnersAsync`](#changeownersasynctresourceid-ireadonlycollectiontmemberid-ireadonlycollectiontmemberid-cancellationtoken-long) adds one. Call the method from the handler of the event that ends a seat, as system work.
+
+**Parameters**
+
+- `resource`: The resource.
+- `leaver`: The member who left the organization.
+- `cancellationToken`: Cancels the work.
+- `expectedVersion`: The version of the resource the caller last read, or `null`.
+
+**Returns**: The resource, without the member.
+
+**Exceptions**
+
+- `ConcurrencyConflictException`: The resource is not at `expectedVersion`, or the resource changed while the method saved the change.
+
+**Remarks**
+
+Fails with [`MembershipErrors.NotFound`](refusals.md#membershiperrorsnotfound), [`MembershipErrors.NotPermitted`](refusals.md#membershiperrorsnotpermitted) without the permission that manages the members of the member's role set, [`MembershipErrors.MemberNotFound`](refusals.md#membershiperrorsmembernotfound), and [`MembershipErrors.OwnerProtected`](refusals.md#membershiperrorsownerprotected) for the property marked `[Owner]`. The resource's guard throws what it refuses.
+
+**Example**
+
+```csharp
+foreach (var project in await reading.CrewsToLeaveAsync(notification.SeatId, cancellationToken))
+{
+    _ = (await crew.RemoveLeaverAsync(project, notification.SeatId, cancellationToken)).Value;
+}
+```
 
 #### `LeaveAsync(TResourceId, CancellationToken, long?)`
 
@@ -2016,7 +2139,7 @@ It answers what a caller holds and nothing more. Who may add a member, give a ro
 | `MembershipRules Rules { get; }` | The rules of the resource, with the codes it refuses under. |
 | [`RequireCurrentUser()`](#requirecurrentuser) | Refuses a caller nothing can be answered for at all, with that caller's own refusal. |
 | [`Reach(string)`](#reachstring) | The resources the caller reaches for `permission`, as a set a statement of your own takes: the lower level under `db.Boards.WhereIHold(permission)`, for a statement that reads how each resource is held, or one on another context than the request's. |
-| [`ReachSeen()`](#reachseen) | The resources the caller sees, as a set a statement of your own takes: those it is a member of now, whatever roles it holds there; those it owns, from the moment the resource names it; and, where the rules let a resource be reached from above and name the permission every member holds ([`MembershipRules.EveryMemberPermission`](rules.md#membershiprules)), those that sit where the caller holds that permission, or below. |
+| [`ReachSeen()`](#reachseen) | The resources that the caller sees, as a set for a statement of your own. |
 | [`HoldAsync(TResource, string, CancellationToken)`](#holdasynctresource-string-cancellationtoken) | What the caller holds on `resource`, in one statement: `null` when the caller does not see it, which is also the answer for a resource that no longer exists; otherwise the resource, the version it is at, and how the caller holds `permission` on it and until when, if it does. |
 | [`HoldsOnAnyAsync(string, CancellationToken)`](#holdsonanyasyncstring-cancellationtoken) | Whether the caller holds `permission` on one resource of the kind or more, now, in one statement. |
 | [`RequireOnAnyAsync(string, CancellationToken)`](#requireonanyasyncstring-cancellationtoken) | Requires the caller to hold `permission` on one resource of the kind or more, now. |
@@ -2044,7 +2167,7 @@ public MemberReach<TResource> Reach(string permission)
 
 The resources the caller reaches for `permission`, as a set a statement of your own takes: the lower level under `db.Boards.WhereIHold(permission)`, for a statement that reads how each resource is held, or one on another context than the request's. Those it is a member of now with a role that gives the permission, for a permission that being a member gives those it is a member of at all, for a permission of the resource those it owns, and, where the rules let a resource be reached from above, those that sit where the caller holds the permission, or below. Every resource for the application's own work; none for a caller that is nobody.
 
-A reach says where one permission is held, and nothing of the others. Through its members a resource is held only where it is seen. From above it is seen by the permission every member holds ([`MembershipRules.EveryMemberPermission`](rules.md#membershiprules)), so a caller that holds another permission there and not that one is within this reach without seeing the resource. [`HoldAsync`](#holdasynctresource-string-cancellationtoken) and [`PermissionsOnAsync`](#permissionsonasyncireadonlycollectiontresource-ireadonlycollectionstring-cancellationtoken) answer only for what the caller sees; a statement of your own that should do the same puts the reach for the permission that sees in front of this one.
+The reach contains the resources where the caller holds one permission. A member holds a permission on a resource only when the member sees the resource. A caller above the resource sees the resource with [`MembershipRules.EveryMemberPermission`](rules.md#everymemberpermission). A caller above the resource that holds only another permission is within this reach and does not see the resource. [`HoldAsync`](#holdasynctresource-string-cancellationtoken) and [`PermissionsOnAsync`](#permissionsonasyncireadonlycollectiontresource-ireadonlycollectionstring-cancellationtoken) return only resources that the caller sees. For the same result in a statement of your own, filter with [`ReachSeen`](#reachseen) first and with this reach after that.
 
 **Parameters**
 
@@ -2056,7 +2179,7 @@ A reach says where one permission is held, and nothing of the others. Through it
 public MemberReach<TResource> ReachSeen()
 ```
 
-The resources the caller sees, as a set a statement of your own takes: those it is a member of now, whatever roles it holds there; those it owns, from the moment the resource names it; and, where the rules let a resource be reached from above and name the permission every member holds ([`MembershipRules.EveryMemberPermission`](rules.md#membershiprules)), those that sit where the caller holds that permission, or below. What [`HoldAsync`](#holdasynctresource-string-cancellationtoken) and [`PermissionsOnAsync`](#permissionsonasyncireadonlycollectiontresource-ireadonlycollectionstring-cancellationtoken) answer about, and what a statement of your own puts in front of a reach for another permission so it answers about the same resources. Every resource for the application's own work.
+The resources that the caller sees, as a set for a statement of your own. The caller sees each resource where the caller is a member now, also without a role. The caller also sees each resource that the caller owns. When the rules let a resource be reached from above, the caller also sees each resource at or below a place where the caller holds [`MembershipRules.EveryMemberPermission`](rules.md#everymemberpermission). System work sees every resource. [`HoldAsync`](#holdasynctresource-string-cancellationtoken) and [`PermissionsOnAsync`](#permissionsonasyncireadonlycollectiontresource-ireadonlycollectionstring-cancellationtoken) answer for the same resources.
 
 #### `HoldAsync(TResource, string, CancellationToken)`
 
@@ -2482,7 +2605,7 @@ It is made by the access manager of the resource ([`MembershipAccessManager.Reac
 | Member | Summary |
 |---|---|
 | [`MemberReach(string, DateTimeOffset, bool)`](#memberreachstring-datetimeoffset-bool) | For the access manager of a storage. |
-| [`MemberReach(DateTimeOffset, bool)`](#memberreachdatetimeoffset-bool) | For the access manager of a storage: the reach of what the caller sees, under rules that name no permission for seeing ([`MembershipRules.EveryMemberPermission`](rules.md#membershiprules)). |
+| [`MemberReach(DateTimeOffset, bool)`](#memberreachdatetimeoffset-bool) | A storage package calls this constructor for the resources that the caller sees, when the rules have no [`MembershipRules.EveryMemberPermission`](rules.md#everymemberpermission). |
 | `string? Permission { get; }` | The permission the reach is for. `null` only for the reach of what the caller sees under rules that name no permission for seeing. |
 | `DateTimeOffset Now { get; }` | The moment a membership, and a role held in it, must apply at to count. One moment for the whole statement, and the one an answer made from it compares periods with. |
 | `bool Everything { get; }` | Whether the caller is the application's own work, which reaches every resource: a statement then leaves the filter out. |
@@ -2508,7 +2631,7 @@ For the access manager of a storage.
 protected MemberReach(DateTimeOffset now, bool everything)
 ```
 
-For the access manager of a storage: the reach of what the caller sees, under rules that name no permission for seeing ([`MembershipRules.EveryMemberPermission`](rules.md#membershiprules)). A resource is seen by its members and its owner all the same, so there is such a reach, and no permission it is for.
+A storage package calls this constructor for the resources that the caller sees, when the rules have no [`MembershipRules.EveryMemberPermission`](rules.md#everymemberpermission). The members and the owner of a resource see the resource without that permission, so the reach has no permission.
 
 **Parameters**
 
@@ -2540,7 +2663,7 @@ public interface IMembershipStorage<TResource, TResourceId>
 
 What a storage package answers about one kind of resource, for the current caller: the part of the access manager that reads where the resources are kept. An application never takes it: it takes the access manager of the resource, [`MembershipAccessManager<TResource>`](#membershipaccessmanagertresource), which a storage package registers over this ([`MembershipAccessManager.Over<TResource, TResourceId>`](#overimembershipstoragetresource-tresourceid)).
 
-A caller holds a permission on a resource through its members: it is a member now, and holds a role there, now, that gives the permission. A role counts only inside its membership, and only for the permissions a member's role can give ([`MembershipRules.RolePermissions`](rules.md#membershiprules)). Being a member gives one permission by itself, when the rules name one ([`MembershipRules.EveryMemberPermission`](rules.md#membershiprules)). The owner of a resource holds the permissions marked `Owner` ([`MembershipRules.OwnerPermissions`](rules.md#membershiprules)), by owning it, and nothing through a role, and the application's own work holds every permission: the application itself, and its work in a scope the rules name ([`MembershipRules.IsOwnWork`](rules.md#isownworkcurrentusersnapshot)). Where the rules say so ([`MembershipRules.ReachFromAbove`](rules.md#reachfromabove)), a permission held where the resource sits, or above it, is held on the resource as well, by a caller that is no member of it. A resource the caller reaches in no way does not exist for it.
+A member holds the permissions that its roles give, for as long as the membership and the role run. A role gives only the permissions in [`MembershipRules.RolePermissions`](rules.md#membershiprules). When the rules mark permissions with `EveryMember` ([`MembershipRules.EveryMemberPermissions`](rules.md#everymemberpermissions)), a member also holds the permission that lists the kind of the member's seat, without a role. The owner of a resource holds the permissions marked `Owner` ([`MembershipRules.OwnerPermissions`](rules.md#membershiprules)) by owning the resource, without a role. System work of the application holds every permission, and so does system work in a scope that the rules name ([`MembershipRules.IsOwnWork`](rules.md#isownworkcurrentusersnapshot)). When the rules set [`MembershipRules.ReachFromAbove`](rules.md#reachfromabove), a caller that is no member holds a permission on the resource when the caller holds the permission at the place of the resource or above that place. For any other caller, [`HoldAsync`](#holdasynctresourceid-string-cancellationtoken) returns `null`, as for a resource that does not exist.
 
 The storage answers, because whether a membership and a role apply now is compared where the rows are, inside one statement. What is refused, and in which order, is not the storage's: the access manager decides that over [`HoldAsync`](#holdasynctresourceid-string-cancellationtoken), the same for every storage.
 
@@ -3350,7 +3473,7 @@ A caller without the permission on any resource gets `Membership.NotPermitted` b
 
 In the module that owns the resource, the access check of the resource decides the requirement. Another module registers [`MemberOnAnyCheck<TResourceId>`](#memberonanychecktresourceid) for its request interface, for example `services.AddAccessCheck<IClientsRequest, MemberOnAnyCheck<ProjectId>>()`.
 
-A permission from above counts only when the [`MembershipRules`](rules.md#membershiprules) of the resource set `reachFromAbove` to `true`. A request with two attributes requires both. A request that accepts this requirement or another requirement writes `IRequireAccess.RequiredAccess` in code, with `AccessRequirement.Any(other, MemberAccess.OnAny<ProjectId>(permission))`.
+A permission from above counts only when the [`MembershipRules`](rules.md#membershiprules) of the resource set `reachFromAbove` to `true`. A request with two attributes requires both. For a request that needs only one of two requirements, implement `IRequireAccess.RequiredAccess` with `AccessRequirement.Any(other, MemberAccess.OnAny<ProjectId>(permission))`.
 
 | Member | Summary |
 |---|---|
@@ -3375,7 +3498,7 @@ A caller without the permission on any resource gets `Membership.NotPermitted` b
 
 In the module that owns the resource, the access check of the resource decides the requirement. Another module registers [`MemberOnAnyCheck<TResourceId>`](#memberonanychecktresourceid) for its request interface, for example `services.AddAccessCheck<IClientsRequest, MemberOnAnyCheck<ProjectId>>()`.
 
-A permission from above counts only when the [`MembershipRules`](rules.md#membershiprules) of the resource set `reachFromAbove` to `true`. A request with two attributes requires both. A request that accepts this requirement or another requirement writes `IRequireAccess.RequiredAccess` in code, with `AccessRequirement.Any(other, MemberAccess.OnAny<ProjectId>(permission))`.
+A permission from above counts only when the [`MembershipRules`](rules.md#membershiprules) of the resource set `reachFromAbove` to `true`. A request with two attributes requires both. For a request that needs only one of two requirements, implement `IRequireAccess.RequiredAccess` with `AccessRequirement.Any(other, MemberAccess.OnAny<ProjectId>(permission))`.
 
 ### `MemberAccess.OnAny`
 

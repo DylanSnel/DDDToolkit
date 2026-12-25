@@ -46,6 +46,7 @@ internal sealed class ProjectReads(ProjectsContext db) : IProjectReads
 | `HoldsAtAsync(permission, unit)` | `true` when the caller holds the permission at the unit, from a grant at the unit or above it. |
 | `PermissionsIHoldAt(unit)` | Every live permission the caller holds that reaches the unit. |
 | `RolesWithPermission(permission)` | The tenant's active roles that grant the permission. |
+| `RolesThatGive(permission)` | The same roles, also for a seat outside the organization. While `NarrowOutsideSeats` is on (the default), `RolesWithPermission` returns no roles to a seat outside the organization. Use this query in an access check. Use `RolesWithPermission` for a list on a screen. |
 | `RolesWithPermission(permissions)`, with several permissions | Every pair of an active role and a permission it grants (`RoleWithPermission`), in one query. |
 | `SeatsHoldingPermissionAt(permission, unit)` | The active seats that hold the permission at the unit now. The result contains only seats whose grants the caller [may read](postgres.md#who-reads-which-grants). |
 | `GrantsWithPermissionAt(permission, unit)` | The grants that give the permission at the unit now, each with its seat, unit and role (`PermissionGrant`). For a permission in `HoldersShown` the result contains the grants of [every seat of the tenant](roles-and-permissions.md#holders-of-a-permission). For another permission the result contains only the grants that the caller may read. |
@@ -390,8 +391,37 @@ services.AddTenancyAccess<ITenantsRequest, ShopTenancyContext>();
 // In any other module, with [assembly: TenancyIds<TenantId, SeatId, OrganizationUnitId, RoleId>] in its application
 // project: generated too, closed over the ids the line names
 services.AddTenancyAccess<IBillingRequest, BillingContext>();
+
+// In a module without a context, for example one that only calls a tide service.
+// The module needs no Entity Framework.
+services.AddTenancyAccess<ITidesRequest>();
 ```
 
+The diagram shows which registration a module calls. Purple: the registration. Green: the
+requirements that the checks of the registration decide. Red: a request that stops with an `InvalidOperationException`.
+
+```mermaid
+flowchart LR
+    with["<b>With a context</b><br/><small>AddTenancyAccess<br/>&lt;TRequests, TContext&gt;()</small>"]
+    without["<b>Without a context</b><br/><small>AddTenancyAccess<br/>&lt;TRequests&gt;()</small>"]
+    all["<small>[InTenant], [Operator]<br/>and the permissions</small>"]
+    tenant["<small>[InTenant], [Operator]</small>"]
+    stopped["<small>[RequiresPermission],<br/>[AtUnit], [AtAnyUnit]</small>"]
+    with --> all
+    without --> tenant
+    without -->|stops| stopped
+    class with,without strong
+    class all,tenant good
+    class stopped bad
+    classDef strong fill:#5b2ec933,stroke:#5b2ec9,stroke-width:2px
+    classDef good fill:#1f8a5b26,stroke:#1f8a5b
+    classDef bad fill:#c93c3c24,stroke:#c93c3c
+```
+
+- `AddTenancyAccess<TRequests>()` decides `[InTenant]` and `[Operator]`, with or without `[ForTenant]`. The method is in
+  `DylansTechStack.Pro.Tenancy`, in the namespace `DTS.Tenancy`. In a module without a context, a request with
+  `[RequiresPermission]`, `[AtUnit]` or `[AtAnyUnit]` stops with an `InvalidOperationException`. The check of a permission
+  queries the context of the module. The message names `AddTenancyAccess<TRequests, TContext>()`.
 - The check runs its queries over the module's context. That context maps the
   [read model](#what-a-module-reads-of-tenancy), or is Tenancy's context. When you registered
   `IDbContextFactory<TContext>`, the check uses a separate context from that factory.

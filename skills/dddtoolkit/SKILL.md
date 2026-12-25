@@ -152,6 +152,9 @@ public partial record Address
   - `TryToValid(out var valid, out var errors)` never throws. Use it for input from outside. For a whole
     request, gather `errors.Prefixed("shipTo")` into one list and return
     `Results.ValidationProblem(errors.ToErrorDictionary())`.
+- A plain value and its twin are never equal. For example, `Email == email` is false for a loaded `EmailAddress` and
+  a `ValidEmailAddress` with the same `Value`. Write `Email?.Value == email.Value`, or compare the components. Diagnostic
+  DDD00131 warns about the comparison.
 - A single value object's `ToString()` is the record's, listing its validation state too. Print
   `email.Value`.
 - Change a value with the generated `money.With(amount: 12.50m)`. A `with { }` expression only compiles
@@ -646,6 +649,43 @@ services.AddBrandingDataLoaders();                        // IBrandingByOwnerDat
 - Do not write a colour type, a contrast calculation or a table of colours by hand. Full pages: `branding/colours`
   and `branding/mail-colours-and-logos`.
 
+## Customizable fields
+
+An application whose tenants change the fields of a record uses Extensibility of DTS Pro (`DylansTechStack.Pro.Extensibility`).
+
+```csharp
+[AggregateRoot<Guid>]
+[Extensible("Works.WorkOrder")]                                  // writes RecordKind, Fields and ChangeFields
+public sealed partial class WorkOrder;
+
+[SuppliedFields<WorkOrder>]                                      // the FieldDefinition values that the application supplies
+public static class WorkOrderFields;
+
+[EntityDefinitionAggregate<EntityDefinitionId>]                  // the copy that a tenant has of the fields
+public sealed partial class EntityDefinition { [OfTenant] public TenantId TenantId { get; private set; } }
+
+modelBuilder.AddExtensibility(Database, scope: copy => copy.TenantId);
+services.AddExtensibilityEntityFramework<WorksContext>();         // IFieldService
+services.AddExtensibilityTenancy<EntityDefinition, EntityDefinitionId, TenantId, SeatId>();
+services.AddExtensibilityDataLoaders();                          // IFieldSchemaDataLoader
+```
+
+- A tenant without a copy has the supplied fields. `IFieldService.CreateCopiesAsync()` makes the copy, and the other methods
+  change it. Check the caller in the access attribute of the request.
+- Call `CreateCopiesAsync()` again after a release that adds a record kind. The call makes only the missing copies.
+- Change values with `workOrder.ChangeFields(await fields.GetSchemaAsync<WorkOrder>(ct), inputs)`. Read the
+  values with `schema.Read(workOrder.Fields)`.
+- Filter and sort with `WhereFields(schema, filters)` and `OrderByField(schema, key)`. Write no SQL on the column `Fields`.
+- `FilledIn` of a value has the moment and the actor of the save that changed the value. Write no columns for the moment and
+  the actor of a value. With Tenancy, `filledIn.ToRecorded<SeatId>()` returns `Recorded<SeatId>`.
+- A number has a unit with `new NewField(label, FieldType.Number) { Unit = UnitKey.Create("kw") }` or `SetUnitAsync`. Keep the list
+  of units with their symbols in the application, and check the key against the list.
+- `MoveToEverySubtypeAsync` of the field service moves a field of one subtype to every record of the kind. The values stay.
+- `AddExtensibilityTypes()` adds the GraphQL types. The schema is the same for every tenant.
+  `AddExtensibilityTypes(filledIn => filledIn.ToRecorded<SeatId>())` also adds the field `filledIn`. Use the same call in every
+  source schema of a gateway.
+- Full pages: `extensibility/overview` and `extensibility/using-fields`.
+
 ## Clients
 
 An application with clients uses Clients of DTS Pro (`DylansTechStack.Pro.Clients`). A client is an organization or a person
@@ -706,7 +746,9 @@ outbox.AddClientsDomainEvents().AddClientNoteDomainEvents();
 
 An application that shows who changed what uses Audit of DTS Pro (`DylansTechStack.Pro.Audit`). Put `[Audited]` on the
 aggregate root and on each property that the audit keeps. The save records the old and the new value of each such
-property. `[AuditScope]` marks the id of the record above. `services.AddAudit<ProjectsContext>()` goes in each module
+property. A property of a base class in a package, such as the name of a client, goes in `Properties` of `[Audited]` on
+the class: `[Audited(Properties = [nameof(Client.Name), "Registration.LegalName"])]`. `[AuditScope]` marks the id of the
+record above. `services.AddAudit<ProjectsContext>()` goes in each module
 with an outbox, and `Keep<TEvent>()` keeps a domain event. One module has the table:
 `AddTenantAuditEntries<AuditEntry, TenantId>(Database, keepFor)` in its context, `AddAuditStore<AuditContext,
 AuditEntry>()` and `AddAuditTenancy<AuditEntry, TenantId, SeatId>()` in its registration, and two
@@ -719,8 +761,11 @@ handler reads through `IAuditReader<AuditEntry>` or `IAuditTrailDataLoader<Audit
 write a history table, a trigger or a comparison of old and new values by hand. `AddDDDToolkitTypes()`
 leaves the module, the record, the scope, the actor and the tenant of the entry out of the GraphQL type. These members have
 `[Bookkeeping]`. Add the actor with a resolver
-`GetBy([Parent] AuditEntry entry)` that returns `RecordedActor<SeatId>`. Full pages: `audit/overview` and
-`audit/storing-and-reading`.
+`GetBy([Parent] AuditEntry entry)` that returns `RecordedActor<SeatId>`. `AuditChange.ItemId` and
+`AuditValue.ReferenceType` have `[Bookkeeping]` too (0.69.0). `IAuditTrailDataLoader<AuditEntry>` takes
+`new AuditTrailKey(subject, paging)` with HotChocolate's `PagingArguments` and returns a `Result<Page<AuditEntry>>`
+(0.69.0), so the paged field ends in `.ToConnectionAsync()`. Set `AllowBackwardPagination = false` on that field.
+Full pages: `audit/overview` and `audit/storing-and-reading`.
 
 ## List of open work
 
@@ -826,7 +871,7 @@ The mistakes it prevents most often:
   generated into the module's project that holds the context, and into no project above it: an API project
   that composes the module calls that project's own public registration, not the generated one.
 - Child entities, value objects and collections need no mapping code, and child entities get no `DbSet`.
-- `AddDDDToolkitConventions()` stores an enum as the name of its value. Mark an enum `[StoredAsNumber]` to keep it a
+- `AddDDDToolkitConventions()` stores an enum as the name of its value, also in a value object (0.71.0). Mark an enum `[StoredAsNumber]` to keep it a
   number, for a large table or a hot index. An owned collection gets the table `{Owner}{Navigation}`, such as
   `OrderLines`.
 - A module never holds another module's entity (DDD00023) or names what it does not publish (DDD00022).
@@ -854,11 +899,15 @@ composed over several: [references/graphql.md](references/graphql.md). The mista
   gives an existing tenant the role of a starter role that you add later (0.66.0).
 - Members and custom roles change only through the services that Membership's generator writes. The services are in
   the global namespace and take the names of the member class and the role class:
-  - `BoardMemberService`: `OpenAsync`, `AddAsync`, `GiveRoleAsync`, `TakeRoleAsync`, `ChangePeriodAsync`,
-    `ChangeRolePeriodAsync`, `RemoveAsync`, `LeaveAsync`, `NameOwnerAsync`, `ListAsync`,
+  - `BoardMemberService`: `OpenAsync`, `AddAsync`, `AddMissingAsync`, `GiveRoleAsync`, `TakeRoleAsync`, `ChangePeriodAsync`,
+    `ChangeRolePeriodAsync`, `RemoveAsync`, `RemoveLeaverAsync`, `LeaveAsync`, `NameOwnerAsync`, `ListAsync`,
     `HoldersAsync`, and `ChangeOwnersAsync` for a resource with several owners.
   - `AddAsync` and `GiveRoleAsync` take an end or a `MemberPeriod`, which can start later. In `ChangePeriodAsync` and
     `ChangeRolePeriodAsync`, `from: null` keeps the start and `until: null` removes the end.
+  - `AddMissingAsync(board, [new(rhea, [editor]), new(leo, [])], until: null, ct)` adds several people with their roles in one
+    save. Each item is a `NewMember<TMemberId, TRoleId>`. A person who is a member already keeps the same roles and period.
+  - `RemoveLeaverAsync(board, member, ct)` takes a person who left the organization off. The method also removes the last owner of a
+    resource with several owners. `RemoveAsync` and `LeaveAsync` refuse the last owner with `Membership.Owner.Last`.
   - `BoardRoleService`: `CreateStarterRolesAsync`, `RenameAsync`, `SetDescriptionAsync`,
     `SetPermissionsAsync`, `ArchiveAsync`, `ListAsync`.
 - Every method of these services returns `Result<T>` or `Result`, except `ListAsync` of the role service. A handler
@@ -958,6 +1007,7 @@ this skill:
 | A table of files with kinds, slots, usage and clean-up (DTS Pro Storage) | `storage/overview` |
 | Features that a tenant can have or miss (DTS Pro Features) | `features/overview`, `features/using-features`, `features/copies`, `features/rules` |
 | The colours and the logos of a tenant (DTS Pro Branding) | `branding/overview`, `branding/colours`, `branding/mail-colours-and-logos` |
+| Customizable fields per tenant (DTS Pro Extensibility) | `extensibility/overview`, `extensibility/using-fields` |
 | Clients with contacts, locations and a log (DTS Pro Clients) | `clients/overview`, `clients/using-clients` |
 | The history of a record, who changed what and when (DTS Pro Audit) | `audit/overview` |
 | One list with the open work of a person (DTS Pro Worklist) | `worklist/overview`, `worklist/publishing-work`, `worklist/storing-and-reading` |

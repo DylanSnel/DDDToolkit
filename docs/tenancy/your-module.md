@@ -27,7 +27,7 @@ their names can still change.
 
 | | Contains | Rules the package enforces |
 |---|---|---|
-| **Tenant** | Its slug, status and shape | A tenant goes from provisioned to active. It can be suspended and reactivated. A closed tenant stays closed. The shape changes only from flat to hierarchical. |
+| **Tenant** | Its slug, status and shape | A tenant goes from provisioned to active. It can be suspended and reactivated. It can be closed and [reopened](operators-and-history.md#status-of-a-tenant). The shape changes only from flat to hierarchical. |
 | **Organization** | The tree of **OrganizationUnits** | One root, no cycles, a depth of at most 32. A unit is archived and never deleted. |
 | **Seat** | A person in a tenant, of one **kind**, with **Placements** at units and **RoleGrants** at each placement | One placement per unit, and one primary placement. Only active roles are granted. An invited seat has no identity until its invitation is accepted. After that the seat's identity and kind never change. A seat of a kind outside the organization has no placements. |
 | **Role** | A name and its **Permissions** | Only permissions from the catalogue. The permissions they imply are added. |
@@ -568,8 +568,9 @@ where you declare them. The last column says where each closed form is available
   [`TenancyClient`](#reading-roles-and-units-from-another-module). The module's project that
   holds its context gets `db.Tenancy()`, `services.AddTenancyAccess<TRequests, TContext>()` and
   `modelBuilder.AddTenancyReadFunctions(schema)`. None of them names an id. The services are not written there: only
-  the module that declares Tenancy's classes changes them. A class that the module declares with one of Tenancy's
-  templates wins over the line.
+  the module that declares Tenancy's classes changes them. A module without a context calls
+  [`services.AddTenancyAccess<TRequests>()`](who-may-do-what.md#adding-the-check-to-a-module). A class that the module
+  declares with one of Tenancy's templates wins over the line.
 - **Some types always carry the ids**: `ITenancyQueries<...>`, and records such as `SeatOfUser<TenantId, SeatId>`.
   A module that sees only the ids can use these types. Name each one once per project with a `global using` alias.
 - **Two calls take the ids in every project**, the declaring project included:
@@ -659,6 +660,7 @@ public sealed class OpenProjectHandler(TenancyClient tenancy, IProjectRepository
 
 | Method | What it returns |
 |---|---|
+| `FindTenantAsync()` | A `TenancyTenant` with the shape and the status of the current tenant. `null` for a caller who is nobody. |
 | `IsActiveUnitAsync(unit)` | `true` when the unit is an active unit of the current tenant. |
 | `FindUnitAsync(unit)` | A `TenancyUnit` with the id, the parent and the status. `null` when the tenant has no such unit. |
 | `ListActiveUnitsAsync()` | The active units of the tenant. |
@@ -669,9 +671,32 @@ public sealed class OpenProjectHandler(TenancyClient tenancy, IProjectRepository
 | `HoldsAtAsync(permission, unit)`, `HoldsAtTenantAsync(permission)` | Whether the caller holds the permission at the unit, or for the whole tenant. |
 | `ListUnitsWhereIHoldAsync(permission)` | The units where the caller holds the permission, and every unit below them. |
 | `ListGrantsWithPermissionAtAsync(permission, unit)` | The grants that give the permission at the unit. |
+| `ListGrantsReachingAsync(unit)` | The grants at the unit and at the units above it that count now. Each `TenancyGrant` has the seat, the unit, the role, the start and the end. |
+
+The diagram shows which grants `ListGrantsReachingAsync` returns for North Coast. Purple is the call, green is a grant in the
+result, and grey is a grant that does not count at North Coast now.
+
+```mermaid
+flowchart LR
+    ada["<b>Ada</b><br/><small>Admin at the root</small>"] --> list
+    rhea["<b>Rhea</b><br/><small>Project lead at North</small>"] --> list
+    leo["<b>Leo</b><br/><small>Editor at North Coast</small>"] --> list
+    tove["<b>Tove</b><br/><small>Editor at South Bay</small>"] -.-> list
+    list["<b>ListGrantsReachingAsync</b><br/><small>North Coast</small>"]
+    classDef strong fill:#5b2ec933,stroke:#5b2ec9,stroke-width:2px
+    classDef good fill:#1f8a5b26,stroke:#1f8a5b
+    classDef muted fill:none,stroke:#9a9ab5,stroke-dasharray:4 3,color:#9a9ab5
+    class list strong
+    class ada,rhea,leo good
+    class tove muted
+```
 
 - **The current caller.** The client reads as the current caller and in the current tenant. It returns nothing of another
   tenant. System work outside a tenant gets an `InvalidOperationException`.
+- **Grants that a seat reads.** `ListGrantsReachingAsync` returns all the grants to system work and to a seat with
+  `tenancy.roles.manage` for the whole tenant. Another seat gets its own grants, and the grants at the units where the seat
+  holds `tenancy.grants.manage`, `tenancy.seats.manage` or `tenancy.units.manage`. A seat outside the organization gets no
+  grant while `NarrowOutsideSeats` is on.
 - **Finished results.** Every method returns a finished list or record. A module cannot join its tables with the tables of
   Tenancy through the client.
 - **Names.** A role or a unit has no name in the client. The module stores the id. The GraphQL gateway or the screen reads the

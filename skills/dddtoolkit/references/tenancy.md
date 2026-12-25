@@ -255,12 +255,14 @@ public sealed partial class ShopSeat
   `db.Tenancy().UnitsWhereIHold(permission)` is a query, not a list: use it in `Where(project =>
   held.Contains(project.UnitId))` and it becomes a subquery. Do not fetch the units first, and do not ask
   `HoldsAtAsync` per row. A read source that is not Entity Framework asks `access.In(source, executor)`.
-- **A handler of another module reads roles and units through `TenancyClient`**, the alias of `ITenancyClient<...>` that the
-  `TenancyIds` line writes. `AddTenancy` registers it. The methods are `IsActiveUnitAsync`, `FindUnitAsync`,
+- **A handler of another module reads the tenant, roles and units through `TenancyClient`**, the alias of `ITenancyClient<...>` that the
+  `TenancyIds` line writes. `AddTenancy` registers it. The methods are `FindTenantAsync`, `IsActiveUnitAsync`, `FindUnitAsync`,
   `ListActiveUnitsAsync`, `FindRoleAsync`, `RolesByIdAsync`, `FindStarterRoleAsync(key)`, `ListActiveRolesAsync`,
-  `HoldsAtAsync`, `HoldsAtTenantAsync`, `ListUnitsWhereIHoldAsync` and `ListGrantsWithPermissionAtAsync`. They return
-  `TenancyUnit` and `TenancyRole` records without names. Use `db.Tenancy()` only inside a query of the module that filters rows
-  on what the caller may see. Keep no copy of roles and units in the module.
+  `HoldsAtAsync`, `HoldsAtTenantAsync`, `ListUnitsWhereIHoldAsync`, `ListGrantsWithPermissionAtAsync` and
+  `ListGrantsReachingAsync(unit)`, which returns the grants at the unit and above it with their start and end. The methods
+  return `TenancyTenant`, `TenancyUnit`, `TenancyRole` and `TenancyGrant` records without names. `TenancyTenant` has the
+  `TenantShape` and the `TenantStatus`. Use `db.Tenancy()` only inside a query of the module that filters rows
+  on what the caller may see. Keep no copy of the shape, the roles and the units in the module.
 - **Permission sets draw a screen; a command asks again.** A list may carry what the caller can do with each row.
   The service still checks when it runs.
 - **A module answers ids, never Tenancy's names.** The read model has ids, permissions, periods and statuses, and
@@ -301,6 +303,12 @@ public sealed partial class ShopSeat
   `seats.PlaceAsync` and `seats.GrantAsync`. Use suspending for a pause and deactivating for a person who leaves.
   `ReactivateAsync` refuses a seat without an identity (a cancelled or declined invitation) with
   `Tenancy.Seat.Identity-Required`. Invite the person again.
+- **Suspend, close and reopen a tenant.** `tenants.SuspendAsync(reason, ct)`, `ReactivateAsync(ct)`, `CloseAsync(reason, ct)`
+  and `ReopenAsync(ct)` accept only system work in the caller's tenant, and they change the caller's tenant. Call these
+  methods inside `access.BeginSystemIn(tenant)`, or from the handler of a command marked `[Operator]` with a
+  `[ForTenant] TenantId Tenant` member. The access check refuses the seats of a suspended or closed tenant with
+  `Tenancy.Tenant.Inactive`. A closed tenant keeps every row. `ReopenAsync` makes the tenant active again with the seats,
+  units, roles and grants that the tenant had at the closing. `ReopenAsync` does not check that an administrator remains.
 - **Role keys.** Every role has a `Key` (the value object `RoleKey`, such as `site-lead`), unique in the tenant and
   fixed when the role is made. Refer to a role by its key in configuration that moves between environments, never by
   its id. A copy of a starter role gets the starter role's key. `roles.CreateAsync(name, ..., key:)` takes a key for
@@ -322,8 +330,16 @@ public sealed partial class ShopSeat
   `Audience: RoleAudience.Resource` on the `StarterRole` or `roles.CreateAsync(..., audience:)`. List the roles of one
   audience with `roles.ListAsync(RoleAudience.Resource, ct)`. `catalogue.IsFor(audience, permission)` returns
   whether a role with that audience may hold the permission. A role screen calls `IsFor` to build its list of
-  permissions. `SeatService.GrantAsync` gives a role of either audience at a unit. A handler that refuses a role for a
+  permissions. `SeatService.GrantAsync` gives a role of every audience at a unit. A handler that refuses a role for a
   resource checks `role.Audience`. The column `Roles.Audience` needs an EF Core migration.
+- **A role for a guest on a resource has `RoleAudience.Outside`.** A role with `Outside` may hold the same
+  permissions as a role with `Resource`. Declare two sets
+  on the resource: `Roles.External(TenancyFunctions.RolesWithPermission, sets: [RoleSet.Named("Staff", kinds:
+  [SeatKinds.InOrganization]), RoleSet.Named("Visitors", kinds: [HarborSeatKinds.Guest], membersManagedWith:
+  WorkshopPermissions.Visitors)])`. Roles with `Outside` are in the second set, all others in the first. The member service refuses
+  the other set's role with `Membership.Role.NotInSet`. A permission that a guest holds lists the guest's kind in `Kinds`.
+- **A query for an access check takes `db.Tenancy().RolesThatGive(permission)`.** `RolesWithPermission` returns nothing to a seat
+  outside the organization while `NarrowOutsideSeats` is on.
 - **A role can be for one resource.** `roles.CreateForResourceAsync(workshop.Id.Value, name, description, permissions, ct)`
   makes a role with the audience `Resource` and the id in `Role.ResourceId`. The method requires
   `tenancy.roles.create-for-resource` or `tenancy.roles.manage`, for the whole tenant. The method does not check that the
@@ -485,8 +501,10 @@ and "Who may change a seat's columns".
   pipeline behavior is generated, which asks the module's checks before the handler runs, and `RequiredAccess` is
   written into it from the attributes. A module writes a check (`IAccessCheck`) only for cases of its own;
   `AddTenancyAccess<TRequests, TContext>()` adds the package's checks for Tenancy's cases (the operator cases among
-  them), and `AddProjectMemberAccess<IProjectsRequest>()`, generated for the Membership package's member class, the
-  check for a permission held on a project. The attributes:
+  them). A module without a context calls `AddTenancyAccess<TRequests>()` of `DTS.Tenancy`.
+  `AddTenancyAccess<TRequests>()` decides `[InTenant]` and `[Operator]` only. The module needs no Entity Framework.
+  `AddProjectMemberAccess<IProjectsRequest>()`, generated for the Membership package's member class, adds the check
+  for a permission held on a project. The attributes:
   - the toolkit's `[AllowAnonymous]` and `[SignedIn]`;
   - Tenancy's `[InTenant]` and `[Operator]`, with `[ForTenant]` on the tenant the request names. Beside `[Operator]`
     the command acts in that tenant. Beside `[InTenant]` a member that names another tenant than the `Tenant` header is

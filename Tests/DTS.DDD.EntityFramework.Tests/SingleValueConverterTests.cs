@@ -97,6 +97,13 @@ public sealed class SingleValueConverterTests : IDisposable
             context.Consignments.Count(candidate => candidate.Confirmed == null).Should().Be(1);
         }
 
+        // A query compares the columns, so a twin finds the row of a plain value. DDD00131 skips expression trees for this reason.
+        using (var context = CreateContext())
+        {
+            var twin = contact.ToValid();
+            context.Consignments.Count(candidate => candidate.Contact == twin).Should().Be(1);
+        }
+
         // The column holds the value, as the nested converters store it.
         using var command = _db.Connection.CreateCommand();
         command.CommandText = "SELECT \"Contact\" FROM \"Consignments\" WHERE \"Tag\" = 3";

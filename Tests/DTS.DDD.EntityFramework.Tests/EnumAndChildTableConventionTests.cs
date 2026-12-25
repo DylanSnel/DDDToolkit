@@ -34,6 +34,28 @@ public sealed class EnumAndChildTableConventionTests : IDisposable
     }
 
     [Fact]
+    public void An_enum_in_a_value_object_is_stored_as_its_name_with_the_length_of_the_longest_name()
+    {
+        using var context = Create();
+        var inspection = context.Model.FindEntityType(typeof(MooringDock))!.FindComplexProperty(nameof(MooringDock.Inspection))!.ComplexType;
+        var outcome = inspection.FindProperty(nameof(DockInspection.Outcome))!;
+
+        outcome.GetValueConverter().Should().BeOfType<EnumToStringConverter<DockStatus>>();
+        outcome.GetMaxLength().Should().Be("UnderRepair".Length);
+        inspection.FindProperty(nameof(DockInspection.Urgency))!.GetValueConverter().Should().BeNull("the enum is marked [StoredAsNumber]");
+    }
+
+    [Fact]
+    public void An_enum_in_a_value_object_of_a_value_object_is_stored_as_its_name()
+    {
+        using var context = Create();
+
+        context.Model.FindEntityType(typeof(MooringDock))!.FindComplexProperty(nameof(MooringDock.Inspection))!.ComplexType
+            .FindComplexProperty(nameof(DockInspection.Weather))!.ComplexType.FindProperty(nameof(DockWeather.Shift))!
+            .GetValueConverter().Should().BeOfType<EnumToStringConverter<DockShift>>();
+    }
+
+    [Fact]
     public void A_nullable_enum_is_stored_as_its_name()
     {
         using var context = Create();
@@ -111,7 +133,7 @@ public sealed class EnumAndChildTableConventionTests : IDisposable
         var id = MooringDockId.CreateUnique();
         using (var context = Create())
         {
-            var dock = new MooringDock(id) { Status = DockStatus.UnderRepair, Priority = DockPriority.High, Equipment = DockEquipment.Crane | DockEquipment.Ramp };
+            var dock = new MooringDock(id) { Status = DockStatus.UnderRepair, Priority = DockPriority.High, Equipment = DockEquipment.Crane | DockEquipment.Ramp, Inspection = new DockInspection(DockStatus.Closed, DockPriority.High, new DockWeather(DockShift.Night, 6)) };
             dock.AddBerth("North");
             context.Docks.Add(dock);
             context.SaveChanges();
@@ -123,6 +145,8 @@ public sealed class EnumAndChildTableConventionTests : IDisposable
             dock.Priority.Should().Be(DockPriority.High);
             dock.Equipment.Should().Be(DockEquipment.Crane | DockEquipment.Ramp);
             dock.Berths.Should().ContainSingle().Which.Name.Should().Be("North");
+            dock.Inspection.Should().Be(new DockInspection(DockStatus.Closed, DockPriority.High, new DockWeather(DockShift.Night, 6)));
+            context.Docks.Count(row => row.Inspection.Outcome == DockStatus.Closed).Should().Be(1);
         }
     }
 }
@@ -136,6 +160,12 @@ public enum DockPriority { Low, High }
 public enum DockEquipment { None = 0, Crane = 1, Ramp = 2 }
 
 public enum DockShift { Day, Night }
+
+[ValueObject]
+public partial record DockWeather(DockShift Shift, int WindForce);
+
+[ValueObject]
+public partial record DockInspection(DockStatus Outcome, DockPriority Urgency, DockWeather Weather);
 
 [EntityId<Guid>("DK")]
 public readonly partial record struct MooringDockId;
@@ -159,6 +189,8 @@ public partial class MooringDock
     public DockEquipment Equipment { get; set; }
 
     public DockShift Shift { get; set; }
+
+    public DockInspection Inspection { get; set; } = new(DockStatus.Open, DockPriority.Low, new DockWeather(DockShift.Day, 0));
 
     public IReadOnlyList<Berth> Berths => _berths;
 
