@@ -354,14 +354,14 @@ public sealed partial class ShopSeat
   start when a permission that manages access lists a kind outside the organization without the setting. With `Roles.External`, that
   manager also gives a role by its id. `NarrowOutsideSeats` (on by default) still hides the list of roles, so a role picker for that manager
   needs a query of the application.
-- **`[At(MembersComeFromHere = true)] public CompanyId CompanyId` limits the members from outside the organization to the members of that
-  company.** The company is a resource with members in the same `DbContext`. The member service refuses another person with
-  `Membership.Member.NotFromPlace`. A person who leaves the company has no access to the resource, and no member row changes. Write no
-  event handler that removes the person from each resource.
-- **`managersWriteMembers: true` on `MembershipRules.For<Crew>(...)` lets a seat that manages members save them on Postgres without a
-  `[RowAccess<Crew>(RowOperations.Change)]` rule.** The seat changes no column of the crew but `Version`. The default is `false`.
-- **A limit on roles per resource or per giver is an `IMemberRolePolicy<CrewId, RoleId>`** with
-  `MayHoldAsync(crew, role, giver, cancellationToken)`. `giver` is the kind of the seat of the caller, and `null` for system work.
+- **`[At(MembersComeFromHere = true)] public ProjectId ProjectId` on `Shift` limits the guests of a shift to the crew of that project.**
+  The project is a resource with members in the same `DbContext`. The member service refuses another guest with
+  `Membership.Member.NotFromPlace`. A guest who leaves the crew has no access to the shift, and no member row changes. Write no
+  event handler that removes the guest from each shift.
+- **`managersWriteMembers: true` on `MembershipRules.For<Workshop>(...)` lets a seat that manages members save them on Postgres without a
+  `[RowAccess<Workshop>(RowOperations.Change)]` rule.** The seat changes no column of the workshop but `Version`. The default is `false`.
+- **A limit on roles per resource or per giver is an `IMemberRolePolicy<WorkshopId, RoleId>`** with
+  `MayHoldAsync(workshop, role, giver, cancellationToken)`. `giver` is the kind of the seat of the caller, and `null` for system work.
 - **A query for an access check takes `db.Tenancy().RolesThatGive(permission)`.** `RolesWithPermission` returns nothing to a seat
   outside the organization while `NarrowOutsideSeats` is on.
 - **A role can be for one resource.** `roles.CreateForResourceAsync(workshop.Id.Value, name, description, permissions, ct)`

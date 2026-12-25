@@ -40,7 +40,7 @@ Three things are said apart from each other, and any of the one goes with any of
 | `string Name { get; }` | The resource's name, such as `documents`. Every error about the resource carries it as the argument `Resource`, and its functions in the database are named after it. |
 | `MembershipFunctions Functions { get; }` | The names of the resource's set functions in the database, which follow from its name. |
 | `MemberSource Members { get; }` | Who the caller is as a member. |
-| `IReadOnlyList<string> ManagingPermissions { get; }` | The permissions with which a caller changes member rows: the permission that manages each role set, and the one that names the owner. |
+| `IReadOnlyList<string> ManagingPermissions { get; }` | The permissions with which a caller changes member rows. The list holds the permission that manages each role set and the permission that names the owner. |
 | `bool ManagersWriteMembers { get; }` | Whether the access file lets a signed-in user with one of [`ManagingPermissions`](#membershiprules) write the member rows of the resource without a row access rule of the application for a change of the resource. The user can raise the `Version` of the resource, as each save of its members does, and change no other column of it. The restrictive policies of Membership still hold each member row to the permission that manages its role set. |
 | `Roles Roles { get; }` | Where the roles a member holds come from, and the roles declared in code. |
 | [`ReachFromAbove`](#reachfromabove) | Whether a resource is reached from above as well as through its members. |

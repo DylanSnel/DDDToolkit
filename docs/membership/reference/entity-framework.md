@@ -649,7 +649,7 @@ The place of the kind `kind`: the property whose type, without `Nullable<T>`, is
 public sealed record MembersFrom
 ```
 
-The place that the members of a resource come from: another resource with members in the same model, by the same member id.
+The place that the members of a resource come from. The place is another resource with members in the same model, with the same member id.
 
 | Member | Summary |
 |---|---|

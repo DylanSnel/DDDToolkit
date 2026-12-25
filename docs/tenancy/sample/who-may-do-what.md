@@ -488,8 +488,8 @@ A shift holds the people who work on a project on one day. A shift is the third 
 module, and its place is a project. `[At(MembersComeFromHere = true)]` on `Shift.ProjectId` limits the guests of a shift to
 the crew of that project.
 
-The diagram shows a shift on Pier 7 that Leo planned. Purple is the shift, green is a person with access, red is a guest whom
-the member service refuses, and grey is a guest whose row on the shift does not count.
+The diagram shows a shift on Pier 7 that Leo planned. Purple is the shift, green is a person with access, and red is a guest
+whom the member service refuses. Grey is the project, and a guest whose row on the shift does not count.
 
 ```mermaid
 flowchart LR
@@ -510,7 +510,7 @@ flowchart LR
     classDef bad fill:#c93c3c24,stroke:#c93c3c
     class shift strong
     class leo,mira good
-    class left muted
+    class pier,left muted
     class other bad
 ```
 
@@ -525,8 +525,9 @@ flowchart LR
   `Membership.Resource.NotFound` to Mira. The row of Mira on the shift stays.
 - `ShiftMembership` sets `managersWriteMembers: true`. A foreman writes the people of the shift, and no row access rule lets a
   seat change the shift.
-- A role at a unit gives no access to a shift, because the rules do not set `reachFromAbove`. Access admin lists the two
-  permissions of a shift, because an administrator holds every permission that manages access.
+- A role at a unit gives no access to a shift, because the rules do not set `reachFromAbove`. Access admin lists
+  `projects.shifts.people`, because an administrator holds every permission that manages access. Access admin also lists
+  `projects.shifts.view`, because `projects.shifts.people` implies `projects.shifts.view`.
 - The seed data has no shift.
 
 ## What `GET /projects` returns

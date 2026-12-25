@@ -205,69 +205,69 @@ services.AddScoped<IHoldersAtPlace<BoardId, BerthId, UserId>, PeopleOfTheBerth>(
 With Tenancy, the class that Membership's generator writes for the member class implements
 `IHoldersAtPlace<TResourceId, UnitId, SeatId>` for the unit ([With Tenancy](#with-tenancy)).
 
-## Members from the company of a crew
+## Members from the crew of a project
 
-Harbor Works hires contractor companies. A company is a resource with members, and so is a crew of that company on the crane
-project. This example adds companies, crews and the seat kind `HarborSeatKinds.Contractor`, which the Tenancy sample does not have.
-Mira works for Birch Cranes and leads its crew, with a seat of the kind `HarborSeatKinds.Contractor`. Mira can add only the people
-of Birch Cranes to the crew. A person who leaves Birch Cranes has no access to the crew from that moment.
+A project in the Tenancy sample has a crew, and a guest can be on that crew. A shift holds the people who work on a project on
+one day. Leo plans a shift on Pier 7. Mira works for a client of Harbor Works and is a guest on the crew of Pier 7, so Leo can add
+Mira to the shift. A guest who is on the crew of another project cannot join the shift. When Mira leaves the crew of Pier 7, Mira has
+no access to the shift from that moment.
 
-`[At(MembersComeFromHere = true)]` marks the company as the place of the members from outside the organization:
+`[At(MembersComeFromHere = true)]` marks the project as the place of the members from outside the organization:
 
 ```csharp
-[AggregateRoot<CrewId>]
-public sealed partial class Crew
+[OwnersByRole]
+[AggregateRoot<ShiftId>]
+public sealed partial class Shift
 {
     [At(MembersComeFromHere = true)]
-    public CompanyId CompanyId { get; private set; }
+    public ProjectId ProjectId { get; private set; }
 
-    [Owner]
-    public SeatId OwnerSeatId { get; private set; }
+    public DateOnly Day { get; private set; }
 
-    public partial IReadOnlyList<CrewMember> People { get; }
+    public partial IReadOnlyList<ShiftMember> Workers { get; }
 }
 ```
 
-The diagram shows who has access to the crew. Purple is the crew, green is a person with access, and red is a person whom the
-member service refuses. Grey is a person with a member row that does not count.
+The diagram shows who has access to the shift. Purple is the shift, green is a person with access, and red is a person whom the
+member service refuses. Grey is the project, and a person with a member row that does not count.
 
 ```mermaid
 flowchart LR
-    birch["<b>Birch Cranes</b><br/><small>the company</small>"]
-    crew["<b>Crane crew</b><br/><small>CompanyId: Birch Cranes</small>"]
-    mira["<b>Mira</b><br/><small>member of Birch Cranes</small>"]
-    left["<b>A crane driver</b><br/><small>left Birch Cranes</small>"]
-    other["<b>Another guest</b><br/><small>of another company</small>"]
-    rhea["<b>Rhea</b><br/><small>staff of Harbor Works</small>"]
-    birch -- "members come from here" --> crew
-    mira -- "counts" --> crew
-    rhea -- "counts" --> crew
-    left -. "row does not count" .-> crew
-    other -- "refused" --x crew
+    pier["<b>Pier 7</b><br/><small>the project and its crew</small>"]
+    shift["<b>Shift</b><br/><small>ProjectId: Pier 7</small>"]
+    mira["<b>Mira</b><br/><small>guest on the crew of Pier 7</small>"]
+    leo["<b>Leo</b><br/><small>inside the organization</small>"]
+    left["<b>A guest</b><br/><small>left the crew of Pier 7</small>"]
+    other["<b>Another guest</b><br/><small>on the crew of HQ refit</small>"]
+    pier -- "guests come from here" --> shift
+    mira -- "counts" --> shift
+    leo -- "counts" --> shift
+    left -. "row does not count" .-> shift
+    other -- "refused" --x shift
     classDef strong fill:#5b2ec933,stroke:#5b2ec9,stroke-width:2px
     classDef good fill:#1f8a5b26,stroke:#1f8a5b
     classDef muted fill:none,stroke:#9a9ab5,stroke-dasharray:4 3,color:#9a9ab5
     classDef bad fill:#c93c3c24,stroke:#c93c3c
-    class crew strong
-    class mira,rhea good
-    class left muted
+    class shift strong
+    class mira,leo good
+    class pier,left muted
     class other bad
 ```
 
-- **The setting limits only seats outside the organization.** Rhea joins the crew without being a member of Birch Cranes.
-- **The member service refuses a person of another company** with `Membership.Member.NotFromPlace`. `AddAsync`, `AddMissingAsync` and
-  `GiveRoleAsync` check the company.
-- **The access check reads the members of the company for each request.** Membership stores no copy of the members of the company, so a
-  change in the company changes no row of a crew. A leader who left the company manages nobody.
-- **The sample uses the setting for the shifts of a project.** The guests of a shift come from the crew of the project
-  ([Shifts and their guests](../tenancy/sample/who-may-do-what.md#shifts-and-their-guests)).
-- **The member row stays.** The row of the crane driver on the crew counts again when the crane driver returns to Birch Cranes. Call `RemoveAsync` to remove the row.
-- **An empty place has no members.** Nobody from outside the organization counts on a crew without a company.
-- **On Postgres the functions of the crew follow the same rule**, and a policy refuses the member row of a person of another company
+- **The setting limits only seats outside the organization.** A seat inside the organization joins the shift without a place on the
+  crew of Pier 7.
+- **The member service refuses a guest who is not on the crew** with `Membership.Member.NotFromPlace`. `AddAsync`, `AddMissingAsync` and
+  `GiveRoleAsync` check the crew.
+- **The access check reads the crew for each request.** Membership stores no copy of the crew, so a change of the crew changes no row
+  of a shift. A guest who manages members and leaves the crew can no longer manage members.
+- **The member row stays.** Mira's row on the shift counts again when Mira returns to the crew. Call `RemoveAsync` to remove the row.
+- **An empty place has no members.** When the property is nullable and empty, nobody from outside the organization counts.
+- **On Postgres the functions of the shift follow the same rule**, and a policy refuses the member row of a guest who is not on the crew
   ([Members from a place](postgres.md#members-from-a-place)).
 
-The company needs the same member id as the crew (`SeatId`), and `HasMembers` in the same `DbContext`. One property of an aggregate
-can have the setting. The company cannot take its members from another place.
+The project needs the same member id as the shift (`SeatId`), and `HasMembers` in the same `DbContext`. One property of an aggregate
+can have the setting. The project cannot take its members from another place. The routes of the sample are in
+[Shifts and their guests](../tenancy/sample/who-may-do-what.md#shifts-and-their-guests).
 
 ## With Tenancy
 

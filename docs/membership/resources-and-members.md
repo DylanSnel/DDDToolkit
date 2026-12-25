@@ -339,16 +339,17 @@ What a change checks, in this order:
 2. **Who may go on the list.** An active member, where you registered an `IMemberDirectory`. A role that exists for
    the resource and that a member may hold. With Tenancy, the join answers both ([With Tenancy](beside-an-organization.md#with-tenancy)).
    The member's kind comes from `IMemberKinds`, which the join registers too, and decides the member's role set
-   ([The member's kind](#the-members-kind)). After the load, the service checks that a member from outside the organization is a
-   member of the place marked `[At(MembersComeFromHere = true)]`, where the resource marks one
-   ([Members from the company of a crew](beside-an-organization.md#members-from-the-company-of-a-crew)).
+   ([The member's kind](#the-members-kind)).
 3. **The load**, at the version named. A resource at another version is a 409.
-4. **The change.** Your guard, `OnChangingMembers()`, runs first. Then the member list applies its
+4. **The place of a member from outside the organization.** When the resource marks a place with
+   `[At(MembersComeFromHere = true)]`, the member must be a member of that place
+   ([Members from the crew of a project](beside-an-organization.md#members-from-the-crew-of-a-project)).
+5. **The change.** Your guard, `OnChangingMembers()`, runs first. Then the member list applies its
    [rules](#rules-of-the-member-list), and the hook of the change runs.
-5. **The save**, as the caller ([The caller's own place](#the-callers-own-place) has the exception). The method
+6. **The save**, as the caller ([The caller's own place](#the-callers-own-place) has the exception). The method
    returns the resource as saved, with the events your hooks raised.
 
-A refusal of steps 1, 2 and 4 is a failed `Result`. Your guard and the access check of the request throw an
+A refusal of steps 1, 2, 4 and 5 is a failed `Result`. Your guard and the access check of the request throw an
 `ErrorException`, as before.
 
 The hooks are `partial` methods that the generator declares on the resource. Implement the ones you need:

@@ -176,17 +176,17 @@ return await staff.AddAsync(command.Folder, command.Staff, command.Role, command
   depends on it.
 - **Limit the roles per resource and per giver with an `IMemberRolePolicy`.** The member service calls the policy each time that a
   caller gives a role. The policy gets the resource, the role and the kind of the seat of the caller. `giver` is `null` for system
-  work. This policy lets a leader outside the organization give only the roles that the crew allows:
+  work. This policy lets a guest who manages members give only the roles that the workshop allows:
 
 ```csharp
-public sealed class CrewRolePolicy(HarborContext db) : IMemberRolePolicy<CrewId, RoleId>
+public sealed class WorkshopRolePolicy(HarborContext db) : IMemberRolePolicy<WorkshopId, RoleId>
 {
-    public async ValueTask<bool> MayHoldAsync(CrewId crew, RoleId role, MemberKind? giver, CancellationToken cancellationToken)
+    public async ValueTask<bool> MayHoldAsync(WorkshopId workshop, RoleId role, MemberKind? giver, CancellationToken cancellationToken)
         => giver is not { InOrganization: false }
-           || await db.CrewRoles.AnyAsync(allowed => allowed.CrewId == crew && allowed.RoleId == role, cancellationToken);
+           || await db.WorkshopRoles.AnyAsync(allowed => allowed.WorkshopId == workshop && allowed.RoleId == role, cancellationToken);
 }
 
-services.AddScoped<IMemberRolePolicy<CrewId, RoleId>, CrewRolePolicy>();
+services.AddScoped<IMemberRolePolicy<WorkshopId, RoleId>, WorkshopRolePolicy>();
 ```
 
   The refusal is `Membership.Role.NotForMembers`. A policy about the role alone implements `MayHoldAsync(role, cancellationToken)`.

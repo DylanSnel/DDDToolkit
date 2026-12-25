@@ -328,12 +328,12 @@ CASE WHEN "InOrganization" THEN "DocumentId" IN (SELECT held.id FROM documents_w
 ### Managers write the members without a change rule
 
 Each save of the members raises the `Version` of the resource. So the caller needs a row access rule for a change of the
-resource, such as `[RowAccess<Crew>(RowOperations.Change)]`. That rule also lets the caller change the name of the crew with SQL.
+resource, such as `[RowAccess<Workshop>(RowOperations.Change)]`. That rule also lets the caller change the name of the workshop with SQL.
 
 `managersWriteMembers: true` replaces that rule for the callers who manage the members:
 
 ```csharp
-public static MembershipRules Rules { get; } = MembershipRules.For<Crew>(
+public static MembershipRules Rules { get; } = MembershipRules.For<Workshop>(
     Roles.External(TenancyFunctions.RolesWithPermission, sets: [...]),
     managersWriteMembers: true);
 ```
@@ -342,7 +342,7 @@ The access file then has these policies for `authenticated`:
 
 | Policy | Lets a caller with a permission that manages members |
 |---|---|
-| "Managers raise the version" on the resource | raise the `Version` of the resource. The function `crews_row_kept` compares the new row with the stored row and refuses a change of another column. |
+| "Managers raise the version" on the resource | raise the `Version` of the resource. The function `workshops_row_kept` compares the new row with the stored row and refuses a change of another column. |
 | The policies on the two member tables | add, change and remove the rows of the members and of their roles. The lock policies still require the permission that manages the role set of the row. |
 
 - The default is `false`. The access file then has none of these policies.
@@ -358,13 +358,12 @@ workshop. A foreman changes the people of a shift, and no rule lets a seat chang
 
 ### Members from a place
 
-A resource with `[At(MembersComeFromHere = true)]` has one more function, for example `crews_from_place`. The function takes
-a crew that the caller sees and one seat, and returns the seat when the seat is now a member of the company of the crew.
-The functions `crews_as_member`, `crews_as_member_with`,
-`crews_fellow_members` and `crews_hold` count the row of a member from outside the organization only while that seat is a member of the company.
-A restrictive policy on the member table refuses a new row for a person of another company. The start-up check refuses a
+A resource with `[At(MembersComeFromHere = true)]` has one more function, for example `shifts_from_place`. The function takes
+a shift that the caller sees and one seat, and returns the seat when the seat is now on the crew of the project of the shift.
+The functions `shifts_as_member`, `shifts_as_member_with`, `shifts_fellow_members` and `shifts_hold` count the row of a guest only
+while the guest is on that crew. A restrictive policy on the member table refuses a new row for a guest who is not on the crew. The start-up check refuses a
 database without the function. See
-[Members from the company of a crew](beside-an-organization.md#members-from-the-company-of-a-crew).
+[Members from the crew of a project](beside-an-organization.md#members-from-the-crew-of-a-project).
 
 ### The kind guard
 
