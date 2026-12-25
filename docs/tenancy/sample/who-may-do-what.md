@@ -490,7 +490,7 @@ module, and its place is a project. `[At(MembersComeFromHere = true)]` on `Shift
 the crew of that project.
 
 The diagram shows a shift on Pier 7 that Leo planned. Purple is the shift, green is a person with access, and red is a guest
-whom the member service refuses. Grey is the project, and a guest whose row on the shift does not count.
+whom the member service refuses. Grey is a guest whose row on the shift does not count.
 
 ```mermaid
 flowchart LR
@@ -511,7 +511,7 @@ flowchart LR
     classDef bad fill:#c93c3c24,stroke:#c93c3c
     class shift strong
     class leo,mira good
-    class pier,left muted
+    class left muted
     class other bad
 ```
 

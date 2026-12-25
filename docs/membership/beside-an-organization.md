@@ -229,7 +229,7 @@ public sealed partial class Shift
 ```
 
 The diagram shows who has access to the shift. Purple is the shift, green is a person with access, and red is a person whom the
-member service refuses. Grey is the project, and a person with a member row that does not count.
+member service refuses. Grey is a person with a member row that does not count.
 
 ```mermaid
 flowchart LR
@@ -250,7 +250,7 @@ flowchart LR
     classDef bad fill:#c93c3c24,stroke:#c93c3c
     class shift strong
     class mira,leo good
-    class pier,left muted
+    class left muted
     class other bad
 ```
 

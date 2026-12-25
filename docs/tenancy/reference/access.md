@@ -1640,7 +1640,7 @@ The Tenancy user for `user` in the tenant `tenantSlug` names. Every refusal come
 **Parameters**
 
 - `user`: The caller, from `ICurrentUser`.
-- `tenantSlug`: The tenant the request names, by its slug; trimmed and lowercased here.
+- `tenantSlug`: The slug of the tenant that the request names. The method trims the slug and compares the slug without case.
 - `cancellationToken`: Cancels the lookup.
 
 #### `ResolveSupportAsync(CurrentUserSnapshot, string?, string, CancellationToken)`
@@ -1658,7 +1658,7 @@ The Tenancy user of an operator in a support session. The operator reads what th
 **Parameters**
 
 - `user`: The caller, from `ICurrentUser`.
-- `tenantSlug`: The tenant the request names, by its slug; trimmed and lowercased here.
+- `tenantSlug`: The slug of the tenant that the request names. The method trims the slug and compares the slug without case.
 - `session`: The id of the session that the request names.
 - `cancellationToken`: Cancels the lookup.
 
