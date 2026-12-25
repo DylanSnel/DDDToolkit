@@ -7975,7 +7975,7 @@ The current tenant, as [`ITenancyClient<TSeatId, TUnitId, TRoleId>`](#itenancycl
 |---|---|
 | [`TenancyTenant(TenantShape, TenantStatus)`](#tenancytenanttenantshape-tenantstatus) | The primary constructor. The summary of the type describes what the constructor makes. |
 | `TenantShape Shape { get; init; }` | Whether the organization of the tenant is only its root or a tree of units. |
-| `TenantStatus Status { get; init; }` | Whether the tenant is in use. |
+| `TenantStatus Status { get; init; }` | The status of the tenant: `Provisioning`, `Active`, `Suspended` or `Closed`. |
 
 #### `TenancyTenant(TenantShape, TenantStatus)`
 
@@ -7988,7 +7988,7 @@ The primary constructor. The summary of the type describes what the constructor 
 **Parameters**
 
 - `Shape`: Whether the organization of the tenant is only its root or a tree of units.
-- `Status`: Whether the tenant is in use.
+- `Status`: The status of the tenant: `Provisioning`, `Active`, `Suspended` or `Closed`.
 
 ### `TenancyUnit<TUnitId>`
 
