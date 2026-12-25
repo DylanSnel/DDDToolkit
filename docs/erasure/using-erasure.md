@@ -84,7 +84,7 @@ public sealed class RequestErasureCommandHandler(IErasureService erasure, ICurre
     : IResultCommandHandler<RequestErasureCommand, ErasureRequest>
 {
     public async ValueTask<Result<ErasureRequest>> Handle(RequestErasureCommand command, CancellationToken cancellationToken)
-        => await erasure.RequestAsync(command.Scope, command.Subject, command.Tenant.Value, command.LegalBasis, user.IdOrNull, cancellationToken);
+        => await erasure.RequestAsync(command.Scope, command.Subject, command.Tenant.Value, command.LegalBasis, user.Id, cancellationToken);
 }
 ```
 
@@ -158,11 +158,11 @@ public sealed class EraseSeat(IServiceScopeFactory scopes, TenancyAccessManager 
 
 The inbox begins its transaction before the handler begins the system work in the tenant of the request. The handler therefore
 opens a service scope of its own, and the context of that scope works in the tenant. The erased rows and the receipt are one
-save. A crash after that save and before the save of the inbox makes the inbox deliver the event again. The handler then finds the receipt and
+save. When the process stops after that save and before the save of the inbox, the inbox delivers the event again. The handler then finds the receipt and
 skips the request.
 
 The handler in the sample also deactivates the seat with `ISeatService`. The seat service begins a transaction and commits the
-transaction only after a change that it accepts. Call the seat service in a service scope of its own. A receipt in the same
+transaction only after a change that the service accepts. Call the seat service in a service scope of its own. A receipt in the same
 scope is lost when the service refuses the change, for example because Ada is the last administrator of the tenant.
 
 `seat.ForgetIdentity()` then removes the user id of the person from the deactivated seat. Leo can get a new invitation to Harbor
