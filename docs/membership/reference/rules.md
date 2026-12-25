@@ -426,7 +426,7 @@ What of these rules does not fit the kinds of seat an application declares, one 
 
 - `declared`: The kinds of seat the application declares, each with its side of the organization.
 - `managesAccess`: Whether a permission manages access in the catalogue of the application, or `null` without a catalogue.
-- `catalogued`: The kinds that the catalogue lists for a permission, or `null` for a permission that the catalogue does not know. Left out without a catalogue.
+- `catalogued`: The kinds that the catalogue lists for a permission, or `null` for a permission that the catalogue does not know. The caller leaves out `catalogued` when the application has no catalogue.
 
 **Exceptions**
 
