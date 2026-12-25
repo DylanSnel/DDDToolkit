@@ -595,7 +595,7 @@ public static ApplicationCatalogue Application { get; } = new(SeatKinds: HarborS
   It runs as its owner, so it answers whatever seats the caller reads. A signed-in user gets an active seat alone, and
   scoped system work gets a seat of its tenant whatever its status. Membership's kind guard reads it, as
   `TenancyFunctions.SeatToAdmit` ([The kind guard](../membership/postgres.md#the-kind-guard)).
-- `role_to_admit(role)` returns one active role of the caller's tenant by its id, without its name. It runs as its owner, so a seat that
+- `role_to_admit(role)` returns one active role of the caller's tenant by its id, without its name. `role_to_admit(role)` runs as its owner, so a seat that
   lists no roles gets the row. A manager outside the organization gives a role through this function
   ([Several kinds outside the organization](../membership/beside-an-organization.md#several-kinds-outside-the-organization)).
 - The trigger `tenancy_seat_kind_is_known` runs before a seat is inserted. It sets `InOrganization` from
@@ -642,7 +642,7 @@ The policies and your rules call these SQL functions:
 | `unit_parent(unit)` | A unit's parent as it was before the statement. | Owner | The units' policies |
 | `units_named(ids)` | The units of the seat's tenant among the ids, with name, path from the root and depth. No row for a seat outside the organization while `NarrowOutsideSeats` is on. Only signed-in users may run it. | Owner | `OrganizationService.UnitsByIdAsync` |
 | `seat_to_admit(seat)` | The seat of the caller's tenant with that id: its kind, whether the kind is inside the organization, and whether the seat is active. No row for a seat of another tenant or an id no seat has. A signed-in user gets an active seat alone, so a seat that is not active gives no row either. The scoped system role gets a seat of the tenant of its work, whatever its status. It answers one id, so it lists no seats. | Owner | `ITenancyQueries.SeatToAdmitAsync`, Membership's member service and kind guard |
-| `role_to_admit(role)` | The active role of the caller's tenant with that id: its audience, its resource, its starter role, its kinds and its permissions. It returns no name. No row for an archived role, a role of another tenant or an id no role has. It answers one id, so it lists no roles. | Owner | `ITenancyQueries.RoleToAdmitAsync`, `ITenancyRoleClient.FindRoleToAdmitAsync`, Membership's member service |
+| `role_to_admit(role)` | The active role of the caller's tenant with that id: its audience, its resource, its starter role, its kinds and its permissions. The function returns no name. The function returns no row for an archived role, a role of another tenant or an unknown id. The function takes one id and returns at most one row, so a caller cannot list the roles with `role_to_admit`. | Owner | `ITenancyQueries.RoleToAdmitAsync`, `ITenancyRoleClient.FindRoleToAdmitAsync`, Membership's member service |
 | `permission_manages_access(permission)` | Whether your catalogue marks the permission as managing access. | Caller | `TenancyCatalogue.ManagesAccess` |
 | `permission_is_contained(permission)` | Whether a seat hands the permission on only where it holds it. True for permissions that manage access, while [containment](roles-and-permissions.md#containment-on-or-off) is on. | Caller | `ContainAccessManagingPermissions` |
 | `starter_role_permissions(starter_role)` | The permissions a copy of that starter role holds, implied ones included. Null for an unknown starter role. | Caller | `TenancyCatalogue.StarterRoles` |
