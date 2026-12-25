@@ -1181,7 +1181,7 @@ Where the member service of one kind of resource loads, adds and saves the resou
 | [`ReadAsync(IReadOnlyCollection<TResourceId>, MemberReach<TResource>, CancellationToken)`](#readasyncireadonlycollectiontresourceid-memberreachtresource-cancellationtoken) | The resources of `resources` within `reach`, each with its members, read for showing: the unit of work does not track them. |
 | [`RolesWithAsync(string, CancellationToken)`](#roleswithasyncstring-cancellationtoken) | The roles in use that give `permission` to a member of the resource: from the rules, from the rows of the resource's role class, or from the application for roles kept elsewhere. |
 | [`HoldersFromAboveAsync(TResource, string, CancellationToken)`](#holdersfromaboveasynctresource-string-cancellationtoken) | The people who hold `permission` at a place of `resource`, or above that place, each once and in no order. |
-| [`FromPlaceAsync(TResource, IReadOnlyCollection<TMemberId>, CancellationToken)`](#fromplaceasynctresource-ireadonlycollectiontmemberid-cancellationtoken) | The ones of `members` that are members now of the place that the members of `resource` come from, `[At(MembersComeFromHere = true)]`. |
+| [`FromPlaceAsync(TResource, IReadOnlyCollection<TMemberId>, CancellationToken)`](#fromplaceasynctresource-ireadonlycollectiontmemberid-cancellationtoken) | Returns the members in `members` that are now members of the place that the members of `resource` come from (`[At(MembersComeFromHere = true)]`). |
 | [`Add(TResource)`](#addtresource) | Adds a new resource to the unit of work. |
 | [`ChangedBesides(IReadOnlySet<object>)`](#changedbesidesireadonlysetobject) | What the unit of work would write besides `parts`: the name of each kind of thing it holds a change to that is none of them, or none. |
 | [`SaveAsync(CancellationToken)`](#saveasynccancellationtoken) | Saves everything the unit of work holds, with the domain events raised, in one transaction. |
@@ -1269,7 +1269,7 @@ Task<IReadOnlyCollection<TMemberId>> FromPlaceAsync(
     CancellationToken cancellationToken)
 ```
 
-The ones of `members` that are members now of the place that the members of `resource` come from, `[At(MembersComeFromHere = true)]`. By default every one of them, for a resource without that setting.
+Returns the members in `members` that are now members of the place that the members of `resource` come from (`[At(MembersComeFromHere = true)]`). For a resource without that setting, the method returns all of them.
 
 **Parameters**
 
@@ -2015,7 +2015,7 @@ public interface IMemberRolePolicy<TResourceId, TRoleId>
 
 Says whether a role that exists may go to a member of one kind of resource: a rule of the application's own on top of the roles there are, such as roles an organization keeps for itself and never gives on a resource. The member service of that kind of resource asks it when a role is given; what was given once can always be taken back, so it is not asked when a role is taken.
 
-Optional. Without one every role there is may go to a member. The member service checks the permission that manages the members before the caller gives a role.
+Without an implementation, a member can get every role. The member service checks the permission that manages the members before the caller gives a role.
 
 Implement one of the two methods. A rule about the role alone goes in [`MayHoldAsync`](#mayholdasynctroleid-cancellationtoken). A rule that depends on the resource, or on who gives the role, goes in [`MayHoldAsync`](#mayholdasynctresourceid-troleid-memberkind-cancellationtoken), for example a list of roles that a guest may give in a workshop. The member service calls `MayHoldAsync(resource, role, giver, cancellationToken)`. By default, that overload calls `MayHoldAsync(role, cancellationToken)`.
 
@@ -2052,7 +2052,7 @@ ValueTask<bool> MayHoldAsync(
     CancellationToken cancellationToken)
 ```
 
-Whether `giver` may give `role` to a member of `resource`. By default the answer of [`MayHoldAsync`](#mayholdasynctroleid-cancellationtoken).
+Whether `giver` may give `role` to a member of `resource`. By default the method returns the result of [`MayHoldAsync`](#mayholdasynctroleid-cancellationtoken).
 
 **Parameters**
 

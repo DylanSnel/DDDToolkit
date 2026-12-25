@@ -297,7 +297,7 @@ for the tenant's shape.
 - `projects.guests.manage`, because at a unit it decides which guests see every project there.
 - `projects.workshops.staff`, because a seat that holds this permission at a unit can change the leads of every workshop there.
 - `projects.workshops.visitors`, because a seat that holds this permission at a unit can add guests to every workshop there.
-- `projects.shifts.people`, because it decides who is on a shift. A role at a unit does not reach a shift
+- `projects.shifts.people`, because a seat that holds this permission on a shift can add people to the shift. A role at a unit does not reach a shift
   ([Shifts and their guests](#shifts-and-their-guests)).
 
 So a seat can give Crew lead or Area manager only when it holds the role's access-managing permissions at the unit,
