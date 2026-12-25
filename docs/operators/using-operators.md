@@ -232,7 +232,7 @@ The start-up task calls `SyncAsync` before `AddFirstAsync`, as system work:
 | `SyncAsync(ct)` | Writes the roles of the code to the table. |
 | `AddAsync(name, description, permissions, ct)` | Adds a role. The key comes from the name, for example `customer-care`. |
 | `RenameAsync(id, name, description, ct)` | Changes the name and the description. The key stays the same. |
-| `ChangePermissionsAsync(id, permissions, ct)` | Replaces the permissions. The change holds from the next request of each operator with the role. |
+| `ChangePermissionsAsync(id, permissions, ct)` | Replaces the permissions. The change takes effect at the next request of each operator with the role. |
 | `RemoveAsync(id, ct)` | Removes a role that no operator has. The row stays in the table. |
 
 `IOperatorRoleService` checks no permission, so the request has `[RequiresOperatorPermission]`. The service does check two
@@ -286,11 +286,13 @@ marked list names the token roles whose database role may run the function:
 ```csharp
 public static class BackofficeTokenRoles
 {
+    public const string Operator = "operator";
+
     [OperatorTokenRoles]
-    public static IReadOnlyList<string> Operators { get; } = ["operator"];
+    public static IReadOnlyList<string> Operators { get; } = [Operator];
 }
 
-[RowAccess<Operator>(RowOperations.Create | RowOperations.Change, To = [RowAccessRoles.TokenPrefix + "operator"])]
+[RowAccess<Operator>(RowOperations.Create | RowOperations.Change, To = [RowAccessRoles.TokenPrefix + BackofficeTokenRoles.Operator])]
 public static partial class OperatorManagersChangeTheOperators
 {
     public static bool Allows(Operator @operator, IRowUser user) => user.HoldsOperatorPermission(OperatorPermissionNames.Manage);
@@ -317,7 +319,7 @@ public static partial class AdminsIAm
             && @operator.Grants.Any(grant => grant.RevokedAt == null && grant.Role == OperatorRoles.Admin);
 }
 
-[RowAccess<Operator>(RowOperations.Create | RowOperations.Change, To = [RowAccessRoles.TokenPrefix + "operator"])]
+[RowAccess<Operator>(RowOperations.Create | RowOperations.Change, To = [RowAccessRoles.TokenPrefix + BackofficeTokenRoles.Operator])]
 public static partial class AdminsManageTheOperators
 {
     public static bool Allows(Operator @operator, IRowUser user) => AdminsIAm.Ids(user).Any();
