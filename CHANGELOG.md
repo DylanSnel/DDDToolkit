@@ -25,6 +25,17 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 - The pages of Tenancy and the agent skill describe `TenantToProvision` of DTS Pro with a `null` `AdminIdentity`, which makes a
   tenant without an administrator.
 
+## [0.74.1] - 2026-12-25
+
+DTS Pro 0.74.1 comes out with this release.
+
+### Fixed
+
+- A module handles an integration event that the same module publishes. `OutboxProcessor` keeps the stored `Attempts` on
+  the outbox row while the sinks run, so the save of the inbox writes no outbox row. Before, that save wrote the raised
+  `Attempts` as the scoped system role. Postgres refused the save with `42501 permission denied` when that role held no
+  `UPDATE` privilege on the outbox table.
+
 ## [0.74.0] - 2026-12-25
 
 DTS Pro 0.74.0 comes out with this release. This version changes only the docs and the agent skill.

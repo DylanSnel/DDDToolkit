@@ -642,7 +642,7 @@ Tenancy/
     Worklist/                                               no domain project, since DTS.Worklist has the row class
       Examples.Tenancy.Worklist.Application        ListMyWorkQuery, which reads through the DataLoader of the package
       Examples.Tenancy.Worklist.Infrastructure     the context with the rows and the inbox, marked [SupabaseMigrations], its migrations, the row rules in Access/, AddWorklistInfrastructure
-      Examples.Tenancy.Worklist.Api                the module's entry, WorklistModule, and the GraphQL field myWork. The module has no routes
+      Examples.Tenancy.Worklist.Api                the module's entry, WorklistModule, and the GraphQL field myWorkItems. The module has no routes
   Shared/
     Examples.Tenancy.Shared.Application            what the modules' application projects do the same way: PageSizes, which holds a paged query to one end of its list and to the list's own sizes
     Examples.Tenancy.Shared.Domain                 what several modules share and none owns: DateRange, a project's planned range and the days an inspection covers
