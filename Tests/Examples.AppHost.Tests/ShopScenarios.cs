@@ -118,7 +118,11 @@ public abstract class ShopScenarios<TAppHost>(ShopFixture<TAppHost> shop) where 
                     payment { status order }
                     shipment { destination order } } }
                 """)).GetProperty("order");
-            return order.GetProperty("shipment").ValueKind == JsonValueKind.Object;
+
+            // The gateway reads the order before the shipment. An order that is confirmed between those two reads comes
+            // back as PLACED with a shipment, so the test asks again.
+            return order.GetProperty("shipment").ValueKind == JsonValueKind.Object
+                && order.GetProperty("status").GetString() == "CONFIRMED";
         });
 
         // Ordering answered the order, Catalog and Inventory the product, Payments the payment, Shipping the van.
