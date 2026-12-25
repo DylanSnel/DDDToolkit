@@ -1,4 +1,6 @@
+using System.Data.Common;
 using System.Diagnostics;
+using System.Runtime.CompilerServices;
 using System.Text.Json;
 using DTS.DDD.Abstractions.Access;
 using DTS.DDD.Access;
@@ -34,6 +36,8 @@ namespace DTS.DDD.EntityFramework.Interceptors;
 /// the aggregate. <see cref="OutboxProcessor{TContext}"/> delivers it later, at least once. Where the
 /// outbox keeps an event log (<see cref="OutboxOptions.KeepEventLog"/>), one <see cref="EventLogEntry"/> per
 /// kept event is added in the same way, with who acted on it, so it commits or rolls back with both.
+/// After the commit of those rows the interceptor wakes the <see cref="OutboxBackgroundService{TContext}"/> of this
+/// process. For a save inside a transaction, the commit of that transaction wakes the service.
 /// </para>
 /// <para>
 /// The synchronous <c>SaveChanges</c> blocks on the asynchronous dispatch delegate. That is safe in
@@ -56,10 +60,18 @@ namespace DTS.DDD.EntityFramework.Interceptors;
 /// under a pool. So a kept event is written from a pooled context without a scope as well.
 /// </para>
 /// </summary>
-public sealed class PublishDomainEventsInterceptor : SaveChangesInterceptor
+public sealed class PublishDomainEventsInterceptor : SaveChangesInterceptor, IDbTransactionInterceptor
 {
+    /// <summary>
+    /// The contexts with outbox rows that are not committed yet. The table is static, because a scoped context and a
+    /// pooled context reach this interceptor through different instances. The table holds its keys weakly, so the garbage
+    /// collector removes the entry of a context that nothing else refers to.
+    /// </summary>
+    private static readonly ConditionalWeakTable<DbContext, OutboxSignals> Uncommitted = new();
+
     private readonly IServiceProvider _serviceProvider;
     private readonly DDDEntityFrameworkOptions _options;
+    private readonly OutboxSignals? _signals;
 
     /// <summary>
     /// Whether this interceptor's own provider was asked for a scoped service and gave no refusal, so it may be
@@ -78,6 +90,7 @@ public sealed class PublishDomainEventsInterceptor : SaveChangesInterceptor
     {
         _serviceProvider = serviceProvider ?? throw new ArgumentNullException(nameof(serviceProvider));
         _options = options ?? throw new ArgumentNullException(nameof(options));
+        _signals = (OutboxSignals?)serviceProvider.GetService(typeof(OutboxSignals));
     }
 
     /// <summary>The delivery configuration this interceptor saves with, which a wiring check reads.</summary>
@@ -108,6 +121,67 @@ public sealed class PublishDomainEventsInterceptor : SaveChangesInterceptor
         }
 
         return result;
+    }
+
+    /// <inheritdoc />
+    public override int SavedChanges(SaveChangesCompletedEventData eventData, int result)
+    {
+        SignalWhenSaved(eventData.Context);
+        return result;
+    }
+
+    /// <inheritdoc />
+    public override ValueTask<int> SavedChangesAsync(SaveChangesCompletedEventData eventData, int result, CancellationToken cancellationToken = default)
+    {
+        SignalWhenSaved(eventData.Context);
+        return ValueTask.FromResult(result);
+    }
+
+    void IDbTransactionInterceptor.TransactionCommitted(DbTransaction transaction, TransactionEndEventData eventData)
+        => SignalCommit(eventData.Context);
+
+    Task IDbTransactionInterceptor.TransactionCommittedAsync(DbTransaction transaction, TransactionEndEventData eventData, CancellationToken cancellationToken)
+    {
+        SignalCommit(eventData.Context);
+        return Task.CompletedTask;
+    }
+
+    void IDbTransactionInterceptor.TransactionRolledBack(DbTransaction transaction, TransactionEndEventData eventData)
+        => Forget(eventData.Context);
+
+    Task IDbTransactionInterceptor.TransactionRolledBackAsync(DbTransaction transaction, TransactionEndEventData eventData, CancellationToken cancellationToken)
+    {
+        Forget(eventData.Context);
+        return Task.CompletedTask;
+    }
+
+    /// <summary>
+    /// Sets the signal after a save outside a transaction of the caller, because the database has committed that save. For
+    /// a save inside a transaction, the commit of that transaction sets the signal.
+    /// </summary>
+    private static void SignalWhenSaved(DbContext? context)
+    {
+        if (context?.Database.CurrentTransaction is null)
+        {
+            SignalCommit(context);
+        }
+    }
+
+    private static void SignalCommit(DbContext? context)
+    {
+        if (context is not null && Uncommitted.TryGetValue(context, out var signals))
+        {
+            Uncommitted.Remove(context);
+            signals.Set(context.GetType());
+        }
+    }
+
+    private static void Forget(DbContext? context)
+    {
+        if (context is not null)
+        {
+            Uncommitted.Remove(context);
+        }
     }
 
     private async Task DeliverAsync(DbContext context, CancellationToken cancellationToken)
@@ -152,6 +226,11 @@ public sealed class PublishDomainEventsInterceptor : SaveChangesInterceptor
             {
                 // Rows on the saving context, and no scoped service: any context can write them.
                 WriteToOutbox(context, batch, outbox, logging);
+                if (_signals is not null)
+                {
+                    Uncommitted.AddOrUpdate(context, _signals);
+                }
+
                 continue;
             }
 

@@ -10,6 +10,15 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 
 ## [Unreleased]
 
+### Changed
+
+- A commit that wrote rows to an outbox wakes the `OutboxBackgroundService<TContext>` of the same process. The service delivers
+  the events right after the commit. Before this version the events waited for the next poll.
+- For a save inside a transaction, the commit of that transaction wakes the service.
+- `pollingInterval` of `AddOutboxBackgroundService` is now the longest wait between two drains. The poll delivers retries, and the
+  rows of a process that stopped or that runs no service.
+- Two replicas on one outbox claim their rows as before, so a signal adds no second delivery.
+
 ## [0.76.0] - 2026-12-25
 
 DTS Pro 0.76.0 comes out with this release.

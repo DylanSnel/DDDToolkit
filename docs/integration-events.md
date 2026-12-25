@@ -501,8 +501,8 @@ hands over that body as it is.
 A direct call from Ordering into Billing runs inside Ordering's transaction. If Billing throws, Ordering's order is
 rolled back. A bug in an unrelated module can then refuse an order.
 
-The outbox separates the two. Ordering commits, and the row is stored durably. The consumers run afterwards, on the
-background service's next poll. If Billing fails, Billing's handler is retried later, and the order stays committed.
+The outbox separates the two. Ordering commits, and the row is stored durably. The commit wakes the background
+service, and the consumers run after that. If Billing fails, Billing's handler is retried later, and the order stays committed.
 
 ### Each handler has its own inbox row
 
@@ -1115,7 +1115,9 @@ consumer, so the module's handlers keep their progress across a retry.
   message that arrives again after its row was deleted is applied again.
 - **Order is best effort.** The processor loads the oldest rows first. But a failed message is retried after messages
   written later, two processors can interleave, and a queue has its own order. Do not depend on delivery order.
-- **Delivery is not immediate.** It happens on the next poll of the background service, after the commit.
+- **Delivery happens after the commit.** The commit wakes the background service of the same process. A commit in a
+  process without that service waits for the next poll. See
+  [Running the processor](event-delivery.md#running-the-processor).
 - **Nothing is lost, and nothing is published for a rolled-back transaction.** The outbox guarantees this, because the
   same transaction writes the rows and the aggregate.
 

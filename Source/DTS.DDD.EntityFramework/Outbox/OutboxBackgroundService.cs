@@ -9,7 +9,11 @@ namespace DTS.DDD.EntityFramework.Outbox;
 /// <summary>Polling settings for <see cref="OutboxBackgroundService{TContext}"/>.</summary>
 public sealed class OutboxBackgroundServiceOptions<TContext> where TContext : DbContext
 {
-    /// <summary>How long to wait between polls when the outbox is empty. Defaults to five seconds.</summary>
+    /// <summary>
+    /// How long the service waits for a signal before it reads the outbox without a signal. The default is five seconds.
+    /// A commit in this process wakes the service at once. The poll delivers the retries that are due, and
+    /// the rows of a process that stopped or that runs no service.
+    /// </summary>
     public TimeSpan PollingInterval { get; set; } = TimeSpan.FromSeconds(5);
 
     /// <summary>How many messages one <see cref="OutboxProcessor{TContext}.ProcessPendingAsync"/> call takes. Defaults to 100.</summary>
@@ -17,11 +21,16 @@ public sealed class OutboxBackgroundServiceOptions<TContext> where TContext : Db
 }
 
 /// <summary>
-/// Hosted service that polls the outbox of <typeparamref name="TContext"/> every
-/// <see cref="OutboxBackgroundServiceOptions{TContext}.PollingInterval"/>, draining it batch by batch
-/// while messages keep being delivered. Each batch runs in its own service scope, so the processor
+/// Hosted service that drains the outbox of <typeparamref name="TContext"/> batch by batch while messages keep being
+/// delivered. It drains at start-up, after each commit in this process that wrote rows to the outbox, and when
+/// <see cref="OutboxBackgroundServiceOptions{TContext}.PollingInterval"/> passes without such a commit. Each batch runs in its own service scope, so the processor
 /// and the handlers get a fresh <typeparamref name="TContext"/>. Failures are logged and the next
-/// tick tries again. Register with <c>services.AddOutboxBackgroundService&lt;TContext&gt;(interval)</c>.
+/// drain tries again. Register with <c>services.AddOutboxBackgroundService&lt;TContext&gt;(interval)</c>.
+/// <para>
+/// The interceptors that <c>UseDDDToolkit</c> adds set the signal after the commit. Inside a
+/// <c>TransactionScope</c> the save sets the signal before the commit. The commit of a <c>DbTransaction</c> by the host
+/// sets no signal. The rows of both transactions wait for the poll.
+/// </para>
 /// <para>
 /// Where the host requires an explicit current user, system work is the current user from before the scope hands out its
 /// processor, and with it its <typeparamref name="TContext"/>, until the batch is done. So whatever makes
@@ -48,7 +57,7 @@ public sealed class OutboxBackgroundService<TContext> : BackgroundService where 
     /// <inheritdoc />
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
-        using var timer = new PeriodicTimer(_options.PollingInterval);
+        var signal = Signal();
 
         do
         {
@@ -65,7 +74,7 @@ public sealed class OutboxBackgroundService<TContext> : BackgroundService where 
                 _logger.LogError(exception, "Processing the outbox of {Context} failed; retrying after {Interval}.", typeof(TContext).Name, _options.PollingInterval);
             }
         }
-        while (await WaitForNextTickAsync(timer, stoppingToken).ConfigureAwait(false));
+        while (await WaitForNextDrainAsync(signal, stoppingToken).ConfigureAwait(false));
     }
 
     /// <summary>
@@ -90,11 +99,26 @@ public sealed class OutboxBackgroundService<TContext> : BackgroundService where 
         while (delivered > 0 && !cancellationToken.IsCancellationRequested);
     }
 
-    private static async Task<bool> WaitForNextTickAsync(PeriodicTimer timer, CancellationToken cancellationToken)
+    /// <summary>
+    /// Returns the signal that the interceptors of this host set. Without the registration of <see cref="OutboxSignals"/>
+    /// nothing sets the signal, and the service only polls.
+    /// </summary>
+    private OutboxSignal Signal()
+    {
+        using var scope = _scopeFactory.CreateScope();
+        return scope.ServiceProvider.GetService<OutboxSignals>()?.For(typeof(TContext)) ?? new OutboxSignal();
+    }
+
+    /// <summary>
+    /// Waits for a commit or for the polling interval, whichever comes first. The wait clears the signal before the
+    /// drain reads the table. A commit during the drain sets the signal again. The service then runs one more drain.
+    /// </summary>
+    private async Task<bool> WaitForNextDrainAsync(OutboxSignal signal, CancellationToken cancellationToken)
     {
         try
         {
-            return await timer.WaitForNextTickAsync(cancellationToken).ConfigureAwait(false);
+            await signal.WaitAsync(_options.PollingInterval, cancellationToken).ConfigureAwait(false);
+            return true;
         }
         catch (OperationCanceledException)
         {
