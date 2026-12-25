@@ -8935,7 +8935,7 @@ Registration of Tenancy's storage-agnostic parts. The storage package registers 
 | [`AddTenancyDomainsCore(IServiceCollection, Action<TenancyDomainOptions<TTenantDomainId>>?)`](#addtenancydomainscoreiservicecollection-actiontenancydomainoptionsttenantdomainid) | Registers the domain service, closed over the application's domain class, for an application whose tenants verify their sign-in domains: everything of domains except their repository, which the storage package registers. |
 | [`AddTenancyJoinRequestsCore(IServiceCollection)`](#addtenancyjoinrequestscoreiservicecollection) | Registers the join service, closed over the application's join request class, for an application whose tenants let people join through a verified domain. |
 | [`AddTenancyOperatorAccess(IServiceCollection)`](#addtenancyoperatoraccessiservicecollection) | Registers the check of Tenancy's operator cases for the requests of `TRequests`: [`TenancyRequirement.Operator`](access.md#tenancyrequirementoperator) and [`TenancyRequirement.OperatorIn<TTenantId>`](access.md#tenancyrequirementoperatorinttenantid), which a request declares with [`OperatorAttribute`](access.md#operatorattribute). |
-| [`AddTenancyAccess(IServiceCollection)`](#addtenancyaccessiservicecollection) | Adds Tenancy's access check for the requests of a module without a context, for example a module that only calls a tide service: |
+| [`AddTenancyAccess(IServiceCollection)`](#addtenancyaccessiservicecollection) | Adds Tenancy's access check for the requests of a module without a context. |
 | [`AddTenancyPermissions(IServiceCollection, IEnumerable<Permission>)`](#addtenancypermissionsiservicecollection-ienumerablepermission) | Adds permissions to the catalogue by hand. |
 | [`SyncStarterRoles(IServiceCollection)`](#syncstarterrolesiservicecollection) | Brings every tenant's roles up to the starter roles they were made from, in the background, once the host has started: after its start-up checks, when it runs them, and after every hosted service has started. |
 
@@ -9100,7 +9100,7 @@ public static IServiceCollection AddTenancyAccess<TTenantId, TSeatId, TUnitId, T
     where TRequests : class, IRequireAccess
 ```
 
-Adds Tenancy's access check for the requests of a module without a context, for example a module that only calls a tide service:
+Adds Tenancy's access check for the requests of a module without a context. An example is a module that only calls a tide service:
 
 ```csharp
 services.AddTenancyAccess<ITidesRequest>();
