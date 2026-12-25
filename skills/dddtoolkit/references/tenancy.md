@@ -337,19 +337,22 @@ public sealed partial class ShopSeat
 - **A role for a guest on a resource names the kinds of seat in `Kinds`.** Write `Kinds: [HarborSeatKinds.Guest]` on the
   `StarterRole`, or call `roles.CreateAsync(..., kinds: [HarborSeatKinds.Guest])`. The role gets the audience
   `RoleAudience.Outside`, so leave `Audience` out. `RoleAudience.Outside` without `Kinds` is a role for every kind outside the
-  organization. The kinds are fixed when the role is made. Every permission of the role must list every kind of the role in its
-  `Kinds`. The refusal is `Tenancy.Role.Permission-NotForKind`, and the catalogue refuses a starter role with a
-  permission of another kind at start-up. A list
-  with a kind inside the organization, or an empty list, gives `Tenancy.Role.Kinds-Invalid`. List the roles for one kind with
-  `roles.ListForKindAsync(kind, ct)`. Build a role screen with `catalogue.PermissionsFor(RoleAudience.Outside, kinds)`. The column
-  `Roles.Kinds` needs an EF Core migration. Declare a set for each kind
-  on the resource: `Roles.External(TenancyFunctions.RolesWithPermission, sets: [RoleSet.Named("Staff", kinds:
-  [SeatKinds.InOrganization]), RoleSet.Named("Visitors", kinds: [HarborSeatKinds.Guest], membersManagedWith:
-  WorkshopPermissions.Visitors)])`. The first set is for the kinds inside the organization. The member service gives a role with `Outside` only to a member of the
-  kinds of the role, and refuses the role for another member with `Membership.Role.NotInSet`. A permission that a guest holds lists the guest's kind in `Kinds`.
+  organization. The kinds are fixed when the role is made. The column `Roles.Kinds` needs an EF Core migration.
+- **Every permission of a role with `Kinds` lists every kind of the role in the `Kinds` of the permission.** `CreateAsync` and
+  `SetPermissionsAsync` refuse a permission of another kind with `Tenancy.Role.Permission-NotForKind`. The catalogue refuses a
+  starter role with a permission of another kind at start-up. `CreateAsync` refuses an empty list and a kind inside the organization
+  with `Tenancy.Role.Kinds-Invalid`.
+- `roles.ListForKindAsync(kind, ct)` returns the roles for one kind. `catalogue.PermissionsFor(RoleAudience.Outside, kinds)` returns
+  the permissions for a role screen.
+- **Declare a role set for each kind on the resource.** The first set is for the kinds inside the organization:
+  `Roles.External(TenancyFunctions.RolesWithPermission, sets: [RoleSet.Named("Staff", kinds: [SeatKinds.InOrganization]),
+  RoleSet.Named("Visitors", kinds: [HarborSeatKinds.Guest], membersManagedWith: WorkshopPermissions.Visitors)])`. The member service
+  gives a role with `Outside` only to a member of the kinds of the role. The member service refuses the role for another member with
+  `Membership.Role.NotInSet`. A permission that a guest holds lists the guest's kind in `Kinds`.
 - **A kind outside the organization manages members only with `membersMayManage: true` on its `RoleSet.Named`.** The host refuses to
   start when a permission that manages access lists a kind outside the organization without the setting. With `Roles.External` and
-  `NarrowOutsideSeats` on (the default), a manager outside the organization adds members without a role. A caller inside the organization gives the role.
+  `NarrowOutsideSeats` on (the default), a manager outside the organization adds members without a role. A caller inside the
+  organization gives the role.
 - **A query for an access check takes `db.Tenancy().RolesThatGive(permission)`.** `RolesWithPermission` returns nothing to a seat
   outside the organization while `NarrowOutsideSeats` is on.
 - **A role can be for one resource.** `roles.CreateForResourceAsync(workshop.Id.Value, name, description, permissions, ct)`
