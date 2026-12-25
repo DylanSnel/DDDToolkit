@@ -42,7 +42,8 @@ public partial class Product
     {
         ArgumentNullException.ThrowIfNull(price);
 
-        if (Price == price)
+        // A loaded price is a Money, and a Money never equals a ValidMoney. The check compares the amount and the currency.
+        if (Price.Amount == price.Amount && Price.Currency == price.Currency)
         {
             return;
         }

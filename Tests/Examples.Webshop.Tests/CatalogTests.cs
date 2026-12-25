@@ -1,8 +1,11 @@
 using DTS.DDD.Testing;
 using Examples.Webshop.Catalog;
+using Examples.Webshop.Catalog.Infrastructure.Persistence;
 using Examples.Webshop.Ordering;
 using Examples.Webshop.SharedKernel;
 using FluentAssertions;
+using Microsoft.Data.Sqlite;
+using Microsoft.EntityFrameworkCore;
 
 namespace Examples.Webshop.Tests;
 
@@ -29,6 +32,28 @@ public class CatalogTests
 
         scenario.When(product => product.ChangePrice(new Money(9.50m, Money.Euro).ToValid())).RaisedExactly<ProductPriceChanged>();
         scenario.When(product => product.ChangePrice(new Money(9.50m, Money.Euro).ToValid())).RaisedNothing();
+    }
+
+    [Fact]
+    public async Task The_same_price_announces_nothing_for_a_product_that_the_database_loaded()
+    {
+        await using var connection = new SqliteConnection("Data Source=:memory:");
+        await connection.OpenAsync(TestContext.Current.CancellationToken);
+        var options = new DbContextOptionsBuilder<CatalogContext>().UseSqlite(connection).Options;
+        await using (var catalog = new CatalogContext(options))
+        {
+            await catalog.Database.EnsureCreatedAsync(TestContext.Current.CancellationToken);
+            catalog.Add(Mug());
+            await catalog.SaveChangesAsync(TestContext.Current.CancellationToken);
+        }
+
+        await using (var catalog = new CatalogContext(options))
+        {
+            var loaded = await catalog.Products.SingleAsync(TestContext.Current.CancellationToken);
+
+            // The loaded price is a Money and the new price is a ValidMoney.
+            AggregateScenario.Given(loaded).When(product => product.ChangePrice(new Money(8m, Money.Euro).ToValid())).RaisedNothing();
+        }
     }
 
     [Fact]

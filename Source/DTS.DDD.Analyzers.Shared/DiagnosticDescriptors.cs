@@ -919,6 +919,15 @@ internal static class DiagnosticDescriptors
         isEnabledByDefault: true,
         description: "DTS.DDD.HotChocolate leaves a member marked [Bookkeeping] or [Internal] out of every type that binds its fields by convention. A call to descriptor.Field(x => x.Member).Ignore() in the Configure method of an [ObjectType<T>] class, or of an ObjectType<T>, hides the member in that one type and repeats a fact about the entity in the API layer. [Bookkeeping] marks a stored member that a package keeps for its own work. [Internal] marks a member that is never stored. Ignore(false) is not reported.");
 
+    public static readonly DiagnosticDescriptor TwinComparedWithPlainValue = Create(
+        id: "DDD00131",
+        title: "A value object is not compared with its always-valid twin",
+        messageFormat: "A '{0}' and a '{1}' are never equal, because they are records of different types. Compare the components, or call ToValid() on the '{0}'.",
+        category: Usage,
+        DiagnosticSeverity.Warning,
+        isEnabledByDefault: true,
+        description: "The always-valid twin of a value object derives from the value object. Record equality compares the runtime type, so a plain value and its twin are unequal when every component is the same. An example is a loaded EmailAddress and the ValidEmailAddress of a request. Compare Value of a single value object, compare the components of another value object, or call ToValid() on the plain value. A comparison in an expression tree is not reported, because Entity Framework translates the comparison to the columns.");
+
     public static readonly DiagnosticDescriptor RequestNameSuffix = Create(
         id: "DDD00124",
         title: "A command ends in Command and a query ends in Query",

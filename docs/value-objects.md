@@ -339,6 +339,10 @@ twin to twin (call `ToValid()` on the plain value), or compare the components. T
 type. So a twin and a plain value with the same components have the same hash code, which is allowed and causes no
 harm.
 
+The diagnostic [DDD00131](diagnostics.md#ddd00131) warns about `==`, `!=` and `Equals` between a value object and its
+twin. A property such as `Email` holds a plain `EmailAddress` after Entity Framework loads the row. Before that, the same
+property can hold the twin that a method assigned. So compare `Value` or the components in domain code.
+
 > [!NOTE]
 > **Why a value object cannot be sealed or a struct.** `ValidEmailAddress` derives from `EmailAddress`. Three things
 > depend on that:
