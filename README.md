@@ -252,7 +252,7 @@ not published on nuget.org. Their docs are on this site.
 | `DylansTechStack.Pro.Operators.Abstractions` | The value objects of Operators, such as `OperatorAddress` and `OperatorRoleKey`, for a contracts project. |
 | `DylansTechStack.Pro.Operators.EntityFramework` | The tables of Operators in a context of your own, the repository and the registration of the service. |
 | `DylansTechStack.Pro.Operators.DataLoaders` | A GreenDonut DataLoader for operators by id. |
-| `DylansTechStack.Pro.Tenancy.SupportAccess` | [Support access](docs/support-access/overview.md), an optional part of Tenancy: an operator reads what a seat reads, after that seat gave consent. The package contains no database code. |
+| `DylansTechStack.Pro.Tenancy.SupportAccess` | [Support access](docs/support-access/overview.md), an optional part of Tenancy. An operator reads what a seat reads, after that seat gave consent. The package contains no database code. |
 | `DylansTechStack.Pro.Tenancy.SupportAccess.Abstractions` | The value objects of Support access, such as `SupportReason` and `SupportOperatorName`, for a contracts project. |
 | `DylansTechStack.Pro.Tenancy.SupportAccess.EntityFramework` | The tables of Support access in the context with the tables of Tenancy, the repository and the registration of the service. |
 | `DylansTechStack.Pro.Audit.Abstractions` | `[Audited]`, `[AuditScope]` and `AuditCategory`, for a domain project. |

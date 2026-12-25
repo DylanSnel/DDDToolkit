@@ -1518,7 +1518,7 @@ using (TenancyUsers.Begin(seat))
 | Member | Summary |
 |---|---|
 | [`ResolveAsync(CurrentUserSnapshot, string?, CancellationToken)`](#resolveasynccurrentusersnapshot-string-cancellationtoken) | The Tenancy user for `user` in the tenant `tenantSlug` names: its active seat there, or nobody and why, as [`TenantSelection.ResolveAsync`](#resolveasynccurrentusersnapshot-string-cancellationtoken-1) answers it. |
-| [`ResolveSupportAsync(CurrentUserSnapshot, string?, string, CancellationToken)`](#resolvesupportasynccurrentusersnapshot-string-string-cancellationtoken) | The Tenancy user of an operator in a support session: the seat that gave the consent, with [`ITenancyUser.SupportSession`](#itenancyuser) set, or nobody with [`TenancyRefusals.SupportEnded`](refusals.md#tenancyrefusals). |
+| [`ResolveSupportAsync(CurrentUserSnapshot, string?, string, CancellationToken)`](#resolvesupportasynccurrentusersnapshot-string-string-cancellationtoken) | The Tenancy user of an operator in a support session. |
 
 #### `ResolveAsync(CurrentUserSnapshot, string?, CancellationToken)`
 
@@ -1547,7 +1547,7 @@ Task<ITenancyUser> ResolveSupportAsync(
     CancellationToken cancellationToken)
 ```
 
-The Tenancy user of an operator in a support session: the seat that gave the consent, with [`ITenancyUser.SupportSession`](#itenancyuser) set, or nobody with [`TenancyRefusals.SupportEnded`](refusals.md#tenancyrefusals). The default has no support sessions and always returns the result of [`ResolveAsync`](#resolveasynccurrentusersnapshot-string-cancellationtoken).
+The Tenancy user of an operator in a support session. The user is the seat that gave the consent, with [`ITenancyUser.SupportSession`](#itenancyuser) set, or nobody with [`TenancyRefusals.SupportEnded`](refusals.md#tenancyrefusals). The default has no support sessions and always returns the result of [`ResolveAsync`](#resolveasynccurrentusersnapshot-string-cancellationtoken).
 
 **Parameters**
 
