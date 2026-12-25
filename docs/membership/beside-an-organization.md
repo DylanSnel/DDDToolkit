@@ -208,8 +208,9 @@ With Tenancy, the class that Membership's generator writes for the member class 
 ## Members from the company of a crew
 
 Harbor Works hires contractor companies. A company is a resource with members, and so is a crew of that company on the crane
-project. Tove leads the crew of Birch Cranes, and her seat has the kind `HarborSeatKinds.Contractor`. Tove can add only the
-people of Birch Cranes to the crew. A person who leaves Birch Cranes has no access to the crew from that moment.
+project. This example adds companies, crews and the seat kind `HarborSeatKinds.Contractor`, which the Tenancy sample does not have.
+Mira works for Birch Cranes and leads its crew, with a seat of the kind `HarborSeatKinds.Contractor`. Mira can add only the people
+of Birch Cranes to the crew. A person who leaves Birch Cranes has no access to the crew from that moment.
 
 `[At(MembersComeFromHere = true)]` marks the company as the place of the members from outside the organization:
 
@@ -234,23 +235,23 @@ member service refuses. Grey is a person with a member row that does not count.
 flowchart LR
     birch["<b>Birch Cranes</b><br/><small>the company</small>"]
     crew["<b>Crane crew</b><br/><small>CompanyId: Birch Cranes</small>"]
-    tove["<b>Tove</b><br/><small>member of Birch Cranes</small>"]
-    leo["<b>Leo</b><br/><small>left Birch Cranes</small>"]
-    mira["<b>Mira</b><br/><small>of another company</small>"]
+    mira["<b>Mira</b><br/><small>member of Birch Cranes</small>"]
+    left["<b>A crane driver</b><br/><small>left Birch Cranes</small>"]
+    other["<b>Another guest</b><br/><small>of another company</small>"]
     rhea["<b>Rhea</b><br/><small>staff of Harbor Works</small>"]
     birch -- "members come from here" --> crew
-    tove -- "counts" --> crew
+    mira -- "counts" --> crew
     rhea -- "counts" --> crew
-    leo -. "row does not count" .-> crew
-    mira -- "refused" --x crew
+    left -. "row does not count" .-> crew
+    other -- "refused" --x crew
     classDef strong fill:#5b2ec933,stroke:#5b2ec9,stroke-width:2px
     classDef good fill:#1f8a5b26,stroke:#1f8a5b
     classDef muted fill:none,stroke:#9a9ab5,stroke-dasharray:4 3,color:#9a9ab5
     classDef bad fill:#c93c3c24,stroke:#c93c3c
     class crew strong
-    class tove,rhea good
-    class leo muted
-    class mira bad
+    class mira,rhea good
+    class left muted
+    class other bad
 ```
 
 - **The setting limits only seats outside the organization.** Rhea joins the crew without being a member of Birch Cranes.
@@ -260,7 +261,7 @@ flowchart LR
   change in the company changes no row of a crew. A leader who left the company manages nobody.
 - **The sample uses the setting for the shifts of a project.** The guests of a shift come from the crew of the project
   ([Shifts and their guests](../tenancy/sample/who-may-do-what.md#shifts-and-their-guests)).
-- **The member row stays.** Leo's row on the crew counts again when Leo returns to Birch Cranes. Call `RemoveAsync` to remove the row.
+- **The member row stays.** The row of the crane driver on the crew counts again when the crane driver returns to Birch Cranes. Call `RemoveAsync` to remove the row.
 - **An empty place has no members.** Nobody from outside the organization counts on a crew without a company.
 - **On Postgres the functions of the crew follow the same rule**, and a policy refuses the member row of a person of another company
   ([Members from a place](postgres.md#members-from-a-place)).

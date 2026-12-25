@@ -257,11 +257,12 @@ public sealed partial class ShopSeat
   `HoldsAtAsync` per row. A read source that is not Entity Framework asks `access.In(source, executor)`.
 - **A handler of another module reads the tenant, roles and units through `TenancyClient`**, the alias of
   `ITenancyClient<...>` that the `TenancyIds` line writes. `AddTenancy` registers it. The methods are `TenantAsync`,
-  `TenantOrNullAsync`, `IsActiveUnitAsync`, `FindUnitAsync`, `ListActiveUnitsAsync`, `FindRoleAsync`, `RolesByIdAsync`,
-  `FindStarterRoleAsync(key)`, `ListActiveRolesAsync`, `HoldsAtAsync`, `HoldsAtTenantAsync`, `ListUnitsWhereIHoldAsync`,
+  `TenantOrNullAsync`, `IsActiveUnitAsync`, `FindUnitAsync`, `ListActiveUnitsAsync`, `FindRoleAsync`, `FindRoleToAdmitAsync`,
+  `RolesByIdAsync`, `FindStarterRoleAsync(key)`, `ListActiveRolesAsync`, `HoldsAtAsync`, `HoldsAtTenantAsync`, `ListUnitsWhereIHoldAsync`,
   `ListGrantsWithPermissionAtAsync` and `ListGrantsReachingAsync(unit)`, which returns the grants at the unit and above it
   with their start and end. The methods return `TenancyTenant`, `TenancyUnit`, `TenancyRole` and `TenancyGrant` records
-  without names. `TenancyTenant` has the `TenantShape` and the `TenantStatus`. `TenantAsync` throws the refusal of a
+  without names. `FindRoleToAdmitAsync(role, ct)` returns one active role by its id, also to a seat outside the organization while
+  `NarrowOutsideSeats` is on. `TenancyTenant` has the `TenantShape` and the `TenantStatus`. `TenantAsync` throws the refusal of a
   caller who is nobody. `TenantOrNullAsync` returns `null` for a caller who is nobody and for system work outside every
   tenant. Use `db.Tenancy()` only inside a query of the module that filters rows on what the caller may see. Keep no copy
   of the shape, the roles and the units in the module.
@@ -492,7 +493,9 @@ field of the caller's own seat; `user.IsInOrganization()` and `user.SeatKind()`,
 seats returns, a direct read, the services' reads, `tenant_seats_with_kinds()` and `db.Tenancy().Seats()`; never Tenancy's
 queries about the caller and rights, the placements (every member still reads each seat's id and units), or who writes.
 Membership's member service and its kind guard admit a seat by its id past the rule, through `db.Tenancy().SeatToAdmitAsync(seat)`
-and `seat_to_admit(seat)`, which answer an active seat of the caller's tenant and its kind alone (`member-not-active` otherwise). A read
+and `seat_to_admit(seat)`, which answer an active seat of the caller's tenant and its kind alone (`member-not-active` otherwise).
+`db.Tenancy().RoleToAdmitAsync(role)` and `role_to_admit(role)` return one active role of the caller's tenant by its id in the same
+way, so a member manager outside the organization can give a role that the list of roles hides. A read
 rule on any other class of Tenancy's is refused.
 To take away what Tenancy allows, write a restrictive rule, `[RowAccess<Organization>(RowOperations.Read, Restrictive = true)]`:
 AND-ed with Tenancy's policies, it narrows and never grants (`CurrentSeat<Seat>().Onboarding == OnboardingState.Done`
