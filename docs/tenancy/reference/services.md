@@ -403,7 +403,7 @@ Imports and seeding that need fixed ids pass them in: `TenantId`, `RootId`, `Adm
 | `string Name { get; init; }` | The tenant's name, which is its organization's. |
 | `TenantShape Shape { get; init; }` | Whether its organization is flat or a tree. |
 | `string RootName { get; init; }` | The root unit's name. |
-| `Guid? AdminIdentity { get; init; }` | The verified identity of the first administrator, or `null` for a tenant without a seat. System work in the tenant can invite the first administrator later. What their seat is shown by is the application's, set in `ConfigureFirstSeat` when its seat class keeps a name. |
+| `Guid? AdminIdentity { get; init; }` | The verified identity of the first administrator, or `null` for a tenant without a seat. System work in the tenant invites the first administrator later with `InvitationService.IssueAsync`. The application sets the name of the seat in `ConfigureFirstSeat` when the seat class of the application has a name. |
 | `TTenantId? TenantId { get; init; }` | The tenant's id, for imports and seeding; a new one otherwise. |
 | `TUnitId? RootId { get; init; }` | The root's id, for imports and seeding; a new one otherwise. |
 | `TSeatId? AdminSeatId { get; init; }` | The first seat's id, for imports and seeding; a new one otherwise. |
@@ -411,7 +411,7 @@ Imports and seeding that need fixed ids pass them in: `TenantId`, `RootId`, `Adm
 | `CultureInfo? Language { get; init; }` | The language the tenant's roles are named in: each starter role's name and description are asked of the application's [`IStarterRoleTexts`](catalogue.md#istarterroletexts) in it. `null`, or an application that registered no texts, keeps the catalogue's own; the default administrators' starter role, which the package adds, falls back to the package's own texts in it, English or Dutch. The package keeps no language itself: where the tenant remembers its language is a field of the application's tenant class, set in `ConfigureTenant`. |
 | `Action<TTenant>? ConfigureTenant { get; init; }` | Sets the fields the application added to its tenant class, on the new tenant before it is activated, so they are saved in the same transaction and a domain event the class raises there goes out with the provisioning. When it throws, nothing is saved. |
 | `Action<TUnit>? ConfigureRoot { get; init; }` | The same for the fields the application added to its unit class, on the root: what kind of unit it is, say, when the class keeps one. A unit raises no events of its own; the organization raises the root's. |
-| `Action<TSeat>? ConfigureFirstSeat { get; init; }` | The same for the first administrator's seat, which is placed at the root and holds the administrators' role by then: the name it is shown by, say, when the class keeps one. A tenant without `AdminIdentity` has no first seat, so the service does not call this action. |
+| `Action<TSeat>? ConfigureFirstSeat { get; init; }` | Sets the fields the application added to its seat class, on the seat of the first administrator. The service places this seat at the root and grants the administrators' role before it calls this action. For example, the action sets the name of the seat. A tenant without `AdminIdentity` has no first seat, so the service does not call this action. |
 
 #### `TenantToProvision(string, string, TenantShape, string, Guid?, TTenantId?, TUnitId?, TSeatId?, IReadOnlyDictionary<string, TRoleId>?, CultureInfo?, Action<TTenant>?, Action<TUnit>?, Action<TSeat>?)`
 
@@ -440,7 +440,7 @@ The primary constructor. The summary of the type describes what the constructor 
 - `Name`: The tenant's name, which is its organization's.
 - `Shape`: Whether its organization is flat or a tree.
 - `RootName`: The root unit's name.
-- `AdminIdentity`: The verified identity of the first administrator, or `null` for a tenant without a seat. System work in the tenant can invite the first administrator later. What their seat is shown by is the application's, set in `ConfigureFirstSeat` when its seat class keeps a name.
+- `AdminIdentity`: The verified identity of the first administrator, or `null` for a tenant without a seat. System work in the tenant invites the first administrator later with `InvitationService.IssueAsync`. The application sets the name of the seat in `ConfigureFirstSeat` when the seat class of the application has a name.
 - `TenantId`: The tenant's id, for imports and seeding; a new one otherwise.
 - `RootId`: The root's id, for imports and seeding; a new one otherwise.
 - `AdminSeatId`: The first seat's id, for imports and seeding; a new one otherwise.
@@ -448,7 +448,7 @@ The primary constructor. The summary of the type describes what the constructor 
 - `Language`: The language the tenant's roles are named in: each starter role's name and description are asked of the application's [`IStarterRoleTexts`](catalogue.md#istarterroletexts) in it. `null`, or an application that registered no texts, keeps the catalogue's own; the default administrators' starter role, which the package adds, falls back to the package's own texts in it, English or Dutch. The package keeps no language itself: where the tenant remembers its language is a field of the application's tenant class, set in `ConfigureTenant`.
 - `ConfigureTenant`: Sets the fields the application added to its tenant class, on the new tenant before it is activated, so they are saved in the same transaction and a domain event the class raises there goes out with the provisioning. When it throws, nothing is saved.
 - `ConfigureRoot`: The same for the fields the application added to its unit class, on the root: what kind of unit it is, say, when the class keeps one. A unit raises no events of its own; the organization raises the root's.
-- `ConfigureFirstSeat`: The same for the first administrator's seat, which is placed at the root and holds the administrators' role by then: the name it is shown by, say, when the class keeps one. A tenant without `AdminIdentity` has no first seat, so the service does not call this action.
+- `ConfigureFirstSeat`: Sets the fields the application added to its seat class, on the seat of the first administrator. The service places this seat at the root and grants the administrators' role before it calls this action. For example, the action sets the name of the seat. A tenant without `AdminIdentity` has no first seat, so the service does not call this action.
 
 ### `ITenantService<TTenant, TTenantId, TOrganization, TUnit, TUnitId, TSeat, TSeatId, TRole, TRoleId>`
 
