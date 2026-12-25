@@ -1092,12 +1092,12 @@ internal sealed record RequestRequirement(
     private sealed record Part(Stated? Stated, Marker? Place)
     {
         /// <summary>
-        /// Whether it is a permission: <c>[RequiresPermission]</c>, a permission marker, or a requirement attribute whose
-        /// package marks it <c>[StatesRequirement(..., IsPermission = true)]</c>.
+        /// Whether the part is a permission: <c>[RequiresPermission]</c>, a permission marker, or a requirement attribute whose
+        /// package marks the attribute with <c>[StatesRequirement(..., IsPermission = true)]</c>.
         /// </summary>
         public bool IsPermission => Place is not null || Stated is { IsPermission: true } or { StatesPermission: true };
 
-        /// <summary>What it shares with another permission of its kind: a marker's class and the type of its member, or the requirement attribute.</summary>
+        /// <summary>What the part shares with another permission of the same kind: the class of a marker and the type of the marked member, or the requirement attribute.</summary>
         public string Kind => Place?.PlaceKind
             ?? (Stated is { StatesPermission: true } stated ? stated.Class.OriginalDefinition.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat) : KnownTypes.RequiresPermissionAttribute);
 

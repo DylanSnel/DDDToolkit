@@ -17,9 +17,9 @@ namespace DTS.DDD.Access;
 /// <see cref="PermissionMarkerAttribute.OwnAlternative"/>.
 /// </summary>
 /// <remarks>
-/// It pairs with one permission: the permission of <see cref="RequiresPermissionAttribute"/>, the permission of an attribute
-/// with <see cref="StatesRequirementAttribute.IsPermission"/>, or the permission on a marker. When a request has two or more permissions, use <see cref="OrOwnAttribute{TResource}"/>. Its type argument
-/// names the resource whose permission the caller's own is the alternative of. The check tests the caller's own first,
+/// <c>[OrOwn]</c> pairs with one permission: the permission of <see cref="RequiresPermissionAttribute"/>, the permission of an attribute
+/// with <see cref="StatesRequirementAttribute.IsPermission"/>, or the permission on a marker.
+/// When a request has two or more permissions, use <see cref="OrOwnAttribute{TResource}"/>. The type argument of that attribute names the resource whose permission the caller's own is the alternative of. The check tests the caller's own first,
 /// because that reads nothing. It tests the permission only when the value is not the caller's. A caller who passes
 /// neither is refused with one <c>Access.Refused</c>, which carries both reasons. The member's type needs an
 /// <see cref="IOwnedByCurrentUser{TValue}"/>: a <see cref="Guid"/>, the caller's verified identity, from the core;
