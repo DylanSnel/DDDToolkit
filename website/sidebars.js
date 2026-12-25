@@ -144,6 +144,16 @@ const sidebars = {
         },
         {
           type: 'category',
+          label: 'Operators',
+          collapsed: false,
+          link: { type: 'doc', id: 'operators/overview' },
+          items: [
+            { type: 'doc', id: 'operators/overview', label: 'Overview' },
+            { type: 'doc', id: 'operators/using-operators', label: 'Declaring and changing' },
+          ],
+        },
+        {
+          type: 'category',
           label: 'Audit',
           collapsed: false,
           link: { type: 'doc', id: 'audit/overview' },

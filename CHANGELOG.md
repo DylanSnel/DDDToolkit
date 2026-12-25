@@ -70,6 +70,11 @@ DTS Pro 0.70.0 comes out with this release.
   `RoleAudience.Outside` and the parameter `sets` of `Roles.External` of DTS Pro.
 - The page of DDD00093 and the agent skill describe two permissions with `EveryMember` for different kinds of seat.
 
+### Documentation
+
+- `docs/operators/` and the agent skill describe Operators, a new supporting domain of DTS Pro for the people who run an
+  application.
+
 ## [0.69.0] - 2026-12-24
 
 DTS Pro 0.69.0 comes out with this release.
