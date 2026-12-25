@@ -74,9 +74,9 @@ policy.WithHeaders("Authorization", "Content-Type", TenantHeader.Name, TenantHea
 
 ## The requests of an operator
 
-`[Operator]` requires an operator. The handler of such a command runs as system work in the tenant that the command names.
-`ICurrentUser` has no id in system work. The access check records the operator as the actor of the work, and the handler reads the
-actor from `TenancyUsers.Ambient`.
+`[Operator]` requires an operator. The access check runs the handler of such a command as operator work in the tenant
+that the command names. Operator work is system work that is recorded as the operator. `ICurrentUser` has no id in operator work.
+The handler reads the operator from `TenancyUsers.Ambient`.
 
 **Tenants.Application/SupportAccess/RequestSupportAccess/RequestSupportAccess.cs**
 
@@ -181,8 +181,9 @@ sample are:
 | `OperatorsSeeEverySupportConsent` | an operator | reads the consents of every tenant |
 | `SystemWorkGivesNoSupportConsent` | system work in a tenant | adds no consent |
 
-The commands of an operator run as system work, and the policies of Tenancy let system work write every row of the tenant. The last
-rule is restrictive, so an operator cannot add a consent for a seat:
+The commands of an operator run as operator work. On Postgres, operator work uses the database role of system work in a tenant. The
+policies of Tenancy let that role write every row of the tenant. The last rule is restrictive, so an operator cannot add a consent
+for a seat:
 
 **Tenants.Infrastructure/Access/SystemWorkGivesNoSupportConsent.cs**
 
