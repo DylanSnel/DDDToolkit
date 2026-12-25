@@ -455,7 +455,7 @@ switch (requirement)
 ```
 
 ```csharp shortened
-// TenancyTenantCheck, Tenancy, shortened: the caller works in the tenant
+// TenancyTenantCheck, Tenancy, shortened. The check decides InTenant() and InTenant(tenant).
 switch (requirement)
 {
     case TenancyRequirement.InTenant:
