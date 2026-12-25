@@ -130,7 +130,7 @@ problem, and the fix.
 | [DDD00128](#ddd00128) | Warning | An error code starts with the prefix of its module |
 | [DDD00129](#ddd00129) | Error | [RateLimited] names a constant of a [RateLimits] class |
 | [DDD00130](#ddd00130) | Warning | A member of an entity leaves the schema through an attribute on the member |
-| [DDD00131](#ddd00131) | Warning | A value object is compared with a value of the same type |
+| [DDD00131](#ddd00131) | Warning | A value object is not compared with its always-valid twin |
 | [DDD10001](#ddd10001) | Error | A [SeatKinds] class is a static partial class |
 | [DDD10002](#ddd10002) | Error | A kind of seat is a string constant with one marker and a value of its own |
 | [DDD10003](#ddd10003) | Error | The kinds of seat have one default kind inside the organization |
@@ -4583,7 +4583,7 @@ The diagnostic is a warning. A project with `TreatWarningsAsErrors` fails its bu
 
 ## DDD00131
 
-**A value object is compared with a value of the same type.**
+**A value object is not compared with its always-valid twin.**
 
 ```csharp
 public void ChangeEmail(ValidEmailAddress email)

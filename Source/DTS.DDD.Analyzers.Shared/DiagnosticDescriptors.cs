@@ -921,7 +921,7 @@ internal static class DiagnosticDescriptors
 
     public static readonly DiagnosticDescriptor TwinComparedWithPlainValue = Create(
         id: "DDD00131",
-        title: "A value object is compared with a value of the same type",
+        title: "A value object is not compared with its always-valid twin",
         messageFormat: "A '{0}' and a '{1}' are never equal, because they are records of different types. Compare the components, or call ToValid() on the '{0}'.",
         category: Usage,
         DiagnosticSeverity.Warning,

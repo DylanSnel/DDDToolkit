@@ -16,9 +16,10 @@ internal static class KnownTypes
     public const string EntityIdAttributeName = "EntityIdAttribute";
 
     /// <summary>The marker interface every strongly typed id implements (metadata name of the non-generic one).</summary>
-    public const string AlwaysValid = "DTS.DDD.Abstractions.Interfaces.IAlwaysValid";
-
     public const string EntityIdInterface = "DTS.DDD.Abstractions.Interfaces.IEntityId";
+
+    /// <summary>The marker interface of the always-valid twin of a value object.</summary>
+    public const string AlwaysValid = "DTS.DDD.Abstractions.Interfaces.IAlwaysValid";
 
     /// <summary>
     /// The id that makes a new one of itself, <c>TId.Create()</c>: what the generator implements for an id over a

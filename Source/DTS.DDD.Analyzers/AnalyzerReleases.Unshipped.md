@@ -23,4 +23,4 @@ DDD00126 | DTS.DDD.EntityIds | Error | One project marks one id with [UserId]
 DDD00127 | DTS.DDD.Usage | Error | A project with [ErrorCode] has an error code prefix
 DDD00128 | DTS.DDD.Usage | Error | An error code leaves out the prefix of its module
 DDD00129 | DTS.DDD.Access | Error | [RateLimited] names a constant of a [RateLimits] class
-DDD00131 | DTS.DDD.Usage | Warning | A value object is compared with a value of the same type
+DDD00131 | DTS.DDD.Usage | Warning | A value object is not compared with its always-valid twin
