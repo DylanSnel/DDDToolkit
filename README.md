@@ -256,7 +256,7 @@ not published on nuget.org. Their docs are on this site.
 | `DylansTechStack.Pro.Operators.EntityFramework` | The tables `Operators`, `OperatorRoleGrants` and `OperatorRoles`, the repositories and the registration of the services. |
 | `DylansTechStack.Pro.Operators.Postgres` | The access function `holds_operator_permission` for the row access rules of an application with stored roles. |
 | `DylansTechStack.Pro.Operators.DataLoaders` | A GreenDonut DataLoader for operators by id. |
-| `DylansTechStack.Pro.Erasure` | [Erasure](docs/erasure/overview.md), a supporting domain: requests to erase the personal data of a person, with one step per module. The package contains no database code. |
+| `DylansTechStack.Pro.Erasure` | [Erasure](docs/erasure/overview.md), a supporting domain for requests to erase the personal data of a person. A request has one step per module. The package contains no database code. |
 | `DylansTechStack.Pro.Erasure.Abstractions` | The value objects of Erasure, such as `ErasureScope` and `ErasureModule`, for a contracts project. |
 | `DylansTechStack.Pro.Erasure.EntityFramework` | The tables of the requests in a context of your own, the table of the receipts in each module that erases rows, and the registration of the service. |
 | `DylansTechStack.Pro.Audit.Abstractions` | `[Audited]`, `[AuditScope]` and `AuditCategory`, for a domain project. |
