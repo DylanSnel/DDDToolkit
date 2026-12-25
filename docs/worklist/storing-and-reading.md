@@ -71,7 +71,7 @@ the seat. System work with the scope `worklist` stores the rows and the versions
 
 ```csharp
 [RowAccess<WorkItem>(RowOperations.Read, To = [RowAccessRoles.User])]
-public static partial class SeatsReadTheirOwnWork
+public static partial class SeatsReadTheirWork
 {
     public static bool Allows(WorkItem item, IRowUser user) => item.PersonId == user.CurrentSeatId<SeatId>();
 }

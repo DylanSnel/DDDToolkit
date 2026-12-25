@@ -809,7 +809,7 @@ module has the table, and the other modules publish.
   `AddWorkItems<WorkItem, SeatId>(Database)` and `AddDomainEventInbox(Database)` in its context, and registers
   `AddWorklistStore<WorklistContext, WorkItem, SeatId>()`, `AddWorklistTenancy<WorkItem, TenantId, SeatId>()` and
   `AddWorklistDataLoaders<WorkItem, SeatId>()`. The handlers of its inbox run in `BeginSystem(WorklistWork.SystemScope)`.
-- Write `[RowAccess]` rules for the row class and for `WorkItemVersion`. A seat reads its own rows and no version.
+- Write `[RowAccess]` rules for the row class and for `WorkItemVersion`. A seat reads its rows and no row of `WorkItemVersion`.
 - A handler reads through `IWorkItemsByPersonDataLoader<SeatId>`. A row gives no permission. The command of the module that owns the
   work checks the permission.
 - `PersonId`, `HolderId`, `ScopeType` and `ScopeId` of a row have `[Bookkeeping]`. A type extension returns the holder as a seat
