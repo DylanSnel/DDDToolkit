@@ -53,6 +53,9 @@ public sealed class PgmqDatabase : IAsyncDisposable
                 .WithDatabase("ddd")
                 .WithUsername("postgres")
                 .WithPassword("postgres")
+                // ExplicitCurrentUserPostgres makes a database per test on one server, and each database keeps a pool of idle
+                // connections. A slow runner then reaches the default limit of 100.
+                .WithCommand("-c", "max_connections=500")
                 .Build();
             await container.StartAsync(cancellationToken);
         }
