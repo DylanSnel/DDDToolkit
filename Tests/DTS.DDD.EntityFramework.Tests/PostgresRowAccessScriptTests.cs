@@ -1180,12 +1180,13 @@ public sealed class PostgresRowAccessScriptTests(PostgresRowAccessDatabase datab
         (await AddAsAliceAsync([DeskRules.Owners], NewTicket)).Should().Be(1, "the owner may open a ticket without the restrictive rule");
         var openTicket = () => AddAsAliceAsync([DeskRules.Owners, narrowing], NewTicket);
         (await openTicket.Should().ThrowAsync<PostgresException>()).Which.SqlState.Should().Be(PostgresErrorCodes.InsufficientPrivilege);
-        (await AddAsAliceAsync([DeskRules.Owners, narrowing], NewComment)).Should().Be(1, "a new comment is a change of a ticket that exists");
+        (await AddAsAliceAsync(
+                [DeskRules.Owners, narrowing],
+                """INSERT INTO desk."TicketComments" ("Id", "TicketId", "Text") SELECT $1, "Id", 'A new comment' FROM desk."Tickets" WHERE "Owner" = $2 LIMIT 1"""))
+            .Should().Be(1, "a new comment is a change of a ticket that exists");
     }
 
     private const string NewTicket = """INSERT INTO desk."Tickets" ("Id", "Title", "Owner", "Status", "IsPublic", "Version") VALUES ($1, 'A new ticket', $2, 0, false, 1)""";
-
-    private const string NewComment = """INSERT INTO desk."TicketComments" ("Id", "TicketId", "Text") SELECT $1, "Id", 'A new comment' FROM desk."Tickets" WHERE "Owner" = $2 LIMIT 1""";
 
     // The transaction rolls back, because the tests of this class count the rows of the shared database.
     private async Task<int> AddAsAliceAsync(RowAccessRule[] rules, string insert)

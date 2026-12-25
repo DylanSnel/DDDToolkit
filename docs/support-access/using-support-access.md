@@ -66,6 +66,8 @@ The browser checks the cross-origin resource sharing (CORS) policy of the host w
 example, the web app runs on `https://app.harborworks.example` and the API on `https://api.harborworks.example`. The CORS policy then allows
 the header `Support-Session`:
 
+**Host/Requests/BrowserCors.cs**
+
 ```csharp
 policy.WithHeaders("Authorization", "Content-Type", TenantHeader.Name, TenantHeader.SupportSession);
 ```
