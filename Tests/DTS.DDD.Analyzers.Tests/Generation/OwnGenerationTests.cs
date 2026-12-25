@@ -95,6 +95,34 @@ public class OwnGenerationTests
         result.ShouldContain("BillingAccessBehavior.", "AccessRequirement.All(global::DTS.DDD.Access.AccessRequirement.Own(");
     }
 
+    [Fact]
+    public void OrOwn_beside_an_attribute_with_IsPermission_lets_the_caller_through_for_their_own_or_with_the_permission()
+    {
+        var result = Run(PermissionOfAPackage(", IsPermission = true"));
+
+        result.ShouldCompile();
+        result.ShouldHaveExactlyDiagnostics();
+        result.ShouldContain("BillingAccessBehavior.", "AccessRequirement.Any(global::DTS.DDD.Access.AccessRequirement.Own(");
+    }
+
+    [Fact]
+    public void OrOwn_beside_an_attribute_without_IsPermission_is_DDD00085()
+        => Run(PermissionOfAPackage(string.Empty)).ShouldHaveExactlyDiagnostics("DDD00085");
+
+    /// <summary>A package with the attribute <c>[RequiresPlan]</c>, and a request with this attribute and <c>[OrOwn]</c>.</summary>
+    private static string PermissionOfAPackage(string isPermission) =>
+        $$"""
+        [AttributeUsage(AttributeTargets.Class)]
+        [StatesRequirement(typeof(Plans), nameof(Plans.Holding){{isPermission}})]
+        public sealed class RequiresPlanAttribute(string plan) : Attribute { public string Plan { get; } = plan; }
+
+        public sealed record HoldsPlan(string Plan) : AccessRequirement;
+
+        public static class Plans { public static AccessRequirement Holding(string plan) => new HoldsPlan(plan); }
+
+        [RequiresPlan("team")] public sealed record GetAccount([OrOwn] Guid User) : IBillingRequest;
+        """;
+
     [Theory]
     [InlineData("[AccessRequests]", "[SignedIn] ")]
     [InlineData("[AccessRequests, SignedIn]", "")]
