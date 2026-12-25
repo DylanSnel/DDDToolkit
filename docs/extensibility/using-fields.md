@@ -167,8 +167,9 @@ Recorded<SeatId>? filledIn = berth.FilledIn?.ToRecorded<SeatId>();
   the class of `Created` and `Changed` in Tenancy.
 - `FilledIn` is `null` for a value from before DTS Pro 0.72.0, and for a value that is not saved yet.
 - A value of system work has the kind `System`, for example a value from an import.
-- `AddExtensibilityEntityFramework` registers the interceptor that writes the entry. The options of the context call
-  `UseDDDToolkit(provider)`.
+- `AddExtensibilityEntityFramework` registers the interceptor that writes the entry. The options of the context must call
+  `UseDDDToolkit(provider)` to add the interceptor. The start-up check `entity-framework.toolkit-wired` and the first save refuse a
+  context without the interceptor.
 - The column `Fields` stores the entries under the key `$filled`. A field key starts with a letter, so no field can have
   this key.
 
@@ -287,7 +288,8 @@ query {
 
 ### Who filled in a value in GraphQL
 
-`AddExtensibilityTypes` with a function adds the field `filledIn` to every value. The function makes the object of the schema.
+`AddExtensibilityTypes` with a function adds the field `filledIn` to every value. The function turns the
+`FilledIn` of a value into the object that the field returns, such as `Recorded<SeatId>`.
 
 **Works.Api/WorksGraphQL.cs, the types**
 
