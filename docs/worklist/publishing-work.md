@@ -63,7 +63,7 @@ internal sealed class PublishPlanningWork(ProjectsContext context, TenancyAccess
         var project = await context.Projects.AsNoTracking().AsSingleQuery()
             .SingleOrDefaultAsync(row => row.Id == changed.ProjectId, cancellationToken);
 
-        var work = new WorkItemKey("projects.planning", changed.ProjectId.Value);
+        var work = new WorkItemKey(ProjectWork.PlanningType, changed.ProjectId.Value);
         if (project is not { State: ProjectState.Open, Planned: null })
         {
             return WorkItemChangedV1.Removed(work, asOf) with { TenantId = changed.TenantId.Value };
@@ -73,7 +73,7 @@ internal sealed class PublishPlanningWork(ProjectsContext context, TenancyAccess
         var content = new WorkItemContent(project.Name, "open", CreatedAt: owner.StartsAt)
         {
             Subtitle = project.Number,
-            Scope = new WorkItemKey("Project", project.Id.Value),
+            Scope = new WorkItemKey(ProjectWork.ScopeType, project.Id.Value),
         };
         return new WorkItemChangedV1(work, asOf, [project.OwnerSeatId.Value], content)
         {
@@ -88,6 +88,8 @@ internal sealed class PublishPlanningWork(ProjectsContext context, TenancyAccess
   row. `Holder` shows who does the work.
 - `CreatedAt` is the moment from which the person has the work. The example has no last day, so the class sets no `DueOn` and no
   `OverdueAt`.
+- `ProjectWork` in the contracts project of Projects has the two constants. `PlanningType` is `projects.planning`, and
+  `ScopeType` is `Project`. The module Worklist reads `ScopeType` to return the project of a row.
 - `WorkItemChangedV1.Removed` makes the event without persons.
 - `Instructions` on `WorkItemContent` holds the text with what the person must do, in at most 4000 characters.
 - `asOf` is the moment before the read. The store ignores an event with an earlier `AsOf` than the last stored event of the
