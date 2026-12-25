@@ -88,7 +88,7 @@ classDiagram
 The access check reads the operator and the grants of the caller from the database at every request. With stored roles, the
 access check also reads the permissions of the roles from the database. After a revoke, the access check refuses the next
 request that needs a permission of the revoked role, also when the token of the caller is still valid. A change of the
-permissions of a role holds from the next request in the same way.
+permissions of a role takes effect at the next request in the same way.
 
 The diagram shows the steps of the access check for a request with `[RequiresOperatorPermission("platform.operators.manage")]`.
 Purple: the check; green: the handler runs; red: the refusal.

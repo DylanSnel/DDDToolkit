@@ -811,8 +811,8 @@ public sealed record AddOperatorCommand(OperatorAddress Address, OperatorName Na
   attributes. A request about the operators needs only `[RequiresOperatorPermission]`.
 - `[OrOwn]` on an operator id beside `[RequiresOperatorPermission]` lets operators through for themselves without the permission:
   `GetOperatorQuery([OrOwn] OperatorId Operator)`.
-- `[NoOperatorAccount]` on a request refuses the account of an operator with `Operators.Caller.IsOperator`. Put it on a request that
-  gives the caller a seat. `RecognizeAccountsBy("operator_account")` in `AddOperators` names the claim of the token that marks
+- `[NoOperatorAccount]` on a request refuses the account of an operator with `Operators.Caller.IsOperator`. Put
+  `[NoOperatorAccount]` on a request that gives the caller a seat. `RecognizeAccountsBy("operator_account")` in `AddOperators` names the claim of the token that marks
   such an account. The module of the request calls `AddOperatorAccess<TRequests>()`.
 - `IOperatorService` checks no permission. `IOperatorService` has `ListAsync`, `GetAsync`, `GetCallerAsync`, `AddAsync`, `GrantRoleAsync`,
   `RevokeRoleAsync` and `OffboardAsync`. An operator cannot revoke a role of themself or offboard themself. An operator gives and
@@ -1117,7 +1117,7 @@ this skill:
 | The colours and the logos of a tenant (DTS Pro Branding) | `branding/overview`, `branding/colours`, `branding/mail-colours-and-logos` |
 | Customizable fields per tenant (DTS Pro Extensibility) | `extensibility/overview`, `extensibility/using-fields` |
 | Clients with contacts, locations and a log (DTS Pro Clients) | `clients/overview`, `clients/using-clients` |
-| The people who run the application, with roles in code (DTS Pro Operators) | `operators/overview`, `operators/using-operators` |
+| The people who run the application, with roles in code or in a table (DTS Pro Operators) | `operators/overview`, `operators/using-operators` |
 | Operators who read what a seat reads, with its consent (DTS Pro Support access) | `support-access/overview`, `support-access/using-support-access` |
 | The history of a record, who changed what and when (DTS Pro Audit) | `audit/overview` |
 | A web app that signs in through the API and holds no token (`AddBff`, `AddSupabaseBff`, `UseBff`, `MapSupabaseBff`) | `bff` |

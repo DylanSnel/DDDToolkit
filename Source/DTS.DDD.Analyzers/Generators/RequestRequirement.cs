@@ -984,7 +984,7 @@ internal sealed record RequestRequirement(
     {
         public bool IsPermission => Kind == StatedKind.Permission;
 
-        /// <summary>Whether its package says that it requires a permission, with <c>IsPermission</c>, so that <c>[OrOwn]</c> pairs with it.</summary>
+        /// <summary>Whether the requirement attribute has <c>[StatesRequirement(..., IsPermission = true)]</c>, so that <c>[OrOwn]</c> pairs with the attribute.</summary>
         public bool StatesPermission { get; init; }
 
         public bool IsAnonymous => Is(Class, KnownTypes.AllowAnonymousAttribute);
