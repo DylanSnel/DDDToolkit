@@ -1101,7 +1101,7 @@ composed over several: [references/graphql.md](references/graphql.md). The mista
   to choose who gets a notification. `HoldersAsync` is no access check. `HoldersAsync` leaves out a member that
   `IMemberDirectory<TResourceId, TMemberId>.AllowedAsync` does not return, for example because of the licence of the member.
 - With Tenancy, the generated class applies the licences of the seats. An application without Tenancy can limit the permissions of a
-  member with three members:
+  member with these three APIs:
   - `ICurrentMember<TResourceId, TMemberId>.RefusalFor(user, permission)` returns the refusal for the caller, or `null`.
   - `IMemberDirectory<TResourceId, TMemberId>.AllowedAsync(members, permission, ct)` returns the members that can use the permission.
   - `MemberKindSource.Licence` names the function in Postgres that returns whether the caller can use the permission.
