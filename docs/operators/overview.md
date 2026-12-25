@@ -61,8 +61,10 @@ classDiagram
 
 - **The operator** is the application's class, declared with a template. Orla is an operator.
 - **A grant** gives one role to one operator. Orla has a grant of the role `admin`.
-- **A role** has a key and permissions. The table with the grants stores the key.
-- **`IOperatorService`** adds an operator, grants and revokes a role, and offboards an operator.
+- **A role** has a key and permissions. The role `admin` lets Orla read and manage the operators. The table with the grants stores the
+  key `admin`.
+- **`IOperatorService`** adds an operator, grants and revokes a role, and offboards an operator. For example, `GrantRoleAsync` gives
+  Orla the role `support` as well.
 
 ## Access check of a request
 
