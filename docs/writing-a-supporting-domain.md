@@ -1511,12 +1511,16 @@ docs must explain. A package can take over these lines:
 
   An application stacks your attribute next to others, and all of them apply: `AccessRequirement.All` of their calls,
   in the order they are written ([Stacked attributes are all](access-requirements.md#stacked-attributes)). So
-  a module's own attribute declared this way stacks like yours. The marks state three more things, each with a
+  a module's own attribute declared this way stacks like yours. The marks state four more things, each with a
   default:
 
   - `Implies = [typeof(SignedInAttribute)]`, on any of the three marks, names the requirement attributes that yours
     already requires. One of them stacked next to yours is then a warning, [DDD00084](diagnostics.md#ddd00084).
     Tenancy's `[Operator]` names `[SignedIn]`, and its permission cases name `[InTenant]`.
+  - `IsPermission = true` on `[StatesRequirement]` states that your attribute requires a permission, so `[OrOwn]` on a
+    member of the request pairs with your attribute. The requirement is then `Any(Own(member), yours)`. `[RequiresOperatorPermission]`
+    of Operators sets `IsPermission = true`, so `GetOperatorQuery([OrOwn] OperatorId Operator)` lets an operator read their own row without the permission.
+    Without `IsPermission`, `[OrOwn]` next to only your attribute is [DDD00085](diagnostics.md#ddd00085).
   - `OwnAlternative = nameof(...)` on `[PermissionMarker]` states that the marked member is what the request acts on,
     so `[OrOwn]` may stand next to it. It names a method of your factory, with the same parameters as the marker's
     method. The case it returns is what a caller who acts on its own value must still meet. Membership's

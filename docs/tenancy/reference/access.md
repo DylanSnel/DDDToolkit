@@ -578,12 +578,27 @@ Who is asking Tenancy, with the application's ids. Tenancy never takes this from
 | `TTenantId? NamedTenant { get; }` | The tenant an operator's request names, as tenant selection found it: where a command marked `[Operator(Tenant = OperatorTenant.FromRequest)]` acts, and what a `[ForTenant]` member is held to. `null` for every other caller. The operator holds nothing there, and the caller is nobody. |
 | `string? SeatKind { get; }` | The kind of the caller's seat, as the seat stores it, for a seat; `null` for every other caller, system work included. |
 | `bool InOrganization { get; }` | Whether the caller acts inside the organization: a seat of a kind inside it, and system work, which acts inside every part of it. False for a seat of a kind outside it, and for nobody. |
+| [`SupportSession`](#supportsession) | The id of the support session in which an operator reads what the seat reads. |
+| `string? SupportSessionOrNull { get; }` | The id of the support session in which an operator reads what the seat reads, or `null` for every other caller. A caller with a support session changes nothing. |
 | [`Nobody(string)`](#nobodystring) | Nobody Tenancy lets in, and why. |
 | [`OperatorNaming(TTenantId)`](#operatornamingttenantid) | One of the application's operators, whose request names `tenant`. |
 | [`InSeat(TTenantId, TSeatId, string, bool)`](#inseatttenantid-tseatid-string-bool) | A person, through their seat in a tenant. |
+| [`InSupportOf(TTenantId, TSeatId, Guid, string, string, bool)`](#insupportofttenantid-tseatid-guid-string-string-bool) | An operator in a support session, who reads what the seat reads and changes nothing. |
 | [`SystemIn(TTenantId, TSeatId?)`](#systeminttenantid-tseatid) | System work inside one tenant, holding every permission there. |
 | [`SystemIn(TTenantId, TenancyActor<TSeatId>)`](#systeminttenantid-tenancyactortseatid) | System work inside one tenant, holding every permission there, recorded as `actor`: the system in a scope of its own, an operator the work is carried out for, or the token a link carried. |
 | [`SystemBy(TenancyActor<TSeatId>)`](#systembytenancyactortseatid) | System work outside any tenant, recorded as `actor`: an operator a tenant is provisioned for. |
+
+#### `SupportSession`
+
+```csharp
+public string SupportSession { get; }
+```
+
+The id of the support session in which an operator reads what the seat reads.
+
+**Exceptions**
+
+- `ErrorException`: The caller has no support session (`Tenancy.Support.Required`).
 
 #### `Nobody(string)`
 
@@ -631,6 +646,33 @@ A person, through their seat in a tenant.
 - `seat`: The person's seat in it.
 - `kind`: The seat's kind, as the seat stores it. Tenant selection passes the stored one. Left out, the kind of an application that declares none, [`SeatKinds.Member`](entity-framework.md#seatkinds).
 - `inOrganization`: Whether the seat's kind is inside the organization, as the seat stores it. Tenant selection passes the stored one.
+
+#### `InSupportOf(TTenantId, TSeatId, Guid, string, string, bool)`
+
+```csharp
+public static TenancyUser<TTenantId, TSeatId> InSupportOf(
+    TTenantId tenant,
+    TSeatId seat,
+    Guid operatorIdentity,
+    string session,
+    string kind = "member",
+    bool inOrganization = true)
+```
+
+An operator in a support session, who reads what the seat reads and changes nothing. The actor is the operator. Tenant selection makes this user for a live session.
+
+**Parameters**
+
+- `tenant`: The tenant of the seat.
+- `seat`: The seat that gave the consent.
+- `operatorIdentity`: The verified identity of the operator.
+- `session`: The id of the session.
+- `kind`: The seat's kind, as the seat stores it.
+- `inOrganization`: Whether the seat's kind is inside the organization, as the seat stores it.
+
+**Exceptions**
+
+- `ArgumentException`: `session` is empty.
 
 #### `SystemIn(TTenantId, TSeatId?)`
 
@@ -695,6 +737,20 @@ A [`TenancyUser<TTenantId, TSeatId>`](#tenancyuserttenantid-tseatid) without its
 | `object? SeatId { get; }` | The caller's seat, or the seat system work acts for, boxed; `null` when there is none. |
 | `string? Refusal { get; }` | For [`TenancyUserKind.Nobody`](#tenancyuserkind), the refusal code that says why; otherwise `null`. |
 | `ITenancyActor? Actor { get; }` | Who a change this user makes is recorded as, without its id type; `null` for nobody, who changes nothing. |
+| [`SupportSession`](#supportsession-1) | The id of the support session in which an operator reads what the seat reads. |
+| `string? SupportSessionOrNull { get; }` | The id of the support session in which an operator reads what the seat reads, or `null` for every other caller. A caller with a support session changes nothing. |
+
+#### `SupportSession`
+
+```csharp
+string SupportSession { get; }
+```
+
+The id of the support session in which an operator reads what the seat reads.
+
+**Exceptions**
+
+- `ErrorException`: The caller has no support session (`Tenancy.Support.Required`).
 
 ### `TenancyUsers`
 
@@ -1356,6 +1412,7 @@ Finds a person's seats by their verified identity: the one lookup that looks acr
 |---|---|
 | [`FindAsync(Guid, string, CancellationToken)`](#findasyncguid-string-cancellationtoken) | The identity's seat in the tenant with this slug, or `null` when there is no such tenant or no seat in it for this identity; the two are not told apart. |
 | [`FindTenantAsync(string, CancellationToken)`](#findtenantasyncstring-cancellationtoken) | The tenant with this slug, in any status, or `null` when there is none. |
+| [`FindSeatAsync(TTenantId, TSeatId, CancellationToken)`](#findseatasyncttenantid-tseatid-cancellationtoken) | The seat with this id in the tenant, or `null`. |
 | [`AllOfAsync(Guid, CancellationToken)`](#allofasyncguid-cancellationtoken) | Every seat the identity has, in every tenant and in any status, for a tenant picker: the application's own seats, whole, each beside its tenant ([`SeatInTenant<TSeat>`](#seatintenanttseat)). |
 
 #### `FindAsync(Guid, string, CancellationToken)`
@@ -1388,6 +1445,23 @@ The tenant with this slug, in any status, or `null` when there is none. Tenant s
 - `tenantSlug`: The tenant's slug, trimmed and lowercased.
 - `cancellationToken`: Cancels the lookup.
 
+#### `FindSeatAsync(TTenantId, TSeatId, CancellationToken)`
+
+```csharp
+Task<SeatOfUser<TTenantId, TSeatId>?> FindSeatAsync(
+    TTenantId tenant,
+    TSeatId seat,
+    CancellationToken cancellationToken)
+```
+
+The seat with this id in the tenant, or `null`. Tenant selection reads the seat of a support session with this method. The default finds no seat, so a directory without this method has no support sessions.
+
+**Parameters**
+
+- `tenant`: The tenant.
+- `seat`: The seat.
+- `cancellationToken`: Cancels the lookup.
+
 #### `AllOfAsync(Guid, CancellationToken)`
 
 ```csharp
@@ -1412,6 +1486,42 @@ Every seat the identity has, in every tenant and in any status, for a tenant pic
 
 - `InvalidOperationException`: `TSeat` is no class the storage's seats are.
 
+### `ISupportSessionDirectory<TTenantId, TSeatId>`
+
+```csharp
+public interface ISupportSessionDirectory<TTenantId, TSeatId>
+    where TTenantId : struct, IEntityId, IEquatable<TTenantId>
+    where TSeatId : struct, IEntityId, IEquatable<TSeatId>
+```
+
+Finds the live support session of an operator. In a support session the operator reads what one seat of a tenant reads, with the consent of that seat. `DTS.Tenancy.SupportAccess.EntityFramework` implements the interface. Without an implementation the application has no support sessions.
+
+**Type parameters**
+
+- `TTenantId`: The application's tenant id.
+- `TSeatId`: The application's seat id.
+
+| Member | Summary |
+|---|---|
+| [`FindAsync(Guid, string, CancellationToken)`](#findasyncguid-string-cancellationtoken-1) | The seat of the session, or `null` when the operator has no live session with this id. |
+
+#### `FindAsync(Guid, string, CancellationToken)`
+
+```csharp
+Task<SupportedSeat<TTenantId, TSeatId>?> FindAsync(
+    Guid operatorIdentity,
+    string session,
+    CancellationToken cancellationToken)
+```
+
+The seat of the session, or `null` when the operator has no live session with this id.
+
+**Parameters**
+
+- `operatorIdentity`: The verified identity of the operator.
+- `session`: The id of the session as the request sent it.
+- `cancellationToken`: Cancels the lookup.
+
 ### `ITenantSelection`
 
 ```csharp
@@ -1434,6 +1544,7 @@ using (TenancyUsers.Begin(seat))
 | Member | Summary |
 |---|---|
 | [`ResolveAsync(CurrentUserSnapshot, string?, CancellationToken)`](#resolveasynccurrentusersnapshot-string-cancellationtoken) | The Tenancy user for `user` in the tenant `tenantSlug` names: its active seat there, or nobody and why, as [`TenantSelection.ResolveAsync`](#resolveasynccurrentusersnapshot-string-cancellationtoken-1) answers it. |
+| [`ResolveSupportAsync(CurrentUserSnapshot, string?, string, CancellationToken)`](#resolvesupportasynccurrentusersnapshot-string-string-cancellationtoken) | The Tenancy user of an operator in a support session. |
 
 #### `ResolveAsync(CurrentUserSnapshot, string?, CancellationToken)`
 
@@ -1448,8 +1559,27 @@ The Tenancy user for `user` in the tenant `tenantSlug` names: its active seat th
 
 **Parameters**
 
-- `user`: Who is calling, as the toolkit's current user answers.
+- `user`: The caller, from `ICurrentUser`.
 - `tenantSlug`: The tenant the request names, by its slug; trimmed and lowercased.
+- `cancellationToken`: Cancels the lookup.
+
+#### `ResolveSupportAsync(CurrentUserSnapshot, string?, string, CancellationToken)`
+
+```csharp
+Task<ITenancyUser> ResolveSupportAsync(
+    CurrentUserSnapshot user,
+    string? tenantSlug,
+    string session,
+    CancellationToken cancellationToken)
+```
+
+The Tenancy user of an operator in a support session. The user is the seat that gave the consent, with [`ITenancyUser.SupportSessionOrNull`](#itenancyuser) set, or nobody with [`TenancyRefusals.SupportEnded`](refusals.md#tenancyrefusals). The default has no support sessions and always returns the result of [`ResolveAsync`](#resolveasynccurrentusersnapshot-string-cancellationtoken).
+
+**Parameters**
+
+- `user`: The caller, from `ICurrentUser`.
+- `tenantSlug`: The tenant the request names, by its slug. The seat of the session must be in this tenant.
+- `session`: The id of the session that the request names.
 - `cancellationToken`: Cancels the lookup.
 
 ### `TenantSelection<TTenantId, TSeatId>`
@@ -1472,17 +1602,19 @@ An operator of the application, a user whose token carries one of `operators`, h
 
 | Member | Summary |
 |---|---|
-| [`TenantSelection(ISeatDirectory<TTenantId, TSeatId>, TenantSelectionOptions?, TenancyOperatorTokenRoles?)`](#tenantselectioniseatdirectoryttenantid-tseatid-tenantselectionoptions-tenancyoperatortokenroles) | The primary constructor. The summary of the type describes what the constructor makes. |
+| [`TenantSelection(ISeatDirectory<TTenantId, TSeatId>, TenantSelectionOptions?, TenancyOperatorTokenRoles?, ISupportSessionDirectory<TTenantId, TSeatId>?)`](#tenantselectioniseatdirectoryttenantid-tseatid-tenantselectionoptions-tenancyoperatortokenroles-isupportsessiondirectoryttenantid-tseatid) | The primary constructor. The summary of the type describes what the constructor makes. |
 | [`ResolveAsync(CurrentUserSnapshot, string?, CancellationToken)`](#resolveasynccurrentusersnapshot-string-cancellationtoken-1) | The Tenancy user for `user` in the tenant `tenantSlug` names. |
+| [`ResolveSupportAsync(CurrentUserSnapshot, string?, string, CancellationToken)`](#resolvesupportasynccurrentusersnapshot-string-string-cancellationtoken-1) | The Tenancy user of an operator in a support session. |
 | [`SeatsOfAsync(CurrentUserSnapshot, CancellationToken)`](#seatsofasynccurrentusersnapshot-cancellationtoken) | Every seat `user` has, in every tenant and in any status, for a tenant picker: the application's own seats, whole, each beside its tenant ([`SeatInTenant<TSeat>`](#seatintenanttseat)), so a picker shows a seat by the name the application keeps on its seat class, say, as every other answer about the seat does. |
 
-#### `TenantSelection(ISeatDirectory<TTenantId, TSeatId>, TenantSelectionOptions?, TenancyOperatorTokenRoles?)`
+#### `TenantSelection(ISeatDirectory<TTenantId, TSeatId>, TenantSelectionOptions?, TenancyOperatorTokenRoles?, ISupportSessionDirectory<TTenantId, TSeatId>?)`
 
 ```csharp
 public TenantSelection(
     ISeatDirectory<TTenantId, TSeatId> seats,
     TenantSelectionOptions? options = null,
-    TenancyOperatorTokenRoles? operators = null)
+    TenancyOperatorTokenRoles? operators = null,
+    ISupportSessionDirectory<TTenantId, TSeatId>? support = null)
 ```
 
 The primary constructor. The summary of the type describes what the constructor makes.
@@ -1492,6 +1624,7 @@ The primary constructor. The summary of the type describes what the constructor 
 - `seats`: Finds the caller's seats, and the tenant an operator names.
 - `options`: Which token roles are seated; signed-in users with the role `authenticated` when left out.
 - `operators`: Which token roles are operators'; none when left out.
+- `support`: Finds the support session of an operator. Without a support session directory, tenant selection refuses every support session.
 
 #### `ResolveAsync(CurrentUserSnapshot, string?, CancellationToken)`
 
@@ -1506,8 +1639,27 @@ The Tenancy user for `user` in the tenant `tenantSlug` names. Every refusal come
 
 **Parameters**
 
-- `user`: Who is calling, as the toolkit's current user answers.
+- `user`: The caller, from `ICurrentUser`.
 - `tenantSlug`: The tenant the request names, by its slug; trimmed and lowercased here.
+- `cancellationToken`: Cancels the lookup.
+
+#### `ResolveSupportAsync(CurrentUserSnapshot, string?, string, CancellationToken)`
+
+```csharp
+public Task<TenancyUser<TTenantId, TSeatId>> ResolveSupportAsync(
+    CurrentUserSnapshot user,
+    string? tenantSlug,
+    string session,
+    CancellationToken cancellationToken)
+```
+
+The Tenancy user of an operator in a support session. The operator reads what the seat of the session reads, and changes nothing. A caller who is no operator gets the result of [`ResolveAsync`](#resolveasynccurrentusersnapshot-string-cancellationtoken-1). The method returns nobody with `Tenancy.Support.Ended` when it finds no live session of the operator with this id in the named tenant, or when the seat or the tenant is not active.
+
+**Parameters**
+
+- `user`: The caller, from `ICurrentUser`.
+- `tenantSlug`: The tenant the request names, by its slug; trimmed and lowercased here.
+- `session`: The id of the session that the request names.
 - `cancellationToken`: Cancels the lookup.
 
 #### `SeatsOfAsync(CurrentUserSnapshot, CancellationToken)`
@@ -1523,7 +1675,7 @@ Every seat `user` has, in every tenant and in any status, for a tenant picker: t
 
 **Parameters**
 
-- `user`: Who is calling, as the toolkit's current user answers.
+- `user`: The caller, from `ICurrentUser`.
 - `cancellationToken`: Cancels the lookup.
 
 **Type parameters**
@@ -1648,6 +1800,42 @@ The primary constructor. The summary of the type describes what the constructor 
 - `Kind`: The seat's kind, as the seat stores it.
 - `InOrganization`: Whether the seat's kind is inside the organization, as the seat stores it.
 
+### `SupportedSeat<TTenantId, TSeatId>`
+
+```csharp
+public sealed record SupportedSeat<TTenantId, TSeatId>
+    where TTenantId : struct, IEntityId, IEquatable<TTenantId>
+    where TSeatId : struct, IEntityId, IEquatable<TSeatId>
+```
+
+The seat of a live support session.
+
+**Type parameters**
+
+- `TTenantId`: The application's tenant id.
+- `TSeatId`: The application's seat id.
+
+| Member | Summary |
+|---|---|
+| [`SupportedSeat(string, TTenantId, TSeatId)`](#supportedseatstring-ttenantid-tseatid) | The primary constructor. The summary of the type describes what the constructor makes. |
+| `string Session { get; init; }` | The id of the session. On Postgres, the setting `TenancyRowLevelSecurity.SupportSessionSetting` gets this value. |
+| `TTenantId Tenant { get; init; }` | The tenant of the seat. |
+| `TSeatId Seat { get; init; }` | The seat that gave the consent. |
+
+#### `SupportedSeat(string, TTenantId, TSeatId)`
+
+```csharp
+public SupportedSeat(string Session, TTenantId Tenant, TSeatId Seat)
+```
+
+The primary constructor. The summary of the type describes what the constructor makes.
+
+**Parameters**
+
+- `Session`: The id of the session. On Postgres, the setting `TenancyRowLevelSecurity.SupportSessionSetting` gets this value.
+- `Tenant`: The tenant of the seat.
+- `Seat`: The seat that gave the consent.
+
 ## Requirements
 
 Namespace `DTS.Tenancy.Access`.
@@ -1768,7 +1956,7 @@ Says on a request that its caller is one of the application's operators, and nob
 
 ```csharp
 [Operator]
-public sealed record SuspendTenant([ForTenant] TenantId Tenant, string Reason) : ICommand<Tenant>, ITenancyRequest;
+public sealed record SuspendTenantCommand([ForTenant] TenantId Tenant, string? Reason) : ICommand<Tenant>, ITenancyRequest;
 
 [Operator]
 public sealed record AllTenants(string? After) : IQuery<TenantService.TenantPage>, ITenancyRequest;
@@ -1834,7 +2022,7 @@ Marks the member of a request that names the tenant the request is about. It goe
 
 ```csharp
 [Operator]
-public sealed record SuspendTenant([ForTenant] TenantId Tenant, string Reason) : ICommand<Tenant>, ITenancyRequest;
+public sealed record SuspendTenantCommand([ForTenant] TenantId Tenant, string? Reason) : ICommand<Tenant>, ITenancyRequest;
 
 [InTenant]
 public sealed record ListSeatsQuery([ForTenant] TenantId Tenant) : IResultQuery<IReadOnlyList<Seat>>, ITenancyRequest;

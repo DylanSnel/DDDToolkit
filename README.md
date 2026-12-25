@@ -117,6 +117,12 @@ public partial class Order { }
 | [Membership API: refusals](docs/membership/reference/refusals.md) | Generated from the code: every refusal code, the codes of one resource, and their texts |
 | [Clients](docs/clients/overview.md) | A supporting domain for the clients of an application: its scope, its packages, how the classes connect and how other modules use a client |
 | [Clients: declaring and changing clients](docs/clients/using-clients.md) | The templates, the tables, the registration, `IClientService`, organizations above and below, the DataLoaders, the events and the errors |
+| [Operators](docs/operators/overview.md) | A supporting domain for the people who run an application: its scope, its packages, the steps of the access check and how `[RequiresOperatorPermission]` differs from `[Operator]` |
+| [Operators: declaring and changing operators](docs/operators/using-operators.md) | The templates, the roles, the registration, `IOperatorService`, the first operator, the row access rules, the events and the errors |
+| [Support access](docs/support-access/overview.md) | An optional part of Tenancy for operators who read what one seat reads, with the consent of that seat: its scope, its packages and the steps of the access check |
+| [Support access: asking for access and giving consent](docs/support-access/using-support-access.md) | The templates, the registration, the requests, `ISupportAccessService`, the row access rules, the events and the errors |
+| [Erasure](docs/erasure/overview.md) | A supporting domain for a request to erase the personal data of a person: its scope, its packages, the classes and the integration events between the modules |
+| [Erasure: requesting and carrying out an erasure](docs/erasure/using-erasure.md) | The templates, the modules of a scope, the handler of a module, the receipt, `IErasureService`, the row level security, the events and the refusals |
 | [Audit](docs/audit/overview.md) | A supporting domain for the history of records. One table has the actor, the changed values and the time of each change, for every module |
 | [Audit: recording changes](docs/audit/recording.md) | `[Audited]` and `[AuditScope]`, `AddAudit`, the kinds of values, hidden values and actions without a change |
 | [Audit: storing and reading entries](docs/audit/storing-and-reading.md) | The table and its retention, the row access rules, `IAuditReader`, the DataLoader and Audit with Tenancy |
@@ -247,6 +253,17 @@ not published on nuget.org. Their docs are on this site.
 | `DylansTechStack.Pro.Clients.DataLoaders` | GreenDonut DataLoaders for clients, contacts, locations, notes and the clients above and below a client. |
 | `DylansTechStack.Pro.Clients.Kvk` | A search for companies in the Dutch trade register, through the Zoeken API of the Dutch chamber of commerce (KVK). |
 | `DylansTechStack.Pro.Clients.Tenancy` | The tenant on every new client and note. |
+| `DylansTechStack.Pro.Operators` | [Operators](docs/operators/overview.md), a supporting domain for the people who run the application. The roles are in code or in a table. The package contains no database code. |
+| `DylansTechStack.Pro.Operators.Abstractions` | The value objects of Operators, such as `OperatorAddress` and `OperatorRoleKey`, for a contracts project. |
+| `DylansTechStack.Pro.Operators.EntityFramework` | The tables `Operators`, `OperatorRoleGrants` and `OperatorRoles`, the repositories and the registration of the services. |
+| `DylansTechStack.Pro.Operators.Postgres` | The access function `holds_operator_permission` for the row access rules of an application with stored roles. |
+| `DylansTechStack.Pro.Operators.DataLoaders` | A GreenDonut DataLoader for operators by id. |
+| `DylansTechStack.Pro.Tenancy.SupportAccess` | [Support access](docs/support-access/overview.md), an optional part of Tenancy. An operator reads what a seat reads, after that seat gave consent. The package contains no database code. |
+| `DylansTechStack.Pro.Tenancy.SupportAccess.Abstractions` | The value objects of Support access, such as `SupportReason` and `SupportOperatorName`, for a contracts project. |
+| `DylansTechStack.Pro.Tenancy.SupportAccess.EntityFramework` | The tables of Support access in the context with the tables of Tenancy, the repository and the registration of the service. |
+| `DylansTechStack.Pro.Erasure` | [Erasure](docs/erasure/overview.md), a supporting domain for requests to erase the personal data of a person. A request has one step per module. The package contains no database code. |
+| `DylansTechStack.Pro.Erasure.Abstractions` | The value objects of Erasure, such as `ErasureScope` and `ErasureModule`, for a contracts project. |
+| `DylansTechStack.Pro.Erasure.EntityFramework` | The tables of the requests in a context of your own, the table of the receipts in each module that erases rows, and the registration of the service. |
 | `DylansTechStack.Pro.Audit.Abstractions` | `[Audited]`, `[AuditScope]` and `AuditCategory`, for a domain project. |
 | `DylansTechStack.Pro.Audit` | [Audit](docs/audit/overview.md), a supporting domain. The package has the entry, its values and the interfaces to record and read. It references no database. |
 | `DylansTechStack.Pro.Audit.EntityFramework` | Records the changes of a context through its outbox, stores the entries of every module in one table and deletes expired entries. |

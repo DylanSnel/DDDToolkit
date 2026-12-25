@@ -484,7 +484,7 @@ belong to one of the permissions:
 |---|---|---|
 | `[ExpectedVersion]` | The request's only `[OnResource]`. | [DDD00080](diagnostics.md#ddd00080) |
 | `[ExpectedVersion<TResource>]` | The `[OnResource]` on the id of `TResource`, such as `Board`. Required beside markers on two kinds of resource, allowed beside one. | [DDD00080](diagnostics.md#ddd00080) |
-| `[OrOwn]` | The request's only permission, on a marker or in `[RequiresPermission]`. | [DDD00085](diagnostics.md#ddd00085) |
+| `[OrOwn]` | The request's only permission, on a marker, in `[RequiresPermission]` or in an attribute of a package that states a permission. | [DDD00085](diagnostics.md#ddd00085) |
 | `[OrOwn<TResource>]` | The `[OnResource]` on the id of `TResource`. The `Any` takes the place of that marker's call in the `All`. Required beside two or more permissions, allowed beside one. | [DDD00085](diagnostics.md#ddd00085) |
 
 A version or `[OrOwn]` beside two markers of one kind, such as two boards, cannot say which marker it belongs to. Such
@@ -873,7 +873,9 @@ on the request is optional. Use `[Own]` for leaving a tenant, or for `CloseAccou
   permission held at one unit would act on a seat anywhere. A package states which of its markers allow `[OrOwn]`,
   and what the caller's own alternative must still meet there, with `OwnAlternative` on `[PermissionMarker]`.
 - **One permission, or a named resource.** The bare `[OrOwn]` pairs with the request's only permission, on a marker
-  or in `[RequiresPermission]`. Beside two or more permissions, `[OrOwn<TResource>]` names the resource of the
+  or in `[RequiresPermission]`. An attribute of a package that states a permission counts too, such as
+  `[RequiresOperatorPermission]` of [Operators](operators/using-operators.md#a-request-that-requires-an-operator-permission). The package marks such an attribute with
+  `IsPermission = true` on `[StatesRequirement]`. Beside two or more permissions, `[OrOwn<TResource>]` names the resource of the
   `[OnResource]` it pairs with. The caller's own is then an alternative to that permission only. The `Any` takes the
   place of that marker's call among the request's requirements, and the request still requires every other
   permission. `DetachAssetCommand` below lets the seat that attached the asset through on the board. Every caller
