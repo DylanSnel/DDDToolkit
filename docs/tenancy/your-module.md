@@ -568,8 +568,9 @@ where you declare them. The last column says where each closed form is available
   [`TenancyClient`](#reading-roles-and-units-from-another-module). The module's project that
   holds its context gets `db.Tenancy()`, `services.AddTenancyAccess<TRequests, TContext>()` and
   `modelBuilder.AddTenancyReadFunctions(schema)`. None of them names an id. The services are not written there: only
-  the module that declares Tenancy's classes changes them. A class that the module declares with one of Tenancy's
-  templates wins over the line.
+  the module that declares Tenancy's classes changes them. A module without a context calls
+  [`services.AddTenancyAccess<TRequests>()`](who-may-do-what.md#adding-the-check-to-a-module). A class that the module
+  declares with one of Tenancy's templates wins over the line.
 - **Some types always carry the ids**: `ITenancyQueries<...>`, and records such as `SeatOfUser<TenantId, SeatId>`.
   A module that sees only the ids can use these types. Name each one once per project with a `global using` alias.
 - **Two calls take the ids in every project**, the declaring project included:
@@ -659,6 +660,8 @@ public sealed class OpenProjectHandler(TenancyClient tenancy, IProjectRepository
 
 | Method | What it returns |
 |---|---|
+| `TenantAsync()` | A `TenancyTenant` with the shape and the status of the current tenant. A caller who is nobody gets the refusal that tenant selection gave, such as `Tenancy.NotSeated`. |
+| `TenantOrNullAsync()` | The same record. `null` for a caller who is nobody and for system work outside every tenant. |
 | `IsActiveUnitAsync(unit)` | `true` when the unit is an active unit of the current tenant. |
 | `FindUnitAsync(unit)` | A `TenancyUnit` with the id, the parent and the status. `null` when the tenant has no such unit. |
 | `ListActiveUnitsAsync()` | The active units of the tenant. |
@@ -670,6 +673,24 @@ public sealed class OpenProjectHandler(TenancyClient tenancy, IProjectRepository
 | `ListUnitsWhereIHoldAsync(permission)` | The units where the caller holds the permission, and every unit below them. |
 | `ListGrantsWithPermissionAtAsync(permission, unit)` | The grants that give the permission at the unit. |
 | `ListGrantsReachingAsync(unit)` | The grants at the unit and at the units above it that count now. Each `TenancyGrant` has the seat, the unit, the role, the start and the end. |
+
+The diagram shows what `TenantAsync` returns for each caller (purple: the call; green: a caller who gets the record, and the
+record; red: a caller who is refused, and the refusal).
+
+```mermaid
+flowchart LR
+    ada["<b>Ada</b><br/><small>seat in Harbor Works</small>"] --> call
+    system["<b>System work</b><br/><small>begun in Harbor Works</small>"] --> call
+    nobody["<b>Nobody</b><br/><small>no seat in the tenant</small>"] --> call
+    call["<b>TenantAsync</b>"] --> tenant["<b>TenancyTenant</b><br/><small>Hierarchical, Active</small>"]
+    call --> refusal["<b>Refusal</b><br/><small>Tenancy.NotSeated</small>"]
+    classDef strong fill:#5b2ec933,stroke:#5b2ec9,stroke-width:2px
+    classDef good fill:#1f8a5b26,stroke:#1f8a5b
+    classDef bad fill:#c93c3c24,stroke:#c93c3c
+    class call strong
+    class ada,system,tenant good
+    class nobody,refusal bad
+```
 
 The diagram shows which grants `ListGrantsReachingAsync` returns for North Coast. Purple is the call, green is a grant in the
 result, and grey is a grant that does not count at North Coast now.

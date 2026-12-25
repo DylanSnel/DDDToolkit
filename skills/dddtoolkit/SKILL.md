@@ -585,6 +585,31 @@ One of the modules renames its classes with `[assembly: TemplateFacadeName("Stor
 Do not write a table of files, a key scheme or an image check by hand. Full page:
 `storage/overview`.
 
+## Background jobs and PDF files
+
+Work that takes too long for a request, such as the PDF of an inspection, is a job of DTS Pro (`DylansTechStack.Pro.Jobs`). Do not
+write a job table or a polling `BackgroundService` by hand.
+
+- Declare the class with `[JobAggregate<JobId>]`, map it with `modelBuilder.AddJobs(Database, scope: job => job.TenantId)`, and
+  register it with `services.AddJobs<Job>(options => options.AddKind<CountInspections>("count-inspections"))` and
+  `services.AddJobsEntityFramework<TContext>()`.
+- `JobQueue.EnqueueAsync(new CountInspections(projectId), key: ...)` adds the job to the unit of work. The caller saves. At most one job of a
+  kind waits per key.
+- The host that runs jobs sets `options.RunWorker = true` and registers `services.AddJobHandler<CountInspections, CountInspectionsHandler>()`.
+- `IJobHandler<TInput>.RunAsync` returns a `Result`. An `UnexpectedError` and an exception get another attempt. Every other error
+  fails the job at once. A job can run more than once, so use `run.JobId` in the path of a file.
+- With Tenancy, implement `IJobScope<Job>`. `Fill` sets the tenant. `BeginSweep` returns `BeginSystemBypassingRowAccess()`.
+  `BeginFor` returns `BeginSystemIn(job.TenantId, scope: "inspections-jobs")`.
+- On Supabase the job class needs two `[RowAccess<Job>]` rules:
+  - `Read | Create | Change` to `RowAccessRoles.User`, for the caller.
+  - `Read | Remove` to `RowAccessRoles.System` with `Allows => true`, for `BeginSweep`.
+- Tenancy exports the policy for the run of a job, on every table with `[OfTenant]`. A handler that reads another table needs a
+  rule for `RowAccessRoles.SystemIn` on that table.
+
+`IDocumentConverter` of `DylansTechStack.Pro.DocumentConversion` converts a Word document to a PDF. Register it with
+`AddDocumentConversion()` and, when the host has Gotenberg, `AddGotenbergConversion(new GotenbergOptions { Url = ... }, password)`.
+Full pages: `jobs/overview`, `jobs/using-jobs`, `jobs/tenancy` and `document-conversion/overview`.
+
 ## Features
 
 An application with parts that a tenant can have or miss uses Features of DTS Pro (`DylansTechStack.Pro.Features`).
@@ -676,7 +701,14 @@ services.AddExtensibilityDataLoaders();                          // IFieldSchema
 - Change values with `workOrder.ChangeFields(await fields.GetSchemaAsync<WorkOrder>(ct), inputs)`. Read the
   values with `schema.Read(workOrder.Fields)`.
 - Filter and sort with `WhereFields(schema, filters)` and `OrderByField(schema, key)`. Write no SQL on the column `Fields`.
+- `FilledIn` of a value has the moment and the actor of the save that changed the value. Write no columns for the moment and
+  the actor of a value. With Tenancy, `filledIn.ToRecorded<SeatId>()` returns `Recorded<SeatId>`.
+- A number has a unit with `new NewField(label, FieldType.Number) { Unit = UnitKey.Create("kw") }` or `SetUnitAsync`. Keep the list
+  of units with their symbols in the application, and check the key against the list.
+- `MoveToEverySubtypeAsync` of the field service moves a field of one subtype to every record of the kind. The values stay.
 - `AddExtensibilityTypes()` adds the GraphQL types. The schema is the same for every tenant.
+  `AddExtensibilityTypes(filledIn => filledIn.ToRecorded<SeatId>())` also adds the field `filledIn`. Use the same call in every
+  source schema of a gateway.
 - Full pages: `extensibility/overview` and `extensibility/using-fields`.
 
 ## Clients
@@ -1074,6 +1106,8 @@ this skill:
 | The activity and the duration of each request (`DtsTelemetry`), OpenTelemetry in a host | `telemetry` |
 | Files through `IObjectStorage` and Supabase Storage | `supabase-storage` |
 | A table of files with kinds, slots, usage and clean-up (DTS Pro Storage) | `storage/overview` |
+| Background jobs with progress and attempts (DTS Pro Jobs) | `jobs/overview`, `jobs/using-jobs`, `jobs/tenancy` |
+| A Word document to a PDF with Gotenberg (DTS Pro Document conversion) | `document-conversion/overview` |
 | Features that a tenant can have or miss (DTS Pro Features) | `features/overview`, `features/using-features`, `features/copies`, `features/rules` |
 | The colours and the logos of a tenant (DTS Pro Branding) | `branding/overview`, `branding/colours`, `branding/mail-colours-and-logos` |
 | Customizable fields per tenant (DTS Pro Extensibility) | `extensibility/overview`, `extensibility/using-fields` |
