@@ -15,6 +15,10 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 - The docs and the agent skill describe the new packages `DylansTechStack.Pro.Jobs`, `DylansTechStack.Pro.Jobs.EntityFramework` and
   `DylansTechStack.Pro.DocumentConversion` of DTS Pro.
 
+## [0.74.1] - 2026-12-25
+
+DTS Pro 0.74.1 comes out with this release.
+
 ### Fixed
 
 - A module handles an integration event that the same module publishes. `OutboxProcessor` keeps the stored `Attempts` on
