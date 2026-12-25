@@ -302,10 +302,11 @@ public sealed partial class ShopSeat
   `seats.PlaceAsync` and `seats.GrantAsync`. Use suspending for a pause and deactivating for a person who leaves.
   `ReactivateAsync` refuses a seat without an identity (a cancelled or declined invitation) with
   `Tenancy.Seat.Identity-Required`. Invite the person again.
-- **Provision a tenant without an administrator.** `new TenantToProvision(...)` with `null` for the identity makes no seat. System
+- **Provision a tenant without an administrator.** `new TenantToProvision(...)` with `AdminIdentity: null` makes a tenant without a seat. System
   work in the tenant invites the first administrator with `InvitationService.IssueAsync`.
-- **Suspend, close and reopen a tenant.** The reason can be `null`. `tenants.SuspendAsync(reason, ct)`, `ReactivateAsync(ct)`, `CloseAsync(reason, ct)`
-  and `ReopenAsync(ct)` accept only system work in the caller's tenant, and they change the caller's tenant. Call these
+- **Suspend, close and reopen a tenant.** `tenants.SuspendAsync(reason, ct)`, `ReactivateAsync(ct)`, `CloseAsync(reason, ct)`
+  and `ReopenAsync(ct)` accept only system work in the caller's tenant, and they change the caller's tenant. The
+  `reason` of `SuspendAsync` and `CloseAsync` can be `null`. Call these
   methods inside `access.BeginSystemIn(tenant)`, or from the handler of a command marked `[Operator]` with a
   `[ForTenant] TenantId Tenant` member. The access check refuses the seats of a suspended or closed tenant with
   `Tenancy.Tenant.Inactive`. A closed tenant keeps every row. `ReopenAsync` makes the tenant active again with the seats,

@@ -17,8 +17,9 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 
 ### Changed
 
-- The pages of Tenancy and the agent skill describe `SuspendAsync` and `CloseAsync` without a reason, and a new tenant without an
-  administrator, both of DTS Pro.
+- The pages of Tenancy and the agent skill describe `SuspendAsync` and `CloseAsync` of DTS Pro with a `null` reason.
+- The pages of Tenancy and the agent skill describe `TenantToProvision` of DTS Pro with a `null` `AdminIdentity`, which makes a
+  tenant without an administrator.
 
 ## [0.71.0] - 2026-12-25
 
