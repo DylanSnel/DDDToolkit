@@ -500,8 +500,10 @@ and "Who may change a seat's columns".
   pipeline behavior is generated, which asks the module's checks before the handler runs, and `RequiredAccess` is
   written into it from the attributes. A module writes a check (`IAccessCheck`) only for cases of its own;
   `AddTenancyAccess<TRequests, TContext>()` adds the package's checks for Tenancy's cases (the operator cases among
-  them), and `AddProjectMemberAccess<IProjectsRequest>()`, generated for the Membership package's member class, the
-  check for a permission held on a project. The attributes:
+  them). A module without a context calls `AddTenancyAccess<TRequests>()` of `DTS.Tenancy`.
+  `AddTenancyAccess<TRequests>()` decides `[InTenant]` and `[Operator]` only. The module needs no Entity Framework.
+  `AddProjectMemberAccess<IProjectsRequest>()`, generated for the Membership package's member class, adds the check
+  for a permission held on a project. The attributes:
   - the toolkit's `[AllowAnonymous]` and `[SignedIn]`;
   - Tenancy's `[InTenant]` and `[Operator]`, with `[ForTenant]` on the tenant the request names. Beside `[Operator]`
     the command acts in that tenant. Beside `[InTenant]` a member that names another tenant than the `Tenant` header is
