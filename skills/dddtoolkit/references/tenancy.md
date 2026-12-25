@@ -255,13 +255,16 @@ public sealed partial class ShopSeat
   `db.Tenancy().UnitsWhereIHold(permission)` is a query, not a list: use it in `Where(project =>
   held.Contains(project.UnitId))` and it becomes a subquery. Do not fetch the units first, and do not ask
   `HoldsAtAsync` per row. A read source that is not Entity Framework asks `access.In(source, executor)`.
-- **A handler of another module reads roles and units through `TenancyClient`**, the alias of `ITenancyClient<...>` that the
-  `TenancyIds` line writes. `AddTenancy` registers it. The methods are `IsActiveUnitAsync`, `FindUnitAsync`,
-  `ListActiveUnitsAsync`, `FindRoleAsync`, `RolesByIdAsync`, `FindStarterRoleAsync(key)`, `ListActiveRolesAsync`,
-  `HoldsAtAsync`, `HoldsAtTenantAsync`, `ListUnitsWhereIHoldAsync`, `ListGrantsWithPermissionAtAsync` and
-  `ListGrantsReachingAsync(unit)`, which returns the grants at the unit and above it with their start and end. The methods
-  return `TenancyUnit`, `TenancyRole` and `TenancyGrant` records without names. Use `db.Tenancy()` only inside a query of the module that filters rows
-  on what the caller may see. Keep no copy of roles and units in the module.
+- **A handler of another module reads the tenant, roles and units through `TenancyClient`**, the alias of
+  `ITenancyClient<...>` that the `TenancyIds` line writes. `AddTenancy` registers it. The methods are `TenantAsync`,
+  `TenantOrNullAsync`, `IsActiveUnitAsync`, `FindUnitAsync`, `ListActiveUnitsAsync`, `FindRoleAsync`, `RolesByIdAsync`,
+  `FindStarterRoleAsync(key)`, `ListActiveRolesAsync`, `HoldsAtAsync`, `HoldsAtTenantAsync`, `ListUnitsWhereIHoldAsync`,
+  `ListGrantsWithPermissionAtAsync` and `ListGrantsReachingAsync(unit)`, which returns the grants at the unit and above it
+  with their start and end. The methods return `TenancyTenant`, `TenancyUnit`, `TenancyRole` and `TenancyGrant` records
+  without names. `TenancyTenant` has the `TenantShape` and the `TenantStatus`. `TenantAsync` throws the refusal of a
+  caller who is nobody. `TenantOrNullAsync` returns `null` for a caller who is nobody and for system work outside every
+  tenant. Use `db.Tenancy()` only inside a query of the module that filters rows on what the caller may see. Keep no copy
+  of the shape, the roles and the units in the module.
 - **Permission sets draw a screen; a command asks again.** A list may carry what the caller can do with each row.
   The service still checks when it runs.
 - **A module answers ids, never Tenancy's names.** The read model has ids, permissions, periods and statuses, and
@@ -503,8 +506,10 @@ and "Who may change a seat's columns".
   pipeline behavior is generated, which asks the module's checks before the handler runs, and `RequiredAccess` is
   written into it from the attributes. A module writes a check (`IAccessCheck`) only for cases of its own;
   `AddTenancyAccess<TRequests, TContext>()` adds the package's checks for Tenancy's cases (the operator cases among
-  them), and `AddProjectMemberAccess<IProjectsRequest>()`, generated for the Membership package's member class, the
-  check for a permission held on a project. The attributes:
+  them). A module without a context calls `AddTenancyAccess<TRequests>()` of `DTS.Tenancy`.
+  `AddTenancyAccess<TRequests>()` decides `[InTenant]` and `[Operator]` only. The module needs no Entity Framework.
+  `AddProjectMemberAccess<IProjectsRequest>()`, generated for the Membership package's member class, adds the check
+  for a permission held on a project. The attributes:
   - the toolkit's `[AllowAnonymous]` and `[SignedIn]`;
   - Tenancy's `[InTenant]` and `[Operator]`, with `[ForTenant]` on the tenant the request names. Beside `[Operator]`
     the command acts in that tenant. Beside `[InTenant]` a member that names another tenant than the `Tenant` header is

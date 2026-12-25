@@ -80,6 +80,9 @@ public sealed class OrderingContext(DbContextOptions<OrderingContext> options) :
   projects can then use its types (`UserId`, `Locale`) without the analyzers of Entity Framework and HotChocolate.
   Keep `DTS.DDD.EntityFramework` and `DTS.DDD.HotChocolate` out of a shared kernel: their analyzers reach every
   project that references it.
+- A module that declares a class with a template of a package, such as `[NotificationSettingsAggregate<TId, TRecipientId>]`
+  of DTS Pro, gets the node id serializers of the package's entity ids (`NotificationPreferenceId`) in
+  `Add{Module}GraphQlRuntimeBindings()`. Write no `AddNodeIdValueSerializer<...>()` for these ids.
 - A project without Entity Framework, such as a module's domain or contracts project, has no converters of
   its own. The generated `Add{Module}Converters()` of a project of the same `[assembly: Module]` that does
   reference it registers them with `SingleValueConverter<T, TValue>`, through `ISingleValue<TSelf, TValue>`,

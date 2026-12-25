@@ -14,6 +14,8 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 
 - The pages `docs/operators/overview.md` and `docs/operators/using-operators.md` describe Operators of DTS Pro, a supporting
   domain for the people who run an application. The agent skill has the section Operators.
+- The docs and the agent skill describe the new packages `DylansTechStack.Pro.Jobs`, `DylansTechStack.Pro.Jobs.EntityFramework` and
+  `DylansTechStack.Pro.DocumentConversion` of DTS Pro.
 
 ### Changed
 
@@ -21,9 +23,52 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 - The pages of Tenancy and the agent skill describe `TenantToProvision` of DTS Pro with a `null` `AdminIdentity`, which makes a
   tenant without an administrator.
 
+## [0.73.1] - 2026-12-25
+
+DTS Pro 0.73.1 comes out with this release. This version changes only the docs and the agent skill.
+
+### Changed
+
+- The docs and the agent skill describe `TenantAsync` and `TenantOrNullAsync` of `TenancyClient` in DTS Pro. These two methods
+  replace `FindTenantAsync`, the name in the docs of 0.73.0. A seat outside the organization gets the record from both methods
+  while `NarrowOutsideSeats` of the catalogue is on. The docs of 0.73.0 say that a seat outside the organization gets `null`.
+
+## [0.73.0] - 2026-12-25
+
+DTS Pro has no version 0.73.0. This version changes only the docs and the agent skill.
+
+### Added
+
+- The docs and the agent skill describe `FindTenantAsync` of `TenancyClient` in DTS Pro. The method returns the shape and the
+  status of the current tenant.
+
+## [0.72.0] - 2026-12-25
+
+DTS Pro 0.72.0 comes out with this release.
+
+### Added
+
+- The docs and the agent skill describe three additions to Extensibility of DTS Pro: the unit of a number field, who filled in a
+  value, and `MoveToEverySubtypeAsync`.
+
+### Fixed
+
+- `Add{Module}GraphQlRuntimeBindings()` binds the identifiers of a package when the module declares a class with an
+  aggregate or entity template of that package. Before this version the field `id` of a child entity of the package, such as
+  `NotificationPreference` of DTS Pro Communication, failed with `No serializer registered for type`.
+
+## [0.71.1] - 2026-12-25
+
+DTS Pro 0.71.1 comes out with this release. This version changes only the docs and the agent skill.
+
+### Changed
+
+- The pages `docs/tenancy/who-may-do-what.md` and `docs/how-a-request-is-checked.md` and the agent skill describe
+  `AddTenancyAccess<TRequests>()` of DTS Pro. The method adds the access check for a module without a context.
+
 ## [0.71.0] - 2026-12-25
 
-DTS Pro 0.71.0 comes out with this release.
+DTS Pro has no version 0.71.0. DTS Pro 0.71.1 is the first version that uses these changes.
 
 ### Added
 
