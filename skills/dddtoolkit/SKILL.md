@@ -868,7 +868,7 @@ outbox.AddErasureReceiptEvents();
   handler skips a request that has a receipt, because the inbox can deliver the event again after the save of the erasure.
 - Call a service of Tenancy, such as `ISeatService.DeactivateAsync`, in a service scope of its own. A refusal of the service
   leaves its transaction open, and a receipt in that scope is lost.
-- A handler that copies a person from an integration event first asks `context.IsErasedAsync(scope, subject, ct)`, and skips an
+- A handler that copies a person from an integration event first calls `context.IsErasedAsync(scope, subject, ct)` and skips an
   erased person.
 - `seat.ForgetIdentity()` removes the user id of the person from a deactivated seat. A person who accepts a new invitation gets a
   new seat. Without the call, the invitation reactivates the erased seat.
