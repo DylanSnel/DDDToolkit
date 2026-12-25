@@ -457,9 +457,10 @@ public sealed class OutboxProcessor<TContext> where TContext : DbContext
                     // failure on its own so the attempt count and the error survive.
                     await transaction.RollbackAsync(CancellationToken.None).ConfigureAwait(false);
 
-                    // A sink that saved through this context saved the incremented Attempts with it,
-                    // and the rollback took that write back while the change tracker still counts it
-                    // as done. Mark the bookkeeping as changed so it is written whatever a sink saved.
+                    // An in-process handler that saved through this context also saved the incremented Attempts.
+                    // The rollback removed that write from the database. The change tracker still marks the row
+                    // as saved. Mark the bookkeeping as changed so the next save writes the row, whatever a
+                    // handler saved.
                     entry.Property(m => m.Attempts).IsModified = true;
                     entry.Property(m => m.NextAttemptAt).IsModified = true;
                     entry.Property(m => m.LastError).IsModified = true;
@@ -600,6 +601,23 @@ public sealed class OutboxProcessor<TContext> where TContext : DbContext
             return;
         }
 
+        // The row holds its stored Attempts while the sinks run. InProcessSink hands the message to a handler of a
+        // module. The inbox saves the work of that handler through this context as the scoped system role
+        // (ddd_system_in by default). That role may hold no UPDATE privilege on the outbox table, so the save must
+        // not write the row. The inbox row stops a second run of the handler after a lost lease.
+        message.Attempts--;
+        try
+        {
+            await SendToSinksAsync(message, domainEvent, outbox, sinks, cancellationToken).ConfigureAwait(false);
+        }
+        finally
+        {
+            message.Attempts++;
+        }
+    }
+
+    private async Task SendToSinksAsync(OutboxMessage message, IDomainEvent domainEvent, OutboxOptions outbox, IIntegrationEventSink?[] sinks, CancellationToken cancellationToken)
+    {
         var entries = outbox.IntegrationEvents.EntriesOf(domainEvent.GetType());
         if (entries.Count > 1)
         {

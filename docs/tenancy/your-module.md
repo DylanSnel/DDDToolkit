@@ -804,10 +804,85 @@ Result<Tenant> harbor = await tenants.ProvisionAsync(
   role.
 - The provisioning save writes what the callbacks set. An event that your class raises in a callback is saved with
   the provisioning's events. When a callback throws, provisioning stops and nothing is saved.
+- The example passes `identity` as `AdminIdentity`. `AdminIdentity` can also be `null`
+  ([A tenant without an administrator](#a-tenant-without-an-administrator)). `ConfigureFirstSeat` then does not run.
 - For later units, use the `configure` callback of `OrganizationService.AddUnitAsync`
   ([The kind of a unit](#the-kind-of-a-unit)). For later seats, use the callbacks of `SeatService.AddAsync` and of
   `InvitationService.AcceptAsync`
   ([How a seat is shown](names-and-languages.md#how-a-seat-is-shown)).
+
+### A tenant without an administrator
+
+An operator can make a tenant for a customer before the administrator of the customer has an account. Pass `null` as
+`AdminIdentity`. The new tenant has an organization, a root unit and the starter roles, and has no seat. System work in
+the tenant then invites the first administrator with `InvitationService.IssueAsync` ([Invitations](invitations.md)).
+
+In the sample, the operator Orla makes a tenant for a new customer and invites the first administrator. The diagram
+shows the state after each step. Purple: the tenant without a seat; green: the first seat.
+
+```mermaid
+flowchart LR
+    orla["<b>Orla</b><br/><small>ProvisionTenantCommand</small>"] --> tenant["<b>New tenant</b><br/><small>root and roles, no seat</small>"]
+    tenant --> invitation["<b>Invitation</b><br/><small>root, administrators</small>"]
+    invitation -->|accepted| seat["<b>First seat</b><br/><small>administrator</small>"]
+
+    classDef strong fill:#5b2ec933,stroke:#5b2ec9,stroke-width:2px
+    classDef good fill:#1f8a5b26,stroke:#1f8a5b
+    class tenant strong
+    class seat good
+```
+
+**`Tenants.Application/Operators/Commands/ProvisionTenant.cs`**
+
+```csharp
+[Operator]
+[RequiresOperatorPermission(TenantOperatorPermissions.Manage)]
+public sealed partial record ProvisionTenantCommand(string Slug, string Name, [MaskEmail] string Administrator)
+    : IResultCommand<InvitationService.IssuedInvitation>, ITenantsRequest;
+```
+
+The handler chooses the id of the root and the id of the administrators' role, because the invitation needs both:
+
+**`Tenants.Application/Operators/Commands/ProvisionTenant.cs`**
+
+```csharp
+var root = OrganizationUnitId.CreateSequential();
+var administrators = RoleId.CreateSequential();
+
+var provisioned = await tenants.ProvisionAsync(
+    new TenantToProvision(
+        command.Slug,
+        command.Name,
+        TenantShape.Hierarchical,
+        RootName: command.Name,
+        AdminIdentity: null,
+        RootId: root,
+        RoleIds: new Dictionary<string, RoleId>
+        {
+            [catalogue.AdministratorStarterRoleFor(TenantShape.Hierarchical).Key] = administrators,
+        }),
+    cancellationToken);
+if (!provisioned.TryGetValue(out var tenant))
+{
+    return provisioned.Error;
+}
+
+using (access.BeginSystemIn(tenant.Id))
+{
+    return await invitations.IssueAsync(
+        command.Administrator, root, administrators, grantUntil: null, lifetime: null, cancellationToken);
+}
+```
+
+- The operator work of the command runs in no tenant, because the tenant does not exist yet. `BeginSystemIn` therefore begins
+  system work in the new tenant for the invitation.
+- The history records Orla as the actor of the new tenant, and the system as the actor of the invitation.
+- `ProvisionAsync` saves the tenant before the handler issues the invitation. When `IssueAsync` returns an error, the
+  tenant exists without an invitation.
+- Until the administrator accepts the invitation, the access check refuses a signed-in caller in the tenant with `Tenancy.NotSeated`.
+  System work and the commands of an operator still run.
+- The sample exposes the command as the mutation `tenantProvision`. The handler of the sample also requests an
+  account from the identity provider and mails the link, as the handler of `InvitePerson` does.
 
 ### Handling an event in process
 

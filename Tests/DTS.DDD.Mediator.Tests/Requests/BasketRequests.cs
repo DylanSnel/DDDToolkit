@@ -13,7 +13,7 @@ namespace DTS.DDD.Mediator.Tests.Requests;
 /// beside the handler registration it writes: the single-project case.
 /// </summary>
 [AccessRequests]
-public interface IBasketRequest : IRequireAccess;
+public partial interface IBasketRequest : IRequireAccess;
 
 /// <summary>The caller owns the basket. The one case of the test module.</summary>
 /// <param name="Basket">The basket, from the request.</param>

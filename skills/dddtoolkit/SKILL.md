@@ -768,6 +768,158 @@ outbox.AddClientsDomainEvents().AddClientNoteDomainEvents();
 - Do not write an address type, a contact table or a check for a cycle by hand. Full pages: `clients/overview` and
   `clients/using-clients`.
 
+## Operators
+
+An application with operators who run it uses Operators of DTS Pro (`DylansTechStack.Pro.Operators`). An operator works for the
+company behind the application and has no seat in a tenant. The package works without Tenancy.
+
+```csharp
+[OperatorAggregate<OperatorId>]
+public sealed partial class Operator;
+
+[OperatorRoleGrant<OperatorRoleGrantId>]
+public sealed partial class OperatorRoleGrant;
+
+// Constants of the application.
+public static class OperatorRoles
+{
+    public const string Admin = "admin";
+    public const string Support = "support";
+}
+
+public static class OperatorPermissionNames
+{
+    public const string View = "platform.operators.view";
+    public const string Manage = "platform.operators.manage";
+}
+
+services.AddOperators(options => options
+    .AddRole(OperatorRoles.Admin, OperatorPermissionNames.View, OperatorPermissionNames.Manage)
+    .AddRole(OperatorRoles.Support, OperatorPermissionNames.View));
+services.AddOperatorAccess<IBackofficeRequest>();                // checks [RequiresOperatorPermission]
+services.AddOperatorsEntityFramework<BackofficeContext>();       // IOperatorService
+services.AddOperatorsDataLoaders();                              // optional, IOperatorByIdDataLoader
+modelBuilder.AddOperators();
+outbox.AddOperatorsDomainEvents();
+
+[RequiresOperatorPermission(OperatorPermissionNames.Manage)]
+public sealed record AddOperatorCommand(OperatorAddress Address, OperatorName Name) : IResultCommand<Operator>, IBackofficeRequest;
+```
+
+- The access check reads the grants of the caller from the database at every request. After a revoke, the access
+  check refuses the next request that needs a permission of the revoked role. The refusals are `Operators.Caller.NotAnOperator` and `Operators.Caller.NotPermitted`.
+- `[Operator]` of Tenancy lets the handler read and change every tenant. A command of an operator that changes a tenant has
+  `[Operator]` and `[RequiresOperatorPermission]`. A request about the operators needs only `[RequiresOperatorPermission]`.
+- `[OrOwn]` on an operator id beside `[RequiresOperatorPermission]` lets operators through for themselves without the permission:
+  `GetOperatorQuery([OrOwn] OperatorId Operator)`.
+- `[NoOperatorAccount]` on a request refuses the account of an operator with `Operators.Caller.IsOperator`. Put
+  `[NoOperatorAccount]` on a request that gives the caller a seat. `RecognizeAccountsBy("operator_account")` in `AddOperators`
+  names the claim of the token that marks the account of an operator. The module of the request calls
+  `AddOperatorAccess<TRequests>()`.
+- The ids `GrantedBy` and `RevokedBy` of a grant have `[Bookkeeping]`. Add the operators to the GraphQL type of the grant with
+  `IOperatorByIdDataLoader`.
+- `IOperatorService` checks no permission. `IOperatorService` has `ListAsync`, `GetAsync`, `GetCallerAsync`, `AddAsync`, `GrantRoleAsync`,
+  `RevokeRoleAsync` and `OffboardAsync`. An operator cannot revoke a role of themself or offboard themself. An operator grants and
+  revokes only roles whose permissions the operator has (`Operators.Role.ExceedsOwn`).
+- An application in which operators add and change roles declares `[OperatorRoleAggregate<OperatorRoleId>]` on a class
+  `OperatorRole`. The context calls `modelBuilder.AddOperatorRoles()`. The infrastructure calls
+  `services.AddOperatorRolesEntityFramework<BackofficeContext>()` after `AddOperatorsEntityFramework`. `IOperatorRoleService` has
+  `ListAsync`, `AddAsync`, `RenameAsync`, `ChangePermissionsAsync` and `RemoveAsync`. A role in code is fixed.
+  `new OperatorRoleDefinition(key, permissions) { Name = …, IsStarter = true }` declares a starter role that an operator can
+  change. The start-up task calls `SyncAsync` before `AddFirstAsync`.
+- With stored roles, a `[RowAccess]` rule calls `user.HoldsOperatorPermission(permission)` of the package
+  `DylansTechStack.Pro.Operators.Postgres`. `[OperatorTokenRoles]` marks the list of token roles whose database
+  role may run the function `holds_operator_permission`.
+- A start-up task calls `AddFirstAsync` as system work to add the first operator. The host calls `SignInAsync` after the sign-in,
+  as system work, with an address that the identity provider verified.
+- Put the operators in a context with a schema separate from the schema of Tenancy. The start-up check of Tenancy refuses a
+  function in its schema that the database role of an operator may run.
+- The application writes the `[RowAccess]` rules of `Operator`. A rule that reads the row of the caller calls an
+  `[AccessFunction<Operator>]`.
+- Do not write a table of operators or a check of an operator role by hand. Full pages: `operators/overview` and
+  `operators/using-operators`.
+
+## Support access
+
+An application whose operators help a tenant uses Support access of DTS Pro (`DylansTechStack.Pro.Tenancy.SupportAccess`). The package needs
+Tenancy. An operator asks a tenant for access. A seat gives consent for 8 hours. The operator starts a session on the consent. The
+operator then reads what this seat reads.
+
+```csharp
+[SupportRequestAggregate<SupportRequestId>]
+public sealed partial class SupportRequest;
+
+[SupportConsentAggregate<SupportConsentId>]
+public sealed partial class SupportConsent;
+
+[SupportSession<SupportSessionId>]
+public sealed partial class SupportSession;
+
+services.AddSupportAccess();                                     // the settings and SupportReadOnlyBehavior
+services.AddSupportAccessEntityFramework<TenantsContext>();      // ISupportAccessService
+modelBuilder.AddSupportAccess();                                 // in the context with the tables of Tenancy
+outbox.AddSupportAccessDomainEvents();
+
+[RequiresPermission(TenancyPermissions.SettingsManage)]
+public sealed record AllowSupportAccessCommand(SupportNote? Note, SupportRequestId? Request) : IResultCommand<SupportConsent>, ITenantsRequest;
+```
+
+- The client of the operator sends the id of the session in the header `Support-Session`, next to the header `Tenant`. The cross-origin resource sharing (CORS) policy
+  of the host allows the header (`TenantHeader.SupportSession`).
+- An operator in a session cannot change data. `SupportReadOnlyBehavior` refuses a command with `Tenancy.Support.ReadOnly`. The client ends a session without
+  the header `Support-Session`.
+- A header that names no live session of the caller in the tenant gives `Tenancy.Support.Ended`. The database function `current_seat()` checks
+  the session again.
+- `ISupportAccessService` checks no permission. The methods for a tenant are `ListOpenRequestsAsync`, `ListLiveConsentsAsync`, `AllowAsync`,
+  `DeclineAsync` and `RevokeAsync`. The methods for an operator are `RequestAsync`, `WithdrawAsync`, `StartSessionAsync` and `EndSessionAsync`.
+- When an operator leaves, call `ListTenantsWithSessionOfAsync`, and `EndSessionsOfAsync` in each of these tenants.
+- `SupportAccessOptions` has `RequestLifetime` (7 days) and `ConsentLifetime` (8 hours).
+- The application writes the `[RowAccess]` rules of `SupportRequest` and `SupportConsent`. A restrictive rule for
+  `RowAccessRoles.SystemIn` stops a command of an operator from adding a consent.
+- After the insert, `AddSupportAccess` fixes the seat, the operator and the times. The access file adds policies that refuse a change of a
+  revoked consent and of an ended session. Write no column rule for these columns.
+- Do not write an impersonation of a seat by hand. Full pages: `support-access/overview` and `support-access/using-support-access`.
+
+## Erasure
+
+An application that erases the personal data of a person on request uses Erasure of DTS Pro (`DylansTechStack.Pro.Erasure`). One
+module keeps the requests. Each module with personal data erases the rows of its own tables and stores a receipt.
+
+```csharp
+[ErasureRequestAggregate<ErasureRequestId>] public sealed partial class ErasureRequest;
+[ErasureStep<ErasureStepId>] public sealed partial class ErasureStep;
+
+// The module with the requests
+services.AddErasure(options => options.AddModule(ErasureModules.Tenants, ErasureScopes.Seat));   // module, then its scopes
+services.AddErasureEntityFramework<BackofficeContext>();                // IErasureService
+modelBuilder.AddErasure();
+outbox.AddErasureDomainEvents();
+
+// Each module that erases rows
+modelBuilder.AddErasureReceipts();
+outbox.AddErasureReceiptEvents();
+```
+
+- `IErasureService` checks no permission. `IErasureService` has `ListAsync`, `RequestAsync`, `CompleteStepAsync` and `RejectAsync`. A request has
+  one step for each module of its scope, and the last report completes the request.
+- The application maps `ErasureRequested<TRequestId>` and `ErasureReported` to integration events. Both maps are
+  `IOutboundIntegrationEvent` classes.
+- The handler of a module begins system work in the tenant of the request, erases the rows and adds
+  `new ErasureReceipt(request, module, scope, subject, rows, rejection, at)` in the same save. A receipt with a rejection says why
+  the module erased nothing.
+- The inbox begins its transaction before the handler begins the system work, so the handler opens a service scope for the erasure. The
+  handler skips a request that has a receipt, because the inbox can deliver the event again after the save of the erasure.
+- Call a service of Tenancy, such as `ISeatService.DeactivateAsync`, in a service scope of its own. When the service refuses the change,
+  the service leaves its transaction open. A receipt in that scope is then lost.
+- A handler that copies a person from an integration event first calls `context.IsErasedAsync(scope, subject, ct)` and skips an
+  erased person.
+- `seat.ForgetIdentity()` removes the user id of the person from a deactivated seat. A person who accepts a new invitation gets a
+  new seat. Without the call, the invitation reactivates the erased seat.
+- The project that exports the Supabase migrations references `DylansTechStack.Pro.Erasure.EntityFramework`, so the generator writes
+  the policies of `ErasureReceipts`. The application writes the `[RowAccess]` rules of its requests.
+- Write no name in the legal basis or the rejection, because the request stays. Full pages: `erasure/overview` and
+  `erasure/using-erasure`.
+
 ## History of records
 
 An application that shows who changed what uses Audit of DTS Pro (`DylansTechStack.Pro.Audit`). Put `[Audited]` on the
@@ -792,6 +944,31 @@ leaves the module, the record, the scope, the actor and the tenant of the entry 
 `new AuditTrailKey(subject, paging)` with HotChocolate's `PagingArguments` and returns a `Result<Page<AuditEntry>>`
 (0.69.0), so the paged field ends in `.ToConnectionAsync()`. Set `AllowBackwardPagination = false` on that field.
 Full pages: `audit/overview` and `audit/storing-and-reading`.
+
+## List of open work
+
+An application with one list of the open work of a person uses Worklist of DTS Pro (`DylansTechStack.Pro.Worklist`). One
+module has the table, and the other modules publish.
+
+- The aggregate that is the work has a `WorkAssignment<SeatId, RoleId>` from `DylansTechStack.Pro.Worklist.Abstractions`:
+  `ToPerson`, `ToRole`, `Claim`, `Release` and `MoveToRole`. `Claim` and `Release` return a `Result`. The command checks that the
+  caller holds the role before it calls `Claim`.
+- Each module with work maps its domain events to `WorkItemChangedV1` in an `IOutboundIntegrationEvent` class. The event has the
+  current state and every person who has the work on the list. Return `WorkItemChangedV1.Removed(item, asOf)` when the work ends.
+  Read the clock for `asOf` before the class reads the state. Set `TenantId` in an application with Tenancy.
+- Map a change of who holds a role to `WorkItemsChangedV1`, with one `WorkItemChangedV1` per open piece of work for that role.
+- The module computes `OverdueAt` in the time zone of the work. Do not write a background service that marks work as overdue.
+- The module with the table declares `class WorkItem : TenantWorkItem<TenantId, SeatId>`, calls
+  `AddWorkItems<WorkItem, SeatId>(Database)` and `AddDomainEventInbox(Database)` in its context, and registers
+  `AddWorklistStore<WorklistContext, WorkItem, SeatId>()`, `AddWorklistTenancy<WorkItem, TenantId, SeatId>()` and
+  `AddWorklistDataLoaders<WorkItem, SeatId>()`. The handlers of its inbox run in `BeginSystem(WorklistWork.SystemScope)`.
+- Write `[RowAccess]` rules for the row class and for `WorkItemVersion`. A seat reads its rows and no row of `WorkItemVersion`.
+- A handler reads through `IWorkItemsByPersonDataLoader<SeatId>`. A row gives no permission. The command of the module that owns the
+  work checks the permission.
+- `PersonId`, `HolderId`, `ScopeType` and `ScopeId` of a row have `[Bookkeeping]`. A type extension returns the holder as a seat
+  and the record that the work belongs to.
+
+Full pages: `worklist/overview`, `worklist/publishing-work` and `worklist/storing-and-reading`.
 
 ## Sign-in for a web app (BFF)
 
@@ -1012,7 +1189,11 @@ this skill:
 | The colours and the logos of a tenant (DTS Pro Branding) | `branding/overview`, `branding/colours`, `branding/mail-colours-and-logos` |
 | Customizable fields per tenant (DTS Pro Extensibility) | `extensibility/overview`, `extensibility/using-fields` |
 | Clients with contacts, locations and a log (DTS Pro Clients) | `clients/overview`, `clients/using-clients` |
+| The people who run the application, with roles in code or in a table (DTS Pro Operators) | `operators/overview`, `operators/using-operators` |
+| Operators who read what a seat reads, with its consent (DTS Pro Support access) | `support-access/overview`, `support-access/using-support-access` |
+| Requests to erase the personal data of a person (DTS Pro Erasure) | `erasure/overview`, `erasure/using-erasure` |
 | The history of a record, who changed what and when (DTS Pro Audit) | `audit/overview` |
+| One list with the open work of a person (DTS Pro Worklist) | `worklist/overview`, `worklist/publishing-work`, `worklist/storing-and-reading` |
 | A web app that signs in through the API and holds no token (`AddBff`, `AddSupabaseBff`, `UseBff`, `MapSupabaseBff`) | `bff` |
 | BFF sessions in a Postgres table (`AddBffSessions`, `AddBffEntityFrameworkStore<TContext>`, `AddBffKeys`, `PersistKeysToBffTable<TContext>`) | `bff-session-store` |
 | Validation rules for value objects without FluentValidation (`Rules<T>`) | `validation-rules` |

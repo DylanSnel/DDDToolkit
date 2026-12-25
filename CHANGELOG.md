@@ -15,6 +15,58 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 - The docs and the agent skill describe the new packages `DylansTechStack.Pro.Jobs`, `DylansTechStack.Pro.Jobs.EntityFramework` and
   `DylansTechStack.Pro.DocumentConversion` of DTS Pro.
 
+## [0.75.0] - 2026-12-25
+
+DTS Pro 0.75.0 comes out with this release.
+
+### Added
+
+- The pages `docs/operators/overview.md` and `docs/operators/using-operators.md` describe Operators of DTS Pro, a supporting
+  domain for the people who run an application.
+- The agent skill has the section Operators.
+- The pages `docs/erasure/overview.md` and `docs/erasure/using-erasure.md` describe Erasure of DTS Pro, a supporting domain for a
+  request to erase the personal data of a person.
+- The agent skill has the section Erasure.
+- `IsPermission = true` on `[StatesRequirement]` states that the attribute of a package requires a permission.
+- `[OrOwn]` on a member pairs with an attribute that has `IsPermission = true`.
+- `[OrOwn]` beside an attribute without `IsPermission` stays `DDD00085`.
+- The pages `docs/support-access/overview.md` and `docs/support-access/using-support-access.md` describe Support access of DTS Pro, an
+  optional part of Tenancy for operators who read what a seat reads, with the consent of that seat.
+- The agent skill has the section Support access.
+
+### Fixed
+
+- A restrictive rule for only `RowOperations.Create` puts its policy on the table of the aggregate, and puts no policy on the
+  tables of its entities.
+- Before this version the policy also refused a new entity in an aggregate that existed, which is a change of the aggregate.
+- The next build writes a new access migration for a context with such a rule.
+
+### Changed
+
+- The pages of Tenancy and the agent skill describe `SuspendAsync` and `CloseAsync` of DTS Pro with a `null` reason.
+- The pages of Tenancy and the agent skill describe `TenantToProvision` of DTS Pro with a `null` `AdminIdentity`, which makes a
+  tenant without an administrator.
+
+## [0.74.1] - 2026-12-25
+
+DTS Pro 0.74.1 comes out with this release.
+
+### Fixed
+
+- A module handles an integration event that the same module publishes. `OutboxProcessor` keeps the stored `Attempts` on
+  the outbox row while the sinks run, so the save of the inbox writes no outbox row. Before, that save wrote the raised
+  `Attempts` as the scoped system role. Postgres refused the save with `42501 permission denied` when that role held no
+  `UPDATE` privilege on the outbox table.
+
+## [0.74.0] - 2026-12-25
+
+DTS Pro 0.74.0 comes out with this release. This version changes only the docs and the agent skill.
+
+### Added
+
+- The pages below `worklist/` and the agent skill describe Worklist, a new supporting domain of DTS Pro.
+- The page `communication/notifications` describes `DueAt`, `ChangeDueAtAsync` and `NotificationPage.WithRetracted` of DTS Pro.
+
 ## [0.73.1] - 2026-12-25
 
 DTS Pro 0.73.1 comes out with this release. This version changes only the docs and the agent skill.

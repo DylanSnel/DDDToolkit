@@ -105,9 +105,9 @@ the seats of the tenant with `Tenancy.Tenant.Inactive`).
 
 ```mermaid
 flowchart LR
-    active["<b>Active</b><br/><small>seats can work</small>"] -->|SuspendAsync| suspended["<b>Suspended</b><br/><small>keeps the reason</small>"]
+    active["<b>Active</b><br/><small>seats can work</small>"] -->|SuspendAsync| suspended["<b>Suspended</b><br/><small>keeps a given reason</small>"]
     suspended -->|ReactivateAsync| active
-    active -->|CloseAsync| closed["<b>Closed</b><br/><small>keeps the reason</small>"]
+    active -->|CloseAsync| closed["<b>Closed</b><br/><small>keeps a given reason</small>"]
     suspended -->|CloseAsync| closed
     closed -->|ReopenAsync| active
     classDef good fill:#1f8a5b26,stroke:#1f8a5b
@@ -116,6 +116,8 @@ flowchart LR
     class suspended,closed bad
 ```
 
+- The reason of `SuspendAsync` and `CloseAsync` can be `null`. The tenant then keeps no reason, and the events `TenantSuspended`
+  and `TenantClosed` have no reason either. A command that requires a reason checks the reason itself.
 - Closing a tenant deletes no rows. After `ReopenAsync`, the seats, the units, the roles and the grants are as they were
   at the closing. For example, Ada is an administrator of Harbor Works again.
 - `ReopenAsync` refuses a tenant that is not closed. The refusal code is `Tenancy.Tenant.State`. Use `ReactivateAsync` for a
