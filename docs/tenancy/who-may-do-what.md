@@ -397,8 +397,9 @@ services.AddTenancyAccess<IBillingRequest, BillingContext>();
 services.AddTenancyAccess<ITidesRequest>();
 ```
 
-The diagram shows which registration a module calls. Purple: the registration. Green: the requirements that its checks
-decide. Red: a request that stops with an `InvalidOperationException`.
+The diagram shows which registration a module calls. Grey: the question about the module. Purple: the registration.
+Green: the requirements that the checks of the registration decide. Red: a request that stops with an
+`InvalidOperationException`.
 
 ```mermaid
 flowchart LR
@@ -411,11 +412,13 @@ flowchart LR
     module -->|yes| with --> all
     module -->|no| without --> tenant
     without -->|stops| stopped
+    class module muted
     class with,without strong
     class all,tenant good
     class stopped bad
     classDef strong fill:#5b2ec933,stroke:#5b2ec9,stroke-width:2px
     classDef good fill:#1f8a5b26,stroke:#1f8a5b
+    classDef muted fill:none,stroke:#9a9ab5,stroke-dasharray:4 3,color:#9a9ab5
     classDef bad fill:#c93c3c24,stroke:#c93c3c
 ```
 
