@@ -160,6 +160,10 @@ The handler in the sample also deactivates the seat with `ISeatService`. The sea
 transaction only after a change that it accepts. Call the seat service in a service scope of its own. A receipt in the same
 scope is lost when the service refuses the change, for example because Ada is the last administrator of the tenant.
 
+`seat.ForgetIdentity()` then removes the user id of the person from the deactivated seat. Leo can get a new invitation to Harbor
+Works later. Leo then gets a new seat, and the erased seat keeps the name "Erased person". Without `ForgetIdentity()`, the
+invitation reactivates the erased seat.
+
 `Backoffice` records the report:
 
 **Backoffice.Infrastructure/IntegrationEvents/RecordErasureReport.cs**

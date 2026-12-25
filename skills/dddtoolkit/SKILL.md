@@ -828,6 +828,8 @@ outbox.AddErasureReceiptEvents();
   leaves its transaction open, and a receipt in that scope is lost.
 - A handler that copies a person from an integration event first asks `context.IsErasedAsync(scope, subject, ct)`, and skips an
   erased person.
+- `seat.ForgetIdentity()` removes the user id of the person from a deactivated seat. A person who accepts a new invitation gets a
+  new seat. Without the call, the invitation reactivates the erased seat.
 - The project that exports the Supabase migrations references `DylansTechStack.Pro.Erasure.EntityFramework`, so the generator writes
   the policies of `ErasureReceipts`. The application writes the `[RowAccess]` rules of its requests.
 - Write no name in the legal basis or the rejection, because the request stays. Full pages: `erasure/overview` and
