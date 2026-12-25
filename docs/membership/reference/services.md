@@ -2609,7 +2609,7 @@ What the access manager read of one resource the caller may see: how the caller 
 | `MemberVia? Via { get; init; }` | How the caller holds the permission on the resource, or `null` when the caller sees the resource without the permission. A hold of [`MemberAccess.On`](#memberaccesson) always has a value here. A hold of [`MemberAccess.Sees`](#memberaccesssees) has `null` when the caller does not hold the permission. |
 | `long Version { get; init; }` | The resource's version when it was read. Under the expert hold a save of the resource at another version is a lost race, so what is changed is what was checked. |
 | [`Until`](#until) | The first moment the caller no longer holds the permission on the resource, as its membership and its roles stand now, or `null` when the hold has no end: so for the application's own work, and for a permission the resource's owner holds by owning it, the permissions marked `Owner` ([`MembershipRules.OwnerPermissions`](rules.md#membershiprules)). |
-| `Error? Refusal { get; init; }` | The refusal of the application ([`ICurrentMember.RefusalFor`](rules.md#refusalforcurrentusersnapshot-string)) when the caller would hold the permission without that refusal. An example is a licence that does not allow the permission. [`Via`](#memberholdtresource) is then `null`. `null` in every other case. |
+| `Error? Refusal { get; init; }` | The refusal of the application ([`ICurrentMember.RefusalFor`](rules.md#refusalforcurrentusersnapshot-string)) when the caller would hold the permission without that refusal. An example is a licence that does not allow the permission. [`Via`](#memberholdtresource) is then `null`. [`Refusal`](#memberholdtresource) is `null` in every other case. |
 
 #### `MemberHold(TResource, MemberVia?, long, DateTimeOffset?)`
 
@@ -2846,7 +2846,7 @@ Whether the caller holds `permission` on one resource of the kind or more, now, 
 Task<Error?> RefusalOnAnyAsync(string permission, CancellationToken cancellationToken)
 ```
 
-The refusal of the application for `permission` ([`MemberHold.Refusal`](#memberholdtresource)) when the caller would hold the permission on a resource without that refusal. `null` in every other case. The access manager calls this method after [`HoldsOnAnyAsync`](#holdsonanyasyncstring-cancellationtoken-1) returns `false`.
+The refusal of the application for `permission` ([`MemberHold.Refusal`](#memberholdtresource)) when the caller would hold the permission on a resource without that refusal. The method returns `null` in every other case. The access manager calls the method after [`HoldsOnAnyAsync`](#holdsonanyasyncstring-cancellationtoken-1) returns `false`.
 
 **Parameters**
 

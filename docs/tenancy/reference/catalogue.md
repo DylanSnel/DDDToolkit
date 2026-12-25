@@ -136,7 +136,7 @@ public Permission(
     bool ManagesAccess = false,
     bool TenantWide = false,
     IReadOnlyList<string>? Kinds = null,
-    PermissionAction Action = None)
+    PermissionAction Action = PermissionAction.None)
 ```
 
 The primary constructor. The summary of the type describes what the constructor makes.
@@ -207,7 +207,7 @@ public StarterRole(
     bool Administers = false,
     bool SeedOnProvision = true,
     int Order = 100,
-    RoleAudience Audience = Organization,
+    RoleAudience Audience = RoleAudience.Organization,
     IReadOnlyList<string>? Kinds = null)
 ```
 
@@ -294,7 +294,7 @@ Some permissions manage access: they give power over other people's access, and 
 public SeatLicence? LicenceOf(string kind, string? licence)
 ```
 
-The licence that applies to a seat. A seat that stores no licence, or a licence that the catalogue no longer has, gets the default licence of its kind. `null` for a kind without licences.
+The licence that applies to a seat. A seat that stores no licence, or a licence that the catalogue no longer has, gets the default licence of its kind. The method returns `null` for a kind without licences.
 
 **Parameters**
 

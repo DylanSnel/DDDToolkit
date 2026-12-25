@@ -92,7 +92,7 @@ The host refuses to start when:
 The application changes the licence as system work, for example after it receives a payment:
 
 ```csharp
-await using var scope = access.BeginSystemIn(tenant);
+using var scope = access.BeginSystemIn(tenant);
 (await seats.ChangeLicenceAsync(mira, "paid", cancellationToken)).ThrowIfFailure();
 ```
 
@@ -109,7 +109,7 @@ also needs the operator permission `platform.tenants.manage`.
 ## Refusal when the licence does not allow a permission
 
 The access manager of Membership returns `Tenancy.Seat.Licence-Required` when the caller would hold the permission with another
-licence. The arguments are `Permission` and `Licence`. A screen can use them to offer a paid seat. A caller whose role does not give the
+licence. The arguments are `Permission` and `Licence`. A screen can use the arguments to offer a paid seat. A caller whose role does not give the
 permission gets `Membership.NotPermitted`.
 
 ## Reading the licence of a seat
@@ -125,8 +125,8 @@ permission gets `Membership.NotPermitted`.
 
 The export writes the licences into the function `tenancy.licence_allows(permission)` in the access file. The functions that
 a policy on a resource calls, such as `projects_where_i_hold('projects.close')`, call `licence_allows` at most twice per statement.
-`projects_where_i_hold` calls it once for the units and the roles above the project. `projects_as_member_with` calls it once for the
-member rows. The number of calls to `licence_allows` stays the same for any number of projects.
+`projects_where_i_hold` calls `licence_allows` once for the units and the roles above the project. `projects_as_member_with` calls
+`licence_allows` once for the member rows. The number of calls to `licence_allows` stays the same for any number of projects.
 
 - On a database with 5,000 resources of 20 members each, the query for the resources where the caller holds a permission took
   7.3 ms with licences and 6.5 ms without. With 16 callers at the same time, the query took 31.3 ms and 27.5 ms.

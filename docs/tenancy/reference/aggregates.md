@@ -3105,7 +3105,7 @@ public RoleDraft(
     IReadOnlyCollection<string> Permissions,
     string? FromStarterRole = null,
     RoleKey? Key = null,
-    RoleAudience Audience = Organization,
+    RoleAudience Audience = RoleAudience.Organization,
     Guid? ResourceId = null,
     IReadOnlyCollection<string>? Kinds = null)
 ```

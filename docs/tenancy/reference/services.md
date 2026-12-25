@@ -2318,7 +2318,7 @@ The refusals of the result: `Access.SystemOnly` for a seat, `Tenancy.Seat.NotFou
 **Example**
 
 ```csharp
-await using var scope = access.BeginSystemIn(tenant);
+using var scope = access.BeginSystemIn(tenant);
 var seat = await seats.ChangeLicenceAsync(mira, "paid", cancellationToken);
 ```
 
@@ -3329,7 +3329,7 @@ The refusals of the result: `Access.SystemOnly` for a seat, `Tenancy.Seat.NotFou
 **Example**
 
 ```csharp
-await using var scope = access.BeginSystemIn(tenant);
+using var scope = access.BeginSystemIn(tenant);
 var seat = await seats.ChangeLicenceAsync(mira, "paid", cancellationToken);
 ```
 
@@ -4015,7 +4015,7 @@ Task<Result<TRole>> CreateAsync(
     CancellationToken cancellationToken,
     TRoleId? id = null,
     RoleKey? key = null,
-    RoleAudience audience = Organization,
+    RoleAudience audience = RoleAudience.Organization,
     IReadOnlyCollection<string>? kinds = null)
 ```
 
@@ -4715,7 +4715,7 @@ public Task<Result<TRole>> CreateAsync(
     CancellationToken cancellationToken,
     TRoleId? id = null,
     RoleKey? key = null,
-    RoleAudience audience = Organization,
+    RoleAudience audience = RoleAudience.Organization,
     IReadOnlyCollection<string>? kinds = null)
 ```
 

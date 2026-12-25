@@ -344,7 +344,7 @@ public sealed partial class ShopSeat
   resource checks `role.Audience`. The column `Roles.Audience` needs an EF Core migration.
 - **A licence limits what the roles of an outside seat give.** List the licences in the catalogue:
   `SeatLicences: [new(HarborSeatKinds.Guest, "free", [], IsDefault: true), new(HarborSeatKinds.Guest, "paid",
-  [PermissionAction.Approve])]`. Each kind has one default licence, and a kind inside the organization has none. Set a class on each
+  [PermissionAction.Approve])]`. Each kind with licences has one default licence. A kind inside the organization has no licences. Set a class on each
   permission that lists the kind: `[On<Project>(Action = PermissionAction.Approve, Kinds = [...])]`. The classes are `View`, `Approve`,
   `Work` and `Manage`, and every licence allows `View`. Change a licence as system work with
   `seats.ChangeLicenceAsync(seat, "paid", ct)`, which writes one column of the seat. A seat that calls

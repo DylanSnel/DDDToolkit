@@ -432,7 +432,7 @@ What of these rules does not fit the kinds of seat an application declares, one 
 - `declared`: The kinds of seat the application declares, each with its side of the organization.
 - `managesAccess`: Whether a permission manages access in the catalogue of the application, or `null` without a catalogue.
 - `catalogued`: The kinds that the catalogue lists for a permission, or `null` for a permission that the catalogue does not know. The caller leaves out `catalogued` when the application has no catalogue.
-- `limited`: Whether a licence of a kind can keep a permission from its seats. Its parameters are the permission and the kind. The caller leaves out `limited` when no kind has licences.
+- `limited`: Whether a licence of a kind can keep a permission from its seats. The parameters of `limited` are the permission and the kind. The caller leaves out `limited` when no kind has licences.
 
 **Exceptions**
 
@@ -1340,7 +1340,7 @@ The kind of member `user` is, or `null` when it has no kind that counts now. Rea
 Error? RefusalFor(CurrentUserSnapshot user, string permission)
 ```
 
-The refusal for a `permission` that the application does not allow `user` on any resource, for example because of the licence of the caller's seat. `null` means that the application sets no limit. When `RefusalFor` returns a refusal, the caller does not hold the permission. A role, ownership or reach from above does not change that. A caller that would hold the permission without the limit gets this refusal. Every other caller gets [`MembershipErrors.NotPermitted`](refusals.md#membershiperrorsnotpermitted). Like [`Find`](#findcurrentusersnapshot), `RefusalFor` reads no row. The default implementation returns `null`.
+The refusal for a `permission` that the application does not allow `user` on any resource, for example because of the licence of the caller's seat. `null` means that the application sets no limit. When `RefusalFor` returns a refusal, the caller does not hold the permission. A role, ownership or reach from above does not give the permission back. A caller that would hold the permission without the limit gets this refusal. Every other caller gets [`MembershipErrors.NotPermitted`](refusals.md#membershiperrorsnotpermitted). Like [`Find`](#findcurrentusersnapshot), `RefusalFor` reads no row. The default implementation returns `null`.
 
 **Parameters**
 
@@ -1441,7 +1441,7 @@ The join with a package that keeps seats writes the mark for every resource whos
 | [`MemberKindSource(Type, DatabaseFunction, DatabaseFunction?)`](#memberkindsourcetype-databasefunction-databasefunction) | The primary constructor. The summary of the type describes what the constructor makes. |
 | `Type MemberClass { get; init; }` | The application's member class, whose rows the guard holds. |
 | `DatabaseFunction Seat { get; init; }` | The function that answers one seat by its id, with the columns `Kind` and `InOrganization`, and no row for a seat the caller may not admit. It answers whatever seats the caller reads, so the guard admits a seat the caller cannot list. |
-| `DatabaseFunction? Licence { get; init; }` | The function that returns whether the application lets the caller use a permission, for example by the licence of the caller's seat. The parameter of the function is the permission. A statement calls it at most twice, once for the member rows and once for the permissions from above. `null` where nothing limits the caller. |
+| `DatabaseFunction? Licence { get; init; }` | The function that returns whether the application lets the caller use a permission, for example by the licence of the caller's seat. The parameter of the function is the permission. A statement calls the function at most twice, once for the member rows and once for the permissions from above. The value is `null` when nothing limits the caller. |
 
 #### `MemberKindSource(Type, DatabaseFunction, DatabaseFunction?)`
 
@@ -1455,7 +1455,7 @@ The primary constructor. The summary of the type describes what the constructor 
 
 - `MemberClass`: The application's member class, whose rows the guard holds.
 - `Seat`: The function that answers one seat by its id, with the columns `Kind` and `InOrganization`, and no row for a seat the caller may not admit. It answers whatever seats the caller reads, so the guard admits a seat the caller cannot list.
-- `Licence`: The function that returns whether the application lets the caller use a permission, for example by the licence of the caller's seat. The parameter of the function is the permission. A statement calls it at most twice, once for the member rows and once for the permissions from above. `null` where nothing limits the caller.
+- `Licence`: The function that returns whether the application lets the caller use a permission, for example by the licence of the caller's seat. The parameter of the function is the permission. A statement calls the function at most twice, once for the member rows and once for the permissions from above. The value is `null` when nothing limits the caller.
 
 ### `MemberKindSourceAttribute`
 

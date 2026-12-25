@@ -519,7 +519,7 @@ if (!access.CurrentTenant.InOrganization)
 public SeatLicence? SeatLicenceIn(TenancyCatalogue catalogue)
 ```
 
-The licence that the caller's seat stores, or the default licence of the kind of the seat. `null` for a seat of a kind without licences, for system work and for a caller without a seat.
+The licence that the caller's seat stores, or the default licence of the kind of the seat. The method returns `null` for a seat of a kind without licences, for system work and for a caller without a seat.
 
 **Parameters**
 
@@ -630,7 +630,7 @@ The id of the support session in which an operator reads what the seat reads.
 public SeatLicence? SeatLicenceIn(TenancyCatalogue catalogue)
 ```
 
-The licence that the caller's seat stores, or the default licence of the kind of the seat. `null` for a seat of a kind without licences, and for a caller without a seat.
+The licence that the caller's seat stores, or the default licence of the kind of the seat. The method returns `null` for a seat of a kind without licences, and for a caller without a seat.
 
 **Parameters**
 
@@ -2247,7 +2247,9 @@ A request says it with [`AtUnitOfAttribute<TAggregate>`](#atunitofattributetaggr
 #### `Operator(OperatorTenant, string)`
 
 ```csharp
-public static Operator Operator(OperatorTenant tenant = FromCommand, string scope = "tenancy")
+public static Operator Operator(
+    OperatorTenant tenant = OperatorTenant.FromCommand,
+    string scope = "tenancy")
 ```
 
 The caller is one of the application's operators, and nobody else is: no seat, whatever it holds, and no system work ([`TenancyRequirement.Operator`](#tenancyrequirementoperator)). On a command, the handler runs as operator work recorded as the operator, in no tenant, or with [`OperatorTenant.FromRequest`](#operatortenant) in the tenant the request names. On a query nothing begins.
@@ -2270,7 +2272,7 @@ Named for the one kind of caller it lets through. A request says it with [`Opera
 ```csharp
 public static OperatorIn<TTenantId> Operator<TTenantId>(
     TTenantId forTenant,
-    OperatorTenant tenant = FromCommand,
+    OperatorTenant tenant = OperatorTenant.FromCommand,
     string scope = "tenancy")
     where TTenantId : struct, IEntityId, IEquatable<TTenantId>
 ```
