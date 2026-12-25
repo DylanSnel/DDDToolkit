@@ -236,8 +236,8 @@ the type `pump`. `FieldAddress` names a field with its key and its subtype. Two 
 `[Extensible("Works.Installation", KeysAreUniqueAcrossSubtypes = true)]`, the second field gets the key `pressure_2`.
 
 `MoveToEverySubtypeAsync` moves the field `pressure` from `pump` to every installation. The installations keep their values.
-The method returns `Extensibility.Field.Key-Taken` when another subtype also has a field `pressure`. A removed field keeps its
-key too.
+The method returns `Extensibility.Field.Key-Taken` when another subtype also has a field `pressure`. The method returns the
+same refusal when the field of the other subtype is removed, because a removed field keeps its key.
 
 ## Filters and sort orders
 
@@ -313,8 +313,9 @@ query {
 ```
 
 - `AddTenancyRecordedTypes` adds the GraphQL types `Recorded` and `Actor` of Tenancy.
-- Pass the function in every source schema of a Fusion gateway, or in none. The gateway merges the type `TextFieldValue` of all
-  schemas, and a schema without `filledIn` cannot return the field.
+- A Fusion gateway of Hot Chocolate combines the GraphQL schemas of several modules into one schema. The gateway merges the type
+  `TextFieldValue` of all those schemas. A schema without `filledIn` cannot return the field. Pass the function in every
+  schema of the gateway, or in none.
 
 ## Errors
 
