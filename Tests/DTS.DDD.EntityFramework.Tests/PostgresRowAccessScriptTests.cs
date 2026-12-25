@@ -1161,9 +1161,7 @@ public sealed class PostgresRowAccessScriptTests(PostgresRowAccessDatabase datab
     [Fact]
     public void A_restrictive_rule_for_a_new_aggregate_puts_no_policy_on_the_tables_of_its_entities()
     {
-        var narrowing = RowAccessRule.For<Ticket>(NobodyOpensATicket, RowOperations.Create, "{restrictive}(FALSE)", RowAccessRoles.User);
-
-        var script = ScriptFor(DeskRules.Owners, narrowing);
+        var script = ScriptFor(DeskRules.Owners, NobodyOpensATicketRule);
 
         PoliciesOn(script, "Tickets").Where(name => name.StartsWith(NobodyOpensATicket, StringComparison.Ordinal))
             .Should().Equal("Nobody opens a ticket (insert) for authenticated");
@@ -1175,18 +1173,19 @@ public sealed class PostgresRowAccessScriptTests(PostgresRowAccessDatabase datab
     public async Task A_restrictive_rule_for_a_new_aggregate_refuses_a_ticket_and_lets_a_comment_on_a_ticket_through()
     {
         database.Require();
-        var narrowing = RowAccessRule.For<Ticket>(NobodyOpensATicket, RowOperations.Create, "{restrictive}(FALSE)", RowAccessRoles.User);
 
         (await AddAsAliceAsync([DeskRules.Owners], NewTicket)).Should().Be(1, "the owner may open a ticket without the restrictive rule");
-        var openTicket = () => AddAsAliceAsync([DeskRules.Owners, narrowing], NewTicket);
+        var openTicket = () => AddAsAliceAsync([DeskRules.Owners, NobodyOpensATicketRule], NewTicket);
         (await openTicket.Should().ThrowAsync<PostgresException>()).Which.SqlState.Should().Be(PostgresErrorCodes.InsufficientPrivilege);
         (await AddAsAliceAsync(
-                [DeskRules.Owners, narrowing],
+                [DeskRules.Owners, NobodyOpensATicketRule],
                 """INSERT INTO desk."TicketComments" ("Id", "TicketId", "Text") SELECT $1, "Id", 'A new comment' FROM desk."Tickets" WHERE "Owner" = $2 LIMIT 1"""))
             .Should().Be(1, "a new comment is a change of a ticket that exists");
     }
 
     private const string NobodyOpensATicket = "Nobody opens a ticket";
+
+    private static readonly RowAccessRule NobodyOpensATicketRule = RowAccessRule.For<Ticket>(NobodyOpensATicket, RowOperations.Create, "{restrictive}(FALSE)", RowAccessRoles.User);
 
     private const string NewTicket = """INSERT INTO desk."Tickets" ("Id", "Title", "Owner", "Status", "IsPublic", "Version") VALUES ($1, 'A new ticket', $2, 0, false, 1)""";
 
