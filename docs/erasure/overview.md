@@ -69,8 +69,9 @@ classDiagram
 
 ## The route of a request
 
-Backoffice sends `ErasureRequestedV1` to each module, and each module sends `ErasureReportedV1` back. The diagram shows the request of Leo. The application
-writes both integration events, and the names come from the Tenancy sample.
+Backoffice sends `ErasureRequestedV1` to each module, and each module sends `ErasureReportedV1` back. The application
+writes both integration events, and the names come from the Tenancy sample. The diagram shows the request of Leo. Purple: the
+exchange of the two integration events.
 
 ```mermaid
 sequenceDiagram
@@ -79,9 +80,11 @@ sequenceDiagram
     participant T as Tenants
     Orla->>B: request for the seat of Leo
     B->>B: request with one step
+    rect rgba(91, 46, 201, 0.12)
     B->>T: ErasureRequestedV1
     T->>T: erase rows, add receipt
     T->>B: ErasureReportedV1
+    end
     B->>B: step done, request completed
 ```
 

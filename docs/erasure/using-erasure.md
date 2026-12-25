@@ -176,7 +176,9 @@ var recorded = contract.Rejection is { } reason
 
 ## Copies of a person
 
-A handler that copies a person from an integration event asks for a receipt first:
+A handler that copies a person from an integration event reads the receipts first:
+
+**Notifications.Infrastructure/IntegrationEvents/CopyRecipient.cs**
 
 ```csharp
 if (await context.IsErasedAsync(ErasureScope.Create(ErasureScopes.Seat), contract.Seat.Value, cancellationToken))
