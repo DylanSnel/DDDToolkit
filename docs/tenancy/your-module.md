@@ -660,6 +660,7 @@ public sealed class OpenProjectHandler(TenancyClient tenancy, IProjectRepository
 
 | Method | What it returns |
 |---|---|
+| `FindTenantAsync()` | A `TenancyTenant` with the shape and the status of the current tenant. `null` for a caller who is nobody. |
 | `IsActiveUnitAsync(unit)` | `true` when the unit is an active unit of the current tenant. |
 | `FindUnitAsync(unit)` | A `TenancyUnit` with the id, the parent and the status. `null` when the tenant has no such unit. |
 | `ListActiveUnitsAsync()` | The active units of the tenant. |
