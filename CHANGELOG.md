@@ -14,6 +14,8 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 
 - The docs and the agent skill describe `Kinds` on a role and on a permission of DTS Pro Tenancy, and `membersMayManage` on a
   role set of Membership.
+- The docs and the agent skill describe the new packages `DylansTechStack.Pro.Jobs`, `DylansTechStack.Pro.Jobs.EntityFramework` and
+  `DylansTechStack.Pro.DocumentConversion` of DTS Pro.
 
 ## [0.73.1] - 2026-12-25
 

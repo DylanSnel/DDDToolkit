@@ -280,7 +280,8 @@ The registration also adds the start-up check `membership.kinds-fit-the-catalogu
 rules with the kinds in the catalogue ([The start-up check](permissions-and-roles.md#kinds-of-seat-and-role-sets)).
 
 A member class that holds the tenant's roles (`Roles.External`) and declares no `sets` has one role set, for the kinds inside
-the organization. The member service refuses a seat outside the organization there, with `Membership.Member.Kind-InNoSet`.
+the organization. The member service refuses to add a seat outside the organization to a
+resource with only this role set. The refusal is `Membership.Member.Kind-InNoSet`.
 
 ### Resource roles and tenant roles
 

@@ -338,7 +338,8 @@ public sealed partial class ShopSeat
   `StarterRole`, or call `roles.CreateAsync(..., kinds: [HarborSeatKinds.Guest])`. The role gets the audience
   `RoleAudience.Outside`, so leave `Audience` out. `RoleAudience.Outside` without `Kinds` is a role for every kind outside the
   organization. The kinds are fixed when the role is made. Every permission of the role must list every kind of the role in its
-  `Kinds`. The refusal is `Tenancy.Role.Permission-NotForKind`, and the catalogue refuses such a starter role at start-up. A list
+  `Kinds`. The refusal is `Tenancy.Role.Permission-NotForKind`, and the catalogue refuses a starter role with a
+  permission of another kind at start-up. A list
   with an inside kind, or an empty list, gives `Tenancy.Role.Kinds-Invalid`. List the roles for one kind with
   `roles.ListForKindAsync(kind, ct)`. Build a role screen with `catalogue.PermissionsFor(RoleAudience.Outside, kinds)`. The column
   `Roles.Kinds` needs an EF Core migration. Declare a set for each kind
@@ -347,8 +348,8 @@ public sealed partial class ShopSeat
   WorkshopPermissions.Visitors)])`. The first set is for the kinds inside the organization. The member service gives a role with `Outside` only to a member of the
   kinds of the role, and refuses the role for another member with `Membership.Role.NotInSet`. A permission that a guest holds lists the guest's kind in `Kinds`.
 - **A kind outside the organization manages members only with `membersMayManage: true` on its `RoleSet.Named`.** The host refuses to
-  start when a permission that manages access lists such a kind without the setting. With `Roles.External` and
-  `NarrowOutsideSeats` on (the default), such a manager adds members without a role. A caller inside the organization gives the role.
+  start when a permission that manages access lists a kind outside the organization without the setting. With `Roles.External` and
+  `NarrowOutsideSeats` on (the default), a manager outside the organization adds members without a role. A caller inside the organization gives the role.
 - **A query for an access check takes `db.Tenancy().RolesThatGive(permission)`.** `RolesWithPermission` returns nothing to a seat
   outside the organization while `NarrowOutsideSeats` is on.
 - **A role can be for one resource.** `roles.CreateForResourceAsync(workshop.Id.Value, name, description, permissions, ct)`

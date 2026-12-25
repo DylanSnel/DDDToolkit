@@ -384,7 +384,7 @@ What the code does:
 ### A kind outside the organization that manages members
 
 A kind outside the organization cannot manage members by default. The host refuses to start when a permission that manages members
-lists such a kind. Four things in your code allow it:
+lists a kind outside the organization. Four things in your code let a kind outside the organization manage members:
 
 - **The role set has `membersMayManage: true`.** The members of the set may then manage this set and no other set. The permission
   marked `NamesOwner` never lists a kind outside the organization.

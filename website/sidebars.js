@@ -101,6 +101,24 @@ const sidebars = {
         },
         {
           type: 'category',
+          label: 'Jobs',
+          collapsed: false,
+          link: { type: 'doc', id: 'jobs/overview' },
+          items: [
+            { type: 'doc', id: 'jobs/overview', label: 'Overview' },
+            { type: 'doc', id: 'jobs/using-jobs', label: 'Using jobs' },
+            { type: 'doc', id: 'jobs/tenancy', label: 'Jobs with Tenancy' },
+          ],
+        },
+        {
+          type: 'category',
+          label: 'Document conversion',
+          collapsed: false,
+          link: { type: 'doc', id: 'document-conversion/overview' },
+          items: [{ type: 'doc', id: 'document-conversion/overview', label: 'Overview' }],
+        },
+        {
+          type: 'category',
           label: 'Features',
           collapsed: false,
           link: { type: 'doc', id: 'features/overview' },

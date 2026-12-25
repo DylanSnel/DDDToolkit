@@ -306,16 +306,16 @@ flowchart LR
 ```
 
 - `CreateAsync` and `SetPermissionsAsync` refuse a permission of another kind with `Tenancy.Role.Permission-NotForKind`. The
-  catalogue refuses such a starter role at start-up.
+  catalogue refuses a starter role with a permission of another kind at start-up.
 - `CreateAsync` refuses an empty list and a kind inside the organization with `Tenancy.Role.Kinds-Invalid`, and an unknown kind
   with `Tenancy.Seat.Kind-Unknown`.
 - `catalogue.PermissionsFor(RoleAudience.Outside, [HarborSeatKinds.Contractor])` returns the permissions for a role screen.
 - `ListForKindAsync` returns the roles that name the kind and the roles for every kind outside the organization.
 - The kinds are set when the role is made and never change. On Postgres, the trigger `tenancy_role_kinds_are_fixed` refuses a
   statement that changes the column `Kinds`. Give a starter role a new key when its kinds change.
-- `SetPermissionsAsync` accepts a permission that the role already holds, also when the permission is for another kind. A role from
-  before this version keeps such a permission until the tenant removes the permission. The access check of Membership does not give
-  the permission to a member of another kind.
+- `SetPermissionsAsync` accepts a permission that the role already holds, also when the permission is for another kind. A role
+  made before DTS Pro 0.77.0 keeps a permission of another kind until the tenant removes the permission. The access check of
+  Membership does not give the permission to a member of another kind.
 
 The column `Kinds` needs an EF Core migration. The migration leaves the column empty for every stored role, so a stored role
 with the audience `Outside` stays for every kind outside the organization. Export the access file after that migration.
