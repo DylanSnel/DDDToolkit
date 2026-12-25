@@ -9074,7 +9074,7 @@ public static IServiceCollection AddTenancyOperatorAccess<TTenantId, TSeatId, TU
     where TRequests : class, IRequireAccess
 ```
 
-Registers the check of Tenancy's operator cases for the requests of `TRequests`: [`TenancyRequirement.Operator`](access.md#tenancyrequirementoperator) and [`TenancyRequirement.OperatorIn<TTenantId>`](access.md#tenancyrequirementoperatorinttenantid), which a request declares with [`OperatorAttribute`](access.md#operatorattribute). It refuses every caller who is no operator, and runs a command an operator sends as operator work. `AddTenancyAccess` calls it beside the check of Tenancy's other cases, so an application calls that one. Adding it twice adds it once.
+Registers the check of Tenancy's operator cases for the requests of `TRequests`: [`TenancyRequirement.Operator`](access.md#tenancyrequirementoperator) and [`TenancyRequirement.OperatorIn<TTenantId>`](access.md#tenancyrequirementoperatorinttenantid), which a request declares with [`OperatorAttribute`](access.md#operatorattribute). The check refuses every caller who is no operator, and runs a command an operator sends as operator work. `AddTenancyAccess<TRequests, TContext>()` and `AddTenancyAccess<TRequests>()` call `AddTenancyOperatorAccess` beside the check of Tenancy's other cases. An application calls one of the two `AddTenancyAccess` methods instead. A second call for the same interface adds nothing.
 
 **Parameters**
 
@@ -9108,7 +9108,7 @@ services.AddTenancyAccess<ITidesRequest>();
 
 The checks decide `[InTenant]` and `[Operator]`, with or without `[ForTenant]`, and query no database.
 
-The checks decide no permission, because the check of a permission queries the context of the module. A request with `[RequiresPermission]`, `[AtUnit]` or `[AtAnyUnit]` stops with an `InvalidOperationException` that names `AddTenancyAccess<TRequests, TContext>()` of `DTS.Tenancy.EntityFramework`. A module with such a request calls that registration.
+The checks decide no permission, because the check of a permission queries the context of the module. A request with `[RequiresPermission]`, `[AtUnit]` or `[AtAnyUnit]` stops with an `InvalidOperationException` that names `AddTenancyAccess<TRequests, TContext>()`. A module with a request that declares a permission calls `AddTenancyAccess<TRequests, TContext>()` of `DTS.Tenancy.EntityFramework`.
 
 The generator writes `AddTenancyAccess<TRequests>()` into each project of a module that declares Tenancy's classes, or that names Tenancy's ids with `[assembly: TenancyIds<...>]`. The method is in the namespace `DTS.Tenancy`. `AddTenancy` registers Tenancy itself in the same container. A second call for the same interface adds nothing.
 
@@ -9122,7 +9122,7 @@ The generator writes `AddTenancyAccess<TRequests>()` into each project of a modu
 - `TSeatId`: The application's seat id.
 - `TUnitId`: The application's unit id.
 - `TRoleId`: The application's role id.
-- `TAccessManager`: The access manager of the module, `TenancyAccessManager`. The call registers it per scope.
+- `TAccessManager`: The access manager of the module, `TenancyAccessManager`. `AddTenancyAccess<TRequests>()` registers the access manager per scope.
 - `TRequests`: The module's request interface, which every command and query of the module implements.
 
 **Exceptions**
@@ -9441,7 +9441,7 @@ The operator cases, `[Operator]`, are decided by the check `AddTenancyOperatorAc
 
 It registers the module's access manager per scope as well: `TAccessManager`, the `TenancyAccessManager` the generator writes for the module and fills in here.
 
-A module without a context calls `services.AddTenancyAccess<IBillingRequest>()` of `DTS.Tenancy`. That call adds the checks of `[InTenant]` and `[Operator]` only.
+A module without a context calls `services.AddTenancyAccess<IBillingRequest>()` of `DTS.Tenancy`. `AddTenancyAccess<TRequests>()` adds the checks of `[InTenant]` and `[Operator]` only.
 
 **Parameters**
 
