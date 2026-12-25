@@ -815,13 +815,15 @@ public sealed record AddOperatorCommand(OperatorAddress Address, OperatorName Na
   `[NoOperatorAccount]` on a request that gives the caller a seat. `RecognizeAccountsBy("operator_account")` in `AddOperators`
   names the claim of the token that marks the account of an operator. The module of the request calls
   `AddOperatorAccess<TRequests>()`.
+- The ids `GrantedBy` and `RevokedBy` of a grant have `[Bookkeeping]`. Add the operators to the GraphQL type of the grant with
+  `IOperatorByIdDataLoader`.
 - `IOperatorService` checks no permission. `IOperatorService` has `ListAsync`, `GetAsync`, `GetCallerAsync`, `AddAsync`, `GrantRoleAsync`,
   `RevokeRoleAsync` and `OffboardAsync`. An operator cannot revoke a role of themself or offboard themself. An operator gives and
   takes only the permissions that the operator has (`Operators.Role.ExceedsOwn`).
 - An application in which operators add and change roles declares `[OperatorRoleAggregate<OperatorRoleId>]` on a class
-  `OperatorRole`, calls `modelBuilder.AddOperatorRoles()` and `services.AddOperatorRolesEntityFramework<BackofficeContext>()`
-  after `AddOperatorsEntityFramework`, and gets `IOperatorRoleService` with `ListAsync`, `AddAsync`, `RenameAsync`,
-  `ChangePermissionsAsync` and `RemoveAsync`. A role in code is fixed.
+  `OperatorRole`. The context calls `modelBuilder.AddOperatorRoles()`. The infrastructure calls
+  `services.AddOperatorRolesEntityFramework<BackofficeContext>()` after `AddOperatorsEntityFramework`. `IOperatorRoleService` has
+  `ListAsync`, `AddAsync`, `RenameAsync`, `ChangePermissionsAsync` and `RemoveAsync`. A role in code is fixed.
   `new OperatorRoleDefinition(key, permissions) { Name = …, IsStarter = true }` declares a starter role that an operator can
   change. The start-up task calls `SyncAsync` before `AddFirstAsync`.
 - With stored roles, a `[RowAccess]` rule calls `user.HoldsOperatorPermission(permission)` of the package
