@@ -871,8 +871,8 @@ composed over several: [references/graphql.md](references/graphql.md). The mista
     `ChangeRolePeriodAsync`, `from: null` keeps the start and `until: null` removes the end.
   - `AddMissingAsync(board, [new(rhea, [editor]), new(leo, [])], until: null, ct)` adds several people with their roles in one
     save. Each item is a `NewMember<TMemberId, TRoleId>`. A person who is a member already keeps the same roles and period.
-  - `RemoveLeaverAsync(board, member, ct)` takes a person who left the organization off, also the last owner of a resource with
-    several owners. `RemoveAsync` and `LeaveAsync` refuse the last owner with `Membership.Owner.Last`.
+  - `RemoveLeaverAsync(board, member, ct)` takes a person who left the organization off. The method also removes the last owner of a
+    resource with several owners. `RemoveAsync` and `LeaveAsync` refuse the last owner with `Membership.Owner.Last`.
   - `BoardRoleService`: `CreateStarterRolesAsync`, `RenameAsync`, `SetDescriptionAsync`,
     `SetPermissionsAsync`, `ArchiveAsync`, `ListAsync`.
 - Every method of these services returns `Result<T>` or `Result`, except `ListAsync` of the role service. A handler

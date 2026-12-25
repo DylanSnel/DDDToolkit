@@ -15,7 +15,8 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 - The page `docs/membership/resources-and-members.md` and the agent skill describe `AddMissingAsync` of DTS Pro. The method
   adds several people with their roles to a resource in one save.
 - The page `docs/membership/resources-and-members.md` and the agent skill describe `RemoveLeaverAsync` of DTS Pro. The method
-  takes a person who left the organization off a resource, also the last owner.
+  takes a person who left the organization off a resource. The method also removes the last owner of a resource with several
+  owners.
 - The page `docs/tenancy/your-module.md` and the agent skill describe `ListGrantsReachingAsync` of DTS Pro. The method returns
   the grants that count at a unit, with the start and the end of each grant.
 
