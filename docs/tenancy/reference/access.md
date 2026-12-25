@@ -578,6 +578,7 @@ Who is asking Tenancy, with the application's ids. Tenancy never takes this from
 | `TTenantId? NamedTenant { get; }` | The tenant an operator's request names, as tenant selection found it: where a command marked `[Operator(Tenant = OperatorTenant.FromRequest)]` acts, and what a `[ForTenant]` member is held to. `null` for every other caller. The operator holds nothing there, and the caller is nobody. |
 | `string? SeatKind { get; }` | The kind of the caller's seat, as the seat stores it, for a seat; `null` for every other caller, system work included. |
 | `bool InOrganization { get; }` | Whether the caller acts inside the organization: a seat of a kind inside it, and system work, which acts inside every part of it. False for a seat of a kind outside it, and for nobody. |
+| [`SupportSession`](#supportsession) | The id of the support session in which an operator reads what the seat reads. |
 | `string? SupportSessionOrNull { get; }` | The id of the support session in which an operator reads what the seat reads, or `null` for every other caller. A caller with a support session changes nothing. |
 | [`Nobody(string)`](#nobodystring) | Nobody Tenancy lets in, and why. |
 | [`OperatorNaming(TTenantId)`](#operatornamingttenantid) | One of the application's operators, whose request names `tenant`. |
@@ -586,6 +587,18 @@ Who is asking Tenancy, with the application's ids. Tenancy never takes this from
 | [`SystemIn(TTenantId, TSeatId?)`](#systeminttenantid-tseatid) | System work inside one tenant, holding every permission there. |
 | [`SystemIn(TTenantId, TenancyActor<TSeatId>)`](#systeminttenantid-tenancyactortseatid) | System work inside one tenant, holding every permission there, recorded as `actor`: the system in a scope of its own, an operator the work is carried out for, or the token a link carried. |
 | [`SystemBy(TenancyActor<TSeatId>)`](#systembytenancyactortseatid) | System work outside any tenant, recorded as `actor`: an operator a tenant is provisioned for. |
+
+#### `SupportSession`
+
+```csharp
+public string SupportSession { get; }
+```
+
+The id of the support session in which an operator reads what the seat reads.
+
+**Exceptions**
+
+- `ErrorException`: The caller has no support session (`Tenancy.Support.Required`).
 
 #### `Nobody(string)`
 
@@ -724,7 +737,20 @@ A [`TenancyUser<TTenantId, TSeatId>`](#tenancyuserttenantid-tseatid) without its
 | `object? SeatId { get; }` | The caller's seat, or the seat system work acts for, boxed; `null` when there is none. |
 | `string? Refusal { get; }` | For [`TenancyUserKind.Nobody`](#tenancyuserkind), the refusal code that says why; otherwise `null`. |
 | `ITenancyActor? Actor { get; }` | Who a change this user makes is recorded as, without its id type; `null` for nobody, who changes nothing. |
+| [`SupportSession`](#supportsession-1) | The id of the support session in which an operator reads what the seat reads. |
 | `string? SupportSessionOrNull { get; }` | The id of the support session in which an operator reads what the seat reads, or `null` for every other caller. A caller with a support session changes nothing. |
+
+#### `SupportSession`
+
+```csharp
+string SupportSession { get; }
+```
+
+The id of the support session in which an operator reads what the seat reads.
+
+**Exceptions**
+
+- `ErrorException`: The caller has no support session (`Tenancy.Support.Required`).
 
 ### `TenancyUsers`
 

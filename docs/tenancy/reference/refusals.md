@@ -38,6 +38,7 @@ services.AddDDDToolkitLocalization(options => options.AddResource<TenancyFailure
 | `SeatLookupFailed = "Tenancy.Seat.Lookup-Failed"` | The lookup of the caller's seat threw, for example because the database refused the connection. The Tenancy user is nobody for the rest of the request. A new request looks the seat up again. |
 | `SupportEnded = "Tenancy.Support.Ended"` | An operator names a support session that has ended, or that is not a session of this operator in this tenant. |
 | `SupportReadOnly = "Tenancy.Support.ReadOnly"` | An operator sends a command in a support session, or a query in a support session saves a change. |
+| `SupportRequired = "Tenancy.Support.Required"` | The code reads the support session of a caller who has none. |
 | `TenantRequired = "Tenancy.Tenant.Required"` | The caller named no tenant. It carries no field: the tenant is named beside the command, not in it. |
 | `SeatSuspended = "Tenancy.Seat.Suspended"` | The caller's seat in the tenant is suspended. |
 | `TenantInactive = "Tenancy.Tenant.Inactive"` | The tenant the caller named is not active. |
@@ -1162,6 +1163,20 @@ An operator sends a command in a support session, or a query in a support sessio
 | Member | Summary |
 |---|---|
 | `override string Code { get; }` | The code from \[ErrorCode\]: `Tenancy.Support.ReadOnly`. |
+| `override string Message { get; }` | The English message from \[ErrorCode\], filled in with the invariant culture. |
+| `override IReadOnlyDictionary<string, object?> Arguments { get; }` | The properties of the record, by name. |
+
+### `TenancyErrors.SupportRequired`
+
+```csharp
+public sealed record SupportRequired : NotPermittedError
+```
+
+The code reads the support session of a caller who has none.
+
+| Member | Summary |
+|---|---|
+| `override string Code { get; }` | The code from \[ErrorCode\]: `Tenancy.Support.Required`. |
 | `override string Message { get; }` | The English message from \[ErrorCode\], filled in with the invariant culture. |
 | `override IReadOnlyDictionary<string, object?> Arguments { get; }` | The properties of the record, by name. |
 
