@@ -807,8 +807,8 @@ public sealed record AddOperatorCommand(OperatorAddress Address, OperatorName Na
 
 - The access check reads the grants of the caller from the database at every request. After a revoke, the access
   check refuses the next request that needs a permission of the revoked role. The refusals are `Operators.Caller.NotAnOperator` and `Operators.Caller.NotPermitted`.
-- `[Operator]` of Tenancy lets the handler read and change every tenant. A command of an operator that changes a tenant has both
-  attributes. A request about the operators needs only `[RequiresOperatorPermission]`.
+- `[Operator]` of Tenancy lets the handler read and change every tenant. A command of an operator that changes a tenant has
+  `[Operator]` and `[RequiresOperatorPermission]`. A request about the operators needs only `[RequiresOperatorPermission]`.
 - `[OrOwn]` on an operator id beside `[RequiresOperatorPermission]` lets operators through for themselves without the permission:
   `GetOperatorQuery([OrOwn] OperatorId Operator)`.
 - `[NoOperatorAccount]` on a request refuses the account of an operator with `Operators.Caller.IsOperator`. Put
@@ -823,7 +823,7 @@ public sealed record AddOperatorCommand(OperatorAddress Address, OperatorName Na
   `ChangePermissionsAsync` and `RemoveAsync`. A role in code is fixed.
   `new OperatorRoleDefinition(key, permissions) { Name = …, IsStarter = true }` declares a starter role that an operator can
   change. The start-up task calls `SyncAsync` before `AddFirstAsync`.
-- With stored roles, a `[RowAccess]` rule asks `user.HoldsOperatorPermission(permission)` of the package
+- With stored roles, a `[RowAccess]` rule calls `user.HoldsOperatorPermission(permission)` of the package
   `DylansTechStack.Pro.Operators.Postgres`. `[OperatorTokenRoles]` marks the list of token roles that may run its function.
 - A start-up task calls `AddFirstAsync` as system work to add the first operator. The host calls `SignInAsync` after the sign-in,
   as system work, with an address that the identity provider verified.
