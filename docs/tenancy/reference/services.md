@@ -403,7 +403,7 @@ Imports and seeding that need fixed ids pass them in: `TenantId`, `RootId`, `Adm
 | `string Name { get; init; }` | The tenant's name, which is its organization's. |
 | `TenantShape Shape { get; init; }` | Whether its organization is flat or a tree. |
 | `string RootName { get; init; }` | The root unit's name. |
-| `Guid? AdminIdentity { get; init; }` | The verified identity of the first administrator, or `null` for a tenant without a seat. System work in the tenant invites the first administrator later with `InvitationService.IssueAsync`. The application sets the name of the seat in `ConfigureFirstSeat` when the seat class of the application has a name. |
+| `Guid? AdminIdentity { get; init; }` | The verified identity of the first administrator, or `null` for a tenant without a seat. The application can invite the first administrator later, with `InvitationService.IssueAsync` as system work in the tenant. The application sets the name of the seat in `ConfigureFirstSeat` when the seat class of the application has a name. |
 | `TTenantId? TenantId { get; init; }` | The tenant's id, for imports and seeding; a new one otherwise. |
 | `TUnitId? RootId { get; init; }` | The root's id, for imports and seeding; a new one otherwise. |
 | `TSeatId? AdminSeatId { get; init; }` | The first seat's id, for imports and seeding; a new one otherwise. |
@@ -440,7 +440,7 @@ The primary constructor. The summary of the type describes what the constructor 
 - `Name`: The tenant's name, which is its organization's.
 - `Shape`: Whether its organization is flat or a tree.
 - `RootName`: The root unit's name.
-- `AdminIdentity`: The verified identity of the first administrator, or `null` for a tenant without a seat. System work in the tenant invites the first administrator later with `InvitationService.IssueAsync`. The application sets the name of the seat in `ConfigureFirstSeat` when the seat class of the application has a name.
+- `AdminIdentity`: The verified identity of the first administrator, or `null` for a tenant without a seat. The application can invite the first administrator later, with `InvitationService.IssueAsync` as system work in the tenant. The application sets the name of the seat in `ConfigureFirstSeat` when the seat class of the application has a name.
 - `TenantId`: The tenant's id, for imports and seeding; a new one otherwise.
 - `RootId`: The root's id, for imports and seeding; a new one otherwise.
 - `AdminSeatId`: The first seat's id, for imports and seeding; a new one otherwise.
