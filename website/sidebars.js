@@ -104,7 +104,11 @@ const sidebars = {
           label: 'Jobs',
           collapsed: false,
           link: { type: 'doc', id: 'jobs/overview' },
-          items: [{ type: 'doc', id: 'jobs/overview', label: 'Overview' }],
+          items: [
+            { type: 'doc', id: 'jobs/overview', label: 'Overview' },
+            { type: 'doc', id: 'jobs/using-jobs', label: 'Using jobs' },
+            { type: 'doc', id: 'jobs/tenancy', label: 'Jobs with Tenancy' },
+          ],
         },
         {
           type: 'category',

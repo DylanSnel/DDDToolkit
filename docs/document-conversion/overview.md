@@ -56,6 +56,10 @@ connection.
 
 ## Convert a document
 
+A handler of the application sends the Word document and gets the PDF or an error.
+
+**Inspections/MakeReport/MakeReportHandler.cs**
+
 ```csharp
 var pdf = await converter.ConvertToPdfAsync(
     new DocumentToConvert("report.docx", docx) { ExportBookmarks = true },
