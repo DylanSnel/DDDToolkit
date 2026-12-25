@@ -100,8 +100,7 @@ public sealed class AddOperatorCommandHandler(IOperatorService operators) : IRes
 
 ### A request for the operator themself
 
-An operator without the permission `platform.operators.view` may still read their own row. `[OrOwn]` on the operator id
-declares this. The access check lets the caller through when the id is the operator of the caller, or when a role of the caller
+`[OrOwn]` on the operator id lets an operator read their own row without the permission `platform.operators.view`. The access check lets the caller through when the id is the operator of the caller, or when a role of the caller
 has the permission.
 
 **Backoffice.Application/Staff/GetOperator/GetOperator.cs**
@@ -303,7 +302,7 @@ The project that exports the migrations also references the package.
 
 ### Rules with roles in code only
 
-The database does not know the permissions of a role in code. A rule therefore reads the key of the role in the grants. A
+The database has no copy of the permissions of a role in code. A rule therefore reads the key of the role in the grants. A
 rule that reads the row of the caller in the table `Operators` calls an access function, because a policy cannot read its
 table:
 
@@ -367,4 +366,4 @@ The events hold ids and the key of the role. The outbox stores each event and se
 | `Operators.Role.Description-Invalid` | The description is empty or has more than 500 characters. |
 | `Operators.Permission.Unknown` | No role in code has the permission. |
 | `Operators.Role.Granted` | Another request gave the operator the role while this request ran. |
-| `Operators.Address.Taken` | Another request gave the address to another operator while this request ran. |
+| `Operators.Operator.Address-Taken` | Another request gave the address to another operator while this request ran. |
