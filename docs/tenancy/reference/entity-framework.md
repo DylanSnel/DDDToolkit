@@ -555,7 +555,7 @@ public static class SupportSessionColumns
 
 Namespace `DTS.Tenancy.EntityFramework`.
 
-The names of the properties that the entity type with [`TenancyModel.SupportSessionAnnotation`](#tenancymodel) and its owner, the consent, must have. `DTS.SupportAccess.EntityFramework` maps classes with these properties.
+The names of the properties that the entity type with [`TenancyModel.SupportSessionAnnotation`](#tenancymodel) and its owner, the consent, must have. `DTS.Tenancy.SupportAccess.EntityFramework` maps classes with these properties.
 
 | Member | Summary |
 |---|---|

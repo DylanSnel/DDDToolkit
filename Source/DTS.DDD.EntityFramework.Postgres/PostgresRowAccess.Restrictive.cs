@@ -13,8 +13,8 @@ public static partial class PostgresRowAccess
     /// </summary>
     /// <remarks>
     /// A restrictive rule for <see cref="RowOperations.Create"/> narrows the aggregate's table only. The new rows of its entities
-    /// need the aggregate's row, which the policy on that table refuses. A policy on the table of an entity cannot tell a new
-    /// aggregate from an entity that a change adds, so it would also refuse the change.
+    /// need the aggregate's row, which the policy on that table refuses. The INSERT on the table of an entity is the same for a new
+    /// aggregate and for a change that adds an entity, so a policy on that table would also refuse the change.
     /// </remarks>
     private static readonly (string Command, RowOperations Operations)[] FollowingCommands =
     [

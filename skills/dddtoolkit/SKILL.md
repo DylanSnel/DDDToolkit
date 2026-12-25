@@ -790,7 +790,7 @@ public sealed record AddOperatorCommand(OperatorAddress Address, OperatorName Na
 
 ## Support access
 
-An application whose operators help a tenant uses Support access of DTS Pro (`DylansTechStack.Pro.SupportAccess`). The package needs
+An application whose operators help a tenant uses Support access of DTS Pro (`DylansTechStack.Pro.Tenancy.SupportAccess`). The package needs
 Tenancy. An operator asks a tenant for access, a seat gives consent for 8 hours, and the operator starts a session on the consent. The
 operator then reads what this seat reads.
 

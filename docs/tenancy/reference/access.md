@@ -1428,7 +1428,7 @@ Task<SeatOfUser<TTenantId, TSeatId>?> FindSeatAsync(
     CancellationToken cancellationToken)
 ```
 
-The seat with this id in the tenant, or `null`. Tenant selection asks for the seat of a support session. The default finds no seat, so a directory without this method has no support sessions.
+The seat with this id in the tenant, or `null`. Tenant selection reads the seat of a support session with this method. The default finds no seat, so a directory without this method has no support sessions.
 
 **Parameters**
 
@@ -1468,7 +1468,7 @@ public interface ISupportSessionDirectory<TTenantId, TSeatId>
     where TSeatId : struct, IEntityId, IEquatable<TSeatId>
 ```
 
-Finds the live support session of an operator. In a support session the operator reads what one seat of a tenant reads, with the consent of that seat. `DTS.SupportAccess.EntityFramework` implements the interface. Without an implementation the application has no support sessions.
+Finds the live support session of an operator. In a support session the operator reads what one seat of a tenant reads, with the consent of that seat. `DTS.Tenancy.SupportAccess.EntityFramework` implements the interface. Without an implementation the application has no support sessions.
 
 **Type parameters**
 
@@ -1533,7 +1533,7 @@ The Tenancy user for `user` in the tenant `tenantSlug` names: its active seat th
 
 **Parameters**
 
-- `user`: Who is calling, as the toolkit's current user answers.
+- `user`: The caller, from `ICurrentUser`.
 - `tenantSlug`: The tenant the request names, by its slug; trimmed and lowercased.
 - `cancellationToken`: Cancels the lookup.
 
@@ -1551,7 +1551,7 @@ The Tenancy user of an operator in a support session: the seat that gave the con
 
 **Parameters**
 
-- `user`: Who is calling, as the toolkit's current user answers.
+- `user`: The caller, from `ICurrentUser`.
 - `tenantSlug`: The tenant the request names, by its slug. The seat of the session must be in this tenant.
 - `session`: The id of the session that the request names.
 - `cancellationToken`: Cancels the lookup.
@@ -1613,7 +1613,7 @@ The Tenancy user for `user` in the tenant `tenantSlug` names. Every refusal come
 
 **Parameters**
 
-- `user`: Who is calling, as the toolkit's current user answers.
+- `user`: The caller, from `ICurrentUser`.
 - `tenantSlug`: The tenant the request names, by its slug; trimmed and lowercased here.
 - `cancellationToken`: Cancels the lookup.
 
@@ -1631,7 +1631,7 @@ The Tenancy user of an operator in a support session. The operator reads what th
 
 **Parameters**
 
-- `user`: Who is calling, as the toolkit's current user answers.
+- `user`: The caller, from `ICurrentUser`.
 - `tenantSlug`: The tenant the request names, by its slug; trimmed and lowercased here.
 - `session`: The id of the session that the request names.
 - `cancellationToken`: Cancels the lookup.
@@ -1649,7 +1649,7 @@ Every seat `user` has, in every tenant and in any status, for a tenant picker: t
 
 **Parameters**
 
-- `user`: Who is calling, as the toolkit's current user answers.
+- `user`: The caller, from `ICurrentUser`.
 - `cancellationToken`: Cancels the lookup.
 
 **Type parameters**
@@ -1792,7 +1792,7 @@ The seat of a live support session.
 | Member | Summary |
 |---|---|
 | [`SupportedSeat(string, TTenantId, TSeatId)`](#supportedseatstring-ttenantid-tseatid) | The primary constructor. The summary of the type describes what the constructor makes. |
-| `string Session { get; init; }` | The id of the session, as `TenancyRowLevelSecurity.SupportSessionSetting` carries it to the database. |
+| `string Session { get; init; }` | The id of the session. On Postgres, the setting `TenancyRowLevelSecurity.SupportSessionSetting` gets this value. |
 | `TTenantId Tenant { get; init; }` | The tenant of the seat. |
 | `TSeatId Seat { get; init; }` | The seat that gave the consent. |
 
@@ -1806,7 +1806,7 @@ The primary constructor. The summary of the type describes what the constructor 
 
 **Parameters**
 
-- `Session`: The id of the session, as `TenancyRowLevelSecurity.SupportSessionSetting` carries it to the database.
+- `Session`: The id of the session. On Postgres, the setting `TenancyRowLevelSecurity.SupportSessionSetting` gets this value.
 - `Tenant`: The tenant of the seat.
 - `Seat`: The seat that gave the consent.
 

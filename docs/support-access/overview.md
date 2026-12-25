@@ -6,7 +6,7 @@ slug: /support-access
 
 # Support access
 
-Support access is a supporting domain of DTS Pro on top of [Tenancy](../tenancy/overview.md). An operator reads what one seat of a
+Support access is an optional part of [Tenancy](../tenancy/overview.md) of DTS Pro, with packages of its own. An operator reads what one seat of a
 tenant reads, after that seat gave consent. For example, Ada of Harbor Works has a question about the project Pier 7. Orla works
 for the company behind the application. Ada gives consent, and Orla opens the project with the permissions of Ada.
 
@@ -105,9 +105,9 @@ returns the seat of the consent when the session is live and belongs to the call
 
 | Package | Contents |
 |---|---|
-| `DylansTechStack.Pro.SupportAccess.Abstractions` | The value objects, such as `SupportReason` and `SupportOperatorName`. A contracts project can reference this package. |
-| `DylansTechStack.Pro.SupportAccess` | The templates, `ISupportAccessService`, `SupportReadOnlyBehavior`, the domain events and the errors. The package contains no database code. |
-| `DylansTechStack.Pro.SupportAccess.EntityFramework` | The tables `SupportRequests`, `SupportConsents` and `SupportSessions`, the repository and the registration of the service. |
+| `DylansTechStack.Pro.Tenancy.SupportAccess.Abstractions` | The value objects, such as `SupportReason` and `SupportOperatorName`. A contracts project can reference this package. |
+| `DylansTechStack.Pro.Tenancy.SupportAccess` | The templates, `ISupportAccessService`, `SupportReadOnlyBehavior`, the domain events and the errors. The package contains no database code. |
+| `DylansTechStack.Pro.Tenancy.SupportAccess.EntityFramework` | The tables `SupportRequests`, `SupportConsents` and `SupportSessions`, the repository and the registration of the service. |
 
 The package does not need [Operators](../operators/overview.md). `SupportOperator` holds the user id and the name of an operator, and
 the application fills in both.

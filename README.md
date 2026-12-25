@@ -119,7 +119,7 @@ public partial class Order { }
 | [Clients: declaring and changing clients](docs/clients/using-clients.md) | The templates, the tables, the registration, `IClientService`, organizations above and below, the DataLoaders, the events and the errors |
 | [Operators](docs/operators/overview.md) | A supporting domain for the people who run an application: its scope, its packages, the steps of the access check and how `[RequiresOperatorPermission]` differs from `[Operator]` |
 | [Operators: declaring and changing operators](docs/operators/using-operators.md) | The templates, the roles, the registration, `IOperatorService`, the first operator, the row access rules, the events and the errors |
-| [Support access](docs/support-access/overview.md) | A supporting domain on Tenancy for operators who read what one seat reads, with the consent of that seat: its scope, its packages and the steps of the access check |
+| [Support access](docs/support-access/overview.md) | An optional part of Tenancy for operators who read what one seat reads, with the consent of that seat: its scope, its packages and the steps of the access check |
 | [Support access: asking for access and giving consent](docs/support-access/using-support-access.md) | The templates, the registration, the requests, `ISupportAccessService`, the row access rules, the events and the errors |
 | [Audit](docs/audit/overview.md) | A supporting domain for the history of records. One table has the actor, the changed values and the time of each change, for every module |
 | [Audit: recording changes](docs/audit/recording.md) | `[Audited]` and `[AuditScope]`, `AddAudit`, the kinds of values, hidden values and actions without a change |
@@ -248,9 +248,9 @@ not published on nuget.org. Their docs are on this site.
 | `DylansTechStack.Pro.Operators.Abstractions` | The value objects of Operators, such as `OperatorAddress` and `OperatorRoleKey`, for a contracts project. |
 | `DylansTechStack.Pro.Operators.EntityFramework` | The tables of Operators in a context of your own, the repository and the registration of the service. |
 | `DylansTechStack.Pro.Operators.DataLoaders` | A GreenDonut DataLoader for operators by id. |
-| `DylansTechStack.Pro.SupportAccess` | [Support access](docs/support-access/overview.md), a supporting domain on Tenancy: an operator reads what a seat reads, after that seat gave consent. The package contains no database code. |
-| `DylansTechStack.Pro.SupportAccess.Abstractions` | The value objects of Support access, such as `SupportReason` and `SupportOperatorName`, for a contracts project. |
-| `DylansTechStack.Pro.SupportAccess.EntityFramework` | The tables of Support access in the context with the tables of Tenancy, the repository and the registration of the service. |
+| `DylansTechStack.Pro.Tenancy.SupportAccess` | [Support access](docs/support-access/overview.md), an optional part of Tenancy: an operator reads what a seat reads, after that seat gave consent. The package contains no database code. |
+| `DylansTechStack.Pro.Tenancy.SupportAccess.Abstractions` | The value objects of Support access, such as `SupportReason` and `SupportOperatorName`, for a contracts project. |
+| `DylansTechStack.Pro.Tenancy.SupportAccess.EntityFramework` | The tables of Support access in the context with the tables of Tenancy, the repository and the registration of the service. |
 | `DylansTechStack.Pro.Audit.Abstractions` | `[Audited]`, `[AuditScope]` and `AuditCategory`, for a domain project. |
 | `DylansTechStack.Pro.Audit` | [Audit](docs/audit/overview.md), a supporting domain. The package has the entry, its values and the interfaces to record and read. It references no database. |
 | `DylansTechStack.Pro.Audit.EntityFramework` | Records the changes of a context through its outbox, stores the entries of every module in one table and deletes expired entries. |

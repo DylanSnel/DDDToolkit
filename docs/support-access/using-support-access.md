@@ -157,7 +157,7 @@ ends the session.
 | `EndSessionAsync(session, operatorIdentity, ct)` | Ends a session of the operator. A session that has ended does not change. |
 | `RevokeAsync(tenant, by, ct)` | Revokes every live consent of the tenant and ends the sessions. The method returns the revoked consents. |
 | `ListTenantsWithSessionOfAsync(operatorIdentity, ct)` | Reads the tenants in which the operator has a live session. |
-| `EndSessionsOfAsync(tenant, operatorIdentity, ct)` | Ends the live sessions of the operator in one tenant. |
+| `EndSessionsOfAsync(tenant, operatorIdentity, ct)` | Ends the live sessions of the operator in one tenant. The method succeeds when the operator has no live session. |
 
 When an operator leaves, call `ListTenantsWithSessionOfAsync` outside every tenant, and then `EndSessionsOfAsync` in each of these
 tenants. One save writes rows of one tenant.

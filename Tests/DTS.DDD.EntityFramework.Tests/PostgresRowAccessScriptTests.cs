@@ -1172,6 +1172,39 @@ public sealed class PostgresRowAccessScriptTests(PostgresRowAccessDatabase datab
     }
 
     [Fact]
+    public async Task A_restrictive_rule_for_a_new_aggregate_refuses_a_ticket_and_lets_a_comment_on_a_ticket_through()
+    {
+        database.Require();
+        var narrowing = RowAccessRule.For<Ticket>("Nobody opens a ticket", RowOperations.Create, "{restrictive}(FALSE)", RowAccessRoles.User);
+
+        (await AddAsAliceAsync([DeskRules.Owners], NewTicket)).Should().Be(1, "the owner may open a ticket without the restrictive rule");
+        var openTicket = () => AddAsAliceAsync([DeskRules.Owners, narrowing], NewTicket);
+        (await openTicket.Should().ThrowAsync<PostgresException>()).Which.SqlState.Should().Be(PostgresErrorCodes.InsufficientPrivilege);
+        (await AddAsAliceAsync([DeskRules.Owners, narrowing], NewComment)).Should().Be(1, "a new comment is a change of a ticket that exists");
+    }
+
+    private const string NewTicket = """INSERT INTO desk."Tickets" ("Id", "Title", "Owner", "Status", "IsPublic", "Version") VALUES ($1, 'A new ticket', $2, 0, false, 1)""";
+
+    private const string NewComment = """INSERT INTO desk."TicketComments" ("Id", "TicketId", "Text") SELECT $1, "Id", 'A new comment' FROM desk."Tickets" WHERE "Owner" = $2 LIMIT 1""";
+
+    // The transaction rolls back, because the tests of this class count the rows of the shared database.
+    private async Task<int> AddAsAliceAsync(RowAccessRule[] rules, string insert)
+    {
+        await using var connection = await database.OpenAsOwnerAsync(Cancellation);
+        await using var transaction = await connection.BeginTransactionAsync(Cancellation);
+        await using (var model = DeskContext.Create())
+        {
+            await RunAsync(connection, PostgresRowAccess.Script(model, rules));
+        }
+
+        await RunAsync(connection, $$"""SET LOCAL ROLE authenticated; SET LOCAL request.jwt.claims = '{"sub":"{{PostgresRowAccessDatabase.Alice}}","role":"authenticated"}';""");
+        await using var command = new NpgsqlCommand(insert, connection);
+        command.Parameters.Add(new NpgsqlParameter { Value = Guid.CreateVersion7() });
+        command.Parameters.Add(new NpgsqlParameter { Value = PostgresRowAccessDatabase.Alice });
+        return await command.ExecuteNonQueryAsync(Cancellation);
+    }
+
+    [Fact]
     public void A_restrictive_rule_about_the_caller_alone_is_asked_as_it_is_on_every_table()
     {
         var narrowing = RowAccessRule.For<Ticket>("Only the signed in", RowOperations.Read, "{restrictive}({user:signedin})", RowAccessRoles.User);
