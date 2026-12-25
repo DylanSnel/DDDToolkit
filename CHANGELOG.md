@@ -10,14 +10,42 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 
 ## [Unreleased]
 
+## [0.71.0] - 2026-12-25
+
+DTS Pro 0.71.0 comes out with this release.
+
+### Added
+
+- Diagnostic `DDD00131` warns about `==`, `!=` and `Equals` between a value object and its always-valid twin, such as an
+  `EmailAddress` and a `ValidEmailAddress`. The two are never equal. A project with `TreatWarningsAsErrors` fails its build on
+  such a comparison.
+
 ### Changed
 
+- **Breaking:** `EnumNameConvention` also stores an enum in a value object as the name of its value. Before this version such
+  an enum was stored as a number, and only an enum of an entity was stored as its name. The next migration of an application
+  with such an enum changes the column from a number to text. Add SQL to that migration that turns each number into its name,
+  for example `USING CASE "Terms_Kind" WHEN 0 THEN 'Fixed' ELSE 'Open' END` on Postgres. Put `[StoredAsNumber]` on the enum to
+  keep the number and to get no migration.
+- The page `docs/audit/recording.md` and the agent skill describe `[Audited(Properties = [...])]` of DTS Pro, which names the
+  properties of a base class that the audit keeps.
 - The page `docs/membership/resources-and-members.md` and the agent skill describe `AddMissingAsync` of DTS Pro. The method
   adds several people with their roles to a resource in one save.
 - The page `docs/membership/resources-and-members.md` and the agent skill describe `RemoveLeaverAsync` of DTS Pro. The method
-  takes a person who left the organization off a resource, also the last owner.
+  takes a person who left the organization off a resource. The method also removes the last owner of a resource with several
+  owners.
 - The page `docs/tenancy/your-module.md` and the agent skill describe `ListGrantsReachingAsync` of DTS Pro. The method returns
   the grants that count at a unit, with the start and the end of each grant.
+
+### Fixed
+
+- `AddDDDToolkitConventions()` maps a generated `IReadOnlyList<T>` of ids, value objects or primitives from a domain project
+  without a reference to Entity Framework. Before this version such a list got no column and no warning, and a save lost its
+  values. An application with such a list gets a new column in its next migration.
+- `ReadOnlyCollectionConvention` throws an `InvalidOperationException` for a generated list of single value objects without a
+  converter in the context, and for a generated list that Entity Framework refuses to map.
+- `Product.ChangePrice` of the webshop example compares the amount and the currency. A loaded product raised
+  `ProductPriceChanged` for the price that the product already had.
 
 ## [0.70.0] - 2026-12-24
 
@@ -32,8 +60,6 @@ DTS Pro 0.70.0 comes out with this release.
 
 ### Changed
 
-- The page `docs/audit/recording.md` and the agent skill describe `[Audited(Properties = [...])]` of DTS Pro, which names the
-  properties of a base class that the audit keeps.
 - The page `docs/membership/beside-an-organization.md` describes the roles of Tenancy for guests on a resource, with
   `RoleAudience.Outside` and the parameter `sets` of `Roles.External` of DTS Pro.
 - The page of DDD00093 and the agent skill describe two permissions with `EveryMember` for different kinds of seat.

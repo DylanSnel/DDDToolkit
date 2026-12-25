@@ -1117,6 +1117,12 @@ call and put `[Bookkeeping]` (stored, kept for a package's own work) or `[Intern
 `AddDDDToolkitTypes()` then hides it in every type. For a member of a package's template, change the template in the
 package. Do not write `Ignore()` for a member of an entity.
 
+## DDD00131
+
+Warning, at `==`, `!=` or `Equals` between a value object and its always-valid twin, such as a loaded `EmailAddress` and a
+`ValidEmailAddress`. The two are never equal. Compare `Value`, compare the components, or call `ToValid()` on the plain
+value. A comparison in an expression tree is not reported.
+
 ## DDD10004
 
 Error, at the creation of a request in a method with a `[Parent]` tenant parameter (the class marked

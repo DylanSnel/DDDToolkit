@@ -669,7 +669,7 @@ public sealed class OpenProjectHandler(TenancyClient tenancy, IProjectRepository
 | `HoldsAtAsync(permission, unit)`, `HoldsAtTenantAsync(permission)` | Whether the caller holds the permission at the unit, or for the whole tenant. |
 | `ListUnitsWhereIHoldAsync(permission)` | The units where the caller holds the permission, and every unit below them. |
 | `ListGrantsWithPermissionAtAsync(permission, unit)` | The grants that give the permission at the unit. |
-| `ListGrantsReachingAsync(unit)` | The grants at the unit and at the units above it that count now. Each `TenancyGrant` has the seat, the unit, the role, the start and the end. A seat reads its own grants and the grants at the units where it manages grants, seats or units. |
+| `ListGrantsReachingAsync(unit)` | The grants at the unit and at the units above it that count now. Each `TenancyGrant` has the seat, the unit, the role, the start and the end. |
 
 The diagram shows which grants `ListGrantsReachingAsync` returns for North Coast. Purple is the call, green is a grant in the
 result, and grey is a grant that does not count at North Coast now.
@@ -691,6 +691,10 @@ flowchart LR
 
 - **The current caller.** The client reads as the current caller and in the current tenant. It returns nothing of another
   tenant. System work outside a tenant gets an `InvalidOperationException`.
+- **Grants that a seat reads.** `ListGrantsReachingAsync` returns all the grants to system work and to a seat with
+  `tenancy.roles.manage` for the whole tenant. Another seat gets its own grants, and the grants at the units where the seat
+  holds `tenancy.grants.manage`, `tenancy.seats.manage` or `tenancy.units.manage`. A seat outside the organization gets no
+  grant while `NarrowOutsideSeats` is on.
 - **Finished results.** Every method returns a finished list or record. A module cannot join its tables with the tables of
   Tenancy through the client.
 - **Names.** A role or a unit has no name in the client. The module stores the id. The GraphQL gateway or the screen reads the

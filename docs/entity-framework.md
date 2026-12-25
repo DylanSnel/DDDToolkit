@@ -586,6 +586,20 @@ property without a warning, and the data would never reach the database. The con
 element type, and copies the converter, max length, unicode, precision and scale from the type mapping that the
 generated registration installed.
 
+A domain project without a reference to Entity Framework needs nothing extra. The generator cannot write
+`[BackingField]` there. The convention then recognizes a generated property by its two fields, the list `_tags` and the
+view `__tagsView`. A property that you write by hand, such as `public IReadOnlyList<string> Remarks => _remarks;`, has no
+view field and stays out of the model.
+
+The convention throws an `InvalidOperationException` when a generated list cannot become a column:
+
+- The elements are single value objects, and the context has no converter for them. Call the generated
+  `Add{Module}Converters()` of their assembly in `ConfigureConventions`, or put `[NotMapped]` on the property.
+- Entity Framework refuses the property. Put `[NotMapped]` on the property.
+
+The convention runs when `modelBuilder.Entity<T>()` adds the class. A call of `Ignore()` in the lambda of
+`Entity<T>(...)` comes after the exception.
+
 The convention only considers public get-only properties. A `protected partial IReadOnlyList<T>` is not mapped as a
 primitive collection.
 
@@ -603,8 +617,8 @@ Entity Framework Core 10 accepts only arrays and `IList<T>` implementations as p
 error. The message:
 
 - names the type and the property;
-- says that the backing field is a `HashSet`, and that only arrays and `IList<T>` qualify;
-- tells you to declare `IReadOnlyList<T>` instead, or to exclude the property with `[NotMapped]` or `Ignore()`.
+- says that the backing field is a `HashSet`, and that only an array or an `IList<T>` can be a primitive collection;
+- tells you to declare the property as `IReadOnlyList<T>`, or to put `[NotMapped]` on the property.
 
 You see the error on the first use of the context, before any save.
 
@@ -1067,7 +1081,7 @@ Both lines are needed:
 | `MarkerConvention` | Runs the convention of a package that a marker names with `[ModelConvention]`, in every model that maps a class with the marker, on the class or on a property. Tenancy's `[OfTenant]` and Membership's `[Member<...>]` and `[CustomRole<...>]` are mapped this way. A model with a marked class whose convention the application does not have is refused, naming the assembly to reference ([A marker mapped by a convention](writing-a-supporting-domain.md#a-marker-mapped-by-a-convention)). |
 | `AggregateRootVersionConvention` | Makes `Version` on every aggregate root a concurrency token |
 | `KeyPartConvention` | Puts `[KeyPart]` properties into the primary key ahead of `Id`, and into the foreign key of every owned type below ([Composite keys](composite-keys.md)) |
-| `EnumNameConvention` | Stores an enum as the name of its value, such as `Placed`, in a text column with the length of the longest name. An enum marked `[StoredAsNumber]` or `[Flags]` stays a number. A property with a converter or a column type of its own keeps it. |
+| `EnumNameConvention` | Stores an enum of an entity or a value object as the name of its value, such as `Placed`, in a text column with the length of the longest name. An enum marked `[StoredAsNumber]` or `[Flags]` stays a number. A property with a converter or a column type of its own keeps it. |
 | `ChildEntityConvention` | Maps a class marked `[Entity<TId>]` as an owned type, also when its project references no Entity Framework ([A domain project without Entity Framework](#a-domain-project-without-entity-framework)) |
 | `ChildTableNameConvention` | Names the table of an owned collection after the aggregate and the navigation, such as `OrderLines` for `Order.Lines`. A table named with `ToTable` keeps that name. |
 | `IndexRefusalConvention` | Checks, when the model is built, every index that names its refusal with `RefusesAs`. The index must be unique, and every property that its message names in braces must be one the entity maps. |
