@@ -180,8 +180,8 @@ public readonly partial record struct OperatorRoleId;
 public sealed partial class OperatorRole;
 ```
 
-`OperatorRoleDefinition` gives a role in code a name and a description. The role `admin` is fixed. The role `support` is a
-starter role. The role `admin` also gets the permission `ManageRoles`, a new constant of `OperatorPermissionNames` with the
+`OperatorRoleDefinition` gives a role in code a name and a description. The role `admin` is fixed, so `IOperatorRoleService` refuses
+a change of the role with `Operators.Role.Fixed`. The role `support` is a starter role, so Orla can change the role `support` later. The role `admin` also gets the permission `ManageRoles`, a new constant of `OperatorPermissionNames` with the
 value `platform.roles.manage`:
 
 **Backoffice.Application/BackofficeApplication.cs**

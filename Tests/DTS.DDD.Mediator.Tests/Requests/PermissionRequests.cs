@@ -50,7 +50,7 @@ public sealed class PermissionCheck(CallerPermissions caller) : IAccessCheck
     public ValueTask RequireAsync(AccessRequirement requirement, IRequireAccess request, CancellationToken cancellationToken)
         => caller.Permissions.Contains(((HoldsPermission)requirement).Permission)
             ? ValueTask.CompletedTask
-            : throw new NotPermittedError("baskets.not-permitted", "The caller does not have the permission.").ToException();
+            : throw new NotPermittedError("Baskets.Caller.NotPermitted", "The caller does not have the permission.").ToException();
 }
 
 /// <summary>The permissions of the caller of a test.</summary>
