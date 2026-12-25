@@ -502,7 +502,8 @@ and "Who may change a seat's columns".
   `AddTenancyAccess<TRequests, TContext>()` adds the package's checks for Tenancy's cases (the operator cases among
   them). A module without a context calls `AddTenancyAccess<TRequests>()` of `DTS.Tenancy`.
   `AddTenancyAccess<TRequests>()` decides `[InTenant]` and `[Operator]` only. The module needs no Entity Framework.
-  `AddProjectMemberAccess<IProjectsRequest>()`, generated for the Membership package's member class, adds the check for a permission held on a project. The attributes:
+  `AddProjectMemberAccess<IProjectsRequest>()`, generated for the Membership package's member class, adds the check
+  for a permission held on a project. The attributes:
   - the toolkit's `[AllowAnonymous]` and `[SignedIn]`;
   - Tenancy's `[InTenant]` and `[Operator]`, with `[ForTenant]` on the tenant the request names. Beside `[Operator]`
     the command acts in that tenant. Beside `[InTenant]` a member that names another tenant than the `Tenant` header is
