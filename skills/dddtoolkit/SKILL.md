@@ -646,6 +646,36 @@ services.AddBrandingDataLoaders();                        // IBrandingByOwnerDat
 - Do not write a colour type, a contrast calculation or a table of colours by hand. Full pages: `branding/colours`
   and `branding/mail-colours-and-logos`.
 
+## Customizable fields
+
+An application whose tenants change the fields of a record uses Extensibility of DTS Pro (`DylansTechStack.Pro.Extensibility`).
+
+```csharp
+[AggregateRoot<Guid>]
+[Extensible("Works.WorkOrder")]                                  // writes RecordKind, Fields and ChangeFields
+public sealed partial class WorkOrder;
+
+[SuppliedFields<WorkOrder>]                                      // the FieldDefinition values that the application supplies
+public static class WorkOrderFields;
+
+[EntityDefinitionAggregate<EntityDefinitionId>]                  // the copy that a tenant has of the fields
+public sealed partial class EntityDefinition { [OfTenant] public TenantId TenantId { get; private set; } }
+
+modelBuilder.AddExtensibility(Database, scope: copy => copy.TenantId);
+services.AddExtensibilityEntityFramework<WorksContext>();         // IFieldService
+services.AddExtensibilityTenancy<EntityDefinition, EntityDefinitionId, TenantId, SeatId>();
+services.AddExtensibilityDataLoaders();                          // IFieldSchemaDataLoader
+```
+
+- A tenant without a copy has the supplied fields. `IFieldService.CreateCopiesAsync()` makes the copy, and the other methods
+  change it. Check the caller in the access attribute of the request.
+- Call `CreateCopiesAsync()` again after a release that adds a record kind. The call makes only the missing copies.
+- Change values with `workOrder.ChangeFields(await fields.GetSchemaAsync<WorkOrder>(ct), inputs)`. Read the
+  values with `schema.Read(workOrder.Fields)`.
+- Filter and sort with `WhereFields(schema, filters)` and `OrderByField(schema, key)`. Write no SQL on the column `Fields`.
+- `AddExtensibilityTypes()` adds the GraphQL types. The schema is the same for every tenant.
+- Full pages: `extensibility/overview` and `extensibility/using-fields`.
+
 ## Clients
 
 An application with clients uses Clients of DTS Pro (`DylansTechStack.Pro.Clients`). A client is an organization or a person
@@ -759,7 +789,9 @@ public sealed record AddOperatorCommand(OperatorAddress Address, OperatorName Na
 
 An application that shows who changed what uses Audit of DTS Pro (`DylansTechStack.Pro.Audit`). Put `[Audited]` on the
 aggregate root and on each property that the audit keeps. The save records the old and the new value of each such
-property. `[AuditScope]` marks the id of the record above. `services.AddAudit<ProjectsContext>()` goes in each module
+property. A property of a base class in a package, such as the name of a client, goes in `Properties` of `[Audited]` on
+the class: `[Audited(Properties = [nameof(Client.Name), "Registration.LegalName"])]`. `[AuditScope]` marks the id of the
+record above. `services.AddAudit<ProjectsContext>()` goes in each module
 with an outbox, and `Keep<TEvent>()` keeps a domain event. One module has the table:
 `AddTenantAuditEntries<AuditEntry, TenantId>(Database, keepFor)` in its context, `AddAuditStore<AuditContext,
 AuditEntry>()` and `AddAuditTenancy<AuditEntry, TenantId, SeatId>()` in its registration, and two
@@ -885,11 +917,15 @@ composed over several: [references/graphql.md](references/graphql.md). The mista
   gives an existing tenant the role of a starter role that you add later (0.66.0).
 - Members and custom roles change only through the services that Membership's generator writes. The services are in
   the global namespace and take the names of the member class and the role class:
-  - `BoardMemberService`: `OpenAsync`, `AddAsync`, `GiveRoleAsync`, `TakeRoleAsync`, `ChangePeriodAsync`,
-    `ChangeRolePeriodAsync`, `RemoveAsync`, `LeaveAsync`, `NameOwnerAsync`, `ListAsync`,
+  - `BoardMemberService`: `OpenAsync`, `AddAsync`, `AddMissingAsync`, `GiveRoleAsync`, `TakeRoleAsync`, `ChangePeriodAsync`,
+    `ChangeRolePeriodAsync`, `RemoveAsync`, `RemoveLeaverAsync`, `LeaveAsync`, `NameOwnerAsync`, `ListAsync`,
     `HoldersAsync`, and `ChangeOwnersAsync` for a resource with several owners.
   - `AddAsync` and `GiveRoleAsync` take an end or a `MemberPeriod`, which can start later. In `ChangePeriodAsync` and
     `ChangeRolePeriodAsync`, `from: null` keeps the start and `until: null` removes the end.
+  - `AddMissingAsync(board, [new(rhea, [editor]), new(leo, [])], until: null, ct)` adds several people with their roles in one
+    save. Each item is a `NewMember<TMemberId, TRoleId>`. A person who is a member already keeps the same roles and period.
+  - `RemoveLeaverAsync(board, member, ct)` takes a person who left the organization off, also the last owner of a resource with
+    several owners. `RemoveAsync` and `LeaveAsync` refuse the last owner with `Membership.Owner.Last`.
   - `BoardRoleService`: `CreateStarterRolesAsync`, `RenameAsync`, `SetDescriptionAsync`,
     `SetPermissionsAsync`, `ArchiveAsync`, `ListAsync`.
 - Every method of these services returns `Result<T>` or `Result`, except `ListAsync` of the role service. A handler
@@ -989,6 +1025,7 @@ this skill:
 | A table of files with kinds, slots, usage and clean-up (DTS Pro Storage) | `storage/overview` |
 | Features that a tenant can have or miss (DTS Pro Features) | `features/overview`, `features/using-features`, `features/copies`, `features/rules` |
 | The colours and the logos of a tenant (DTS Pro Branding) | `branding/overview`, `branding/colours`, `branding/mail-colours-and-logos` |
+| Customizable fields per tenant (DTS Pro Extensibility) | `extensibility/overview`, `extensibility/using-fields` |
 | Clients with contacts, locations and a log (DTS Pro Clients) | `clients/overview`, `clients/using-clients` |
 | The people who run the application, with roles in code (DTS Pro Operators) | `operators/overview`, `operators/using-operators` |
 | The history of a record, who changed what and when (DTS Pro Audit) | `audit/overview` |

@@ -71,6 +71,51 @@ public sealed partial class ProjectMember
 - `[AuditScope]` marks the id of the record above, such as the project of an inspection. One query then reads the
   entries of all inspections of the project.
 
+## Mark the properties of a base class
+
+The template `[ClientAggregate<ClientId>]` of [Clients](../clients/overview.md) gives a client properties such as `Name`, `Code`
+and `IsActive` from a base class of the package. The application cannot put an attribute on these properties. `Properties`
+of `[Audited]` on the class names the properties of the base class:
+
+**Domain/Client.cs**
+
+```csharp
+[ClientAggregate<ClientId>]
+[Audited(Properties = [nameof(Client.Name), nameof(Client.Code), nameof(Client.IsActive), "Registration.LegalName"])]
+public sealed partial class Client
+{
+    [OfTenant] public TenantId TenantId { get; private set; }
+
+    [Audited] public int? PaymentDays { get; private set; }
+}
+```
+
+- A dot names one part of a value object. `"Registration.LegalName"` keeps the legal name. A change of the VAT number
+  gives no entry. The name `"Registration"` keeps every part.
+- A property that the class declares keeps `[Audited]` on the property, such as `PaymentDays`.
+- `[Mask]` and the other attributes for sensitive values on the base class still leave the value out of the entry.
+- `Properties` takes the name of a property or a value object in the row of the aggregate root. For the name of another member,
+  such as the list `Contacts`, the first save and `AuditedProperties.Of` throw an `InvalidOperationException`.
+
+The diagram shows a client in this example. Purple: the class of the application; green: the properties that the audit keeps;
+grey: the properties that give no entry.
+
+```mermaid
+flowchart LR
+    client["<b>Client</b><br/><small>[Audited(Properties = ...)]</small>"]:::strong
+    named["<b>Name, Code, IsActive</b><br/><small>of the template</small>"]:::good
+    legal["<b>LegalName</b><br/><small>of Registration</small>"]:::good
+    days["<b>PaymentDays</b><br/><small>of the application</small>"]:::good
+    rest["<b>VatNumber, BillingAddress</b><br/><small>not named</small>"]:::muted
+    client --> named
+    client --> legal
+    client --> days
+    client -.-> rest
+    classDef strong fill:#5b2ec933,stroke:#5b2ec9,stroke-width:2px
+    classDef good fill:#1f8a5b26,stroke:#1f8a5b
+    classDef muted fill:none,stroke:#9a9ab5,stroke-dasharray:4 3,color:#9a9ab5
+```
+
 ## Values for a screen
 
 `AuditValue` has the value as text and a `Kind`, such as `Date`. The screen formats the value for the language of the

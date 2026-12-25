@@ -12,6 +12,28 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 
 ### Changed
 
+- The page `docs/membership/resources-and-members.md` and the agent skill describe `AddMissingAsync` of DTS Pro. The method
+  adds several people with their roles to a resource in one save.
+- The page `docs/membership/resources-and-members.md` and the agent skill describe `RemoveLeaverAsync` of DTS Pro. The method
+  takes a person who left the organization off a resource, also the last owner.
+- The page `docs/tenancy/your-module.md` and the agent skill describe `ListGrantsReachingAsync` of DTS Pro. The method returns
+  the grants that count at a unit, with the start and the end of each grant.
+
+## [0.70.0] - 2026-12-24
+
+DTS Pro 0.70.0 comes out with this release.
+
+### Added
+
+- The pages `docs/extensibility/overview.md` and `docs/extensibility/using-fields.md` describe Extensibility of DTS Pro, a
+  supporting domain for customizable fields per tenant.
+- The diagnostics page and the agent skill describe `DDD12001` and `DDD12002`. The agent skill has the section Customizable
+  fields.
+
+### Changed
+
+- The page `docs/audit/recording.md` and the agent skill describe `[Audited(Properties = [...])]` of DTS Pro, which names the
+  properties of a base class that the audit keeps.
 - The page `docs/membership/beside-an-organization.md` describes the roles of Tenancy for guests on a resource, with
   `RoleAudience.Outside` and the parameter `sets` of `Roles.External` of DTS Pro.
 - The page of DDD00093 and the agent skill describe two permissions with `EveryMember` for different kinds of seat.
