@@ -16,10 +16,21 @@ DTS Pro 0.77.0 comes out with this release.
 
 ### Added
 
-- The docs and the agent skill describe `Kinds` on a role and on a permission of DTS Pro Tenancy, and `membersMayManage` on a
-  role set of Membership.
-- The docs and the agent skill describe `[At(MembersComeFromHere = true)]`, `managersWriteMembers` of `MembershipRules.For` and the
-  overload of `IMemberRolePolicy` with the resource in DTS Pro Membership, and `role_to_admit(role)` of DTS Pro Tenancy.
+- The docs and the agent skill describe `Kinds` on a role and on a permission of DTS Pro Tenancy.
+- The docs and the agent skill describe `membersMayManage` on a role set of DTS Pro Membership.
+- The docs and the agent skill describe `[At(MembersComeFromHere = true)]` of DTS Pro Membership.
+- The docs and the agent skill describe `managersWriteMembers` of `MembershipRules.For` in DTS Pro Membership.
+- The docs and the agent skill describe the overload of `IMemberRolePolicy` that takes the resource, in DTS Pro Membership.
+- The docs and the agent skill describe `role_to_admit(role)` of DTS Pro Tenancy.
+
+### Changed
+
+- A commit that wrote rows to an outbox wakes the `OutboxBackgroundService<TContext>` of the same process. The service delivers
+  the events right after the commit. Before this version the events waited for the next poll.
+- For a save inside a transaction, the commit of that transaction wakes the service.
+- `pollingInterval` of `AddOutboxBackgroundService` is now the longest wait between two drains. The poll delivers retries, and the
+  rows of a process that stopped or that runs no service.
+- Two replicas on one outbox claim their rows as before, so a signal adds no second delivery.
 
 ## [0.76.0] - 2026-12-25
 
