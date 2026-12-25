@@ -103,7 +103,7 @@ sequenceDiagram
         Save->>Db: one transaction: the order and one outbox row per event
     end
     Note over Code,Db: committed, and nothing has been delivered yet
-    loop every polling interval
+    loop after a commit, and every polling interval
         Processor->>Db: due rows, oldest first
         Processor->>Target: deliver each event
         alt delivered
@@ -505,9 +505,26 @@ builder.Services.AddOutboxBackgroundService<OrderingContext>(
 ```
 
 `AddOutboxBackgroundService` registers the processor, the polling options and the hosted service. `batchSize`
-defaults to 100. On each tick the service drains the outbox, batch after batch, until a batch delivers nothing. Each
-batch runs in a new service scope, so the processor and the handlers get a new context. A failure in a tick is
-logged, and the next tick tries again.
+defaults to 100. The service drains the outbox, batch after batch, until a batch delivers nothing. Each
+batch runs in a new service scope, so the processor and the handlers get a new context. A failure in a drain is
+logged, and the next drain tries again.
+
+A drain starts at three moments:
+
+- When the host starts.
+- After a commit in the same process that wrote rows to the outbox of `TContext`. For a save inside a transaction of
+  your own, that is the commit of the transaction. The interceptors of `UseDDDToolkit` give the signal.
+- When `pollingInterval` has passed since the last drain. This poll delivers the retries that are due, and the rows of
+  a process that stopped before it delivered them.
+
+The signal carries no message. The service claims its rows in the same way after a signal and after a poll, so two
+replicas that wake at the same moment do not deliver one message both. Commits during a drain give one more drain
+together.
+
+These commits give no useful signal, and their rows wait for the poll:
+
+- A commit in a process that does not run the service for this context, such as a separate worker or a script.
+- A `TransactionScope`, or a `DbTransaction` that your code commits instead of Entity Framework.
 
 To run the processor yourself, from a job scheduler or a test, register the processor alone:
 
@@ -715,9 +732,11 @@ context.
   deliver the message again. Together with the crash window before `ProcessedAt` is written, this keeps delivery
   at-least-once. Handlers must be idempotent, keyed on `EventId`, which is `OutboxMessage.Id`.
 - **Two claims at the same moment can leave one processor idle.** Both claims pick the same oldest rows. The second
-  finds them held and claims nothing, so that processor's drain ends until its next tick. The claim does not use
+  finds them held and claims nothing, so that processor's drain ends until its next signal or poll. The claim does not use
   `FOR UPDATE SKIP LOCKED`, which Entity Framework does not write for every provider.
-- **Delivery is not immediate.** It happens on the next poll after the commit.
+- **Delivery happens after the commit.** The caller that saved does not wait for the handlers, so a read right after the
+  save can still see the old data of another module. See [Running the processor](#running-the-processor) for the commits
+  that wait for the next poll.
 - **Two sinks share one row.** When a message goes to more than one sink and one sink refuses it, the whole message
   is retried, and the sinks that accepted it receive it again. See
   [Integration events](integration-events.md#when-one-sink-fails-and-another-does-not).

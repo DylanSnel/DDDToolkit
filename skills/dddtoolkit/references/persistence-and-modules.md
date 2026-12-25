@@ -221,6 +221,10 @@ protected override void OnModelCreating(ModelBuilder modelBuilder)
     => modelBuilder.AddDomainEventOutbox(Database, schema: Schema);   // the module's own schema when modules share a database
 ```
 
+A commit that wrote outbox rows wakes the background service of the same process, so the handlers run right after the
+commit. `pollingInterval` covers the rest: retries that are due, and rows of a process that stopped or that runs no
+service. Leave it at one second or more, because a shorter interval only adds idle queries.
+
 `Add{Module}IntegrationEvents()` is generated into the namespace `{AssemblyName}.IntegrationEvents`.
 It also registers the domain events of the module's projects that do not reference Entity Framework, such
 as the domain project, under the names they would have had; those events must be `public` (DDD00033).

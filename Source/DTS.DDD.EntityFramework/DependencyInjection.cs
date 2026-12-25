@@ -80,6 +80,8 @@ public static class DependencyInjection
             services.TryAddScoped<PublishDomainEventsInterceptor>();
             // How that interceptor tells a scope's provider from the root one before a handler gets it.
             services.TryAddScoped<ScopeMarker>();
+            // The commit of a save that wrote outbox rows wakes the background service of that outbox.
+            services.TryAddSingleton<OutboxSignals>();
             services.TryAddSingleton<AggregateVersionInterceptor>();
             services.TryAddSingleton<InvariantInterceptor>();
             services.TryAddSingleton<DatabaseRefusalInterceptor>();
@@ -463,9 +465,9 @@ public static class DependencyInjection
     }
 
     /// <summary>
-    /// Registers <see cref="OutboxBackgroundService{TContext}"/>, which polls the outbox of
-    /// <typeparamref name="TContext"/> every <paramref name="pollingInterval"/> and delivers pending
-    /// messages in batches of <paramref name="batchSize"/>.
+    /// Registers <see cref="OutboxBackgroundService{TContext}"/>, which delivers the pending messages of the outbox of
+    /// <typeparamref name="TContext"/> in batches of <paramref name="batchSize"/>. The service runs right after a commit
+    /// in this process that wrote to the outbox, and otherwise every <paramref name="pollingInterval"/>.
     /// </summary>
     public static IServiceCollection AddOutboxBackgroundService<TContext>(this IServiceCollection services, TimeSpan pollingInterval, int batchSize = 100) where TContext : DbContext
     {
