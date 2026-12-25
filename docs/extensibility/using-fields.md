@@ -141,7 +141,8 @@ The save of the context stores the moment and the actor next to each value that 
 discipline `electrical` and the berth `B1`. Leo changes the berth to `B2` a day later. The discipline keeps the moment and the seat of
 Rhea, and the berth gets the moment and the seat of Leo.
 
-The class `FieldFilledIn` holds the moment and the actor of a value. The property `FilledIn` of the value returns it.
+The class `FieldFilledIn` holds the moment and the actor of a value. The property `FilledIn` of the value returns the
+`FieldFilledIn`.
 
 The diagram shows the save of Leo. Purple: the `FieldFilledIn` that the save writes; green: the `FieldFilledIn` that stays.
 
