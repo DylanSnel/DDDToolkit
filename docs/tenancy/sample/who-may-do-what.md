@@ -196,7 +196,7 @@ declared, and then its own rules. The table names each service's method. The ref
 | `MakeGrant`, `RevokeGrant` | `tenancy.grants.manage` at the unit. | `SeatService.GrantAsync`, `RevokeAsync` |
 | `SuspendTenantSeat`, `ReactivateTenantSeat`, `DeactivateTenantSeat` | `tenancy.seats.manage` for the whole tenant. | `SeatService.SuspendAsync`, `ReactivateAsync`, `DeactivateAsync` |
 | `SeatGrants` | `tenancy.seats.manage` for the whole tenant, or at the unit asked about (`?unit=`). | `SeatService.OverviewAsync` |
-| `CreateTenantRoleCommand`, `SetRolePermissions`, `ArchiveTenantRole` | `tenancy.roles.manage` for the whole tenant. | `RoleService.CreateAsync`, `SetPermissionsAsync`, `ArchiveAsync` |
+| `CreateTenantRoleCommand`, `SetRolePermissionsCommand`, `ArchiveTenantRoleCommand` | `tenancy.roles.manage` for the whole tenant. | `RoleService.CreateAsync`, `SetPermissionsAsync`, `ArchiveAsync` |
 | `CreateRoleForResourceCommand` | `tenancy.roles.manage` or `tenancy.roles.create-for-resource` for the whole tenant (`AccessRequirement.Any`). | `RoleService.CreateForResourceAsync` |
 | `OpenRoleToEveryResourceCommand` | `tenancy.roles.manage` for the whole tenant. | `RoleService.OpenToEveryResourceAsync` |
 | `InvitePerson`, `CancelInvitation` | `InvitePerson` declares `tenancy.seats.invite` for the whole tenant. A cancel declares only "in a tenant". | `InvitationService.IssueAsync`, `CancelAsync` |
