@@ -303,12 +303,14 @@ a module adds come after it, in the order they were added.
 |---|---|---|
 | `CurrentUserAccessCheck` | every set, first | `SignedIn()`, `Own(value)`, `OwnerOf(id)` |
 | Tenancy's check of operators | `services.AddTenancyAccess<ITenantsRequest, TenantsContext>()` | `Operator()`, `Operator(tenant)` |
+| Tenancy's check of the tenant | the same call | `InTenant()`, `InTenant(tenant)` |
 | `TenancyAccessCheck` over `TenantsContext` | the same call | every other `TenancyRequirement` |
 
 | The Projects module's set, for `IProjectsRequest` | Added by | Decides |
 |---|---|---|
 | `CurrentUserAccessCheck` | every set, first | `SignedIn()`, `Own(value)`, `OwnerOf(id)` |
 | Tenancy's check of operators | `services.AddTenancyAccess<IProjectsRequest, ProjectsContext>()` | `Operator()`, `Operator(tenant)` |
+| Tenancy's check of the tenant | the same call | `InTenant()`, `InTenant(tenant)` |
 | `TenancyAccessCheck` over `ProjectsContext` | the same call | every other `TenancyRequirement` |
 | `MemberAccessCheck<Project, ProjectId>` | `services.AddProjectMemberAccess<IProjectsRequest>()`, generated for the project's members | `MemberAccess<ProjectId>`: `On`, `OnEach`, `OnAny`, `Sees`, `SeenWith` |
 | `ProjectsAccessCheck` | `services.AddAccessCheck<IProjectsRequest, ProjectsAccessCheck>()` | `ProjectsRequirement`, the module's own case |
@@ -397,7 +399,7 @@ statement is sent. Only four cases read from the database.
 | `SignedIn()` | the core's `CurrentUserAccessCheck` | Nothing. It looks at the caller's token. | `Access.NotSignedIn`, 403 |
 | `Own(seat)` | the core's `CurrentUserAccessCheck` | Nothing. It compares with the caller's seat in the tenant, found when the request came in. | `Access.NotOwn`, 403 |
 | `OwnerOf(board)` | the core's `CurrentUserAccessCheck` | One statement, sent by the storage: the owner column of the one row, read as the caller. Nothing for a caller who has no value of the owner's type. | `Access.NotOwn`, 403. `Access.NotFound`, 404, for a row the caller cannot see ([The owner of an aggregate](access-requirements.md#the-owner-of-an-aggregate)) |
-| `InTenant()` | Tenancy's | Nothing. The seat was found when the request came in. | The caller's own reason, such as `Tenancy.NotSeated`, 403 |
+| `InTenant()`, `InTenant(tenant)` | Tenancy's check of the tenant | Nothing. The seat was found when the request came in. | The caller's own reason, such as `Tenancy.NotSeated`, 403. `Tenancy.Tenant.Mismatch`, 400, for a `[ForTenant]` member that names another tenant. |
 | `AtTenant(permission)` | Tenancy's | One statement for a seat: the permission at the tenant's root. Nothing for system work in the tenant, which holds every permission there. | `Tenancy.NotPermitted` with the permission, 403 |
 | `AtUnit(permission, unit)` | Tenancy's | One statement for a seat: the permission at the unit or above it. For system work in the tenant: whether the unit belongs to the tenant. | `Tenancy.NotPermitted` with the permission and the unit, 403 |
 | `Operator()`, `Operator(tenant)` | Tenancy's check of operators | Nothing. It looks at the token's role, and compares the tenant the request names with the command's `[ForTenant]` member. | `Tenancy.OperatorsOnly`, 403. `Tenancy.Tenant.Mismatch`, 400, for a request that names another tenant than the command. |
@@ -432,13 +434,11 @@ switch (requirement)
 
 ```csharp shortened
 // TenancyAccessCheck, Tenancy.EntityFramework, shortened
-public bool Decides(AccessRequirement requirement) => requirement is TenancyRequirement && !IsOperatorCase(requirement);
+public bool Decides(AccessRequirement requirement)
+    => requirement is TenancyRequirement && !IsOperatorCase(requirement) && !IsTenantCase(requirement);
 
 switch (requirement)
 {
-    case TenancyRequirement.InTenant:
-        _ = access.CurrentTenant.Id;                          // a seat here, or system work here
-        break;
     case TenancyRequirement.AtTenant required:
         _ = access.CurrentTenant.Id;                          // nobody is refused without a statement
         if (!await HoldsAtTenantAsync(required.Permission, cancellationToken))
@@ -451,6 +451,20 @@ switch (requirement)
         break;
     default:
         throw new InvalidOperationException("... which Tenancy's access check does not decide ...");
+}
+```
+
+```csharp shortened
+// TenancyTenantCheck, Tenancy, shortened: the caller works in the tenant
+switch (requirement)
+{
+    case TenancyRequirement.InTenant:
+        _ = access.CurrentTenant.Id;                          // a seat here, or system work here
+        break;
+    case TenancyRequirement.InTenant<TTenantId> required:
+        if (!access.CurrentTenant.Id.Equals(required.Tenant))   // [ForTenant] names another tenant
+            throw TenancyRefusals.Refuse(TenancyRefusals.TenantMismatch).ToException();
+        break;
 }
 ```
 

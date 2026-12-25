@@ -391,8 +391,15 @@ services.AddTenancyAccess<ITenantsRequest, ShopTenancyContext>();
 // In any other module, with [assembly: TenancyIds<TenantId, SeatId, OrganizationUnitId, RoleId>] in its application
 // project: generated too, closed over the ids the line names
 services.AddTenancyAccess<IBillingRequest, BillingContext>();
+
+// In a module without a context, for example one that only calls a tide service: no Entity Framework
+services.AddTenancyAccess<ITidesRequest>();
 ```
 
+- `AddTenancyAccess<TRequests>()` decides `[InTenant]` and `[Operator]`, with or without `[ForTenant]`. The method is in
+  `DylansTechStack.Pro.Tenancy`, in the namespace `DTS.Tenancy`. A request with `[RequiresPermission]`, `[AtUnit]` or
+  `[AtAnyUnit]` stops with an `InvalidOperationException` in such a module, because the check of a permission queries the
+  context of the module. The message names `AddTenancyAccess<TRequests, TContext>()`.
 - The check runs its queries over the module's context. That context maps the
   [read model](#what-a-module-reads-of-tenancy), or is Tenancy's context. When you registered
   `IDbContextFactory<TContext>`, the check uses a separate context from that factory.
