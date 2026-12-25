@@ -163,7 +163,7 @@ skips the request.
 
 The handler in the sample also deactivates the seat with `ISeatService`. The seat service begins a transaction and commits the
 transaction only after a change that the service accepts. Call the seat service in a service scope of its own. A receipt in the same
-scope is lost when the service refuses the change, for example because Ada is the last administrator of the tenant.
+scope is lost when the service refuses the change, for example because Leo is the last administrator of the tenant.
 
 `seat.ForgetIdentity()` then removes the user id of the person from the deactivated seat. Leo can get a new invitation to Harbor
 Works later. Leo then gets a new seat, and the erased seat keeps the name "Erased person". Without `ForgetIdentity()`, the
