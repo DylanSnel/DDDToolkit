@@ -6,12 +6,8 @@ sidebar_label: Licences for outside seats
 # Tenancy: licences for outside seats
 
 An application can sell seats to people from outside the organization. A **licence** on the seat limits what the roles of the
-person give. This page covers:
-
-- the class of action of a permission;
-- the licences of a kind of seat;
-- the change of a licence;
-- the access check in C# and on Postgres.
+person give. Each permission has a class of action, and a licence allows a set of classes. System work of the application changes the
+licence of a seat. The access check applies the licence in C# and on Postgres.
 
 [Kinds of seat](your-module.md#kinds-of-seat) explains the kinds inside and outside the organization.
 

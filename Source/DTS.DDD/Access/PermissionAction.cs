@@ -1,8 +1,8 @@
 namespace DTS.DDD.Access;
 
 /// <summary>
-/// The class of action of a permission: what somebody who holds the permission does with it. A licence of a kind of seat in
-/// DTS Pro lists the classes that the licence allows.
+/// The class of action of a permission. The class names what the holder may do, for example read or approve. A licence of a kind of seat
+/// in DTS Pro lists the classes that the licence allows.
 /// <code>
 /// [On&lt;Project&gt;(Action = PermissionAction.Work, Kinds = [SeatKinds.InOrganization, HarborSeatKinds.Stakeholder])]
 /// public const string EditInspections = "inspections.edit";
