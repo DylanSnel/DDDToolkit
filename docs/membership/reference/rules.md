@@ -1065,7 +1065,7 @@ public const string View = "projects.view";
 public PermissionAction Action { get; set; }
 ```
 
-The class of action of the permission, such as `PermissionAction.Work`. The default is `PermissionAction.None`, no class. The licence of a seat allows the classes that the application lists for the licence. A permission whose [`Kinds`](#kinds) list a kind of seat with licences needs a class. When every member holds that permission, its class is `PermissionAction.View`. The rules of Membership do not read the class.
+The class of action of the permission, such as `PermissionAction.Work`. The default is `PermissionAction.None`, no class. The licence of a seat allows the classes that the application lists for the licence. A permission whose [`Kinds`](#kinds) list a kind of seat with licences needs a class. A permission with [`EveryMember`](#everymember) that lists such a kind needs the class `PermissionAction.View`. The host refuses to start with another class. The rules of Membership do not read the class.
 
 ```csharp
 [On<Project>(Action = PermissionAction.Approve, Kinds = [SeatKinds.InOrganization, HarborSeatKinds.Guest])]
@@ -1307,7 +1307,7 @@ It is asked for by the resource, so two kinds of resource whose members are know
 |---|---|
 | [`Find(CurrentUserSnapshot)`](#findcurrentusersnapshot) | The member id `user` has, or `null` when it has none that counts now: somebody the application does not know, or knows and no longer counts. |
 | [`KindOf(CurrentUserSnapshot)`](#kindofcurrentusersnapshot) | The kind of member `user` is, or `null` when it has no kind that counts now. |
-| [`RefusalFor(CurrentUserSnapshot, string)`](#refusalforcurrentusersnapshot-string) | The refusal for a `permission` that the application does not allow `user` on any resource, for example because of the licence of the user. |
+| [`RefusalFor(CurrentUserSnapshot, string)`](#refusalforcurrentusersnapshot-string) | The refusal for a `permission` that the application does not allow `user` on any resource, for example because of the licence of the caller's seat. |
 | [`Require(CurrentUserSnapshot)`](#requirecurrentusersnapshot) | Refuses a caller the questions cannot be asked about at all, with the application's own refusal: somebody who is nobody in the organization the resources belong to. |
 
 #### `Find(CurrentUserSnapshot)`
@@ -1340,7 +1340,7 @@ The kind of member `user` is, or `null` when it has no kind that counts now. Rea
 Error? RefusalFor(CurrentUserSnapshot user, string permission)
 ```
 
-The refusal for a `permission` that the application does not allow `user` on any resource, for example because of the licence of the user. `null` means that the application sets no limit. When `RefusalFor` returns a refusal, the caller does not hold the permission. A role, ownership or reach from above does not change that. A caller that would hold the permission without the limit gets this refusal. Every other caller gets [`MembershipErrors.NotPermitted`](refusals.md#membershiperrorsnotpermitted). Like [`Find`](#findcurrentusersnapshot), `RefusalFor` reads no row. The default implementation returns `null`.
+The refusal for a `permission` that the application does not allow `user` on any resource, for example because of the licence of the caller's seat. `null` means that the application sets no limit. When `RefusalFor` returns a refusal, the caller does not hold the permission. A role, ownership or reach from above does not change that. A caller that would hold the permission without the limit gets this refusal. Every other caller gets [`MembershipErrors.NotPermitted`](refusals.md#membershiperrorsnotpermitted). Like [`Find`](#findcurrentusersnapshot), `RefusalFor` reads no row. The default implementation returns `null`.
 
 **Parameters**
 

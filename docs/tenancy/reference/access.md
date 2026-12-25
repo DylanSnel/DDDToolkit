@@ -379,7 +379,7 @@ var board = Board.Open(BoardId.Create(), current.Id, command.Name, openedBy: cur
 | [`IsSystem`](#issystem) | Whether the current work is system work, in a tenant or outside any tenant. |
 | [`SeatKind`](#seatkind) | The kind of the user's seat, as the seat stores it, such as [`SeatKinds.Member`](entity-framework.md#seatkinds). |
 | [`InOrganization`](#inorganization) | Whether the current work acts inside the organization. |
-| [`SeatLicenceIn(TenancyCatalogue)`](#seatlicenceintenancycatalogue) | The licence that the seat of the user stores, or the default licence of the kind of the seat. |
+| [`SeatLicenceIn(TenancyCatalogue)`](#seatlicenceintenancycatalogue) | The licence that the caller's seat stores, or the default licence of the kind of the seat. |
 
 #### `IsAvailable`
 
@@ -519,7 +519,7 @@ if (!access.CurrentTenant.InOrganization)
 public SeatLicence? SeatLicenceIn(TenancyCatalogue catalogue)
 ```
 
-The licence that the seat of the user stores, or the default licence of the kind of the seat. `null` for a seat of a kind without licences, for system work and for a caller without a seat.
+The licence that the caller's seat stores, or the default licence of the kind of the seat. `null` for a seat of a kind without licences, for system work and for a caller without a seat.
 
 **Parameters**
 
@@ -603,7 +603,7 @@ Who is asking Tenancy, with the application's ids. Tenancy never takes this from
 | `bool InOrganization { get; }` | Whether the caller acts inside the organization: a seat of a kind inside it, and system work, which acts inside every part of it. False for a seat of a kind outside it, and for nobody. |
 | [`SupportSession`](#supportsession) | The id of the support session in which an operator reads what the seat reads. |
 | `string? SupportSessionOrNull { get; }` | The id of the support session in which an operator reads what the seat reads, or `null` for every other caller. A caller with a support session changes nothing. |
-| [`SeatLicenceIn(TenancyCatalogue)`](#seatlicenceintenancycatalogue-1) | The licence that the seat of the caller stores, or the default licence of the kind of the seat. |
+| [`SeatLicenceIn(TenancyCatalogue)`](#seatlicenceintenancycatalogue-1) | The licence that the caller's seat stores, or the default licence of the kind of the seat. |
 | [`Nobody(string)`](#nobodystring) | Nobody Tenancy lets in, and why. |
 | [`OperatorNaming(TTenantId)`](#operatornamingttenantid) | One of the application's operators, whose request names `tenant`. |
 | [`InSeat(TTenantId, TSeatId, string, bool, string?)`](#inseatttenantid-tseatid-string-bool-string) | A person, through their seat in a tenant. |
@@ -630,7 +630,7 @@ The id of the support session in which an operator reads what the seat reads.
 public SeatLicence? SeatLicenceIn(TenancyCatalogue catalogue)
 ```
 
-The licence that the seat of the caller stores, or the default licence of the kind of the seat. `null` for a seat of a kind without licences, and for a caller without a seat.
+The licence that the caller's seat stores, or the default licence of the kind of the seat. `null` for a seat of a kind without licences, and for a caller without a seat.
 
 **Parameters**
 
