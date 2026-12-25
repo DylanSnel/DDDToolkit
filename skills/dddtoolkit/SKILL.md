@@ -837,7 +837,7 @@ public sealed record AddOperatorCommand(OperatorAddress Address, OperatorName Na
 ## Support access
 
 An application whose operators help a tenant uses Support access of DTS Pro (`DylansTechStack.Pro.Tenancy.SupportAccess`). The package needs
-Tenancy. An operator asks a tenant for access, a seat gives consent for 8 hours, and the operator starts a session on the consent. The
+Tenancy. An operator asks a tenant for access. A seat gives consent for 8 hours. The operator starts a session on the consent. The
 operator then reads what this seat reads.
 
 ```csharp
@@ -871,6 +871,8 @@ public sealed record AllowSupportAccessCommand(SupportNote? Note, SupportRequest
 - `SupportAccessOptions` has `RequestLifetime` (7 days) and `ConsentLifetime` (8 hours).
 - The application writes the `[RowAccess]` rules of `SupportRequest` and `SupportConsent`. A restrictive rule for
   `RowAccessRoles.SystemIn` stops a command of an operator from adding a consent.
+- `AddSupportAccess` fixes the seat, the operator and the times after the insert, and the access file adds policies that refuse a change of a
+  revoked consent and of an ended session. Write no column rule for these columns.
 - Do not write an impersonation of a seat by hand. Full pages: `support-access/overview` and `support-access/using-support-access`.
 
 ## History of records

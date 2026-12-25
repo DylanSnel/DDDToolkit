@@ -202,6 +202,30 @@ public static partial class SystemWorkGivesNoSupportConsent
 
 [Row level security](../row-level-security.md) explains the rules.
 
+### Limits that the package adds
+
+A rule for an update covers every column of a row. A seat with `tenancy.settings.manage` can also write to the tables without the
+application, for example through the Data API of Supabase. The package therefore adds two limits to every application.
+
+`AddSupportAccess` fixes the other columns after the insert. The access file grants no role an `UPDATE` of a fixed column:
+
+| Table | Columns that an update can change |
+|---|---|
+| `SupportRequests` | `Status`, `AnsweredAt`, `AnsweredBy` and `Version` |
+| `SupportConsents` | `RevokedAt`, `RevokedBy` and `Version` |
+| `SupportSessions` | `EndedAt` and `EndReason` |
+
+The access file also has four restrictive policies for a signed-in user:
+
+| Policy | What the policy refuses |
+|---|---|
+| `A revoked consent stays revoked` | a change of a revoked consent |
+| `An ended session stays ended` | a change of an ended session |
+| `Seats add no support session` | a new session |
+| `Seats delete no support session` | the deletion of a session |
+
+For example, Ada can revoke a consent. Ada cannot move the consent to the seat of Juno or extend the consent.
+
 ## Domain events
 
 The events hold ids. The events of a request and of a session also hold the user id of the operator. The outbox stores each event and

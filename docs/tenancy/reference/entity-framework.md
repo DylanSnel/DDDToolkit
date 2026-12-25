@@ -555,16 +555,16 @@ public static class SupportSessionColumns
 
 Namespace `DTS.Tenancy.EntityFramework`.
 
-The names of the properties that the entity type with [`TenancyModel.SupportSessionAnnotation`](#tenancymodel) and its owner, the consent, must have. `DTS.Tenancy.SupportAccess.EntityFramework` maps classes with these properties.
+The names of the properties of a support session and its consent. The entity type with [`TenancyModel.SupportSessionAnnotation`](#tenancymodel) is the session. The owner of the session is the consent. `DTS.Tenancy.SupportAccess.EntityFramework` maps classes with these properties.
 
 | Member | Summary |
 |---|---|
-| `OperatorIdentity = "OperatorIdentity"` | The identity of the operator, on the session. |
-| `EndedAt = "EndedAt"` | When someone ended the session, or null, on the session. |
-| `ExpiresAt = "ExpiresAt"` | The end, on the session and on the consent. |
-| `TenantId = "TenantId"` | The tenant, on the consent. |
-| `SeatId = "SeatId"` | The seat that gave the consent, on the consent. |
-| `RevokedAt = "RevokedAt"` | When a seat revoked the consent, or null, on the consent. |
+| `OperatorIdentity = "OperatorIdentity"` | The session has this property. The value is the identity of the operator. |
+| `EndedAt = "EndedAt"` | The session has this property. The value is the time when the session was ended, or `null`. |
+| `ExpiresAt = "ExpiresAt"` | The session and the consent have this property. The value is the time when the row expires. |
+| `TenantId = "TenantId"` | The consent has this property. The value is the id of the tenant. |
+| `SeatId = "SeatId"` | The consent has this property. The value is the id of the seat that gave the consent. |
+| `RevokedAt = "RevokedAt"` | The consent has this property. The value is the time when a seat revoked the consent, or `null`. |
 
 ### `TenancyAccessRevision<TTenantId>`
 
