@@ -1161,13 +1161,13 @@ public sealed class PostgresRowAccessScriptTests(PostgresRowAccessDatabase datab
     [Fact]
     public void A_restrictive_rule_for_a_new_aggregate_puts_no_policy_on_the_tables_of_its_entities()
     {
-        var narrowing = RowAccessRule.For<Ticket>("Nobody opens a ticket", RowOperations.Create, "{restrictive}(FALSE)", RowAccessRoles.User);
+        var narrowing = RowAccessRule.For<Ticket>(NobodyOpensATicket, RowOperations.Create, "{restrictive}(FALSE)", RowAccessRoles.User);
 
         var script = ScriptFor(DeskRules.Owners, narrowing);
 
-        PoliciesOn(script, "Tickets").Where(name => name.StartsWith("Nobody opens a ticket", StringComparison.Ordinal))
+        PoliciesOn(script, "Tickets").Where(name => name.StartsWith(NobodyOpensATicket, StringComparison.Ordinal))
             .Should().Equal("Nobody opens a ticket (insert) for authenticated");
-        PoliciesOn(script, "TicketComments").Should().NotContain(name => name.StartsWith("Nobody opens a ticket", StringComparison.Ordinal),
+        PoliciesOn(script, "TicketComments").Should().NotContain(name => name.StartsWith(NobodyOpensATicket, StringComparison.Ordinal),
             "a new comment on a ticket that exists is a change of the ticket");
     }
 
@@ -1175,7 +1175,7 @@ public sealed class PostgresRowAccessScriptTests(PostgresRowAccessDatabase datab
     public async Task A_restrictive_rule_for_a_new_aggregate_refuses_a_ticket_and_lets_a_comment_on_a_ticket_through()
     {
         database.Require();
-        var narrowing = RowAccessRule.For<Ticket>("Nobody opens a ticket", RowOperations.Create, "{restrictive}(FALSE)", RowAccessRoles.User);
+        var narrowing = RowAccessRule.For<Ticket>(NobodyOpensATicket, RowOperations.Create, "{restrictive}(FALSE)", RowAccessRoles.User);
 
         (await AddAsAliceAsync([DeskRules.Owners], NewTicket)).Should().Be(1, "the owner may open a ticket without the restrictive rule");
         var openTicket = () => AddAsAliceAsync([DeskRules.Owners, narrowing], NewTicket);
@@ -1185,6 +1185,8 @@ public sealed class PostgresRowAccessScriptTests(PostgresRowAccessDatabase datab
                 """INSERT INTO desk."TicketComments" ("Id", "TicketId", "Text") SELECT $1, "Id", 'A new comment' FROM desk."Tickets" WHERE "Owner" = $2 LIMIT 1"""))
             .Should().Be(1, "a new comment is a change of a ticket that exists");
     }
+
+    private const string NobodyOpensATicket = "Nobody opens a ticket";
 
     private const string NewTicket = """INSERT INTO desk."Tickets" ("Id", "Title", "Owner", "Status", "IsPublic", "Version") VALUES ($1, 'A new ticket', $2, 0, false, 1)""";
 
