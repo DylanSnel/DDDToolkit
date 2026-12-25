@@ -60,8 +60,8 @@ classDiagram
 
 - **The request** is the application's class, declared with a template. The request of Leo has the scope `seat`.
 - **A step** belongs to one module. The request of Leo has a step for the module `tenants`.
-- **A receipt** is a class of the package. The module `tenants` stores a receipt with 2 rows after it erased the seat and one
-  join request of Leo.
+- **A receipt** is a class of the package. The module `tenants` stores a receipt with 1 row after it erased the seat of
+  Leo.
 - **`IErasureService`** adds a request, records the report of a module and rejects a request. For example, `RequestAsync` adds the
   request of Leo.
 
