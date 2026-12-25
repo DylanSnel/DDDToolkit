@@ -62,6 +62,15 @@ public sealed class StatesRequirementAttribute(Type factory, string method) : At
     public bool QueriesOnly { get; set; }
 
     /// <summary>
+    /// Whether the requirement is a permission of the caller, so that <see cref="OrOwnAttribute"/> on a member pairs with the
+    /// attribute. <c>[RequiresOperatorPermission]</c> of <c>DTS.Operators</c> sets it. A request with
+    /// <c>[RequiresOperatorPermission("operators.read")]</c> and <c>[OrOwn] OperatorId Operator</c> lets the caller through
+    /// for their own operator, or with the permission. The default is <see langword="false"/>. <c>[OrOwn]</c> beside only such an attribute
+    /// is DDD00085.
+    /// </summary>
+    public bool IsPermission { get; set; }
+
+    /// <summary>
     /// The requirement attributes this one already requires, so that one of them stacked beside it says nothing more:
     /// Tenancy's <c>[Operator]</c> lets only a signed-in user through, so it names <see cref="SignedInAttribute"/>,
     /// and <c>[SignedIn]</c> beside it is DDD00084, a warning. Empty by default.

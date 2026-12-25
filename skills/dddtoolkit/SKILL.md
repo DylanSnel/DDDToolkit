@@ -777,6 +777,11 @@ public sealed record AddOperatorCommand(OperatorAddress Address, OperatorName Na
   check refuses the next request that needs a permission of the revoked role. The refusals are `Operators.Caller.NotAnOperator` and `Operators.Caller.NotPermitted`.
 - `[Operator]` of Tenancy lets the handler read and change every tenant. A command of an operator that changes a tenant has both
   attributes. A request about the operators needs only `[RequiresOperatorPermission]`.
+- `[OrOwn]` on an operator id beside `[RequiresOperatorPermission]` lets operators through for themselves without the permission:
+  `GetOperatorQuery([OrOwn] OperatorId Operator)`.
+- `[NoOperatorAccount]` on a request refuses the account of an operator with `Operators.Caller.IsOperator`. Put it on a request that
+  gives the caller a seat. `RecognizeAccountsBy("operator_account")` in `AddOperators` names the claim of the token that marks
+  such an account. The module of the request calls `AddOperatorAccess<TRequests>()`.
 - `IOperatorService` checks no permission. `IOperatorService` has `ListAsync`, `GetAsync`, `GetCallerAsync`, `AddAsync`, `GrantRoleAsync`,
   `RevokeRoleAsync` and `OffboardAsync`. An operator cannot revoke a role of themself or offboard themself. An operator gives and
   takes only the permissions that the operator has (`Operators.Role.ExceedsOwn`).

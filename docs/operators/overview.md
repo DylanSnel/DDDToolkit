@@ -109,6 +109,13 @@ flowchart LR
     classDef bad fill:#c93c3c24,stroke:#c93c3c
 ```
 
+`[OrOwn]` on an operator id in the request adds a second way through. An operator reads their own row then without the
+permission ([A request for the operator themself](using-operators.md#a-request-for-the-operator-themself)).
+
+`[NoOperatorAccount]` refuses the account of an operator. An application puts it on a request that gives the caller a seat,
+such as the acceptance of an invitation
+([Requests that an operator account may not send](using-operators.md#requests-that-an-operator-account-may-not-send)).
+
 ## Operators next to Tenancy
 
 `[Operator]` of Tenancy reads the role in the token of the caller. `[RequiresOperatorPermission]` reads the grants in the table

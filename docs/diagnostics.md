@@ -3368,7 +3368,8 @@ A request about the caller's own declares it in one of two ways
 ([Yours, or the permission](access-requirements.md#the-callers-own-or-a-permission)):
 
 - `[OrOwn]` on the member, beside a permission: the caller's own, or the permission. The bare form pairs with the
-  request's only permission, on a marker or in `[RequiresPermission(permission)]`. Beside two or more permissions,
+  request's only permission, on a marker, in `[RequiresPermission(permission)]` or in an attribute of a package that
+  states a permission, such as `[RequiresOperatorPermission(permission)]`. Beside two or more permissions,
   `[OrOwn<TResource>]` names the resource of the `[OnResource]` it pairs with.
 - `[Own]` on the member: the caller's own alone. `[Own]` on a member that the request declares states `[OwnOnly]`, so
   `[OwnOnly]` on the request is optional. A request that derives from a request with `[Own]` keeps that requirement.
