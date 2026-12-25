@@ -30,8 +30,7 @@ operator, and the catalogue of Tenancy does not list the permission.
 
 ## How the pieces connect
 
-The diagram shows the classes of an application with stored roles. Purple: the operator and the role; green: the
-roles that the code declares.
+The diagram shows the classes of an application with stored roles. Purple: the operator and the role.
 
 ```mermaid
 classDiagram
@@ -64,20 +63,19 @@ classDiagram
     Operator --> OperatorRoleGrant : many grants
     OperatorRoleGrant ..> OperatorRole : key of one role
     IOperatorRoleService --> OperatorRole : reads and changes
-    OperatorRoleDefinition ..> OperatorRole : stored at the start
+    OperatorRoleDefinition ..> OperatorRole : stored by SyncAsync
     classDef strong fill:#5b2ec933,stroke:#5b2ec9,stroke-width:2px
     classDef good fill:#1f8a5b26,stroke:#1f8a5b
     cssClass "Operator" strong
     cssClass "OperatorRole" strong
-    cssClass "OperatorRoleDefinition" good
 ```
 
 - **The operator** is the application's class, declared with a template. Orla is an operator.
 - **A grant** gives one role to one operator. Orla has a grant of the role `admin`.
 - **A role** has a key, a name and permissions. The role `admin` lets Orla read and manage the operators. The table with the
   grants stores the key `admin`.
-- **A role definition** is a role in code. The start of the application stores the definition of `admin` as a fixed role that
-  nobody can change. The definition of `support` is a starter role, so Orla can change the role `support` later.
+- **A role definition** is a role in code. `SyncAsync` stores the definition of `admin` as a fixed role at start-up. Nobody can
+  change a fixed role. The definition of `support` is a starter role, so Orla can change the role `support` later.
 - **`IOperatorService`** adds an operator, grants and revokes a role, and offboards an operator. For example, `GrantRoleAsync` gives
   Orla the role `support` as well.
 - **`IOperatorRoleService`** adds, renames, changes and removes a stored role. For example, `AddAsync` adds the role
@@ -109,7 +107,7 @@ flowchart LR
     classDef bad fill:#c93c3c24,stroke:#c93c3c
 ```
 
-`[OrOwn]` on an operator id in the request adds a second way through. An operator then reads their own row without the
+With `[OrOwn]` on an operator id in the request, the access check also lets an operator read their own row without the
 permission ([A request about the operator of the caller](using-operators.md#a-request-about-the-operator-of-the-caller)).
 
 `[NoOperatorAccount]` refuses the account of an operator. An application puts `[NoOperatorAccount]` on a request that
