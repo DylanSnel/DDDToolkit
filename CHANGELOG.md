@@ -13,6 +13,7 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 ### Added
 
 - The pages below `worklist/` and the agent skill describe Worklist, a new supporting domain of DTS Pro.
+- The page `communication/notifications` describes `DueAt`, `ChangeDueAtAsync` and `NotificationPage.WithRetracted` of DTS Pro.
 
 ## [0.68.0] - 2026-12-24
 
