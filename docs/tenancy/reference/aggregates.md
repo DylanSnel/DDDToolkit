@@ -488,7 +488,7 @@ Stops an active tenant for now.
 
 **Parameters**
 
-- `reason`: Why, kept as [`StatusReason`](#tenant-tenantaggregatettenantid), or `null` for no reason. An empty text counts as no reason.
+- `reason`: Why, kept as [`StatusReason`](#tenant-tenantaggregatettenantid), or `null` for no reason. An empty text or a text of only spaces counts as no reason.
 - `by`: Who makes the change, for the event; `null` when nobody is named.
 
 **Type parameters**
@@ -546,7 +546,7 @@ Stops an active or suspended tenant until system work reopens it. A tenant that 
 
 **Parameters**
 
-- `reason`: Why, kept as [`StatusReason`](#tenant-tenantaggregatettenantid), or `null` for no reason. An empty text counts as no reason.
+- `reason`: Why, kept as [`StatusReason`](#tenant-tenantaggregatettenantid), or `null` for no reason. An empty text or a text of only spaces counts as no reason.
 - `by`: Who makes the change, for the event; `null` when nobody is named.
 
 **Type parameters**
@@ -650,8 +650,8 @@ The status of a tenant. A provisioned tenant becomes active. System work in the 
 |---|---|
 | `Provisioning = 0` | Being set up; nobody works in it yet. |
 | `Active = 1` | In use. |
-| `Suspended = 2` | Stopped for now, with a reason, and able to be reactivated. |
-| `Closed = 3` | Stopped, with a reason. The access check refuses every seat of the tenant. `ReopenAsync` makes the tenant active again. |
+| `Suspended = 2` | Stopped for now, with or without a reason, and able to be reactivated. |
+| `Closed = 3` | Stopped, with or without a reason. The access check refuses every seat of the tenant. `ReopenAsync` makes the tenant active again. |
 
 ### `TenantAggregate.SlugIsValid`
 

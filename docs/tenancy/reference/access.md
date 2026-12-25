@@ -1768,7 +1768,7 @@ Says on a request that its caller is one of the application's operators, and nob
 
 ```csharp
 [Operator]
-public sealed record SuspendTenant([ForTenant] TenantId Tenant, string Reason) : ICommand<Tenant>, ITenancyRequest;
+public sealed record SuspendTenantCommand([ForTenant] TenantId Tenant, string? Reason) : ICommand<Tenant>, ITenancyRequest;
 
 [Operator]
 public sealed record AllTenants(string? After) : IQuery<TenantService.TenantPage>, ITenancyRequest;
@@ -1834,7 +1834,7 @@ Marks the member of a request that names the tenant the request is about. It goe
 
 ```csharp
 [Operator]
-public sealed record SuspendTenant([ForTenant] TenantId Tenant, string Reason) : ICommand<Tenant>, ITenancyRequest;
+public sealed record SuspendTenantCommand([ForTenant] TenantId Tenant, string? Reason) : ICommand<Tenant>, ITenancyRequest;
 
 [InTenant]
 public sealed record ListSeatsQuery([ForTenant] TenantId Tenant) : IResultQuery<IReadOnlyList<Seat>>, ITenancyRequest;

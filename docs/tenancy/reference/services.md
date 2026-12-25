@@ -203,7 +203,7 @@ An operator's command. `[Operator]` runs its handler as operator work in the ten
 
 ```csharp
 [Operator]
-public sealed record SuspendTenant([ForTenant] TenantId Tenant, string? Reason) : ICommand<Tenant>, ITenancyRequest;
+public sealed record SuspendTenantCommand([ForTenant] TenantId Tenant, string? Reason) : ICommand<Tenant>, ITenancyRequest;
 
 // In its handler:
 return await tenants.SuspendAsync(command.Reason, cancellationToken);
@@ -591,7 +591,7 @@ An operator's command. `[Operator]` runs its handler as operator work in the ten
 
 ```csharp
 [Operator]
-public sealed record SuspendTenant([ForTenant] TenantId Tenant, string? Reason) : ICommand<Tenant>, ITenancyRequest;
+public sealed record SuspendTenantCommand([ForTenant] TenantId Tenant, string? Reason) : ICommand<Tenant>, ITenancyRequest;
 
 // In its handler:
 return await tenants.SuspendAsync(command.Reason, cancellationToken);

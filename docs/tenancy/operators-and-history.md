@@ -105,9 +105,9 @@ the seats of the tenant with `Tenancy.Tenant.Inactive`).
 
 ```mermaid
 flowchart LR
-    active["<b>Active</b><br/><small>seats can work</small>"] -->|SuspendAsync| suspended["<b>Suspended</b><br/><small>keeps the reason</small>"]
+    active["<b>Active</b><br/><small>seats can work</small>"] -->|SuspendAsync| suspended["<b>Suspended</b><br/><small>keeps a given reason</small>"]
     suspended -->|ReactivateAsync| active
-    active -->|CloseAsync| closed["<b>Closed</b><br/><small>keeps the reason</small>"]
+    active -->|CloseAsync| closed["<b>Closed</b><br/><small>keeps a given reason</small>"]
     suspended -->|CloseAsync| closed
     closed -->|ReopenAsync| active
     classDef good fill:#1f8a5b26,stroke:#1f8a5b
