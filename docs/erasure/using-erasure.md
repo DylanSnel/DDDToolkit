@@ -89,7 +89,7 @@ public sealed class RequestErasureCommandHandler(IErasureService erasure, ICurre
 ```
 
 `IErasureService` checks no permission. `[RequiresOperatorPermission]` comes from [Operators](../operators/overview.md). An
-application without Operators uses an access attribute of its own.
+application without Operators puts another access attribute on the request, such as `[RequiresPermission]`.
 
 ## The two integration events
 

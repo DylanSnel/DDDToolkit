@@ -901,15 +901,15 @@ outbox.AddErasureReceiptEvents();
 
 - `IErasureService` checks no permission. `IErasureService` has `ListAsync`, `RequestAsync`, `CompleteStepAsync` and `RejectAsync`. A request has
   one step for each module of its scope, and the last report completes the request.
-- The application maps `ErasureRequested<TRequestId>` and `ErasureReported` to integration events of its own. Both maps are
+- The application maps `ErasureRequested<TRequestId>` and `ErasureReported` to integration events. Both maps are
   `IOutboundIntegrationEvent` classes.
 - The handler of a module begins system work in the tenant of the request, erases the rows and adds
   `new ErasureReceipt(request, module, scope, subject, rows, rejection, at)` in the same save. A receipt with a rejection says why
   the module erased nothing.
 - The inbox begins its transaction before the handler begins the system work, so the handler opens a service scope for the erasure. The
   handler skips a request that has a receipt, because the inbox can deliver the event again after the save of the erasure.
-- Call a service of Tenancy, such as `ISeatService.DeactivateAsync`, in a service scope of its own. A refusal of the service
-  leaves its transaction open, and a receipt in that scope is lost.
+- Call a service of Tenancy, such as `ISeatService.DeactivateAsync`, in a service scope of its own. When the service refuses the change,
+  the service leaves its transaction open. A receipt in that scope is then lost.
 - A handler that copies a person from an integration event first calls `context.IsErasedAsync(scope, subject, ct)` and skips an
   erased person.
 - `seat.ForgetIdentity()` removes the user id of the person from a deactivated seat. A person who accepts a new invitation gets a

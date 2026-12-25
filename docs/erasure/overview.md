@@ -86,8 +86,8 @@ sequenceDiagram
     B->>B: step done, request completed
 ```
 
-The status of the request is `Running` until the last module reports. The request then gets the status `Completed`. A
-rejection gives the request the status `Rejected`, and later reports change nothing.
+The status of the request is `Running` until the last module reports. The request then gets the status `Completed`.
+`RejectAsync` gives the request the status `Rejected`. After that, `CompleteStepAsync` changes nothing on the request.
 
 ## Late events about an erased person
 
