@@ -7614,7 +7614,7 @@ The client writes nothing. A module changes a role or a unit with a command of t
 
 `AddTenancy` registers an implementation that reads the database of Tenancy, over a context of its own for each call. Calls can therefore run at the same time in one scope. A module that runs in a process without Tenancy registers another implementation, for example one that calls a service with gRPC, and its handlers stay the same.
 
-Each method reads as the current caller, with the row access rules of that caller. System work in a tenant reads that tenant. A caller who is nobody reads nothing. Every method throws an `InvalidOperationException` for system work outside every tenant.
+Each method reads as the current caller, with the row access rules of that caller. System work in a tenant reads that tenant. A caller who is nobody reads nothing. [`TenantAsync`](#tenantasynccancellationtoken) throws the refusal of a caller who is nobody, such as `Tenancy.NotSeated`. Every method except [`TenantOrNullAsync`](#tenantornullasynccancellationtoken) throws an `InvalidOperationException` for system work outside every tenant.
 
 Every method returns a finished list or record. A call is no part of a transaction of the module. Another caller can archive a role or a unit right after the call.
 
@@ -7628,7 +7628,8 @@ To filter a list of a module in the database of Tenancy, compose `db.Tenancy().U
 
 | Member | Summary |
 |---|---|
-| [`FindTenantAsync(CancellationToken)`](#findtenantasynccancellationtoken) | The shape and the status of the current tenant, or `null` for a caller who is nobody. |
+| [`TenantAsync(CancellationToken)`](#tenantasynccancellationtoken) | The shape and the status of the tenant that the current work acts in. |
+| [`TenantOrNullAsync(CancellationToken)`](#tenantornullasynccancellationtoken) | The shape and the status of the tenant that the current work acts in, or `null` for a caller who is nobody and for system work outside every tenant. |
 | [`FindUnitAsync(TUnitId, CancellationToken)`](#findunitasynctunitid-cancellationtoken) | The unit `unit`, archived or not, or `null` when the current tenant has no such unit. |
 | [`IsActiveUnitAsync(TUnitId, CancellationToken)`](#isactiveunitasynctunitid-cancellationtoken) | Whether `unit` is an active unit of the current tenant. |
 | [`ListActiveUnitsAsync(CancellationToken)`](#listactiveunitsasynccancellationtoken) | The active units of the current tenant, in the order of their ids. |
@@ -7638,25 +7639,45 @@ To filter a list of a module in the database of Tenancy, compose `db.Tenancy().U
 | [`ListGrantsWithPermissionAtAsync(string, TUnitId, CancellationToken)`](#listgrantswithpermissionatasyncstring-tunitid-cancellationtoken) | The grants that give `permission` at `unit` now, each with its seat, unit and role. |
 | [`ListGrantsReachingAsync(TUnitId, CancellationToken)`](#listgrantsreachingasynctunitid-cancellationtoken) | The grants at `unit` and at the units above it that count now. |
 
-#### `FindTenantAsync(CancellationToken)`
+#### `TenantAsync(CancellationToken)`
 
 ```csharp
-Task<TenancyTenant?> FindTenantAsync(CancellationToken cancellationToken)
+Task<TenancyTenant> TenantAsync(CancellationToken cancellationToken)
 ```
 
-The shape and the status of the current tenant, or `null` for a caller who is nobody. A seat outside the organization also gets `null` while `NarrowOutsideSeats` of the catalogue is on.
+The shape and the status of the tenant that the current work acts in. A seat outside the organization also gets the record while `NarrowOutsideSeats` of the catalogue is on.
 
 **Parameters**
 
 - `cancellationToken`: Cancels the read.
+
+**Exceptions**
+
+- `ErrorException`: The caller is nobody. The error is the refusal that `CurrentTenant.Id` gives.
 
 **Example**
 
 A module that adds everybody to a new project of a tenant without units below the root:
 
 ```csharp
-var isFlat = await tenancy.FindTenantAsync(cancellationToken) is { Shape: TenantShape.Flat };
+var tenant = await tenancy.TenantAsync(cancellationToken);
+if (tenant.Shape == TenantShape.Flat)
+{
+    // add everybody to the project
+}
 ```
+
+#### `TenantOrNullAsync(CancellationToken)`
+
+```csharp
+Task<TenancyTenant?> TenantOrNullAsync(CancellationToken cancellationToken)
+```
+
+The shape and the status of the tenant that the current work acts in, or `null` for a caller who is nobody and for system work outside every tenant.
+
+**Parameters**
+
+- `cancellationToken`: Cancels the read.
 
 #### `FindUnitAsync(TUnitId, CancellationToken)`
 
