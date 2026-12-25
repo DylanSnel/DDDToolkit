@@ -587,6 +587,9 @@ staff. With the dev login, the role goes to the people that `DevLogin:Operators`
     has the permission `platform.tenants.manage`. After
     Orla closes Harbor Works, the access check refuses Ada with `Tenancy.Tenant.Inactive`. After Orla reopens Harbor Works,
     Ada has the same roles. The GraphQL fields are `tenantClose` and `tenantReopen`.
+  - `ProvisionTenantCommand` makes a tenant that does not exist yet, so the command has no `[ForTenant]` member. The command
+    declares the same two attributes as `CloseTenantCommand`. The GraphQL field is `tenantProvision`. The sample has no route for
+    the command ([A tenant without an administrator](../your-module.md#a-tenant-without-an-administrator)).
   - `RenameTenantProject` declares `[Operator(Scope = ProjectMembership.Scope)]`, the scope of the Projects module. The
     GraphQL field is `tenantProjectRename`.
 - Every other route inside a tenant requires a seat, so Orla gets `Tenancy.NotSeated` there.
