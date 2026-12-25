@@ -341,8 +341,10 @@ export finds without a line of yours:
 | `[TenancyFellowSeats]` | `FellowSeatsOf`, the resource's id type | Tenancy's contribution, which lets a seat outside the organization read the seats of its fellow members |
 | `[MemberKindSource]` | `Kinds`, a `MemberKindSource` that names the member class and `seat_to_admit` | Membership's contribution, which writes the kind guard on Postgres ([The kind guard](postgres.md#the-kind-guard)) |
 
-The registration also adds the start-up check `membership.kinds-fit-the-catalogue.<name>`. The check compares the kinds in the
-rules with the kinds in the catalogue ([The start-up check](permissions-and-roles.md#kinds-of-seat-and-role-sets)).
+The registration also adds the start-up check `membership.kinds-fit-the-catalogue.<name>`. The check refuses rules that
+name a kind the catalogue does not declare, and a kind in two role sets. The check also refuses a permission that manages
+access and lists a kind outside the organization, unless the role set of that kind has `membersMayManage: true`
+([Kinds of seat and role sets](permissions-and-roles.md#kinds-of-seat-and-role-sets)).
 
 A member class that holds the tenant's roles (`Roles.External`) and declares no `sets` has one role set, for the kinds inside
 the organization. The member service refuses to add a seat outside the organization to a
