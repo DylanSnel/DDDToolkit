@@ -161,7 +161,7 @@ throws an `InvalidOperationException` when the application did not call `Recogni
 `RevokeRoleAsync` and `OffboardAsync` refuse a change by an operator to their own row. An operator therefore cannot remove
 their own permission to manage the operators.
 
-An operator gives and takes only the permissions that the operator has. `GrantRoleAsync` refuses a role with another
+An operator grants and revokes only roles whose permissions the operator has. `GrantRoleAsync` refuses a role with another
 permission with `Operators.Role.ExceedsOwn`. `RevokeRoleAsync` and `OffboardAsync` do the same for a role that the other
 operator has. System work without a person passes this rule.
 
@@ -235,7 +235,7 @@ The start-up task calls `SyncAsync` before `AddFirstAsync`, as system work:
 | `RemoveAsync(id, ct)` | Removes a role that no operator has. The row stays in the table. |
 
 `IOperatorRoleService` checks no permission, so the request has `[RequiresOperatorPermission]`. The service does check two
-rules. An operator gives and takes only the permissions that the operator has. An operator does not change a role of
+rules. An operator adds and removes only permissions that the operator has, else the refusal is `Operators.Role.ExceedsOwn`. An operator does not change a role of
 themself.
 
 ## The first operator and the sign-in
