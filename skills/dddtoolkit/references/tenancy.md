@@ -261,8 +261,8 @@ public sealed partial class ShopSeat
   `HoldsAtAsync`, `HoldsAtTenantAsync`, `ListUnitsWhereIHoldAsync`, `ListGrantsWithPermissionAtAsync` and
   `ListGrantsReachingAsync(unit)`, which returns the grants at the unit and above it with their start and end. The methods
   return `TenancyTenant`, `TenancyUnit`, `TenancyRole` and `TenancyGrant` records without names. `TenancyTenant` has the
-  `TenantShape` and the `TenantStatus`. `TenantAsync` throws the refusal of a caller who is nobody, and `TenantOrNullAsync`
-  returns `null` for that caller. Use `db.Tenancy()` only inside a query of the module that filters rows
+  `TenantShape` and the `TenantStatus`. `TenantAsync` throws the refusal of a caller who is nobody.
+  `TenantOrNullAsync` returns `null` for a caller who is nobody and for system work outside every tenant. Use `db.Tenancy()` only inside a query of the module that filters rows
   on what the caller may see. Keep no copy of the shape, the roles and the units in the module.
 - **Permission sets draw a screen; a command asks again.** A list may carry what the caller can do with each row.
   The service still checks when it runs.

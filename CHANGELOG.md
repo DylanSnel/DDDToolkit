@@ -10,14 +10,18 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 
 ## [Unreleased]
 
+## [0.73.1] - 2026-12-25
+
+DTS Pro 0.73.1 comes out with this release. This version changes only the docs and the agent skill.
+
 ### Changed
 
-- The docs and the agent skill describe `TenantAsync` and `TenantOrNullAsync` of `TenancyClient` in DTS Pro 0.73.0. The changelog
-  of 0.73.0 names the method `FindTenantAsync`, and DTS Pro 0.73.0 has no method with that name on `TenancyClient`.
+- The docs and the agent skill describe `TenantAsync` and `TenantOrNullAsync` of `TenancyClient` in DTS Pro. These two methods
+  replace `FindTenantAsync`, the name in the docs of 0.73.0.
 
 ## [0.73.0] - 2026-12-25
 
-DTS Pro 0.73.0 comes out with this release. This version changes only the docs and the agent skill.
+DTS Pro has no version 0.73.0. This version changes only the docs and the agent skill.
 
 ### Added
 
