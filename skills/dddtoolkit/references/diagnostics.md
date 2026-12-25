@@ -777,8 +777,9 @@ implies with `Implies` on `[assembly: OwnedByCurrentUser]`.
 ## DDD00085
 
 Error, at the marker or the request: a caller's-own attribute in the wrong place. The rules:
-- `[OrOwn]` goes on the member that names the caller's own, beside the request's only permission, on a marker or in
-  `[RequiresPermission]`. Without a permission, add one, or mark the member `[Own]` for the caller's own alone.
+- `[OrOwn]` goes on the member that names the caller's own, beside the request's only permission, on a marker, in
+  `[RequiresPermission]` or in an attribute of a package with `IsPermission = true` on its `[StatesRequirement]`, such as
+  `[RequiresOperatorPermission]`. Without a permission, add one, or mark the member `[Own]` for the caller's own alone.
 - Beside two or more permissions, `[OrOwn<TResource>]` names the resource of the `[OnResource]` it pairs with. A bare
   `[OrOwn]` there, `[OrOwn<TResource>]` that names a class no marker is on, and `[OrOwn]` beside two permissions of one
   kind are reported. Compute those as `RequiredAccess`.
