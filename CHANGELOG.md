@@ -10,6 +10,14 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 
 ## [Unreleased]
 
+### Changed
+
+- **Breaking:** `EnumNameConvention` also stores an enum in a value object as the name of its value. Before this version such
+  an enum was stored as a number, and only an enum of an entity was stored as its name. The next migration of an application
+  with such an enum changes the column from a number to text. Add SQL to that migration that turns each number into its name,
+  for example `USING CASE "Terms_Kind" WHEN 0 THEN 'Fixed' ELSE 'Open' END` on Postgres. Put `[StoredAsNumber]` on the enum to
+  keep the number and to get no migration.
+
 ### Fixed
 
 - `AddDDDToolkitConventions()` maps a generated `IReadOnlyList<T>` of ids, value objects or primitives from a domain project
