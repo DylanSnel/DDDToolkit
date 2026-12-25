@@ -358,9 +358,9 @@ public sealed partial class ShopSeat
   gives a role with `Outside` only to a member of the kinds of the role. The member service refuses the role for another member with
   `Membership.Role.NotInSet`. A permission that a guest holds lists the guest's kind in `Kinds`.
 - **A kind outside the organization manages members only with `membersMayManage: true` on its `RoleSet.Named`.** The host refuses to
-  start when a permission that manages access lists a kind outside the organization without the setting. With `Roles.External`, that
-  manager also gives a role by its id. `NarrowOutsideSeats` (on by default) still hides the list of roles, so a role picker for that manager
-  needs a query of the application.
+  start when a permission that manages access lists a kind outside the organization without the setting. With `Roles.External`, a
+  manager outside the organization also gives a role by its id. `NarrowOutsideSeats` (on by default) still hides the list of roles, so a
+  role picker for a manager outside the organization needs a query of the application.
 - **`[At(MembersComeFromHere = true)] public ProjectId ProjectId` on `Shift` limits the guests of a shift to the crew of that project.**
   The project is a resource with members in the same `DbContext`. The member service refuses another guest with
   `Membership.Member.NotFromPlace`. A guest who leaves the crew has no access to the shift, and no member row changes. Write no
