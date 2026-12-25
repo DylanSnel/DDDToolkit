@@ -307,6 +307,8 @@ public sealed partial class ShopSeat
   `Tenancy.Seat.Identity-Required`. Invite the person again.
 - **Provision a tenant without an administrator.** `new TenantToProvision(...)` with `AdminIdentity: null` makes a tenant without a seat. System
   work in the tenant invites the first administrator with `InvitationService.IssueAsync`.
+  Choose the ids first: pass `RootId` and `RoleIds: { [catalogue.AdministratorStarterRoleFor(shape).Key] = administrators }`,
+  then call `IssueAsync(address, root, administrators, ...)` inside `access.BeginSystemIn(tenant.Id)`.
 - **Suspend, close and reopen a tenant.** `tenants.SuspendAsync(reason, ct)`, `ReactivateAsync(ct)`, `CloseAsync(reason, ct)`
   and `ReopenAsync(ct)` accept only system work in the caller's tenant, and they change the caller's tenant. The
   `reason` of `SuspendAsync` and `CloseAsync` can be `null`. Call these
