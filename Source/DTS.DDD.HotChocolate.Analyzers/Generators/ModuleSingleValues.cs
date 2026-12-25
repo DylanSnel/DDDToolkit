@@ -19,11 +19,11 @@ namespace DTS.DDD.HotChocolate.Analyzers;
 ///   only ones this module may name (DDD00022 allows nothing else).</description></item>
 ///   <item><description>Every one of a shared kernel, <c>[assembly: SharedKernel]</c>. Each module that references
 ///   the shared kernel binds them in its own bindings.</description></item>
-///   <item><description>The identifiers of a package whose template declares an aggregate or entity of this module,
-///   such as <c>[NotificationSettingsAggregate&lt;TId, TRecipientId&gt;]</c>. The entities of that package become
+///   <item><description>The identifiers of a package when a class of this module carries a template attribute of that
+///   package, such as <c>[NotificationSettingsAggregate&lt;TId, TRecipientId&gt;]</c>. The entities of that package become
 ///   entities of this module. See <see cref="TemplatePackages"/>.</description></item>
 /// </list>
-/// Any other assembly that declares no module is left alone. A project without a module binds only its own. A type that has a nested
+/// The generator binds no type of any other assembly that declares no module. A project without a module binds only its own. A type that has a nested
 /// provider keeps it: its project referenced DTS.DDD.HotChocolate and binds it in its own
 /// <c>Add{Module}GraphQlRuntimeBindings()</c>. A type this project cannot name is left out as well: one that is
 /// not accessible from it, or whose value is declared in an assembly it does not reference.
@@ -180,9 +180,10 @@ internal static class ModuleSingleValues
     }
 
     /// <summary>
-    /// The names of the assemblies whose template attribute, marked <c>[AggregateRootTemplate]</c> or <c>[EntityTemplate]</c>, declares
-    /// a class of this module, in this project or in another project of the module. The attribute is read, because the
-    /// base class that the generator writes in this project is not in the compilation yet.
+    /// The names of the packages of which a class of this module carries a template attribute, one marked
+    /// <c>[AggregateRootTemplate]</c> or <c>[EntityTemplate]</c>. The class is in this project or in another project of the
+    /// module. The method reads the attribute, because the base class that the generator writes in this project is not in
+    /// the compilation yet.
     /// </summary>
     private static HashSet<string> TemplatePackages(Compilation compilation, string module, CancellationToken cancellationToken)
     {

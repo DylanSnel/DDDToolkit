@@ -825,7 +825,7 @@ public partial class HotChocolateGeneratorTests
         result.ShouldNotContain("BindingExtensions", "ParcelId", "what the called bindings bound whole is left to them");
     }
 
-    /// <summary>A package without a module: a template for an aggregate root, with a child entity and its id.</summary>
+    /// <summary>A package without a module. It declares an aggregate root template, the entity id <c>SubscriptionLineId</c> and the single value object <c>PlanName</c>.</summary>
     private const string SubscriptionPackage =
         """
         using System;
