@@ -15,6 +15,15 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 - The docs and the agent skill describe the new packages `DylansTechStack.Pro.Jobs`, `DylansTechStack.Pro.Jobs.EntityFramework` and
   `DylansTechStack.Pro.DocumentConversion` of DTS Pro.
 
+## [0.74.0] - 2026-12-25
+
+DTS Pro 0.74.0 comes out with this release. This version changes only the docs and the agent skill.
+
+### Added
+
+- The pages below `worklist/` and the agent skill describe Worklist, a new supporting domain of DTS Pro.
+- The page `communication/notifications` describes `DueAt`, `ChangeDueAtAsync` and `NotificationPage.WithRetracted` of DTS Pro.
+
 ## [0.73.1] - 2026-12-25
 
 DTS Pro 0.73.1 comes out with this release. This version changes only the docs and the agent skill.

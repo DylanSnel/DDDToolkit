@@ -588,10 +588,11 @@ permissions their commands ask.
 | **Inspections** | inspections recorded on a project | Projects, through `IProjectGate`: may the caller do this to that project | Domain, Application, Infrastructure, Api |
 | **Clients** | the clients of a tenant with their contacts, locations and notes, on the Clients packages, with GraphQL and no routes | Tenancy: whether the caller holds a permission at the tenant | Domain, Application, Infrastructure, Api |
 | **Audit** | the entries with the changes of every module, on the Audit packages, and the history of a project | Projects, through `IProjectGate`: does the caller see that project | Application, Infrastructure, Api |
+| **Worklist** | the open work of each seat from every module, on the Worklist packages, with GraphQL and no routes | nothing. Projects publishes the projects that their owner must plan | Application, Infrastructure, Api |
 
 | Project | What it is |
 |---|---|
-| `Examples.Tenancy.Host` | the API: the five modules, the dev sign-in, the tenant a request works in, refusals as problem+json, and the demonstration data |
+| `Examples.Tenancy.Host` | the API: every module of the sample, the dev sign-in, the tenant a request works in, refusals as problem+json, and the demonstration data |
 | `Examples.Tenancy.Catalogue` | the application's permission catalogue, which the host runs with and the exported policies are written from |
 | `Examples.Tenancy.Exporter` | a program without routes whose build writes `Tenancy/supabase/migrations` |
 | `Examples.Tenancy.Ui` | a Blazor Web App, interactive on the server, that knows the API only over HTTP |
@@ -638,6 +639,10 @@ Tenancy/
       Examples.Tenancy.Audit.Application           ListProjectHistoryQuery in the feature History, with the port IHistoryReads, and the access check that calls IProjectGate
       Examples.Tenancy.Audit.Infrastructure        the context with the entries and the inbox, marked [SupabaseMigrations], its migrations, EfHistoryReads, the row rules in Access/, AddAuditInfrastructure
       Examples.Tenancy.Audit.Api                   the module's entry, AuditModule, the route GET /projects/{id}/history and the GraphQL field project { history }
+    Worklist/                                               no domain project, since DTS.Worklist has the row class
+      Examples.Tenancy.Worklist.Application        ListMyWorkQuery, which reads through the DataLoader of the package
+      Examples.Tenancy.Worklist.Infrastructure     the context with the rows and the inbox, marked [SupabaseMigrations], its migrations, the row rules in Access/, AddWorklistInfrastructure
+      Examples.Tenancy.Worklist.Api                the module's entry, WorklistModule, and the GraphQL field myWork. The module has no routes
   Shared/
     Examples.Tenancy.Shared.Application            what the modules' application projects do the same way: PageSizes, which holds a paged query to one end of its list and to the list's own sizes
     Examples.Tenancy.Shared.Domain                 what several modules share and none owns: DateRange, a project's planned range and the days an inspection covers

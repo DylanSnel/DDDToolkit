@@ -120,6 +120,9 @@ public partial class Order { }
 | [Audit](docs/audit/overview.md) | A supporting domain for the history of records. One table has the actor, the changed values and the time of each change, for every module |
 | [Audit: recording changes](docs/audit/recording.md) | `[Audited]` and `[AuditScope]`, `AddAudit`, the kinds of values, hidden values and actions without a change |
 | [Audit: storing and reading entries](docs/audit/storing-and-reading.md) | The table and its retention, the row access rules, `IAuditReader`, the DataLoader and Audit with Tenancy |
+| [Worklist](docs/worklist/overview.md) | A supporting domain for one list with the open work of a person, with one row per person for the work of every module |
+| [Worklist: publishing work](docs/worklist/publishing-work.md) | `WorkAssignment` for a person or a role, the mapping class with `WorkItemChangedV1`, and the deadline |
+| [Worklist: storing and reading the list](docs/worklist/storing-and-reading.md) | The registration, the tables, the row access rules, `IWorklistReader` and the DataLoader |
 | [Storage](docs/storage/overview.md) | A supporting domain for files: stored files with kinds, uploads through signed URLs, slots, usage per category and kind, and the sweep |
 | [Jobs](docs/jobs/overview.md) | A supporting domain for background work: a job in the transaction of the change, claims, progress, attempts and one waiting job per key |
 | [Declare, add and run jobs](docs/jobs/using-jobs.md) | The job class and its kinds, the registration, `JobQueue.EnqueueAsync`, a handler, the options and the states of a job |
@@ -249,6 +252,11 @@ not published on nuget.org. Their docs are on this site.
 | `DylansTechStack.Pro.Audit.EntityFramework` | Records the changes of a context through its outbox, stores the entries of every module in one table and deletes expired entries. |
 | `DylansTechStack.Pro.Audit.Tenancy` | The tenant on every entry, the reader for the current tenant and `KeepAccessEvents()`. |
 | `DylansTechStack.Pro.Audit.DataLoaders` | A GreenDonut DataLoader for a page of the history of a record. |
+| `DylansTechStack.Pro.Worklist.Abstractions` | `WorkAssignment` and its errors, for a domain project. |
+| `DylansTechStack.Pro.Worklist` | [Worklist](docs/worklist/overview.md), a supporting domain. The package has the row, the integration events `WorkItemChangedV1` and `WorkItemsChangedV1` and the interface to read the list. It references no database. |
+| `DylansTechStack.Pro.Worklist.EntityFramework` | The tables `WorkItems` and `WorkItemVersions` in a context of your own, the handler that stores the rows and the reader. |
+| `DylansTechStack.Pro.Worklist.Tenancy` | The tenant on every row and the reader for the current tenant. |
+| `DylansTechStack.Pro.Worklist.DataLoaders` | A GreenDonut DataLoader for the list of a person. |
 | `DylansTechStack.Pro.Storage` | [Storage](docs/storage/overview.md), a supporting domain: stored files with kinds, uploads through signed URLs, slots, usage and the sweep. No database in it. |
 | `DylansTechStack.Pro.Storage.EntityFramework` | The table `StoredFiles` in a context of your own, its repository and the registration of the service and the sweep. |
 | `DylansTechStack.Pro.Storage.Tenancy` | The tenant on every new stored file and first in its object path. |
