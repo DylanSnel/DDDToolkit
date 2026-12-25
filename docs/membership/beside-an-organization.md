@@ -276,13 +276,11 @@ export finds without a line of yours:
 | `[TenancyFellowSeats]` | `FellowSeatsOf`, the resource's id type | Tenancy's contribution, which lets a seat outside the organization read the seats of its fellow members |
 | `[MemberKindSource]` | `Kinds`, a `MemberKindSource` that names the member class and `seat_to_admit` | Membership's contribution, which writes the kind guard on Postgres ([The kind guard](postgres.md#the-kind-guard)) |
 
-The registration also adds the start-up check `membership.kinds-fit-the-catalogue.<name>`. It refuses rules that name a
-kind the catalogue does not declare, or a kind in two role sets
-([Kinds of seat and role sets](permissions-and-roles.md#kinds-of-seat-and-role-sets)).
+The registration also adds the start-up check `membership.kinds-fit-the-catalogue.<name>`. The check compares the kinds in the
+rules with the kinds in the catalogue ([The start-up check](permissions-and-roles.md#kinds-of-seat-and-role-sets)).
 
-A member class that holds the tenant's roles (`Roles.External`) has one role set, for the kinds inside the
-organization. A seat outside the organization is not added there, and the member service refuses it with
-`kind-in-no-set`.
+A member class that holds the tenant's roles (`Roles.External`) and declares no `sets` has one role set, for the kinds inside
+the organization. The member service refuses a seat outside the organization there, with `Membership.Member.Kind-InNoSet`.
 
 ### Resource roles and tenant roles
 
@@ -324,11 +322,16 @@ Roles.External(
 ```
 
 - The sets hold names, kinds and a permission. The sets hold no roles, because the tenant makes its roles in Tenancy.
-- Declare the set of the guests second. The first set holds the tenant's roles with the audience `Organization` or `Resource`. The second set holds the roles with the
-  audience `RoleAudience.Outside`. Rules with the tenant's roles have two sets at most.
+- Declare the set of the staff first. A member of the first set gets the tenant's roles with the audience `Organization` or
+  `Resource`. A member of another set gets the roles with the audience `RoleAudience.Outside`.
+- A role with the audience `Outside` can name kinds of seat
+  ([The kinds of seat of a role](../tenancy/roles-and-permissions.md#the-kinds-of-seat-of-a-role)). The member service gives the role
+  only to a member of these kinds. A role without kinds is for every kind outside the organization.
+- The rules can have more sets, one for each kind outside the organization
+  ([Several kinds outside the organization](#several-kinds-outside-the-organization)).
 - The member service takes the set from the kind of the seat. The member service refuses a role of the other set with
   `Membership.Role.NotInSet`.
-- Changing the members of the first set requires the permission marked `ManagesMembers`. Changing the members of the second
+- Changing the members of the first set requires the permission marked `ManagesMembers`. Changing the members of another
   set requires its `membersManagedWith`. On Postgres the policy of the member table checks the same permission for each row.
 - Rules without `sets` have one set, for the kinds inside the organization. A role with the audience `Outside` is then in no
   set, so nobody can hold that role on the resource.
@@ -369,6 +372,40 @@ public const string Visit = "quays.visit";
 - `MembershipRules.EveryMemberPermissions` lists both permissions. `EveryMemberPermission` is the permission for the kinds
   inside the organization. A caller above the resource sees the resource only with `EveryMemberPermission`.
 
+### Several kinds outside the organization
+
+Harbor Works has guests who visit a workshop and contractors who repair a crane there. Each kind gets a role set with a
+permission that manages the set:
+
+```csharp
+Roles.External(
+    TenancyFunctions.RolesWithPermission,
+    sets:
+    [
+        RoleSet.Named("Staff", kinds: [SeatKinds.InOrganization]),
+        RoleSet.Named("Visitors", kinds: [HarborSeatKinds.Guest], membersManagedWith: WorkshopPermissions.Visitors),
+        RoleSet.Named("Contractors", kinds: [HarborSeatKinds.Contractor], membersManagedWith: WorkshopPermissions.Contractors),
+    ])
+```
+
+The member service compares the kind of the seat with `Role.Kinds`:
+
+| The role | A guest | A contractor | A seat inside the organization |
+|---|---|---|---|
+| Workshop lead, with the audience `Resource` | refused | refused | gets the role |
+| Workshop visitor, with `Kinds: [guest]` | gets the role | refused | refused |
+| A role with the audience `Outside` and without `Kinds` | gets the role | gets the role | refused |
+
+- The refusal is `Membership.Role.NotInSet`.
+- A role picker filters on the kind of the person: `roles.Where(role => memberRoles.CanHold(role, kind))`
+  ([Roles that a member can hold](#roles-that-a-member-can-hold)).
+- A member of a set can manage the set when the set has `membersMayManage: true`
+  ([A kind outside the organization that manages members](permissions-and-roles.md#a-kind-outside-the-organization-that-manages-members)).
+- While `NarrowOutsideSeats` is on (the default), a seat outside the organization reads no roles of the tenant. A manager
+  outside the organization then adds and removes the members of the set, and cannot give one of the tenant's roles. The member service
+  refuses the role with `Membership.Role.NotForMembers`. A caller inside the organization gives the role. The limit does not hold
+  for `Roles.Custom` and for a catalogue with `NarrowOutsideSeats: false`.
+
 ### Roles that a member can hold
 
 A tenant makes its roles and changes their permissions. A role such as People office holds permissions of Tenancy only, so it
@@ -390,6 +427,8 @@ A role picker shows the same roles. Take `TenancyMemberRoles<WorkshopId, RoleId>
 ```csharp
 var roles = (await tenancy.ListActiveRolesAsync(cancellationToken)).Where(memberRoles.CanHold);
 ```
+
+`CanHold(role, kind)` also compares the kind of the person with the kinds of the role. A picker for one person calls this overload.
 
 ### Where the class is generated
 

@@ -3844,7 +3844,7 @@ The interface of `RoleService`, closed over the same classes. Your code takes it
 
 | Member | Summary |
 |---|---|
-| [`CreateAsync(string, string, IReadOnlyCollection<string>, CancellationToken, TRoleId?, RoleKey?, RoleAudience)`](#createasyncstring-string-ireadonlycollectionstring-cancellationtoken-troleid-rolekey-roleaudience) | Makes a role by hand; it comes from no starter role. |
+| [`CreateAsync(string, string, IReadOnlyCollection<string>, CancellationToken, TRoleId?, RoleKey?, RoleAudience, IReadOnlyCollection<string>?)`](#createasyncstring-string-ireadonlycollectionstring-cancellationtoken-troleid-rolekey-roleaudience-ireadonlycollectionstring) | Makes a role by hand; it comes from no starter role. |
 | [`CreateForResourceAsync(Guid, string, string, IReadOnlyCollection<string>, CancellationToken, TRoleId?, RoleKey?)`](#createforresourceasyncguid-string-string-ireadonlycollectionstring-cancellationtoken-troleid-rolekey) | Makes a role for one resource, such as a workshop. |
 | [`OpenToEveryResourceAsync(TRoleId, CancellationToken)`](#opentoeveryresourceasynctroleid-cancellationtoken) | Opens a role for one resource to every resource. |
 | [`OpenToEveryResourceAsync(TRole, CancellationToken)`](#opentoeveryresourceasynctrole-cancellationtoken) | Opens a role for one resource to every resource. |
@@ -3861,12 +3861,13 @@ The interface of `RoleService`, closed over the same classes. Your code takes it
 | [`FollowStarterRolesAsync(CancellationToken)`](#followstarterrolesasynccancellationtoken) | Every active role of the caller's tenant that was made from a starter role follows that starter role, as the catalogue the application runs with builds it now ([`RoleAggregate.FollowStarterRole<TSeatId>`](aggregates.md#followstarterroletenancycatalogue-tenancyactortseatid)): a permission the starter role gained since is added, a permission it lost is taken out, and what the tenant changed itself stays. |
 | [`ListAsync(CancellationToken)`](#listasynccancellationtoken-2) | The tenant's roles, the application's own class, the active ones first, each by name. |
 | [`ListForResourceAsync(Guid, CancellationToken)`](#listforresourceasyncguid-cancellationtoken) | The roles that a member of one resource can hold, the active ones first, each by name. |
+| [`ListForKindAsync(string, CancellationToken)`](#listforkindasyncstring-cancellationtoken) | The roles that a seat of one kind outside the organization can hold on a resource, the active ones first, each by name. |
 | [`ListAsync(RoleAudience, CancellationToken)`](#listasyncroleaudience-cancellationtoken) | The tenant's roles with the audience `audience`, the active ones first, each by name. |
 | [`ByIdAsync(IReadOnlyCollection<TRoleId>, CancellationToken)`](#byidasyncireadonlycollectiontroleid-cancellationtoken) | The roles among `ids` that are the caller's tenant's, the application's own class, the active ones first, each by name. |
 | [`HolderCountsAsync(IReadOnlyCollection<TRoleId>, CancellationToken)`](#holdercountsasyncireadonlycollectiontroleid-cancellationtoken) | How many seats hold each role in `ids`: the active seats with a grant of the role that applies now, at any unit, each seat once. |
 | [`ManagesAccess(TRole)`](#managesaccesstrole) | Whether a role manages access: whether the catalogue marks one of its live permissions as managing access, which an archived role never does. |
 
-#### `CreateAsync(string, string, IReadOnlyCollection<string>, CancellationToken, TRoleId?, RoleKey?, RoleAudience)`
+#### `CreateAsync(string, string, IReadOnlyCollection<string>, CancellationToken, TRoleId?, RoleKey?, RoleAudience, IReadOnlyCollection<string>?)`
 
 ```csharp
 Task<Result<TRole>> CreateAsync(
@@ -3876,7 +3877,8 @@ Task<Result<TRole>> CreateAsync(
     CancellationToken cancellationToken,
     TRoleId? id = null,
     RoleKey? key = null,
-    RoleAudience audience = Organization)
+    RoleAudience audience = Organization,
+    IReadOnlyCollection<string>? kinds = null)
 ```
 
 Makes a role by hand; it comes from no starter role.
@@ -3890,12 +3892,13 @@ Makes a role by hand; it comes from no starter role.
 - `id`: Its id, for imports and seeding; a new one otherwise. An id that is already a role's is a mistake in the import, which the save reports.
 - `key`: Its key ([`RoleKey`](aggregates.md#rolekey)), for an import of configuration from another environment. Without a key the role gets the key of its name, with `-2`, `-3` and so on added when another role of the tenant has that key.
 - `audience`: What the role is meant for ([`RoleAudience`](aggregates.md#roleaudience)). The audience never changes after the role is made.
+- `kinds`: The kinds of seat outside the organization that the role is for, such as `stakeholder`. A role with kinds has the audience [`RoleAudience.Outside`](aggregates.md#roleaudience), also when `audience` is left out. The kinds never change after the role is made.
 
 **Returns**: The new role.
 
 **Remarks**
 
-The refusals of the result: `Tenancy.NotPermitted` without [`TenancyPermissions.RolesManage`](catalogue.md#tenancypermissions) for the whole tenant, `Tenancy.Role.Name-Taken`, `Tenancy.Role.Key-Taken` and `Tenancy.Role.Key-Invalid` for a given key, `Tenancy.Name-Invalid`, `Tenancy.Role.Permission-Unknown`, and `Tenancy.Role.Permission-NotForResource` for a role with the audience [`RoleAudience.Resource`](aggregates.md#roleaudience).
+The refusals of the result: `Tenancy.NotPermitted` without [`TenancyPermissions.RolesManage`](catalogue.md#tenancypermissions) for the whole tenant, `Tenancy.Role.Name-Taken`, `Tenancy.Role.Key-Taken` and `Tenancy.Role.Key-Invalid` for a given key, `Tenancy.Name-Invalid`, `Tenancy.Role.Permission-Unknown`, `Tenancy.Role.Permission-NotForResource` for a role with the audience [`RoleAudience.Resource`](aggregates.md#roleaudience) or [`RoleAudience.Outside`](aggregates.md#roleaudience), and `Tenancy.Role.Permission-NotForKind` for a permission that the seats of the role may not hold. For `kinds`, the refusals are `Tenancy.Seat.Kind-Unknown` and `Tenancy.Role.Kinds-Invalid`.
 
 **Example**
 
@@ -3932,7 +3935,7 @@ Makes a role for one resource, such as a workshop. The role has the audience [`R
 
 **Remarks**
 
-The refusals of the result: `Tenancy.NotPermitted` without [`TenancyPermissions.RolesManage`](catalogue.md#tenancypermissions) and without [`TenancyPermissions.ResourceRolesCreate`](catalogue.md#tenancypermissions) for the whole tenant, and the other refusals of [`CreateAsync`](#createasyncstring-string-ireadonlycollectionstring-cancellationtoken-troleid-rolekey-roleaudience) for a role with the audience [`RoleAudience.Resource`](aggregates.md#roleaudience).
+The refusals of the result: `Tenancy.NotPermitted` without [`TenancyPermissions.RolesManage`](catalogue.md#tenancypermissions) and without [`TenancyPermissions.ResourceRolesCreate`](catalogue.md#tenancypermissions) for the whole tenant, and the other refusals of [`CreateAsync`](#createasyncstring-string-ireadonlycollectionstring-cancellationtoken-troleid-rolekey-roleaudience-ireadonlycollectionstring) for a role with the audience [`RoleAudience.Resource`](aggregates.md#roleaudience).
 
 **Example**
 
@@ -4332,6 +4335,33 @@ The roles that a member of one resource can hold, the active ones first, each by
 
 - `InvalidOperationException`: The caller is system work outside any tenant.
 
+#### `ListForKindAsync(string, CancellationToken)`
+
+```csharp
+Task<Result<IReadOnlyList<TRole>>> ListForKindAsync(
+    string kind,
+    CancellationToken cancellationToken)
+```
+
+The roles that a seat of one kind outside the organization can hold on a resource, the active ones first, each by name. The list holds the roles with the audience [`RoleAudience.Outside`](aggregates.md#roleaudience) that name `kind`, and those that name no kinds. The refusals are those of [`ListAsync`](#listasynccancellationtoken-2), `Tenancy.Seat.Kind-Unknown`, and `Tenancy.Role.Kinds-Invalid` for a kind inside the organization.
+
+**Parameters**
+
+- `kind`: The kind of seat, such as `stakeholder`.
+- `cancellationToken`: Cancels the read.
+
+**Returns**: The roles, archived ones included.
+
+**Exceptions**
+
+- `InvalidOperationException`: The caller is system work outside any tenant.
+
+**Example**
+
+```csharp
+var choices = await roles.ListForKindAsync(HarborSeatKinds.Stakeholder, cancellationToken);
+```
+
 #### `ListAsync(RoleAudience, CancellationToken)`
 
 ```csharp
@@ -4497,7 +4527,7 @@ The reads return the roles of the caller's tenant as the application's role clas
 |---|---|
 | `MostIds = 200` | How many ids one question by id takes. |
 | [`RoleService(ITenancyRepositories<TTenant, TTenantId, TOrganization, TUnit, TUnitId, TSeat, TSeatId, TRole, TRoleId>, TenancyCatalogue, TimeProvider)`](#roleserviceitenancyrepositoriesttenant-ttenantid-torganization-tunit-tunitid-tseat-tseatid-trole-troleid-tenancycatalogue-timeprovider) | The primary constructor. The summary of the type describes what the constructor makes. |
-| [`CreateAsync(string, string, IReadOnlyCollection<string>, CancellationToken, TRoleId?, RoleKey?, RoleAudience)`](#createasyncstring-string-ireadonlycollectionstring-cancellationtoken-troleid-rolekey-roleaudience-1) | Makes a role by hand; it comes from no starter role. |
+| [`CreateAsync(string, string, IReadOnlyCollection<string>, CancellationToken, TRoleId?, RoleKey?, RoleAudience, IReadOnlyCollection<string>?)`](#createasyncstring-string-ireadonlycollectionstring-cancellationtoken-troleid-rolekey-roleaudience-ireadonlycollectionstring-1) | Makes a role by hand; it comes from no starter role. |
 | [`CreateForResourceAsync(Guid, string, string, IReadOnlyCollection<string>, CancellationToken, TRoleId?, RoleKey?)`](#createforresourceasyncguid-string-string-ireadonlycollectionstring-cancellationtoken-troleid-rolekey-1) | Makes a role for one resource, such as a workshop. |
 | [`OpenToEveryResourceAsync(TRoleId, CancellationToken)`](#opentoeveryresourceasynctroleid-cancellationtoken-1) | Opens a role for one resource to every resource. |
 | [`OpenToEveryResourceAsync(TRole, CancellationToken)`](#opentoeveryresourceasynctrole-cancellationtoken-1) | Opens a role for one resource to every resource. |
@@ -4514,6 +4544,7 @@ The reads return the roles of the caller's tenant as the application's role clas
 | [`FollowStarterRolesAsync(CancellationToken)`](#followstarterrolesasynccancellationtoken-1) | Every active role of the caller's tenant that was made from a starter role follows that starter role, as the catalogue the application runs with builds it now ([`RoleAggregate.FollowStarterRole<TSeatId>`](aggregates.md#followstarterroletenancycatalogue-tenancyactortseatid)): a permission the starter role gained since is added, a permission it lost is taken out, and what the tenant changed itself stays. |
 | [`ListAsync(CancellationToken)`](#listasynccancellationtoken-3) | The tenant's roles, the application's own class, the active ones first, each by name. |
 | [`ListAsync(RoleAudience, CancellationToken)`](#listasyncroleaudience-cancellationtoken-1) | The tenant's roles with the audience `audience`, the active ones first, each by name. |
+| [`ListForKindAsync(string, CancellationToken)`](#listforkindasyncstring-cancellationtoken-1) | The roles that a seat of one kind outside the organization can hold on a resource, the active ones first, each by name. |
 | [`ListForResourceAsync(Guid, CancellationToken)`](#listforresourceasyncguid-cancellationtoken-1) | The roles that a member of one resource can hold, the active ones first, each by name. |
 | [`ByIdAsync(IReadOnlyCollection<TRoleId>, CancellationToken)`](#byidasyncireadonlycollectiontroleid-cancellationtoken-1) | The roles among `ids` that are the caller's tenant's, the application's own class, the active ones first, each by name. |
 | [`HolderCountsAsync(IReadOnlyCollection<TRoleId>, CancellationToken)`](#holdercountsasyncireadonlycollectiontroleid-cancellationtoken-1) | How many seats hold each role in `ids`: the active seats with a grant of the role that applies now, at any unit, each seat once. |
@@ -4536,7 +4567,7 @@ The primary constructor. The summary of the type describes what the constructor 
 - `catalogue`: The permissions a role may hold.
 - `clock`: What "now" is.
 
-#### `CreateAsync(string, string, IReadOnlyCollection<string>, CancellationToken, TRoleId?, RoleKey?, RoleAudience)`
+#### `CreateAsync(string, string, IReadOnlyCollection<string>, CancellationToken, TRoleId?, RoleKey?, RoleAudience, IReadOnlyCollection<string>?)`
 
 ```csharp
 public Task<Result<TRole>> CreateAsync(
@@ -4546,7 +4577,8 @@ public Task<Result<TRole>> CreateAsync(
     CancellationToken cancellationToken,
     TRoleId? id = null,
     RoleKey? key = null,
-    RoleAudience audience = Organization)
+    RoleAudience audience = Organization,
+    IReadOnlyCollection<string>? kinds = null)
 ```
 
 Makes a role by hand; it comes from no starter role.
@@ -4560,12 +4592,13 @@ Makes a role by hand; it comes from no starter role.
 - `id`: Its id, for imports and seeding; a new one otherwise. An id that is already a role's is a mistake in the import, which the save reports.
 - `key`: Its key ([`RoleKey`](aggregates.md#rolekey)), for an import of configuration from another environment. Without a key the role gets the key of its name, with `-2`, `-3` and so on added when another role of the tenant has that key.
 - `audience`: What the role is meant for ([`RoleAudience`](aggregates.md#roleaudience)). The audience never changes after the role is made.
+- `kinds`: The kinds of seat outside the organization that the role is for, such as `stakeholder`. A role with kinds has the audience [`RoleAudience.Outside`](aggregates.md#roleaudience), also when `audience` is left out. The kinds never change after the role is made.
 
 **Returns**: The new role.
 
 **Remarks**
 
-The refusals of the result: `Tenancy.NotPermitted` without [`TenancyPermissions.RolesManage`](catalogue.md#tenancypermissions) for the whole tenant, `Tenancy.Role.Name-Taken`, `Tenancy.Role.Key-Taken` and `Tenancy.Role.Key-Invalid` for a given key, `Tenancy.Name-Invalid`, `Tenancy.Role.Permission-Unknown`, and `Tenancy.Role.Permission-NotForResource` for a role with the audience [`RoleAudience.Resource`](aggregates.md#roleaudience).
+The refusals of the result: `Tenancy.NotPermitted` without [`TenancyPermissions.RolesManage`](catalogue.md#tenancypermissions) for the whole tenant, `Tenancy.Role.Name-Taken`, `Tenancy.Role.Key-Taken` and `Tenancy.Role.Key-Invalid` for a given key, `Tenancy.Name-Invalid`, `Tenancy.Role.Permission-Unknown`, `Tenancy.Role.Permission-NotForResource` for a role with the audience [`RoleAudience.Resource`](aggregates.md#roleaudience) or [`RoleAudience.Outside`](aggregates.md#roleaudience), and `Tenancy.Role.Permission-NotForKind` for a permission that the seats of the role may not hold. For `kinds`, the refusals are `Tenancy.Seat.Kind-Unknown` and `Tenancy.Role.Kinds-Invalid`.
 
 **Example**
 
@@ -4602,7 +4635,7 @@ Makes a role for one resource, such as a workshop. The role has the audience [`R
 
 **Remarks**
 
-The refusals of the result: `Tenancy.NotPermitted` without [`TenancyPermissions.RolesManage`](catalogue.md#tenancypermissions) and without [`TenancyPermissions.ResourceRolesCreate`](catalogue.md#tenancypermissions) for the whole tenant, and the other refusals of [`IRoleService.CreateAsync`](#createasyncstring-string-ireadonlycollectionstring-cancellationtoken-troleid-rolekey-roleaudience) for a role with the audience [`RoleAudience.Resource`](aggregates.md#roleaudience).
+The refusals of the result: `Tenancy.NotPermitted` without [`TenancyPermissions.RolesManage`](catalogue.md#tenancypermissions) and without [`TenancyPermissions.ResourceRolesCreate`](catalogue.md#tenancypermissions) for the whole tenant, and the other refusals of [`IRoleService.CreateAsync`](#createasyncstring-string-ireadonlycollectionstring-cancellationtoken-troleid-rolekey-roleaudience-ireadonlycollectionstring) for a role with the audience [`RoleAudience.Resource`](aggregates.md#roleaudience).
 
 **Example**
 
@@ -5013,6 +5046,33 @@ The roles that a role screen lists under "Workshops":
 
 ```csharp
 var workshopRoles = await roles.ListAsync(RoleAudience.Resource, cancellationToken);
+```
+
+#### `ListForKindAsync(string, CancellationToken)`
+
+```csharp
+public Task<Result<IReadOnlyList<TRole>>> ListForKindAsync(
+    string kind,
+    CancellationToken cancellationToken)
+```
+
+The roles that a seat of one kind outside the organization can hold on a resource, the active ones first, each by name. The list holds the roles with the audience [`RoleAudience.Outside`](aggregates.md#roleaudience) that name `kind`, and those that name no kinds. The refusals are those of [`IRoleService.ListAsync`](#listasynccancellationtoken-2), `Tenancy.Seat.Kind-Unknown`, and `Tenancy.Role.Kinds-Invalid` for a kind inside the organization.
+
+**Parameters**
+
+- `kind`: The kind of seat, such as `stakeholder`.
+- `cancellationToken`: Cancels the read.
+
+**Returns**: The roles, archived ones included.
+
+**Exceptions**
+
+- `InvalidOperationException`: The caller is system work outside any tenant.
+
+**Example**
+
+```csharp
+var choices = await roles.ListForKindAsync(HarborSeatKinds.Stakeholder, cancellationToken);
 ```
 
 #### `ListForResourceAsync(Guid, CancellationToken)`
@@ -7932,15 +7992,16 @@ A role of the current tenant, as [`ITenancyRoleClient<TRoleId>`](#itenancyrolecl
 
 | Member | Summary |
 |---|---|
-| [`TenancyRole(TRoleId, RoleAudience, Guid?, string?, RoleStatus, IReadOnlyList<string>)`](#tenancyroletroleid-roleaudience-guid-string-rolestatus-ireadonlyliststring) | The primary constructor. The summary of the type describes what the constructor makes. |
+| [`TenancyRole(TRoleId, RoleAudience, Guid?, string?, RoleStatus, IReadOnlyList<string>, IReadOnlyList<string>?)`](#tenancyroletroleid-roleaudience-guid-string-rolestatus-ireadonlyliststring-ireadonlyliststring) | The primary constructor. The summary of the type describes what the constructor makes. |
 | `TRoleId Id { get; init; }` | The id of the role. |
 | `RoleAudience Audience { get; init; }` | What the role is meant for: a unit, or one resource such as a workshop. |
 | `Guid? ResourceId { get; init; }` | The id of the one resource that the role is for, or `null` for a role that a member of every resource can hold. |
 | `string? FromStarterRole { get; init; }` | The key of the starter role that the role was copied from, or `null`. A tenant can rename its copy, and the key stays. |
 | `RoleStatus Status { get; init; }` | Whether the role is in use. |
 | `IReadOnlyList<string> Permissions { get; init; }` | The permissions that the role grants. |
+| `IReadOnlyList<string>? Kinds { get; init; }` | The kinds of seat outside the organization that the role is for. `null` with [`RoleAudience.Outside`](aggregates.md#roleaudience) means every kind outside the organization. |
 
-#### `TenancyRole(TRoleId, RoleAudience, Guid?, string?, RoleStatus, IReadOnlyList<string>)`
+#### `TenancyRole(TRoleId, RoleAudience, Guid?, string?, RoleStatus, IReadOnlyList<string>, IReadOnlyList<string>?)`
 
 ```csharp
 public TenancyRole(
@@ -7949,7 +8010,8 @@ public TenancyRole(
     Guid? ResourceId,
     string? FromStarterRole,
     RoleStatus Status,
-    IReadOnlyList<string> Permissions)
+    IReadOnlyList<string> Permissions,
+    IReadOnlyList<string>? Kinds = null)
 ```
 
 The primary constructor. The summary of the type describes what the constructor makes.
@@ -7962,6 +8024,7 @@ The primary constructor. The summary of the type describes what the constructor 
 - `FromStarterRole`: The key of the starter role that the role was copied from, or `null`. A tenant can rename its copy, and the key stays.
 - `Status`: Whether the role is in use.
 - `Permissions`: The permissions that the role grants.
+- `Kinds`: The kinds of seat outside the organization that the role is for. `null` with [`RoleAudience.Outside`](aggregates.md#roleaudience) means every kind outside the organization.
 
 ### `TenancyTenant`
 

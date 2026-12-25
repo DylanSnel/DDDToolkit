@@ -10,6 +10,11 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 
 ## [Unreleased]
 
+### Added
+
+- The docs and the agent skill describe `Kinds` on a role and on a permission of DTS Pro Tenancy, and `membersMayManage` on a
+  role set of Membership.
+
 ## [0.73.0] - 2026-12-25
 
 DTS Pro 0.73.0 comes out with this release. This version changes only the docs and the agent skill.

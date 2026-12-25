@@ -248,14 +248,77 @@ var forWorkshops = await roles.ListAsync(RoleAudience.Resource, cancellationToke
   resource checks `role.Audience` in its handler.
 - On Postgres, the trigger `tenancy_role_audience_is_fixed` refuses a statement that changes the column
   `Audience`.
-- `IMemberRoles.FindAsync` of Membership returns the second role set of a resource for a role with the audience `Outside`
-  ([Tenant roles for guests](../membership/beside-an-organization.md#tenant-roles-for-guests)). The member service refuses the
-  role for a member inside the organization.
+- A role with the audience `Outside` can name the kinds of seat that it is for
+  ([The kinds of seat of a role](#the-kinds-of-seat-of-a-role)). The member service of Membership refuses the role for a member of
+  another kind ([Tenant roles for guests](../membership/beside-an-organization.md#tenant-roles-for-guests)).
 - A member class of Membership can hold the tenant's roles on a resource
   ([Resource roles and tenant roles](../membership/beside-an-organization.md#resource-roles-and-tenant-roles)).
 
 DTS Pro 0.63.0 needs an EF Core migration for the column `Audience`. The migration gives every stored role
 the audience `Organization`. Export the access file after that migration.
+
+### The kinds of seat of a role
+
+A tenant can have several kinds of seat outside the organization. Harbor Works has guests who visit a workshop, and
+contractors who repair a crane. A guest and a contractor need different roles. `Role.Kinds` holds the kinds that a role is for:
+
+```csharp
+new StarterRole(WorkshopMembership.VisitorRole, "Workshop visitor", "Visits a workshop",
+    [ProjectPermissionNames.WorkshopsView],
+    Kinds: [HarborSeatKinds.Guest])
+```
+
+```csharp
+var role = await roles.CreateAsync("Crane contractor", "Repairs a crane", permissions, cancellationToken,
+    kinds: [HarborSeatKinds.Contractor]);
+var forContractors = await roles.ListForKindAsync(HarborSeatKinds.Contractor, cancellationToken);
+```
+
+A role with `Kinds` has the audience `Outside`, so the code leaves `Audience` out. A role with the audience `Outside` and
+without `Kinds` is for every kind outside the organization.
+
+A permission also has `Kinds`. The generator copies `Kinds` from `[On<Workshop>(Kinds = [...])]` into the catalogue. A
+permission without `Kinds` is for the kinds inside the organization. The catalogue compares the kinds of the role with the
+kinds of each permission:
+
+| The role | Holds a permission when |
+|---|---|
+| names kinds | the permission lists every kind of the role |
+| has the audience `Outside` and names no kinds | the permission lists at least one kind outside the organization |
+| has another audience | the catalogue does not compare the kinds |
+
+The diagram shows the two roles in Harbor Works. Purple is a role, green is a permission that the role can hold, and red is a
+permission that the role cannot hold.
+
+```mermaid
+flowchart LR
+    visitor["<b>Workshop visitor</b><br/><small>Kinds: guest</small>"] --> view["<b>workshops.view</b><br/><small>guest, contractor</small>"]
+    contractor["<b>Crane contractor</b><br/><small>Kinds: contractor</small>"] --> view
+    contractor --> report["<b>workshops.report</b><br/><small>contractor</small>"]
+    visitor -. refused .-> report2["<b>workshops.report</b><br/><small>contractor</small>"]
+    contractor -. refused .-> staff["<b>workshops.staff</b><br/><small>no Kinds</small>"]
+    classDef strong fill:#5b2ec933,stroke:#5b2ec9,stroke-width:2px
+    classDef good fill:#1f8a5b26,stroke:#1f8a5b
+    classDef bad fill:#c93c3c24,stroke:#c93c3c
+    class visitor,contractor strong
+    class view,report good
+    class report2,staff bad
+```
+
+- `CreateAsync` and `SetPermissionsAsync` refuse a permission of another kind with `Tenancy.Role.Permission-NotForKind`. The
+  catalogue refuses such a starter role at start-up.
+- `CreateAsync` refuses an empty list and a kind inside the organization with `Tenancy.Role.Kinds-Invalid`, and an unknown kind
+  with `Tenancy.Seat.Kind-Unknown`.
+- `catalogue.PermissionsFor(RoleAudience.Outside, [HarborSeatKinds.Contractor])` returns the permissions for a role screen.
+- `ListForKindAsync` returns the roles that name the kind and the roles for every kind outside the organization.
+- The kinds are set when the role is made and never change. On Postgres, the trigger `tenancy_role_kinds_are_fixed` refuses a
+  statement that changes the column `Kinds`. Give a starter role a new key when its kinds change.
+- `SetPermissionsAsync` accepts a permission that the role already holds, also when the permission is for another kind. A role from
+  before this version keeps such a permission until the tenant removes the permission. The access check of Membership does not give
+  the permission to a member of another kind.
+
+The column `Kinds` needs an EF Core migration. The migration leaves the column empty for every stored role, so a stored role
+with the audience `Outside` stays for every kind outside the organization. Export the access file after that migration.
 
 ### A role for one resource
 

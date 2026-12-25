@@ -304,11 +304,17 @@ set, the permission or the entry:
 
 **The start-up check.** The rules name kinds by value without knowing them, and cannot tell which side a kind is on.
 With Tenancy, the generated join adds the start-up check `membership.kinds-fit-the-catalogue.<name>`, such as
-`membership.kinds-fit-the-catalogue.boards`. It calls `rules.ProblemsWith(kinds)` with the catalogue's kinds of seat,
-and stops the host for each problem it finds:
+`membership.kinds-fit-the-catalogue.boards`. The check calls `rules.ProblemsWith(...)` with the kinds of seat and the permissions
+of the catalogue. The host refuses to start for each of these problems:
 
 - a permission or a set that names a kind the catalogue does not declare;
-- a kind in two sets, through the group of its side in one set and by its value in the other.
+- a kind in two sets, through the group of its side in one set and by its value in the other;
+- a permission that manages access and lists a kind outside the organization. Such a permission is marked `ManagesMembers` or
+  `NamesOwner`, is named in `membersManagedWith`, or has `ManagesAccess` in the catalogue. A role set with `membersMayManage: true`
+  allows the permission that manages the set for the kinds of that set
+  ([A kind outside the organization that manages members](#a-kind-outside-the-organization-that-manages-members));
+- a permission whose `Kinds` on the resource has a kind that the `Permission` record of the catalogue leaves out. The generator
+  writes the record with the same `Kinds`. The problem occurs for a record that you write by hand.
 
 ### A permission of another resource
 
@@ -377,8 +383,11 @@ What the code does:
 
 ### A kind outside the organization that manages members
 
-A kind outside the organization manages members when the permission that manages them lists that kind. The package
-has no setting for it. You open it with three things you write anyway:
+A kind outside the organization cannot manage members by default. The host refuses to start when a permission that manages members
+lists such a kind. Four things in your code allow it:
+
+- **The role set has `membersMayManage: true`.** The members of the set may then manage this set and no other set. The permission
+  marked `NamesOwner` never lists a kind outside the organization.
 
 - **The permission lists the kind.** The managing permission's `Kinds` names the kind beside
   `SeatKinds.InOrganization`. The owner holds it only while the list holds that group. Reach from above gives it to a
@@ -397,13 +406,17 @@ public const string ManageGuests = "boards.guests.manage";
 
 RoleSet.Named("Guests", kinds: [HarborSeatKinds.Guest],
     starters: [new("visitor", [BoardPermissions.View]), new("guest-host", [BoardPermissions.View, BoardPermissions.ManageGuests])],
-    membersManagedWith: BoardPermissions.ManageGuests)
+    membersManagedWith: BoardPermissions.ManageGuests,
+    membersMayManage: true)
 ```
 
 - **A guest manages the Guests set alone.** `boards.members.manage` lists no kinds, so a guest never adds a member of
   Team.
 - **Without `HarborSeatKinds.Guest` in the list, nothing changes.** The rules refuse `guest-host`, and no role gives a
   guest the permission.
+- **With the tenant's roles (`Roles.External`), a guest gives no role while `NarrowOutsideSeats` is on.** A guest then reads no roles
+  of the tenant. The guest adds a member without a role
+  ([Several kinds outside the organization](beside-an-organization.md#several-kinds-outside-the-organization)).
 - **A guest adds a seat it does not read.** While `NarrowOutsideSeats` is on, a guest reads its own seats and the
   seats of its fellow members alone
   ([What a seat outside the organization reads](../tenancy/postgres.md#what-a-seat-outside-the-organization-reads)).

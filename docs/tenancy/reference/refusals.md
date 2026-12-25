@@ -103,6 +103,8 @@ services.AddDDDToolkitLocalization(options => options.AddResource<TenancyFailure
 | `ReasonRequired = "Tenancy.Tenant.Reason-Required"` | A tenant would be suspended or closed without a reason. Argument: `Field`, which is `reason`. |
 | `UnknownPermission = "Tenancy.Role.Permission-Unknown"` | Permissions that are new to a role are unknown to the catalogue, or retired. Arguments: `Permissions`, the permissions refused, and `Field`, which is `permissions`. |
 | `PermissionNotForResource = "Tenancy.Role.Permission-NotForResource"` | A role with the audience [`RoleAudience.Resource`](aggregates.md#roleaudience) would hold permissions that act on the tenant or its units. Arguments: `Permissions`, the permissions refused, and `Field`, which is `permissions`. |
+| `PermissionNotForKind = "Tenancy.Role.Permission-NotForKind"` | A role for seats outside the organization would get permissions that those seats may not hold. Arguments: `Permissions`, the permissions refused, `Kinds`, the kinds of seat that the role is for, and `Field`, which is `permissions`. |
+| `RoleKindsInvalid = "Tenancy.Role.Kinds-Invalid"` | A role would name no kind of seat, a kind inside the organization, or kinds with another audience than [`RoleAudience.Outside`](aggregates.md#roleaudience). Arguments: `Kinds`, the kinds refused, and `Field`, which is `kinds`. |
 | `RoleNotForUnit = "Tenancy.Role.NotForUnit"` | A person who joins through a domain would get a role with the audience [`RoleAudience.Resource`](aggregates.md#roleaudience). A role that a person gets at a unit has the audience [`RoleAudience.Organization`](aggregates.md#roleaudience). Argument: `Field`, which is `role`. |
 | `RoleForOneResource = "Tenancy.Role.ForOneResource"` | A seat would get, at a unit, a role that is for one resource (`Role.ResourceId`). A member of that resource can hold the role. Argument: `Field`, which is `role`. |
 | `IdentityRequired = "Tenancy.Seat.Identity-Required"` | A seat would have no verified identity. Argument: `Field`, which is `identity`. |
@@ -796,6 +798,31 @@ public PageSizeInvalid(int Max)
 
 The primary constructor. The summary of the type describes what the constructor makes.
 
+### `TenancyErrors.PermissionNotForKind`
+
+```csharp
+public sealed record PermissionNotForKind : InvalidError
+```
+
+A role for seats outside the organization would get permissions that those seats may not hold ([`Permission.Kinds`](catalogue.md#permission)). Arguments: `Permissions`, the permissions refused, `Kinds`, the kinds of seat that the role is for, and `Field`, which is `permissions`.
+
+| Member | Summary |
+|---|---|
+| [`PermissionNotForKind(object?, object?)`](#permissionnotforkindobject-object) | The primary constructor. The summary of the type describes what the constructor makes. |
+| `object? Permissions { get; init; }` | *No documentation.* |
+| `object? Kinds { get; init; }` | *No documentation.* |
+| `override string Code { get; }` | The code from \[ErrorCode\]: `Tenancy.Role.Permission-NotForKind`. |
+| `override string Message { get; }` | The English message from \[ErrorCode\], filled in with the invariant culture. |
+| `override IReadOnlyDictionary<string, object?> Arguments { get; }` | The properties of the record, by name. |
+
+#### `PermissionNotForKind(object?, object?)`
+
+```csharp
+public PermissionNotForKind(object? Permissions, object? Kinds)
+```
+
+The primary constructor. The summary of the type describes what the constructor makes.
+
 ### `TenancyErrors.PermissionNotForResource`
 
 ```csharp
@@ -896,6 +923,30 @@ Another role of the tenant has the key. Argument: `Key`.
 
 ```csharp
 public RoleKeyTaken(object? Key)
+```
+
+The primary constructor. The summary of the type describes what the constructor makes.
+
+### `TenancyErrors.RoleKindsInvalid`
+
+```csharp
+public sealed record RoleKindsInvalid : InvalidError
+```
+
+A role would name kinds of seat that a role cannot name. A role names at least one kind, and each kind is outside the organization. Only a role with the audience [`RoleAudience.Outside`](aggregates.md#roleaudience) names kinds. Arguments: `Kinds`, the kinds refused, and `Field`, which is `kinds`.
+
+| Member | Summary |
+|---|---|
+| [`RoleKindsInvalid(object?)`](#rolekindsinvalidobject) | The primary constructor. The summary of the type describes what the constructor makes. |
+| `object? Kinds { get; init; }` | *No documentation.* |
+| `override string Code { get; }` | The code from \[ErrorCode\]: `Tenancy.Role.Kinds-Invalid`. |
+| `override string Message { get; }` | The English message from \[ErrorCode\], filled in with the invariant culture. |
+| `override IReadOnlyDictionary<string, object?> Arguments { get; }` | The properties of the record, by name. |
+
+#### `RoleKindsInvalid(object?)`
+
+```csharp
+public RoleKindsInvalid(object? Kinds)
 ```
 
 The primary constructor. The summary of the type describes what the constructor makes.

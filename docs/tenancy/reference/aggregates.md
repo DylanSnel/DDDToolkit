@@ -2793,6 +2793,7 @@ Every method that changes the role takes who makes the change, `by`, and puts it
 | `string Name { get; }` | The role's name, unique in its tenant. |
 | `RoleKey Key { get; }` | The role's key, such as `site-lead`: unique in its tenant, the same in every environment, and fixed when the role is made. Configuration that moves between environments refers to a role by its key, because the id exists in one database only. A rename leaves the key as it is. |
 | `RoleAudience Audience { get; }` | What the role is meant for: a unit, or one resource such as a workshop. The audience is fixed when the role is made. |
+| `IReadOnlyList<string>? Kinds { get; }` | The kinds of seat outside the organization that the role is for, such as `stakeholder`, in ordinal order. `null` for a role with [`RoleAudience.Outside`](#roleaudience) that is for every kind outside the organization, and for a role with another audience. The kinds are fixed when the role is made. |
 | `Guid? ResourceId { get; }` | The id of the one resource that the role is for, such as a workshop, or `null` for a role that a member of every resource can hold. `RoleService.CreateForResourceAsync` sets the id. [`OpenToEveryResource<TSeatId>`](#opentoeveryresourcetenancyactortseatid) clears the id. The role cannot get a `ResourceId` again. Only a role with [`RoleAudience.Resource`](#roleaudience) has this id. |
 | `string Description { get; }` | What the role is for. |
 | `string? FromStarterRole { get; }` | The key of the starter role the role was copied from, or `null` for a role made by hand. Set when it is made. |
@@ -3040,16 +3041,17 @@ What a new role is made from.
 
 | Member | Summary |
 |---|---|
-| [`RoleDraft(string, string, IReadOnlyCollection<string>, string?, RoleKey?, RoleAudience, Guid?)`](#roledraftstring-string-ireadonlycollectionstring-string-rolekey-roleaudience-guid) | The primary constructor. The summary of the type describes what the constructor makes. |
+| [`RoleDraft(string, string, IReadOnlyCollection<string>, string?, RoleKey?, RoleAudience, Guid?, IReadOnlyCollection<string>?)`](#roledraftstring-string-ireadonlycollectionstring-string-rolekey-roleaudience-guid-ireadonlycollectionstring) | The primary constructor. The summary of the type describes what the constructor makes. |
 | `string Name { get; init; }` | The role's name, 1 to 120 characters, unique in its tenant. |
 | `string Description { get; init; }` | What the role is for, at most 1000 characters. |
 | `IReadOnlyCollection<string> Permissions { get; init; }` | The permissions it grants; the permissions they imply are added. |
 | `string? FromStarterRole { get; init; }` | The key of the starter role it was copied from, or `null` for a role made by hand. |
 | `RoleKey? Key { get; init; }` | The role's key, unique in its tenant ([`RoleKey`](#rolekey)). `null` gives the key from `FromStarterRole`, or else from `Name`, with [`RoleKey.FromText`](#fromtextstring). The services make the key unique before they make the role. |
-| `RoleAudience Audience { get; init; }` | What the role is meant for ([`RoleAudience`](#roleaudience)). The audience never changes after the role is made. |
 | `Guid? ResourceId { get; init; }` | The id of the one resource that the role is for, such as a workshop, or `null` for a role that a member of every resource can hold. Only a role with [`RoleAudience.Resource`](#roleaudience) has this id. |
+| `IReadOnlyCollection<string>? Kinds { get; init; }` | The kinds of seat outside the organization that the role is for. A role with kinds has the audience [`RoleAudience.Outside`](#roleaudience). `null` with that audience means every kind outside the organization. |
+| `RoleAudience Audience { get; init; }` | What the role is meant for. A role with [`Kinds`](#roledraft) has the audience [`RoleAudience.Outside`](#roleaudience). |
 
-#### `RoleDraft(string, string, IReadOnlyCollection<string>, string?, RoleKey?, RoleAudience, Guid?)`
+#### `RoleDraft(string, string, IReadOnlyCollection<string>, string?, RoleKey?, RoleAudience, Guid?, IReadOnlyCollection<string>?)`
 
 ```csharp
 public RoleDraft(
@@ -3059,7 +3061,8 @@ public RoleDraft(
     string? FromStarterRole = null,
     RoleKey? Key = null,
     RoleAudience Audience = Organization,
-    Guid? ResourceId = null)
+    Guid? ResourceId = null,
+    IReadOnlyCollection<string>? Kinds = null)
 ```
 
 The primary constructor. The summary of the type describes what the constructor makes.
@@ -3073,6 +3076,7 @@ The primary constructor. The summary of the type describes what the constructor 
 - `Key`: The role's key, unique in its tenant ([`RoleKey`](#rolekey)). `null` gives the key from `FromStarterRole`, or else from `Name`, with [`RoleKey.FromText`](#fromtextstring). The services make the key unique before they make the role.
 - `Audience`: What the role is meant for ([`RoleAudience`](#roleaudience)). The audience never changes after the role is made.
 - `ResourceId`: The id of the one resource that the role is for, such as a workshop, or `null` for a role that a member of every resource can hold. Only a role with [`RoleAudience.Resource`](#roleaudience) has this id.
+- `Kinds`: The kinds of seat outside the organization that the role is for. A role with kinds has the audience [`RoleAudience.Outside`](#roleaudience). `null` with that audience means every kind outside the organization.
 
 ### `RoleFacts`
 
@@ -3257,7 +3261,7 @@ What a role is meant for. The audience is fixed when the role is made. `TenancyC
 |---|---|
 | `Organization = 0` | A role that is given at a unit, such as an area manager. The role may hold every permission of the catalogue. |
 | `Resource = 1` | A role that is given on one resource, such as the lead of a workshop. The role holds no permission of Tenancy and no permission that is asked for the whole tenant ([`Permission.TenantWide`](catalogue.md#permission)), because neither acts on a resource. |
-| `Outside = 2` | A role that is given on one resource to a seat outside the organization, such as a visitor of a workshop. The role holds no permission of Tenancy and none that is asked for the whole tenant, as a role with [`Resource`](#roleaudience). In Membership, `IMemberRoles.FindAsync` returns the second role set of a resource for the role. The member service refuses the role for a member inside the organization. |
+| `Outside = 2` | A role that is given on one resource to a seat outside the organization, such as a visitor of a workshop. The role holds no permission of Tenancy and none that is asked for the whole tenant, as a role with [`Resource`](#roleaudience). The role can name the kinds of seat that it is for (`Role.Kinds`), such as `stakeholder`. Without kinds the role is for every kind outside the organization. In Membership, the member service refuses the role for a member of another kind. |
 
 ### `RoleStatus`
 
