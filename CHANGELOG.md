@@ -10,6 +10,10 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 
 ## [Unreleased]
 
+### Added
+
+- The docs and the agent skill describe the unit of a number field and who filled in a value, in Extensibility of DTS Pro.
+
 ## [0.71.0] - 2026-12-25
 
 DTS Pro 0.71.0 comes out with this release.
