@@ -163,6 +163,9 @@ not reach. It refuses nobody for seeing nothing.
 | `AddWorkshopStaffCommand` | `projects.workshops.staff` on the workshop. | The member service admits the seat, and refuses a role for another workshop (`Membership.Role.NotForMembers`). |
 | `AddWorkshopVisitorCommand` | `projects.workshops.visitors` on the workshop. | The member service admits the seat, and refuses a role for the other role set (`Membership.Role.NotInSet`). |
 | `ChangeWorkshopLeadsCommand` | `projects.workshops.staff` on the workshop. | The last lead stays (`Membership.Owner.Last`). |
+| `PlanShiftCommand` | `projects.crew.manage` on the project. | The member service admits the seat of the caller as the first foreman. |
+| `GetShiftQuery` | `projects.shifts.view` on the shift. | |
+| `AddShiftMemberCommand` | `projects.shifts.people` on the shift. | The member service admits the seat, refuses a guest who is not on the crew of the project (`Membership.Member.NotFromPlace`), and refuses a role for the other role set (`Membership.Role.NotInSet`). |
 | `MakeProjectRoleCommand`, `RenameProjectRoleCommand`, `SetProjectRoleDescriptionCommand`, `SetProjectRolePermissionsCommand`, `ArchiveProjectRoleCommand` | `tenancy.roles.manage` for the whole tenant. | The role service checks the same permission, which the rules of the projects name in `managedWith`. |
 
 | Inspections request | Declares | The handler also checks |
@@ -269,7 +272,7 @@ for the tenant's shape.
 | Starter role | Permissions | Manages access | Seeded for |
 |---|---|---|---|
 | Tenant admin | None listed, which means all. It is the administrators' starter role of a flat tenant. | yes | flat |
-| Access admin | All of Tenancy's permissions, `projects.owner.change`, `projects.crew.manage`, `projects.guests.manage`, `projects.view`, `projects.workshops.staff`, `projects.workshops.visitors` and `projects.workshops.view`. A hierarchical tenant's administrators start with this role. | yes | hierarchical |
+| Access admin | All of Tenancy's permissions, `projects.owner.change`, `projects.crew.manage`, `projects.guests.manage`, `projects.view`, `projects.workshops.staff`, `projects.workshops.visitors`, `projects.workshops.view`, `projects.shifts.people` and `projects.shifts.view`. A hierarchical tenant's administrators start with this role. | yes | hierarchical |
 | Area manager | `projects.view`, `projects.open`, `projects.edit`, `projects.close`, `projects.crew.manage`, `projects.guests.manage`, `projects.owner.change`, `inspections.record`, `projects.workshops.view`, `projects.workshops.open`, `projects.workshops.staff`, `projects.workshops.visitors`, `tenancy.units.manage`, `tenancy.seats.manage` and `tenancy.grants.manage` | yes | hierarchical |
 | Crew lead | `projects.view`, `projects.edit`, `projects.close`, `projects.crew.manage`, `projects.guests.manage` and `inspections.record`. Granted at a unit, it leads every crew there. | yes | every shape |
 | Surveyor | `projects.view` and `inspections.record` | no | every shape |
@@ -286,7 +289,7 @@ for the tenant's shape.
   does not start.
 
 **Which permissions manage access.** All of Tenancy's permissions except `tenancy.history.view`,
-`tenancy.roles.create-for-resource`, `tenancy.seats.invite` and `tenancy.externals.invite`, and five of Projects' permissions that the host marks (`AccessManagingPermissions` in
+`tenancy.roles.create-for-resource`, `tenancy.seats.invite` and `tenancy.externals.invite`, and six of Projects' permissions that the host marks (`AccessManagingPermissions` in
 `SampleCatalogue.cs`):
 
 - `projects.owner.change`, because the owner leads the crew until the organization names another owner.
@@ -294,6 +297,8 @@ for the tenant's shape.
 - `projects.guests.manage`, because at a unit it decides which guests see every project there.
 - `projects.workshops.staff`, because a seat that holds this permission at a unit can change the leads of every workshop there.
 - `projects.workshops.visitors`, because a seat that holds this permission at a unit can add guests to every workshop there.
+- `projects.shifts.people`, because it decides who is on a shift. A role at a unit does not reach a shift
+  ([Shifts and their guests](#shifts-and-their-guests)).
 
 So a seat can give Crew lead or Area manager only when it holds the role's access-managing permissions at the unit,
 for at least as long. Nobody can give either role to themselves ([Who may give a role](../roles-and-permissions.md#who-may-give-a-role)).
@@ -476,6 +481,53 @@ flowchart LR
   workshop on the page in one SQL statement. Each `staff` field sends `ListWorkshopStaffQuery`, and its handler reads through
   `IMembersDataLoader<WorkshopId, WorkshopMember>`.
 - The seed data has no workshop.
+
+## Shifts and their guests
+
+A shift holds the people who work on a project on one day. A shift is the third resource with members in the Projects
+module, and its place is a project. `[At(MembersComeFromHere = true)]` on `Shift.ProjectId` limits the guests of a shift to
+the crew of that project.
+
+The diagram shows a shift on Pier 7 that Leo planned. Purple is the shift, green is a person with access, red is a guest whom
+the member service refuses, and grey is a guest whose row on the shift does not count.
+
+```mermaid
+flowchart LR
+    pier["<b>Pier 7</b><br/><small>the project and its crew</small>"]
+    shift["<b>Shift</b><br/><small>on Pier 7, 2 November</small>"]
+    leo["<b>Leo</b><br/><small>foreman</small>"]
+    mira["<b>Mira</b><br/><small>guest on the crew of Pier 7</small>"]
+    left["<b>A guest</b><br/><small>left the crew of Pier 7</small>"]
+    other["<b>Another guest</b><br/><small>only on HQ refit</small>"]
+    pier -- "guests come from here" --> shift
+    leo -- "counts" --> shift
+    mira -- "counts" --> shift
+    left -. "row does not count" .-> shift
+    other -- "refused" --x shift
+    classDef strong fill:#5b2ec933,stroke:#5b2ec9,stroke-width:2px
+    classDef good fill:#1f8a5b26,stroke:#1f8a5b
+    classDef muted fill:none,stroke:#9a9ab5,stroke-dasharray:4 3,color:#9a9ab5
+    classDef bad fill:#c93c3c24,stroke:#c93c3c
+    class shift strong
+    class leo,mira good
+    class left muted
+    class other bad
+```
+
+- `POST /projects/{id}/shifts` plans a shift, with the caller as its first foreman. Leo may plan a shift on Pier 7, because Leo owns
+  Pier 7 and the owner holds `projects.crew.manage`.
+- `POST /shifts/{id}/people` puts a seat on the shift, with the role `foreman` or `helper`. The roles are in code
+  (`Roles.Fixed` in `ShiftMembership.cs`). A foreman is a seat inside the organization and holds `projects.shifts.people`.
+  Every foreman owns the shift (`ForemanOwnsTheShift.cs`), and the last foreman stays. A helper is a guest.
+- The member service refuses Mira with `Membership.Member.NotFromPlace` until Leo puts Mira on the crew of Pier 7. A seat inside
+  the organization joins the shift without a place on the crew.
+- `GET /shifts/{id}` returns the shift to the people on it. When Mira leaves the crew of Pier 7, the request returns
+  `Membership.Resource.NotFound` to Mira. The row of Mira on the shift stays.
+- `ShiftMembership` sets `managersWriteMembers: true`. A foreman writes the people of the shift, and no row access rule lets a
+  seat change the shift.
+- A role at a unit gives no access to a shift, because the rules do not set `reachFromAbove`. Access admin lists the two
+  permissions of a shift, because an administrator holds every permission that manages access.
+- The seed data has no shift.
 
 ## What `GET /projects` returns
 

@@ -2015,9 +2015,9 @@ public interface IMemberRolePolicy<TResourceId, TRoleId>
 
 Says whether a role that exists may go to a member of one kind of resource: a rule of the application's own on top of the roles there are, such as roles an organization keeps for itself and never gives on a resource. The member service of that kind of resource asks it when a role is given; what was given once can always be taken back, so it is not asked when a role is taken.
 
-Optional. Without one every role there is may go to a member. Whether the caller may give roles at all is the service's to check by the permission that manages the members.
+Optional. Without one every role there is may go to a member. The member service checks the permission that manages the members before the caller gives a role.
 
-Implement one of the two methods. A rule about the role alone goes in [`MayHoldAsync`](#mayholdasynctroleid-cancellationtoken). A rule that depends on the resource, or on who gives the role, goes in [`MayHoldAsync`](#mayholdasynctresourceid-troleid-memberkind-cancellationtoken), for example a list of roles that a supplier may give on its crews. The member service calls the method with the resource, and that method calls the other one by default.
+Implement one of the two methods. A rule about the role alone goes in [`MayHoldAsync`](#mayholdasynctroleid-cancellationtoken). A rule that depends on the resource, or on who gives the role, goes in [`MayHoldAsync`](#mayholdasynctresourceid-troleid-memberkind-cancellationtoken), for example a list of roles that a guest may give in a workshop. The member service calls `MayHoldAsync(resource, role, giver, cancellationToken)`. By default, that overload calls `MayHoldAsync(role, cancellationToken)`.
 
 **Type parameters**
 

@@ -353,12 +353,14 @@ The access file then has these policies for `authenticated`:
   row access rule for a limit that must also hold there.
 - `MembershipRules.For` throws an `ArgumentException` when the setting is `true` and no permission manages members.
 
-The sample uses the setting for the workshops. A lead changes the staff of a workshop, and no rule lets a seat change a workshop.
+The sample uses the setting for the workshops and the shifts. A lead changes the staff of a workshop, and no rule lets a seat change a
+workshop. A foreman changes the people of a shift, and no rule lets a seat change a shift.
 
 ### Members from a place
 
 A resource with `[At(MembersComeFromHere = true)]` has one more function, for example `crews_from_place`. The function takes
-a crew that the caller sees and one seat, and returns the seat when it is a member now of the company of the crew. The functions `crews_as_member`, `crews_as_member_with`,
+a crew that the caller sees and one seat, and returns the seat when the seat is now a member of the company of the crew.
+The functions `crews_as_member`, `crews_as_member_with`,
 `crews_fellow_members` and `crews_hold` count the row of a member from outside the organization only while that seat is a member of the company.
 A restrictive policy on the member table refuses a new row for a person of another company. The start-up check refuses a
 database without the function. See

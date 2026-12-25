@@ -258,6 +258,8 @@ flowchart LR
   `GiveRoleAsync` check the company.
 - **The access check reads the members of the company for each request.** Membership stores no copy of the members of the company, so a
   change in the company changes no row of a crew. A leader who left the company manages nobody.
+- **The sample uses the setting for the shifts of a project.** The guests of a shift come from the crew of the project
+  ([Shifts and their guests](../tenancy/sample/who-may-do-what.md#shifts-and-their-guests)).
 - **The member row stays.** Leo's row on the crew counts again when Leo returns to Birch Cranes. Call `RemoveAsync` to remove the row.
 - **An empty place has no members.** Nobody from outside the organization counts on a crew without a company.
 - **On Postgres the functions of the crew follow the same rule**, and a policy refuses the member row of a person of another company

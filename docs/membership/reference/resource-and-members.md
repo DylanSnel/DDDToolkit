@@ -1249,13 +1249,13 @@ It holds for the property it is on, and for no other place of the aggregate. Mem
 public bool MembersComeFromHere { get; set; }
 ```
 
-`MembersComeFromHere = true` limits the members of the aggregate from outside the organization to the members of the place. The place is itself a resource with members, for example a supplier with its own people:
+`MembersComeFromHere = true` limits the members of the aggregate from outside the organization to the members of the place. The place is itself a resource with members, for example a project with its crew:
 
 ```csharp
-[At(MembersComeFromHere = true)] public SupplierId SupplierId { get; private set; }
+[At(MembersComeFromHere = true)] public ProjectId ProjectId { get; private set; }
 ```
 
-A member row whose seat is outside the organization counts only while the same seat is a member of that supplier. The access check reads the members of the supplier each time. When the seat leaves the supplier, its access to the aggregate ends and the row stays. When the seat returns to the supplier, the row counts again. The member service refuses to add a seat that is no member of the supplier, with the code `Member.NotFromPlace` of Membership. An empty place has no members, so no seat from outside the organization counts there. A seat inside the organization is a member as on any other aggregate.
+A member row whose seat is outside the organization counts only while the same seat is a member of that project. The access check reads the members of the project each time. When the seat leaves the project, its access to the aggregate ends and the row stays. When the seat returns to the project, the row counts again. The member service refuses to add a seat that is no member of the project, with the refusal code `Membership.Member.NotFromPlace`. An empty place has no members, so no seat from outside the organization counts there. A seat inside the organization is a member as on any other aggregate.
 
 One property of an aggregate can have the setting. Map the place in the same context, with `HasMembers` and the same member id. The setting needs a source of kinds for the members. Without one, every member counts as inside the organization, and the setting changes nothing. The default is false.
 

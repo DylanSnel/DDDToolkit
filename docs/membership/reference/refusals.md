@@ -292,7 +292,7 @@ The primary constructor. The summary of the type describes what the constructor 
 public sealed record MemberNotFromPlace : ConflictError
 ```
 
-The one to be made a member, or to be given a role, is from outside the organization and is no member now of the place that the members of this resource come from (`[At(MembersComeFromHere = true)]`). Arguments: `Resource` and `Member`.
+The one to be made a member, or to be given a role, is from outside the organization and is not now a member of the place that the members of this resource come from (`[At(MembersComeFromHere = true)]`). Arguments: `Resource` and `Member`.
 
 | Member | Summary |
 |---|---|
