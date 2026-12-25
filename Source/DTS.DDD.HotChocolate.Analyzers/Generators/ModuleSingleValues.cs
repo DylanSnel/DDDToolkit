@@ -86,7 +86,10 @@ internal static class ModuleSingleValues
     /// </summary>
     private static readonly ConditionalWeakTable<IAssemblySymbol, Found[]> ByAssembly = new();
 
-    /// <summary>The names of the template packages that a referenced assembly uses, walked once per symbol as <see cref="ByAssembly"/> is.</summary>
+    /// <summary>
+    /// The names of the template packages that a referenced assembly uses. <see cref="TemplatePackages"/> reads each assembly
+    /// once and caches the names per assembly symbol.
+    /// </summary>
     private static readonly ConditionalWeakTable<IAssemblySymbol, HashSet<string>> TemplatesByAssembly = new();
 
     /// <summary>
