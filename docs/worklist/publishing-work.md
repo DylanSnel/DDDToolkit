@@ -60,7 +60,7 @@ internal sealed class PublishPlanningWork(ProjectsContext context, TenancyAccess
     {
         var asOf = clock.GetUtcNow();
         using var scope = tenancy.BeginSystemIn(changed.TenantId, scope: ProjectMembership.Scope);
-        var project = await context.Projects.AsNoTracking()
+        var project = await context.Projects.AsNoTracking().AsSingleQuery()
             .SingleOrDefaultAsync(row => row.Id == changed.ProjectId, cancellationToken);
 
         var work = new WorkItemKey("projects.planning", changed.ProjectId.Value);
