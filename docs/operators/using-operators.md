@@ -234,9 +234,9 @@ The start-up task calls `SyncAsync` before `AddFirstAsync`, as system work:
 | `ChangePermissionsAsync(id, permissions, ct)` | Replaces the permissions. The change takes effect at the next request of each operator with the role. |
 | `RemoveAsync(id, ct)` | Removes a role that no operator has. The row stays in the table. |
 
-`IOperatorRoleService` checks no permission, so the request has `[RequiresOperatorPermission]`. The service does check two
-rules. An operator adds and removes only permissions that the operator has, else the refusal is `Operators.Role.ExceedsOwn`. An operator does not change a role of
-themself.
+`IOperatorRoleService` checks no permission, so the request has `[RequiresOperatorPermission]`. The service checks two
+rules about the operator. An operator adds and removes only the permissions that the operator has. The service refuses another
+permission with `Operators.Role.ExceedsOwn`. An operator does not change a role of themself.
 
 ## The first operator and the sign-in
 
