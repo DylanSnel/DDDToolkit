@@ -866,7 +866,7 @@ CREATE TRIGGER seats_displayname_column_rule BEFORE UPDATE OF "DisplayName" ON "
     EXECUTE FUNCTION "tenancy".seats_displayname_column_rule();
 ```
 
-**20261225163059_access.projects.ddd.sql, the crew and the function that it calls, shortened**
+**20261225165845_access.projects.ddd.sql, the crew and the function that it calls, shortened**
 
 ```sql
 CREATE OR REPLACE FUNCTION "projects".projects_where_i_hold(text) RETURNS SETOF uuid
