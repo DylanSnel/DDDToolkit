@@ -79,7 +79,7 @@ flowchart LR
     seat{"<b>Permission?</b><br/><small>of the seat</small>"}:::strong
     runs["<b>The handler runs</b>"]:::good
     ended["<b>Refused</b><br/><small>Tenancy.Support.Ended</small>"]:::bad
-    readonly["<b>Refused</b><br/><small>Tenancy.Support.Read-Only</small>"]:::bad
+    readonly["<b>Refused</b><br/><small>Tenancy.Support.ReadOnly</small>"]:::bad
     lacks["<b>Refused</b><br/><small>Tenancy.NotPermitted</small>"]:::bad
     live -- yes --> query
     query -- yes --> seat

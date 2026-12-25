@@ -815,7 +815,7 @@ public sealed record AllowSupportAccessCommand(SupportNote? Note, SupportRequest
 
 - The client of the operator sends the id of the session in the header `Support-Session`, next to the header `Tenant`. The cross-origin resource sharing (CORS) policy
   of the host allows the header (`TenantHeader.SupportSession`).
-- A session changes nothing. `SupportReadOnlyBehavior` refuses a command with `Tenancy.Support.Read-Only`. The client ends a session without
+- A session changes nothing. `SupportReadOnlyBehavior` refuses a command with `Tenancy.Support.ReadOnly`. The client ends a session without
   the header `Support-Session`.
 - A header that names no live session of the caller in the tenant gives `Tenancy.Support.Ended`. The database function `current_seat()` checks
   the session again.

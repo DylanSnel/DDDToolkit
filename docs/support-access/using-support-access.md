@@ -217,7 +217,7 @@ example to notify the seats of a new request.
 | Code | When |
 |---|---|
 | `Tenancy.Support.Ended` | The header `Support-Session` names no live session of the caller in the tenant. |
-| `Tenancy.Support.Read-Only` | A request in a session is a command, or a query saves a change. |
+| `Tenancy.Support.ReadOnly` | A request in a session is a command, or a query saves a change. |
 | `SupportAccess.Request.NotFound` | The tenant has no request with the id, or the request is of another operator. |
 | `SupportAccess.Request.Closed` | A seat answered the request, the operator withdrew the request, or the request expired. |
 | `SupportAccess.Request.Open` | Another request of the same operator for the tenant was saved while this request ran. |
