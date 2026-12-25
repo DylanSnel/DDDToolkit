@@ -65,7 +65,6 @@ classDiagram
     IOperatorRoleService --> OperatorRole : reads and changes
     OperatorRoleDefinition ..> OperatorRole : stored by SyncAsync
     classDef strong fill:#5b2ec933,stroke:#5b2ec9,stroke-width:2px
-    classDef good fill:#1f8a5b26,stroke:#1f8a5b
     cssClass "Operator" strong
     cssClass "OperatorRole" strong
 ```
