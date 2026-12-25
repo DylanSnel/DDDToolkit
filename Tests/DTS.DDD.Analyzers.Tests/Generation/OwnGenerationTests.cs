@@ -120,7 +120,7 @@ public class OwnGenerationTests
 
         public static class Plans { public static AccessRequirement Holding(string plan) => new HoldsPlan(plan); }
 
-        [RequiresPlan("team")] public sealed record GetAccount([OrOwn] Guid User) : IBillingRequest;
+        [RequiresPlan("team")] public sealed record GetAccountQuery([OrOwn] Guid User) : IBillingRequest;
         """;
 
     [Theory]
