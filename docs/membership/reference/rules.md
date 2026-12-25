@@ -893,7 +893,7 @@ A set of roles for the members of the kinds named.
 - `kinds`: The kinds of seat in the set, at least one.
 - `starters`: The starter roles of the set, where a customer makes the roles ([`Roles.Custom`](#customireadonlylistdeclaredrole-otherpermissions-string-ireadonlylistroleset)).
 - `roles`: The roles of the set, where the roles are in code ([`Roles.Fixed`](#fixedireadonlylistdeclaredrole-ireadonlylistroleset)).
-- `membersManagedWith`: The permission that manages the members of the set. Every set but the first names one. Its `Kinds` say which kinds of seat may hold it. A kind outside the organization also needs `membersMayManage`.
+- `membersManagedWith`: The permission that manages the members of the set. Every set but the first names one. The `Kinds` of the permission list the kinds of seat that may hold the permission. A kind outside the organization also needs `membersMayManage`.
 - `membersMayManage`: Whether the members of the set may manage the set, for example a lead contractor who adds contractors. The default is `false`. The permission still needs the kind in its `Kinds`, and a role that gives the permission.
 
 **Exceptions**
@@ -1008,7 +1008,7 @@ Whether this is the permission that manages the members: the one the resource's 
 
 `ManagesMembers = true`: the service the generator writes for the resource's member class, `BoardMemberService`, requires it on the resource for each of those changes, and a resource that marks no permission so lets only system work change its members there. Whatever writes the database's policies adds a lock to both member tables as well, and a member row is written only by a caller that holds this permission on the resource, or the one that names the owner. Without it, whoever may change a resource in any way writes its member rows, a role for itself included, by a statement that never went through a command.
 
-It is held by the kinds its [`Kinds`](#kinds) lists, as every permission is. The host refuses to start when the list names a kind outside the organization, unless the first role set holds that kind and has `membersMayManage: true` ([`RoleSet.Named`](#namedstring-ireadonlyliststring-ireadonlylistdeclaredrole-ireadonlylistdeclaredrole-string-bool)).
+The kinds in [`Kinds`](#kinds) hold the permission, the same as for every other permission. The host refuses to start when the list names a kind outside the organization, unless the first role set holds that kind and has `membersMayManage: true` ([`RoleSet.Named`](#namedstring-ireadonlyliststring-ireadonlylistdeclaredrole-ireadonlylistdeclaredrole-string-bool)).
 
 #### `NamesOwner`
 
