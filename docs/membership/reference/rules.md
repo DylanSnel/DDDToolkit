@@ -636,7 +636,7 @@ Roles the application keeps in a repository of its own, such as the roles of its
       ])
   ```
 
-  `OrganizationFunctions` stands for the class of your organization package that names the functions of that package in the database. The package that keeps an organization's roles returns the kinds of seat for a role for seats outside the organization. The package puts every other role in the first set.
+  `OrganizationFunctions` stands for the class of your organization package that names the functions of that package in the database. The package that keeps an organization's roles gives a role for outside seats its kinds of seat in [`FoundRole.Kinds`](#foundrole). The package puts every other role in the first set.
 
 **Exceptions**
 

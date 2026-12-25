@@ -268,6 +268,9 @@ new StarterRole(WorkshopMembership.VisitorRole, "Workshop visitor", "Visits a wo
     Kinds: [HarborSeatKinds.Guest])
 ```
 
+A tenant can also make a role for one kind. `CreateAsync` of `IRoleService` takes the kinds in the argument `kinds`.
+`ListForKindAsync` returns the roles that a seat of one kind can hold, for example the list of roles for a contractor:
+
 ```csharp
 var role = await roles.CreateAsync("Crane contractor", "Repairs a crane", permissions, cancellationToken,
     kinds: [HarborSeatKinds.Contractor]);
