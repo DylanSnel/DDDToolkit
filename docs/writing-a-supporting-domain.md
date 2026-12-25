@@ -1519,7 +1519,7 @@ docs must explain. A package can take over these lines:
     Tenancy's `[Operator]` names `[SignedIn]`, and its permission cases name `[InTenant]`.
   - `IsPermission = true` on `[StatesRequirement]` states that your attribute requires a permission, so `[OrOwn]` on a
     member of the request pairs with it. The requirement is then `Any(Own(member), yours)`. `[RequiresOperatorPermission]`
-    of Operators has it, so `GetOperatorQuery([OrOwn] OperatorId Operator)` lets an operator read their own row without the permission.
+    of Operators sets `IsPermission = true`, so `GetOperatorQuery([OrOwn] OperatorId Operator)` lets an operator read their own row without the permission.
     Without `IsPermission`, `[OrOwn]` next to only your attribute is [DDD00085](diagnostics.md#ddd00085).
   - `OwnAlternative = nameof(...)` on `[PermissionMarker]` states that the marked member is what the request acts on,
     so `[OrOwn]` may stand next to it. It names a method of your factory, with the same parameters as the marker's
