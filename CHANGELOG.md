@@ -18,6 +18,13 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
   Tenancy.
 - The agent skill describes the licences of a seat in DTS Pro Tenancy.
 
+## [0.77.1] - 2026-12-25
+
+### Changed
+
+- The page of Storage and the agent skill say that the sweep of DTS Pro 0.77.1 runs once in each active or suspended
+  tenant with `AddStorageTenancy`, and skips an archived tenant. A module needs no `[RowAccess]` rule for the sweep.
+
 ## [0.77.0] - 2026-12-25
 
 DTS Pro 0.77.0 comes out with this release.

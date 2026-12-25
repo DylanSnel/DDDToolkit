@@ -18,6 +18,11 @@ heading "Security check", with each item checked or with the reason why it does 
 
 - The workflow `ClaudeReview.yml` reviews every pull request with Claude Code against this file and the agent skill. It
   comments its findings on the pull request and fails on a finding.
+- The first review of a pull request reads the complete diff. A review after a later push reads only the lines that changed
+  since the last reviewed commit, and checks the findings of the last review again. A merge of the base branch adds no lines
+  to that review, except in a file with a merge conflict.
+- The comment of the review holds the last reviewed commit. Delete the comment to get a review of the complete diff at the
+  next push.
 - The workflow signs in with the repository secret `CLAUDE_CODE_OAUTH_TOKEN`, a token of a Claude subscription that
   `claude setup-token` makes. The secret `ANTHROPIC_API_KEY` with an API key also works. When both are set, Claude Code
   uses the API key. Without either secret the workflow writes a notice and passes.
