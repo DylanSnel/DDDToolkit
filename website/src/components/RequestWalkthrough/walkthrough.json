@@ -194,7 +194,7 @@
       "decides": [
         2
       ],
-      "setSay": "Each check says what it decides with a type test. Tenancy's check of the tenant says yes to `InTenant()`.",
+      "setSay": "`Decides` of each check is a type test. `Decides` of Tenancy's check of the tenant returns `true` for `InTenant()`.",
       "check": {
         "snippet": "check.tenant",
         "highlight": "{4-6}"
@@ -355,7 +355,7 @@
       "decides": [
         3
       ],
-      "setSay": "`TenancyAccessCheck` says yes: `AtUnit(permission, unit)` is a `TenancyRequirement`. The core's check, Tenancy's check of operators and Tenancy's check of the tenant say no.",
+      "setSay": "`TenancyAccessCheck.Decides` returns `true`, because `AtUnit(permission, unit)` is a `TenancyRequirement`. `Decides` of the core's check, of Tenancy's check of operators and of Tenancy's check of the tenant returns `false`.",
       "check": {
         "snippet": "check.tenancy",
         "highlight": "{12,14-15}"
@@ -586,7 +586,7 @@
       "decides": [
         4
       ],
-      "setSay": "`MemberAccessCheck<Project, ProjectId>` says yes: `On(permission, project, version)` is a `MemberAccess<ProjectId>`. Tenancy's three checks say no to it, though they are earlier in the set.",
+      "setSay": "`Decides` of `MemberAccessCheck<Project, ProjectId>` returns `true`, because `On(permission, project, version)` is a `MemberAccess<ProjectId>`. `Decides` of Tenancy's three checks returns `false` for this requirement. The three checks come earlier in the set.",
       "check": {
         "snippet": "check.member",
         "highlight": "{4-5,10-11}"
@@ -1257,7 +1257,7 @@
       "decides": [
         0
       ],
-      "setSay": "The core's `CurrentUserAccessCheck`, first in every set, says yes: `SignedIn()` is about who is calling, and means the same in every module.",
+      "setSay": "`CurrentUserAccessCheck` of the core is the first check in every set. Its `Decides` returns `true`, because `SignedIn()` is a requirement about the caller and means the same in every module.",
       "check": {
         "snippet": "check.caller",
         "highlight": "{7-9}"
