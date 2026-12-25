@@ -1,5 +1,8 @@
 # Reviews every pull request against CLAUDE.md and the DTS skill with Claude Code. The reviewer reads only the rules,
 # the skill, the diff and the files of the repository. It did not write the code. A finding fails the job.
+# The first review of a pull request reads the complete diff. A review after a later push reads the lines that changed since
+# the last reviewed commit, and checks the findings of the last review again. The comment of the review holds that commit.
+# Delete the comment to get a review of the complete diff at the next push.
 # Each action is pinned to a commit SHA. The npm package of Claude Code is pinned to a version that is at least 7 days
 # old. The job signs in with the repository secret CLAUDE_CODE_OAUTH_TOKEN (a Claude subscription, made with
 # `claude setup-token`) or ANTHROPIC_API_KEY (an API key). Without either secret the job writes a notice and passes.
@@ -48,14 +51,39 @@ jobs:
           fi
 
       - name: Write the diff
+        id: diff
         if: steps.secret.outputs.skip != 'true'
         env:
+          GH_TOKEN: ${{ github.token }}
+          NUMBER: ${{ github.event.pull_request.number }}
           BASE: ${{ github.event.pull_request.base.sha }}
           HEAD: ${{ github.event.pull_request.head.sha }}
         run: |
           mkdir -p .review
           git diff --find-renames "$BASE...$HEAD" > .review/pr.diff
           wc -l .review/pr.diff
+          rm -f .review/new.diff .review/previous.md
+          mode=full
+          # Only a comment of this workflow counts. Everyone can write a comment on a public repository.
+          gh api "repos/$GITHUB_REPOSITORY/issues/$NUMBER/comments?per_page=100" \
+            --jq '[.[] | select(.user.login == "github-actions[bot]" and (.body | startswith("<!-- claude-review -->")))][0].body // empty' > .review/last.md
+          read -r last verdict < <(sed -nE '2s/^<!-- reviewed ([0-9a-f]{40}) (PASS|FAIL) -->.*/\1 \2/p' .review/last.md) || true
+          if [ -n "${last:-}" ] && git cat-file -e "$last^{commit}" 2>/dev/null; then
+            # The last reviewed commit, merged with the part of the base branch that the head has. The diff from that tree to
+            # the head leaves out what a merge of the base branch brought in. Exit code 1 means a conflict, and the
+            # tree then holds conflict markers.
+            tree=$(git merge-tree --write-tree "$last" "$(git merge-base "$BASE" "$HEAD")") && code=0 || code=$?
+            if [ "$code" -le 1 ]; then
+              git diff --find-renames "$(head -n 1 <<< "$tree")" "$HEAD" > .review/new.diff
+              wc -l .review/new.diff
+              sed '/^<!-- /d' .review/last.md > .review/previous.md
+              mode=follow-up
+              if [ "$verdict" = PASS ] && [ ! -s .review/new.diff ]; then mode=unchanged; fi
+            fi
+          fi
+          echo "Review: $mode, last reviewed commit: ${last:-none}"
+          echo "mode=$mode" >> "$GITHUB_OUTPUT"
+          echo "last=${last:-}" >> "$GITHUB_OUTPUT"
 
       - name: Review with Claude Code
         if: steps.secret.outputs.skip != 'true'
@@ -65,7 +93,13 @@ jobs:
           MODEL: ${{ vars.CLAUDE_REVIEW_MODEL || 'claude-opus-5-5' }}
           NUMBER: ${{ github.event.pull_request.number }}
           TITLE: ${{ github.event.pull_request.title }}
+          MODE: ${{ steps.diff.outputs.mode }}
+          LAST: ${{ steps.diff.outputs.last }}
         run: |
+          if [ "$MODE" = unchanged ]; then
+            printf '## Claude review\n\nNo deviations found. The pull request has no new lines since the last review.\n\nVERDICT: PASS\n' > .review/review.md
+            exit 0
+          fi
           # GitHub sets a missing secret to an empty string. Claude Code then signs in with the other secret.
           # A pasted secret can end in a space or a line break. The trim removes it.
           CLAUDE_CODE_OAUTH_TOKEN="$(printf '%s' "$CLAUDE_CODE_OAUTH_TOKEN" | tr -d '[:space:]')"
@@ -75,6 +109,22 @@ jobs:
           [ -n "$ANTHROPIC_API_KEY" ] && export ANTHROPIC_API_KEY || unset ANTHROPIC_API_KEY
           [ -n "$CLAUDE_CODE_OAUTH_TOKEN" ] && export CLAUDE_CODE_OAUTH_TOKEN || unset CLAUDE_CODE_OAUTH_TOKEN
           npm install --global "@anthropic-ai/claude-code@$CLAUDE_CODE_VERSION"
+          if [ "$MODE" = follow-up ]; then
+            scope="An earlier review read this pull request up to commit $LAST. Do these two checks and no other:
+          1. .review/previous.md holds the findings of that review. Read the file of each finding as it is now. Report the
+             finding again when the problem is still there. Leave the finding out when the problem is solved
+             or when no rule covers it.
+          2. .review/new.diff holds the lines that changed since that review. Go through this diff file by file and check
+             every line that it adds or changes.
+          The earlier review accepted all other lines of the pull request. Do not report them, also not when you see a
+          deviation. The one exception is a line that became wrong through a change in .review/new.diff, for example a
+          design that no longer matches the code. .review/pr.diff is there for context."
+          else
+            scope="This is the first review of the pull request. Later reviews read only new lines, so a deviation that you leave
+          out now stays in the code. Go through .review/pr.diff file by file, to the end of the diff, and check every line
+          that it adds or changes. Report all deviations in this review. When you find a deviation, search the diff for
+          the same pattern and report every place."
+          fi
           cat > .review/prompt.md <<PROMPT
           You review pull request #$NUMBER of $GITHUB_REPOSITORY with the title "$TITLE". Another session wrote the
           code. You check it against the written rules of the project.
@@ -85,6 +135,8 @@ jobs:
           - .review/pr.diff, the diff of the pull request.
 
           Read a changed file of the repository when the diff alone does not show enough.
+
+          $scope
 
           Check only the lines that the diff adds or changes. Report every line that breaks a rule of CLAUDE.md or a
           convention of the skill, also a rule of the plain prose rules in comments, docs and names. Report a hand-written
@@ -119,10 +171,15 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           NUMBER: ${{ github.event.pull_request.number }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
         run: |
           marker='<!-- claude-review -->'
-          { echo "$marker"; cat .review/review.md; printf '\n---\n_Generated by [Claude Code](https://claude.ai/code)_\n'; } > .review/comment.md
-          existing=$(gh api "repos/$GITHUB_REPOSITORY/issues/$NUMBER/comments?per_page=100" --jq "[.[] | select(.body | startswith(\"$marker\"))][0].id // empty")
+          # The commit is stored only with a verdict. Without a verdict the next push gets the same review again.
+          verdict=$(grep -v '^[[:space:]]*$' .review/review.md | tail -n 1 | sed -nE 's/^[[:space:]]*VERDICT: (PASS|FAIL)[[:space:]]*$/\1/p')
+          reviewed=""
+          if [ -n "$verdict" ]; then reviewed="<!-- reviewed $HEAD $verdict -->"; fi
+          { echo "$marker"; echo "$reviewed"; cat .review/review.md; printf '\n---\n_Generated by [Claude Code](https://claude.ai/code)_\n'; } > .review/comment.md
+          existing=$(gh api "repos/$GITHUB_REPOSITORY/issues/$NUMBER/comments?per_page=100" --jq "[.[] | select(.user.login == \"github-actions[bot]\" and (.body | startswith(\"$marker\")))][0].id // empty")
           if [ -n "$existing" ]; then
             gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/comments/$existing" -F body=@.review/comment.md > /dev/null
           else
