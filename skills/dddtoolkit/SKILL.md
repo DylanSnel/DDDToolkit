@@ -598,6 +598,7 @@ write a job table or a polling `BackgroundService` by hand.
 - The host that runs jobs sets `options.RunWorker = true` and registers `services.AddJobHandler<CountInspections, CountInspectionsHandler>()`.
 - `IJobHandler<TInput>.RunAsync` returns a `Result`. An `UnexpectedError` and an exception get another attempt. Every other error
   fails the job at once. A job can run more than once, so use `run.JobId` in the path of a file.
+- `ClaimedBy` of the job holds the machine name and the process id of the worker of the last attempt. Use `ClaimedBy` to find the logs of that worker.
 - With Tenancy, implement `IJobScope<Job>`. `Fill` sets the tenant. `BeginSweep` returns `BeginSystemBypassingRowAccess()`.
   `BeginFor` returns `BeginSystemIn(job.TenantId, scope: "inspections-jobs")`.
 - On Supabase the job class needs two `[RowAccess<Job>]` rules:

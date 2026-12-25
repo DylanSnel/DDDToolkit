@@ -130,6 +130,8 @@ public sealed class CountInspectionsHandler(IInspectionSummaryReads summaries) :
 - The token is cancelled when the claim runs out and when the host stops. The attempt of a host that stops does not count.
 - `ErrorCode` is the code of the error. An exception gives `Jobs.Job.Crashed`, and a claim that ran out gives
   `Jobs.Job.TimedOut`. The worker writes the exception to the log.
+- `ClaimedBy` is the machine name and the process id of the worker of the last attempt, such as `worker-7f9c:1`. A finished job
+  keeps the value, so you can find the logs of that worker. GraphQL does not show the column.
 - A job can run more than once, for example when the host stops after the handler stored the file. Use `run.JobId` in the path
   of a file, so a second run writes the same file.
 

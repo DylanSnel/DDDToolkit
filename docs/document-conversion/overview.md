@@ -56,18 +56,28 @@ connection.
 
 ## Convert a document
 
-A handler of the application sends the Word document and gets the PDF or an error. This snippet is an example. The Tenancy
-sample converts no documents.
+The Tenancy sample of DTS Pro returns the summary of the inspections of a project as a PDF, with
+`GET /projects/{id}/inspections/summary.pdf`. The handler writes a Word document of one page and converts it.
+
+**Inspections.Application/Summaries/Queries/GetInspectionSummaryPdf.cs**
 
 ```csharp
-var pdf = await converter.ConvertToPdfAsync(
-    new DocumentToConvert("report.docx", docx) { ExportBookmarks = true },
-    cancellationToken);
+var document = SummaryDocument.Write(count, summary.From, summary.Until);
+return await converter.ConvertToPdfAsync(new DocumentToConvert("summary.docx", document), cancellationToken);
+```
+
+The route returns the bytes of the PDF with the content type of the result.
+
+**Inspections.Api/Summaries/Rest/SummariesEndpoints.cs**
+
+```csharp
+var pdf = (await sender.Send(new GetInspectionSummaryPdfQuery(id), cancellationToken)).Value;
+return Results.Bytes(pdf.Content, pdf.ContentType, "summary.pdf");
 ```
 
 - The provider reads the format from the extension of the file name. The package sends Gotenberg the name `document.docx`, so the
   name of the file stays out of the log of Gotenberg.
-- `ExportBookmarks` gives the PDF a named destination for each bookmark of the document.
+- `ExportBookmarks = true` on `DocumentToConvert` gives the PDF a named destination for each bookmark of the document.
 - A Word content control keeps its text in the PDF, because the package switches the export of form fields off.
 
 | Error | Kind | Cause |
@@ -77,5 +87,5 @@ var pdf = await converter.ConvertToPdfAsync(
 | `DocumentConversion.Document.TooLarge` | Invalid | The document is larger than `MaxBytes`. |
 | `DocumentConversion.Document.NotConvertible` | Invalid | Gotenberg cannot read the document. |
 
-A conversion takes seconds, so run it in a [job](../jobs/overview.md). A job gets another attempt after `Converter.Unavailable`,
-because that error is an `UnexpectedError`. The other three errors fail the job at once.
+A conversion of a long document takes seconds, so run it in a [job](../jobs/overview.md). A job gets another attempt after
+`Converter.Unavailable`, because that error is an `UnexpectedError`. The other three errors fail the job at once.
