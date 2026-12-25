@@ -15,9 +15,19 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 - The docs and the agent skill describe the new packages `DylansTechStack.Pro.Jobs`, `DylansTechStack.Pro.Jobs.EntityFramework` and
   `DylansTechStack.Pro.DocumentConversion` of DTS Pro.
 
+## [0.73.1] - 2026-12-25
+
+DTS Pro 0.73.1 comes out with this release. This version changes only the docs and the agent skill.
+
+### Changed
+
+- The docs and the agent skill describe `TenantAsync` and `TenantOrNullAsync` of `TenancyClient` in DTS Pro. These two methods
+  replace `FindTenantAsync`, the name in the docs of 0.73.0. A seat outside the organization gets the record from both methods
+  while `NarrowOutsideSeats` of the catalogue is on. The docs of 0.73.0 say that a seat outside the organization gets `null`.
+
 ## [0.73.0] - 2026-12-25
 
-DTS Pro 0.73.0 comes out with this release. This version changes only the docs and the agent skill.
+DTS Pro has no version 0.73.0. This version changes only the docs and the agent skill.
 
 ### Added
 
