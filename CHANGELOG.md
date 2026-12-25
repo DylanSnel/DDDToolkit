@@ -19,6 +19,14 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 - The page `docs/tenancy/your-module.md` and the agent skill describe `ListGrantsReachingAsync` of DTS Pro. The method returns
   the grants that count at a unit, with the start and the end of each grant.
 
+### Fixed
+
+- `AddDDDToolkitConventions()` maps a generated `IReadOnlyList<T>` of ids, value objects or primitives from a domain project
+  without a reference to Entity Framework. Before this version such a list got no column and no warning, and a save lost its
+  values. An application with such a list gets a new column in its next migration.
+- `ReadOnlyCollectionConvention` throws an `InvalidOperationException` for a generated list of single value objects without a
+  converter in the context, and for a generated list that Entity Framework refuses to map.
+
 ## [0.70.0] - 2026-12-24
 
 DTS Pro 0.70.0 comes out with this release.

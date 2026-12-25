@@ -364,7 +364,7 @@ The hooks are `partial` methods that the generator declares on the resource. Imp
 
 Raise your own domain events from the hooks. The package raises none.
 
-### Several people in one change
+### Several people in one save
 
 `AddMissingAsync` puts several people with their roles on a member list, and saves once. An example is a team that
 joins every new board:
