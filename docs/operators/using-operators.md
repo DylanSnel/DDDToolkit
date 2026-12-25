@@ -98,7 +98,7 @@ public sealed class AddOperatorCommandHandler(IOperatorService operators) : IRes
 }
 ```
 
-### A request for the operator themself
+### A request about the operator of the caller
 
 `[OrOwn]` on the operator id lets an operator read their own row without the permission `platform.operators.view`. The access check lets the caller through when the id is the operator of the caller, or when a role of the caller
 has the permission.
