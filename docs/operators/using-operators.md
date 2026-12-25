@@ -111,7 +111,7 @@ public sealed record GetOperatorQuery([OrOwn] OperatorId Operator) : IResultQuer
 ```
 
 The template marks the account of the operator with `[Owner]`, so the application registers nothing for `[OrOwn]`. The refusal
-is `Access.Refused`, with the reasons of both ways.
+is `Access.Refused`, with the reasons of both requirements.
 
 ### Requests that an operator account may not send
 
@@ -123,7 +123,7 @@ caller a seat.
 
 ```csharp
 [NoOperatorAccount]
-public sealed record AcceptInvitationCommand([Secret] string Token) : IResultCommand<Seat>, ITenantsRequest;
+public sealed partial record AcceptInvitationCommand([Secret] string Token) : IResultCommand<Seat>, ITenantsRequest;
 ```
 
 The access check reads a claim of the token and reads no table, so the module of the request needs no access to the table
@@ -355,7 +355,7 @@ The events hold ids and the key of the role. The outbox stores each event and se
 | `Operators.Operator.Offboard-Self` | An operator would offboard themself. |
 | `Operators.Role.Revoke-Self` | An operator would revoke a role of themself. |
 | `Operators.Role.Unknown` | The application has no role with the key. |
-| `Operators.Role.ExceedsOwn` | A role has a permission that the operator who gives, takes or changes the role does not have. |
+| `Operators.Role.ExceedsOwn` | A role has a permission that the operator who grants, revokes or changes the role does not have. |
 | `Operators.Role.Change-Own` | An operator would rename a role of themself or change its permissions. |
 | `Operators.Role.Fixed` | The role is fixed, so an operator cannot change or remove it. |
 | `Operators.Role.InUse` | An operator has the role, so the role cannot be removed. |

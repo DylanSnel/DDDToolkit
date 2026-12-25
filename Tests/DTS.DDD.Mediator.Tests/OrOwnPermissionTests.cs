@@ -39,7 +39,7 @@ public sealed class OrOwnPermissionTests
     [Fact]
     public async Task A_caller_with_the_permission_passes_for_the_value_of_another_user()
     {
-        using var host = Host("baskets.read");
+        using var host = Host(BasketPermissions.Read);
 
         (await SendAsync(host, Leo)).Should().Be(2);
     }
