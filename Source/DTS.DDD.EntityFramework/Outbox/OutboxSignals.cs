@@ -7,8 +7,8 @@ namespace DTS.DDD.EntityFramework.Outbox;
 /// Wakes the <see cref="OutboxBackgroundService{TContext}"/> of this process after a commit that wrote rows to its
 /// outbox. One singleton per host, with one signal per context type.
 /// <para>
-/// A signal carries no message. The service that wakes claims its rows as it does on a poll, so a signal too many
-/// costs one empty claim, and a missed signal leaves the rows to the next poll.
+/// A signal carries no message. The service claims its rows in the same way as on a poll. An extra signal causes one
+/// claim that finds no row. After a missed signal the next poll delivers the rows.
 /// </para>
 /// </summary>
 internal sealed class OutboxSignals
@@ -34,7 +34,10 @@ internal sealed class OutboxSignals
     }
 }
 
-/// <summary>A signal that stays set until one wait takes it. Setting a signal that is set changes nothing.</summary>
+/// <summary>
+/// The signal stays set until a call of <see cref="WaitAsync"/> returns <see langword="true"/> for it. A call of
+/// <see cref="Set"/> on a set signal changes nothing.
+/// </summary>
 internal sealed class OutboxSignal
 {
     private readonly SemaphoreSlim _semaphore = new(0, 1);

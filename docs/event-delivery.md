@@ -512,14 +512,14 @@ logged, and the next drain tries again.
 A drain starts at three moments:
 
 - When the host starts.
-- After a commit in the same process that wrote rows to the outbox of `TContext`. For a save inside a transaction of
-  your own, that is the commit of the transaction. The interceptors of `UseDDDToolkit` give the signal.
+- After a commit in the same process that wrote rows to the outbox of `TContext`. For a save inside a transaction that
+  your code began, the commit of that transaction wakes the service. The interceptors of `UseDDDToolkit` give the signal.
 - When `pollingInterval` has passed since the last drain. This poll delivers the retries that are due, and the rows of
   a process that stopped before it delivered them.
 
-The signal carries no message. The service claims its rows in the same way after a signal and after a poll, so two
-replicas that wake at the same moment do not deliver one message both. Commits during a drain give one more drain
-together.
+The signal carries no message. The service claims its rows in the same way after a signal and after a poll. When two
+replicas wake at the same moment, one of them claims each row and delivers it. When one or more commits happen during a
+drain, the service runs one more drain after it.
 
 These commits give no useful signal, and their rows wait for the poll:
 

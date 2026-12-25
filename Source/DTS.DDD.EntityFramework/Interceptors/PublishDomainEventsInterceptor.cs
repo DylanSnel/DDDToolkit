@@ -37,7 +37,7 @@ namespace DTS.DDD.EntityFramework.Interceptors;
 /// outbox keeps an event log (<see cref="OutboxOptions.KeepEventLog"/>), one <see cref="EventLogEntry"/> per
 /// kept event is added in the same way, with who acted on it, so it commits or rolls back with both.
 /// After the commit of those rows the interceptor wakes the <see cref="OutboxBackgroundService{TContext}"/> of this
-/// process. For a save inside a transaction that is the commit of the transaction.
+/// process. For a save inside a transaction, the commit of that transaction wakes the service.
 /// </para>
 /// <para>
 /// The synchronous <c>SaveChanges</c> blocks on the asynchronous dispatch delegate. That is safe in
@@ -63,8 +63,9 @@ namespace DTS.DDD.EntityFramework.Interceptors;
 public sealed class PublishDomainEventsInterceptor : SaveChangesInterceptor, IDbTransactionInterceptor
 {
     /// <summary>
-    /// The contexts with outbox rows that are not committed yet. Static, because a scoped context and a pooled one reach
-    /// this interceptor through different instances, and keyed weakly, so a context that is gone leaves nothing behind.
+    /// The contexts with outbox rows that are not committed yet. The table is static, because a scoped context and a
+    /// pooled context reach this interceptor through different instances. The table holds its keys weakly, so the garbage
+    /// collector removes the entry of a context that nothing else refers to.
     /// </summary>
     private static readonly ConditionalWeakTable<DbContext, OutboxSignals> Uncommitted = new();
 
