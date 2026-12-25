@@ -75,8 +75,8 @@ policy.WithHeaders("Authorization", "Content-Type", TenantHeader.Name, TenantHea
 ## The requests of an operator
 
 `[Operator]` requires an operator. The access check runs the handler of such a command as operator work in the tenant
-that the command names. Operator work is system work that is recorded as the operator. `ICurrentUser` has no id in operator work.
-The handler reads the operator from `TenancyUsers.Ambient`.
+that the command names. Operator work is system work that is recorded as the operator. `ICurrentUser` has no id in operator work,
+so the handler calls `CurrentOperator.ForSupport`.
 
 **Tenants.Application/SupportAccess/RequestSupportAccess/RequestSupportAccess.cs**
 
@@ -94,7 +94,8 @@ public sealed class RequestSupportAccessCommandHandler(ISupportAccessService sup
 ```
 
 `CurrentOperator.ForSupport` is a method of the application. The method returns a `SupportOperator` with the user id and the name of
-the operator. The tenant reads the name. Take the name from a source that the operator cannot change, such as the table of
+the operator. The method reads the user id from `TenancyUsers.Ambient`, and the name from the token through `ICurrentUserSource`. The
+tenant sees the name. Take the name from a source that the operator cannot change, such as the table of
 [Operators](../operators/overview.md).
 
 ## The requests of a seat

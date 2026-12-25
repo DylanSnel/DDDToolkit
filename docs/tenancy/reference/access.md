@@ -1627,7 +1627,7 @@ public Task<TenancyUser<TTenantId, TSeatId>> ResolveSupportAsync(
     CancellationToken cancellationToken)
 ```
 
-The Tenancy user of an operator in a support session. The operator reads what the seat of the session reads, and changes nothing. A caller who is no operator gets the result of [`ResolveAsync`](#resolveasynccurrentusersnapshot-string-cancellationtoken-1). A session that has ended, a session of another operator, another tenant than the tenant of the session, and a seat or a tenant that is not active give nobody with `Tenancy.Support.Ended`.
+The Tenancy user of an operator in a support session. The operator reads what the seat of the session reads, and changes nothing. A caller who is no operator gets the result of [`ResolveAsync`](#resolveasynccurrentusersnapshot-string-cancellationtoken-1). The method returns nobody with `Tenancy.Support.Ended` when it finds no live session of the operator with this id in the named tenant, or when the seat or the tenant is not active.
 
 **Parameters**
 
