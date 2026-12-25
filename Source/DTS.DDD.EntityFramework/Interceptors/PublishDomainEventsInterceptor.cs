@@ -155,7 +155,10 @@ public sealed class PublishDomainEventsInterceptor : SaveChangesInterceptor, IDb
         return Task.CompletedTask;
     }
 
-    /// <summary>A save outside a transaction of the caller is committed when it returns. Inside one, the commit of the transaction signals.</summary>
+    /// <summary>
+    /// Sets the signal after a save outside a transaction of the caller, because the database has committed that save. For
+    /// a save inside a transaction, the commit of that transaction sets the signal.
+    /// </summary>
     private static void SignalWhenSaved(DbContext? context)
     {
         if (context?.Database.CurrentTransaction is null)

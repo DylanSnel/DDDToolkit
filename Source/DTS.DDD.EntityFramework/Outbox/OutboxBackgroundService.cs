@@ -10,8 +10,8 @@ namespace DTS.DDD.EntityFramework.Outbox;
 public sealed class OutboxBackgroundServiceOptions<TContext> where TContext : DbContext
 {
     /// <summary>
-    /// How long the service waits for a signal before it looks at the outbox without one. Defaults to five seconds.
-    /// A commit in this process wakes the service at once. The poll delivers the other rows: a retry that is due, and
+    /// How long the service waits for a signal before it reads the outbox without a signal. The default is five seconds.
+    /// A commit in this process wakes the service at once. The poll delivers the retries that are due, and
     /// the rows of a process that stopped or that runs no service.
     /// </summary>
     public TimeSpan PollingInterval { get; set; } = TimeSpan.FromSeconds(5);
@@ -27,7 +27,7 @@ public sealed class OutboxBackgroundServiceOptions<TContext> where TContext : Db
 /// and the handlers get a fresh <typeparamref name="TContext"/>. Failures are logged and the next
 /// drain tries again. Register with <c>services.AddOutboxBackgroundService&lt;TContext&gt;(interval)</c>.
 /// <para>
-/// The commit sets the signal through the interceptors that <c>UseDDDToolkit</c> adds. A transaction that Entity
+/// The interceptors that <c>UseDDDToolkit</c> adds set the signal after the commit. A transaction that Entity
 /// Framework does not commit itself, such as a <c>TransactionScope</c> or a <c>DbTransaction</c> that the host commits,
 /// gives no signal after its commit, and its rows wait for the poll.
 /// </para>
@@ -99,7 +99,10 @@ public sealed class OutboxBackgroundService<TContext> : BackgroundService where 
         while (delivered > 0 && !cancellationToken.IsCancellationRequested);
     }
 
-    /// <summary>The signal that the interceptors of this host set. Without the toolkit's registration nothing sets it, and the service only polls.</summary>
+    /// <summary>
+    /// Returns the signal that the interceptors of this host set. Without the registration of <see cref="OutboxSignals"/>
+    /// nothing sets the signal, and the service only polls.
+    /// </summary>
     private OutboxSignal Signal()
     {
         using var scope = _scopeFactory.CreateScope();
@@ -108,7 +111,7 @@ public sealed class OutboxBackgroundService<TContext> : BackgroundService where 
 
     /// <summary>
     /// Waits for a commit or for the polling interval, whichever comes first. The wait clears the signal before the
-    /// drain reads the table, so a commit during the drain sets the signal again and gets a drain of its own.
+    /// drain reads the table, so a commit during the drain sets the signal again, and the service then runs one more drain.
     /// </summary>
     private async Task<bool> WaitForNextDrainAsync(OutboxSignal signal, CancellationToken cancellationToken)
     {

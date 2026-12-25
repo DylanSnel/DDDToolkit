@@ -222,8 +222,8 @@ protected override void OnModelCreating(ModelBuilder modelBuilder)
 ```
 
 A commit that wrote outbox rows wakes the background service of the same process, so the handlers run right after the
-commit. `pollingInterval` covers the rest: retries that are due, and rows of a process that stopped or that runs no
-service. Leave it at one second or more, because a shorter interval only adds idle queries.
+commit. The poll of `pollingInterval` delivers the retries that are due, and the rows of a process that stopped or that
+runs no service. Keep `pollingInterval` at one second or more, because a shorter interval adds idle queries.
 
 `Add{Module}IntegrationEvents()` is generated into the namespace `{AssemblyName}.IntegrationEvents`.
 It also registers the domain events of the module's projects that do not reference Entity Framework, such

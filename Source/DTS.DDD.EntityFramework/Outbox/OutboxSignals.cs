@@ -5,7 +5,7 @@ namespace DTS.DDD.EntityFramework.Outbox;
 
 /// <summary>
 /// Wakes the <see cref="OutboxBackgroundService{TContext}"/> of this process after a commit that wrote rows to its
-/// outbox. One singleton per host, with one signal per context type.
+/// outbox. The host registers one <see cref="OutboxSignals"/> as a singleton, with one signal per context type.
 /// <para>
 /// A signal carries no message. The service claims its rows in the same way as on a poll. An extra signal causes one
 /// claim that finds no row. After a missed signal the next poll delivers the rows.
@@ -15,12 +15,15 @@ internal sealed class OutboxSignals
 {
     private readonly ConcurrentDictionary<Type, OutboxSignal> _signals = new();
 
-    /// <summary>The signal of the service that drains the outbox of <paramref name="contextType"/>. Created on the first call.</summary>
+    /// <summary>
+    /// Returns the signal of the service that drains the outbox of <paramref name="contextType"/>. The first call for a
+    /// context type creates the signal.
+    /// </summary>
     public OutboxSignal For(Type contextType) => _signals.GetOrAdd(contextType, static _ => new OutboxSignal());
 
     /// <summary>
     /// Sets the signal of <paramref name="contextType"/> and of each class it derives from, because a service can be
-    /// registered for a base class. Does nothing when this process drains none of them.
+    /// registered for a base class. The method skips a class without a service in this process.
     /// </summary>
     public void Set(Type contextType)
     {

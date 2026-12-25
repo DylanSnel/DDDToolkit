@@ -80,7 +80,7 @@ public static class DependencyInjection
             services.TryAddScoped<PublishDomainEventsInterceptor>();
             // How that interceptor tells a scope's provider from the root one before a handler gets it.
             services.TryAddScoped<ScopeMarker>();
-            // The commit of a save that wrote outbox rows wakes the background service of that outbox.
+            // After a commit that wrote outbox rows, the interceptor wakes the background service through this singleton.
             services.TryAddSingleton<OutboxSignals>();
             services.TryAddSingleton<AggregateVersionInterceptor>();
             services.TryAddSingleton<InvariantInterceptor>();

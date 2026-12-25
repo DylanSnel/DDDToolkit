@@ -18,14 +18,14 @@ namespace DTS.DDD.EntityFramework.Tests;
 
 /// <summary>
 /// A commit wakes the <see cref="OutboxBackgroundService{TContext}"/> of its host. The polling interval is one hour, unless a
-/// test says otherwise, so a message that arrives came through the signal. Every host has connections of its own to one
+/// test passes another interval, so the signal is the only cause of a delivery. Every host has connections of its own to one
 /// database file, as two replicas of an application have.
 /// </summary>
 public sealed class OutboxSignalTests : IDisposable
 {
     private static readonly TimeSpan Never = TimeSpan.FromHours(1);
 
-    /// <summary>Long enough for a drain that a signal starts, and short enough to wait for a drain that must not come.</summary>
+    /// <summary>How long a test waits before it checks that no drain ran.</summary>
     private static readonly TimeSpan Quiet = TimeSpan.FromMilliseconds(500);
 
     private readonly string _file = Path.Combine(Path.GetTempPath(), $"outbox-signal-{Guid.NewGuid():N}.db");
@@ -159,7 +159,7 @@ public sealed class OutboxSignalTests : IDisposable
         await CreateDatabaseAsync(other);
         await using var host = await StartAsync(TimeSpan.FromMilliseconds(100));
 
-        // This host runs no service, so its row waits for the poll of the other one.
+        // The host "other" does not start its service, so its row waits for the poll of "host".
         await SaveAsync(other, "from another process");
 
         await DeliveredAsync(1);
