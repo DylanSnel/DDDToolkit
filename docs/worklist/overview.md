@@ -12,7 +12,8 @@ Pier 7 that she must do.
 
 ## Scope of Worklist
 
-- **One table.** One module stores the work of every module. A screen with the open work of a person reads one table.
+- **One table for the list.** The table `WorkItems` of one module holds the work of every module. A screen with the open work
+  of a person reads only this table.
 - **One row per person.** Work for a role with three holders gives three rows.
 - **Work for a person or a role.** `WorkAssignment` has the person or the role that the work is for. One person claims the
   work of a role.
