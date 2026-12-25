@@ -391,8 +391,37 @@ services.AddTenancyAccess<ITenantsRequest, ShopTenancyContext>();
 // In any other module, with [assembly: TenancyIds<TenantId, SeatId, OrganizationUnitId, RoleId>] in its application
 // project: generated too, closed over the ids the line names
 services.AddTenancyAccess<IBillingRequest, BillingContext>();
+
+// In a module without a context, for example one that only calls a tide service.
+// The module needs no Entity Framework.
+services.AddTenancyAccess<ITidesRequest>();
 ```
 
+The diagram shows which registration a module calls. Purple: the registration. Green: the
+requirements that the checks of the registration decide. Red: a request that stops with an `InvalidOperationException`.
+
+```mermaid
+flowchart LR
+    with["<b>With a context</b><br/><small>AddTenancyAccess<br/>&lt;TRequests, TContext&gt;()</small>"]
+    without["<b>Without a context</b><br/><small>AddTenancyAccess<br/>&lt;TRequests&gt;()</small>"]
+    all["<small>[InTenant], [Operator]<br/>and the permissions</small>"]
+    tenant["<small>[InTenant], [Operator]</small>"]
+    stopped["<small>[RequiresPermission],<br/>[AtUnit], [AtAnyUnit]</small>"]
+    with --> all
+    without --> tenant
+    without -->|stops| stopped
+    class with,without strong
+    class all,tenant good
+    class stopped bad
+    classDef strong fill:#5b2ec933,stroke:#5b2ec9,stroke-width:2px
+    classDef good fill:#1f8a5b26,stroke:#1f8a5b
+    classDef bad fill:#c93c3c24,stroke:#c93c3c
+```
+
+- `AddTenancyAccess<TRequests>()` decides `[InTenant]` and `[Operator]`, with or without `[ForTenant]`. The method is in
+  `DylansTechStack.Pro.Tenancy`, in the namespace `DTS.Tenancy`. In a module without a context, a request with
+  `[RequiresPermission]`, `[AtUnit]` or `[AtAnyUnit]` stops with an `InvalidOperationException`. The check of a permission
+  queries the context of the module. The message names `AddTenancyAccess<TRequests, TContext>()`.
 - The check runs its queries over the module's context. That context maps the
   [read model](#what-a-module-reads-of-tenancy), or is Tenancy's context. When you registered
   `IDbContextFactory<TContext>`, the check uses a separate context from that factory.
