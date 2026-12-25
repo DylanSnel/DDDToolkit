@@ -248,9 +248,10 @@ not published on nuget.org. Their docs are on this site.
 | `DylansTechStack.Pro.Clients.DataLoaders` | GreenDonut DataLoaders for clients, contacts, locations, notes and the clients above and below a client. |
 | `DylansTechStack.Pro.Clients.Kvk` | A search for companies in the Dutch trade register, through the Zoeken API of the Dutch chamber of commerce (KVK). |
 | `DylansTechStack.Pro.Clients.Tenancy` | The tenant on every new client and note. |
-| `DylansTechStack.Pro.Operators` | [Operators](docs/operators/overview.md), a supporting domain: the people who run the application, with roles that are declared in code. The package contains no database code. |
+| `DylansTechStack.Pro.Operators` | [Operators](docs/operators/overview.md), a supporting domain: the people who run the application, with roles in code or in a table. The package contains no database code. |
 | `DylansTechStack.Pro.Operators.Abstractions` | The value objects of Operators, such as `OperatorAddress` and `OperatorRoleKey`, for a contracts project. |
-| `DylansTechStack.Pro.Operators.EntityFramework` | The tables of Operators in a context of your own, the repository and the registration of the service. |
+| `DylansTechStack.Pro.Operators.EntityFramework` | The tables `Operators`, `OperatorRoleGrants` and `OperatorRoles`, the repositories and the registration of the services. |
+| `DylansTechStack.Pro.Operators.Postgres` | The access function `holds_operator_permission` for the row access rules of an application with stored roles. |
 | `DylansTechStack.Pro.Operators.DataLoaders` | A GreenDonut DataLoader for operators by id. |
 | `DylansTechStack.Pro.Tenancy.SupportAccess` | [Support access](docs/support-access/overview.md), an optional part of Tenancy. An operator reads what a seat reads, after that seat gave consent. The package contains no database code. |
 | `DylansTechStack.Pro.Tenancy.SupportAccess.Abstractions` | The value objects of Support access, such as `SupportReason` and `SupportOperatorName`, for a contracts project. |

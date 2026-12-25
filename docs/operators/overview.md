@@ -30,8 +30,8 @@ operator, and the catalogue of Tenancy does not list the permission.
 
 ## How the pieces connect
 
-The diagram shows the classes of an application with stored roles. Purple: the operator and the role; grey: the roles that
-the code declares.
+The diagram shows the classes of an application with stored roles. Purple: the operator and the role; green: the
+roles that the code declares.
 
 ```mermaid
 classDiagram
@@ -66,10 +66,10 @@ classDiagram
     IOperatorRoleService --> OperatorRole : reads and changes
     OperatorRoleDefinition ..> OperatorRole : stored at the start
     classDef strong fill:#5b2ec933,stroke:#5b2ec9,stroke-width:2px
-    classDef muted fill:none,stroke:#9a9ab5,stroke-dasharray:4 3,color:#9a9ab5
+    classDef good fill:#1f8a5b26,stroke:#1f8a5b
     cssClass "Operator" strong
     cssClass "OperatorRole" strong
-    cssClass "OperatorRoleDefinition" muted
+    cssClass "OperatorRoleDefinition" good
 ```
 
 - **The operator** is the application's class, declared with a template. Orla is an operator.
@@ -109,7 +109,7 @@ flowchart LR
     classDef bad fill:#c93c3c24,stroke:#c93c3c
 ```
 
-`[OrOwn]` on an operator id in the request adds a second way through. An operator reads their own row then without the
+`[OrOwn]` on an operator id in the request adds a second way through. An operator then reads their own row without the
 permission ([A request for the operator themself](using-operators.md#a-request-for-the-operator-themself)).
 
 `[NoOperatorAccount]` refuses the account of an operator. An application puts it on a request that gives the caller a seat,
