@@ -813,8 +813,8 @@ outbox.AddSupportAccessDomainEvents();
 public sealed record AllowSupportAccessCommand(SupportNote? Note, SupportRequestId? Request) : IResultCommand<SupportConsent>, ITenantsRequest;
 ```
 
-- The client of the operator sends the id of the session in the header `Support-Session`, next to the header `Tenant`. The CORS policy of the
-  host allows the header (`TenantHeader.SupportSession`).
+- The client of the operator sends the id of the session in the header `Support-Session`, next to the header `Tenant`. The cross-origin resource sharing (CORS) policy
+  of the host allows the header (`TenantHeader.SupportSession`).
 - A session changes nothing. `SupportReadOnlyBehavior` refuses a command with `Tenancy.Support.Read-Only`. The client ends a session without
   the header `Support-Session`.
 - A header that names no live session of the caller in the tenant gives `Tenancy.Support.Ended`. The database function `current_seat()` checks

@@ -62,7 +62,9 @@ session.
 
 `AddSupportAccess(options => options.ConsentLifetime = TimeSpan.FromHours(2))` makes a consent shorter.
 
-A browser client on another origin sends the header `Support-Session`, so the CORS policy of the host allows the header:
+The browser checks the cross-origin resource sharing (CORS) policy of the host when the web app and the API have different origins. For
+example, the web app runs on `https://app.harborworks.example` and the API on `https://api.harborworks.example`. The CORS policy then allows
+the header `Support-Session`:
 
 ```csharp
 policy.WithHeaders("Authorization", "Content-Type", TenantHeader.Name, TenantHeader.SupportSession);
@@ -74,7 +76,7 @@ policy.WithHeaders("Authorization", "Content-Type", TenantHeader.Name, TenantHea
 `ICurrentUser` has no id in system work. The access check records the operator as the actor of the work, and the handler reads the
 actor from `TenancyUsers.Ambient`.
 
-**Tenants.Application/Operators/RequestSupportAccess.cs**
+**Tenants.Application/SupportAccess/RequestSupportAccess/RequestSupportAccess.cs**
 
 ```csharp
 [Operator]
@@ -98,7 +100,7 @@ the operator. The tenant reads the name. Take the name from a source that the op
 `ISupportAccessService` checks no permission. The attribute on the request names the permission. In the sample, a seat with
 `tenancy.settings.manage` answers a request and gives consent.
 
-**Tenants.Application/SupportAccess/AllowSupportAccess.cs**
+**Tenants.Application/SupportAccess/AllowSupportAccess/AllowSupportAccess.cs**
 
 ```csharp
 [RequiresPermission(TenancyPermissions.SettingsManage)]

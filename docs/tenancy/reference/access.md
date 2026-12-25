@@ -1598,7 +1598,7 @@ The primary constructor. The summary of the type describes what the constructor 
 - `seats`: Finds the caller's seats, and the tenant an operator names.
 - `options`: Which token roles are seated; signed-in users with the role `authenticated` when left out.
 - `operators`: Which token roles are operators'; none when left out.
-- `support`: Finds the support session of an operator. Without it, every support session is refused.
+- `support`: Finds the support session of an operator. Without a support session directory, tenant selection refuses every support session.
 
 #### `ResolveAsync(CurrentUserSnapshot, string?, CancellationToken)`
 
