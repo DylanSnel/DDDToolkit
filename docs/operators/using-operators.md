@@ -81,7 +81,7 @@ protected override void OnModelCreating(ModelBuilder modelBuilder)
 }
 ```
 
-## A request
+## A request that requires an operator permission
 
 The attribute names the permission. The handler calls the service. `IOperatorService` checks no permission.
 
@@ -199,7 +199,7 @@ services.AddOperators(options => options
     }));
 ```
 
-A stored role can have the permissions that a role in code has. Give the fixed role every permission of the application.
+A stored role can have only permissions that a role in code has. Another permission gets `Operators.Permission.Unknown`. Give the fixed role every permission of the application.
 
 **Backoffice.Infrastructure/BackofficeInfrastructure.cs**
 
