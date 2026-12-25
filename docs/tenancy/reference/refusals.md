@@ -100,7 +100,6 @@ services.AddDDDToolkitLocalization(options => options.AddResource<TenancyFailure
 | `InvalidSlug = "Tenancy.Tenant.Slug-Invalid"` | A slug does not follow the pattern. Argument: `Field`, which is `slug`. |
 | `RoleKeyInvalid = "Tenancy.Role.Key-Invalid"` | A role key that is not 1 to 64 lowercase letters, digits and single hyphens, such as `site-lead`. |
 | `InvalidPeriod = "Tenancy.Grant.Period-Invalid"` | A grant would end at or before its start. Argument: `Field`, which is `until`. |
-| `ReasonRequired = "Tenancy.Tenant.Reason-Required"` | A tenant would be suspended or closed without a reason. Argument: `Field`, which is `reason`. |
 | `UnknownPermission = "Tenancy.Role.Permission-Unknown"` | Permissions that are new to a role are unknown to the catalogue, or retired. Arguments: `Permissions`, the permissions refused, and `Field`, which is `permissions`. |
 | `PermissionNotForResource = "Tenancy.Role.Permission-NotForResource"` | A role with the audience [`RoleAudience.Resource`](aggregates.md#roleaudience) would hold permissions that act on the tenant or its units. Arguments: `Permissions`, the permissions refused, and `Field`, which is `permissions`. |
 | `RoleNotForUnit = "Tenancy.Role.NotForUnit"` | A person who joins through a domain would get a role with the audience [`RoleAudience.Resource`](aggregates.md#roleaudience). A role that a person gets at a unit has the audience [`RoleAudience.Organization`](aggregates.md#roleaudience). Argument: `Field`, which is `role`. |
@@ -831,20 +830,6 @@ A role's permissions are not expanded, or hold duplicates, or are out of order. 
 | Member | Summary |
 |---|---|
 | `override string Code { get; }` | The code from \[ErrorCode\]: `Tenancy.Role.Permissions-NotNormalized`. |
-| `override string Message { get; }` | The English message from \[ErrorCode\], filled in with the invariant culture. |
-| `override IReadOnlyDictionary<string, object?> Arguments { get; }` | The properties of the record, by name. |
-
-### `TenancyErrors.ReasonRequired`
-
-```csharp
-public sealed record ReasonRequired : InvalidError
-```
-
-A tenant would be suspended or closed without a reason. Argument: `Field`, which is `reason`.
-
-| Member | Summary |
-|---|---|
-| `override string Code { get; }` | The code from \[ErrorCode\]: `Tenancy.Tenant.Reason-Required`. |
 | `override string Message { get; }` | The English message from \[ErrorCode\], filled in with the invariant culture. |
 | `override IReadOnlyDictionary<string, object?> Arguments { get; }` | The properties of the record, by name. |
 

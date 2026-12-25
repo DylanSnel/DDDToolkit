@@ -783,6 +783,9 @@ Result<Tenant> harbor = await tenants.ProvisionAsync(
   role.
 - The provisioning save writes what the callbacks set. An event that your class raises in a callback is saved with
   the provisioning's events. When a callback throws, provisioning stops and nothing is saved.
+- `AdminIdentity` can be `null`, here the argument `identity`. The new tenant then has an organization, a root unit and roles, and
+  no seat. `ConfigureFirstSeat` does not run. System work in the tenant invites the first administrator with
+  `InvitationService.IssueAsync` ([Invitations](invitations.md)).
 - For later units, use the `configure` callback of `OrganizationService.AddUnitAsync`
   ([The kind of a unit](#the-kind-of-a-unit)). For later seats, use the callbacks of `SeatService.AddAsync` and of
   `InvitationService.AcceptAsync`

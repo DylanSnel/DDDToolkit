@@ -15,6 +15,11 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 - The pages `docs/operators/overview.md` and `docs/operators/using-operators.md` describe Operators of DTS Pro, a supporting
   domain for the people who run an application. The agent skill has the section Operators.
 
+### Changed
+
+- The pages of Tenancy and the agent skill describe `SuspendAsync` and `CloseAsync` without a reason, and a new tenant without an
+  administrator, both of DTS Pro.
+
 ## [0.71.0] - 2026-12-25
 
 DTS Pro 0.71.0 comes out with this release.

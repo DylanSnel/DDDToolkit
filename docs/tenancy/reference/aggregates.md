@@ -440,10 +440,10 @@ Every method that changes the tenant takes who makes the change, `by`, and puts 
 | `string? StatusReason { get; }` | The reason given by the last suspension or closure, or `null` when there was none. |
 | `bool IsActive { get; }` | Whether the tenant is in use. |
 | [`Activate(TenancyActor<TSeatId>?)`](#activatetenancyactortseatid) | Puts a provisioned tenant in use. |
-| [`Suspend(string, TenancyActor<TSeatId>?)`](#suspendstring-tenancyactortseatid) | Stops an active tenant for now. |
+| [`Suspend(string?, TenancyActor<TSeatId>?)`](#suspendstring-tenancyactortseatid) | Stops an active tenant for now. |
 | [`Reactivate(TenancyActor<TSeatId>?)`](#reactivatetenancyactortseatid) | Puts a suspended tenant back in use. |
 | [`Reopen(TenancyActor<TSeatId>?)`](#reopentenancyactortseatid) | Puts a closed tenant back in use. |
-| [`Close(string, TenancyActor<TSeatId>?)`](#closestring-tenancyactortseatid) | Stops an active or suspended tenant until system work reopens it. |
+| [`Close(string?, TenancyActor<TSeatId>?)`](#closestring-tenancyactortseatid) | Stops an active or suspended tenant until system work reopens it. |
 | [`ChangeShape(TenantShape, TenancyActor<TSeatId>?)`](#changeshapetenantshape-tenancyactortseatid) | Changes a flat tenant into a hierarchical one. |
 | [`GetOwnInvariantViolations()`](#getowninvariantviolations) | Runs the rules and `CheckInvariants()` of this aggregate, and returns every broken rule without throwing. |
 | [`EnsureOwnInvariants()`](#ensureowninvariants) | Runs the rules and `CheckInvariants()` of this aggregate, and throws when a rule is broken. |
@@ -477,10 +477,10 @@ Puts a provisioned tenant in use.
 
 **Returns**: A success, or `Tenancy.Tenant.State` when it is not being provisioned.
 
-#### `Suspend(string, TenancyActor<TSeatId>?)`
+#### `Suspend(string?, TenancyActor<TSeatId>?)`
 
 ```csharp
-public Result Suspend<TSeatId>(string reason, TenancyActor<TSeatId>? by = null)
+public Result Suspend<TSeatId>(string? reason, TenancyActor<TSeatId>? by = null)
     where TSeatId : struct, IEntityId, IEquatable<TSeatId>
 ```
 
@@ -488,14 +488,14 @@ Stops an active tenant for now.
 
 **Parameters**
 
-- `reason`: Why, kept as [`StatusReason`](#tenant-tenantaggregatettenantid). Required.
+- `reason`: Why, kept as [`StatusReason`](#tenant-tenantaggregatettenantid), or `null` for no reason. An empty text counts as no reason.
 - `by`: Who makes the change, for the event; `null` when nobody is named.
 
 **Type parameters**
 
 - `TSeatId`: The application's seat id, which the actor is closed over: a tenant does not know it by itself.
 
-**Returns**: A success, `Tenancy.Tenant.State` when it is not active, `Tenancy.Tenant.Reason-Required` without a reason, or `Tenancy.Name-Invalid` when the reason is longer than [`MaxReasonLength`](#tenant-tenantaggregatettenantid).
+**Returns**: A success, `Tenancy.Tenant.State` when it is not active, or `Tenancy.Name-Invalid` when the reason is longer than [`MaxReasonLength`](#tenant-tenantaggregatettenantid).
 
 #### `Reactivate(TenancyActor<TSeatId>?)`
 
@@ -535,10 +535,10 @@ Puts a closed tenant back in use. The seats of the tenant have the roles that th
 
 **Returns**: A success, or `Tenancy.Tenant.State` when the tenant is not closed.
 
-#### `Close(string, TenancyActor<TSeatId>?)`
+#### `Close(string?, TenancyActor<TSeatId>?)`
 
 ```csharp
-public Result Close<TSeatId>(string reason, TenancyActor<TSeatId>? by = null)
+public Result Close<TSeatId>(string? reason, TenancyActor<TSeatId>? by = null)
     where TSeatId : struct, IEntityId, IEquatable<TSeatId>
 ```
 
@@ -546,14 +546,14 @@ Stops an active or suspended tenant until system work reopens it. A tenant that 
 
 **Parameters**
 
-- `reason`: Why, kept as [`StatusReason`](#tenant-tenantaggregatettenantid). Required.
+- `reason`: Why, kept as [`StatusReason`](#tenant-tenantaggregatettenantid), or `null` for no reason. An empty text counts as no reason.
 - `by`: Who makes the change, for the event; `null` when nobody is named.
 
 **Type parameters**
 
 - `TSeatId`: The application's seat id, which the actor is closed over: a tenant does not know it by itself.
 
-**Returns**: A success, `Tenancy.Tenant.State` when it is being provisioned or already closed, `Tenancy.Tenant.Reason-Required` without a reason, or `Tenancy.Name-Invalid` when the reason is too long.
+**Returns**: A success, `Tenancy.Tenant.State` when it is being provisioned or already closed, or `Tenancy.Name-Invalid` when the reason is too long.
 
 #### `ChangeShape(TenantShape, TenancyActor<TSeatId>?)`
 
@@ -653,33 +653,6 @@ The status of a tenant. A provisioned tenant becomes active. System work in the 
 | `Suspended = 2` | Stopped for now, with a reason, and able to be reactivated. |
 | `Closed = 3` | Stopped, with a reason. The access check refuses every seat of the tenant. `ReopenAsync` makes the tenant active again. |
 
-### `TenantAggregate.ClosedAndSuspendedHaveAReason`
-
-```csharp
-public sealed class ClosedAndSuspendedHaveAReason : IInvariant<TenantAggregate<TTenantId>>
-```
-
-A suspended or closed tenant says why.
-
-| Member | Summary |
-|---|---|
-| `string Code { get; }` | A stable machine-readable identifier for this rule. A caller can branch on the code without matching on the message, so the message is no part of your API. `DTS.DDD.Analyzers` reads the code to report two rules on one entity that share a code. |
-| [`Check(TenantAggregate<TTenantId>)`](#checktenantaggregatettenantid) | Runs the rule. |
-
-#### `Check(TenantAggregate<TTenantId>)`
-
-```csharp
-public InvariantFailure? Check(TenantAggregate<TTenantId> entity)
-```
-
-Runs the rule. `Check` returns `null` when the rule holds. Otherwise `Check` returns an `InvariantFailure` that says what is wrong and can name the values that broke the rule. A string converts to `InvariantFailure`. A rule that names values adds the values with `InvariantFailure.With`, so the message can be translated.
-
-`Check` returns no `InvariantViolation`, because `Check` runs for every changed entity on every save. When the rule holds, `Check` returns `null` and allocates nothing. The caller pairs the failure with `IInvariant.Code`, so the code is written in one place.
-
-**Parameters**
-
-- `entity`: The object to check. Never `null`.
-
 ### `TenantAggregate.SlugIsValid`
 
 ```csharp
@@ -691,7 +664,7 @@ The slug follows the pattern. A slug is only ever set from a valid one, so this 
 | Member | Summary |
 |---|---|
 | `string Code { get; }` | A stable machine-readable identifier for this rule. A caller can branch on the code without matching on the message, so the message is no part of your API. `DTS.DDD.Analyzers` reads the code to report two rules on one entity that share a code. |
-| [`Check(TenantAggregate<TTenantId>)`](#checktenantaggregatettenantid-1) | Runs the rule. |
+| [`Check(TenantAggregate<TTenantId>)`](#checktenantaggregatettenantid) | Runs the rule. |
 
 #### `Check(TenantAggregate<TTenantId>)`
 
@@ -769,15 +742,15 @@ A tenant was closed. `TenantReopened` follows when system work in the tenant reo
 
 | Member | Summary |
 |---|---|
-| [`TenantClosed(TTenantId, string, TenancyActor<TSeatId>?)`](#tenantclosedttenantid-string-tenancyactortseatid) | The primary constructor. The summary of the type describes what the constructor makes. |
+| [`TenantClosed(TTenantId, string?, TenancyActor<TSeatId>?)`](#tenantclosedttenantid-string-tenancyactortseatid) | The primary constructor. The summary of the type describes what the constructor makes. |
 | `TTenantId TenantId { get; init; }` | The tenant closed. |
-| `string Reason { get; init; }` | Why it was closed, as the command gave it. |
+| `string? Reason { get; init; }` | Why it was closed, as the command gave it, or `null` when the command gave no reason. |
 | `TenancyActor<TSeatId>? By { get; init; }` | The actor who closed the tenant ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)). The actor is a seat, the system, an operator, a token or an integration. The value is `null` when code changed the aggregate outside the services of the package and passed no actor. |
 
-#### `TenantClosed(TTenantId, string, TenancyActor<TSeatId>?)`
+#### `TenantClosed(TTenantId, string?, TenancyActor<TSeatId>?)`
 
 ```csharp
-public TenantClosed(TTenantId TenantId, string Reason, TenancyActor<TSeatId>? By)
+public TenantClosed(TTenantId TenantId, string? Reason, TenancyActor<TSeatId>? By)
 ```
 
 The primary constructor. The summary of the type describes what the constructor makes.
@@ -785,7 +758,7 @@ The primary constructor. The summary of the type describes what the constructor 
 **Parameters**
 
 - `TenantId`: The tenant closed.
-- `Reason`: Why it was closed, as the command gave it.
+- `Reason`: Why it was closed, as the command gave it, or `null` when the command gave no reason.
 - `By`: The actor who closed the tenant ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)). The actor is a seat, the system, an operator, a token or an integration. The value is `null` when code changed the aggregate outside the services of the package and passed no actor.
 
 ### `TenantProvisioned<TTenantId, TSeatId>`
@@ -932,15 +905,15 @@ A tenant was suspended.
 
 | Member | Summary |
 |---|---|
-| [`TenantSuspended(TTenantId, string, TenancyActor<TSeatId>?)`](#tenantsuspendedttenantid-string-tenancyactortseatid) | The primary constructor. The summary of the type describes what the constructor makes. |
+| [`TenantSuspended(TTenantId, string?, TenancyActor<TSeatId>?)`](#tenantsuspendedttenantid-string-tenancyactortseatid) | The primary constructor. The summary of the type describes what the constructor makes. |
 | `TTenantId TenantId { get; init; }` | The tenant suspended. |
-| `string Reason { get; init; }` | Why it was suspended, as the command gave it. |
+| `string? Reason { get; init; }` | Why it was suspended, as the command gave it, or `null` when the command gave no reason. |
 | `TenancyActor<TSeatId>? By { get; init; }` | Who made the change: the actor of the caller whose command raised it, a seat as itself, or the system, an operator, a token or an integration the work was begun for ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)). `null` only where the aggregate was changed outside the package's services, with no actor handed to it. |
 
-#### `TenantSuspended(TTenantId, string, TenancyActor<TSeatId>?)`
+#### `TenantSuspended(TTenantId, string?, TenancyActor<TSeatId>?)`
 
 ```csharp
-public TenantSuspended(TTenantId TenantId, string Reason, TenancyActor<TSeatId>? By)
+public TenantSuspended(TTenantId TenantId, string? Reason, TenancyActor<TSeatId>? By)
 ```
 
 The primary constructor. The summary of the type describes what the constructor makes.
@@ -948,7 +921,7 @@ The primary constructor. The summary of the type describes what the constructor 
 **Parameters**
 
 - `TenantId`: The tenant suspended.
-- `Reason`: Why it was suspended, as the command gave it.
+- `Reason`: Why it was suspended, as the command gave it, or `null` when the command gave no reason.
 - `By`: Who made the change: the actor of the caller whose command raised it, a seat as itself, or the system, an operator, a token or an integration the work was begun for ([`TenancyActor<TSeatId>`](access.md#tenancyactortseatid)). `null` only where the aggregate was changed outside the package's services, with no actor handed to it.
 
 ## Organization

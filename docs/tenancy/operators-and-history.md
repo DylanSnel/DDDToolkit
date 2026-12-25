@@ -116,6 +116,8 @@ flowchart LR
     class suspended,closed bad
 ```
 
+- The reason of `SuspendAsync` and `CloseAsync` can be `null`. The tenant then keeps no reason, and the events `TenantSuspended`
+  and `TenantClosed` have no reason either. A command that requires a reason checks the reason itself.
 - Closing a tenant deletes no rows. After `ReopenAsync`, the seats, the units, the roles and the grants are as they were
   at the closing. For example, Ada is an administrator of Harbor Works again.
 - `ReopenAsync` refuses a tenant that is not closed. The refusal code is `Tenancy.Tenant.State`. Use `ReactivateAsync` for a
