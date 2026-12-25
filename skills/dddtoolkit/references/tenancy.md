@@ -366,7 +366,8 @@ public sealed partial class ShopSeat
   `Membership.Member.NotFromPlace`. A guest who leaves the crew has no access to the shift, and no member row changes. Write no
   event handler that removes the guest from each shift.
 - **`managersWriteMembers: true` on `MembershipRules.For<Workshop>(...)` lets a seat that manages members save them on Postgres without a
-  `[RowAccess<Workshop>(RowOperations.Change)]` rule.** The seat changes no column of the workshop but `Version`. The default is `false`.
+  `[RowAccess<Workshop>(RowOperations.Change)]` rule.** The seat can change only the
+  `Version` column of the workshop. The default is `false`.
 - **A limit on roles per resource or per giver is an `IMemberRolePolicy<WorkshopId, RoleId>`** with
   `MayHoldAsync(workshop, role, giver, cancellationToken)`. `giver` is the kind of the seat of the caller, and `null` for system work.
 - **A query for an access check takes `db.Tenancy().RolesThatGive(permission)`.** `RolesWithPermission` returns nothing to a seat
