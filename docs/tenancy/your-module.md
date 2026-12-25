@@ -813,12 +813,12 @@ Result<Tenant> harbor = await tenants.ProvisionAsync(
 
 ### A tenant without an administrator
 
-An operator can make a tenant for a customer who has no account yet. Pass `null` as `AdminIdentity`. The new tenant has an
+An operator can make a tenant for a customer before the application knows the identity of an administrator. Pass `null` as `AdminIdentity`. The new tenant has an
 organization, a root unit and the starter roles, and has no seat. System work in the tenant then invites the first
 administrator with `InvitationService.IssueAsync` ([Invitations](invitations.md)).
 
 In the sample, the operator Orla makes the tenant Eastport and invites Vic. The diagram shows the state after each step.
-Purple: the tenant without a seat; green: the first seat; grey: the work of the operator and the open invitation.
+Purple: the tenant without a seat; green: the first seat.
 
 ```mermaid
 flowchart LR
@@ -828,10 +828,8 @@ flowchart LR
 
     classDef strong fill:#5b2ec933,stroke:#5b2ec9,stroke-width:2px
     classDef good fill:#1f8a5b26,stroke:#1f8a5b
-    classDef muted fill:none,stroke:#9a9ab5,stroke-dasharray:4 3,color:#9a9ab5
     class tenant strong
     class seat good
-    class orla,invitation muted
 ```
 
 **`Tenants.Application/Operators/Commands/ProvisionTenant.cs`**
@@ -844,6 +842,8 @@ public sealed record ProvisionTenantCommand(string Slug, string Name, string Adm
 ```
 
 The handler chooses the id of the root and the id of the administrators' role, because the invitation needs both:
+
+**`Tenants.Application/Operators/Commands/ProvisionTenant.cs`**
 
 ```csharp
 var root = OrganizationUnitId.CreateSequential();
