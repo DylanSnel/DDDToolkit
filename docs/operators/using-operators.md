@@ -51,8 +51,8 @@ public static class OperatorPermissionNames
 }
 ```
 
-`AddOperators` declares the roles. Each role has a key and its permissions. `AddOperatorAccess` adds the check of
-`[RequiresOperatorPermission]` to the requests of one module.
+`AddOperators` declares the roles. Each role has a key and its permissions. `AddOperatorAccess` adds the checks of
+`[RequiresOperatorPermission]` and `[NoOperatorAccount]` to the requests of one module.
 
 **Backoffice.Application/BackofficeApplication.cs**
 
@@ -97,6 +97,52 @@ public sealed class AddOperatorCommandHandler(IOperatorService operators) : IRes
         => await operators.AddAsync(command.Address, command.Name, cancellationToken);
 }
 ```
+
+### A request for the operator themself
+
+An operator without the permission `platform.operators.view` may still read their own row. `[OrOwn]` on the operator id
+declares this. The access check lets the caller through when the id is the operator of the caller, or when a role of the caller
+has the permission.
+
+**Backoffice.Application/Staff/GetOperator/GetOperator.cs**
+
+```csharp
+[RequiresOperatorPermission(OperatorPermissionNames.View)]
+public sealed record GetOperatorQuery([OrOwn] OperatorId Operator) : IResultQuery<Operator>, IBackofficeRequest;
+```
+
+The template marks the account of the operator with `[Owner]`, so the application registers nothing for `[OrOwn]`. The refusal
+is `Access.Refused`, with the reasons of both ways.
+
+### Requests that an operator account may not send
+
+An application can decide that an account is for an operator or for a customer, and never for both. `[NoOperatorAccount]`
+refuses the account of an operator with `Operators.Caller.IsOperator`. Put the attribute on every request that gives the
+caller a seat.
+
+**Tenants.Application/Invitations/AcceptInvitation/AcceptInvitation.cs**
+
+```csharp
+[NoOperatorAccount]
+public sealed record AcceptInvitationCommand([Secret] string Token) : IResultCommand<Seat>, ITenantsRequest;
+```
+
+The access check reads a claim of the token and reads no table, so the module of the request needs no access to the table
+`Operators`. `RecognizeAccountsBy` names the claim. The attribute also requires a signed-in caller. The module of the request
+calls `AddOperatorAccess`.
+
+**Host/Program.cs**
+
+```csharp
+services.AddOperators(options => options
+    .AddRole(OperatorRoles.Admin, OperatorPermissionNames.View, OperatorPermissionNames.Manage)
+    .RecognizeAccountsBy("operator_account"));   // the claim has the value true
+services.AddOperatorAccess<ITenantsRequest>();
+```
+
+The application writes the claim where the identity provider makes the token, for example in the custom access token hook of
+Supabase Auth. A person who becomes an operator passes the access check until the next token. A request with the attribute
+throws an `InvalidOperationException` when the application did not call `RecognizeAccountsBy`.
 
 ## The methods of `IOperatorService`
 
@@ -302,6 +348,7 @@ The events hold ids and the key of the role. The outbox stores each event and se
 |---|---|
 | `Operators.Caller.NotAnOperator` | The caller is no active operator. |
 | `Operators.Caller.NotPermitted` | No role of the operator has the permission. |
+| `Operators.Caller.IsOperator` | The caller has the account of an operator, and the request has `[NoOperatorAccount]`. |
 | `Operators.Operator.NotFound` | No operator has the id. |
 | `Operators.Operator.NotActive` | The operator left, so the operator gets no role and cannot leave again. |
 | `Operators.Operator.Offboard-Self` | An operator would offboard themself. |
