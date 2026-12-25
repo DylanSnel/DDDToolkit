@@ -11,7 +11,9 @@ tutorial sets this up in [steps 3 to 5](tutorial.md#step-3-where-it-is-stored).
 
 ## The six functions
 
-`DTS.Membership.Postgres` writes six functions per resource, from the same rules that the access
+`DTS.Membership.Postgres` writes six functions per resource, and one more for each of two settings
+([`managersWriteMembers`](#managers-write-the-members-without-a-change-rule) and
+[`MembersComeFromHere`](#members-from-a-place)). The package writes the functions from the same rules that the access
 manager and `WhereIHold` read in C#. For `documents`:
 
 | Function | Returns | Your rules call it through |
@@ -322,6 +324,45 @@ CASE WHEN "InOrganization" THEN "DocumentId" IN (SELECT held.id FROM documents_w
 - **`documents_where_i_hold` filters by the caller's own row.** A guest passes the lock for a guest's row only where
   `documents.guests.share` lists `guest` and a role of the guest gives it
   ([A kind outside the organization that manages members](permissions-and-roles.md#a-kind-outside-the-organization-that-manages-members)).
+
+### Managers write the members without a change rule
+
+Each save of the members raises the `Version` of the resource. So the caller needs a row access rule for a change of the
+resource, such as `[RowAccess<Crew>(RowOperations.Change)]`. That rule also lets the caller change the name of the crew with SQL.
+
+`managersWriteMembers: true` replaces that rule for the callers who manage the members:
+
+```csharp
+public static MembershipRules Rules { get; } = MembershipRules.For<Crew>(
+    Roles.External(TenancyFunctions.RolesWithPermission, sets: [...]),
+    managersWriteMembers: true);
+```
+
+The access file then has these policies for `authenticated`:
+
+| Policy | Lets a caller with a permission that manages members |
+|---|---|
+| "Managers raise the version" on the resource | raise the `Version` of the resource. The function `crews_row_kept` compares the new row with the stored row and refuses a change of another column. |
+| The policies on the two member tables | add, change and remove the rows of the members and of their roles. The lock policies still require the permission that manages the role set of the row. |
+
+- The default is `false`. The access file then has none of these policies.
+- The caller needs your row access rule for reading the resource. Without a rule for `RowOperations.Read` for `RowAccessRoles.User`,
+  the export writes none of these policies.
+- A signed-in user with the permission can also write the member rows with SQL, past the member service. The checks of the member
+  service that run in C# only, such as an `IMemberRolePolicy`, do not apply to such a statement. Write a restrictive
+  row access rule for a limit that must also hold there.
+- `MembershipRules.For` throws an `ArgumentException` when the setting is `true` and no permission manages members.
+
+The sample uses the setting for the workshops. A lead changes the staff of a workshop, and no rule lets a seat change a workshop.
+
+### Members from a place
+
+A resource with `[At(MembersComeFromHere = true)]` has one more function, for example `crews_from_place`. The function takes
+a crew that the caller sees and one seat, and returns the seat when it is a member now of the company of the crew. The functions `crews_as_member`, `crews_as_member_with`,
+`crews_fellow_members` and `crews_hold` count the row of a member from outside the organization only while that seat is a member of the company.
+A restrictive policy on the member table refuses a new row for a person of another company. The start-up check refuses a
+database without the function. See
+[Members from the company of a crew](beside-an-organization.md#members-from-the-company-of-a-crew).
 
 ### The kind guard
 

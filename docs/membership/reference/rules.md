@@ -40,6 +40,8 @@ Three things are said apart from each other, and any of the one goes with any of
 | `string Name { get; }` | The resource's name, such as `documents`. Every error about the resource carries it as the argument `Resource`, and its functions in the database are named after it. |
 | `MembershipFunctions Functions { get; }` | The names of the resource's set functions in the database, which follow from its name. |
 | `MemberSource Members { get; }` | Who the caller is as a member. |
+| `IReadOnlyList<string> ManagingPermissions { get; }` | The permissions with which a caller changes member rows: the permission that manages each role set, and the one that names the owner. |
+| `bool ManagersWriteMembers { get; }` | Whether the access file lets a signed-in user with one of [`ManagingPermissions`](#membershiprules) write the member rows of the resource without a row access rule of the application for a change of the resource. The user can raise the `Version` of the resource, as each save of its members does, and change no other column of it. The restrictive policies of Membership still hold each member row to the permission that manages its role set. |
 | `Roles Roles { get; }` | Where the roles a member holds come from, and the roles declared in code. |
 | [`ReachFromAbove`](#reachfromabove) | Whether a resource is reached from above as well as through its members. |
 | `IReadOnlyList<ResourcePermission> Permissions { get; }` | The permissions on the resource, each once, as they are declared: every permission asked about on a resource of this kind. |
@@ -53,7 +55,7 @@ Three things are said apart from each other, and any of the one goes with any of
 | `IReadOnlyList<string> SystemScopes { get; }` | The scopes whose work is the application's own for this resource: work that runs as `CurrentUserSnapshot.SystemIn` in one of them holds every permission on every resource of this kind, as `CurrentUserSnapshot.System` does. The module's own scope unless the rules say otherwise; work in any other scope holds nothing on a resource, since a scope is a module's own and another module's work is not above this resource's rules. |
 | `IReadOnlyList<RoleSet> Sets { get; }` | The role sets, at least one, in the order they are declared. The first is the resource's own. |
 | `RoleSet FirstSet { get; }` | The first role set: the resource's own, managed with the permission marked `ManagesMembers`. |
-| [`For(Roles, MemberSource?, bool, IReadOnlyList<string>?)`](#forroles-membersource-bool-ireadonlyliststring) | The rules of the resource `TResource`. |
+| [`For(Roles, MemberSource?, bool, IReadOnlyList<string>?, bool)`](#forroles-membersource-bool-ireadonlyliststring-bool) | The rules of the resource `TResource`. |
 | [`NameOf()`](#nameof) | The name of `TResource` ([`IMembershipResource.MembershipName`](resource-and-members.md#imembershipresource)), such as `documents`. |
 | [`MembershipGives(string)`](#membershipgivesstring) | Whether being a member gives `permission` by itself, whatever roles the member holds. |
 | [`OwnerHolds(string)`](#ownerholdsstring) | Whether a resource's owner holds `permission` on it by being its owner: so for every one of [`OwnerPermissions`](#membershiprules), and for no other permission, with no end. |
@@ -148,14 +150,15 @@ The permission that names the owner of a resource, the one marked `NamesOwner`, 
 
 Whoever holds it by owning the resource alone holds it no longer once the owner has changed, and what a hand-over writes after that is then not its to write. A hand-over by the owner itself is saved as the application's own work; one by somebody who holds it through a role, or from above, as the caller.
 
-#### `For(Roles, MemberSource?, bool, IReadOnlyList<string>?)`
+#### `For(Roles, MemberSource?, bool, IReadOnlyList<string>?, bool)`
 
 ```csharp
 public static MembershipRules For<TResource>(
     Roles roles,
     MemberSource? members = null,
     bool reachFromAbove = false,
-    IReadOnlyList<string>? systemScopes = null)
+    IReadOnlyList<string>? systemScopes = null,
+    bool managersWriteMembers = false)
     where TResource : class, IMembershipResource
 ```
 
@@ -167,6 +170,7 @@ The rules of the resource `TResource`.
 - `members`: Who the caller is as a member; left out, it follows from what a member is known by ([`MemberSource.Inferred`](#inferred)): the caller's seat for the seat id of a package that keeps an organization's seats, the caller's user id for an id over a Guid.
 - `reachFromAbove`: `true` lets a permission held where the resource hangs, or above it, reach the resource ([`ReachFromAbove`](#reachfromabove)). The resource is reached from each of its places, the properties its class marks `[At]`, that something answers for the place's kind. The rules name no place and no function. Left out, or `false`, a resource is reached through its members and by its owner alone. Said, one permission is held by every member ([`OnAttribute.EveryMember`](#everymember)), and what is held above sees a resource by that permission.
 - `systemScopes`: The scopes whose system work holds every permission on every resource of this kind ([`SystemScopes`](#membershiprules)). Left out, the scope of the module that declares the resource ([`IMembershipResource.MembershipScope`](resource-and-members.md#imembershipresource)): `boards` for the module `Boards`, so work begun as `CurrentUserSnapshot.SystemIn("boards")` does what it needs on boards. Said, the scopes named and no other: name the module's own among them to keep it, and say `[]` for no system work in a scope at all.
+- `managersWriteMembers`: `true` makes the access file of the resource let a signed-in user with a permission that manages members write the member rows and raise the version of the resource ([`ManagersWriteMembers`](#membershiprules)). Left out, or `false`, a row access rule of the application lets that user change the resource, as `[RowAccess<Crew>(RowOperations.Change)]` does. The parameter has an effect only on a database with row level security (RLS).
 
 **Type parameters**
 
@@ -488,6 +492,8 @@ The names of the five set functions a database answers a resource's membership q
 | `string HeldOn { get; init; }` | Answers, for a permission, the ids of the resources the caller holds the permission on. |
 | `string FellowMembers { get; init; }` | Answers the ids of the members, now, of every resource the caller is a member of now, the caller among them: the people on the projects a seat works on, which a read rule on the application's seat class may ask. |
 | `string Hold { get; init; }` | Answers, for a permission and one resource the caller sees, how the caller holds the permission there: as a member, from above, and until when; no row for a resource the caller does not see. It is the question `HoldAsync` asks, in one small statement, where the database has it. |
+| `string FromPlace { get; init; }` | Answers, for one resource the caller sees and one member id, that id when it is a member now of the place that the members of the resource come from. The export writes it for a resource with `[At(MembersComeFromHere = true)]`. |
+| `string RowKept { get; init; }` | Answers, for one resource on which the caller manages members and a changed row of that resource, whether the row differs from the stored row in its version alone. The export writes it for rules with [`MembershipRules.ManagersWriteMembers`](#membershiprules). |
 | [`For(string)`](#forstring) | The names a resource's functions have: `documents_as_member`, `documents_as_member_with`, `documents_i_see`, `documents_where_i_hold` and `documents_fellow_members` and `documents_hold` for the resource named `documents`. |
 
 #### `MembershipFunctions(string, string, string, string, string, string)`

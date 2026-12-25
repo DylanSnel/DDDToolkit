@@ -7892,6 +7892,7 @@ The part of [`ITenancyClient<TSeatId, TUnitId, TRoleId>`](#itenancyclienttseatid
 | Member | Summary |
 |---|---|
 | [`FindRoleAsync(TRoleId, CancellationToken)`](#findroleasynctroleid-cancellationtoken) | The role `role`, archived or not, or `null` when the current tenant has no such role. |
+| [`FindRoleToAdmitAsync(TRoleId, CancellationToken)`](#findroletoadmitasynctroleid-cancellationtoken) | The active role `role` of the current tenant, also when the caller may not list the roles, or `null` for an archived role and an unknown id. |
 | [`RolesByIdAsync(IReadOnlyCollection<TRoleId>, CancellationToken)`](#rolesbyidasyncireadonlycollectiontroleid-cancellationtoken) | The roles of `roles` that the current tenant has, archived ones included, by their id. |
 | [`ListActiveRolesAsync(CancellationToken)`](#listactiverolesasynccancellationtoken) | The active roles of the current tenant, in the order of their ids. |
 | [`FindStarterRoleAsync(string, CancellationToken)`](#findstarterroleasyncstring-cancellationtoken) | The active role that the current tenant has as its copy of the starter role `starterRole`, or `null` when the tenant has no such role or archived it. |
@@ -7903,6 +7904,19 @@ Task<TenancyRole<TRoleId>?> FindRoleAsync(TRoleId role, CancellationToken cancel
 ```
 
 The role `role`, archived or not, or `null` when the current tenant has no such role.
+
+**Parameters**
+
+- `role`: The id of the role.
+- `cancellationToken`: Cancels the read.
+
+#### `FindRoleToAdmitAsync(TRoleId, CancellationToken)`
+
+```csharp
+Task<TenancyRole<TRoleId>?> FindRoleToAdmitAsync(TRoleId role, CancellationToken cancellationToken)
+```
+
+The active role `role` of the current tenant, also when the caller may not list the roles, or `null` for an archived role and an unknown id. Call this method for a role that the caller gives to a member. [`FindRoleAsync`](#findroleasynctroleid-cancellationtoken) returns no role to a seat outside the organization while `ApplicationCatalogue.NarrowOutsideSeats` is on.
 
 **Parameters**
 

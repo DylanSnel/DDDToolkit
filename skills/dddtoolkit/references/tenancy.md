@@ -350,9 +350,17 @@ public sealed partial class ShopSeat
   gives a role with `Outside` only to a member of the kinds of the role. The member service refuses the role for another member with
   `Membership.Role.NotInSet`. A permission that a guest holds lists the guest's kind in `Kinds`.
 - **A kind outside the organization manages members only with `membersMayManage: true` on its `RoleSet.Named`.** The host refuses to
-  start when a permission that manages access lists a kind outside the organization without the setting. With `Roles.External` and
-  `NarrowOutsideSeats` on (the default), a manager outside the organization adds members without a role. A caller inside the
-  organization gives the role.
+  start when a permission that manages access lists a kind outside the organization without the setting. With `Roles.External`, that
+  manager also gives a role by its id. `NarrowOutsideSeats` (on by default) still hides the list of roles, so a role picker for that manager
+  needs a query of the application.
+- **`[At(MembersComeFromHere = true)] public CompanyId CompanyId` limits the members from outside the organization to the members of that
+  company.** The company is a resource with members in the same `DbContext`. The member service refuses another person with
+  `Membership.Member.NotFromPlace`. A person who leaves the company has no access to the resource, and no member row changes. Write no
+  event handler that removes the person from each resource.
+- **`managersWriteMembers: true` on `MembershipRules.For<Crew>(...)` lets a seat that manages members save them on Postgres without a
+  `[RowAccess<Crew>(RowOperations.Change)]` rule.** The seat changes no column of the crew but `Version`. The default is `false`.
+- **A limit on roles per resource or per giver is an `IMemberRolePolicy<CrewId, RoleId>`** with
+  `MayHoldAsync(crew, role, giver, cancellationToken)`. `giver` is the kind of the seat of the caller, and `null` for system work.
 - **A query for an access check takes `db.Tenancy().RolesThatGive(permission)`.** `RolesWithPermission` returns nothing to a seat
   outside the organization while `NarrowOutsideSeats` is on.
 - **A role can be for one resource.** `roles.CreateForResourceAsync(workshop.Id.Value, name, description, permissions, ct)`

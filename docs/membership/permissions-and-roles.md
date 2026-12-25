@@ -174,6 +174,23 @@ return await staff.AddAsync(command.Folder, command.Staff, command.Role, command
     [for as long as the caller sees the resource](beside-an-organization.md#reach-from-above).
 - **`MemberHold.Via`** says how the caller holds the permission (`Members`, `Above` or `System`), for a rule that
   depends on it.
+- **Limit the roles per resource and per giver with an `IMemberRolePolicy`.** The member service calls the policy each time that a
+  caller gives a role. The policy gets the resource, the role and the kind of the seat of the caller. `giver` is `null` for system
+  work. This policy lets a leader outside the organization give only the roles that the crew allows:
+
+```csharp
+public sealed class CrewRolePolicy(HarborContext db) : IMemberRolePolicy<CrewId, RoleId>
+{
+    public async ValueTask<bool> MayHoldAsync(CrewId crew, RoleId role, MemberKind? giver, CancellationToken cancellationToken)
+        => giver is not { InOrganization: false }
+           || await db.CrewRoles.AnyAsync(allowed => allowed.CrewId == crew && allowed.RoleId == role, cancellationToken);
+}
+
+services.AddScoped<IMemberRolePolicy<CrewId, RoleId>, CrewRolePolicy>();
+```
+
+  The refusal is `Membership.Role.NotForMembers`. A policy about the role alone implements `MayHoldAsync(role, cancellationToken)`.
+  The policy runs in C# only. No policy of the database checks this limit.
 - **The package adds no rule of this kind.** Neither "no longer than your own hold" nor "never to yourself" is built
   in.
 - **The permission's `Kinds` say which kinds manage members.** A permission marked `ManagesMembers`, or named as a
@@ -414,8 +431,8 @@ RoleSet.Named("Guests", kinds: [HarborSeatKinds.Guest],
   Team.
 - **Without `HarborSeatKinds.Guest` in the list, nothing changes.** The rules refuse `guest-host`, and no role gives a
   guest the permission.
-- **With the tenant's roles (`Roles.External`), a guest gives no role while `NarrowOutsideSeats` is on.** A guest then reads no roles
-  of the tenant. The guest adds a member without a role
+- **With the tenant's roles (`Roles.External`), a guest gives a role by its id.** The member service reads that one role through
+  `role_to_admit(role)`. While `NarrowOutsideSeats` is on, a guest still lists no roles of the tenant
   ([Several kinds outside the organization](beside-an-organization.md#several-kinds-outside-the-organization)).
 - **A guest adds a seat it does not read.** While `NarrowOutsideSeats` is on, a guest reads its own seats and the
   seats of its fellow members alone

@@ -541,6 +541,7 @@ A model may map several kinds of resource with members, each marked on its own e
 | `MembersAnnotation = "DDDToolkit:Membership:Members"` | The annotation `HasMembers` leaves on a resource's entity type: the name of the property that holds its members. |
 | `OwnerAnnotation = "DDDToolkit:Membership:Owner"` | The annotation `HasMembers` leaves on a resource's entity type: the name of the property that holds its owner. |
 | `PlacesAnnotation = "DDDToolkit:Membership:Places"` | The annotation `HasMembers` leaves on the entity type of a resource that says where it hangs: the names of the properties it marks `[At]`, one for each kind of place, ordered by name, as a `string` array. |
+| `MembersFromAnnotation = "DDDToolkit:Membership:MembersFrom"` | The annotation `HasMembers` leaves on the entity type of a resource whose members come from a place: the name of the property marked `[At(MembersComeFromHere = true)]`. |
 | `RoleOfAnnotation = "DDDToolkit:Membership:RoleOf"` | The annotation `IsCustomRole` leaves on the entity type of a role class: the full name of the resource the roles are of, as its template names it. |
 | [`MembersOf(IEntityType)`](#membersofientitytype) | The members of `resource`, as `HasMembers` mapped them, or `null` for an entity type it was not called on. |
 | [`For(IModel, Type)`](#forimodel-type) | The resource whose members are of `memberClass`, with those members, or `null` when `model` maps no such resource: a context of another module. |
@@ -560,7 +561,7 @@ The members of `resource`, as `HasMembers` mapped them, or `null` for an entity 
 **Exceptions**
 
 - `ArgumentNullException`: `resource` is null.
-- `InvalidOperationException`: The entity type is marked, and the model no longer has what the mark names: the mapping was changed after `HasMembers`. Or the resource was given another key after its members were mapped, which does not reach their tables. Or the model maps two role classes for the resource, or a role class without what `IsCustomRole` maps of it.
+- `InvalidOperationException`: The entity type is marked, and the model no longer has what the mark names: the mapping was changed after `HasMembers`. Or the resource was given another key after its members were mapped, which does not reach their tables. Or the model maps two role classes for the resource, or a role class without what `IsCustomRole` maps of it. Or the members come from a place that the model does not map with members of the same member id.
 
 #### `For(IModel, Type)`
 
@@ -597,6 +598,7 @@ A resource with its members, as one model maps them with `HasMembers`: the resou
 | `IEntityType Roles { get; init; }` | The entity type of the roles members hold, in a table of its own, owned by the member. |
 | `IReadOnlyList<IProperty> Places { get; init; }` | The resource's properties that say where it hangs, the ones its class marks `[At]`, one for each kind of place, ordered by name. Empty for a resource that marks none. A permission held from above is compared with them. |
 | `IEntityType? RoleClass { get; init; }` | The entity type of the application's role class for this resource, mapped with `IsCustomRole`, or `null` when the model maps none: the rows a role's permissions are read from, for a resource whose roles are kept. |
+| `MembersFrom? MembersFrom { get; init; }` | The place that the members from outside the organization come from, for a resource that marks a property `[At(MembersComeFromHere = true)]`. `null` for any other resource. |
 | `Type MemberClass { get; }` | The application's member class. |
 | [`PlaceOf(Type)`](#placeoftype) | The place of the kind `kind`: the property whose type, without `Nullable<T>`, is `kind`. |
 
@@ -640,6 +642,33 @@ The place of the kind `kind`: the property whose type, without `Nullable<T>`, is
 **Exceptions**
 
 - `ArgumentNullException`: `kind` is null.
+
+### `MembersFrom`
+
+```csharp
+public sealed record MembersFrom
+```
+
+The place that the members of a resource come from: another resource with members in the same model, by the same member id.
+
+| Member | Summary |
+|---|---|
+| [`MembersFrom(IProperty, MemberMapping)`](#membersfromiproperty-membermapping) | The primary constructor. The summary of the type describes what the constructor makes. |
+| `IProperty At { get; init; }` | The property of the resource that holds the id of the place, marked `[At(MembersComeFromHere = true)]`. |
+| `MemberMapping Place { get; init; }` | The place, with its members. |
+
+#### `MembersFrom(IProperty, MemberMapping)`
+
+```csharp
+public MembersFrom(IProperty At, MemberMapping Place)
+```
+
+The primary constructor. The summary of the type describes what the constructor makes.
+
+**Parameters**
+
+- `At`: The property of the resource that holds the id of the place, marked `[At(MembersComeFromHere = true)]`.
+- `Place`: The place, with its members.
 
 ## Queries
 

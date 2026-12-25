@@ -339,7 +339,9 @@ What a change checks, in this order:
 2. **Who may go on the list.** An active member, where you registered an `IMemberDirectory`. A role that exists for
    the resource and that a member may hold. With Tenancy, the join answers both ([With Tenancy](beside-an-organization.md#with-tenancy)).
    The member's kind comes from `IMemberKinds`, which the join registers too, and decides the member's role set
-   ([The member's kind](#the-members-kind)).
+   ([The member's kind](#the-members-kind)). After the load, the service checks that a member from outside the organization is a
+   member of the place marked `[At(MembersComeFromHere = true)]`, where the resource marks one
+   ([Members from the company of a crew](beside-an-organization.md#members-from-the-company-of-a-crew)).
 3. **The load**, at the version named. A resource at another version is a 409.
 4. **The change.** Your guard, `OnChangingMembers()`, runs first. Then the member list applies its
    [rules](#rules-of-the-member-list), and the hook of the change runs.

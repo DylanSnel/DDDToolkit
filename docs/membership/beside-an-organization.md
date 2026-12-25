@@ -205,6 +205,67 @@ services.AddScoped<IHoldersAtPlace<BoardId, BerthId, UserId>, PeopleOfTheBerth>(
 With Tenancy, the class that Membership's generator writes for the member class implements
 `IHoldersAtPlace<TResourceId, UnitId, SeatId>` for the unit ([With Tenancy](#with-tenancy)).
 
+## Members from the company of a crew
+
+Harbor Works hires contractor companies. A company is a resource with members, and so is a crew of that company on the crane
+project. Tove leads the crew of Birch Cranes, and her seat has the kind `HarborSeatKinds.Contractor`. Tove can add only the
+people of Birch Cranes to the crew. A person who leaves Birch Cranes has no access to the crew from that moment.
+
+`[At(MembersComeFromHere = true)]` marks the company as the place of the members from outside the organization:
+
+```csharp
+[AggregateRoot<CrewId>]
+public sealed partial class Crew
+{
+    [At(MembersComeFromHere = true)]
+    public CompanyId CompanyId { get; private set; }
+
+    [Owner]
+    public SeatId OwnerSeatId { get; private set; }
+
+    public partial IReadOnlyList<CrewMember> People { get; }
+}
+```
+
+The diagram shows who has access to the crew. Purple is the crew, green is a person with access, and red is a person whom the
+member service refuses. Grey is a person with a member row that does not count.
+
+```mermaid
+flowchart LR
+    birch["<b>Birch Cranes</b><br/><small>the company</small>"]
+    crew["<b>Crane crew</b><br/><small>CompanyId: Birch Cranes</small>"]
+    tove["<b>Tove</b><br/><small>member of Birch Cranes</small>"]
+    leo["<b>Leo</b><br/><small>left Birch Cranes</small>"]
+    mira["<b>Mira</b><br/><small>of another company</small>"]
+    rhea["<b>Rhea</b><br/><small>staff of Harbor Works</small>"]
+    birch -- "members come from here" --> crew
+    tove -- "counts" --> crew
+    rhea -- "counts" --> crew
+    leo -. "row does not count" .-> crew
+    mira -- "refused" --x crew
+    classDef strong fill:#5b2ec933,stroke:#5b2ec9,stroke-width:2px
+    classDef good fill:#1f8a5b26,stroke:#1f8a5b
+    classDef muted fill:none,stroke:#9a9ab5,stroke-dasharray:4 3,color:#9a9ab5
+    classDef bad fill:#c93c3c24,stroke:#c93c3c
+    class crew strong
+    class tove,rhea good
+    class leo muted
+    class mira bad
+```
+
+- **The setting limits only seats outside the organization.** Rhea joins the crew without being a member of Birch Cranes.
+- **The member service refuses a person of another company** with `Membership.Member.NotFromPlace`. `AddAsync`, `AddMissingAsync` and
+  `GiveRoleAsync` check the company.
+- **The access check reads the members of the company for each request.** Membership stores no copy of the members of the company, so a
+  change in the company changes no row of a crew. A leader who left the company manages nobody.
+- **The member row stays.** Leo's row on the crew counts again when Leo returns to Birch Cranes. Call `RemoveAsync` to remove the row.
+- **An empty place has no members.** Nobody from outside the organization counts on a crew without a company.
+- **On Postgres the functions of the crew follow the same rule**, and a policy refuses the member row of a person of another company
+  ([Members from a place](postgres.md#members-from-a-place)).
+
+The company needs the same member id as the crew (`SeatId`), and `HasMembers` in the same `DbContext`. One property of an aggregate
+can have the setting. The company cannot take its members from another place.
+
 ## With Tenancy
 
 The two packages do not reference each other. In a project that references both, Membership's generator writes these
@@ -402,10 +463,11 @@ The member service compares the kind of the seat with `Role.Kinds`:
   ([Roles that a member can hold](#roles-that-a-member-can-hold)).
 - A member of a set can manage the set when the set has `membersMayManage: true`
   ([A kind outside the organization that manages members](permissions-and-roles.md#a-kind-outside-the-organization-that-manages-members)).
-- While `NarrowOutsideSeats` is on (the default), a seat outside the organization reads no roles of the tenant. A manager
-  outside the organization then adds and removes the members of the set, and cannot give one of the tenant's roles. The member service
-  refuses the role with `Membership.Role.NotForMembers`. A caller inside the organization gives the role. The limit does not hold
-  for `Roles.Custom` and for a catalogue with `NarrowOutsideSeats: false`.
+- While `NarrowOutsideSeats` is on (the default), a seat outside the organization lists no roles of the tenant. A manager
+  outside the organization still gives one of the tenant's roles to a member of the set. The member service reads that role by its id
+  through `RoleToAdmitAsync(role)`, and on Postgres through the function `role_to_admit(role)`.
+- A screen where that manager picks a role needs a query of your application. The handler lists the roles as system work and returns
+  the names that the manager may see.
 
 ### Roles that a member can hold
 
