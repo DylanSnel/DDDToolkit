@@ -854,7 +854,7 @@ modelBuilder.AddErasureReceipts();
 outbox.AddErasureReceiptEvents();
 ```
 
-- `IErasureService` checks no permission. It has `ListAsync`, `RequestAsync`, `CompleteStepAsync` and `RejectAsync`. A request has
+- `IErasureService` checks no permission. `IErasureService` has `ListAsync`, `RequestAsync`, `CompleteStepAsync` and `RejectAsync`. A request has
   one step for each module of its scope, and the last report completes the request.
 - The application maps `ErasureRequested<TRequestId>` and `ErasureReported` to integration events of its own. Both maps are
   `IOutboundIntegrationEvent` classes.
@@ -1117,6 +1117,7 @@ this skill:
 | Customizable fields per tenant (DTS Pro Extensibility) | `extensibility/overview`, `extensibility/using-fields` |
 | Clients with contacts, locations and a log (DTS Pro Clients) | `clients/overview`, `clients/using-clients` |
 | The people who run the application, with roles in code (DTS Pro Operators) | `operators/overview`, `operators/using-operators` |
+| Requests to erase the personal data of a person (DTS Pro Erasure) | `erasure/overview`, `erasure/using-erasure` |
 | The history of a record, who changed what and when (DTS Pro Audit) | `audit/overview` |
 | A web app that signs in through the API and holds no token (`AddBff`, `AddSupabaseBff`, `UseBff`, `MapSupabaseBff`) | `bff` |
 | BFF sessions in a Postgres table (`AddBffSessions`, `AddBffEntityFrameworkStore<TContext>`, `AddBffKeys`, `PersistKeysToBffTable<TContext>`) | `bff-session-store` |

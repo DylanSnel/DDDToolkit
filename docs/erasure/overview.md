@@ -69,7 +69,7 @@ classDiagram
 
 ## The route of a request
 
-The modules tell each other about an erasure with integration events. The diagram shows the request of Leo. The application
+Backoffice sends `ErasureRequestedV1` to each module, and each module sends `ErasureReportedV1` back. The diagram shows the request of Leo. The application
 writes both integration events, and the names come from the Tenancy sample.
 
 ```mermaid

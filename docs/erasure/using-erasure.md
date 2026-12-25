@@ -70,7 +70,7 @@ modelBuilder.AddDomainEventInbox(Database, schema: "backoffice");   // receives 
 
 ## The request
 
-The legal basis has 10 to 500 characters and says why the data goes. Write no name in the legal basis, because the request
+The legal basis has 10 to 500 characters and says why the data of the person is erased. Write no name in the legal basis, because the request
 stays after the erasure.
 
 **Backoffice.Application/Erasure/RequestErasure/RequestErasure.cs**
