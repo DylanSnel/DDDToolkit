@@ -274,7 +274,7 @@ var role = await roles.CreateAsync("Crane contractor", "Repairs a crane", permis
 var forContractors = await roles.ListForKindAsync(HarborSeatKinds.Contractor, cancellationToken);
 ```
 
-A role with `Kinds` has the audience `Outside`, so the code leaves `Audience` out. A role with the audience `Outside` and
+A role with `Kinds` has the audience `Outside`, so the caller can leave out `Audience`. A role with the audience `Outside` and
 without `Kinds` is for every kind outside the organization.
 
 A permission also has `Kinds`. The generator copies `Kinds` from `[On<Workshop>(Kinds = [...])]` into the catalogue. A
