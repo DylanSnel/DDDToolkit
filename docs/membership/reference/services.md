@@ -63,7 +63,7 @@ Each change takes the resource, or its id. Both do the same: the service loads t
 | [`AddAsync(TResourceId, TMemberId, TRoleId?, MemberPeriod, CancellationToken, long?)`](#addasynctresourceid-tmemberid-troleid-memberperiod-cancellationtoken-long) | Adds a member for `period`. |
 | [`AddAsync(TResource, TMemberId, TRoleId?, DateTimeOffset?, CancellationToken, long?)`](#addasynctresource-tmemberid-troleid-datetimeoffset-cancellationtoken-long) | Adds a member, as [`AddAsync`](#addasynctresourceid-tmemberid-troleid-datetimeoffset-cancellationtoken-long) does with the resource's id. |
 | [`AddAsync(TResource, TMemberId, TRoleId?, MemberPeriod, CancellationToken, long?)`](#addasynctresource-tmemberid-troleid-memberperiod-cancellationtoken-long) | Adds a member for a period, as [`AddAsync`](#addasynctresourceid-tmemberid-troleid-memberperiod-cancellationtoken-long) does with the resource's id. |
-| [`AddMissingAsync(TResourceId, IReadOnlyCollection<NewMember<TMemberId, TRoleId>>, DateTimeOffset?, CancellationToken, long?)`](#addmissingasynctresourceid-ireadonlycollectionnewmembertmemberid-troleid-datetimeoffset-cancellationtoken-long) | Adds the people of `people` who are not members yet, each with its roles, in one save. |
+| [`AddMissingAsync(TResourceId, IReadOnlyCollection<NewMember<TMemberId, TRoleId>>, DateTimeOffset?, CancellationToken, long?)`](#addmissingasynctresourceid-ireadonlycollectionnewmembertmemberid-troleid-datetimeoffset-cancellationtoken-long) | Adds the people of `people` who are not members yet, with their roles, in one save. |
 | [`AddMissingAsync(TResource, IReadOnlyCollection<NewMember<TMemberId, TRoleId>>, DateTimeOffset?, CancellationToken, long?)`](#addmissingasynctresource-ireadonlycollectionnewmembertmemberid-troleid-datetimeoffset-cancellationtoken-long) | Adds the people who are not members yet, as [`AddMissingAsync`](#addmissingasynctresourceid-ireadonlycollectionnewmembertmemberid-troleid-datetimeoffset-cancellationtoken-long) does with the resource's id. |
 | [`GiveRoleAsync(TResourceId, TMemberId, TRoleId, DateTimeOffset?, CancellationToken, long?)`](#giveroleasynctresourceid-tmemberid-troleid-datetimeoffset-cancellationtoken-long) | Gives a member a role, from now until `until` or for good, next to whatever roles it holds. |
 | [`GiveRoleAsync(TResourceId, TMemberId, TRoleId, MemberPeriod, CancellationToken, long?)`](#giveroleasynctresourceid-tmemberid-troleid-memberperiod-cancellationtoken-long) | Gives a member a role for `period`. |
@@ -325,7 +325,7 @@ public Task<Result<TResource>> AddMissingAsync(
     long? expectedVersion = null)
 ```
 
-Adds the people of `people` who are not members yet, each with its roles, in one save. The memberships and the roles start now and end at `until`. A person who is a member keeps the same roles and period. The method checks nothing about that person and adds no role. A person whose membership has ended is added again.
+Adds the people of `people` who are not members yet, with their roles, in one save. The memberships and the roles start now and end at `until`. A person who is a member keeps the same roles and period. The method checks nothing about that person and adds no role. A person whose membership has ended is added again.
 
 **Parameters**
 

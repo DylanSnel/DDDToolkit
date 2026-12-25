@@ -7635,7 +7635,7 @@ To filter a list of a module in the database of Tenancy, compose `db.Tenancy().U
 | [`ListUnitsWhereIHoldAsync(string, CancellationToken)`](#listunitswhereiholdasyncstring-cancellationtoken) | The ids of every unit where the caller holds `permission` now: the units of the caller's grants and every unit below them. |
 | [`HoldsAtTenantAsync(string, CancellationToken)`](#holdsattenantasyncstring-cancellationtoken) | Whether the caller holds `permission` now for the whole tenant. |
 | [`ListGrantsWithPermissionAtAsync(string, TUnitId, CancellationToken)`](#listgrantswithpermissionatasyncstring-tunitid-cancellationtoken) | The grants that give `permission` at `unit` now, each with its seat, unit and role. |
-| [`ListGrantsReachingAsync(TUnitId, CancellationToken)`](#listgrantsreachingasynctunitid-cancellationtoken) | The grants that count at `unit` now: the grants at that unit and at the units above it, of active seats with active roles. |
+| [`ListGrantsReachingAsync(TUnitId, CancellationToken)`](#listgrantsreachingasynctunitid-cancellationtoken) | The grants at `unit` and at the units above it that count now. |
 
 #### `FindUnitAsync(TUnitId, CancellationToken)`
 
@@ -7758,7 +7758,7 @@ Task<IReadOnlyList<TenancyGrant<TSeatId, TUnitId, TRoleId>>> ListGrantsReachingA
     CancellationToken cancellationToken)
 ```
 
-The grants that count at `unit` now: the grants at that unit and at the units above it, of active seats with active roles. System work in the tenant reads all of them. A seat reads its own grants, and the grants at the units where the seat holds `tenancy.grants.manage`, `tenancy.seats.manage` or `tenancy.units.manage`. A seat that holds `tenancy.roles.manage` for the whole tenant reads all of them. A seat outside the organization reads none when the catalogue narrows such seats.
+The grants at `unit` and at the units above it that count now. The list has only grants of an active seat with an active role. System work in the tenant reads all the grants. A seat reads its own grants, and the grants at the units where the seat holds `tenancy.grants.manage`, `tenancy.seats.manage` or `tenancy.units.manage`. A seat that holds `tenancy.roles.manage` for the whole tenant reads all the grants. A seat outside the organization reads no grant while `NarrowOutsideSeats` of the catalogue is on.
 
 **Parameters**
 

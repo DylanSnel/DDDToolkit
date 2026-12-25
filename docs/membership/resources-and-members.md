@@ -316,7 +316,7 @@ The generator writes two services for a resource, into the project of the member
 | `AddAsync(resource, member, role, until)` | adds a member from now, with a role for the same period where one is given | the permission marked `ManagesMembers` |
 | `GiveRoleAsync(resource, member, role, until)` | gives a member a role from now | the permission marked `ManagesMembers` |
 | `AddAsync(resource, member, role, period)`, `GiveRoleAsync(resource, member, role, period)` | the same for a `MemberPeriod`, which can start later | the permission marked `ManagesMembers` |
-| `AddMissingAsync(resource, people, until)` | adds the people who are not members yet, each with its roles, in one save | the permission marked `ManagesMembers` |
+| `AddMissingAsync(resource, people, until)` | adds the people who are not members yet, with their roles, in one save | the permission marked `ManagesMembers` |
 | `ChangePeriodAsync(resource, member, from, until)` | changes when a membership counts. `from: null` keeps the start, and `until: null` removes the end | the permission marked `ManagesMembers` |
 | `ChangeRolePeriodAsync(resource, member, role, from, until)` | changes when a role of a member counts, with the same meaning of `null` | the permission marked `ManagesMembers` |
 | `TakeRoleAsync(resource, member, role)` | takes a role from a member | the permission marked `ManagesMembers` |
@@ -366,7 +366,7 @@ Raise your own domain events from the hooks. The package raises none.
 
 ### Several people in one change
 
-`AddMissingAsync` puts several people on a member list, each with its roles, and saves once. An example is a team that
+`AddMissingAsync` puts several people with their roles on a member list, and saves once. An example is a team that
 joins every new board:
 
 ```csharp
@@ -639,6 +639,29 @@ flowchart LR
 - **A person who leaves the organization leaves the resource too.** `RemoveLeaverAsync` also takes the last owner off. The
   resource then has no owner until `ChangeOwnersAsync` adds one. Call the method as system work, from the handler of the
   event that ends a seat.
+
+  In the diagram, Rhea is the last owner of a board and leaves Harbor Works. Purple is the call, green is the member who
+  stays, and grey is Rhea, who is off the board.
+
+  ```mermaid
+  flowchart LR
+      subgraph before["Before"]
+          rhea1["<b>Rhea</b><br/><small>last owner</small>"]
+          leo1["<b>Leo</b><br/><small>member</small>"]
+      end
+      subgraph after["After"]
+          rhea2["<b>Rhea</b><br/><small>off the board</small>"]
+          leo2["<b>Leo</b><br/><small>member</small>"]
+      end
+      before --> remove["<b>RemoveLeaverAsync</b><br/><small>Rhea</small>"] --> after
+      classDef strong fill:#5b2ec933,stroke:#5b2ec9,stroke-width:2px
+      classDef good fill:#1f8a5b26,stroke:#1f8a5b
+      classDef muted fill:none,stroke:#9a9ab5,stroke-dasharray:4 3,color:#9a9ab5
+      class remove strong
+      class rhea1,leo1,leo2 good
+      class rhea2 muted
+  ```
+
 - **A new owner is a member from now on, with no end.** A member that becomes an owner keeps its other roles.
 - **A removed owner stays a member** with its other roles. Call `RemoveAsync` to take the member off the list.
 - **`GiveRoleAsync` and `AddAsync` with the owner role** make an owner as well. These two methods call the hooks `OnRoleGiven` and
