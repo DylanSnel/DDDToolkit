@@ -202,11 +202,13 @@ The worker reads the due jobs of every tenant, and runs each job in the tenant o
 ```csharp
 public sealed class TenantJobs(TenancyAccessManager access) : IJobScope<Job>
 {
+    public const string Scope = "inspections-jobs";
+
     public void Fill(Job job) => job.TenantId = access.CurrentTenant.Id;
 
     public IDisposable BeginSweep() => access.BeginSystemBypassingRowAccess();
 
-    public IDisposable BeginFor(Job job) => access.BeginSystemIn(job.TenantId, scope: "inspections-jobs");
+    public IDisposable BeginFor(Job job) => access.BeginSystemIn(job.TenantId, scope: Scope);
 }
 ```
 
@@ -237,7 +239,7 @@ public static partial class JobWorkerFindsDueJobsAndDeletesOldJobs
 [RowAccess<Job>(RowOperations.Read | RowOperations.Change, To = [RowAccessRoles.SystemIn])]
 public static partial class JobWorkerRunsTheJobsOfATenant
 {
-    public static bool Allows(Job job, IRowUser user) => user.FindClaim("scope") == "inspections-jobs";
+    public static bool Allows(Job job, IRowUser user) => user.FindClaim("scope") == TenantJobs.Scope;
 }
 ```
 
