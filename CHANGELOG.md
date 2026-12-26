@@ -10,6 +10,14 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 
 ## [Unreleased]
 
+## [0.81.1] - 2026-12-26
+
+DTS Pro 0.81.1 comes out after this release. The packages of the core have no change.
+
+### Changed
+
+- The page "Push messages to phones" and the agent skill say which members of `PushSubscription` a GraphQL schema has.
+
 ## [0.81.0] - 2026-12-26
 
 DTS Pro 0.81.0 comes out after this release.

@@ -495,7 +495,10 @@ public sealed partial class ShopSeat
   (`DTS.Communication.Expo`) sends the deliveries on `OutboundChannel.Push` to phones. The access token is optional. The
   app sends its token and a random install id each time it opens, and your handler calls
   `RegisterExpoPushTokenAsync(owner, token, installId, ct)` of `INotificationService`. Call
-  `UnregisterExpoPushTokenAsync(owner, token, ct)` at sign-out. The message holds `HiddenTitle`, the id of the
+  `UnregisterExpoPushTokenAsync(owner, token, ct)` at sign-out. A mutation can return the
+  `PushSubscription`. Its GraphQL type has `id`, `installId`, `provider`, `createdAt` and `confirmedAt`. These members
+  have `[Bookkeeping]`: `Endpoint` (the push token), `EndpointHash`, `Owner`, `P256dh`, `Auth`, `TicketId`, `TicketSentAt`,
+  `TicketCheckAt`, `LastSuccessAt`, `LastFailureAt`, `LastStatusCode` and `FailureCount`. The message holds `HiddenTitle`, the id of the
   notification and the tenant. Set `ShowContent` to send the title and the text. With row level security, register a
   phone in `tenancy.BeginSystemIn(tenant, scope: ...)`, because the row can belong to the previous person on the phone. The
   `[RowAccess<PushSubscription>]` rule has `RowOperations.All`, with `RowAccessRoles.SystemIn` for the registration and
