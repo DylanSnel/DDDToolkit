@@ -99,6 +99,56 @@ public sealed partial class PackageClassDefaultsTests
         curator.Should().NotContain("room");
     }
 
+    [Fact]
+    public async Task A_display_name_takes_the_name_of_a_type_argument()
+    {
+        var sdl = await PrintAsync(graphql => graphql.AddQueryType<UploadQuery>());
+
+        sdl.Should().Contain("type PhotoUpload {", "the class of the type argument is Photo");
+        sdl.Should().Contain("type DrawingUpload {", "the display name of ProjectDrawing is Drawing");
+        sdl.Should().NotContain("UploadOf");
+    }
+
+    [Fact]
+    public async Task A_display_name_with_an_unknown_type_parameter_fails_the_schema()
+    {
+        var build = () => PrintAsync(graphql => graphql.AddQueryType<UnknownParameterQuery>());
+
+        (await build.Should().ThrowAsync<Exception>()).Which.ToString().Should().Contain("{TFile}Upload");
+    }
+
+    /// <summary>A query that returns one generic class, closed with two different type arguments.</summary>
+    public sealed class UploadQuery
+    {
+        /// <summary>An upload of a photo.</summary>
+        public Upload<Photo> Photo() => new(new Photo("quay.jpg"));
+
+        /// <summary>An upload of a drawing.</summary>
+        public Upload<ProjectDrawing> Drawing() => new(new ProjectDrawing("quay.pdf"));
+    }
+
+    /// <summary>A generic class that the application closes twice.</summary>
+    [DisplayName("{TStoredFile}Upload")]
+    public sealed record Upload<TStoredFile>(TStoredFile File);
+
+    /// <summary>A file without a display name.</summary>
+    public sealed record Photo(string Name);
+
+    /// <summary>A file with a display name.</summary>
+    [DisplayName("Drawing")]
+    public sealed record ProjectDrawing(string Name);
+
+    /// <summary>A query that returns a class whose display name names no type parameter of the class.</summary>
+    public sealed class UnknownParameterQuery
+    {
+        /// <summary>A field whose type has a display name with an unknown type parameter.</summary>
+        public UnknownParameter<Photo> Upload() => new(new Photo("quay.jpg"));
+    }
+
+    /// <summary>A class whose display name has a type parameter that the class does not have.</summary>
+    [DisplayName("{TFile}Upload")]
+    public sealed record UnknownParameter<TStoredFile>(TStoredFile File);
+
     /// <summary>An application's class, outside any package. Its method is a field.</summary>
     public sealed record Stay(DateOnly From, DateOnly Until)
     {

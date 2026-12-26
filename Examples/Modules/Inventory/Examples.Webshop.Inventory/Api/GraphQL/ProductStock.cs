@@ -4,12 +4,14 @@ using HotChocolate.Types;
 using HotChocolate.Types.Composite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using DisplayNameAttribute = DTS.DDD.Abstractions.Attributes.DisplayNameAttribute;
 
 namespace Examples.Webshop.Inventory.Api.GraphQL;
 
 /// <summary>
 /// A product as Inventory knows it: a SKU it keeps stock of. The name and the price are Catalog's.
 /// </summary>
+[DisplayName("Product")]
 public sealed record InventoryProduct(string Sku);
 
 /// <summary>
@@ -31,7 +33,6 @@ public sealed class InventoryProductType : ObjectType<InventoryProduct>
 {
     protected override void Configure(IObjectTypeDescriptor<InventoryProduct> descriptor)
     {
-        descriptor.Name("Product");
         descriptor.BindFieldsExplicitly();
         descriptor.Directive(new EntityKey("sku"));
 
