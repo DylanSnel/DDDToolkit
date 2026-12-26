@@ -665,6 +665,8 @@ services.AddFeatureAccess<IProjectsRequest>();                  // the check of 
 - A handler takes `IFeatures<TRequests>` for `IsActiveAsync`, `ListAsync` and `FindAsync`.
 - A feature is active when it is released (enforced rule, override, label rule, rule for everyone, catalogue) and an
   operator locked it on, or no lock is set and the tenant has the feature with its switch on.
+- A page for operators decides for several tenants with `FeatureDecision.Of(feature, new FeatureFacts(TenantFeatureFacts.Of(now,
+  controls, switches, labels), rules), now)`. The rules come from `IFeatureFactsReader.ReadRulesAsync`.
 - `FeatureSet` holds the features of one resource, such as a project.
 - Do not write a table of flags or an `if` on a tenant id by hand. Full page: `features/overview`.
 

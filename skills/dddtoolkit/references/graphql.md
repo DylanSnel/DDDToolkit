@@ -82,7 +82,8 @@ app.MapGraphQL("/admin/graphql", "admin").RequireAuthorization("Administrators")
   `[QueryType]` or `[ExtendObjectType]` on it (DDD00062). Every public static method is a field; an instance method
   is refused.
 - Nothing more to call: the bindings every schema already calls register the marked classes by `builder.Name`.
-- Only root fields can be marked. A field of one schema on a shared type is registered by hand in that schema.
+- A class with an operation type marks root fields only. A field of one schema on a shared type goes into a second type class
+  with a mark by name: `[GraphQLSchema("admin")] [ObjectType<Seat>] public static partial class SeatForAdminType`.
 - A record only an administration field answers needs no `[ObjectType<T>]` class: a type class is in every schema.
 - The schema decides who is offered a field; the request's access check still decides who may read it.
 - With `DTS.DDD.HotChocolate.Fusion.InMemory`, make both schemas source schemas (`AddSourceSchemaDefaults()`) and

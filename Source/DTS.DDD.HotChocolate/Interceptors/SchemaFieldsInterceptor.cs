@@ -7,8 +7,8 @@ namespace DTS.DDD.HotChocolate.Interceptors;
 
 /// <summary>
 /// Keeps the fields of a class marked <c>[GraphQLSchema(name)]</c> in the schema of that name, and removes them from
-/// every other schema. The fields are methods marked <c>[Query]</c>, <c>[Mutation]</c> or <c>[Subscription]</c>, which
-/// HotChocolate's generator registers in every schema a project is added to.
+/// every other schema. The fields are methods marked <c>[Query]</c>, <c>[Mutation]</c> or <c>[Subscription]</c>, and the methods
+/// of a class marked <c>[ObjectType&lt;T&gt;]</c>. HotChocolate's generator registers both in every schema a project is added to.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -47,7 +47,7 @@ public sealed class SchemaFieldsInterceptor(string schemaKind) : TypeInterceptor
         for (var index = type.Fields.Count - 1; index >= 0; index--)
         {
             var field = type.Fields[index];
-            if (!OfAnotherSchema(field.ResolverMember ?? field.Member))
+            if (!OfAnotherSchema(DeclaringTypeOf(field)))
             {
                 continue;
             }
@@ -63,10 +63,14 @@ public sealed class SchemaFieldsInterceptor(string schemaKind) : TypeInterceptor
         }
     }
 
+    // HotChocolate's generator sets no member on a field of an [ObjectType<T>] class. It sets the class as DeclaringType.
+    private static Type? DeclaringTypeOf(ObjectFieldConfiguration field)
+        => (field.ResolverMember ?? field.Member)?.DeclaringType ?? field.DeclaringType;
+
     // A field of a marked class whose marks name no schema of this kind.
-    private bool OfAnotherSchema(MemberInfo? member)
+    private bool OfAnotherSchema(Type? declaring)
     {
-        if (member?.DeclaringType is not { } declaring)
+        if (declaring is null)
         {
             return false;
         }

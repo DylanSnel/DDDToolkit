@@ -34,8 +34,8 @@ namespace DTS.DDD.HotChocolate.Attributes;
 /// A class without the attribute is in every schema its project is added to, as it always was: the types, and the
 /// fields every caller is offered, need no mark. Only what one schema has and the others have not is marked.
 /// A class that belongs to two schemas carries the attribute twice. What is marked are fields of the operation
-/// types, <c>Query</c>, <c>Mutation</c> and <c>Subscription</c>: a field of one schema on a type every schema shows
-/// is registered by hand, in the schema that has it.
+/// types, <c>Query</c>, <c>Mutation</c> and <c>Subscription</c>. A field of one schema on a type every schema shows
+/// goes into an <c>[ObjectType&lt;T&gt;]</c> class with a mark by name.
 /// </para>
 /// <para>
 /// Each method is bound the way HotChocolate binds a <c>[Query]</c> method its generator finds: by reflection over
@@ -58,7 +58,7 @@ public class GraphQLSchemaAttribute : Attribute
 {
     /// <summary>
     /// Marks a class whose methods carry <c>[Query]</c>, <c>[Mutation]</c> or <c>[Subscription]</c> as they do anywhere
-    /// else. HotChocolate's generator registers them in every schema, and <see cref="Interceptors.SchemaFieldsInterceptor"/>
+    /// else, or a class marked <c>[ObjectType&lt;T&gt;]</c>. HotChocolate's generator registers them in every schema, and <see cref="Interceptors.SchemaFieldsInterceptor"/>
     /// removes them from every schema but the one named <paramref name="name"/>. An application may derive an attribute
     /// of its own: <c>public sealed class OperatorSchemaAttribute() : GraphQLSchemaAttribute("operator");</c>.
     /// </summary>

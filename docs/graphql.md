@@ -1537,12 +1537,8 @@ call or to forget.
 - **The class and the host must use the same schema name**, as with a Fusion source schema. Put the name in a
   constant that both can read. HotChocolate's default schema, `AddGraphQLServer()`, is called `_Default`. To give one
   schema something that the other must not have, name both schemas and mark the classes of each.
-- **Only root fields can be marked**: fields of `Query`, `Mutation` or `Subscription`. A field of one schema on a
-  type that every schema shows, such as a seat's grants on `Seat`, has two options:
-  - Register the field by hand in the schema that has it. The shop sample does this to add `product` to `OrderLine`
-    for its gateway's schema only
-    ([One schema over a modular monolith](#one-schema-over-a-modular-monolith), `AddOrderingProductStub`).
-  - Return the data from a root field of its own, as `seatGrants(seatId:)` does.
+- **A class with an operation type marks root fields**: fields of `Query`, `Mutation` or `Subscription`. A field of one
+  schema on a type that every schema shows takes [a mark by name](#a-field-of-one-schema-on-a-shared-type).
 - **A type appears where a field returns it.** A record that only a marked field returns, with no type class, is in
   the schemas that have such a field and in no other schema. HotChocolate infers the type from the field. A type
   class, `[ObjectType<T>]`, is registered by HotChocolate's generator in every schema. So a record that only one
@@ -1591,6 +1587,28 @@ public static class OperatorTenantMutations
   for another schema, the schema keeps an empty `Mutation` type, and HotChocolate refuses it with "The object type
   `Mutation` has to at least define one field". Mark such a class with an operation type, which registers its fields
   only where they belong.
+
+### A field of one schema on a shared type
+
+A class marked by name may also be a type class, `[ObjectType<T>]`. Its fields are then in the marked schemas only. The type `T`
+and the fields of its other type classes stay in every schema. In this example every caller reads a loan, and only the
+staff reads the number of loans of its member:
+
+```csharp
+[ObjectType<Loan>]
+public static partial class LoanType
+{
+    public static string GetTitle([Parent] Loan loan) => loan.Title;
+}
+
+[StaffSchema]
+[ObjectType<Loan>]
+public static partial class LoanForStaffType
+{
+    public static int GetLoansOfMember([Parent] Loan loan, [Service] LibraryDesk desk) => desk.LoansOf(loan.Member).Count;
+}
+```
+
 ## One schema over a modular monolith
 
 HotChocolate Fusion puts a gateway in front of several GraphQL services. The gateway composes their schemas, each

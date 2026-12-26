@@ -92,6 +92,18 @@ public sealed class OneSchemaPerClassTests
     }
 
     [Fact]
+    public async Task A_field_of_a_marked_type_class_is_in_its_schema_alone()
+    {
+        (await PrintAsync(LibrarySchemas.Members)).Should().Contain("type Loan ").And.NotContain("loansOfMember");
+        var staff = await ExecutorAsync(LibrarySchemas.Staff);
+        staff.Schema.ToString().Should().Contain("loansOfMember: Int!");
+
+        var loans = Data(await staff.ExecuteAsync($$"""{ loansOf(member: "{{LibraryDesk.Ben.Value}}") { title loansOfMember } }""", Cancellation)).GetProperty("loansOf");
+
+        loans.EnumerateArray().Select(loan => loan.GetProperty("loansOfMember").GetInt32()).Should().Equal(2, 2);
+    }
+
+    [Fact]
     public async Task A_schema_of_the_kind_a_mark_names_has_the_field_whatever_its_name()
     {
         // Two schemas named apart, both of the kind staff: a mark by name compares with the kind.
