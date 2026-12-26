@@ -10,6 +10,19 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 
 ## [Unreleased]
 
+### Added
+
+- The generator writes `[assembly: UsesValidationCode(code, message)]` for each code that a value object adds in
+  `Validate(ValidationErrorBuilder)`. The generator follows a method of the same project that `Validate` passes the
+  builder to. `SchemaErrorCodes` lists these codes with the kind `INVALID`, so a package or an application needs no
+  `IErrorCatalog` for the codes of its value objects.
+- The generator writes `[assembly: TemplateUsesError(typeof(ClientService<,,,,,>), typeof(NotFound<>), "TContact")]` for a
+  generic error that a generic class creates about its type parameter, and the same for `NotFound<RoleGrant<TSeatId, TRoleId>>`.
+  `SchemaErrorCodes` lists the error for each class of the application that derives from the generic class.
+- An application needs no `[assembly: UsesError(typeof(NotFound<Client>))]` for an error that a service of DTS Pro returns,
+  when the package is built with this version. `SchemaErrorCodes.ToJson` writes the codes of the generic errors of these
+  services, such as `Clients.Contact.NotFound`, into `error-codes.json`.
+
 ### Changed
 
 - The page `storage/overview` and the agent skill show the generic interfaces of the DataLoaders of DTS Pro Storage, such as

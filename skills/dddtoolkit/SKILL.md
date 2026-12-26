@@ -501,7 +501,11 @@ return item.Reserve(command.Quantity);                // so does a value
   schema and of the assemblies they reference: the `[ErrorCode]` records, the errors of each `IErrorCatalog` that
   `[assembly: ErrorCatalog(typeof(...))]` names (the core lists `Access.*`, `Validation.*`, `Validation.Value-Invalid`
   and `Result.NotSet` there, with the full code), and each generic error that `[assembly: UsesError(typeof(NotFound<Vessel>))]` names. The
-  generator writes `[UsesError]` for each `new NotFound<T>(...)` and the other generic errors in the source. A package
+  generator writes `[UsesError]` for each `new NotFound<Vessel>(...)` and the other generic errors in the source. For
+  `new NotFound<TClient>(...)` in a generic class of a package the generator writes `[assembly: TemplateUsesError(...)]`, and the
+  list holds the error for each application class that derives from the generic class. For
+  each code of constants that a value object adds in `Validate`, directly or through a method of the same project, the
+  generator writes `[assembly: UsesValidationCode(code, message)]`. Write none of the three attributes by hand. A package
   or an application lists an error without a record in an `IErrorCatalog`. `SchemaErrorCodes.ForAsync(executors, schemaNames)` merges
   the source schemas of a gateway. `SchemaErrorCodes.ToJson(codes)` writes `error-codes.json`, an array of `code`,
   `kind` (spelled as `extensions.kind`), `message` and `field`. Write the file in the schema snapshot test. A frontend
