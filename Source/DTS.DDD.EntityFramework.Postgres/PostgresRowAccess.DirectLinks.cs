@@ -16,8 +16,8 @@ public static partial class PostgresRowAccess
     private sealed class DirectLinks
     {
         /// <summary>
-        /// The tables with a read policy of a contribution that the root does not repeat, and the tables a contribution
-        /// keeps to itself. A policy of a table below reads these tables, so their policies still narrow it.
+        /// The tables with a contributed read policy that does not set <see cref="ContributedPolicy.RepeatsTheRoot"/>, and
+        /// the tables a contribution keeps to itself. A policy of a table below reads these tables, so their policies still narrow it.
         /// </summary>
         private readonly HashSet<StoreObjectIdentifier> _withTheirOwnPolicies;
 
@@ -29,8 +29,8 @@ public static partial class PostgresRowAccess
 
         /// <summary>
         /// <paramref name="chain"/>, from <paramref name="entity"/> up to the root, without the tables that a policy for
-        /// one role can skip. The caller of this method knows that the rules let the role read the root: a role
-        /// without a read policy on a table in between reads nothing of the tables below it.
+        /// one role can skip. Call this method only for a role that a rule lets read the root. A role without a read
+        /// policy on a table in between reads nothing of the tables below it.
         /// </summary>
         public IReadOnlyList<Link> Shorten(StoreObjectIdentifier entity, IReadOnlyList<Link> chain)
         {
@@ -71,7 +71,7 @@ public static partial class PostgresRowAccess
                 .Order(StringComparer.Ordinal);
 
             return "\n" + Blocks(1, new StringBuilder()
-                .Append("-- The policies above read the table of the aggregate directly. The script stops when that would change who reads a row.").Append('\n')
+                .Append("-- The policies above read the table of the aggregate directly. The script stops when a missing foreign key or a policy written by hand on a skipped table would change who reads a row.").Append('\n')
                 .Append("DO $ddd$").Append('\n')
                 .Append("DECLARE").Append('\n')
                 .Append("    step record;").Append('\n')
@@ -162,7 +162,7 @@ public static partial class PostgresRowAccess
         return link;
     }
 
-    /// <summary>Whether every row of <paramref name="table"/> has a parent by <paramref name="foreignKey"/>: Postgres checks no foreign key that has a null column.</summary>
+    /// <summary>Whether every row of <paramref name="table"/> has a parent by <paramref name="foreignKey"/>. Postgres does not check a foreign key that has a null column.</summary>
     private static bool AlwaysHolds(IForeignKey foreignKey, StoreObjectIdentifier table, StoreObjectIdentifier parent)
         => foreignKey.GetConstraintName(table, parent) is not null && foreignKey.Properties.All(property => !property.IsColumnNullable(table));
 }

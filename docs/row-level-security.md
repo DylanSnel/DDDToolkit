@@ -988,8 +988,10 @@ CREATE POLICY "Orders (select) for authenticated" ON "ordering"."Orders" FOR SEL
 
 A script never merges a policy that you wrote by hand, permissive or restrictive, into these policies. A script
 drops and makes only the policies it made, which it finds by their comment. A restrictive policy of yours on the same
-table still holds every caller it names to its condition. For the table of an entity that has entities of its own, see
-[Entities of an entity](#entities-of-an-entity). So does a [restrictive rule](#restrictive-rules).
+table still holds every caller it names to its condition. So does a [restrictive rule](#restrictive-rules).
+
+The script stops at a policy for `SELECT` or `ALL` that you wrote by hand on the table of an entity when that entity has
+entities of its own. See [Entities of an entity](#entities-of-an-entity).
 
 The types of a hierarchy that Entity Framework maps to one table share that table's policies in the same way, and the
 policies of their entities' tables. A rule about a derived type holds only for that type's rows and for the rows of
@@ -1253,7 +1255,7 @@ transaction that is running at that moment, the insert is allowed.
 #### Entities of an entity
 
 A policy on the table of a line's parts reads the order directly when each part has the order's id. Entity Framework gives
-an owned entity a composite key by default, so the foreign key of a part has the columns `OrderId` and `OrderLineId`.
+an owned entity a composite key by default, so the foreign key of a part has the columns `OrderLineOrderId` and `OrderLineId`.
 That foreign key guarantees that the line exists and belongs to the same order:
 
 ```sql
@@ -1269,7 +1271,7 @@ the policy skips:
 
 ```mermaid
 flowchart LR
-    part["<b>OrderLinePart</b><br/><small>OrderId, OrderLineId</small>"]
+    part["<b>OrderLinePart</b><br/><small>OrderLineOrderId, OrderLineId</small>"]
     line["<b>OrderLine</b><br/><small>OrderId, Id</small>"]
     order["<b>Orders</b><br/><small>Id</small>"]
     part -->|"policy"| order

@@ -52,7 +52,7 @@ public sealed class PostgresRowAccessDirectLinkTests(PostgresRowAccessDatabase d
     }
 
     [Fact]
-    public async Task A_caller_without_the_right_to_the_ticket_reads_and_writes_no_reaction()
+    public async Task A_caller_without_the_permission_for_the_ticket_reads_and_writes_no_reaction()
     {
         await SeedAsync();
         await WriteAsync(RulesOf("desk"));
