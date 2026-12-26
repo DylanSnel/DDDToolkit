@@ -10,6 +10,15 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 
 ## [Unreleased]
 
+## [0.80.1] - 2026-12-26
+
+DTS Pro 0.80.1 comes out after this release. DTS Pro 0.80.0 does not come out.
+
+### Fixed
+
+- The page "How a request is checked" copies `20261226052234_access.projects.ddd.sql`, the newest access file of the projects of
+  the DTS Pro sample.
+
 ## [0.80.0] - 2026-12-26
 
 DTS Pro 0.80.0 comes out after this release.
