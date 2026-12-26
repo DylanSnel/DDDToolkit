@@ -34,7 +34,23 @@ public sealed partial class Client
 
 ```csharp
 [ClientContact<ClientContactId>]
-public sealed partial class ClientContact;
+public sealed partial class ClientContact
+{
+    public partial IReadOnlyList<ContactTopic> Topics { get; }
+
+    public bool ChangeTopics(IEnumerable<ValidContactTopic> topics)
+    {
+        ContactTopic[] distinct = [.. topics.Select(topic => topic.Value).Distinct()];
+        if (_topics.SequenceEqual(distinct))
+        {
+            return false;
+        }
+
+        _topics.Clear();
+        _topics.AddRange(distinct);
+        return true;
+    }
+}
 ```
 
 **Domain/Aggregates/Clients/Entities/ClientLocation.cs**
@@ -58,7 +74,10 @@ public sealed partial class ClientNote
 - Each id is an `[EntityId<Guid>]` struct of the application.
 - `TenantId` is for an application with Tenancy. `[OfTenant]` adds the query filter and the save check of Tenancy.
   `[Bookkeeping]` leaves the property out of the GraphQL schema.
-- `PaymentDays` is an example of a property that the application adds.
+- `PaymentDays` and `Topics` are examples of properties that the application adds. The conventions of
+  `AddDDDToolkitConventions` map them to columns of `Clients` and `ClientContacts`.
+- `ChangeTopics` returns whether the topics changed. [Properties of the application on a contact](#properties-of-the-application-on-a-contact)
+  shows the value object `ContactTopic` and the handler.
 
 ## Map the tables
 
@@ -83,14 +102,13 @@ Add a migration to your context after this step, because the package has no migr
 
 ## Register Clients
 
-The host registers the services, the tables and the DataLoaders of Clients. The application gives the list of roles that a
-contact can have, such as `invoicing` for a person who gets the invoices. An application with Tenancy also registers the
+The host registers the services, the tables and the DataLoaders of Clients. An application with Tenancy also registers the
 classes that get the tenant of the caller.
 
 **Program.cs**
 
 ```csharp
-services.AddClients(options => options.AddContactRoles("invoicing", "planning"));
+services.AddClients();
 services.AddClientsEntityFramework<ClientsContext>();
 services.AddClientNotesEntityFramework<ClientsContext>();
 services.AddClientsDataLoaders();                             // with the DataLoaders package
@@ -102,7 +120,6 @@ services.AddDDDToolkitEntityFramework(options => options.UseOutbox<ClientsContex
     outbox => outbox.AddClientsDomainEvents().AddClientNoteDomainEvents()));
 ```
 
-- `AddContactRoles` sets the roles that a contact can have. The default is no roles. The application translates the keys.
 - `AddClients` comes first. `AddClientsEntityFramework` throws an `InvalidOperationException` without it.
 - `AddClientsTenancy` fills the property marked `[OfTenant]` with the tenant of the caller. Call it after `AddClients`, once
   per class.
@@ -136,7 +153,7 @@ public sealed class CreateClientHandler(IClientService clients) : IResultCommand
 | Part | Methods of `IClientService` |
 |---|---|
 | Client | `CreateAsync`, `FindOrCreateAsync`, `RenameAsync`, `ChangeCodeAsync`, `ChangeKindAsync`, `ChangeParentAsync`, `ChangeContactDetailsAsync`, `ChangeBillingAddressAsync`, `ChangeRegistrationAsync`, `FillFromRegisterAsync`, `CompareWithRegisterAsync`, `DeactivateAsync`, `ReactivateAsync` |
-| Contacts | `AddContactAsync`, `ChangeContactAsync`, `ChangeContactRolesAsync`, `ChangeDefaultContactAsync`, `ChangeBillingContactAsync`, `DeactivateContactAsync`, `ReactivateContactAsync` |
+| Contacts | `AddContactAsync`, `ChangeContactAsync`, `ChangeDefaultContactAsync`, `ChangeBillingContactAsync`, `DeactivateContactAsync`, `ReactivateContactAsync` |
 | Locations | `AddLocationAsync`, `RenameLocationAsync`, `ChangeLocationAddressAsync`, `ChangeLocationContactAsync`, `ChangePrimaryLocationAsync`, `RemoveLocationAsync` |
 | Reads | `GetAsync`, `ListAsync`, `ListSubsidiariesAsync`, `ListAncestorsAsync`, `ListByContactAsync`, `ListByLocationAsync` |
 
@@ -150,6 +167,78 @@ public sealed class CreateClientHandler(IClientService clients) : IResultCommand
 - A list of clients with paging is a query of the application on its context, such as `ListClientsQuery` in the sample.
 
 `IClientNoteService.AddAsync(client, kind, body, ...)` adds a note, a phone call or a meeting to the log.
+
+## Properties of the application on a contact
+
+The package gives a contact a name, a job title, an email address and a phone number. The application declares every other
+property on its contact class. Harbor Works stores the topics for which it calls a contact, such as `invoicing` for the
+person who gets the questions about invoices.
+
+The value object holds the topics that exist. `Checked` returns `Validation.Value-Invalid` for a key that does not exist.
+
+**Domain/Aggregates/Clients/ValueObjects/ContactTopic.cs**
+
+```csharp
+[SingleValueObject<string>(ColumnLength: 64)]
+public partial record ContactTopic
+{
+    public static readonly ContactTopic Invoicing = new("invoicing");
+    public static readonly ContactTopic Planning = new("planning");
+
+    public static IReadOnlyList<ContactTopic> All { get; } = [Invoicing, Planning];
+
+    public static Result<IReadOnlyList<ValidContactTopic>> Checked(IEnumerable<ContactTopic> topics)
+    {
+        List<ValidContactTopic> valid = [];
+        foreach (var topic in topics)
+        {
+            var result = topic.ToValidResult();
+            if (result.IsFailure)
+            {
+                return result.Error;
+            }
+
+            valid.Add(result.Value);
+        }
+
+        return valid;
+    }
+
+    protected override void Validate(ValidationErrorBuilder errors)
+    {
+        if (!All.Any(topic => topic.Value == Value))
+        {
+            errors.Add("There is no contact topic with this key.", nameof(Value), "Clients.Contact.Topic-Unknown", Value);
+        }
+    }
+}
+```
+
+Two methods of `IClientService` take a function that sets the properties of the application.
+
+- `AddContactAsync` has the argument `configure`. The service calls the function on the new contact before the save.
+- `ChangeContactAsync(client, contact, change, cancellationToken)` calls `change` on a contact that exists. The client raises
+  `ClientContactChanged` when `change` returns `true`.
+
+**Application/Directory/Commands/ChangeClientContactTopics.cs**
+
+```csharp
+[RequiresPermission(ClientPermissionNames.Manage)]
+public sealed record ChangeClientContactTopicsCommand(ClientId Client, ClientContactId Contact, IReadOnlyList<ContactTopic> Topics)
+    : IResultCommand<ClientContact>, IClientsRequest;
+
+public sealed class ChangeClientContactTopicsHandler(IClientService clients)
+    : IResultCommandHandler<ChangeClientContactTopicsCommand, ClientContact>
+{
+    public async ValueTask<Result<ClientContact>> Handle(ChangeClientContactTopicsCommand command, CancellationToken cancellationToken)
+    {
+        var topics = ContactTopic.Checked(command.Topics);
+        return topics.IsFailure
+            ? topics.Error
+            : await clients.ChangeContactAsync(command.Client, command.Contact, contact => contact.ChangeTopics(topics.Value), cancellationToken);
+    }
+}
+```
 
 ## Fill a client from a company register
 
@@ -291,7 +380,6 @@ The outbox sends none of these events to another module until the application ma
 | `Clients.Register.Company-NotFound` | The register has no company or branch with the number. |
 | `Clients.Register.Unavailable` | The register did not respond or refused the request. |
 | `Clients.Contact.NotActive` | A contact that is not active would get a marker or a location. |
-| `Clients.Contact.Role-Unknown` | The role is not in the list of `AddContactRoles`. |
 
 A value that is too long or has a wrong form gives `Validation.Value-Invalid`. The package has English and Dutch texts for
 every error.

@@ -19,8 +19,9 @@ The client has the contact Tove and the location Pier 12.
   from the register and when the application read them.
 - **Parent.** An organization can have an organization above it, on any number of levels. The service refuses a cycle.
   A client takes no values from the client above it.
-- **Contacts.** A contact has a name, a job title, an email address, a phone number and roles. The application gives the
-  list of roles. A client has at most one default contact and one billing contact.
+- **Contacts.** A contact has a name, a job title, an email address and a phone number. A client has at most one default
+  contact and one billing contact. The application adds its own properties to its contact class, such as the topics for
+  which Harbor Works calls a contact.
 - **Locations.** A location has a label, an address, a point on the map and a contact. A client has at most one primary
   location.
 - **Log.** A note, a phone call or a meeting is a row in the log of a client. The package has no method that changes or
@@ -47,7 +48,7 @@ classDiagram
         ParentId
     }
     class ClientContact {
-        Name, Roles
+        Name, JobTitle
         IsDefault, IsBilling
     }
     class ClientLocation {

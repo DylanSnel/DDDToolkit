@@ -10,6 +10,12 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 
 ## [Unreleased]
 
+### Changed
+
+- The pages `clients/overview` and `clients/using-clients` and the agent skill describe Clients of DTS Pro without contact
+  roles. The page `clients/using-clients` has the section "Properties of the application on a contact", with
+  `ChangeContactAsync(client, contact, change, cancellationToken)` of `IClientService`.
+
 ## [0.84.0] - 2026-12-26
 
 DTS Pro 0.84.0 comes out after this release.
