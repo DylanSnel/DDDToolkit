@@ -10,6 +10,10 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 
 ## [Unreleased]
 
+## [0.79.0] - 2026-12-26
+
+DTS Pro 0.79.0 comes out after this release.
+
 ### Added
 
 - `IOutboxObserver` receives the domain events that a batch of `OutboxProcessor<TContext>` delivered, once per batch
