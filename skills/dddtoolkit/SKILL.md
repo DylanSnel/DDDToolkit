@@ -804,9 +804,10 @@ outbox.AddClientsDomainEvents().AddClientNoteDomainEvents();
 - A tenant can keep a list of types, such as Customer and Supplier. `IClientTypeService.CreateAsync(name, ct)` adds one, and
   `IClientService.ChangeTypesAsync(client, keys, ct)` replaces the types of a client. A client stores the keys.
   `outbox.AddClientTypeDomainEvents()` registers the events.
-- `MergeAsync(kept, merged, fromMerged, ct, configure)` makes one client of two. The contacts, locations, notes and the
+- `MergeAsync(kept, merged, fromMerged, ct, configure)` keeps `kept` and deletes `merged` in one save. The contacts, locations, notes and the
   clients below move to `kept`. Write an `IClientMergePart<ClientId>` for a table of the same context that holds a client id.
-  Another module handles `ClientMerged`.
+  The application maps `ClientMerged` to an integration event. Another module replaces the client id in its tables when it
+  handles that event.
 - The application declares its properties of a contact, such as the topics for which it calls the contact, on its contact
   class. `AddContactAsync(..., configure)` sets such a property on a new contact, and
   `ChangeContactAsync(client, contact, change, ct)` changes the property. The client raises `ClientContactChanged` when `change`

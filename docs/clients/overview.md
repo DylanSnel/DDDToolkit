@@ -30,7 +30,8 @@ The client has the contact Tove and the location Pier 12.
   deletes a row. The log is optional.
 
 `DeactivateAsync` sets `IsActive` of a client to `false`. A record of another module, such as a project, keeps the id of the
-client. `MergeAsync` is the only method that deletes a client. `MergeAsync` makes one client of two, and raises an event with
+client. `MergeAsync` is the only method that deletes a client. `MergeAsync` moves the contacts, locations, notes and the
+clients below from one client to another client. `MergeAsync` then deletes the first client and raises `ClientMerged` with
 both ids.
 
 Clients has no permissions. The application puts an access attribute on its request, such as
@@ -89,7 +90,7 @@ classDiagram
 ```
 
 - **The client** is the application's class, declared with a template. Harbor Works adds a payment term to it.
-- **A type** says what a client is for the tenant, such as a supplier.
+- **A type** is a category of a client for the tenant, such as Supplier.
 - **A contact** is a person at the client, such as Tove, who receives the invoices.
 - **A location** is a place of the client, such as the quay Pier 12.
 - **A note** is a line in the log, such as a phone call with Tove about the planning.

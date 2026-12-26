@@ -216,8 +216,8 @@ var client = await clients.ChangeTypesAsync(command.Client, [supplier.Value.Key]
   configuration file names.
 - `ChangeTypesAsync` replaces all types of the client. The service refuses a key that is not in the list, or whose type is
   not active, with `Clients.Type.NotAvailable`. A client can keep a type that is no longer active.
-- `RemoveAsync` refuses a type that a client has with `Clients.Type.InUse`. `DeactivateAsync` takes the type out of the
-  list that people choose from.
+- `RemoveAsync` refuses a type that a client has with `Clients.Type.InUse`. `DeactivateAsync` sets `IsActive` of
+  the type to `false`. `ChangeTypesAsync` refuses to add a type that is not active.
 - `ClientDraft.Types` and the argument `types` of `FindOrCreateAsync` give types to a new client.
 - A type gives no permission. The application decides whether a client needs at least one type.
 
@@ -261,7 +261,7 @@ public sealed class MergeClientsHandler(IClientService clients) : IResultCommand
 - The client that stays gets the types of both clients. It keeps its default contact, billing contact and primary location.
 - `configure` sets the properties of the application, such as `PaymentDays`.
 - An organization and a person cannot be merged. The service returns `Clients.Merge.Kind-Differs`.
-- A merge cannot be undone. Ask the person for a confirmation on the screen.
+- A merge cannot be undone. Ask the caller to confirm the merge in the form.
 - With row level security (RLS), the caller needs a row access rule that allows `RowOperations.Remove` on a client and
   `RowOperations.Change` on a note.
 
