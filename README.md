@@ -134,6 +134,8 @@ public partial class Order { }
 | [Jobs](docs/jobs/overview.md) | A supporting domain for background work: a job in the transaction of the change, claims, progress, attempts and one waiting job per key |
 | [Declare, add and run jobs](docs/jobs/using-jobs.md) | The job class and its kinds, the registration, `JobQueue.EnqueueAsync`, a handler, the options and the states of a job |
 | [Jobs with Tenancy](docs/jobs/tenancy.md) | `IJobScope<TJob>` for a worker that runs each job in its tenant, and the row access rules of the table `Jobs` on Supabase |
+| [Realtime](docs/realtime/overview.md) | A supporting domain for live screens: a change per save of a `[Realtime]` aggregate, the subscription `nodeChanges` and the catch-up field `changes` |
+| [Live objects and their changes](docs/realtime/using-realtime.md) | `[Realtime]`, the table `Changes`, `AddRealtime<TContext>()`, the source schema `realtime`, the queries of a client and the RLS of the table |
 | [Document conversion](docs/document-conversion/overview.md) | `IDocumentConverter` for a Word document to a PDF, with Gotenberg as the provider |
 | [Features](docs/features/overview.md) | A supporting domain for the parts of an application that a tenant can have or miss: its scope, its packages and how the classes connect |
 | [Features: declaring and changing](docs/features/using-features.md) | The catalogue, the classes, the registration, `[RequiresFeature]`, `FeatureService` and features per resource |
@@ -281,6 +283,10 @@ not published on nuget.org. Their docs are on this site.
 | `DylansTechStack.Pro.Storage.Tenancy` | The tenant on every new stored file and first in its object path. |
 | `DylansTechStack.Pro.Jobs` | [Jobs](docs/jobs/overview.md), a supporting domain: the queue, the runner, the handlers and the progress of background work. No database in it. |
 | `DylansTechStack.Pro.Jobs.EntityFramework` | The table `Jobs` in a context of your own, its repository and the registration of the queue, the runner and the worker. |
+| `DylansTechStack.Pro.Realtime` | [Realtime](docs/realtime/overview.md), a supporting domain: `[Realtime]`, the kinds and the cursor of a change, and the refusals. No database in it. |
+| `DylansTechStack.Pro.Realtime.EntityFramework` | The table `Changes` in a context of your own, the recorder, the reader, the outbox observer and the RLS of the table. |
+| `DylansTechStack.Pro.Realtime.HotChocolate` | The subscription `nodeChanges` and the field `changes` of the tenant, in a source schema of the Fusion gateway. |
+| `DylansTechStack.Pro.Realtime.Tenancy` | The tenant of the caller from Tenancy, and the system work in that tenant that reads the table `Changes`. |
 | `DylansTechStack.Pro.DocumentConversion` | [Document conversion](docs/document-conversion/overview.md): `IDocumentConverter` for a Word document to a PDF, through Gotenberg. |
 | `DylansTechStack.Pro.Features` | [Features](docs/features/overview.md), a supporting domain: a catalogue of features, rollout rules, grants, switches and `[RequiresFeature]`. The package contains no database code. |
 | `DylansTechStack.Pro.Features.EntityFramework` | The tables of Features in a context of your own, the store of `FeatureService`, and the table `FeatureCopies` for a module with a copy. |
