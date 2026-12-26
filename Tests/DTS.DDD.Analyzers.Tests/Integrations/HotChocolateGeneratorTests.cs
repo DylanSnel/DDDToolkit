@@ -131,6 +131,43 @@ public partial class HotChocolateGeneratorTests
     }
 
     [Fact]
+    public void The_change_type_provider_reads_a_value_through_the_declared_Create()
+    {
+        var result = Run(
+            """
+            [SingleValueObject<string>]
+            public partial record EmailAddress
+            {
+                public static EmailAddress Create(string value) => new(value.Trim().ToLowerInvariant());
+            }
+
+            [SingleValueObject<string>]
+            public partial record Nickname
+            {
+                public static Nickname Create(string value, bool trim) => new(trim ? value.Trim() : value);
+            }
+            """);
+
+        result.ShouldCompile();
+
+        var emitted = result.Emit();
+        var provider = (IChangeTypeProvider)emitted.New("Sample.EmailAddress+ChangeTypeProvider");
+        var lowered = emitted.CallStatic("Sample.EmailAddress", "Create", "ada@example.com");
+
+        provider.TryCreateConverter(typeof(string), emitted.Type("Sample.EmailAddress"), NoRoot, out var fromValue).Should().BeTrue();
+        fromValue!(" Ada@Example.com ").Should().Be(lowered);
+
+        provider.TryCreateConverter(typeof(string), emitted.Type("Sample.ValidEmailAddress"), NoRoot, out var twinFromValue).Should().BeTrue();
+        twinFromValue!(" Ada@Example.com ").Should().BeAssignableTo(emitted.Type("Sample.EmailAddress"))
+            .And.Subject.As<object>().ToString().Should().Contain("ada@example.com");
+
+        // A Create with another shape does not read a value: the provider keeps the constructor.
+        var other = (IChangeTypeProvider)emitted.New("Sample.Nickname+ChangeTypeProvider");
+        other.TryCreateConverter(typeof(string), emitted.Type("Sample.Nickname"), NoRoot, out var plain).Should().BeTrue();
+        plain!(" Ada ").ToString().Should().Contain(" Ada ");
+    }
+
+    [Fact]
     public void The_bindings_extension_is_named_after_the_module_and_binds_every_type()
     {
         var result = Run(

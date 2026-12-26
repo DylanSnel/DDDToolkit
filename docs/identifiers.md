@@ -493,6 +493,11 @@ back stored values. A generic constraint makes it callable by any code, and that
 `FromValue` builds a value that is not yet checked, as reading a column always did. For the always-valid twin,
 `FromValue` goes through the twin's public constructor, which validates.
 
+`ISingleValue<TSelf, TValue>` also has `FromInput`, for a value that a caller sent. `FromInput` calls `FromValue`. For a
+single value object that declares a static `Create` over its value, the generator implements `FromInput` with that
+`Create`. `SingleValueChangeTypeProvider<T, TValue>` of the HotChocolate package reads the argument of a field with
+`FromInput` ([GraphQL](graphql.md#a-value-object-with-a-create-that-changes-the-value)).
+
 ### Column length
 
 ```csharp

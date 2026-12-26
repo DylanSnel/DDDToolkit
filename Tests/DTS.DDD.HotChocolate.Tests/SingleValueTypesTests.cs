@@ -74,6 +74,19 @@ public class SingleValueTypesTests
     }
 
     [Fact]
+    public void The_provider_reads_a_value_through_the_Create_of_the_type()
+    {
+        // CallSign.Create trims the text and writes it in capitals.
+        new SingleValueChangeTypeProvider<CallSign, string>()
+            .TryCreateConverter(typeof(string), typeof(CallSign), Root, out var plain).Should().BeTrue();
+        plain!(" tern7 ").Should().Be(CallSign.Create(HarborData.Sign));
+
+        new SingleValueChangeTypeProvider<ValidCallSign, string>()
+            .TryCreateConverter(typeof(string), typeof(ValidCallSign), Root, out var twin).Should().BeTrue();
+        twin!(" tern7 ").Should().Be(CallSign.Create(HarborData.Sign).ToValid());
+    }
+
+    [Fact]
     public void The_provider_declines_pairs_it_does_not_know()
     {
         var provider = new SingleValueChangeTypeProvider<VesselId, Guid>();

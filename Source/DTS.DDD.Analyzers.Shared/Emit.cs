@@ -106,6 +106,16 @@ internal static class Emit
     }
 
     /// <summary>
+    /// The explicit <c>FromInput</c> of <see cref="SingleValueInterface"/> for a single value object that declares a
+    /// <c>Create</c> over its value: <paramref name="expression"/> builds the type from the parameter <c>value</c>.
+    /// </summary>
+    public static void SingleValueFromInput(CodeWriter writer, string typeName, string valueType, string expression)
+    {
+        writer.Line("/// <summary>The value of a caller, read through Create by code that does not know this type.</summary>");
+        writer.Line("static " + typeName + " " + SingleValueInterface(typeName, valueType) + ".FromInput(" + valueType + " value) => " + expression + ";");
+    }
+
+    /// <summary>
     /// Equality for a <c>[ValueObject]</c> and its twin: each compared property directly, in declaration order,
     /// with <c>EqualityComparer&lt;T&gt;.Default</c> of its own type.
     /// <para>

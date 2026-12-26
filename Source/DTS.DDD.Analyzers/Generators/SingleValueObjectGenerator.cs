@@ -89,6 +89,12 @@ public sealed class SingleValueObjectGenerator : IIncrementalGenerator
                 {
                     writer.Line();
                     Emit.SingleValueFromValue(writer, name, value.FullyQualifiedName);
+
+                    if (definition.DeclaresCreateOverValue && definition.SingleValueFromInputAvailable)
+                    {
+                        writer.Line();
+                        Emit.SingleValueFromInput(writer, name, value.FullyQualifiedName, "Create(value)");
+                    }
                 }
             }
 
@@ -121,6 +127,12 @@ public sealed class SingleValueObjectGenerator : IIncrementalGenerator
                 {
                     writer.Line();
                     Emit.SingleValueFromValue(writer, validName, value.FullyQualifiedName);
+
+                    if (definition.DeclaresCreateOverValue && definition.SingleValueFromInputAvailable)
+                    {
+                        writer.Line();
+                        Emit.SingleValueFromInput(writer, validName, value.FullyQualifiedName, "new(" + name + ".Create(value))");
+                    }
                 }
 
                 if (implicitConversions && definition.ValueConvertible)

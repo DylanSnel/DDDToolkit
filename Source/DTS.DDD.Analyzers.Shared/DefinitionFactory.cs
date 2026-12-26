@@ -156,7 +156,25 @@ internal static class DefinitionFactory
                 && valueType.SpecialType != SpecialType.System_Object,
             DeclaresConversion = symbol.GetMembers(WellKnownMemberNames.ImplicitConversionName).Length > 0
                 || symbol.GetMembers(WellKnownMemberNames.ExplicitConversionName).Length > 0,
+            DeclaresCreateOverValue = valueType is not null && DeclaresCreateOver(symbol, valueType),
+            SingleValueFromInputAvailable = compilation.GetTypeByMetadataName(KnownTypes.SingleValueInterface)?.GetMembers("FromInput").Length > 0,
         };
+    }
+
+    /// <summary>Whether the type declares a static <c>Create</c> that takes one <paramref name="value"/> and returns the type.</summary>
+    private static bool DeclaresCreateOver(INamedTypeSymbol symbol, ITypeSymbol value)
+    {
+        foreach (var member in symbol.GetMembers("Create"))
+        {
+            if (member is IMethodSymbol { IsStatic: true, TypeParameters.Length: 0, Parameters.Length: 1 } method
+                && SymbolEqualityComparer.Default.Equals(method.Parameters[0].Type, value)
+                && SymbolEqualityComparer.Default.Equals(method.ReturnType, symbol))
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     // ------------------------------------------------------------------ value objects

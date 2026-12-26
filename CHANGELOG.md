@@ -10,6 +10,20 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 
 ## [Unreleased]
 
+### Fixed
+
+- The GraphQL binding reads the argument of a field through the static `Create` of a single value object, when the
+  `Create` takes the value and returns the value object. A `Create` that trims the value or changes its case now does
+  so for a GraphQL argument. Before, the binding called the constructor, and `Validate` refused a value that `Create`
+  accepts, such as a colour in upper case. The always-valid twin is read through the same `Create`.
+
+### Added
+
+- `ISingleValue<TSelf, TValue>.FromInput` builds the type from a value that a caller sent. The default calls
+  `FromValue`. The generator implements `FromInput` with the `Create` of a single value object.
+  `SingleValueChangeTypeProvider<T, TValue>` reads with `FromInput`. Entity Framework and `System.Text.Json` read
+  through the constructor, as before.
+
 ## [0.83.0] - 2026-12-26
 
 DTS Pro 0.83.0 comes out after this release.

@@ -105,6 +105,15 @@ public class IdsOfOtherProjectsTests
     }
 
     [Fact]
+    public async Task A_value_object_from_another_assembly_is_read_through_its_Create()
+    {
+        // CallSign.Create trims the text and writes it in capitals. The rule of a call sign refuses lower case.
+        var data = await DataAsync("""{ echoCallSign(callSign: " tern7 ") }""");
+
+        data.GetProperty("echoCallSign").GetString().Should().Be(HarborData.Sign);
+    }
+
+    [Fact]
     public async Task An_input_object_reads_the_ids_of_another_assembly()
     {
         var expected = $"SKP_{HarborData.SkipperGuid}/{HarborData.Berth}/{HarborData.Sign}";

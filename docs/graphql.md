@@ -251,6 +251,43 @@ input SeatReservationInput {
 }
 ```
 
+### A value object with a Create that changes the value
+
+A single value object can declare a static `Create` that takes the value and returns the value object. The binding
+reads the argument of a field through that `Create`. The example trims an email address and writes it in lower case:
+
+```csharp
+[SingleValueObject<string>]
+public partial record EmailAddress
+{
+    public static EmailAddress Create(string value) => new(value.Trim().ToLowerInvariant());
+
+    protected override void Validate(ValidationErrorBuilder errors)
+    {
+        if (Value != Value.ToLowerInvariant() || !Value.Contains('@'))
+        {
+            errors.Add("An email address is in lower case and has an @.", nameof(Value), "NotAnEmailAddress", Value);
+        }
+    }
+}
+```
+
+```graphql
+{ echoEmailAddress(address: " Ada@Harbor.example ") }
+```
+
+The resolver receives `ada@harbor.example`. Without the `Create`, the binding calls the constructor, the value object
+keeps `" Ada@Harbor.example "` and `Validate` refuses it.
+
+- The binding uses a `Create` with one parameter of the value type that returns the value object. The binding calls the
+  constructor for a `Create` of another shape.
+- The always-valid twin is read through the same `Create` and validated after it.
+- An identifier is read through its constructor.
+- Entity Framework and `System.Text.Json` read a stored value through the constructor. A `Create` does not change a
+  value that comes from a column or from JSON.
+- A value object of a project without the HotChocolate package goes through `ISingleValue<TSelf, TValue>.FromInput`.
+  The generator implements `FromInput` with the `Create`. See [Binding ids from other projects](#binding-ids-from-other-projects).
+
 ## The default scalar mapping
 
 When a type has no `[GraphQLType<T>]` attribute, the generator picks the schema type from the CLR type that the id
