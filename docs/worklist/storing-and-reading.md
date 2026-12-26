@@ -117,6 +117,7 @@ public sealed class ListMyWorkHandler(IWorkItemsByPersonDataLoader<SeatId> work,
 - `IWorklistReader<TItem, TPersonId>.ListAsync(persons, scope)` reads the rows of several persons. The parameter `scope`
   selects the work of one record, such as one project.
 - The earliest `OverdueAt` comes first, and work without a deadline comes last.
+- The GraphQL type of `WorkItem<SeatId>` has the name `WorkItem`, from the `[DisplayName]` of the class.
 - The GraphQL type of the row class has no field for `PersonId`, `HolderId`, `ScopeType` and `ScopeId`, because these members have
   `[Bookkeeping]`. A type extension of the application reads them. In the sample, `WorkItemType` returns the
   holder as a seat and the scope as a project.

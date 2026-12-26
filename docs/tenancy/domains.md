@@ -146,6 +146,7 @@ public sealed class GetLoginPolicyHandler(ITenantDomainService domains) : IQuery
 - `LoginPolicyAsync` needs no caller. It reads across tenants as system work, so a request without a token can send
   it.
 - The answer holds the tenant's id and slug, and no name. Your application reads the name where it needs one.
+- `TenantId` has `[Bookkeeping]`, so the GraphQL type `LoginPolicy` has the fields `tenantSlug` and `isSsoEnforced`.
 - An address without an `@`, or with a domain that is not well formed, gets `null`.
 
 ## Who may manage domains

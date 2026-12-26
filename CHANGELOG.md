@@ -12,6 +12,11 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 
 ### Added
 
+- `[DisplayName]` takes the name of a type parameter in braces. `[DisplayName("{TStoredFile}Upload")]` on
+  `FileUpload<TStoredFile>` names `FileUpload<ProjectFile>` `ProjectFileUpload`. The name of the type argument is its own
+  `[DisplayName]`, or the name of its class.
+- The pages of Audit, Storage, Worklist and Tenancy and the agent skill describe `AddAuditEntryType()`, `AuditEntry.At` and the
+  GraphQL names of `FileUpload`, `WorkItem`, `LoginPolicy` and `JoinableTenant` of DTS Pro.
 - The Clients pages and the agent skill describe the types of a client and `MergeAsync`, which come out with DTS Pro 0.86.0.
 - The Extensibility pages and the agent skill describe `FieldType.Address`, which comes out with DTS Pro 0.86.0.
 

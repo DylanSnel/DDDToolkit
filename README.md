@@ -273,6 +273,7 @@ not published on nuget.org. Their docs are on this site.
 | `DylansTechStack.Pro.Audit.EntityFramework` | Records the changes of a context through its outbox, stores the entries of every module in one table and deletes expired entries. |
 | `DylansTechStack.Pro.Audit.Tenancy` | The tenant on every entry, the reader for the current tenant and `KeepAccessEvents()`. |
 | `DylansTechStack.Pro.Audit.DataLoaders` | A GreenDonut DataLoader for a page of the history of a record. |
+| `DylansTechStack.Pro.Audit.HotChocolate` | `AddAuditEntryType()`, which gives the fields of the GraphQL type of an entry their types and descriptions. |
 | `DylansTechStack.Pro.Worklist.Abstractions` | `WorkAssignment` and its errors, for a domain project. |
 | `DylansTechStack.Pro.Worklist` | [Worklist](docs/worklist/overview.md), a supporting domain. The package has the row, the integration events `WorkItemChangedV1` and `WorkItemsChangedV1` and the interface to read the list. It references no database. |
 | `DylansTechStack.Pro.Worklist.EntityFramework` | The tables `WorkItems` and `WorkItemVersions` in a context of your own, the handler that stores the rows and the reader. |

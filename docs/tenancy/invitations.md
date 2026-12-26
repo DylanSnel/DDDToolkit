@@ -143,7 +143,9 @@ wren@example.test into North. Wren opens the link, reads "Harbor Works invites y
 
 `PreviewAsync` and `DeclineAsync` run as system work in the invitation's tenant, for the seat that issued it, as
 `AcceptAsync` does. `InvitationPreview` holds the invitation and the issuer seat. Show a caller who is not signed in
-only what the link already told them, such as the state and the tenant's name.
+only what the link already told them, such as the state and the tenant's name. `Invitation` and `Issuer` have
+`[Bookkeeping]`, so the GraphQL type has only the fields `state`, `tenantName` and `declined`. An application that shows more,
+such as the name of the issuer, adds a resolver to its type class.
 
 `DeclineAsync` and `ReissueAsync` take a `configure` callback, as `IssueAsync` does. It runs before the save, so the
 fields your invitation class adds change in the same save. `ReissueAsync` passes the old and the new invitation, to
