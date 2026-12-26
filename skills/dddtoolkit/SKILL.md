@@ -133,8 +133,8 @@ public partial record Address
   domain event stored in the outbox. Without it they deserialize as defaults. Positional records get it
   generated.
 - Equality covers every property. Leave one out with `[DontCompare]` (`[property: DontCompare]` on a
-  positional parameter). `[Internal]` also keeps a member out of Entity Framework, Newtonsoft JSON and
-  the GraphQL schema.
+  positional parameter). `[Internal]` also keeps a member out of Entity Framework, the System.Text.Json
+  JSON of `AddDDDToolkitConverters()`, Newtonsoft JSON and the GraphQL schema.
 - Validation: override `Validate(ValidationErrorBuilder errors)` to say what is wrong, or
   `bool Validate()` for a plain yes or no. With `DTS.DDD.FluentValidation` referenced, write the rules
   in a nested `partial class Validator { public Validator() => RuleFor(x => x.Value).EmailAddress(); }`

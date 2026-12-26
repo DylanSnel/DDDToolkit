@@ -9,9 +9,9 @@ namespace DTS.DDD.Serialization;
 public static class DepencyInjection
 {
     /// <summary>
-    /// Teaches <see cref="DDDJsonSettings.DefaultSettings"/> about single value objects and strongly typed
-    /// ids, so they serialize as the value they wrap, and blocks direct deserialization of always valid
-    /// twins. Calling it more than once is harmless: the converters are added at most once.
+    /// Adds the DDDToolkit converters to <see cref="DDDJsonSettings.DefaultSettings"/>. A single value object and a
+    /// strongly typed id serialize as the value they wrap. The JSON leaves out the members with <c>[Internal]</c>.
+    /// The converters block direct deserialization of always valid twins. A second call adds no converter again.
     /// </summary>
     /// <param name="builder">The DDDToolkit builder.</param>
     /// <param name="jsonOptions">Optional further configuration, applied after the converters are in place.</param>
@@ -37,6 +37,10 @@ public static class DepencyInjection
     /// Adds the DDDToolkit converters to any <see cref="JsonSerializerOptions"/> - the ASP.NET Core options,
     /// an HTTP client's, a message bus'. Idempotent: a converter already present is not added again, so this
     /// does not throw on options that were only ever configured through this method.
+    /// <para>
+    /// The JSON leaves out the members with <c>[Internal]</c> of a value object, an entity and an id, such as
+    /// <c>IsValidated</c>.
+    /// </para>
     /// </summary>
     public static JsonSerializerOptions AddDDDToolkitConverters(this JsonSerializerOptions options)
     {
@@ -46,6 +50,11 @@ public static class DepencyInjection
         // factory would otherwise happily deserialize.
         AddOnce<BlockAlwaysValidSerialization>(options);
         AddOnce<SingleValueObjectConverterFactory>(options);
+
+        if (options.TypeInfoResolver is not InternalMemberResolver)
+        {
+            options.TypeInfoResolver = new InternalMemberResolver(options.TypeInfoResolver);
+        }
 
         return options;
     }
