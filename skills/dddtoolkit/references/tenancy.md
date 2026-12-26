@@ -383,10 +383,10 @@ public sealed partial class ShopSeat
   `MayHoldAsync(workshop, role, giver, cancellationToken)`. `giver` is the kind of the seat of the caller, and `null` for system work.
 - **A query for an access check takes `db.Tenancy().RolesThatGive(permission)`.** `RolesWithPermission` returns nothing to a seat
   outside the organization while `NarrowOutsideSeats` is on.
-- **A class that you write for `IPlacesReached` or `IRolesWithPermission` also gets the method with several permissions.** The
-  method returns `IQueryable<IdWithPermission<TId>>`. `WhereIHold(permissions)` then reads all permissions with the same rule in one part
-  of its statement. Without the method, the statement has a `UNION ALL` part per permission, and on Postgres each part repeats
-  the RLS policies. The generated class for a resource with the roles of Tenancy has the method.
+- **A class that you write for `IPlacesReached` or `IRolesWithPermission` can add the method with several permissions.** The
+  method returns `IQueryable<IdWithPermission<TId>>`, and the default returns `null`. Add the method when `WhereIHold(permissions)` reads
+  several permissions. The statement then has one part for the permissions that the caller holds in the same way, for example through
+  a role. Without the method, the statement has a `UNION ALL` part per permission, and on Postgres each part repeats the RLS policies. The generated class for a resource with the roles of Tenancy has the method.
 - **A role can be for one resource.** `roles.CreateForResourceAsync(workshop.Id.Value, name, description, permissions, ct)`
   makes a role with the audience `Resource` and the id in `Role.ResourceId`. The method requires
   `tenancy.roles.create-for-resource` or `tenancy.roles.manage`, for the whole tenant. The method does not check that the
