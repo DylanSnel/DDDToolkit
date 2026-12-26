@@ -13,7 +13,7 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 ### Changed
 
 - The docs and the agent skill describe the methods of `IPlacesReached` and `IRolesWithPermission` for several permissions, and
-  `RolesThatGive(permissions)`, of DTS Pro 0.78.1.
+  `RolesThatGive(permissions)`, of DTS Pro 0.79.0.
 
 ## [0.79.0] - 2026-12-26
 
@@ -32,10 +32,6 @@ DTS Pro 0.79.0 comes out after this release.
   `Observe(IOutboxObserver)` register an observer. `OutboxOptions.Observers` and `HasObservers` list them.
 - The processor logs an exception of an observer and calls the next observer. The messages stay delivered.
 - An outbox with only an observer is valid. The processor no longer requires a sink or `DispatchInProcess` for it.
-
-## [0.78.1] - 2026-12-26
-
-DTS Pro 0.78.1 comes out with this release. The packages of the core are the same as in 0.78.0.
 
 ## [0.78.0] - 2026-12-26
 
