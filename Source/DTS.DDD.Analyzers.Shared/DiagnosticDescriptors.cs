@@ -928,6 +928,15 @@ internal static class DiagnosticDescriptors
         isEnabledByDefault: true,
         description: "The always-valid twin of a value object derives from the value object. Record equality compares the runtime type, so a plain value and its twin are unequal when every component is the same. An example is a loaded EmailAddress and the ValidEmailAddress of a request. Compare Value of a single value object, compare the components of another value object, or call ToValid() on the plain value. A comparison in an expression tree is not reported, because Entity Framework translates the comparison to the columns.");
 
+    public static readonly DiagnosticDescriptor BareGuidNodeId = Create(
+        id: "DDD00132",
+        title: "A node id is written from an identifier of the toolkit",
+        messageFormat: "Format gets the Guid '{0}'. Pass the identifier of the type, such as an OrderId. For some values the node id of the Guid differs from the node id of the identifier.",
+        category: GraphQL,
+        DiagnosticSeverity.Warning,
+        isEnabledByDefault: true,
+        description: "A node id has a colon between the type name and the key. The serializer of a toolkit identifier puts a backslash in front of each byte of the Guid that is a colon (0x3A). HotChocolate's serializer of a bare Guid writes the byte without a backslash. The serializer of the identifier refuses such a node id with 'No serializer registered', so the error occurs for a few percent of the ids. Pass the identifier to INodeIdSerializer.Format. A module that has the type name as text and no reference to the identifier declares an identifier for the call, such as [EntityId<Guid>] RecordId. A Guid in a variable of type object is not reported.");
+
     public static readonly DiagnosticDescriptor RequestNameSuffix = Create(
         id: "DDD00124",
         title: "A command ends in Command and a query ends in Query",
