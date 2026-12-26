@@ -47,6 +47,7 @@ internal sealed class ProjectReads(ProjectsContext db) : IProjectReads
 | `PermissionsIHoldAt(unit)` | Every live permission the caller holds that reaches the unit. |
 | `RolesWithPermission(permission)` | The tenant's active roles that grant the permission. |
 | `RolesThatGive(permission)` | The same roles, also for a seat outside the organization. While `NarrowOutsideSeats` is on (the default), `RolesWithPermission` returns no roles to a seat outside the organization. Use this query in an access check. Use `RolesWithPermission` for a list on a screen. |
+| `RolesThatGive(permissions)`, with several permissions | Every pair of an active role and a permission it grants (`RoleWithPermission`), in one query, also for a seat outside the organization. |
 | `RolesWithPermission(permissions)`, with several permissions | Every pair of an active role and a permission it grants (`RoleWithPermission`), in one query. |
 | `SeatsHoldingPermissionAt(permission, unit)` | The active seats that hold the permission at the unit now. The result contains only seats whose grants the caller [may read](postgres.md#who-reads-which-grants). |
 | `GrantsWithPermissionAt(permission, unit)` | The grants that give the permission at the unit now, each with its seat, unit and role (`PermissionGrant`). For a permission in `HoldersShown` the result contains the grants of [every seat of the tenant](roles-and-permissions.md#holders-of-a-permission). For another permission the result contains only the grants that the caller may read. |

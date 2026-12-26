@@ -1039,6 +1039,7 @@ What is above what is the application's to know: the package compares where a re
 | Member | Summary |
 |---|---|
 | [`PlacesReached(DbContext, CurrentUserSnapshot, string)`](#placesreacheddbcontext-currentusersnapshot-string) | The places `user`'s hold of `permission` reaches now: each place the permission is held at, and every place below it. |
+| [`PlacesReached(DbContext, CurrentUserSnapshot, IReadOnlyCollection<string>)`](#placesreacheddbcontext-currentusersnapshot-ireadonlycollectionstring) | [`PlacesReached`](#placesreacheddbcontext-currentusersnapshot-string) for several permissions in one query. |
 
 #### `PlacesReached(DbContext, CurrentUserSnapshot, string)`
 
@@ -1053,6 +1054,25 @@ The places `user`'s hold of `permission` reaches now: each place the permission 
 - `context`: The context the statement runs on: the query is over rows of it.
 - `user`: The caller the question is asked for: a signed-in user.
 - `permission`: A permission.
+
+#### `PlacesReached(DbContext, CurrentUserSnapshot, IReadOnlyCollection<string>)`
+
+```csharp
+IQueryable<IdWithPermission<TPlaceId>>? PlacesReached(
+    DbContext context,
+    CurrentUserSnapshot user,
+    IReadOnlyCollection<string> permissions)
+```
+
+[`PlacesReached`](#placesreacheddbcontext-currentusersnapshot-string) for several permissions in one query. The query returns a row for each place and each permission of `permissions` that `user` holds at that place.
+
+`WhereIHold(permissions)` then reads the permissions with the same rule in one part of its statement. The default returns `null`, and the statement gets one part per permission. The rows for one permission must be the places that the method for one permission returns.
+
+**Parameters**
+
+- `context`: The context the statement runs on.
+- `user`: The caller, a signed-in user.
+- `permissions`: Permissions, each once.
 
 ### `IRolesWithPermission<TResourceId, TRoleId>`
 
@@ -1083,6 +1103,7 @@ What a role holds here is not all it gives a member: the package asks only for a
 | Member | Summary |
 |---|---|
 | [`RolesWith(DbContext, CurrentUserSnapshot, string)`](#roleswithdbcontext-currentusersnapshot-string) | The roles that give `permission` now: those in use, as `user` has them, in its part of an organization say. |
+| [`RolesWith(DbContext, CurrentUserSnapshot, IReadOnlyCollection<string>)`](#roleswithdbcontext-currentusersnapshot-ireadonlycollectionstring) | [`RolesWith`](#roleswithdbcontext-currentusersnapshot-string) for several permissions in one query. |
 
 #### `RolesWith(DbContext, CurrentUserSnapshot, string)`
 
@@ -1097,3 +1118,54 @@ The roles that give `permission` now: those in use, as `user` has them, in its p
 - `context`: The context the statement runs on: the query is over rows of it.
 - `user`: The caller the question is asked for: a signed-in user, or system work when the member service lists the holders of a permission.
 - `permission`: A permission a member's role can give on the resource.
+
+#### `RolesWith(DbContext, CurrentUserSnapshot, IReadOnlyCollection<string>)`
+
+```csharp
+IQueryable<IdWithPermission<TRoleId>>? RolesWith(
+    DbContext context,
+    CurrentUserSnapshot user,
+    IReadOnlyCollection<string> permissions)
+```
+
+[`RolesWith`](#roleswithdbcontext-currentusersnapshot-string) for several permissions in one query. The query returns a row for each role and each permission of `permissions` that the role gives.
+
+`WhereIHold(permissions)` then reads the permissions with the same rule in one part of its statement. The default returns `null`, and the statement gets one part per permission. The rows for one permission must be the roles that the method for one permission returns.
+
+**Parameters**
+
+- `context`: The context the statement runs on.
+- `user`: The caller, a signed-in user.
+- `permissions`: Permissions that a member's role can give on the resource, each once.
+
+### `IdWithPermission<TId>`
+
+```csharp
+public readonly record struct IdWithPermission<TId>
+    where TId : struct, IEntityId, IEquatable<TId>
+```
+
+The id of a role or of a place, and a permission. [`IRolesWithPermission<TResourceId, TRoleId>`](#iroleswithpermissiontresourceid-troleid) and [`IPlacesReached<TResourceId, TPlaceId>`](#iplacesreachedtresourceid-tplaceid) return one row per pair for several permissions.
+
+**Type parameters**
+
+- `TId`: The id of a role or of a place.
+
+| Member | Summary |
+|---|---|
+| [`IdWithPermission(TId, string)`](#idwithpermissiontid-string) | The primary constructor. The summary of the type describes what the constructor makes. |
+| `TId Id { get; init; }` | The role that gives the permission, or the place where the caller holds the permission. |
+| `string Permission { get; init; }` | The permission. |
+
+#### `IdWithPermission(TId, string)`
+
+```csharp
+public IdWithPermission(TId Id, string Permission)
+```
+
+The primary constructor. The summary of the type describes what the constructor makes.
+
+**Parameters**
+
+- `Id`: The role that gives the permission, or the place where the caller holds the permission.
+- `Permission`: The permission.
