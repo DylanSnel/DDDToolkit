@@ -360,7 +360,8 @@ The list has five sources in these assemblies:
 - A package of DTS Pro lists the codes that it returns without a record in the same way.
 - `SchemaErrorCodes` puts no prefix in front of the code of a catalog error. The catalog writes the full code.
 - The generator writes `[assembly: UsesError(typeof(NotFound<Berth>))]` for each `new NotFound<Berth>(...)` in the
-  source, and the same for `StateConflict<T>`, `NotActive<T>`, `Archived<T>`, `NotArchived<T>` and `Duplicate<T>`. It
+  source, and the same for `StateConflict<T>`, `NotActive<T>`, `Archived<T>`, `NotArchived<T>` and `Duplicate<T>`. The
+  generator also writes `Duplicate<Berth>` for a class `Berth` with a property marked `[Unique]`. It
   skips a target-typed `new(...)`, a type parameter of a method, and a private nested type.
 - A generic class of a package creates errors about its type parameters, such as `new NotFound<TContact>(contact)`. The
   generator writes `[assembly: TemplateUsesError(typeof(ClientService<,,,,,>), typeof(NotFound<>), "TContact")]` into the

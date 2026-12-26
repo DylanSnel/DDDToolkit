@@ -2660,12 +2660,12 @@ flowchart LR
     code{"What did<br/>Postgres send?"}
     guard["<b>An access guard</b><br/><small>Access.Refused, the log line names it</small>"]
     policy["<b>A policy</b><br/><small>Access.Refused</small>"]
-    index["<b>A unique index with RefusesAs</b><br/><small>the index's own refusal</small>"]
+    index["<b>A unique index with a refusal</b><br/><small>the refusal of the index</small>"]
     other["<b>Any other failure</b><br/><small>as it was: a 500</small>"]
     failed --> code
     code -->|"42501 with the hint<br/>ddd:access.refused"| guard
     code -->|"42501 from<br/>ExecWithCheckOptions"| policy
-    code -->|"23505 on an index<br/>with RefusesAs"| index
+    code -->|"23505 on [Unique]<br/>or RefusesAs"| index
     code -->|"anything else"| other
     classDef strong fill:#5b2ec933,stroke:#5b2ec9,stroke-width:2px
     classDef muted fill:none,stroke:#9a9ab5,stroke-dasharray:4 3,color:#9a9ab5

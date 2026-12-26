@@ -1,4 +1,5 @@
 using DTS.DDD.Exceptions;
+using DTS.DDD.Results;
 using Examples.Webshop.SharedKernel;
 using DTS.DDD.Validation;
 using Microsoft.AspNetCore.Builder;
@@ -40,14 +41,21 @@ public static class CatalogEndpoints
                 return Results.ValidationProblem(errors.ToErrorDictionary());
             }
 
-            if (await catalog.Products.AnyAsync(product => product.Sku == body.Sku, cancellationToken))
-            {
-                return Results.Conflict($"{body.Sku} is already listed.");
-            }
-
             var product = new Product(ProductId.Create(), body.Sku, body.Name, price!);
             catalog.Products.Add(product);
-            await catalog.SaveChangesAsync(cancellationToken);
+
+            try
+            {
+                await catalog.SaveChangesAsync(cancellationToken);
+            }
+            catch (ErrorException refused) when (refused.Error is ConflictError)
+            {
+                // The unique index of Product.Sku refuses the row with Catalog.Product.Duplicate.
+                return Results.Problem(
+                    title: refused.Message,
+                    statusCode: StatusCodes.Status409Conflict,
+                    extensions: new Dictionary<string, object?> { ["code"] = refused.Error.Code });
+            }
 
             return Results.Created($"/products/{product.Sku}", Describe(product));
         });

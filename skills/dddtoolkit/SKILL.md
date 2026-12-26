@@ -1108,6 +1108,12 @@ The mistakes it prevents most often:
 - `AddDDDToolkitConventions()` stores an enum as the name of its value, also in a value object (0.71.0). Mark an enum `[StoredAsNumber]` to keep it a
   number, for a large table or a hot index. An owned collection gets the table `{Owner}{Navigation}`, such as
   `OrderLines`.
+- A value that occurs once is `[Unique<BerthNumberTaken>(nameof(HarborId))]` on the property, with no `HasIndex` in the
+  context. The arguments name the properties that the value is unique within. On a child entity the owner comes first
+  in the index. The save of a second row is refused with the error, also when two commands race, so the handler needs no
+  check before the save. `[Unique]` without an error refuses with `Duplicate<Berth>`. `NullsAreEqual = true` lets one row
+  have no value, on Postgres 15 or later. Write `HasIndex(...).IsUnique().RefusesAs(...)` only for an index with a filter
+  or over a shadow property. See `entity-framework.md`, "Unique values".
 - A module never holds another module's entity (DDD00023) or names what it does not publish (DDD00022).
 
 ## Supporting domains, Tenancy and GraphQL

@@ -24,6 +24,10 @@ namespace DTS.DDD.Analyzers;
 /// attribute cannot name, such as a private nested class or a type parameter of a method.
 /// </para>
 /// <para>
+/// A property marked <c>[Unique]</c> gets the attribute for <c>Duplicate&lt;T&gt;</c> of its class, because the unique
+/// index refuses with that error and no code creates the error.
+/// </para>
+/// <para>
 /// A generic class of a package, such as <c>ClientService</c> of DTS Pro with six type parameters, creates
 /// <c>new NotFound&lt;TContact&gt;(contact)</c>. The generator writes
 /// <c>[assembly: TemplateUsesError(typeof(ClientService&lt;,,,,,&gt;), typeof(NotFound&lt;&gt;), "TContact")]</c> into the
@@ -50,9 +54,19 @@ public sealed class ErrorUseGenerator : IIncrementalGenerator
             .Select(static (use, _) => use!)
             .Collect();
 
+        var duplicates = context.SyntaxProvider.ForAttributeWithMetadataName(
+                "DTS.DDD.Results.UniqueAttribute",
+                predicate: static (_, _) => true,
+                transform: static (syntaxContext, _) => syntaxContext.TargetSymbol.ContainingType is { } type && IsNameable(type, syntaxContext.SemanticModel.Compilation)
+                    ? UsesErrorAttribute + "(typeof(global::DTS.DDD.Results.Duplicate<" + type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat) + ">))"
+                    : null)
+            .Where(static use => use is not null)
+            .Select(static (use, _) => use!)
+            .Collect();
+
         var available = context.CompilationProvider.Select(static (compilation, _) => compilation.GetTypeByMetadataName(UsesErrorAttribute) is not null);
 
-        context.RegisterSourceOutput(uses.Combine(available), static (production, pair) =>
+        context.RegisterSourceOutput(uses.Combine(duplicates).Select(static (pair, _) => pair.Left.AddRange(pair.Right)).Combine(available), static (production, pair) =>
         {
             if (!pair.Right || pair.Left.IsDefaultOrEmpty)
             {

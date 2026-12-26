@@ -24,11 +24,6 @@ public sealed class CatalogContext(DbContextOptions<CatalogContext> options) : D
     {
         modelBuilder.HasDefaultSchema(Schema);
 
-        // The one line of configuration in this module, and it is not about mapping: the generated
-        // conventions map everything already. A SKU names one product, and only the database can
-        // promise that across two requests racing to list the same one.
-        modelBuilder.Entity<Product>().HasIndex(product => product.Sku).IsUnique();
-
         modelBuilder.AddDomainEventOutbox(Database, schema: Schema);
     }
 

@@ -47,7 +47,8 @@ public sealed class ErrorCatalogAttribute(Type catalog) : Attribute
 /// of DTS.DDD writes one attribute for each <c>new NotFound&lt;Vessel&gt;(...)</c>, <c>new StateConflict&lt;T&gt;(...)</c>,
 /// <c>new NotActive&lt;T&gt;(...)</c>, <c>new Archived&lt;T&gt;(...)</c>, <c>new NotArchived&lt;T&gt;(...)</c> and
 /// <c>new Duplicate&lt;T&gt;(...)</c> in the source, where <c>T</c> is a type that the assembly can name. A
-/// target-typed <c>new(...)</c> gets no attribute. <c>SchemaErrorCodes</c> of DTS.DDD.HotChocolate lists the code
+/// target-typed <c>new(...)</c> gets no attribute. A class with a property marked <see cref="UniqueAttribute"/> gets the
+/// attribute for <c>Duplicate&lt;T&gt;</c>. <c>SchemaErrorCodes</c> of DTS.DDD.HotChocolate lists the code
 /// of each such error.
 /// </summary>
 /// <param name="error">The closed generic error type, such as <c>typeof(NotFound&lt;Vessel&gt;)</c>.</param>

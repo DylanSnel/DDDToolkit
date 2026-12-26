@@ -565,6 +565,80 @@ it. So an `Order` keyed `(RegionId, Id)` owns `OrderLine` rows keyed `(RegionId,
 property with the same name, or the model fails to build. [Composite keys](composite-keys.md) has the rules, the
 order of several parts, and how to override it.
 
+### Unique values
+
+`[Unique]` on a property lets a value occur once. The convention makes a unique index, and the save of a second row is
+refused with an error. The save throws an `ErrorException` with that error. Inside a request with a result, the
+mediator returns the error as a failed result.
+
+**Harbors.Domain/Aggregates/Berths/Berth.cs**
+
+```csharp {4-5,12}
+using DTS.DDD.Abstractions.Attributes;
+using DTS.DDD.Results;
+
+[ErrorCode("Berth.Number-Taken", "Another berth of this harbor has this number.", Field = "number")]
+public sealed partial record BerthNumberTaken : ConflictError;
+
+[AggregateRoot<Guid>]
+public sealed partial class Berth
+{
+    public HarborId HarborId { get; private set; }
+
+    [Unique<BerthNumberTaken>(nameof(HarborId))]
+    public int Number { get; private set; }
+}
+```
+
+The marker replaces this configuration in the context:
+
+```csharp
+modelBuilder.Entity<Berth>()
+    .HasIndex(berth => new { berth.HarborId, berth.Number })
+    .IsUnique()
+    .RefusesAs(new BerthNumberTaken());
+```
+
+The diagram shows two commands that add berth 7 to one harbor at the same moment. Purple is the unique index, green is
+the row that is stored, and red is the refusal:
+
+```mermaid
+flowchart LR
+    first["<b>First command</b><br/><small>berth 7</small>"] --> index["<b>[Unique]</b><br/><small>HarborId, Number</small>"]
+    second["<b>Second command</b><br/><small>berth 7</small>"] --> index
+    index -->|"first save"| stored["<b>Stored</b>"]
+    index -->|"second save"| refused["<b>Refused</b><br/><small>Harbors.Berth.Number-Taken</small>"]
+    classDef strong fill:#5b2ec933,stroke:#5b2ec9,stroke-width:2px
+    classDef good fill:#1f8a5b26,stroke:#1f8a5b
+    classDef bad fill:#c93c3c24,stroke:#c93c3c
+    class index strong
+    class stored good
+    class refused bad
+```
+
+- **The columns.** The index covers the properties that the marker names, and then the marked property. `[Unique]`
+  without a name makes the value occur once in the table.
+- **A child entity.** The foreign key to the owner comes first in the index. The value occurs once per owner, such as
+  a line number in an order.
+- **The error.** `[Unique]` without a type argument refuses with `Duplicate<Berth>`, with the code
+  `Harbors.Berth.Duplicate`. `[Unique<TError>]` refuses with the code, the message, the kind and the `Field` of
+  `TError`. The error needs a constructor without parameters. An `UnexpectedError` refuses the model.
+- **Rows without a value.** On Postgres and SQLite, two rows without a value do not count as equal. On SQL Server,
+  Entity Framework adds a filter to the index that leaves out rows without a value. `[Unique(NullsAreEqual = true)]`
+  lets one row have no value. The index then has `NULLS NOT DISTINCT`, which needs Postgres 15 or later. Another
+  provider ignores the setting.
+- **The configuration of the context.** An index that `OnModelCreating` configures over the same properties keeps its
+  name, its filter and its `RefusesAs`. An index over a shadow property stays in `OnModelCreating`. Use
+  `RefusesAs(code, message)` there for a message that names a column in braces.
+- **Refused models.** The model is refused with an `InvalidOperationException` when the context maps no column for a
+  named property, when the class is mapped with `OwnsOne`, when two markers give one index two errors, or when the
+  context configures the same index with `IsUnique(false)`.
+- **Migrations.** The index has the name that `HasIndex` gives it. A context that moves from `HasIndex` to `[Unique]`
+  needs no new migration when the properties and their order stay the same.
+
+`SchemaErrorCodes` lists the error of both forms
+([Error codes for a frontend](results.md#error-codes-for-a-frontend)).
+
 ### Read-only collections of primitives
 
 A generated `IReadOnlyList<T>` is mapped as an Entity Framework primitive collection when `T` is a primitive, a
@@ -1079,6 +1153,7 @@ Both lines are needed:
 | `InternalMemberConvention` | Ignores every member marked `[Internal]`, on entity types and complex types alike |
 | `ReadOnlyCollectionConvention` | Maps generated get-only collections of primitives and converted types as primitive collections, and applies the element converter |
 | `MarkerConvention` | Runs the convention of a package that a marker names with `[ModelConvention]`, in every model that maps a class with the marker, on the class or on a property. Tenancy's `[OfTenant]` and Membership's `[Member<...>]` and `[CustomRole<...>]` are mapped this way. A model with a marked class whose convention the application does not have is refused, naming the assembly to reference ([A marker mapped by a convention](writing-a-supporting-domain.md#a-marker-mapped-by-a-convention)). |
+| `UniqueConvention` | Makes the unique index of a property marked `[Unique]`, with the refusal that the marker names ([Unique values](#unique-values)). `MarkerConvention` runs it. |
 | `AggregateRootVersionConvention` | Makes `Version` on every aggregate root a concurrency token |
 | `KeyPartConvention` | Puts `[KeyPart]` properties into the primary key ahead of `Id`, and into the foreign key of every owned type below ([Composite keys](composite-keys.md)) |
 | `EnumNameConvention` | Stores an enum of an entity or a value object as the name of its value, such as `Placed`, in a text column with the length of the longest name. An enum marked `[StoredAsNumber]` or `[Flags]` stays a number. A property with a converter or a column type of its own keeps it. |
@@ -1189,7 +1264,7 @@ that a package brings. The first interceptor also refuses a save of a context th
 | 1 | `PublishDomainEventsInterceptor` | It delivers domain events first, so what the handlers change is part of the same save. |
 | 2 | `InvariantInterceptor` | It runs after the handlers, so it sees what they changed. |
 | 3 | `AggregateVersionInterceptor` | It runs after both, so a save that the invariants refuse raises no version. |
-| 4 | `DatabaseRefusalInterceptor` | It only handles a save that the database refused: the refusal that a unique index declares with `RefusesAs`, or `Access.Refused` for a row that a policy or a guard refused. It logs that as [a race or a disagreement](row-level-security.md#when-the-policies-refuse-what-c-allowed). |
+| 4 | `DatabaseRefusalInterceptor` | It only handles a save that the database refused: the refusal that a unique index declares with `[Unique]` or `RefusesAs`, or `Access.Refused` for a row that a policy or a guard refused. It logs that as [a race or a disagreement](row-level-security.md#when-the-policies-refuse-what-c-allowed). |
 
 `AddDDDToolkitEntityFramework` registers them. The options object is a singleton, and so are `InvariantInterceptor`,
 `AggregateVersionInterceptor` and `DatabaseRefusalInterceptor`, because they hold no state. `UseDDDToolkit` builds a

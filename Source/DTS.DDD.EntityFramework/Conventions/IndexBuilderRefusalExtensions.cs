@@ -49,9 +49,7 @@ public static class IndexBuilderRefusalExtensions
             throw new ArgumentOutOfRangeException(nameof(kind), kind, "An index refuses as Invalid, NotPermitted, NotFound or Conflict.");
         }
 
-        index.Metadata.SetAnnotation(IndexRefusal.CodeAnnotation, code);
-        index.Metadata.SetAnnotation(IndexRefusal.MessageAnnotation, message);
-        index.Metadata.SetAnnotation(IndexRefusal.KindAnnotation, kind.ToString());
+        new IndexRefusal(code, message, kind, Field: null).WriteTo(index.Metadata);
         return index;
     }
 
@@ -61,15 +59,43 @@ public static class IndexBuilderRefusalExtensions
         RefusesAs((IndexBuilder)index, code, message, kind);
         return index;
     }
+
+    /// <summary>
+    /// A save that breaks this unique index is refused with the code, the message, the kind and <see cref="Error.Field"/>
+    /// of <paramref name="error"/>, so the refusal of the index equals the refusal of a check in C#:
+    /// <code>
+    /// project.HasIndex(row =&gt; new { row.TenantId, row.Code }).IsUnique().RefusesAs(new CodeTaken());
+    /// </code>
+    /// A property of a domain class gets the same index with <see cref="UniqueAttribute{TError}"/>. The refusal is a
+    /// <see cref="ConflictError"/>, or the error type of another kind, with the code of <paramref name="error"/>.
+    /// </summary>
+    /// <param name="index">The unique index.</param>
+    /// <param name="error">The error, such as <c>new CodeTaken()</c> or <c>new Duplicate&lt;Project&gt;()</c>.</param>
+    /// <exception cref="ArgumentNullException"><paramref name="index"/> or <paramref name="error"/> is null.</exception>
+    /// <exception cref="ArgumentOutOfRangeException"><paramref name="error"/> is an <see cref="UnexpectedError"/>.</exception>
+    public static IndexBuilder RefusesAs(this IndexBuilder index, Error error)
+    {
+        ArgumentNullException.ThrowIfNull(index);
+        IndexRefusal.From(error).WriteTo(index.Metadata);
+        return index;
+    }
+
+    /// <inheritdoc cref="RefusesAs(IndexBuilder, Error)"/>
+    public static IndexBuilder<TEntity> RefusesAs<TEntity>(this IndexBuilder<TEntity> index, Error error)
+    {
+        RefusesAs((IndexBuilder)index, error);
+        return index;
+    }
 }
 
 /// <summary>The refusal a unique index declares with <c>RefusesAs</c>, as the model carries it.</summary>
 /// <param name="Code">The refusal's code.</param>
 /// <param name="Message">The refusal's text, with its placeholders as written.</param>
 /// <param name="Kind">The refusal's kind.</param>
-internal sealed record IndexRefusal(string Code, string Message, ErrorKind Kind)
+/// <param name="Field">The input the refusal is about, or <see langword="null"/>.</param>
+internal sealed record IndexRefusal(string Code, string Message, ErrorKind Kind, string? Field)
 {
-    /// <summary>The annotation that holds the code. The three are plain strings, so a model snapshot writes them as they are.</summary>
+    /// <summary>The annotation that holds the code. The annotations are plain strings, so a model snapshot writes them as they are.</summary>
     internal const string CodeAnnotation = "DDDToolkit:RefusesAs:Code";
 
     /// <summary>The annotation that holds the text.</summary>
@@ -77,6 +103,42 @@ internal sealed record IndexRefusal(string Code, string Message, ErrorKind Kind)
 
     /// <summary>The annotation that holds the kind, by its name.</summary>
     internal const string KindAnnotation = "DDDToolkit:RefusesAs:Kind";
+
+    /// <summary>The annotation that holds the input the refusal is about. An index whose refusal names no input has none.</summary>
+    internal const string FieldAnnotation = "DDDToolkit:RefusesAs:Field";
+
+    /// <summary>What an index declares that refuses with <paramref name="error"/>.</summary>
+    internal static IndexRefusal From(Error error)
+    {
+        ArgumentNullException.ThrowIfNull(error);
+        return error.Kind() is var kind && kind != ErrorKind.Unexpected
+            // The message of an error has its values filled in. The code doubles each brace, so RefusalTemplate.Fill
+            // prints the brace and reads no placeholder.
+            ? new IndexRefusal(error.Code, error.Message.Replace("{", "{{", StringComparison.Ordinal).Replace("}", "}}", StringComparison.Ordinal), kind, error.Field)
+            : throw new ArgumentOutOfRangeException(nameof(error), error, "An index refuses as Invalid, NotPermitted, NotFound or Conflict.");
+    }
+
+    /// <summary>The annotations of the refusal. The value is <see langword="null"/> for a refusal that names no input.</summary>
+    private IEnumerable<KeyValuePair<string, string?>> Annotations =>
+        [new(CodeAnnotation, Code), new(MessageAnnotation, Message), new(KindAnnotation, Kind.ToString()), new(FieldAnnotation, Field)];
+
+    /// <summary>Writes the refusal to an index that the context configures.</summary>
+    internal void WriteTo(IMutableIndex index)
+    {
+        foreach (var (name, value) in Annotations)
+        {
+            index.SetOrRemoveAnnotation(name, value);
+        }
+    }
+
+    /// <summary>Writes the refusal to an index that a marker configures, so what the context configures wins.</summary>
+    internal void WriteTo(IConventionIndex index)
+    {
+        foreach (var (name, value) in Annotations)
+        {
+            index.SetOrRemoveAnnotation(name, value, fromDataAnnotation: true);
+        }
+    }
 
     /// <summary>What <paramref name="index"/> declares, or <see langword="null"/> when it declares nothing.</summary>
     internal static IndexRefusal? Of(IReadOnlyIndex index)
@@ -90,7 +152,7 @@ internal sealed record IndexRefusal(string Code, string Message, ErrorKind Kind)
         var kind = Enum.TryParse<ErrorKind>(index.FindAnnotation(KindAnnotation)?.Value as string, out var parsed) && Enum.IsDefined(parsed) && parsed != ErrorKind.Unexpected
             ? parsed
             : ErrorKind.Conflict;
-        return new IndexRefusal(code, message, kind);
+        return new IndexRefusal(code, message, kind, index.FindAnnotation(FieldAnnotation)?.Value as string);
     }
 
     /// <summary>

@@ -1,4 +1,5 @@
 using DTS.DDD.Abstractions.Attributes;
+using DTS.DDD.Results;
 using Examples.Webshop.SharedKernel;
 
 namespace Examples.Webshop.Catalog.Domain.Products;
@@ -31,6 +32,11 @@ public partial class Product
     }
 
     /// <summary>What the shop prints on the box, and how every other module names this product.</summary>
+    /// <remarks>
+    /// <c>[Unique]</c> makes the unique index. The save of a second product with the SKU is refused with
+    /// <c>Catalog.Product.Duplicate</c>, also when two requests list the SKU at the same moment.
+    /// </remarks>
+    [Unique]
     public string Sku { get; private set; } = string.Empty;
 
     public string Name { get; private set; } = string.Empty;

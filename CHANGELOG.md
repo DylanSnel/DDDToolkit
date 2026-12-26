@@ -12,6 +12,14 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 
 ### Added
 
+- `[Unique]` on a property of an aggregate root or a child entity makes a unique index and names its refusal.
+  `[Unique<BerthNumberTaken>(nameof(HarborId))]` replaces `HasIndex(...).IsUnique().RefusesAs(...)` in the context.
+  `[Unique]` without an error refuses with `Duplicate<T>`. On a child entity the index starts with the foreign key to the
+  owner. `NullsAreEqual` gives `NULLS NOT DISTINCT` on Postgres.
+- `RefusesAs(error)` on an index takes the code, the message, the kind and the field from an error, such as
+  `RefusesAs(new BerthNumberTaken())`.
+- `Product.Sku` of the webshop sample is `[Unique]`. `POST /products` returns a 409 with the code
+  `Catalog.Product.Duplicate` for a SKU that exists.
 - `[DisplayName]` takes the name of a type parameter in braces. `[DisplayName("{TStoredFile}Upload")]` on
   `FileUpload<TStoredFile>` names `FileUpload<ProjectFile>` `ProjectFileUpload`. The name of the type argument is its own
   `[DisplayName]`, or the name of its class.
@@ -21,6 +29,11 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 - The Extensibility pages and the agent skill describe `FieldType.Address`, which comes out with DTS Pro 0.86.0.
 - The page Copy per module of Features and the agent skill describe `AddFeatureCopy` with the two integration events.
   `AddFeatureCopy` registers the handlers that write the copy. The method comes out with DTS Pro 0.88.0.
+
+### Fixed
+
+- The refusal of a unique index has a `Field` when the error of the index names one. Before, an index could declare only
+  a code, a message and a kind, so a form could not show the message next to its input.
 
 ## [0.86.0] - 2026-12-26
 

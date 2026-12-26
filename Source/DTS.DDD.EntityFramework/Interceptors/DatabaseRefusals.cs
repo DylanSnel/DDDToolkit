@@ -398,7 +398,13 @@ internal static class DatabaseRefusals
     private static ErrorException Declared(DbContext context, IReadOnlyIndex index, IndexRefusal declared, Exception failure)
     {
         var arguments = Arguments(context, index, RefusalTemplate.Placeholders(declared.Message), failure);
-        return new ErrorException(Errors.Create(declared.Kind, declared.Code, RefusalTemplate.Fill(declared.Message, arguments), arguments), failure);
+        var message = RefusalTemplate.Fill(declared.Message, arguments);
+        if (declared.Field is { } field)
+        {
+            arguments[Error.FieldArgument] = field;
+        }
+
+        return new ErrorException(Errors.Create(declared.Kind, declared.Code, message, arguments), failure);
     }
 
     /// <summary>
