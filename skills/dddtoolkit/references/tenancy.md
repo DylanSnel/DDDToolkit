@@ -571,7 +571,7 @@ and "Who may change a seat's columns".
     the command acts in that tenant. Beside `[InTenant]` a member that names another tenant than the `Tenant` header is
     refused with `Tenancy.Tenant.Mismatch`. A query behind a GraphQL field of a tenant object uses it:
     `[InTenant] ListSeatsQuery([ForTenant] TenantId Tenant)`. A field with a `[Parent]` tenant that sends a request
-    without a `[ForTenant]` member is DDD10004;
+    without a `[ForTenant]` member is DDD10004. A request marked `[RequiresOperatorPermission]` or `[Operator]` is not reported;
   - `[RequiresPermission(permission)]` for the whole tenant;
   - Tenancy's `[AtAnyUnit(permission)]` on a request about something of the whole tenant, for a caller who holds the permission
     at one unit or more: `[AtAnyUnit(TenancyPermissions.SeatsInvite)] ListPendingJoinRequestsQuery`. The row access rule with

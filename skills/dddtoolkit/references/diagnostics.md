@@ -1128,7 +1128,8 @@ value. A comparison in an expression tree is not reported.
 
 Error, at the creation of a request in a method with a `[Parent]` tenant parameter (the class marked
 `[TenantAggregate<TTenantId>]`, or a class with `[GraphQLName("Tenant")]`). The request has no `[ForTenant]` member.
-Mark the request `[InTenant]`, add `[ForTenant] TenantId Tenant`, and pass `tenant.Id`.
+Mark the request `[InTenant]`, add `[ForTenant] TenantId Tenant`, and pass `tenant.Id`. A request marked
+`[RequiresOperatorPermission]` or `[Operator]` is not reported.
 
 ## DDD10005
 

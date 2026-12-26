@@ -7,7 +7,7 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace Examples.Webshop.Tests;
 
-/// <summary>The marked type class of Ordering: its field is in the source schema and in no other schema.</summary>
+/// <summary>The field of the marked type class of Ordering is in the source schema and in no other schema.</summary>
 public sealed class OrderInSourceSchemaTests
 {
     [Fact]
