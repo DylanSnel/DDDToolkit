@@ -681,20 +681,35 @@ using (access.BeginAs(requestUser))                               // access is t
 
 ```sql
 CREATE OR REPLACE FUNCTION "tenancy".system_tenant() RETURNS uuid
-    LANGUAGE sql STABLE SET search_path = '' AS $function$
+    LANGUAGE plpgsql STABLE SET search_path = '' SET plan_cache_mode = force_generic_plan AS $function$
+#variable_conflict use_column
+BEGIN
+RETURN (SELECT answer.value FROM (
 SELECT nullif(pg_catalog.current_setting('tenancy.current_tenant', true), '')::pg_catalog.uuid
+) AS answer(value) LIMIT 1);
+END
 $function$;
 CREATE OR REPLACE FUNCTION "tenancy".current_seat() RETURNS uuid
-    LANGUAGE sql STABLE SECURITY DEFINER SET search_path = '' AS $function$
+    LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = '' SET plan_cache_mode = force_generic_plan AS $function$
+#variable_conflict use_column
+BEGIN
+RETURN (SELECT answer.value FROM (
 SELECT s."Id" FROM "tenancy"."Seats" s
 JOIN "tenancy"."Tenants" t ON t."Id" = s."TenantId"
 WHERE s."Identity" = (SELECT auth.uid())
   AND s."TenantId" = (SELECT "tenancy".system_tenant())
   AND s."Status" = 'Active' AND t."Status" = 'Active'
+) AS answer(value) LIMIT 1);
+END
 $function$;
 CREATE OR REPLACE FUNCTION "tenancy".current_tenant() RETURNS uuid
-    LANGUAGE sql STABLE SECURITY DEFINER SET search_path = '' AS $function$
+    LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = '' SET plan_cache_mode = force_generic_plan AS $function$
+#variable_conflict use_column
+BEGIN
+RETURN (SELECT answer.value FROM (
 SELECT s."TenantId" FROM "tenancy"."Seats" s WHERE s."Id" = (SELECT "tenancy".current_seat())
+) AS answer(value) LIMIT 1);
+END
 $function$;
 ```
 
@@ -807,7 +822,10 @@ In both cases Postgres refuses the statement with 42501, `permission denied`, be
 
 ```sql
 CREATE OR REPLACE FUNCTION "tenancy".units_where_i_hold_permission(permission text) RETURNS SETOF uuid
-    LANGUAGE sql STABLE SECURITY DEFINER SET search_path = '' AS $function$
+    LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = '' SET plan_cache_mode = force_generic_plan AS $function$
+#variable_conflict use_column
+BEGIN
+RETURN QUERY
 SELECT DISTINCT p."DescendantId" FROM (SELECT s."TenantId" AS "TenantId", g."SeatId" AS "SeatId", g."UnitId" AS "UnitId", g."RoleId" AS "RoleId", rp."Permission" AS "Permission", g."StartsAt" AS "StartsAt", g."EndsAt" AS "EndsAt"
 FROM "tenancy"."SeatRoleGrants" g
 JOIN "tenancy"."Seats" s ON s."Id" = g."SeatId" AND s."Status" = 'Active'
@@ -815,6 +833,8 @@ JOIN "tenancy"."RolePermissions" rp ON rp."RoleId" = g."RoleId" AND rp."TenantId
 JOIN "tenancy"."OrganizationUnitPaths" p ON p."AncestorId" = r."UnitId" AND p."TenantId" = r."TenantId"
 WHERE r."SeatId" = (SELECT "tenancy".current_seat()) AND r."Permission" = $1 AND "tenancy".permission_is_live($1)
   AND r."StartsAt" <= pg_catalog.now() AND (r."EndsAt" IS NULL OR r."EndsAt" > pg_catalog.now())
+;
+END
 $function$;
 CREATE POLICY "Members read the units (select) for authenticated" ON "tenancy"."OrganizationUnits" FOR SELECT TO authenticated
     USING ("TenantId" = (SELECT "tenancy".current_tenant()));
@@ -833,7 +853,10 @@ CREATE POLICY "Closed to anonymous callers (all) for anon" ON "tenancy"."Organiz
 
 ```sql
 CREATE OR REPLACE FUNCTION "tenancy".holds_at_tenant(permission text) RETURNS boolean
-    LANGUAGE sql STABLE SECURITY DEFINER SET search_path = '' AS $function$
+    LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = '' SET plan_cache_mode = force_generic_plan AS $function$
+#variable_conflict use_column
+BEGIN
+RETURN (SELECT answer.value FROM (
 SELECT EXISTS (SELECT 1 FROM (SELECT s."TenantId" AS "TenantId", g."SeatId" AS "SeatId", g."UnitId" AS "UnitId", g."RoleId" AS "RoleId", rp."Permission" AS "Permission", g."StartsAt" AS "StartsAt", g."EndsAt" AS "EndsAt"
 FROM "tenancy"."SeatRoleGrants" g
 JOIN "tenancy"."Seats" s ON s."Id" = g."SeatId" AND s."Status" = 'Active'
@@ -841,6 +864,8 @@ JOIN "tenancy"."RolePermissions" rp ON rp."RoleId" = g."RoleId" AND rp."TenantId
                JOIN "tenancy"."OrganizationUnits" u ON u."Id" = r."UnitId" AND u."TenantId" = r."TenantId"
                WHERE r."SeatId" = (SELECT "tenancy".current_seat()) AND r."Permission" = $1 AND "tenancy".permission_is_live($1) AND r."StartsAt" <= pg_catalog.now() AND (r."EndsAt" IS NULL OR r."EndsAt" > pg_catalog.now())
                  AND u."ParentId" IS NULL)
+) AS answer(value) LIMIT 1);
+END
 $function$;
 CREATE POLICY "Seats (update) for authenticated" ON "tenancy"."Seats" FOR UPDATE TO authenticated
     USING ((("TenantId" = (SELECT "tenancy".current_tenant())) AND ((SELECT "tenancy".holds_permission('tenancy.seats.manage')) OR (SELECT "tenancy".holds_permission('tenancy.grants.manage')) OR "Id" = (SELECT "tenancy".current_seat()))) OR (("TenantId" = (SELECT "tenancy".current_tenant())) AND ("Status" = 'Invited') AND (("InOrganization" AND (SELECT "tenancy".holds_at_tenant('tenancy.seats.invite'))) OR (NOT "InOrganization" AND (SELECT "tenancy".holds_permission('tenancy.externals.invite'))))))
@@ -870,7 +895,10 @@ CREATE TRIGGER seats_displayname_column_rule BEFORE UPDATE OF "DisplayName" ON "
 
 ```sql
 CREATE OR REPLACE FUNCTION "projects".projects_where_i_hold(text) RETURNS SETOF uuid
-    LANGUAGE sql STABLE SECURITY DEFINER SET search_path = '' AS $function$
+    LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = '' SET plan_cache_mode = force_generic_plan AS $function$
+#variable_conflict use_column
+BEGIN
+RETURN QUERY
 WITH licensed AS MATERIALIZED (SELECT "tenancy".licence_allows($1) AS allowed)
 SELECT holding.id FROM "projects".projects_as_member_with($1) AS holding(id)
 UNION
@@ -881,6 +909,8 @@ UNION
 SELECT r."Id" FROM "projects"."Projects" r WHERE $1 IS NOT NULL AND (SELECT l.allowed FROM licensed l) AND EXISTS (SELECT 1 FROM "tenancy".seat_to_admit((SELECT "tenancy".current_seat())) c WHERE (EXISTS (SELECT 1 FROM (VALUES ('projects.view', 'guest'), ('projects.close', 'guest')) AS listed(permission, kind) WHERE listed.permission = $1 AND listed.kind = c."Kind") OR c."InOrganization")) AND r."UnitId" IN (SELECT reached.place FROM "tenancy".units_where_i_hold_permission($1) AS reached(place))
 UNION
 SELECT r."Id" FROM "projects"."Projects" r WHERE (SELECT auth.role()) = 'ddd_system_in' AND (SELECT auth.jwt() ->> 'scope') IN ('projects') AND $1 IS NOT NULL
+;
+END
 $function$;
 CREATE POLICY "System work in its tenant (insert) for ddd_system_in" ON "projects"."ProjectCrewMembers" FOR INSERT TO ddd_system_in
     WITH CHECK (EXISTS (SELECT 1 FROM "projects"."Projects" r WHERE r."Id" = "projects"."ProjectCrewMembers"."ProjectId" AND r."TenantId" = (SELECT "tenancy".system_tenant())));

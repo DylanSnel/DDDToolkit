@@ -10,6 +10,24 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 
 ## [Unreleased]
 
+## [0.83.0] - 2026-12-26
+
+DTS Pro 0.83.0 comes out after this release.
+
+### Added
+
+- `ContributedFunction.KeepsPlan` writes a `sql` function of one `SELECT` inside a PL/pgSQL block, with
+  `SET plan_cache_mode = force_generic_plan`. Postgres then plans the `SELECT` once per server connection. A `sql` function
+  with a `SET` clause is planned again in every statement that calls it. The function returns the same rows as before at
+  every call. The script refuses `KeepsPlan` on a function that is `Inlinable`, `VOLATILE`, in `plpgsql`, or not one `SELECT`.
+- `PostgresRowAccess.SelectOf` returns the `SELECT` of a function as `pg_proc.prosrc` stores it, with or without the block.
+
+### Changed
+
+- The script writes the access functions of the rules, and the functions that call a function of another context, in the
+  same way as a function with `KeepsPlan`. Export the access files again and apply them. The policies and the grants do
+  not change.
+
 ## [0.81.0] - 2026-12-26
 
 DTS Pro 0.81.0 comes out after this release.

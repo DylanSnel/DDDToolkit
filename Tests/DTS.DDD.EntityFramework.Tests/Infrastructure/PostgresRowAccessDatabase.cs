@@ -170,6 +170,25 @@ public sealed class PostgresRowAccessDatabase : IAsyncLifetime
         return functions;
     }
 
+    /// <summary>The language of each function of the desk named <paramref name="name"/>.</summary>
+    public async Task<List<string>> FunctionLanguagesAsync(string name, CancellationToken cancellationToken)
+    {
+        await using var connection = await Database.OpenAsync(cancellationToken);
+        await using var command = new NpgsqlCommand(
+            "SELECT l.lanname::text FROM pg_catalog.pg_proc p JOIN pg_catalog.pg_namespace n ON n.oid = p.pronamespace JOIN pg_catalog.pg_language l ON l.oid = p.prolang WHERE n.nspname = 'desk' AND p.proname = $1",
+            connection);
+        command.Parameters.Add(new NpgsqlParameter { Value = name });
+
+        var languages = new List<string>();
+        await using var reader = await command.ExecuteReaderAsync(cancellationToken);
+        while (await reader.ReadAsync(cancellationToken))
+        {
+            languages.Add(reader.GetString(0));
+        }
+
+        return languages;
+    }
+
     /// <summary>
     /// Runs <paramref name="sql"/> as <paramref name="caller"/>, the way SQL of the application's own or a
     /// client of the Data API would, with <c>{0}</c>, <c>{1}</c> for <paramref name="parameters"/>, and

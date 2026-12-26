@@ -98,6 +98,45 @@ public sealed class PostgresRowAccessTests(PostgresRowAccessDatabase database) :
     }
 
     [Fact]
+    public async Task An_access_function_reads_the_rows_again_at_every_call_on_one_connection()
+    {
+        database.Require();
+        await using var connection = await database.OpenAsOwnerAsync(Cancellation);
+
+        async Task<long> WatchedByAsync(Guid user)
+        {
+            await using var command = connection.CreateCommand();
+            command.CommandText =
+                $$"""
+                SELECT set_config('request.jwt.claims', '{{PostgresRowAccessDatabase.ClaimsOf(user, "north")}}', true);
+                SELECT count(*) FROM desk."Tickets" t WHERE desk.is_watcher(t."Id");
+                """;
+            await using var reader = await command.ExecuteReaderAsync(Cancellation);
+            await reader.NextResultAsync(Cancellation);
+            await reader.ReadAsync(Cancellation);
+            return reader.GetInt64(0);
+        }
+
+        // PL/pgSQL plans a query anew for its first five runs and may keep one plan from the sixth, so each caller asks more often than that.
+        for (var round = 0; round < 8; round++)
+        {
+            await using var asking = await connection.BeginTransactionAsync(Cancellation);
+            (await WatchedByAsync(PostgresRowAccessDatabase.Carol)).Should().Be(1, "Carol watches one ticket, in round {0}", round);
+            (await WatchedByAsync(PostgresRowAccessDatabase.Bob)).Should().Be(0, "Bob watches none, on the connection that answered Carol, in round {0}", round);
+            await asking.RollbackAsync(Cancellation);
+        }
+
+        await using var transaction = await connection.BeginTransactionAsync(Cancellation);
+        await RunAsync(connection, """DELETE FROM desk."TicketWatchers" """);
+        (await WatchedByAsync(PostgresRowAccessDatabase.Carol)).Should().Be(0, "the function reads the watchers again after the change, in the transaction that made it");
+        await transaction.RollbackAsync(Cancellation);
+
+        await using var after = await connection.BeginTransactionAsync(Cancellation);
+        (await WatchedByAsync(PostgresRowAccessDatabase.Carol)).Should().Be(1, "and again after the change is rolled back");
+        (await database.FunctionLanguagesAsync("is_watcher", Cancellation)).Should().Equal(["plpgsql"], "Postgres keeps the plan of a PL/pgSQL function for the connection");
+    }
+
+    [Fact]
     public async Task A_question_about_the_entities_of_an_entity_is_answered_from_their_tables()
     {
         database.Require();

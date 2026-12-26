@@ -76,6 +76,15 @@ namespace DTS.DDD.EntityFramework.Postgres;
 /// behind a transaction pooler included, where a statement the application prepares would not last; a <c>sql</c> function
 /// that is not folded is planned at every call. Only a <c>sql</c> function can be <see cref="Inlinable"/>.
 /// </param>
+/// <param name="KeepsPlan">
+/// Whether Postgres keeps the plan of the body for the server connection. The script then writes the body, one
+/// <c>SELECT</c> in <c>sql</c>, inside a PL/pgSQL block that returns its rows, with <c>#variable_conflict use_column</c>
+/// and <c>SET plan_cache_mode = force_generic_plan</c>, so Postgres plans the body once for all values of its parameters.
+/// The function returns the same rows at every call as the <c>sql</c> function does, and stores none. Only for a
+/// <c>STABLE</c> or <c>IMMUTABLE</c> function that is not <see cref="Inlinable"/>. A function that returns rows must
+/// select each column in the type it returns: PL/pgSQL refuses <c>character varying</c> for <c>text</c> when the
+/// function runs, where a <c>sql</c> function casts it. False by default.
+/// </param>
 public sealed record ContributedFunction(
     string Name,
     string Parameters,
@@ -86,4 +95,5 @@ public sealed record ContributedFunction(
     string Volatility = "STABLE",
     bool Inlinable = false,
     ResourceAccessAnswer? Answers = null,
-    string Language = "sql");
+    string Language = "sql",
+    bool KeepsPlan = false);

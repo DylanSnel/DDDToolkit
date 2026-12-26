@@ -558,6 +558,47 @@ public sealed class RowAccessContributionTests
     }
 
     [Fact]
+    public void A_function_that_keeps_its_plan_is_written_as_a_plpgsql_block_around_its_select()
+    {
+        using var desk = DeskContext.Create();
+        const string Select = "SELECT t.\"Id\" FROM desk.\"Tickets\" t WHERE t.\"Team\" = $1";
+        var script = PostgresRowAccess.Script(desk, [], [], With(new SpotContribution("reading", _ => new(
+            [
+                new ContributedFunction("team_ids", "team text", "SETOF uuid", Select + ";\n", SecurityDefiner: true, GrantTo: [RowAccessRoles.User], KeepsPlan: true),
+                new ContributedFunction("team_has_tickets", "team text", "boolean", "SELECT EXISTS (" + Select + ")", KeepsPlan: true),
+            ],
+            [],
+            []))));
+
+        script.Should().Contain(
+            "CREATE OR REPLACE FUNCTION \"desk\".team_ids(team text) RETURNS SETOF uuid\n    LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = '' SET plan_cache_mode = force_generic_plan AS $function$\n" +
+            "#variable_conflict use_column\nBEGIN\nRETURN QUERY\n" + Select + "\n;\nEND\n$function$;\n",
+            "a function of rows returns the rows of its SELECT");
+        script.Should().Contain(
+            "CREATE OR REPLACE FUNCTION \"desk\".team_has_tickets(team text) RETURNS boolean\n    LANGUAGE plpgsql STABLE SET search_path = '' SET plan_cache_mode = force_generic_plan AS $function$\n" +
+            "#variable_conflict use_column\nBEGIN\nRETURN (SELECT answer.value FROM (\nSELECT EXISTS (" + Select + ")\n) AS answer(value) LIMIT 1);\nEND\n$function$;\n",
+            "a function of one value returns the first row of its SELECT");
+        script.Should().Contain("GRANT EXECUTE ON FUNCTION \"desk\".team_ids(team text) TO authenticated;\n");
+    }
+
+    [Fact]
+    public void A_function_that_cannot_keep_its_plan_is_refused()
+    {
+        using var desk = DeskContext.Create();
+        const string Select = "SELECT t.\"Id\" FROM desk.\"Tickets\" t";
+        string Problem(ContributedFunction function)
+        {
+            var writing = () => PostgresRowAccess.Script(desk, [], [], With(new SpotContribution("reading", _ => new([function], [], []))));
+            return writing.Should().Throw<InvalidOperationException>().Which.Message;
+        }
+
+        Problem(new ContributedFunction("ids", "", "SETOF uuid", Select, Inlinable: true, KeepsPlan: true)).Should().Contain("has KeepsPlan, and it is Inlinable");
+        Problem(new ContributedFunction("ids", "", "SETOF uuid", "BEGIN RETURN QUERY " + Select + "; END", Language: "plpgsql", KeepsPlan: true)).Should().Contain("has KeepsPlan, and it is written in plpgsql");
+        Problem(new ContributedFunction("ids", "", "SETOF uuid", Select, Volatility: "VOLATILE", KeepsPlan: true)).Should().Contain("has KeepsPlan, and it is VOLATILE");
+        Problem(new ContributedFunction("ids", "", "SETOF uuid", Select + "; " + Select, KeepsPlan: true)).Should().Contain("has KeepsPlan, and its body is not one SELECT");
+    }
+
+    [Fact]
     public void A_plpgsql_function_is_written_in_plpgsql_and_granted_as_any_other()
     {
         using var desk = DeskContext.Create();
@@ -793,8 +834,10 @@ public sealed class RowAccessContributionTests
         deskScript.Should().Contain(
             "SET check_function_bodies = off;\n" +
             "CREATE OR REPLACE FUNCTION \"desk\".crate_ids() RETURNS SETOF uuid\n" +
-            "    LANGUAGE sql STABLE SET search_path = '' AS $function$\n" +
+            "    LANGUAGE plpgsql STABLE SET search_path = '' SET plan_cache_mode = force_generic_plan AS $function$\n" +
+            "#variable_conflict use_column\nBEGIN\nRETURN QUERY\n" +
             "SELECT * FROM \"yard\".crate_ids()\n" +
+            ";\nEND\n" +
             "$function$;\n" +
             "RESET check_function_bodies;\n");
         deskScript.Should().Contain("(\"Id\" = ANY (ARRAY(SELECT \"desk\".crate_ids())))", "the policy asks the desk's own function")

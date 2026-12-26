@@ -398,10 +398,11 @@ public sealed class PostgresRowAccessScriptTests(PostgresRowAccessDatabase datab
         DeskRules.ForTeam.Parameters.Should().Be("text, boolean", "the generator gave the SQL types of Allows' parameters after the caller");
         sql.Should().Contain(
             "CREATE OR REPLACE FUNCTION desk.tickets_for_team(text, boolean) RETURNS SETOF uuid\n" +
-            "    LANGUAGE sql STABLE SECURITY DEFINER SET search_path = '' AS $function$\n" +
+            "    LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = '' SET plan_cache_mode = force_generic_plan AS $function$\n" +
+            "#variable_conflict use_column\nBEGIN\nRETURN QUERY\n" +
             "    SELECT root.\"Id\" FROM \"desk\".\"Tickets\" root\n" +
             "    WHERE ((root.\"Team\" IS NOT DISTINCT FROM $1) AND ((NOT $2) OR (root.\"Status\" = 0)))\n" +
-            "$function$;\n" +
+            ";\nEND\n$function$;\n" +
             "COMMENT ON FUNCTION desk.tickets_for_team(text, boolean) IS 'DDDToolkit access function of DeskContext';",
             "a set-shaped function takes its own parameters, and answers with the key of every row it allows");
     }
@@ -429,10 +430,11 @@ public sealed class PostgresRowAccessScriptTests(PostgresRowAccessDatabase datab
 
         sql.Should().Contain(
             "CREATE OR REPLACE FUNCTION \"desk\".tickets_i_watch() RETURNS SETOF uuid\n" +
-            "    LANGUAGE sql STABLE SECURITY DEFINER SET search_path = '' AS $function$\n" +
+            "    LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = '' SET plan_cache_mode = force_generic_plan AS $function$\n" +
+            "#variable_conflict use_column\nBEGIN\nRETURN QUERY\n" +
             "    SELECT DISTINCT e1.\"TicketId\" FROM \"desk\".\"TicketWatchers\" e1\n" +
             "    WHERE (e1.\"User\" IS NOT DISTINCT FROM (SELECT \"ddd\".current_user_id()))\n" +
-            "$function$;",
+            ";\nEND\n$function$;",
             "its whole question is whether one of the ticket's watchers is the caller, which the watchers' table answers alone");
         sql.Should().Contain(
             "CREATE POLICY \"Watchers read the tickets they watch (select) for authenticated\" ON \"desk\".\"Tickets\" FOR SELECT TO authenticated\n" +
@@ -452,10 +454,11 @@ public sealed class PostgresRowAccessScriptTests(PostgresRowAccessDatabase datab
             "the generator names the entity whose collection the inner question is asked of");
         sql.Should().Contain(
             "CREATE OR REPLACE FUNCTION desk.tickets_i_reacted_in() RETURNS SETOF uuid\n" +
-            "    LANGUAGE sql STABLE SECURITY DEFINER SET search_path = '' AS $function$\n" +
+            "    LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = '' SET plan_cache_mode = force_generic_plan AS $function$\n" +
+            "#variable_conflict use_column\nBEGIN\nRETURN QUERY\n" +
             "    SELECT DISTINCT e1.\"TicketId\" FROM \"desk\".\"TicketComments\" e1\n" +
             "    WHERE (EXISTS (SELECT 1 FROM \"desk\".\"TicketCommentReactions\" e2 WHERE e2.\"TicketCommentTicketId\" = e1.\"TicketId\" AND e2.\"TicketCommentId\" = e1.\"Id\" AND ((e2.\"User\" IS NOT DISTINCT FROM (SELECT \"ddd\".current_user_id())))))\n" +
-            "$function$;",
+            ";\nEND\n$function$;",
             "the comments' table answers with each ticket's key, and a comment's reactions are asked for that comment: the tickets' table is never read");
     }
 
@@ -493,13 +496,15 @@ public sealed class PostgresRowAccessScriptTests(PostgresRowAccessDatabase datab
 
         sql.Should().Contain(
             "CREATE OR REPLACE FUNCTION desk.tickets_public_or_reacted() RETURNS SETOF uuid\n" +
-            "    LANGUAGE sql STABLE SECURITY DEFINER SET search_path = '' AS $function$\n" +
+            "    LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = '' SET plan_cache_mode = force_generic_plan AS $function$\n" +
+            "#variable_conflict use_column\nBEGIN\nRETURN QUERY\n" +
             "    SELECT root.\"Id\" FROM \"desk\".\"Tickets\" root\n" +
             "    WHERE (EXISTS (SELECT 1 FROM \"desk\".\"TicketComments\" e1 WHERE e1.\"TicketId\" = root.\"Id\" AND ((root.\"IsPublic\" OR EXISTS (SELECT 1 FROM \"desk\".\"TicketCommentReactions\" e2 ",
             "what the comments' block asks of the ticket itself only the tickets' table answers");
         sql.Should().Contain(
             "CREATE OR REPLACE FUNCTION desk.tickets_reacted_and_watched() RETURNS SETOF uuid\n" +
-            "    LANGUAGE sql STABLE SECURITY DEFINER SET search_path = '' AS $function$\n" +
+            "    LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = '' SET plan_cache_mode = force_generic_plan AS $function$\n" +
+            "#variable_conflict use_column\nBEGIN\nRETURN QUERY\n" +
             "    SELECT root.\"Id\" FROM \"desk\".\"Tickets\" root\n",
             "two blocks next to each other are two tables, which only the root ties together");
     }

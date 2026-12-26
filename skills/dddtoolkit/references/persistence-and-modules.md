@@ -148,6 +148,10 @@ public sealed class OrderingContext(DbContextOptions<OrderingContext> options) :
   `ContributedPolicy.RepeatsTheRoot` when the contribution has a policy with the same condition on the root, and the policies of the tables
   below then skip the table. `RowAccessModel.EntityTablesOf(root)` gives a contribution the tables of the entities. `EntityTableChain.ToRoot`
   is the one step from such a table to the root, and is `null` when the foreign keys do not have the root's key. See "Entities of an entity" in `row-level-security.md`.
+- A function of an `IRowAccessContribution` that a policy calls sets `KeepsPlan: true` on its `ContributedFunction`, for example
+  `new ContributedFunction("open_ids", "", "SETOF uuid", select, SecurityDefiner: true, KeepsPlan: true)`. Postgres plans a `sql` function with a
+  `SET` clause again in every statement, and plans a function with `KeepsPlan` once per server connection. The function still returns the rows of
+  the moment of the call. It must select each column in the type that it returns, so call it once in a test. See "Functions" in `row-level-security.md`.
 - The server-side sessions of the BFF (`DTS.DDD.AspNetCore.Bff`) go into a context of the application, as the outbox
   does: `modelBuilder.AddBffSessions()` maps `"Bff"."Sessions"` (table and schema are arguments), and
   `services.AddBffEntityFrameworkStore<TContext>()` registers the `IBffSessionStore` of
