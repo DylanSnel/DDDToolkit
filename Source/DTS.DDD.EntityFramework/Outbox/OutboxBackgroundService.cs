@@ -85,8 +85,8 @@ public sealed class OutboxBackgroundService<TContext> : BackgroundService where 
     /// one batch a poll, not the whole table in a loop.
     /// <para>
     /// With <see cref="Options.OutboxOptions.DeliverInParallel"/> the drain delivers messages with different keys at the same
-    /// time. It then claims the next batch as soon as a delivery slot is free, and ends when no message is left or when a
-    /// batch size of attempts failed in a row.
+    /// time. It claims up to 10 batches ahead of the deliveries. It ends when no message is left or when a batch size of
+    /// attempts failed in a row.
     /// </para>
     /// </summary>
     public async Task DrainAsync(CancellationToken cancellationToken)
