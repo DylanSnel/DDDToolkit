@@ -623,8 +623,9 @@ The policies and your rules call these SQL functions:
   connection plans such a function at its first call and uses that plan for every later call. The function reads the
   rows again at every call. See [What a contribution writes](../row-level-security.md#what-a-contribution-writes) for
   `KeepsPlan`.
-- `fellow_seats()` stays `LANGUAGE sql`. The export writes that function as a statement of its own, without
-  `KeepsPlan`.
+- `fellow_seats()` stays `LANGUAGE sql`. The export writes `fellow_seats()` outside the functions of the contribution,
+  between `SET check_function_bodies = off` and `RESET check_function_bodies`. `KeepsPlan` does not apply to
+  `fellow_seats()`.
 - Signed-in users and the scoped system role may run them. `anon` may not. The table says where a function differs.
 - **Live** means a period that holds at the database's `now()`. The application's clock stamps a grant's start, so
   keep the two clocks in step. While the database clock runs behind, the policies do not see a new grant as live
