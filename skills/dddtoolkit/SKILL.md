@@ -133,8 +133,8 @@ public partial record Address
   domain event stored in the outbox. Without it they deserialize as defaults. Positional records get it
   generated.
 - Equality covers every property. Leave one out with `[DontCompare]` (`[property: DontCompare]` on a
-  positional parameter). `[Internal]` also keeps a member out of Entity Framework, Newtonsoft JSON and
-  the GraphQL schema.
+  positional parameter). `[Internal]` also keeps a member out of Entity Framework, the System.Text.Json
+  JSON of `AddDDDToolkitConverters()`, Newtonsoft JSON and the GraphQL schema.
 - Validation: override `Validate(ValidationErrorBuilder errors)` to say what is wrong, or
   `bool Validate()` for a plain yes or no. With `DTS.DDD.FluentValidation` referenced, write the rules
   in a nested `partial class Validator { public Validator() => RuleFor(x => x.Value).EmailAddress(); }`
@@ -740,6 +740,8 @@ services.AddExtensibilityDataLoaders();                          // IFieldSchema
 - Filter and sort with `WhereFields(schema, filters)` and `OrderByField(schema, key)`. Write no SQL on the column `Fields`.
 - `FilledIn` of a value has the moment and the actor of the save that changed the value. Write no columns for the moment and
   the actor of a value. With Tenancy, `filledIn.ToRecorded<SeatId>()` returns `Recorded<SeatId>`.
+- A field with `FieldType.Address` holds a postal address: `FieldInput.Address(key, new FieldPostalAddress("Quay 4", city: "Rotterdam"))`.
+  Use this type for an address instead of four text fields.
 - A number has a unit with `new NewField(label, FieldType.Number) { Unit = UnitKey.Create("kw") }` or `SetUnitAsync`. Keep the list
   of units with their symbols in the application, and check the key against the list.
 - `MoveToEverySubtypeAsync` of the field service moves a field of one subtype to every record of the kind. The values stay.
