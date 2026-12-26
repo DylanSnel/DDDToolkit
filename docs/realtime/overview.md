@@ -43,7 +43,7 @@ Realtime sends no data of the object. A change of an object that the caller may 
 
 ## How the pieces connect
 
-The diagram shows the classes of Realtime. Purple: the change; green: the parts of Realtime; grey: not part of the package.
+The diagram shows the classes of Realtime. Purple: the table `Changes`; green: the parts of Realtime; grey: not part of the package.
 
 ```mermaid
 classDiagram

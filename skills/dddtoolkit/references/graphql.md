@@ -133,8 +133,8 @@ public static async Task<IReadOnlyDictionary<ProjectId, ProjectCrew>> GetCrewByP
   becomes the coded GraphQL error. A REST route maps `size` and
   `after` to the same arguments. No cursor type of your own. A struct id is a paging key as it is:
   `.ThenBy(order => order.Id)`.
-  The field `changes` of DTS Pro Realtime is the exception. One page of `changes` holds the rows of the table `Changes` of
-  several contexts, so its cursor holds one cursor per context.
+  The field `changes` of DTS Pro Realtime has a cursor type of its own, `ChangesCursor`. One page of `changes` holds the rows
+  of the table `Changes` of several contexts, so `ChangesCursor` holds one cursor per context.
 - A cursor comes from a client, and the paging library reads it leniently: a text that is no cursor is an
   empty page, a cursor of a list with other keys fails inside the read, and a cursor's head is believed.
   Check it against the query's own keys before paging and refuse it with the list's code, as `ListCursors`
