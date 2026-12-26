@@ -1218,10 +1218,15 @@ public static partial class PostgresRowAccess
         return [.. EntitiesOf(root, table, []).Select(each => new EntityTableChain(
             each.Entity,
             Quote(each.Table.Schema ?? DefaultSchema) + "." + Quote(each.Table.Name),
-            [.. each.Chain.Select(link => new EntityTableLink(
-                Quote(link.Parent.Schema ?? DefaultSchema) + "." + Quote(link.Parent.Name),
-                [.. link.Key.Select(column => Quote(column.Parent))],
-                [.. link.Key.Select(column => Quote(column.Child))]))]))];
+            [.. each.Chain.Select(AsLink)])
+        {
+            ToRoot = DirectToTheRoot(each.Chain) is { } direct ? AsLink(direct) : null,
+        })];
+
+        static EntityTableLink AsLink(Link link) => new(
+            Quote(link.Parent.Schema ?? DefaultSchema) + "." + Quote(link.Parent.Name),
+            [.. link.Key.Select(column => Quote(column.Parent))],
+            [.. link.Key.Select(column => Quote(column.Child))]);
     }
 
     /// <summary>

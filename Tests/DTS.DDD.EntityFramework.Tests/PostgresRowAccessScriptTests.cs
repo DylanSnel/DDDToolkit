@@ -181,21 +181,19 @@ public sealed class PostgresRowAccessScriptTests(PostgresRowAccessDatabase datab
     }
 
     [Fact]
-    public void A_grandchild_joins_up_to_the_root()
+    public void A_grandchild_joins_to_the_root()
     {
         var script = ScriptFor(DeskRules.Owners);
 
         script.Should().Contain(
             "CREATE POLICY \"TicketCommentReactions (select) for anon\" ON \"desk\".\"TicketCommentReactions\" FOR SELECT TO anon\n" +
-            "    USING (EXISTS (SELECT 1 FROM \"desk\".\"TicketComments\" parent WHERE parent.\"TicketId\" = \"desk\".\"TicketCommentReactions\".\"TicketCommentTicketId\" AND parent.\"Id\" = \"desk\".\"TicketCommentReactions\".\"TicketCommentId\"));",
-            "a reaction is read with its comment, which is read with its ticket");
+            "    USING (EXISTS (SELECT 1 FROM \"desk\".\"Tickets\" parent WHERE parent.\"Id\" = \"desk\".\"TicketCommentReactions\".\"TicketCommentTicketId\"));",
+            "a reaction has the id of its ticket, and the foreign key guarantees that the comment is of that ticket");
         script.Should().Contain(
             "CREATE POLICY \"TicketCommentReactions (update) for anon\" ON \"desk\".\"TicketCommentReactions\" FOR UPDATE TO anon\n" +
-            "    USING (EXISTS (SELECT 1 FROM \"desk\".\"TicketComments\" p1" +
-            " WHERE p1.\"TicketId\" = \"desk\".\"TicketCommentReactions\".\"TicketCommentTicketId\" AND p1.\"Id\" = \"desk\".\"TicketCommentReactions\".\"TicketCommentId\"" +
-            " AND EXISTS (SELECT 1 FROM \"desk\".\"Tickets\" r WHERE r.\"Id\" = p1.\"TicketId\"" +
-            " AND (((SELECT \"ddd\".current_user_id()) IS NOT NULL) AND (r.\"Owner\" IS NOT DISTINCT FROM (SELECT \"ddd\".current_user_id()))))))\n",
-            "the write rules are about the ticket, so the policy goes up from the reaction through its comment to the ticket, which is alone where the rule is asked");
+            "    USING (EXISTS (SELECT 1 FROM \"desk\".\"Tickets\" r WHERE r.\"Id\" = \"desk\".\"TicketCommentReactions\".\"TicketCommentTicketId\"" +
+            " AND (((SELECT \"ddd\".current_user_id()) IS NOT NULL) AND (r.\"Owner\" IS NOT DISTINCT FROM (SELECT \"ddd\".current_user_id())))))\n",
+            "the write rules are about the ticket, which is alone where the rule is asked");
     }
 
     [Fact]

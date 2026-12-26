@@ -42,7 +42,7 @@ public static partial class PostgresRowAccess
     /// A restrictive rule narrows a table nothing lets anybody use, or reads the aggregate's row where a table follows
     /// the aggregate.
     /// </exception>
-    private static string RestrictiveRuleStatements(Prepared prepared, Writing writing, HashSet<StoreObjectIdentifier> secured, PolicyNames policyNames)
+    private static string RestrictiveRuleStatements(Prepared prepared, Writing writing, HashSet<StoreObjectIdentifier> secured, DirectLinks direct, PolicyNames policyNames)
     {
         var rules = prepared.Rules.Where(rule => rule.Restrictive)
             .Distinct()
@@ -56,7 +56,7 @@ public static partial class PostgresRowAccess
 
         var context = prepared.Context;
         var sql = writing.Sql;
-        var following = prepared.Contributions
+        var followers = prepared.Contributions
             .SelectMany(contributed => (contributed.Result.Following ?? new Dictionary<IEntityType, IEntityType>()).Select(pair => (Table: TableOf(pair.Key), Aggregate: pair.Value)))
             .ToList();
 
@@ -69,18 +69,26 @@ public static partial class PostgresRowAccess
             var condition = OfItsType(root, table, filler.Fill(rule.Sql), alias: null);
             var readsTheRow = filler.ReadsTheRow;
 
-            var narrowed = new List<(StoreObjectIdentifier Table, IReadOnlyList<(string Command, string Condition)> Commands)>
+            var narrowed = new List<(StoreObjectIdentifier Table, IReadOnlyList<string> Commands, Func<string, string> Condition)>
             {
-                (table, [.. RootCommands.Where(each => rule.Operations.HasFlag(each.Operation)).Select(each => (each.Command, Condition: condition))]),
+                (table, [.. RootCommands.Where(each => rule.Operations.HasFlag(each.Operation)).Select(each => each.Command)], _ => condition),
             };
+
+            List<string> following = [.. FollowingCommands.Where(each => (rule.Operations & each.Operations) != 0).Select(each => each.Command)];
+            var aboutTheRoot = readsTheRow ? Condition(root, table, rule, writing, RootAlias) : condition;
+
+            // The roles that read the aggregate by a rule, and so every table of its entities. A policy for one of them skips the tables in between.
+            var readers = prepared.Rules
+                .Where(each => !each.Restrictive && !each.IsColumnRule && each.AggregateTypeName == rule.AggregateTypeName && each.Operations.HasFlag(RowOperations.Read))
+                .SelectMany(each => prepared.Roles[each])
+                .ToHashSet(StringComparer.Ordinal);
 
             foreach (var (entity, chain, _) in EntitiesOf(root, table, []))
             {
-                var aboutTheRoot = readsTheRow ? Written(entity, chain, Condition(root, table, rule, writing, RootAlias), sql)! : condition;
-                narrowed.Add((entity, [.. FollowingCommands.Where(each => (rule.Operations & each.Operations) != 0).Select(each => (each.Command, Condition: aboutTheRoot))]));
+                narrowed.Add((entity, following, role => readsTheRow ? Written(entity, readers.Contains(role) ? direct.Shorten(entity, chain) : chain, aboutTheRoot, sql)! : condition));
             }
 
-            foreach (var follower in following.Where(each => each.Aggregate == root).Select(each => each.Table).Distinct())
+            foreach (var follower in followers.Where(each => each.Aggregate == root).Select(each => each.Table).Distinct())
             {
                 if (readsTheRow)
                 {
@@ -89,10 +97,10 @@ public static partial class PostgresRowAccess
                         $"so it has no row of {root.ClrType.Name} to ask about. Say it about the caller alone, as user.CurrentSeat<TSeat>() does, or narrow {root.ClrType.Name}'s own table with a rule of its own.");
                 }
 
-                narrowed.Add((follower, [.. FollowingCommands.Where(each => (rule.Operations & each.Operations) != 0).Select(each => (each.Command, Condition: condition))]));
+                narrowed.Add((follower, following, _ => condition));
             }
 
-            foreach (var (onTable, commands) in narrowed)
+            foreach (var (onTable, commands, conditionFor) in narrowed)
             {
                 if (!secured.Contains(onTable))
                 {
@@ -102,11 +110,12 @@ public static partial class PostgresRowAccess
                 }
 
                 var qualified = QualifiedTable(onTable, sql);
-                foreach (var (command, about) in commands)
+                foreach (var command in commands)
                 {
                     foreach (var role in prepared.Roles[rule])
                     {
                         var name = policyNames.Claim(onTable, PolicyName($"{rule.Name} ({command.ToLowerInvariant()}) for {role}"), $"the restrictive rule '{rule.Name}' for {command} to {role}");
+                        var about = conditionFor(role);
                         var clauses = command switch
                         {
                             "INSERT" => "    WITH CHECK " + Parenthesized(about),

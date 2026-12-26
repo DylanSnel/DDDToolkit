@@ -888,6 +888,7 @@ public static partial class PostgresRowAccess
         // The tables a contribution keeps to itself. A rule reaches one only where it takes the place of a default
         // read on its aggregate's own table (Prepare refuses the rest), so it adds nothing to those of its entities.
         var keptTables = prepared.Contributions.SelectMany(contributed => contributed.Result.ExclusiveTables ?? []).Select(TableOf).ToHashSet();
+        var direct = new DirectLinks(policies, keptTables);
 
         // Aggregates that share a table, a hierarchy mapped to one, share its policies too, and those of the
         // tables of their entities, so a command and a role still get one policy on each.
@@ -901,13 +902,14 @@ public static partial class PostgresRowAccess
             secured.Add(table);
             roots.Add(table);
             statements.Append(RootStatements(table, qualified, sharing, prepared.Roles, writing, permissive, policyNames, privileges));
-            statements.Append(EntityStatements(table, sharing, prepared.Roles, writing, permissive, secured, keptTables, policyNames, privileges));
+            statements.Append(EntityStatements(table, sharing, prepared.Roles, writing, permissive, secured, keptTables, direct, policyNames, privileges));
         }
 
         statements.Append(ContributedPolicyStatements(prepared, policies, permissive, secured, writing, policyNames, privileges));
 
         // The rules that narrow, after everything they narrow, on tables that have row level security by now.
-        statements.Append(RestrictiveRuleStatements(prepared, writing, secured, policyNames));
+        statements.Append(RestrictiveRuleStatements(prepared, writing, secured, direct, policyNames));
+        statements.Append(direct.CheckStatement());
 
         // Only for a context with column rules, so a script of a context without is as it was.
         statements.Append(ColumnTriggerStatements(columnTriggers, writing));
@@ -1282,6 +1284,7 @@ public static partial class PostgresRowAccess
     /// table where a contribution keeps it takes the place of a default read there, and leaves the tables of the
     /// entities to the contribution's policies.
     /// </param>
+    /// <param name="direct">The tables in between that a policy skips.</param>
     /// <param name="policyNames">The names the script gave its policies so far, per table.</param>
     /// <param name="privileges">What the permissive policies allow, where the script writes privileges too.</param>
     private static string EntityStatements(
@@ -1292,6 +1295,7 @@ public static partial class PostgresRowAccess
         Dictionary<(StoreObjectIdentifier Table, string Command, string Role), List<Policy>> contributed,
         HashSet<StoreObjectIdentifier> secured,
         IReadOnlySet<StoreObjectIdentifier> kept,
+        DirectLinks direct,
         PolicyNames policyNames,
         Privileges? privileges)
     {
@@ -1329,13 +1333,14 @@ public static partial class PostgresRowAccess
                 .Concat(contributed.Keys.Where(key => key.Table == entity).Select(key => key.Role))
                 .Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal).ToList();
             var entityTable = QualifiedTable(entity, sql);
-            var parent = chain[0].Parent;
-            var follows = $"(EXISTS (SELECT 1 FROM {QualifiedTable(parent, sql)} parent WHERE "
-                + string.Join(" AND ", chain[0].Key.Select(column => $"parent.{sql.DelimitIdentifier(column.Parent)} = {entityTable}.{sql.DelimitIdentifier(column.Child)}"))
+
+            // What a caller reads of the entity: the rows whose parent, the first step of the way up, the caller reads.
+            string Follows(IReadOnlyList<Link> way) => $"(EXISTS (SELECT 1 FROM {QualifiedTable(way[0].Parent, sql)} parent WHERE "
+                + string.Join(" AND ", way[0].Key.Select(column => $"parent.{sql.DelimitIdentifier(column.Parent)} = {entityTable}.{sql.DelimitIdentifier(column.Child)}"))
                 + "))";
 
             statements.Append('\n')
-                .Append("-- ").Append(Commented(entity.Name)).Append(" belongs to the aggregate: it is read with its ").Append(Commented(parent.Name))
+                .Append("-- ").Append(Commented(entity.Name)).Append(" belongs to the aggregate: it is read with its ").Append(Commented(chain[0].Parent.Name))
                 .Append(", and written as the rules let a caller write its ").Append(Commented(table.Name)).Append('.').Append('\n')
                 .Append(EnableStatement(entityTable, writing.Force));
 
@@ -1345,6 +1350,10 @@ public static partial class PostgresRowAccess
                 {
                     var granting = reaching.Where(each => roles[each.Rule].Contains(role, StringComparer.Ordinal)).OrderBy(each => each.Rule.Name, StringComparer.Ordinal).ToList();
 
+                    // A role that reads the root by a rule reads every table in between by the same rule.
+                    var reads = granting.Any(each => each.Rule.Operations.HasFlag(RowOperations.Read));
+                    var way = reads ? direct.Shorten(entity, chain) : chain;
+
                     // A rule that allows Change is asked once: what it allows besides adds nothing to an
                     // insert or a delete it already lets through.
                     string? Allowed(RowOperations operation) => AnyOf(granting
@@ -1353,12 +1362,12 @@ public static partial class PostgresRowAccess
 
                     var condition = command switch
                     {
-                        "SELECT" => granting.Any(each => each.Rule.Operations.HasFlag(RowOperations.Read)) ? follows : null,
-                        "INSERT" => Written(entity, chain, AnyOf([
+                        "SELECT" => reads ? Follows(way) : null,
+                        "INSERT" => Written(entity, way, AnyOf([
                             Allowed(RowOperations.Change),
                             Allowed(RowOperations.Create) is { } create ? $"({create} AND \"ddd\".written_in_this_transaction({RootAlias}.xmin))" : null]), sql),
-                        "UPDATE" => Written(entity, chain, Allowed(RowOperations.Change), sql),
-                        _ => Written(entity, chain, AnyOf([Allowed(RowOperations.Change), Allowed(RowOperations.Remove)]), sql),
+                        "UPDATE" => Written(entity, way, Allowed(RowOperations.Change), sql),
+                        _ => Written(entity, way, AnyOf([Allowed(RowOperations.Change), Allowed(RowOperations.Remove)]), sql),
                     };
 
                     var added = Take(contributed, entity, command, role);
@@ -1787,7 +1796,7 @@ public static partial class PostgresRowAccess
             var key = navigation.ForeignKey.PrincipalKey.Properties
                 .Zip(navigation.ForeignKey.Properties, (principal, dependent) => (principal.GetColumnName(ownerTable)!, dependent.GetColumnName(table)!))
                 .ToList();
-            List<Link> chain = [new Link(ownerTable, key), .. above];
+            List<Link> chain = [new Link(ownerTable, key, AlwaysHolds(navigation.ForeignKey, table, ownerTable)), .. above];
 
             yield return (table, chain, target);
 
@@ -1800,9 +1809,9 @@ public static partial class PostgresRowAccess
 
     /// <summary>
     /// One step up from an entity's table: the table of the one it belongs to, and the columns that tie
-    /// them, the parent's first.
+    /// them, the parent's first. <paramref name="AlwaysHolds"/> says whether a foreign key guarantees the parent.
     /// </summary>
-    private sealed record Link(StoreObjectIdentifier Parent, IReadOnlyList<(string Parent, string Child)> Key);
+    private sealed record Link(StoreObjectIdentifier Parent, IReadOnlyList<(string Parent, string Child)> Key, bool AlwaysHolds);
 
     /// <summary>
     /// <paramref name="table"/> as a statement names it: its schema in double quotes, as every schema the toolkit

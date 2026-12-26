@@ -141,6 +141,10 @@ public sealed class OrderingContext(DbContextOptions<OrderingContext> options) :
 - A primary key made of more than the id: `[KeyPart]`, see `composite-keys.md`. Migrations as Supabase
   SQL files: `DTS.DDD.EntityFramework.Supabase`, see `supabase.md`. Queries run as the current user, and
   `[RowAccess]` rules as Postgres policies: `DTS.DDD.EntityFramework.Postgres`, see `row-level-security.md`.
+- The policies of an entity of an entity (the parts of an order line) read the root's table directly when the foreign keys have
+  the root's key, which is the default key of an owned entity. Do not give such an entity a key of only its `Id`: its
+  policies then read every table in between, and a save of many rows becomes slow. Do not write a policy for `SELECT` on a table in between by
+  hand: the script stops. Write it with an `IRowAccessContribution`. See "Entities of an entity" in `row-level-security.md`.
 - The server-side sessions of the BFF (`DTS.DDD.AspNetCore.Bff`) go into a context of the application, as the outbox
   does: `modelBuilder.AddBffSessions()` maps `"Bff"."Sessions"` (table and schema are arguments), and
   `services.AddBffEntityFrameworkStore<TContext>()` registers the `IBffSessionStore` of
