@@ -24,10 +24,11 @@ namespace DTS.DDD.Analyzers;
 /// attribute cannot name, such as a private nested class or a type parameter of a method.
 /// </para>
 /// <para>
-/// A generic class of a package, such as <c>ClientService&lt;TClient, TClientId&gt;</c>, creates
-/// <c>new NotFound&lt;TClient&gt;(client)</c>. The generator writes
-/// <c>[assembly: TemplateUsesError(typeof(ClientService&lt;,&gt;), typeof(NotFound&lt;&gt;), "TClient")]</c> into the package,
-/// and <c>SchemaErrorCodes</c> fills in the class of the application.
+/// A generic class of a package, such as <c>ClientService</c> of DTS Pro with six type parameters, creates
+/// <c>new NotFound&lt;TContact&gt;(contact)</c>. The generator writes
+/// <c>[assembly: TemplateUsesError(typeof(ClientService&lt;,,,,,&gt;), typeof(NotFound&lt;&gt;), "TContact")]</c> into the
+/// package. <c>SchemaErrorCodes</c> closes <c>NotFound&lt;&gt;</c> over the type argument that a class of the application gives
+/// for <c>TContact</c>.
 /// </para>
 /// </summary>
 [Generator(LanguageNames.CSharp)]

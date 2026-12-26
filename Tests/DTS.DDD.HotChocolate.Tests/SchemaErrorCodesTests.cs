@@ -183,7 +183,7 @@ public class TugService<TTug, TTugId>
     public static DTS.DDD.Results.Error Towed() => new DTS.DDD.Results.Duplicate<Tow<TTugId>>();
 }
 
-/// <summary>The class that the application gets, as <c>[TemplateFacade]</c> writes it. The class between them stays generic.</summary>
+/// <summary>The class that the application gets, as <c>[TemplateFacade]</c> writes it. The base class <see cref="NamedTugService{TTug}"/> stays generic.</summary>
 public sealed class HarborTugService : NamedTugService<Tug>;
 
 public abstract class NamedTugService<TTug> : TugService<TTug, int>

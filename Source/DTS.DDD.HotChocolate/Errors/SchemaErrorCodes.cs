@@ -60,8 +60,8 @@ public sealed record SchemaErrorCode(string Code, string Kind, string Message, s
 /// </description></item>
 /// <item><description>
 /// Every generic error that <c>[assembly: TemplateUsesError]</c> of a package names, for each class of the application that
-/// derives from the package's generic class. A class that derives from <c>ClientService&lt;Client, ClientId&gt;</c> adds the
-/// code of <c>NotFound&lt;Client&gt;</c>. The generator writes the attribute into the package.
+/// derives from the package's generic class. A class that derives from <c>ClientService&lt;Client, ClientId, ClientContact, ...&gt;</c>
+/// adds the code of <c>NotFound&lt;ClientContact&gt;</c>. The generator writes the attribute into the package.
 /// </description></item>
 /// </list>
 /// <para>
@@ -303,7 +303,7 @@ public static class SchemaErrorCodes
         => SafeAttributes<UsesErrorAttribute>(assembly).Select(attribute => attribute.Error);
 
     // Each generic error that [assembly: TemplateUsesError] names, closed over the type arguments of each class that derives
-    // from the template, such as NotFound<Client> for a class that derives from ClientService<Client, ClientId>.
+    // from the template, such as NotFound<ClientContact> for a class that derives from ClientService<..., ClientContact, ...>.
     private static IEnumerable<Type> TemplateErrors(IReadOnlyCollection<Assembly> assemblies)
     {
         var uses = assemblies.SelectMany(SafeAttributes<TemplateUsesErrorAttribute>).ToLookup(attribute => attribute.Template);

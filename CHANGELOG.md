@@ -12,11 +12,12 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 
 ### Added
 
-- The generator writes `[assembly: TemplateUsesError(typeof(ClientService<,>), typeof(NotFound<>), "TClient")]` for a generic
-  error that a generic class creates about its type parameter, and the same for `NotFound<RoleGrant<TSeatId, TRoleId>>`.
+- The generator writes `[assembly: TemplateUsesError(typeof(ClientService<,,,,,>), typeof(NotFound<>), "TContact")]` for a
+  generic error that a generic class creates about its type parameter, and the same for `NotFound<RoleGrant<TSeatId, TRoleId>>`.
   `SchemaErrorCodes` lists the error for each class of the application that derives from the generic class.
 - An application needs no `[assembly: UsesError(typeof(NotFound<Client>))]` for an error that a service of DTS Pro returns,
-  when the package is built with this version. `error-codes.json` can get codes that it missed before.
+  when the package is built with this version. `SchemaErrorCodes.ToJson` writes the codes of the generic errors of these
+  services, such as `Clients.Contact.NotFound`, into `error-codes.json`.
 
 ### Changed
 

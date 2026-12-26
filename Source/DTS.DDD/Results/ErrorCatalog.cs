@@ -60,16 +60,16 @@ public sealed class UsesErrorAttribute(Type error) : Attribute
 
 /// <summary>
 /// A generic error that a generic class of the assembly creates about a type parameter. The generator of DTS.DDD writes the
-/// attribute into a package for each <c>new NotFound&lt;TClient&gt;(...)</c> and the other generic errors, where
-/// <c>TClient</c> is a type parameter of the class around it:
+/// attribute into a package for each <c>new NotFound&lt;TContact&gt;(...)</c> and the other generic errors, where
+/// <c>TContact</c> is a type parameter of the class around it:
 /// <code>
-/// [assembly: TemplateUsesError(typeof(ClientService&lt;,&gt;), typeof(NotFound&lt;&gt;), "TClient")]
+/// [assembly: TemplateUsesError(typeof(ClientService&lt;,,,,,&gt;), typeof(NotFound&lt;&gt;), "TContact")]
 /// </code>
-/// An application has a class that derives from <c>ClientService&lt;Client, ClientId&gt;</c>, by hand or through
-/// <c>[TemplateFacade]</c>. <c>SchemaErrorCodes</c> of DTS.DDD.HotChocolate then lists the code of
-/// <c>NotFound&lt;Client&gt;</c>, so the application lists no error of the package itself.
+/// An application has a class that derives from <c>ClientService&lt;Client, ClientId, ClientContact, ...&gt;</c>, by hand
+/// or through <c>[TemplateFacade]</c>. <c>SchemaErrorCodes</c> of DTS.DDD.HotChocolate then lists the code of
+/// <c>NotFound&lt;ClientContact&gt;</c>, so the application lists no error of the package itself.
 /// </summary>
-/// <param name="template">The open generic class that creates the error, such as <c>typeof(ClientService&lt;,&gt;)</c>.</param>
+/// <param name="template">The open generic class that creates the error, such as <c>typeof(ClientService&lt;,,,,,&gt;)</c>.</param>
 /// <param name="error">The open generic error, such as <c>typeof(NotFound&lt;&gt;)</c>.</param>
 /// <param name="typeParameters">
 /// The name of the type parameter of <paramref name="template"/> that the error is about. With <see cref="Subject"/> set,
