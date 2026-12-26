@@ -39,7 +39,7 @@ public sealed record SchemaErrorCode(string Code, string Kind, string Message, s
 /// whose name starts with <c>System</c>, <c>Microsoft</c>, <c>netstandard</c> or <c>mscorlib</c> are not followed.
 /// </para>
 /// <para>
-/// The list holds three sources of codes from these assemblies:
+/// The list holds four sources of codes from these assemblies:
 /// </para>
 /// <list type="bullet">
 /// <item><description>
@@ -57,6 +57,11 @@ public sealed record SchemaErrorCode(string Code, string Kind, string Message, s
 /// code <c>Harbor.Vessel.NotFound</c>. The prefix comes from the assembly of <c>Vessel</c>, as <see cref="ErrorNames"/>
 /// reads it. The generator writes the attribute for each <c>new NotFound&lt;Vessel&gt;(...)</c> in the source. The
 /// message has a placeholder for each string argument, such as <c>The vessel is {State}, so it cannot {Action}.</c>.
+/// </description></item>
+/// <item><description>
+/// Every generic error that <c>[assembly: TemplateUsesError]</c> of a package names, for each class of the application that
+/// derives from the package's generic class. A class that derives from <c>ClientService&lt;Client, ClientId, ClientContact, ...&gt;</c>
+/// adds the code of <c>NotFound&lt;ClientContact&gt;</c>. The generator writes the attribute into the package.
 /// </description></item>
 /// </list>
 /// <para>
@@ -142,7 +147,7 @@ public static class SchemaErrorCodes
 
         var declared = referenced
             .SelectMany(CatalogErrors)
-            .Concat(referenced.SelectMany(UsedErrors))
+            .Concat(referenced.SelectMany(UsedErrors).Concat(TemplateErrors(referenced)).Distinct().Select(Example).OfType<DTS.DDD.Results.Error>())
             .Select(error => new SchemaErrorCode(error.Code, Kind(error.GetType(), kindSpelling), error.Message, error.Field));
 
         return
@@ -293,32 +298,60 @@ public static class SchemaErrorCodes
         }
     }
 
-    // An instance of each closed generic error that [assembly: UsesError] names. A string argument gets the
-    // placeholder of its name, such as {State}, and every other argument its default.
-    private static IEnumerable<DTS.DDD.Results.Error> UsedErrors(Assembly assembly)
+    // Each closed generic error that [assembly: UsesError] names.
+    private static IEnumerable<Type> UsedErrors(Assembly assembly)
+        => SafeAttributes<UsesErrorAttribute>(assembly).Select(attribute => attribute.Error);
+
+    // Each generic error that [assembly: TemplateUsesError] names, closed over the type arguments of each class that derives
+    // from the template, such as NotFound<ClientContact> for a class that derives from ClientService<..., ClientContact, ...>.
+    private static IEnumerable<Type> TemplateErrors(IReadOnlyCollection<Assembly> assemblies)
     {
-        foreach (var attribute in SafeAttributes<UsesErrorAttribute>(assembly))
+        var uses = assemblies.SelectMany(SafeAttributes<TemplateUsesErrorAttribute>).ToLookup(attribute => attribute.Template);
+        if (uses.Count == 0)
         {
-            var type = attribute.Error;
-            if (!typeof(DTS.DDD.Results.Error).IsAssignableFrom(type) || type.ContainsGenericParameters)
-            {
-                continue;
-            }
-
-            var constructor = type.GetConstructors().OrderByDescending(candidate => candidate.GetParameters().Length).FirstOrDefault();
-            if (constructor is null)
-            {
-                continue;
-            }
-
-            var arguments = constructor.GetParameters()
-                .Select(parameter => parameter.ParameterType == typeof(string)
-                    ? "{" + char.ToUpperInvariant(parameter.Name![0]) + parameter.Name[1..] + "}"
-                    : parameter.ParameterType.IsValueType ? Activator.CreateInstance(parameter.ParameterType) : null)
-                .ToArray();
-
-            yield return (DTS.DDD.Results.Error)constructor.Invoke(arguments);
+            yield break;
         }
+
+        foreach (var type in assemblies.Where(ReferencesAbstractions).SelectMany(LoadableTypes))
+        {
+            for (var parent = type.BaseType; parent is not null; parent = parent.BaseType)
+            {
+                if (!parent.IsGenericType || parent.ContainsGenericParameters)
+                {
+                    continue;
+                }
+
+                var template = parent.GetGenericTypeDefinition();
+                foreach (var use in uses[template])
+                {
+                    var names = template.GetGenericArguments();
+                    var arguments = use.TypeParameters
+                        .Select(name => parent.GetGenericArguments()[Array.FindIndex(names, parameter => parameter.Name == name)])
+                        .ToArray();
+
+                    yield return use.Error.MakeGenericType(use.Subject?.MakeGenericType(arguments) ?? arguments[0]);
+                }
+            }
+        }
+    }
+
+    // An instance of a closed generic error. A string argument gets the placeholder of its name, such as {State}, and every
+    // other argument its default.
+    private static DTS.DDD.Results.Error? Example(Type error)
+    {
+        if (!typeof(DTS.DDD.Results.Error).IsAssignableFrom(error) || error.ContainsGenericParameters)
+        {
+            return null;
+        }
+
+        var constructor = error.GetConstructors().OrderByDescending(candidate => candidate.GetParameters().Length).FirstOrDefault();
+        var arguments = constructor?.GetParameters()
+            .Select(parameter => parameter.ParameterType == typeof(string)
+                ? "{" + char.ToUpperInvariant(parameter.Name![0]) + parameter.Name[1..] + "}"
+                : parameter.ParameterType.IsValueType ? Activator.CreateInstance(parameter.ParameterType) : null)
+            .ToArray();
+
+        return (DTS.DDD.Results.Error?)constructor?.Invoke(arguments);
     }
 
     private static IEnumerable<TAttribute> SafeAttributes<TAttribute>(Assembly assembly)
