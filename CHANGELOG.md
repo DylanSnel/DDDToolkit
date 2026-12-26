@@ -10,6 +10,10 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 
 ## [Unreleased]
 
+## [0.78.0] - 2026-12-26
+
+DTS Pro 0.78.0 comes out with this release.
+
 ### Added
 
 - `outbox.DeliverInParallel(maxDeliveries, orderKey)` lets the `OutboxBackgroundService<TContext>` deliver messages with different
@@ -24,6 +28,11 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 - The page [Push messages to phones](docs/communication/phone-push.md) and the agent skill describe `AddExpoPush` of DTS Pro
   Communication. The page and the skill register the phone in a handler as system work, because the row can belong to the
   previous person on the phone.
+
+### Changed
+
+- The page [Roles and permissions](docs/tenancy/roles-and-permissions.md) and the agent skill say that `SyncStarterRoles` of DTS Pro
+  gives a role without `Kinds` the kinds of its starter role once.
 
 ## [0.77.1] - 2026-12-25
 
