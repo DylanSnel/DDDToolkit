@@ -602,7 +602,8 @@ flowchart LR
 | The function returns `null`, or you pass no function | The messages of the same aggregate are delivered one after the other |
 | The function returns `null`, and the event has no aggregate | The message waits for no other message |
 
-- The keys take turns of one message, so a key with many messages does not keep a delivery slot.
+- The service delivers one message of a key and then moves on to the next key that has messages. A key with many messages
+  therefore uses at most one of the `maxDeliveries` deliveries at a time.
 - The service claims at most 10 batches ahead to find other keys. With the default `batchSize` of 100, a message behind
   more than 1,000 other messages waits until the service has delivered a part of them.
 - A failed message is retried later, and the messages behind it do not wait. This is the same as without

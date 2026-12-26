@@ -35,7 +35,7 @@ internal sealed class OutboxParallelDrain<TContext>(
 
     public async Task RunAsync(CancellationToken cancellationToken)
     {
-        // The wait for a commit ends with the drain.
+        // The finally block cancels this source, so WaitAsync of the signal stops when the drain ends.
         using var ending = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         Task<bool>? commit = null;
         var mayHaveMore = true;
