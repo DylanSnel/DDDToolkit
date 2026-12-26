@@ -152,7 +152,8 @@ query($after: String) {
 ## Send a change from a handler
 
 A save of an aggregate with `[Realtime]` writes its change, and the handler calls nothing. `IRealtimePublisher<TContext>`
-is for a change that passes no save, and for a progress that the clients see before a commit. `AddRealtime<TContext>()`
+sends a change that no `SaveChanges` writes, such as the change of an `ExecuteUpdate`. It also sends a progress that the
+clients see before a commit. `AddRealtime<TContext>()`
 registers the service.
 
 `Enqueue` adds the change to the next save of the context. The handler below renames many projects of Harbor Works with
@@ -245,5 +246,5 @@ reads the class from the package.
 - System work in the scope `realtime` deletes rows. The clean-up runs in that scope. No other role deletes a row, and no
   role changes a row.
 
-Export the access file of each context after the migration that adds the table, and again after an upgrade to the version
-with the clean-up. The new access file adds the `DELETE` policy.
+Export the access file of each context after the migration that adds the table, and again after the upgrade to
+DTS Pro 0.82.0. The new access file adds the `DELETE` policy.
