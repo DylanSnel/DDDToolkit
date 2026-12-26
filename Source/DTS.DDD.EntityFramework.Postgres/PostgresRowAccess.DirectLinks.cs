@@ -71,7 +71,7 @@ public static partial class PostgresRowAccess
                 .Order(StringComparer.Ordinal);
 
             return "\n" + Blocks(1, new StringBuilder()
-                .Append("-- The policies above go from a table of entities to the aggregate's own table, past the tables in between.").Append('\n')
+                .Append("-- The policies above read the table of the aggregate directly. The script stops when that would change who reads a row.").Append('\n')
                 .Append("DO $ddd$").Append('\n')
                 .Append("DECLARE").Append('\n')
                 .Append("    step record;").Append('\n')

@@ -23,9 +23,20 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
   key. Until now each policy read every table in between, and Postgres checked the policies of those tables for every row.
   In a test with 600 inserted rows on three levels, the time went from 21 to 4 seconds. A script of such an aggregate changes, so
   the next export writes a new access file. See "Entities of an entity" in the docs page `row-level-security`.
+- The page "How a request is checked" copies `20261226074217_access.projects.ddd.sql`, the newest access file of the projects of
+  the DTS Pro sample.
 - The script stops when the database has no validated foreign key to a table that the policies skip.
 - The script stops when a table that the policies skip has a policy for `SELECT` or `ALL` that you wrote by hand. Write that
   policy with an `IRowAccessContribution`. The policies of the tables below then read the table.
+
+## [0.80.1] - 2026-12-26
+
+DTS Pro 0.80.1 comes out after this release. DTS Pro 0.80.0 does not come out.
+
+### Fixed
+
+- The page "How a request is checked" copies `20261226052234_access.projects.ddd.sql`, the newest access file of the projects of
+  the DTS Pro sample.
 
 ## [0.80.0] - 2026-12-26
 
