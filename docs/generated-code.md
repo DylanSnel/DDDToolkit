@@ -13,8 +13,8 @@ flowchart LR
     core["<b>DTS.DDD</b><br/><small>the core generator</small>"]
     ef["<b>DTS.DDD.EntityFramework</b><br/><small>its generator</small>"]
     hc["<b>DTS.DDD.HotChocolate</b><br/><small>its generator</small>"]
-    coreOut["<b>Domain code</b><br/><small>base types, identifiers, equality,<br/>the always-valid twin, invariant checks</small>"]
-    efOut["<b>Mapping</b><br/><small>value converters, ComplexType and Owned,<br/>converter and integration event registrations</small>"]
+    coreOut["<b>Domain code</b><br/><small>base types, identifiers, equality, ComplexType,<br/>the always-valid twin, invariant checks</small>"]
+    efOut["<b>Mapping</b><br/><small>value converters and Owned,<br/>converter and integration event registrations</small>"]
     hcOut["<b>GraphQL bindings</b><br/><small>type converters, Relay node id serializers</small>"]
     you --> core --> coreOut
     you --> ef --> efOut
@@ -477,7 +477,7 @@ public static Microsoft.EntityFrameworkCore.ModelConfigurationBuilder AddShopCon
 }
 ```
 
-Value objects are marked `[ComplexType]`, so their fields become columns of the table that holds them. Child entities
+The core generator marks value objects `[ComplexType]`, so their fields become columns of the table that holds them. Child entities
 are marked `[Owned]`, so Entity Framework saves them with their aggregate, and never alone.
 
 `AddShopIntegrationEvents()` registers every domain event of the module with the outbox, under its stable name. Here

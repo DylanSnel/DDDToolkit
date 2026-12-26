@@ -385,7 +385,7 @@ function Hosts() {
               The example is a shop in five modules: Catalog, Ordering, Inventory, Payments and Shipping. The same modules run as
               one monolith and as three services, over four transports, and the same checkout scenarios pass against every one.
             </p>
-            <Link className={clsx('button', styles.secondaryButton)} href="https://github.com/DylanSnel/DDDToolkit/tree/main/Examples">
+            <Link className={clsx('button', styles.secondaryButton)} href="https://github.com/DylansTechStack/DDDToolkit/tree/main/Examples">
               See the samples
             </Link>
           </div>

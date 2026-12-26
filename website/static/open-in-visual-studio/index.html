@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex">
+<title>Open in Visual Studio</title>
+<style>
+  body { font: 15px/1.5 system-ui, sans-serif; max-width: 40rem; margin: 3rem auto; padding: 0 1rem; color: #1c1e21; }
+  code { background: #f0f0f5; padding: 0 .25rem; border-radius: 3px; }
+  a.button { display: inline-block; padding: .5rem 1rem; background: #5b2ec9; color: #fff; border-radius: 6px; text-decoration: none; }
+  .error { color: #c93c3c; }
+</style>
+</head>
+<body>
+<!--
+  GitHub removes links with a scheme other than http and https from a pull request. A pull request therefore links to
+  this page with ?repo=<owner>/<name>&branch=<branch>. The page forwards to dts-vs://open with the same values.
+  tools/OpenInVisualStudio/Install-OpenInVisualStudio.ps1 in DylansTechStack/DDDToolkit registers dts-vs on a Windows PC.
+-->
+<h1>Open in Visual Studio</h1>
+<p id="what"></p>
+<p><a class="button" id="open" href="#">Open in Visual Studio</a></p>
+<p>Windows asks once whether the browser may open the link. Without the scheme <code>dts-vs</code> on this PC, the button
+does nothing. Run <code>tools/OpenInVisualStudio/Install-OpenInVisualStudio.ps1</code> from DylansTechStack/DDDToolkit to
+register the scheme.</p>
+<script>
+  const params = new URLSearchParams(location.search);
+  const repo = params.get('repo') || '';
+  const branch = params.get('branch') || '';
+  const what = document.getElementById('what');
+  const button = document.getElementById('open');
+  const valid = /^[A-Za-z0-9-]+\/[A-Za-z0-9._-]+$/.test(repo) && /^[A-Za-z0-9._][A-Za-z0-9._\/-]*$/.test(branch);
+  if (valid) {
+    const link = 'dts-vs://open?repo=' + encodeURIComponent(repo) + '&branch=' + encodeURIComponent(branch);
+    what.textContent = 'Branch ' + branch + ' of ' + repo + '.';
+    button.href = link;
+    location.href = link;
+  } else {
+    what.textContent = 'The link has no valid repo and branch.';
+    what.className = 'error';
+    button.remove();
+  }
+</script>
+</body>
+</html>

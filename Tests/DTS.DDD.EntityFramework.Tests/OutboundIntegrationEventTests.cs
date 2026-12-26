@@ -1,3 +1,5 @@
+using System.Security.Cryptography;
+using DTS.DDD.BaseTypes;
 using DTS.DDD.EntityFramework.Integration;
 using DTS.DDD.EntityFramework.Options;
 using DTS.DDD.EntityFramework.Outbox;
@@ -160,13 +162,149 @@ public sealed class OutboundIntegrationEventTests : IDisposable
     }
 
     [Fact]
-    public void A_class_and_a_lambda_cannot_both_publish_the_same_event()
+    public async Task One_method_creates_the_contract_for_events_that_share_an_interface()
+    {
+        var sink = new RecordingSink();
+        using var host = CreateHost(outbox => outbox
+            .PublishWith<ShelfCreated, ShelfNamedV1>(nameof(ShelfNamedV1), 1, static _ => new PublishShelfName())
+            .PublishWith<ShelfRenamed, ShelfNamedV1>(nameof(ShelfNamedV1), 1, static _ => new PublishShelfName())
+            .SendTo(sink));
+        var shelf = await SaveShelfAsync(host, "Fiction", created => created.Rename("Poetry"));
+
+        await ProcessAsync(host);
+
+        sink.Messages.Select(m => m.Body).Should().BeEquivalentTo([new ShelfNamedV1(shelf.Id.ToString(), "Fiction"), new ShelfNamedV1(shelf.Id.ToString(), "Poetry")]);
+    }
+
+    [Fact]
+    public void A_class_and_a_lambda_cannot_both_publish_the_same_contract()
     {
         var map = new IntegrationEventMap().PublishAs<ShelfCreated, ShelfOpenedV3>(e => new ShelfOpenedV3(e.ShelfId.ToString(), e.Name));
 
         var twice = () => map.PublishWith<ShelfCreated, ShelfOpenedV3>("library.shelf-opened", 3, static services => new PublishShelfOpened(services.GetRequiredService<LibraryContext>(), services.GetRequiredService<OutboundSwitch>()));
 
         twice.Should().Throw<ArgumentException>().WithMessage("*ShelfCreated*already mapped*");
+    }
+
+    private static OutboxOptions PublishTwice(OutboxOptions outbox)
+        => PublishOpened(outbox).PublishAs<ShelfCreated, ShelfNamedV1>(created => new ShelfNamedV1(created.ShelfId.ToString(), created.Name));
+
+    [Fact]
+    public async Task One_event_goes_out_as_each_of_its_contracts_with_a_message_id_per_contract()
+    {
+        var sink = new RecordingSink();
+        using var host = CreateHost(outbox => PublishTwice(outbox).SendTo(sink));
+        await SaveShelfAsync(host, "Fiction");
+
+        (await ProcessAsync(host)).Should().Be(1, "both contracts come from one outbox row");
+
+        sink.Messages.Select(m => m.Body!.GetType()).Should().Equal(typeof(ShelfOpenedV3), typeof(ShelfNamedV1));
+        sink.Messages.Select(m => (m.Name, m.Version)).Should().Equal(("library.shelf-opened", 3), (IntegrationEventContract.NameOf<ShelfNamedV1>(), 1));
+        using var check = _db.CreateLibraryContext();
+        var row = await check.Outbox.SingleAsync(TestContext.Current.CancellationToken);
+        row.ProcessedAt.Should().NotBeNull();
+        sink.Messages.Select(m => m.MessageId).Append(row.Id).Should().OnlyHaveUniqueItems("the inbox and a broker skip a second message with the same id");
+        sink.Messages.Should().OnlyContain(m => m.OccurredAt == row.OccurredAt && m.AggregateId == row.AggregateId);
+    }
+
+    [Fact]
+    public async Task A_contract_that_cannot_be_created_does_not_stop_the_other_and_a_retry_keeps_the_message_ids()
+    {
+        var sink = new RecordingSink();
+        var outboundSwitch = new OutboundSwitch { Fail = true };
+        using var host = CreateHost(outbox => PublishTwice(outbox).SendTo(sink), outboundSwitch);
+        await SaveShelfAsync(host);
+
+        (await ProcessAsync(host)).Should().Be(0);
+        var first = sink.Messages.Should().ContainSingle().Subject;
+        first.Body.Should().BeOfType<ShelfNamedV1>();
+        using (var check = _db.CreateLibraryContext())
+        {
+            var row = await check.Outbox.SingleAsync(TestContext.Current.CancellationToken);
+            row.ProcessedAt.Should().BeNull();
+            row.LastError.Should().Contain("lookup is down");
+        }
+
+        outboundSwitch.Fail = false;
+        _clock.Advance(TimeSpan.FromSeconds(5));
+        (await ProcessAsync(host)).Should().Be(1);
+
+        sink.Messages.Should().HaveCount(3);
+        sink.Messages.Last(m => m.Body is ShelfNamedV1).MessageId.Should().Be(first.MessageId, "a consumer skips the repeat by its id");
+    }
+
+    [Fact]
+    public async Task The_failures_of_every_contract_are_recorded_on_the_row()
+    {
+        var sink = new RecordingSink { Refuse = true };
+        using var host = CreateHost(outbox => PublishTwice(outbox).SendTo(sink));
+        await SaveShelfAsync(host);
+
+        (await ProcessAsync(host)).Should().Be(0);
+
+        sink.Attempts.Should().Be(2, "each contract is offered to the sink");
+        using var check = _db.CreateLibraryContext();
+        (await check.Outbox.SingleAsync(TestContext.Current.CancellationToken)).LastError
+            .Should().Contain("library.shelf-opened").And.Contain(IntegrationEventContract.NameOf<ShelfNamedV1>());
+    }
+
+    [Fact]
+    public async Task A_contract_that_returns_null_leaves_the_other_contract()
+    {
+        var sink = new RecordingSink();
+        using var host = CreateHost(outbox => PublishTwice(outbox).SendTo(sink));
+        await SaveShelfAsync(host, "Private");
+
+        (await ProcessAsync(host)).Should().Be(1);
+
+        sink.Messages.Should().ContainSingle().Which.Body.Should().BeOfType<ShelfNamedV1>();
+    }
+
+    [Fact]
+    public async Task The_message_id_of_a_contract_comes_from_the_event_id_and_the_contract_name()
+    {
+        var sink = new RecordingSink();
+        using var host = CreateHost(outbox => PublishTwice(outbox).SendTo(sink));
+        await SaveShelfAsync(host);
+        await ProcessAsync(host);
+        using var check = _db.CreateLibraryContext();
+        var row = await check.Outbox.SingleAsync(TestContext.Current.CancellationToken);
+
+        // Consumers store this id in their inbox, so the calculation is written out here a second time.
+        var hash = SHA256.HashData([.. row.Id.ToByteArray(bigEndian: true), .. "library.shelf-opened"u8]);
+        hash[6] = (byte)((hash[6] & 0x0F) | 0x80);
+        hash[8] = (byte)((hash[8] & 0x3F) | 0x80);
+
+        sink.Messages.Single(m => m.Name == "library.shelf-opened").MessageId.Should().Be(new Guid(hash.AsSpan(0, 16), bigEndian: true));
+    }
+
+    [Fact]
+    public async Task The_map_returns_every_contract_and_refuses_a_call_that_can_return_only_one()
+    {
+        using var provider = new ServiceCollection().BuildServiceProvider();
+        var created = new ShelfCreated(ShelfId.CreateUnique(), "Fiction");
+        var map = new IntegrationEventMap()
+            .PublishAs<ShelfCreated, ShelfNamedV1>(e => new ShelfNamedV1(e.ShelfId.ToString(), e.Name))
+            .PublishAs<ShelfCreated, ShelfOpenedV3>(e => new ShelfOpenedV3(e.ShelfId.ToString(), e.Name));
+
+        (await map.ConvertAllAsync(created, provider, TestContext.Current.CancellationToken)).Select(contract => contract.GetType())
+            .Should().Equal(typeof(ShelfNamedV1), typeof(ShelfOpenedV3));
+        (await new IntegrationEventMap().ConvertAllAsync(created, provider, TestContext.Current.CancellationToken)).Should().Equal(created);
+
+        var one = async () => await map.ConvertAsync(created, provider, TestContext.Current.CancellationToken);
+        await one.Should().ThrowAsync<InvalidOperationException>().WithMessage("*2 contracts*ConvertAllAsync*");
+        var describe = () => map.TryDescribeContract(typeof(ShelfCreated), out _, out _);
+        describe.Should().Throw<InvalidOperationException>();
+    }
+
+    [Fact]
+    public void DoNotPublish_cannot_be_combined_with_a_contract()
+    {
+        var before = () => new IntegrationEventMap().DoNotPublish<ShelfCreated>().PublishAs<ShelfCreated, ShelfNamedV1>(_ => null);
+        var after = () => new IntegrationEventMap().PublishAs<ShelfCreated, ShelfNamedV1>(_ => null).DoNotPublish<ShelfCreated>();
+
+        before.Should().Throw<ArgumentException>().WithMessage("*already mapped*DoNotPublish*");
+        after.Should().Throw<ArgumentException>().WithMessage("*already mapped*DoNotPublish*");
     }
 
     [Fact]
@@ -200,6 +338,17 @@ public sealed class OutboundIntegrationEventTests : IDisposable
         withServices.Should().Throw<InvalidOperationException>().WithMessage("*ConvertAsync*");
     }
 #pragma warning restore CS0618
+
+    private sealed record ShelfNamedV1(string ShelfId, string Name);
+
+    /// <summary>One CreateAsync creates a <see cref="ShelfNamedV1"/> from both shelf events. The class is private, so the generated registration of this assembly does not register it.</summary>
+    private sealed class PublishShelfName
+        : IOutboundIntegrationEvent<ShelfCreated, IShelfNameEvent, ShelfNamedV1>,
+          IOutboundIntegrationEvent<ShelfRenamed, IShelfNameEvent, ShelfNamedV1>
+    {
+        public ValueTask<ShelfNamedV1?> CreateAsync(IShelfNameEvent named, CancellationToken cancellationToken)
+            => new(new ShelfNamedV1(named.ShelfId.ToString(), named.Name));
+    }
 }
 
 public sealed record ShelfRenamedV1(string ShelfId, string Name);

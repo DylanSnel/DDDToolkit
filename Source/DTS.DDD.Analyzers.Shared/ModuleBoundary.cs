@@ -160,6 +160,28 @@ internal static class ModuleBoundary
     }
 
     /// <summary>
+    /// Whether the assembly is a shared kernel: it declares no module and carries <c>[assembly: SharedKernel]</c>. The
+    /// registrations of every module that references it take its public ids and single value objects.
+    /// </summary>
+    public static bool IsSharedKernel(IAssemblySymbol? assembly)
+    {
+        if (assembly is null || ModuleOf(assembly) is not null)
+        {
+            return false;
+        }
+
+        foreach (var attribute in assembly.GetAttributes())
+        {
+            if (IsToolkitAttribute(attribute, KnownTypes.SharedKernelAttribute))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /// <summary>
     /// Whether the assembly carries <c>[assembly: Module]</c> at all, whatever it names. Where it does, the build's
     /// declaration is not read, and the toolkit's generator writes no attribute of its own.
     /// </summary>
@@ -202,6 +224,27 @@ internal static class ModuleBoundary
     }
 
     /// <summary>
+    /// The modules that <c>[assembly: ModuleBridge]</c> names on <paramref name="assembly"/>. The names are compared as
+    /// <see cref="ModuleOf"/> gives them: trimmed, and case sensitive.
+    /// </summary>
+    private static HashSet<string> BridgedModulesOf(IAssemblySymbol assembly)
+    {
+        var bridged = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var attribute in assembly.GetAttributes())
+        {
+            if (IsToolkitAttribute(attribute, KnownTypes.ModuleBridgeAttribute)
+                && attribute.ConstructorArguments.Length == 1
+                && attribute.ConstructorArguments[0].Value is string name
+                && !string.IsNullOrWhiteSpace(name))
+            {
+                bridged.Add(name.Trim());
+            }
+        }
+
+        return bridged;
+    }
+
+    /// <summary>
     /// Which module each assembly of one compilation belongs to, answered once instead of once per name
     /// in the source. Built at compilation start and never written to again, so the analyzer can read it
     /// from every thread.
@@ -210,10 +253,13 @@ internal static class ModuleBoundary
     {
         private readonly Dictionary<ISymbol, string?> _modules;
 
-        private Map(string module, Dictionary<ISymbol, string?> modules)
+        private readonly HashSet<string> _bridged;
+
+        private Map(string module, Dictionary<ISymbol, string?> modules, HashSet<string> bridged)
         {
             Module = module;
             _modules = modules;
+            _bridged = bridged;
         }
 
         /// <summary>The module the compilation being analyzed belongs to.</summary>
@@ -241,8 +287,14 @@ internal static class ModuleBoundary
                 modules[referenced] = ModuleOf(referenced);
             }
 
-            return new Map(module, modules);
+            return new Map(module, modules, BridgedModulesOf(compilation.Assembly));
         }
+
+        /// <summary>
+        /// Whether the compilation carries <c>[assembly: ModuleBridge]</c> with the name <paramref name="module"/>. A
+        /// compilation with that attribute may name every type of <paramref name="module"/>.
+        /// </summary>
+        public bool Bridges(string module) => _bridged.Contains(module);
 
         /// <summary>
         /// The module <paramref name="type"/> belongs to when that is not the module being analyzed, and

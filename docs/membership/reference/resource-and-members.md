@@ -65,10 +65,10 @@ A member belongs to the member list of its resource, and nothing else changes it
 | [`AppliesAt(DateTimeOffset)`](#appliesatdatetimeoffset) | Whether the membership counts at `moment`: it has started, and has not ended. |
 | [`HoldsAt(TRoleId, DateTimeOffset)`](#holdsattroleid-datetimeoffset) | Whether the member holds `role` at `moment`: the role's own period applies then, and so does the membership it is held in. |
 | [`EndedBy(DateTimeOffset)`](#endedbydatetimeoffset) | Whether the membership has ended by `moment`: it had an end, and that end is not after the moment. |
-| [`GetOwnInvariantViolations()`](#getowninvariantviolations) | Runs the rules and `CheckInvariants()` seam of this entity, and returns every rule that is broken, without throwing. |
-| [`EnsureOwnInvariants()`](#ensureowninvariants) | Runs the rules and `CheckInvariants()` seam of this entity, and throws when it finds something broken. |
-| [`GetInvariantViolations()`](#getinvariantviolations) | Runs the rules and `CheckInvariants()` seam of this entity and of every child entity it holds, and returns every rule that is broken, without throwing. |
-| [`EnsureInvariants()`](#ensureinvariants) | Runs the rules and `CheckInvariants()` seam of this entity and of every child entity it holds, and throws when it finds something broken. |
+| [`GetOwnInvariantViolations()`](#getowninvariantviolations) | Runs the rules and `CheckInvariants()` of this entity, and returns every broken rule without throwing. |
+| [`EnsureOwnInvariants()`](#ensureowninvariants) | Runs the rules and `CheckInvariants()` of this entity, and throws when a rule is broken. |
+| [`GetInvariantViolations()`](#getinvariantviolations) | Runs the rules and `CheckInvariants()` of this entity and of every child entity, and returns every broken rule without throwing. |
+| [`EnsureInvariants()`](#ensureinvariants) | Runs the rules and `CheckInvariants()` of this entity and of every child entity, and throws when a rule is broken. |
 
 #### `MemberEntity()`
 
@@ -121,7 +121,7 @@ Whether the membership has ended by `moment`: it had an end, and that end is not
 public override IReadOnlyList<InvariantViolation> GetOwnInvariantViolations()
 ```
 
-Runs the rules and `CheckInvariants()` seam of this entity, and returns every rule that is broken, without throwing. A class declared with this parent's template replaces this with its own, which runs these rules and then its own; this one is for a class derived by hand.
+Runs the rules and `CheckInvariants()` of this entity, and returns every broken rule without throwing. A class declared with this template gets a generated override of the method. The override runs these rules and then the rules of the class. The base method serves a class that derives from the template by hand.
 
 #### `EnsureOwnInvariants()`
 
@@ -129,7 +129,7 @@ Runs the rules and `CheckInvariants()` seam of this entity, and returns every ru
 public override void EnsureOwnInvariants()
 ```
 
-Runs the rules and `CheckInvariants()` seam of this entity, and throws when it finds something broken. A class declared with this parent's template replaces this with its own, which runs these rules and then its own; this one is for a class derived by hand.
+Runs the rules and `CheckInvariants()` of this entity, and throws when a rule is broken. A class declared with this template gets a generated override of the method. The override runs these rules and then the rules of the class. The base method serves a class that derives from the template by hand.
 
 #### `GetInvariantViolations()`
 
@@ -137,7 +137,7 @@ Runs the rules and `CheckInvariants()` seam of this entity, and throws when it f
 public override IReadOnlyList<InvariantViolation> GetInvariantViolations()
 ```
 
-Runs the rules and `CheckInvariants()` seam of this entity and of every child entity it holds, and returns every rule that is broken, without throwing. A class declared with this parent's template replaces this with its own, which runs these rules and then its own; this one is for a class derived by hand.
+Runs the rules and `CheckInvariants()` of this entity and of every child entity, and returns every broken rule without throwing. A class declared with this template gets a generated override of the method. The override runs these rules and then the rules of the class. The base method serves a class that derives from the template by hand.
 
 #### `EnsureInvariants()`
 
@@ -145,7 +145,7 @@ Runs the rules and `CheckInvariants()` seam of this entity and of every child en
 public override void EnsureInvariants()
 ```
 
-Runs the rules and `CheckInvariants()` seam of this entity and of every child entity it holds, and throws when it finds something broken. A class declared with this parent's template replaces this with its own, which runs these rules and then its own; this one is for a class derived by hand.
+Runs the rules and `CheckInvariants()` of this entity and of every child entity, and throws when a rule is broken. A class declared with this template gets a generated override of the method. The override runs these rules and then the rules of the class. The base method serves a class that derives from the template by hand.
 
 ### `MemberAttribute<TId, TMemberId, TRoleId, TResource>`
 
@@ -191,7 +191,7 @@ It reports the package's own name for the rule, [`MembershipRefusals.MemberKindM
 
 | Member | Summary |
 |---|---|
-| `string Code { get; }` | A stable machine-readable identifier for this rule, so a caller can branch on it without matching on text and without the message becoming part of your API. It is also what `DTS.DDD.Analyzers` reads to report two rules on one entity sharing a code. |
+| `string Code { get; }` | A stable machine-readable identifier for this rule. A caller can branch on the code without matching on the message, so the message is no part of your API. `DTS.DDD.Analyzers` reads the code to report two rules on one entity that share a code. |
 | [`Check(MemberEntity<TId, TMemberId, TRoleId>)`](#checkmemberentitytid-tmemberid-troleid) | Runs the rule. |
 
 #### `Check(MemberEntity<TId, TMemberId, TRoleId>)`
@@ -200,9 +200,9 @@ It reports the package's own name for the rule, [`MembershipRefusals.MemberKindM
 public InvariantFailure? Check(MemberEntity<TId, TMemberId, TRoleId> entity)
 ```
 
-Runs the rule. Returns `null` when it holds, and otherwise what is wrong in the domain's own words, free to name the values that broke it. A string converts to `InvariantFailure`, so a rule with only a message returns the message; one that names values adds them with `InvariantFailure.With` so the message can be translated.
+Runs the rule. `Check` returns `null` when the rule holds. Otherwise `Check` returns an `InvariantFailure` that says what is wrong and can name the values that broke the rule. A string converts to `InvariantFailure`. A rule that names values adds the values with `InvariantFailure.With`, so the message can be translated.
 
-Not an `InvariantViolation` so that holding is free: this runs for every changed entity on every save, and the happy path returns `null` and allocates nothing. The caller pairs the failure with `IInvariant.Code`, so the code lives in one place.
+`Check` returns no `InvariantViolation`, because `Check` runs for every changed entity on every save. When the rule holds, `Check` returns `null` and allocates nothing. The caller pairs the failure with `IInvariant.Code`, so the code is written in one place.
 
 **Parameters**
 
@@ -220,7 +220,7 @@ It reports the package's own name for the rule, [`MembershipRefusals.RoleHeld`](
 
 | Member | Summary |
 |---|---|
-| `string Code { get; }` | A stable machine-readable identifier for this rule, so a caller can branch on it without matching on text and without the message becoming part of your API. It is also what `DTS.DDD.Analyzers` reads to report two rules on one entity sharing a code. |
+| `string Code { get; }` | A stable machine-readable identifier for this rule. A caller can branch on the code without matching on the message, so the message is no part of your API. `DTS.DDD.Analyzers` reads the code to report two rules on one entity that share a code. |
 | [`Check(MemberEntity<TId, TMemberId, TRoleId>)`](#checkmemberentitytid-tmemberid-troleid-1) | Runs the rule. |
 
 #### `Check(MemberEntity<TId, TMemberId, TRoleId>)`
@@ -229,9 +229,9 @@ It reports the package's own name for the rule, [`MembershipRefusals.RoleHeld`](
 public InvariantFailure? Check(MemberEntity<TId, TMemberId, TRoleId> entity)
 ```
 
-Runs the rule. Returns `null` when it holds, and otherwise what is wrong in the domain's own words, free to name the values that broke it. A string converts to `InvariantFailure`, so a rule with only a message returns the message; one that names values adds them with `InvariantFailure.With` so the message can be translated.
+Runs the rule. `Check` returns `null` when the rule holds. Otherwise `Check` returns an `InvariantFailure` that says what is wrong and can name the values that broke the rule. A string converts to `InvariantFailure`. A rule that names values adds the values with `InvariantFailure.With`, so the message can be translated.
 
-Not an `InvariantViolation` so that holding is free: this runs for every changed entity on every save, and the happy path returns `null` and allocates nothing. The caller pairs the failure with `IInvariant.Code`, so the code lives in one place.
+`Check` returns no `InvariantViolation`, because `Check` runs for every changed entity on every save. When the rule holds, `Check` returns `null` and allocates nothing. The caller pairs the failure with `IInvariant.Code`, so the code is written in one place.
 
 **Parameters**
 
@@ -272,22 +272,23 @@ public sealed partial class Document
 }
 ```
 
-The package's generator writes `Members` on the resource a member class names, from the one collection of the member class, the property marked `[Owner]`, and the codes it writes on the resource, or the one static [`MembershipCodes`](refusals.md#membershipcodes) the resource declares itself. A new member row's id is made by the id itself, with its `Create()`, which the generator writes for an `[EntityId<Guid>]` and an id over anything else declares. A resource the generator cannot tell these of declares the property itself, which the generator then leaves alone:
+The package's generator writes `Members` on the resource a member class names, from the one collection of the member class, the property marked `[Owner]`, and the resource's name ([`IMembershipResource.MembershipName`](#imembershipresource)). A new member row's id is made by the id itself, with its `Create()`, which the generator writes for an `[EntityId<Guid>]` and an id over anything else declares. A resource the generator cannot tell these of declares the property itself, which the generator then leaves alone:
 
 ```csharp
 private MemberList<DocumentShare, DocumentShareId, UserId, NamedRole> Members
-    => new(_shares, OwnerId, DocumentRefusals.Membership);
+    => new(_shares, OwnerId, "documents");
 ```
 
 It is not an aggregate and keeps nothing itself: the members live inside the resource's aggregate, so they share its version, its save and whatever the aggregate refuses for its own reasons. The generator writes the manager's way to it onto the resource as well (`IMembershipResource<TMember, TMemberId, TRoleId>`): each change calls the aggregate's guard, `OnChangingMembers()`, a closed or archived resource say, then the list, then the hook that says what happened, where the aggregate raises its own events under its own names.
 
-Each method refuses what would break a rule with a coded `ErrorException`, under the resource's own codes, before it changes anything, and answers what it did. It raises no events. The rules:
+Each method returns a failed `Result<T>` with a [`MembershipErrors`](refusals.md#membershiperrors) record when a change would break a rule. It changes nothing then. A success holds what the method did. The list raises no events. The rules:
 
 - A member is on the list once, for a period. A membership that has ended is over for good: the member comes back with a new one, without the roles of the old. One that still runs, or is still to start, is the member's one membership: a second is refused, whenever it would start.
 - A member holds each role at most once, each for a period of its own. A role counts only while the membership does, so none is given to a member whose membership has ended.
 - There is one owner, always a member, with no end, and holding no role: the owner holds what it holds by owning the resource, the permissions marked `Owner`. The owner cannot be removed, nor be given a role, until somebody else is named owner; the owner before then becomes what the call says, a member in a role or nobody on the list ([`FormerOwner`](#formerowner)).
+- A resource marked [`OwnersByRoleAttribute`](#ownersbyroleattribute) has no property with its owner. The owners of the resource are the members that hold the owner role, and at least one of them stays ([`ChangeOwners`](#changeownersireadonlylisttmemberid-member-memberkind-kind-ireadonlycollectiontmemberid-troleid-datetimeoffset-tmemberid), [`RequireOwnerBesides`](#requireownerbesidestmemberid-troleid-datetimeoffset)).
 
-Two of the rules are about the whole list, which only the aggregate has, so they are checks here ([`OneMembershipPerMember`](#onemembershippermember), [`OwnerStays`](#ownerstays)) for two invariants of the aggregate to call, under the aggregate's own codes. The third, one hold per role, a member checks by itself.
+Two of the rules are about the whole list, which only the aggregate has, so they are checks here ([`OneMembershipPerMember`](#onemembershippermember), [`OwnerStays`](#ownerstays)) for two invariants of the aggregate to call. The third, one hold per role, a member checks by itself.
 
 Whether a member or a role may go on the list at all cannot be told from the list, and neither can who may change it: the member service asks both before it calls the list, the caller's permission that manages the members and what the application answers about who may be a member and which roles go to one.
 
@@ -300,31 +301,49 @@ Whether a member or a role may go on the list at all cannot be told from the lis
 
 | Member | Summary |
 |---|---|
-| [`MemberList(List<TMember>, TMemberId, MembershipCodes)`](#memberlistlisttmember-tmemberid-membershipcodes) | The member list of one resource, over the collection its aggregate keeps. |
+| [`MemberList(List<TMember>, TMemberId, string)`](#memberlistlisttmember-tmemberid-string) | The member list of one resource, over the collection its aggregate keeps. |
+| [`MemberList(List<TMember>, string)`](#memberlistlisttmember-string) | The member list of one resource marked [`OwnersByRoleAttribute`](#ownersbyroleattribute), over the collection its aggregate keeps. |
 | [`Open(DateTimeOffset)`](#opendatetimeoffset) | Opens the list of a new resource: puts its owner on it, from `now` on and with no end, holding no role, since the owner holds what it holds by owning the resource. |
 | [`GiveOwnerKind(MemberKind)`](#giveownerkindmemberkind) | Gives the owner's row of a new resource its kind of seat, once. |
 | [`Add(TMemberId, MemberKind, MemberPeriod, DateTimeOffset, TMemberId?)`](#addtmemberid-memberkind-memberperiod-datetimeoffset-tmemberid) | Adds a member for `period`, with no role yet: what else it may do comes with the roles it is given ([`GiveRole`](#giveroletmemberid-troleid-memberperiod-datetimeoffset-tmemberid)). |
 | [`Add(TMemberId, MemberKind, TRoleId, MemberPeriod, DateTimeOffset, TMemberId?)`](#addtmemberid-memberkind-troleid-memberperiod-datetimeoffset-tmemberid) | Adds a member for `period` and gives it `role` for the same period, in one change. |
 | [`GiveRole(TMemberId, TRoleId, MemberPeriod, DateTimeOffset, TMemberId?)`](#giveroletmemberid-troleid-memberperiod-datetimeoffset-tmemberid) | Gives a member a role for `period`, next to whatever roles it holds already. |
 | [`TakeRole(TMemberId, TRoleId)`](#takeroletmemberid-troleid) | Takes a role from a member, who stays a member with whatever else it holds. |
+| [`ChangePeriod(TMemberId, DateTimeOffset?, DateTimeOffset?, DateTimeOffset)`](#changeperiodtmemberid-datetimeoffset-datetimeoffset-datetimeoffset) | Changes when a membership counts. |
+| [`ChangeRolePeriod(TMemberId, TRoleId, DateTimeOffset?, DateTimeOffset?, DateTimeOffset)`](#changeroleperiodtmemberid-troleid-datetimeoffset-datetimeoffset-datetimeoffset) | Changes when a role that a member holds counts. |
 | [`Remove(TMemberId)`](#removetmemberid) | Takes a member off the list, with every role it holds. |
 | [`NameOwner(TMemberId, MemberKind, FormerOwner<TRoleId>, DateTimeOffset)`](#nameownertmemberid-memberkind-formerownertroleid-datetimeoffset) | Names another owner: a member from now on and with no end, added when not a member yet, holding no role. |
-| [`OneMembershipPerMember()`](#onemembershippermember) | The rule that a member is on the list once, checked after the fact: for an invariant of the aggregate to call, under the aggregate's own code for [`MembershipRefusals.AlreadyMember`](refusals.md#membershiprefusals). |
-| [`OwnerStays()`](#ownerstays) | The rule that the owner is a member with no end, holding no role, checked after the fact: for an invariant of the aggregate to call, under the aggregate's own code for [`MembershipRefusals.OwnerProtected`](refusals.md#membershiprefusals). |
+| [`ChangeOwners(IReadOnlyList<(TMemberId Member, MemberKind Kind)>, IReadOnlyCollection<TMemberId>, TRoleId, DateTimeOffset, TMemberId?)`](#changeownersireadonlylisttmemberid-member-memberkind-kind-ireadonlycollectiontmemberid-troleid-datetimeoffset-tmemberid) | Adds and removes owners of a resource marked [`OwnersByRoleAttribute`](#ownersbyroleattribute), in one change. |
+| [`RequireOwnerBesides(TMemberId, TRoleId, DateTimeOffset)`](#requireownerbesidestmemberid-troleid-datetimeoffset) | Requires an owner to stay when `member` loses the owner role or leaves the list. |
+| [`OneMembershipPerMember()`](#onemembershippermember) | The rule that a member is on the list once, checked after the fact: for an invariant of the aggregate to call, under the code [`MembershipRefusals.AlreadyMember`](refusals.md#membershiprefusals). |
+| [`OwnerStays()`](#ownerstays) | The rule that the owner is a member with no end, holding no role, checked after the fact: for an invariant of the aggregate to call, under the code [`MembershipRefusals.OwnerProtected`](refusals.md#membershiprefusals). |
 
-#### `MemberList(List<TMember>, TMemberId, MembershipCodes)`
+#### `MemberList(List<TMember>, TMemberId, string)`
 
 ```csharp
-public MemberList(List<TMember> members, TMemberId owner, MembershipCodes codes)
+public MemberList(List<TMember> members, TMemberId owner, string resource)
 ```
 
 The member list of one resource, over the collection its aggregate keeps.
 
 **Parameters**
 
-- `members`: The aggregate's own member collection: the field behind its generated read-only property.
+- `members`: The field behind the aggregate's generated read-only member property.
 - `owner`: The resource's owner, as the aggregate keeps it now.
-- `codes`: The codes the resource refuses with.
+- `resource`: The resource's name ([`IMembershipResource.MembershipName`](#imembershipresource)), such as `documents`. Every error of the list carries it as the argument `Resource`.
+
+#### `MemberList(List<TMember>, string)`
+
+```csharp
+public MemberList(List<TMember> members, string resource)
+```
+
+The member list of one resource marked [`OwnersByRoleAttribute`](#ownersbyroleattribute), over the collection its aggregate keeps.
+
+**Parameters**
+
+- `members`: The field behind the aggregate's generated read-only member property.
+- `resource`: The resource's name ([`IMembershipResource.MembershipName`](#imembershipresource)).
 
 #### `Open(DateTimeOffset)`
 
@@ -365,7 +384,7 @@ Gives the owner's row of a new resource its kind of seat, once. A row that has t
 #### `Add(TMemberId, MemberKind, MemberPeriod, DateTimeOffset, TMemberId?)`
 
 ```csharp
-public TMember Add(
+public Result<TMember> Add(
     TMemberId member,
     MemberKind kind,
     MemberPeriod period,
@@ -383,16 +402,12 @@ Adds a member for `period`, with no role yet: what else it may do comes with the
 - `now`: When the member is added: what a membership it had before is judged by. Not the period's start, which may lie ahead: a membership that runs today is not over because another is to start next month.
 - `by`: Who adds it, or `null` for system work.
 
-**Returns**: The new membership.
-
-**Exceptions**
-
-- `ErrorException`: `invalid-period`, `already-member`, under the resource's codes.
+**Returns**: The new membership, or [`MembershipErrors.InvalidPeriod`](refusals.md#membershiperrorsinvalidperiod) or [`MembershipErrors.AlreadyMember`](refusals.md#membershiperrorsalreadymember).
 
 #### `Add(TMemberId, MemberKind, TRoleId, MemberPeriod, DateTimeOffset, TMemberId?)`
 
 ```csharp
-public TMember Add(
+public Result<TMember> Add(
     TMemberId member,
     MemberKind kind,
     TRoleId role,
@@ -412,16 +427,12 @@ Adds a member for `period` and gives it `role` for the same period, in one chang
 - `now`: When the member is added: what a membership it had before is judged by.
 - `by`: Who adds it, or `null` for system work.
 
-**Returns**: The new membership, holding the role.
-
-**Exceptions**
-
-- `ErrorException`: `invalid-period`, `already-member`, under the resource's codes.
+**Returns**: The new membership, holding the role, or the error of [`Add`](#addtmemberid-memberkind-memberperiod-datetimeoffset-tmemberid).
 
 #### `GiveRole(TMemberId, TRoleId, MemberPeriod, DateTimeOffset, TMemberId?)`
 
 ```csharp
-public MemberRole<TMemberId, TRoleId> GiveRole(
+public Result<MemberRole<TMemberId, TRoleId>> GiveRole(
     TMemberId member,
     TRoleId role,
     MemberPeriod period,
@@ -439,16 +450,12 @@ Gives a member a role for `period`, next to whatever roles it holds already. A m
 - `now`: When the role is given: what the membership, and a hold of the role from before, are judged by. Not the period's start, which may lie ahead: a role held today is not over because it is given again from next month.
 - `by`: Who gives it, or `null` for system work.
 
-**Returns**: The role as the member holds it now.
-
-**Exceptions**
-
-- `ErrorException`: `invalid-period`, `member-not-found`, `role-held`, and `owner-protected` for the owner, who holds no role, under the resource's codes.
+**Returns**: The role as the member holds it now, or [`MembershipErrors.InvalidPeriod`](refusals.md#membershiperrorsinvalidperiod), [`MembershipErrors.MemberNotFound`](refusals.md#membershiperrorsmembernotfound), [`MembershipErrors.RoleHeld`](refusals.md#membershiperrorsroleheld), or [`MembershipErrors.OwnerProtected`](refusals.md#membershiperrorsownerprotected) for the owner, who holds no role.
 
 #### `TakeRole(TMemberId, TRoleId)`
 
 ```csharp
-public MemberRole<TMemberId, TRoleId> TakeRole(TMemberId member, TRoleId role)
+public Result<MemberRole<TMemberId, TRoleId>> TakeRole(TMemberId member, TRoleId role)
 ```
 
 Takes a role from a member, who stays a member with whatever else it holds. Any role can be taken, one that is no longer in use too: what was given once can always be taken back.
@@ -458,16 +465,56 @@ Takes a role from a member, who stays a member with whatever else it holds. Any 
 - `member`: The member.
 - `role`: The role to take.
 
-**Returns**: The role as the member held it.
+**Returns**: The role as the member held it, or [`MembershipErrors.MemberNotFound`](refusals.md#membershiperrorsmembernotfound) or [`MembershipErrors.RoleNotHeld`](refusals.md#membershiperrorsrolenotheld).
 
-**Exceptions**
+#### `ChangePeriod(TMemberId, DateTimeOffset?, DateTimeOffset?, DateTimeOffset)`
 
-- `ErrorException`: `member-not-found`, `role-not-held`, under the resource's codes.
+```csharp
+public Result<TMember> ChangePeriod(
+    TMemberId member,
+    DateTimeOffset? starts,
+    DateTimeOffset? ends,
+    DateTimeOffset now)
+```
+
+Changes when a membership counts. The roles of the member keep their periods. A role counts only while the membership does.
+
+**Parameters**
+
+- `member`: The member.
+- `starts`: When the membership starts, or `null` to keep its start.
+- `ends`: When the membership ends, or `null` for no end.
+- `now`: When the period changes. A membership that ended before this moment cannot change.
+
+**Returns**: The membership, or [`MembershipErrors.MemberNotFound`](refusals.md#membershiperrorsmembernotfound), [`MembershipErrors.InvalidPeriod`](refusals.md#membershiperrorsinvalidperiod), or [`MembershipErrors.OwnerProtected`](refusals.md#membershiperrorsownerprotected) for the owner, whose membership has no end.
+
+#### `ChangeRolePeriod(TMemberId, TRoleId, DateTimeOffset?, DateTimeOffset?, DateTimeOffset)`
+
+```csharp
+public Result<MemberRole<TMemberId, TRoleId>> ChangeRolePeriod(
+    TMemberId member,
+    TRoleId role,
+    DateTimeOffset? starts,
+    DateTimeOffset? ends,
+    DateTimeOffset now)
+```
+
+Changes when a role that a member holds counts.
+
+**Parameters**
+
+- `member`: The member.
+- `role`: The role.
+- `starts`: When the role starts, or `null` to keep its start.
+- `ends`: When the role ends, or `null` for no end.
+- `now`: When the period changes. A membership or a role that ended before this moment cannot change.
+
+**Returns**: The role as the member holds it now, or [`MembershipErrors.MemberNotFound`](refusals.md#membershiperrorsmembernotfound), [`MembershipErrors.RoleNotHeld`](refusals.md#membershiperrorsrolenotheld) or [`MembershipErrors.InvalidPeriod`](refusals.md#membershiperrorsinvalidperiod).
 
 #### `Remove(TMemberId)`
 
 ```csharp
-public TMember Remove(TMemberId member)
+public Result<TMember> Remove(TMemberId member)
 ```
 
 Takes a member off the list, with every role it holds. The owner stays until somebody else is named owner.
@@ -476,16 +523,12 @@ Takes a member off the list, with every role it holds. The owner stays until som
 
 - `member`: The member.
 
-**Returns**: The membership as it was, with the roles held in it.
-
-**Exceptions**
-
-- `ErrorException`: `member-not-found`, `owner-protected`, under the resource's codes.
+**Returns**: The membership as it was, with the roles held in it, or [`MembershipErrors.MemberNotFound`](refusals.md#membershiperrorsmembernotfound) or [`MembershipErrors.OwnerProtected`](refusals.md#membershiperrorsownerprotected).
 
 #### `NameOwner(TMemberId, MemberKind, FormerOwner<TRoleId>, DateTimeOffset)`
 
 ```csharp
-public OwnerNamed<TMemberId, TRoleId> NameOwner(
+public Result<OwnerNamed<TMemberId, TRoleId>> NameOwner(
     TMemberId member,
     MemberKind kind,
     FormerOwner<TRoleId> formerOwner,
@@ -503,11 +546,46 @@ The list does not keep who the owner is: the aggregate does, and keeps the answe
 - `formerOwner`: What the owner before becomes: [`FormerOwner.StaysAs<TRoleId>`](#staysastroleid) a role, which the member service has checked may go to a member, or [`FormerOwner.Leaves`](#formerowner).
 - `now`: When the owner is named.
 
-**Returns**: What happened, for the aggregate to keep its owner by and raise its events from.
+**Returns**: What happened, for the aggregate to keep its owner by and raise its events from, or [`MembershipErrors.AlreadyOwner`](refusals.md#membershiperrorsalreadyowner).
 
-**Exceptions**
+#### `ChangeOwners(IReadOnlyList<(TMemberId Member, MemberKind Kind)>, IReadOnlyCollection<TMemberId>, TRoleId, DateTimeOffset, TMemberId?)`
 
-- `ErrorException`: `already-owner`, under the resource's codes.
+```csharp
+public Result<OwnersChanged<TMemberId, TRoleId>> ChangeOwners(
+    IReadOnlyList<(TMemberId Member, MemberKind Kind)> added,
+    IReadOnlyCollection<TMemberId> removed,
+    TRoleId ownerRole,
+    DateTimeOffset now,
+    TMemberId? by = null)
+```
+
+Adds and removes owners of a resource marked [`OwnersByRoleAttribute`](#ownersbyroleattribute), in one change. A member in `added` gets `ownerRole` from now on and with no end. An added member joins the list when that member is not on the list yet, and its membership loses its end, because an owner's membership does not run out. A member in `removed` loses the owner role and stays a member with its other roles. An owner that is added again and a removed member that is no owner change nothing.
+
+**Parameters**
+
+- `added`: The members to make an owner, each with its kind of seat. The member service has checked them.
+- `removed`: The members to take the owner role from.
+- `ownerRole`: The role that makes a member an owner.
+- `now`: When the owners change.
+- `by`: Who changes them, or `null` for system work.
+
+**Returns**: What changed, or [`MembershipErrors.OwnerAddedAndRemoved`](refusals.md#membershiperrorsowneraddedandremoved) for a member in both lists, or [`MembershipErrors.LastOwner`](refusals.md#membershiperrorslastowner) for a change after which no member holds the owner role with no end.
+
+#### `RequireOwnerBesides(TMemberId, TRoleId, DateTimeOffset)`
+
+```csharp
+public Result RequireOwnerBesides(TMemberId member, TRoleId ownerRole, DateTimeOffset now)
+```
+
+Requires an owner to stay when `member` loses the owner role or leaves the list. A member that is no owner now passes. For an owner, another member has to hold `ownerRole` now, in a membership and a role with no end.
+
+**Parameters**
+
+- `member`: The member that is to lose the role or to leave.
+- `ownerRole`: The role that makes a member an owner.
+- `now`: The moment of the change.
+
+**Returns**: A success, or [`MembershipErrors.LastOwner`](refusals.md#membershiperrorslastowner).
 
 #### `OneMembershipPerMember()`
 
@@ -515,12 +593,12 @@ The list does not keep who the owner is: the aggregate does, and keeps the answe
 public InvariantFailure? OneMembershipPerMember()
 ```
 
-The rule that a member is on the list once, checked after the fact: for an invariant of the aggregate to call, under the aggregate's own code for [`MembershipRefusals.AlreadyMember`](refusals.md#membershiprefusals).
+The rule that a member is on the list once, checked after the fact: for an invariant of the aggregate to call, under the code [`MembershipRefusals.AlreadyMember`](refusals.md#membershiprefusals).
 
 ```csharp
 public sealed class OneShareePerDocument : IInvariant<Document>
 {
-    public string Code => DocumentRefusals.Membership[MembershipRefusals.AlreadyMember];
+    public string Code => MembershipRefusals.AlreadyMember;
 
     public InvariantFailure? Check(Document entity) => entity.Members.OneMembershipPerMember();
 }
@@ -534,7 +612,7 @@ public sealed class OneShareePerDocument : IInvariant<Document>
 public InvariantFailure? OwnerStays()
 ```
 
-The rule that the owner is a member with no end, holding no role, checked after the fact: for an invariant of the aggregate to call, under the aggregate's own code for [`MembershipRefusals.OwnerProtected`](refusals.md#membershiprefusals).
+The rule that the owner is a member with no end, holding no role, checked after the fact: for an invariant of the aggregate to call, under the code [`MembershipRefusals.OwnerProtected`](refusals.md#membershiprefusals).
 
 **Returns**: `null` when the rule holds; otherwise what is wrong.
 
@@ -630,7 +708,7 @@ An owner's place has no end and holds no role, and naming an owner makes it so: 
 
 | Member | Summary |
 |---|---|
-| [`OwnerNamed(TMemberId, TMemberId, bool, bool, IReadOnlyList<MemberRole<TMemberId, TRoleId>>, DateTimeOffset?, DateTimeOffset?, TRoleId?, bool)`](#ownernamedtmemberid-tmemberid-bool-bool-ireadonlylistmemberroletmemberid-troleid-datetimeoffset-datetimeoffset-troleid-bool) | The primary constructor: the type's summary says what it makes. |
+| [`OwnerNamed(TMemberId, TMemberId, bool, bool, IReadOnlyList<MemberRole<TMemberId, TRoleId>>, DateTimeOffset?, DateTimeOffset?, TRoleId?, bool)`](#ownernamedtmemberid-tmemberid-bool-bool-ireadonlylistmemberroletmemberid-troleid-datetimeoffset-datetimeoffset-troleid-bool) | The primary constructor. The summary of the type describes what the constructor makes. |
 | `TMemberId Previous { get; init; }` | The owner before. |
 | `TMemberId Owner { get; init; }` | The owner now: what the aggregate keeps in its owner property. |
 | `bool Added { get; init; }` | Whether the new owner was put on the member list now, not being a member before. |
@@ -656,7 +734,7 @@ public OwnerNamed(
     bool PreviousLeft)
 ```
 
-The primary constructor: the type's summary says what it makes.
+The primary constructor. The summary of the type describes what the constructor makes.
 
 **Parameters**
 
@@ -669,6 +747,48 @@ The primary constructor: the type's summary says what it makes.
 - `StartMoved`: The later moment the new owner's membership was to start at, moved to now, or `null`.
 - `PreviousRole`: The role the owner before holds from now on, as a member, or `null` when it left the list (`PreviousLeft`).
 - `PreviousLeft`: Whether the owner before was taken off the list.
+
+### `OwnersChanged<TMemberId, TRoleId>`
+
+```csharp
+public sealed record OwnersChanged<TMemberId, TRoleId>
+    where TMemberId : struct, IEntityId, IEquatable<TMemberId>
+    where TRoleId : struct, IEntityId, IEquatable<TRoleId>
+```
+
+What a change of the owners did to a resource marked [`OwnersByRoleAttribute`](#ownersbyroleattribute). The hook `OnOwnersChanged` of the resource gets this record. The resource raises its events from the record.
+
+**Type parameters**
+
+- `TMemberId`: What a member is known by.
+- `TRoleId`: What a role is known by.
+
+| Member | Summary |
+|---|---|
+| [`OwnersChanged(TRoleId, IReadOnlyList<TMemberId>, IReadOnlyList<TMemberId>, IReadOnlyList<TMemberId>)`](#ownerschangedtroleid-ireadonlylisttmemberid-ireadonlylisttmemberid-ireadonlylisttmemberid) | The primary constructor. The summary of the type describes what the constructor makes. |
+| `TRoleId OwnerRole { get; init; }` | The role that makes a member an owner. |
+| `IReadOnlyList<TMemberId> Added { get; init; }` | The members that became an owner. A member that was an owner already is left out. |
+| `IReadOnlyList<TMemberId> Joined { get; init; }` | Those of `Added` that were no member before the change. |
+| `IReadOnlyList<TMemberId> Removed { get; init; }` | The members that stopped being an owner. A removed owner stays a member with its other roles. |
+
+#### `OwnersChanged(TRoleId, IReadOnlyList<TMemberId>, IReadOnlyList<TMemberId>, IReadOnlyList<TMemberId>)`
+
+```csharp
+public OwnersChanged(
+    TRoleId OwnerRole,
+    IReadOnlyList<TMemberId> Added,
+    IReadOnlyList<TMemberId> Joined,
+    IReadOnlyList<TMemberId> Removed)
+```
+
+The primary constructor. The summary of the type describes what the constructor makes.
+
+**Parameters**
+
+- `OwnerRole`: The role that makes a member an owner.
+- `Added`: The members that became an owner. A member that was an owner already is left out.
+- `Joined`: Those of `Added` that were no member before the change.
+- `Removed`: The members that stopped being an owner. A removed owner stays a member with its other roles.
 
 ## Periods and roles held
 
@@ -915,9 +1035,43 @@ public override void WriteAsPropertyName(
 
 *No documentation.*
 
+### `NewMember<TMemberId, TRoleId>`
+
+```csharp
+public sealed record NewMember<TMemberId, TRoleId>
+    where TMemberId : struct, IEntityId, IEquatable<TMemberId>
+    where TRoleId : struct, IEntityId, IEquatable<TRoleId>
+```
+
+A person to add to a resource with `AddMissingAsync` of the member service, with the roles that the person holds from the start.
+
+**Type parameters**
+
+- `TMemberId`: The id of a member.
+- `TRoleId`: The id of a role.
+
+| Member | Summary |
+|---|---|
+| [`NewMember(TMemberId, IReadOnlyCollection<TRoleId>)`](#newmembertmemberid-ireadonlycollectiontroleid) | The primary constructor. The summary of the type describes what the constructor makes. |
+| `TMemberId Member { get; init; }` | The id of the new member. |
+| `IReadOnlyCollection<TRoleId> Roles { get; init; }` | The roles of the new member. An empty list adds the member without a role. |
+
+#### `NewMember(TMemberId, IReadOnlyCollection<TRoleId>)`
+
+```csharp
+public NewMember(TMemberId Member, IReadOnlyCollection<TRoleId> Roles)
+```
+
+The primary constructor. The summary of the type describes what the constructor makes.
+
+**Parameters**
+
+- `Member`: The id of the new member.
+- `Roles`: The roles of the new member. An empty list adds the member without a role.
+
 ## The resource
 
-What the resource's own class says, or has written onto it: its name, its codes, its owner and where it hangs. `[At]` is Membership's, from `DTS.Membership.Abstractions`. `[Owner]` is the toolkit's, from `DTS.DDD.Abstractions`, and says what it says for every package that reads it.
+What the resource's own class says, or has written onto it: its name, its owner and where it hangs. `[At]` is Membership's, from `DTS.Membership.Abstractions`. `[Owner]` is the toolkit's, from `DTS.DDD.Abstractions`, and says what it says for every package that reads it.
 
 ### `IMembershipResource`
 
@@ -927,21 +1081,20 @@ public interface IMembershipResource
 
 Namespace `DTS.Membership`.
 
-A resource with members, as the package's generator writes it onto the aggregate root a member class names: its name, the codes it refuses under, and the scope of its module's own system work. The rules of the resource read all three through its type, `MembershipRules.For<Board>(...)`, so none of them is written twice.
+A resource with members, as the package's generator writes it onto the aggregate root a member class names: its name and the scope of its module's own system work. The rules of the resource read both through its type, `MembershipRules.For<Board>(...)`, so none of them is written twice.
 
 ```csharp
 [Member<BoardMemberId, SeatId, BoardRoleId, Board>]
 public sealed partial class BoardMember;
 
-// Written onto Board: MembershipName "boards", the codes boards.already-member and the rest, the scope "boards".
+// Written onto Board: MembershipName "boards" and the scope "boards".
 ```
 
-An application declares nothing for it. The name follows from the class, `Board` as `boards` and `CraneBoard` as `crane-boards`, unless the class says another with [`MembersAttribute`](#membersattribute). The codes are a `Codes` property the generator writes, [`MembershipCodes.Under`](refusals.md#understring) the name, unless the class declares a static [`MembershipCodes`](refusals.md#membershipcodes) of its own, which is then what it refuses under.
+An application declares nothing for it. The name follows from the class, `Board` as `boards` and `CraneBoard` as `crane-boards`, unless the class says another with [`MembersAttribute`](#membersattribute).
 
 | Member | Summary |
 |---|---|
-| `static abstract string MembershipName { get; }` | The resource's name, as its codes and its functions in the database are named: `boards`, so the codes are `boards.already-member` and so on, and the functions `boards_i_see` and so on. |
-| `static abstract MembershipCodes MembershipCodes { get; }` | The codes the resource refuses under: the member list's, the questions' and the member service's. |
+| `static abstract string MembershipName { get; }` | The resource's name, such as `boards`. Every error of the resource carries it as the argument `Resource`, and its functions in the database are named after it: `boards_i_see` and so on. |
 | `static abstract string? MembershipScope { get; }` | The scope of the system work of the module that declares the resource, its name as a scope is written: `boards` for the module `Boards`. `null` for a resource of a project that declares no module. Work begun in this scope holds every permission on the resource unless its rules say otherwise. |
 
 ### `MembersAttribute`
@@ -953,7 +1106,7 @@ public sealed class MembersAttribute : Attribute
 
 Namespace `DTS.Membership`.
 
-Names a resource with members otherwise than after its class: what its codes and its functions in the database are named after.
+Names a resource with members otherwise than after its class: what its functions in the database are named after and what its refusals carry as the argument `Resource`.
 
 ```csharp
 [Members("Whiteboards")]
@@ -961,15 +1114,15 @@ Names a resource with members otherwise than after its class: what its codes and
 public sealed partial class Board;
 ```
 
-Without it a resource is named after its class, the plural of its name in lower case: `Board` is `boards`, `CraneBoard` `crane-boards`, `Category` `categories`, `Box` `boxes`. The name is what the codes a client reads start with, `boards.already-member`, and what the functions in the database are named after, `boards_i_see`, with an underscore where the codes have a dash.
+Without it a resource is named after its class, the plural of its name in lower case: `Board` is `boards`, `CraneBoard` `crane-boards`, `Category` `categories`, `Box` `boxes`. The functions in the database are named after the name, `boards_i_see`, with an underscore where the name has a dash. A refusal carries the name as its argument `Resource`, for example `Membership.Member.Duplicate` with `Resource = boards`.
 
 **Remarks**
 
-Say it where the plural is not the class's (`[Members("People")]` on a class `Person`), and after a class is renamed, to keep the name its codes and its functions already have: a new name changes the codes clients read and gives the database new functions, which the build's export warns of (DDD00090). The name is written as a class would be, `People` or `CraneBoards`, or as it comes out, `crane-boards`; it is converted the same way. Letters and digits only, with `-` or `_` between words; a space, any other symbol, or a digit first is DDD00091.
+Say it where the plural is not the class's (`[Members("People")]` on a class `Person`), and after a class is renamed, to keep the name its functions already have: a new name changes the `Resource` argument clients read and gives the database new functions, which the build's export warns of (DDD00090). The name is written as a class would be, `People` or `CraneBoards`, or as it comes out, `crane-boards`; it is converted the same way. Letters and digits only, with `-` or `_` between words; a space, any other symbol, or a digit first is DDD00091.
 
 | Member | Summary |
 |---|---|
-| [`MembersAttribute(string)`](#membersattributestring) | The primary constructor: the type's summary says what it makes. |
+| [`MembersAttribute(string)`](#membersattributestring) | The primary constructor. The summary of the type describes what the constructor makes. |
 | `string Name { get; }` | The resource's name, as it was written. |
 
 #### `MembersAttribute(string)`
@@ -978,7 +1131,7 @@ Say it where the plural is not the class's (`[Members("People")]` on a class `Pe
 public MembersAttribute(string name)
 ```
 
-The primary constructor: the type's summary says what it makes.
+The primary constructor. The summary of the type describes what the constructor makes.
 
 **Parameters**
 
@@ -986,7 +1139,7 @@ The primary constructor: the type's summary says what it makes.
 
 **Remarks**
 
-Say it where the plural is not the class's (`[Members("People")]` on a class `Person`), and after a class is renamed, to keep the name its codes and its functions already have: a new name changes the codes clients read and gives the database new functions, which the build's export warns of (DDD00090). The name is written as a class would be, `People` or `CraneBoards`, or as it comes out, `crane-boards`; it is converted the same way. Letters and digits only, with `-` or `_` between words; a space, any other symbol, or a digit first is DDD00091.
+Say it where the plural is not the class's (`[Members("People")]` on a class `Person`), and after a class is renamed, to keep the name its functions already have: a new name changes the `Resource` argument clients read and gives the database new functions, which the build's export warns of (DDD00090). The name is written as a class would be, `People` or `CraneBoards`, or as it comes out, `crane-boards`; it is converted the same way. Letters and digits only, with `-` or `_` between words; a space, any other symbol, or a digit first is DDD00091.
 
 ### `OwnerAttribute`
 
@@ -1014,6 +1167,30 @@ The request states who may act on the owner's own, with the attributes for the c
 The property is of a type the caller has an own of: a `Guid`, the caller's verified identity; Tenancy's seat id; or a kind of the application's own that its `IOwnedByCurrentUser` says the caller's own of. It may be nullable, and a row whose owner is null is nobody's: nobody comes through as its owner. One per aggregate root, on the root itself, and never on an entity inside it, which a request does not name by its own id; on another type, or twice, it is DDD00087, and on a type nothing could say the caller's own of DDD00088.
 
 The check reads that one column of that one row, as the caller, so row level security still decides whether the row is there for the caller at all: a row it does not see is not found. Several owners of one aggregate are members, which Membership keeps.
+
+### `OwnersByRoleAttribute`
+
+```csharp
+[AttributeUsage(AttributeTargets.Class, Inherited = false)]
+public sealed class OwnersByRoleAttribute : Attribute
+```
+
+Namespace `DTS.Membership`.
+
+Marks a resource whose owners are the members that hold one role, the owner role. A resource marked `[OwnersByRole]` has no property marked `[Owner]`, and it can have several owners.
+
+```csharp
+[OwnersByRole]
+[AggregateRoot<WorkshopId>]
+public sealed partial class Workshop
+{
+    public partial IReadOnlyList<WorkshopMember> Staff { get; }
+}
+```
+
+The application registers an `IOwnerRole<Workshop, RoleId>`, which returns the owner role of a workshop. An owner holds what the owner role gives and nothing besides, so the permissions marked `Owner` have no holder by ownership on this resource.
+
+`OpenAsync(resource, owners)` of the member service opens the resource with its first owners, and `ChangeOwnersAsync` adds and removes owners in one change. The member service refuses a change that leaves the resource without an owner, with `Membership.Owner.Last`.
 
 ### `AtAttribute`
 
@@ -1050,6 +1227,7 @@ The marker is in a package of its own, with no Entity Framework and nothing else
 | Member | Summary |
 |---|---|
 | [`Fixed`](#fixed) | `Fixed = true` keeps the aggregate at the place it was added at. |
+| [`MembersComeFromHere`](#memberscomefromhere) | `MembersComeFromHere = true` limits the members of the aggregate from outside the organization to the members of the place. |
 
 #### `Fixed`
 
@@ -1064,6 +1242,22 @@ public bool Fixed { get; set; }
 ```
 
 It holds for the property it is on, and for no other place of the aggregate. Membership's mapping fixes the column once the row exists, as `IsFixedAfterInsert()` does in a context. Entity Framework throws on a save that changes it. A nullable fixed place keeps the value it was inserted with, an empty one included. The privileges a Postgres export writes leave the column out of `UPDATE`. The default is false, so an aggregate can be moved unless the domain says otherwise.
+
+#### `MembersComeFromHere`
+
+```csharp
+public bool MembersComeFromHere { get; set; }
+```
+
+`MembersComeFromHere = true` limits the members of the aggregate from outside the organization to the members of the place. The place is itself a resource with members, for example a project with its crew:
+
+```csharp
+[At(MembersComeFromHere = true)] public ProjectId ProjectId { get; private set; }
+```
+
+A member row whose seat is outside the organization counts only while the same seat is a member of that project. The access check reads the members of the project each time. When the seat leaves the project, its access to the aggregate ends and the row stays. When the seat returns to the project, the row counts again. The member service refuses to add a seat that is not a member of the project, with the refusal code `Membership.Member.NotFromPlace`. An empty place has no members, so no seat from outside the organization counts there. A seat inside the organization is a member as on any other aggregate.
+
+One property of an aggregate can have the setting. Map the place in the same context, with `HasMembers` and the same member id. The setting needs a `MemberKindSource` for the member class. The generator writes the `MemberKindSource` when the member id is the id of a seat with a kind. Without a `MemberKindSource`, every member counts as inside the organization, and the setting changes nothing. The default is false.
 
 ## Custom role
 
@@ -1080,7 +1274,7 @@ public abstract class CustomRoleAggregate<TRoleId> : AggregateRoot<TRoleId>
 
 A role of one kind of resource, kept as a row: a name, what it is for, and the permissions it gives a member that holds it. The application declares its own class with [`CustomRoleAttribute<TRoleId, TResource>`](#customroleattributetroleid-tresource), for a resource whose rules say a customer makes its roles ([`Roles.Custom`](rules.md#customireadonlylistdeclaredrole-otherpermissions-string-ireadonlylistroleset)): roles a customer makes for itself, where fixed roles are the same for everybody.
 
-A role is made, renamed, given permissions and archived, and the role says each change that changed something to a hook of the application's class: the partial methods `OnRenamed()`, `OnPermissionsSet(set)` and `OnArchived()`, which the package's generator declares on the class. The application raises its own events there, under its own names: the role raises none. The role service the generator writes for the class, `BoardRoleService`, makes each change, and asks first whether the caller may: the permission the rules name for it ([`Roles.ManagedWith`](rules.md#roles-1)).
+A role is made, renamed, described, given permissions and archived. After each change that changed something, the role calls a hook of the application's class. The generator declares the hooks as the partial methods `OnRenamed()`, `OnDescriptionSet()`, `OnPermissionsSet(set)` and `OnArchived()`. The application raises its events in these hooks. The role raises no event. The generator writes a role service for the class, such as `BoardRoleService`, which makes each change. Before a change, the service checks that the caller holds the permission that the rules name in [`Roles.ManagedWith`](rules.md#roles-1).
 
 Its permissions are held to the resource's rules: a role gives only permissions the rules let a member's role give ([`MembershipRules.RolePermissions`](rules.md#membershiprules)), the permissions marked `InRoles`, and one that would give another is refused. The rules are handed to everything that changes the role, as the one declaration the application has of them, and a refusal carries the code those rules give it.
 
@@ -1108,14 +1302,16 @@ The class is the application's. Whose a role is, a customer's say, is a property
 | `string? FromStarterRole { get; }` | The name of the starter role this one was made from, as the resource's rules declare it, or `null` for a role a customer made. Set when the role is made and never after, so it outlasts a new name. |
 | `IReadOnlyList<string>? PermissionsFromStarterRole { get; }` | The permissions the starter role gave the role, as the rules declared them when the role was made from it or last followed it. [`FollowStarterRole`](#followstarterrolemembershiprules) compares the starter role with this list, to tell a permission the starter role gained or lost from one the customer added or took out. Distinct and in ordinal order. It holds the starter role's permissions, whatever permissions the draft had. `null` for a role a customer made, and for a role made before roles remembered this. Such a role follows as if the starter role had given it nothing yet. |
 | [`Gives(string, MembershipRules)`](#givesstring-membershiprules) | Whether the role gives `permission` to a member that holds it: it is in use, it holds the permission, and the resource's rules let a member's role give that permission. |
-| [`Rename(string, string?, MembershipRules)`](#renamestring-string-membershiprules) | Renames the role and says again what it is for, and calls the class's `OnRenamed()` when that changed anything. |
+| [`Rename(string, MembershipRules)`](#renamestring-membershiprules) | Renames the role, and calls the class's `OnRenamed()` when the name changed. |
+| [`SetDescription(string?, MembershipRules)`](#setdescriptionstring-membershiprules) | Sets the description of the role, and calls the class's `OnDescriptionSet()` when the description changed. |
 | [`SetPermissions(IReadOnlyCollection<string>, MembershipRules)`](#setpermissionsireadonlycollectionstring-membershiprules) | Sets the permissions the role gives, for every member that holds it. |
 | [`FollowStarterRole(MembershipRules)`](#followstarterrolemembershiprules) | Follows the starter role the role was made from, as `rules` declare it now. |
 | [`Archive(MembershipRules)`](#archivemembershiprules) | Archives the role: it stays, on every member that holds it, gives nothing from now on, and is not given again. |
-| [`GetOwnInvariantViolations()`](#getowninvariantviolations-1) | Runs the rules and `CheckInvariants()` seam of this aggregate, and returns every rule that is broken, without throwing. |
-| [`EnsureOwnInvariants()`](#ensureowninvariants-1) | Runs the rules and `CheckInvariants()` seam of this aggregate, and throws when it finds something broken. |
-| [`GetInvariantViolations()`](#getinvariantviolations-1) | Runs the rules and `CheckInvariants()` seam of this aggregate and of every child entity it holds, and returns every rule that is broken, without throwing. |
-| [`EnsureInvariants()`](#ensureinvariants-1) | Runs the rules and `CheckInvariants()` seam of this aggregate and of every child entity it holds, and throws when it finds something broken. |
+| [`Check(CustomRoleDraft, MembershipRules)`](#checkcustomroledraft-membershiprules) | Checks a draft the way the constructor does, so a service can return the error before it makes the role. |
+| [`GetOwnInvariantViolations()`](#getowninvariantviolations-1) | Runs the rules and `CheckInvariants()` of this aggregate, and returns every broken rule without throwing. |
+| [`EnsureOwnInvariants()`](#ensureowninvariants-1) | Runs the rules and `CheckInvariants()` of this aggregate, and throws when a rule is broken. |
+| [`GetInvariantViolations()`](#getinvariantviolations-1) | Runs the rules and `CheckInvariants()` of this aggregate and of every child entity, and returns every broken rule without throwing. |
+| [`EnsureInvariants()`](#ensureinvariants-1) | Runs the rules and `CheckInvariants()` of this aggregate and of every child entity, and throws when a rule is broken. |
 
 #### `CustomRoleAggregate(TRoleId, CustomRoleDraft, MembershipRules)`
 
@@ -1140,7 +1336,7 @@ public PlotRole(PlotRoleId id, GardenId garden, CustomRoleDraft draft) : base(id
 
 - `ArgumentNullException`: `draft` or `rules` is null.
 - `ArgumentException`: The rules do not say the resource's roles are kept, the draft names a starter role the rules do not declare, or the draft's set is not the starter role's set.
-- `ErrorException`: `role-name-invalid` for a name that is blank or too long, or a description that is too long; `set-unknown` for a set the rules do not declare; `permission-not-for-members` for a permission the rules do not let a member's role give; `permission-not-for-set` for a permission some kind of the role's set may not hold. Under the resource's codes.
+- `ErrorException`: [`MembershipErrors.RoleNameInvalid`](refusals.md#membershiperrorsrolenameinvalid) for a name that is blank or too long, or a description that is too long; [`MembershipErrors.SetUnknown`](refusals.md#membershiperrorssetunknown) for a set the rules do not declare; [`MembershipErrors.PermissionNotForMembers`](refusals.md#membershiperrorspermissionnotformembers) for a permission the rules do not let a member's role give; [`MembershipErrors.PermissionNotForSet`](refusals.md#membershiperrorspermissionnotforset) for a permission some kind of the role's set may not hold. A constructor cannot return a `Result<T>`, so the role service checks the draft first ([`Check`](#checkcustomroledraft-membershiprules)).
 
 #### `CustomRoleAggregate()`
 
@@ -1167,31 +1363,56 @@ Whether the role gives `permission` to a member that holds it: it is in use, it 
 
 - `ArgumentNullException`: `permission` or `rules` is null.
 
-#### `Rename(string, string?, MembershipRules)`
+#### `Rename(string, MembershipRules)`
 
 ```csharp
-public bool Rename(string name, string? description, MembershipRules rules)
+public Result<bool> Rename(string name, MembershipRules rules)
 ```
 
-Renames the role and says again what it is for, and calls the class's `OnRenamed()` when that changed anything.
+Renames the role, and calls the class's `OnRenamed()` when the name changed.
 
 **Parameters**
 
-- `name`: Its new name; white space around it is dropped.
-- `description`: What it is for, or nothing.
+- `name`: The new name of the role. The method removes white space at the start and the end.
 - `rules`: The rules of the resource the role is of.
 
-**Returns**: Whether anything changed; `false` for the name and the description it has already.
+**Returns**: Whether the name changed. The method returns `false` when the role has this name already.
 
 **Exceptions**
 
 - `ArgumentNullException`: `rules` is null.
-- `ErrorException`: `role-archived`, `role-name-invalid`, under the resource's codes.
+
+**Remarks**
+
+Fails with [`MembershipErrors.RoleArchived`](refusals.md#membershiperrorsrolearchived) or [`MembershipErrors.RoleNameInvalid`](refusals.md#membershiperrorsrolenameinvalid).
+
+#### `SetDescription(string?, MembershipRules)`
+
+```csharp
+public Result<bool> SetDescription(string? description, MembershipRules rules)
+```
+
+Sets the description of the role, and calls the class's `OnDescriptionSet()` when the description changed.
+
+**Parameters**
+
+- `description`: What the role is for. `null` clears the description. The method removes white space at the start and the end.
+- `rules`: The rules of the resource the role is of.
+
+**Returns**: Whether the description changed. The method returns `false` when the role has this description already.
+
+**Exceptions**
+
+- `ArgumentNullException`: `rules` is null.
+
+**Remarks**
+
+Fails with [`MembershipErrors.RoleArchived`](refusals.md#membershiperrorsrolearchived), or with [`MembershipErrors.RoleNameInvalid`](refusals.md#membershiperrorsrolenameinvalid) for a description that is too long.
 
 #### `SetPermissions(IReadOnlyCollection<string>, MembershipRules)`
 
 ```csharp
-public RolePermissionsSet SetPermissions(
+public Result<RolePermissionsSet> SetPermissions(
     IReadOnlyCollection<string> permissions,
     MembershipRules rules)
 ```
@@ -1208,12 +1429,15 @@ Sets the permissions the role gives, for every member that holds it. Every permi
 **Exceptions**
 
 - `ArgumentNullException`: `permissions` or `rules` is null.
-- `ErrorException`: `role-archived`; `permission-not-for-members`, naming every permission the rules do not let a member's role give. Under the resource's codes.
+
+**Remarks**
+
+Fails with [`MembershipErrors.RoleArchived`](refusals.md#membershiperrorsrolearchived), or with [`MembershipErrors.PermissionNotForMembers`](refusals.md#membershiperrorspermissionnotformembers) or [`MembershipErrors.PermissionNotForSet`](refusals.md#membershiperrorspermissionnotforset), naming every permission refused.
 
 #### `FollowStarterRole(MembershipRules)`
 
 ```csharp
-public bool FollowStarterRole(MembershipRules rules)
+public Result<bool> FollowStarterRole(MembershipRules rules)
 ```
 
 Follows the starter role the role was made from, as `rules` declare it now. What the starter role gave the role the last time ([`PermissionsFromStarterRole`](#customrole-customroleaggregatetroleid)) is compared with what the starter role holds now. A permission the starter role gained is added to the role, and a permission it lost is taken out. What the customer changed stays. A permission it took out stays out while the starter role still holds it, and a permission it added stays while the starter role never held it. The role remembers the starter role's permissions for the next time.
@@ -1236,12 +1460,15 @@ The class's `OnPermissionsSet(set)` is called when a permission came in or went 
 **Exceptions**
 
 - `ArgumentNullException`: `rules` is null.
-- `ErrorException`: `role-archived`, under the resource's codes: an archived role follows nothing.
+
+**Remarks**
+
+Fails with [`MembershipErrors.RoleArchived`](refusals.md#membershiperrorsrolearchived): an archived role follows nothing.
 
 #### `Archive(MembershipRules)`
 
 ```csharp
-public void Archive(MembershipRules rules)
+public Result Archive(MembershipRules rules)
 ```
 
 Archives the role: it stays, on every member that holds it, gives nothing from now on, and is not given again. The class's `OnArchived()` is called after.
@@ -1253,7 +1480,25 @@ Archives the role: it stays, on every member that holds it, gives nothing from n
 **Exceptions**
 
 - `ArgumentNullException`: `rules` is null.
-- `ErrorException`: `role-archived`: it already is. Under the resource's codes.
+
+**Remarks**
+
+Fails with [`MembershipErrors.RoleArchived`](refusals.md#membershiperrorsrolearchived) when the role is archived already.
+
+#### `Check(CustomRoleDraft, MembershipRules)`
+
+```csharp
+public static Result Check(CustomRoleDraft draft, MembershipRules rules)
+```
+
+Checks a draft the way the constructor does, so a service can return the error before it makes the role.
+
+**Parameters**
+
+- `draft`: The draft of the role.
+- `rules`: The rules of the resource the role is of.
+
+**Returns**: A success, or the error the constructor would throw.
 
 #### `GetOwnInvariantViolations()`
 
@@ -1261,7 +1506,7 @@ Archives the role: it stays, on every member that holds it, gives nothing from n
 public override IReadOnlyList<InvariantViolation> GetOwnInvariantViolations()
 ```
 
-Runs the rules and `CheckInvariants()` seam of this aggregate, and returns every rule that is broken, without throwing. A class declared with this parent's template replaces this with its own, which runs these rules and then its own; this one is for a class derived by hand.
+Runs the rules and `CheckInvariants()` of this aggregate, and returns every broken rule without throwing. A class declared with this template gets a generated override of the method. The override runs these rules and then the rules of the class. The base method serves a class that derives from the template by hand.
 
 #### `EnsureOwnInvariants()`
 
@@ -1269,7 +1514,7 @@ Runs the rules and `CheckInvariants()` seam of this aggregate, and returns every
 public override void EnsureOwnInvariants()
 ```
 
-Runs the rules and `CheckInvariants()` seam of this aggregate, and throws when it finds something broken. A class declared with this parent's template replaces this with its own, which runs these rules and then its own; this one is for a class derived by hand.
+Runs the rules and `CheckInvariants()` of this aggregate, and throws when a rule is broken. A class declared with this template gets a generated override of the method. The override runs these rules and then the rules of the class. The base method serves a class that derives from the template by hand.
 
 #### `GetInvariantViolations()`
 
@@ -1277,7 +1522,7 @@ Runs the rules and `CheckInvariants()` seam of this aggregate, and throws when i
 public override IReadOnlyList<InvariantViolation> GetInvariantViolations()
 ```
 
-Runs the rules and `CheckInvariants()` seam of this aggregate and of every child entity it holds, and returns every rule that is broken, without throwing. A class declared with this parent's template replaces this with its own, which runs these rules and then its own; this one is for a class derived by hand.
+Runs the rules and `CheckInvariants()` of this aggregate and of every child entity, and returns every broken rule without throwing. A class declared with this template gets a generated override of the method. The override runs these rules and then the rules of the class. The base method serves a class that derives from the template by hand.
 
 #### `EnsureInvariants()`
 
@@ -1285,7 +1530,7 @@ Runs the rules and `CheckInvariants()` seam of this aggregate and of every child
 public override void EnsureInvariants()
 ```
 
-Runs the rules and `CheckInvariants()` seam of this aggregate and of every child entity it holds, and throws when it finds something broken. A class declared with this parent's template replaces this with its own, which runs these rules and then its own; this one is for a class derived by hand.
+Runs the rules and `CheckInvariants()` of this aggregate and of every child entity, and throws when a rule is broken. A class declared with this template gets a generated override of the method. The override runs these rules and then the rules of the class. The base method serves a class that derives from the template by hand.
 
 ### `CustomRoleAttribute<TRoleId, TResource>`
 
@@ -1332,7 +1577,7 @@ What a new role of a resource is made from.
 
 | Member | Summary |
 |---|---|
-| [`CustomRoleDraft(string, string?, IReadOnlyCollection<string>, string?, string?)`](#customroledraftstring-string-ireadonlycollectionstring-string-string) | The primary constructor: the type's summary says what it makes. |
+| [`CustomRoleDraft(string, string?, IReadOnlyCollection<string>, string?, string?)`](#customroledraftstring-string-ireadonlycollectionstring-string-string) | The primary constructor. The summary of the type describes what the constructor makes. |
 | `string Name { get; init; }` | The role's name, 1 to [`CustomRoleAggregate.MaxNameLength`](#customrole-customroleaggregatetroleid) characters; white space around it is dropped. |
 | `string? Description { get; init; }` | What the role is for, at most [`CustomRoleAggregate.MaxDescriptionLength`](#customrole-customroleaggregatetroleid) characters, or nothing. |
 | `IReadOnlyCollection<string> Permissions { get; init; }` | The permissions it gives: each one a permission the resource's rules let a member's role give. |
@@ -1350,7 +1595,7 @@ public CustomRoleDraft(
     string? Set = null)
 ```
 
-The primary constructor: the type's summary says what it makes.
+The primary constructor. The summary of the type describes what the constructor makes.
 
 **Parameters**
 
@@ -1370,7 +1615,7 @@ What setting a role's permissions did: the permissions that came in and the perm
 
 | Member | Summary |
 |---|---|
-| [`RolePermissionsSet(IReadOnlyList<string>, IReadOnlyList<string>)`](#rolepermissionssetireadonlyliststring-ireadonlyliststring) | The primary constructor: the type's summary says what it makes. |
+| [`RolePermissionsSet(IReadOnlyList<string>, IReadOnlyList<string>)`](#rolepermissionssetireadonlyliststring-ireadonlyliststring) | The primary constructor. The summary of the type describes what the constructor makes. |
 | `IReadOnlyList<string> Added { get; init; }` | The permissions the role gives now and did not before, in ordinal order. |
 | `IReadOnlyList<string> Removed { get; init; }` | The permissions the role gave before and gives no more, in ordinal order. |
 | `bool Changed { get; }` | Whether anything changed: setting the permissions a role has already changes nothing. |
@@ -1381,7 +1626,7 @@ What setting a role's permissions did: the permissions that came in and the perm
 public RolePermissionsSet(IReadOnlyList<string> Added, IReadOnlyList<string> Removed)
 ```
 
-The primary constructor: the type's summary says what it makes.
+The primary constructor. The summary of the type describes what the constructor makes.
 
 **Parameters**
 
@@ -1413,7 +1658,7 @@ It reports the package's own name for the rule, [`MembershipRefusals.RoleNameInv
 
 | Member | Summary |
 |---|---|
-| `string Code { get; }` | A stable machine-readable identifier for this rule, so a caller can branch on it without matching on text and without the message becoming part of your API. It is also what `DTS.DDD.Analyzers` reads to report two rules on one entity sharing a code. |
+| `string Code { get; }` | A stable machine-readable identifier for this rule. A caller can branch on the code without matching on the message, so the message is no part of your API. `DTS.DDD.Analyzers` reads the code to report two rules on one entity that share a code. |
 | [`Check(CustomRoleAggregate<TRoleId>)`](#checkcustomroleaggregatetroleid) | Runs the rule. |
 
 #### `Check(CustomRoleAggregate<TRoleId>)`
@@ -1422,9 +1667,9 @@ It reports the package's own name for the rule, [`MembershipRefusals.RoleNameInv
 public InvariantFailure? Check(CustomRoleAggregate<TRoleId> entity)
 ```
 
-Runs the rule. Returns `null` when it holds, and otherwise what is wrong in the domain's own words, free to name the values that broke it. A string converts to `InvariantFailure`, so a rule with only a message returns the message; one that names values adds them with `InvariantFailure.With` so the message can be translated.
+Runs the rule. `Check` returns `null` when the rule holds. Otherwise `Check` returns an `InvariantFailure` that says what is wrong and can name the values that broke the rule. A string converts to `InvariantFailure`. A rule that names values adds the values with `InvariantFailure.With`, so the message can be translated.
 
-Not an `InvariantViolation` so that holding is free: this runs for every changed entity on every save, and the happy path returns `null` and allocates nothing. The caller pairs the failure with `IInvariant.Code`, so the code lives in one place.
+`Check` returns no `InvariantViolation`, because `Check` runs for every changed entity on every save. When the rule holds, `Check` returns `null` and allocates nothing. The caller pairs the failure with `IInvariant.Code`, so the code is written in one place.
 
 **Parameters**
 
@@ -1442,7 +1687,7 @@ Whether each permission is one a member's role can give is not asked here. That 
 
 | Member | Summary |
 |---|---|
-| `string Code { get; }` | A stable machine-readable identifier for this rule, so a caller can branch on it without matching on text and without the message becoming part of your API. It is also what `DTS.DDD.Analyzers` reads to report two rules on one entity sharing a code. |
+| `string Code { get; }` | A stable machine-readable identifier for this rule. A caller can branch on the code without matching on the message, so the message is no part of your API. `DTS.DDD.Analyzers` reads the code to report two rules on one entity that share a code. |
 | [`Check(CustomRoleAggregate<TRoleId>)`](#checkcustomroleaggregatetroleid-1) | Runs the rule. |
 
 #### `Check(CustomRoleAggregate<TRoleId>)`
@@ -1451,9 +1696,9 @@ Whether each permission is one a member's role can give is not asked here. That 
 public InvariantFailure? Check(CustomRoleAggregate<TRoleId> entity)
 ```
 
-Runs the rule. Returns `null` when it holds, and otherwise what is wrong in the domain's own words, free to name the values that broke it. A string converts to `InvariantFailure`, so a rule with only a message returns the message; one that names values adds them with `InvariantFailure.With` so the message can be translated.
+Runs the rule. `Check` returns `null` when the rule holds. Otherwise `Check` returns an `InvariantFailure` that says what is wrong and can name the values that broke the rule. A string converts to `InvariantFailure`. A rule that names values adds the values with `InvariantFailure.With`, so the message can be translated.
 
-Not an `InvariantViolation` so that holding is free: this runs for every changed entity on every save, and the happy path returns `null` and allocates nothing. The caller pairs the failure with `IInvariant.Code`, so the code lives in one place.
+`Check` returns no `InvariantViolation`, because `Check` runs for every changed entity on every save. When the rule holds, `Check` returns `null` and allocates nothing. The caller pairs the failure with `IInvariant.Code`, so the code is written in one place.
 
 **Parameters**
 

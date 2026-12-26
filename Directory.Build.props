@@ -2,8 +2,8 @@
   <PropertyGroup>
     <Authors>Dylan Snel</Authors>
     <Copyright>Dylan Snel</Copyright>
-    <PackageProjectUrl>https://github.com/DylanSnel/DDDToolkit</PackageProjectUrl>
-    <RepositoryUrl>https://github.com/DylanSnel/DDDToolkit</RepositoryUrl>
+    <PackageProjectUrl>https://github.com/DylansTechStack/DDDToolkit</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/DylansTechStack/DDDToolkit</RepositoryUrl>
     <RepositoryType>git</RepositoryType>
     <PackageTags>ddd;domain;driven;design;toolkit</PackageTags>
     <PackageLanguage>en-US</PackageLanguage>

@@ -4,3 +4,11 @@ GET {{DTS.DDD.ExampleApi_HostAddress}}/weatherforecast/
 Accept: application/json
 
 ###
+
+### Change the address of a user. Replace the id with one that POST /api/User returned. "nope" gives 400 Validation.Value-Invalid.
+PUT {{DTS.DDD.ExampleApi_HostAddress}}/api/User/USER_01a29f32-2807-7eb7-9d0b-9a7383149cac/email
+Content-Type: application/json
+
+"rhea@harborworks.com"
+
+###

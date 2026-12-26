@@ -65,7 +65,7 @@ no [supporting domain](writing-a-supporting-domain.md):
 | Type | What it is |
 |---|---|
 | `IRequireAccess` | The interface a request implements. It has one member, `RequiredAccess`. |
-| `[AllowAnonymous]`, `[SignedIn]`, `[RequiresPermission(permission)]`, `[OrOwn]`, `[OrOwn<TResource>]`, `[OwnOnly]` with `[Own]` | The core's attributes for stating a requirement on a request. Packages ship more attributes the same way. Packages also ship permission markers, such as `[OnResource(permission)]`: attributes on a member of the request that name a permission. A request must meet every attribute and marker on it. |
+| `[AllowAnonymous]`, `[SignedIn]`, `[RequiresPermission(permission)]`, `[OrOwn]`, `[OrOwn<TResource>]`, `[Own]` (with an optional `[OwnOnly]`) | The core's attributes for stating a requirement on a request. Packages ship more attributes the same way. Packages also ship permission markers, such as `[OnResource(permission)]`: attributes on a member of the request that name a permission. A request must meet every attribute and marker on it. |
 | `AccessRequirement` | What `RequiredAccess` returns: a record that says what is required. The core defines the cases about who is calling, the caller's own, the owner of an aggregate, and the combinations `All` and `Any`. The package that decides a case defines the other cases. |
 | `IOwnedByCurrentUser<TValue>` | Returns the caller's own value of a type. The core has one for `Guid`, Tenancy has one for its seat id, and an application can add one for a type it defines. |
 | `[Owner]`, `IAggregateOwners<TId>` | `[Owner]` marks the property of an aggregate root that names its owner. This is a fact of the domain. `IAggregateOwners<TId>` reads that owner for a request about the owner's own. The Entity Framework package registers one for every id. |
@@ -276,12 +276,13 @@ computes its requirement:
 | a permission for the whole tenant | `[RequiresPermission(permission)]` | `TenancyAccess.AtTenant(permission)` | whoever holds the permission at the tenant's root now | `Tenancy.NotPermitted`, naming the permission |
 | a permission at a unit | `[AtUnit(permission)]` on the unit | `TenancyAccess.AtUnit(permission, unit)` | whoever holds the permission now at that unit or at a unit above it | `Tenancy.NotPermitted`, with the permission and the unit |
 | a permission on a resource | `[OnResource(permission)]` on the resource, and `[ExpectedVersion]` on the version read, from [Membership](membership/resources-and-members.md#a-document-and-the-people-it-is-shared-with) | `MemberAccess.On(permission, resource, expectedVersion)` | whoever holds the permission on it, through its members or from above | the resource's `not-found` or `not-permitted` |
+| a permission on any resource of a kind | `[OnAnyResource<TResourceId>(permission)]`, from [Membership](membership/checks-and-saves.md#a-permission-on-any-resource) | `MemberAccess.OnAny<TResourceId>(permission)` | whoever holds the permission on one resource of the kind or more, and system work | the resource's `not-permitted`, naming the permission |
 | a query that shows the resources a permission is held on | `[SeenWith<TResourceId>(permission)]`, from [Membership](membership/checks-and-saves.md#access-in-your-own-queries) | `MemberAccess.SeenWith<TResourceId>(permission)` | every caller who signed in, and system work. The query's own statement leaves out the resources where the caller does not hold the permission. | the caller's own reason for a caller who is nobody; the resource's `not-permitted`, naming the permission, for a caller who did not sign in |
 | one of the application's operators | `[Operator]`, with `[ForTenant]` on the tenant the request names ([An operator's request](#an-operators-request)) | `TenancyAccess.Operator()`, `TenancyAccess.Operator(tenant)` | a signed-in user with an [operator's token role](tenancy/operators-and-history.md#operators). On a command, the handler runs as operator work. | `Tenancy.OperatorsOnly`; `Tenancy.Tenant.Mismatch` for a request that names another tenant than its `[ForTenant]` member |
 | the caller's own, or a permission | `[OrOwn]` on the member that names the value, beside the request's only permission | `AccessRequirement.Any(AccessRequirement.Own(seat), ...)` | the caller the member names, and whoever holds the permission | one `Access.Refused`, with `Access.NotOwn` and the permission's reason |
-| only the caller's own | `[OwnOnly]`, with `[Own]` on the member that names the value | `AccessRequirement.Own(seat)` | the caller the member names | `Access.NotOwn` |
+| only the caller's own | `[Own]` on the member that names the value. `[OwnOnly]` on the request is optional. | `AccessRequirement.Own(seat)` | the caller the member names | `Access.NotOwn` |
 | the owner of an aggregate, or a permission | `[OrOwn]` on the aggregate's id, beside the request's only permission. The aggregate marks its owner with `[Owner]`. | `AccessRequirement.Any(AccessRequirement.OwnerOf(board), ...)` | the aggregate's owner, and whoever holds the permission | one `Access.Refused`, with `Access.NotOwn` or `Access.NotFound` and the permission's reason |
-| only the owner of an aggregate | `[OwnOnly]`, with `[Own]` on the aggregate's id | `AccessRequirement.OwnerOf(board)` | the aggregate's owner | `Access.NotOwn`; `Access.NotFound` for a row the caller cannot see |
+| only the owner of an aggregate | `[Own]` on the aggregate's id. `[OwnOnly]` on the request is optional. | `AccessRequirement.OwnerOf(board)` | the aggregate's owner | `Access.NotOwn`; `Access.NotFound` for a row the caller cannot see |
 | several of these, all of them | the attributes, stacked, and a permission marker on each member where a permission is held | `AccessRequirement.All(...)` | whoever meets every one | the reason of the first one that fails |
 | one of several | | `AccessRequirement.Any(...)` | whoever meets one | one `Access.Refused`, with each one's reason |
 | something only your module knows | `[YourOwn]`, declared with `[StatesRequirement]` | a record of your own | what your check lets through | your module's refusal code |
@@ -483,7 +484,7 @@ belong to one of the permissions:
 |---|---|---|
 | `[ExpectedVersion]` | The request's only `[OnResource]`. | [DDD00080](diagnostics.md#ddd00080) |
 | `[ExpectedVersion<TResource>]` | The `[OnResource]` on the id of `TResource`, such as `Board`. Required beside markers on two kinds of resource, allowed beside one. | [DDD00080](diagnostics.md#ddd00080) |
-| `[OrOwn]` | The request's only permission, on a marker or in `[RequiresPermission]`. | [DDD00085](diagnostics.md#ddd00085) |
+| `[OrOwn]` | The request's only permission, on a marker, in `[RequiresPermission]` or in an attribute of a package that states a permission. | [DDD00085](diagnostics.md#ddd00085) |
 | `[OrOwn<TResource>]` | The `[OnResource]` on the id of `TResource`. The `Any` takes the place of that marker's call in the `All`. Required beside two or more permissions, allowed beside one. | [DDD00085](diagnostics.md#ddd00085) |
 
 A version or `[OrOwn]` beside two markers of one kind, such as two boards, cannot say which marker it belongs to. Such
@@ -493,12 +494,12 @@ a request implements `RequiredAccess` ([Any and All in RequiredAccess](#any-and-
 |---|---|---|
 | `[AllowAnonymous]` | No other requirement attribute, on the request or on a base request, and not the property. | [DDD00079](diagnostics.md#ddd00079), [DDD00078](diagnostics.md#ddd00078) |
 | any other requirement attribute | Other requirement attributes, on the request and on its base requests. All of them must hold. Not the property. | [DDD00078](diagnostics.md#ddd00078) |
-| `[InTenant]`, `[SignedIn]` | A neighbour that does not already require it. So not `[InTenant]` next to a permission of Tenancy's, not `[SignedIn]` next to `[Operator]`, neither next to `[OwnOnly]` with `[Own]` on a member whose own value already requires it, and not the same attribute on a base request. On a sealed request, also not alone when it repeats the module's default. | [DDD00084](diagnostics.md#ddd00084), a warning |
+| `[InTenant]`, `[SignedIn]` | A neighbour that does not already require the attribute. The build reports `[InTenant]` without a `[ForTenant]` member next to a permission of Tenancy's. The build reports `[SignedIn]` next to `[Operator]`. The build reports each of the two next to `[OwnOnly]` with `[Own]` on a member whose own value already requires the attribute. The build reports an attribute that a base request already has. On a sealed request, the build reports an attribute that repeats the default of the module. | [DDD00084](diagnostics.md#ddd00084), a warning |
 | `[RequiresPermission]` | A package that declares where a permission without a marker is held, such as Tenancy. Beside markers, and on a base request, it adds one more permission. | [DDD00080](diagnostics.md#ddd00080) |
 | `[AtUnit(permission)]` or `[OnResource(permission)]` | A permission, on a member of the id type that the marker takes, which is never null. A request may have any number of markers, also two of one kind. For `[OnResource]`, a permission declared `[On<TResource>]` for that resource. | [DDD00080](diagnostics.md#ddd00080), [DDD00081](diagnostics.md#ddd00081), [DDD00093](diagnostics.md#ddd00093) |
 | `[ExpectedVersion]`, `[ExpectedVersion<TResource>]` | The `[OnResource]` it belongs to, on a `long?`. Once for that marker. | [DDD00080](diagnostics.md#ddd00080), [DDD00081](diagnostics.md#ddd00081) |
 | `[OrOwn]`, `[OrOwn<TResource>]` | The permission it belongs to, except the permission of `[AtUnit]`. Once per request, on a member that is never null. The member's type has an own value, or is the id of an aggregate whose owner's type has one. Not on the id of a resource with members next to a permission that its owner already holds. | [DDD00085](diagnostics.md#ddd00085), [DDD00086](diagnostics.md#ddd00086), [DDD00088](diagnostics.md#ddd00088), [DDD00096](diagnostics.md#ddd00096) (a warning) |
-| `[Own]` | `[OwnOnly]`. Once, on a member that is never null. The member's type has an own value, or is the id of an aggregate whose owner's type has one. | [DDD00085](diagnostics.md#ddd00085), [DDD00086](diagnostics.md#ddd00086), [DDD00088](diagnostics.md#ddd00088) |
+| `[Own]` | Any other requirement, or none. `[Own]` on a member that the request declares states `[OwnOnly]`. Once, on a member that is never null. The member's type has an own value, or is the id of an aggregate whose owner's type has one. | [DDD00085](diagnostics.md#ddd00085), [DDD00086](diagnostics.md#ddd00086), [DDD00088](diagnostics.md#ddd00088) |
 | `[Owner]`, on a property of an aggregate | The aggregate root itself, once, on a property of a type with an own value. The property may be nullable. | [DDD00087](diagnostics.md#ddd00087), [DDD00088](diagnostics.md#ddd00088) |
 | `[At]`, from Membership's markers, on a property of an aggregate | The aggregate root itself, once per kind of place, on an instance property. The kind is the type of the place's id, and the property may be nullable. It names a place the aggregate hangs at, such as its unit. The rules of a resource with members read it when the resource is reached from above. | [DDD00097](diagnostics.md#ddd00097), and [DDD00098](diagnostics.md#ddd00098) for rules that reach a class that marks none |
 | `[Permissions]`, on a class | A static class whose public constants each have a level, written without a permission: `[AtTenant]`, `[AtUnit]` or `[On<TResource>]`. | [DDD00092](diagnostics.md#ddd00092), [DDD00093](diagnostics.md#ddd00093) |
@@ -516,8 +517,8 @@ Why these combinations are reported:
 
 - `[AllowAnonymous]` next to a permission would let anyone in where the permission should keep them out. The build
   cannot know which one was meant.
-- `[InTenant]` next to `[RequiresPermission]` or `[AtUnit(permission)]` adds nothing, because only a seat in the
-  tenant, or system work there, holds a permission of Tenancy's.
+- `[InTenant]` without a `[ForTenant]` member adds nothing next to `[RequiresPermission]`, `[AtUnit(permission)]` or
+  `[AtAnyUnit(permission)]`, because only a seat in the tenant, or system work there, holds a permission of Tenancy's.
 - `[Operator]` next to `[InTenant]` or a permission refuses every caller. An operator holds no seat and no
   permission, and a seat is no operator. A request that either may send implements the property with
   `AccessRequirement.Any` ([Any and All in RequiredAccess](#any-and-all-in-requiredaccess)).
@@ -670,7 +671,7 @@ attribute, `PlanCheck` and its registration.
 
 - **`[AllowAnonymous]` with another attribute is an error.** The two contradict each other, and the build reports
   [DDD00079](diagnostics.md#ddd00079).
-- **An attribute that adds nothing is a warning.** `[InTenant]` next to a permission of Tenancy's, and `[SignedIn]`
+- **An attribute that adds nothing is a warning.** `[InTenant]` without a `[ForTenant]` member next to a permission of Tenancy's, and `[SignedIn]`
   next to `[Operator]`, add nothing to what the other attribute already requires. The build reports
   [DDD00084](diagnostics.md#ddd00084). A package states what its requirement already requires with `Implies` on its
   `[StatesRequirement]` or `[PermissionMarker]`, so a module's own attribute follows the same rule.
@@ -739,7 +740,7 @@ A request that needs two permissions at two places has a marker on each place:
 - **A permission from each package.** Moving a project to another unit requires two permissions. The edit permission
   on the project is Membership's. The permission that opens a project at the target unit is Tenancy's. The version
   belongs to the project, the only resource. The Tenancy sample's `MoveProjectToUnit` does the same with its module's
-  own marker at the unit, `[AtProjectUnit(permission)]`, which refuses with `projects.not-permitted`.
+  own marker at the unit, `[AtProjectUnit(permission)]`, which refuses with `Tenancy.NotPermitted`.
 - **Two resources.** Attaching an asset to a board requires a permission on each. `[ExpectedVersion<Board>]` names
   the resource whose version the caller read ([Where the permission is held](#where-the-permission-is-held)).
 
@@ -750,16 +751,20 @@ A request that needs two permissions at two places has a marker on each place:
 public sealed record MoveSeat(
     SeatId Seat,
     [AtUnit(TenancyPermissions.SeatsManage)] OrganizationUnitId From,
-    [AtUnit(TenancyPermissions.SeatsManage)] OrganizationUnitId To) : ICommand, ISeatsRequest;
+    [AtUnit(TenancyPermissions.SeatsManage)] OrganizationUnitId To) : IResultCommand, ISeatsRequest;
 
-public sealed class MoveSeatHandler(SeatService seats) : ICommandHandler<MoveSeat>
+public sealed class MoveSeatHandler(ISeatService seats) : IResultCommandHandler<MoveSeat>
 {
-    public async ValueTask<Unit> Handle(MoveSeat command, CancellationToken cancellationToken)
+    public async ValueTask<Result> Handle(MoveSeat command, CancellationToken cancellationToken)
     {
         // Only the units the access check tested: a seat placed elsewhere is not moved from there.
-        await seats.WithdrawAsync(command.Seat, command.From, cancellationToken);   // refuses a seat not placed at From
-        await seats.PlaceAsync(command.Seat, command.To, primary: true, cancellationToken);
-        return Unit.Value;
+        var withdrawn = await seats.WithdrawAsync(command.Seat, command.From, cancellationToken);   // refuses a seat not placed at From
+        if (withdrawn.IsFailure)
+        {
+            return withdrawn.Error;
+        }
+
+        return await seats.PlaceAsync(command.Seat, command.To, primary: true, cancellationToken);
     }
 }
 
@@ -854,9 +859,9 @@ An `IOwnedByCurrentUser<TValue>` returns the caller's own value of a type. The t
 | the id of an aggregate with an `[Owner]` property | the aggregate, when its owner, read from its row as the caller, is the caller's own value of the owner's type | the aggregate, which marks the property. The Entity Framework package reads it, with nothing registered ([The owner of an aggregate](#the-owner-of-an-aggregate)). |
 
 A caller who did not sign in has no own value, and neither has system work. System work holds every permission in its
-tenant, but has no seat. An operator has no seat either, so an operator has no own seat id. `[OwnOnly]` on the
-request, with `[Own]` on the member, requires the caller's own value with no permission as alternative. Use it for
-leaving a tenant, or for `CloseAccount` below.
+tenant, but has no seat. An operator has no seat either, so an operator has no own seat id. `[Own]` on the
+member requires the caller's own value with no permission as alternative. `[Own]` states `[OwnOnly]`, so `[OwnOnly]`
+on the request is optional. Use `[Own]` for leaving a tenant, or for `CloseAccount` below.
 
 - **Next to `[OnResource]`, never next to `[AtUnit]`.** `[OrOwn]` can go next to `[OnResource]`.
   `LeaveCrew([OnResource(ProjectPermissionNames.ManageCrew)] ProjectId Project, [OrOwn] SeatId Seat)` lets callers take
@@ -868,7 +873,9 @@ leaving a tenant, or for `CloseAccount` below.
   permission held at one unit would act on a seat anywhere. A package states which of its markers allow `[OrOwn]`,
   and what the caller's own alternative must still meet there, with `OwnAlternative` on `[PermissionMarker]`.
 - **One permission, or a named resource.** The bare `[OrOwn]` pairs with the request's only permission, on a marker
-  or in `[RequiresPermission]`. Beside two or more permissions, `[OrOwn<TResource>]` names the resource of the
+  or in `[RequiresPermission]`. An attribute of a package that states a permission counts too, such as
+  `[RequiresOperatorPermission]` of [Operators](operators/using-operators.md#a-request-that-requires-an-operator-permission). The package marks such an attribute with
+  `IsPermission = true` on `[StatesRequirement]`. Beside two or more permissions, `[OrOwn<TResource>]` names the resource of the
   `[OnResource]` it pairs with. The caller's own is then an alternative to that permission only. The `Any` takes the
   place of that marker's call among the request's requirements, and the request still requires every other
   permission. `DetachAssetCommand` below lets the seat that attached the asset through on the board. Every caller
@@ -878,7 +885,8 @@ leaving a tenant, or for `CloseAccount` below.
   - a bare `[OrOwn]` beside two permissions;
   - `[OrOwn<TResource>]` that names a class no marker is on;
   - `[OrOwn]` beside two permissions of one kind;
-  - `[Own]` without `[OwnOnly]`, and `[OwnOnly]` without `[Own]`;
+  - `[OwnOnly]` without `[Own]`, and `[Own]` without `[OwnOnly]` on a member inherited from a base class
+    that is no request of a module;
   - one member with both marks;
   - two members with the same mark.
 
@@ -903,8 +911,7 @@ public sealed record DetachAssetCommand(                                        
     [OnResource(AssetPermissions.Use)] AssetId Asset,
     [OrOwn<Board>] SeatId AttachedBy) : ICommand<Board>, IBoardsRequest;
 
-[OwnOnly]                                                                    // only your own, no permission stands in
-public sealed record CloseAccount([Own] UserId User) : IAccountsRequest;
+public sealed record CloseAccount([Own] UserId User) : IAccountsRequest;    // The caller's own user id only. No permission replaces it.
 
 // The user id, marked [UserId]: the core reads the caller's own from the sub claim, with nothing registered
 [EntityId<Guid>("USR"), UserId]
@@ -954,7 +961,7 @@ The ownership is a fact of the domain. The access rule belongs to the request.
 
 - The aggregate root marks the property that names its owner with `[Owner]`. This states a fact about the aggregate.
   It says nothing about who may do what.
-- A request marks the aggregate's id with `[Own]` and `[OwnOnly]` for the owner only, or with `[OrOwn]` next to a
+- A request marks the aggregate's id with `[Own]` for the owner only, or with `[OrOwn]` next to a
   permission for the owner or the permission. This works as for a value of the caller's own.
 
 The generator sees both. It sees the domain through the project the requests reference. It writes
@@ -969,8 +976,7 @@ public sealed partial class Board
     [Owner] public UserId Owner { get; private set; }                       // the fact: whose board it is
 }
 
-[OwnOnly]                                                                    // the board's owner alone
-public sealed record ArchiveBoard([Own] BoardId Board) : IBoardsRequest;
+public sealed record ArchiveBoard([Own] BoardId Board) : IBoardsRequest;    // The board's owner only.
 
 [RequiresPermission(BoardPermissions.Manage)]                                              // the owner, or the permission for every board
 public sealed record RenameBoard([OrOwn] BoardId Board, string Name) : IBoardsRequest;
@@ -1410,7 +1416,7 @@ the `IAccessCheck` that decides it:
 | the owner of an aggregate | `[OrOwn]`, or `[OwnOnly]` with `[Own]`, on the id of an aggregate that marks its owner `[Owner]`; `AccessRequirement.OwnerOf(id)`; from the core | Nothing more on Entity Framework, whose `AddDDDToolkitEntityFramework` registers what reads the owner. The caller's own value of the owner's type, as in the row above. |
 | several cases at once, or one of several | stacked attributes and markers, `AccessRequirement.All(...)` and `Any(...)`, from the core | Nothing. The set gives each case to the check that decides it. |
 | a tenant: a seat in it, a permission for the whole tenant or at a unit, operators | `[InTenant]`, `[RequiresPermission(permission)]` for the whole tenant, `[AtUnit(permission)]` on a unit, `[Operator]` with `[ForTenant]`; `TenancyAccess.InTenant()` and the other cases of `TenancyRequirement`; from [Tenancy](tenancy/who-may-do-what.md#what-a-request-requires-of-its-caller) | `services.AddTenancyAccess<TRequests, TContext>()`, once per module. It adds Tenancy's check and the check of the operator cases. |
-| a resource with members: a permission held on it | `[OnResource(permission)]` on the resource, `[SeenWith<TResourceId>(permission)]`; `MemberAccess.On(permission, resource)` and `SeenWith`; from [Membership](membership/resources-and-members.md#a-document-and-the-people-it-is-shared-with) | `services.AddDocumentMemberAccess<IFilingRequest>()`, generated for each resource |
+| a resource with members: a permission held on it | `[OnResource(permission)]` on the resource, `[OnAnyResource<TResourceId>(permission)]`, `[SeenWith<TResourceId>(permission)]`; `MemberAccess.On(permission, resource)`, `OnAny` and `SeenWith`; from [Membership](membership/resources-and-members.md#a-document-and-the-people-it-is-shared-with) | `services.AddDocumentMemberAccess<IFilingRequest>()`, generated for each resource. A module that does not own the resource adds `services.AddAccessCheck<IClientsRequest, MemberOnAnyCheck<ProjectId>>()` for `OnAny`. |
 | something only your module knows | a record of your own | `services.AddAccessCheck<IBillingRequest, BillingAccessCheck>()` |
 
 A check of your own has two methods:

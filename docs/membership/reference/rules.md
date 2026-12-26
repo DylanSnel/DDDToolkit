@@ -7,7 +7,7 @@ sidebar_label: Rules and permissions
 
 # Membership API: Rules and permissions
 
-The rules of one kind of resource, as one declaration: `MembershipRules.For<TResource>` and the mark that hands them to the export, where the roles come from, the permissions declared on the resource and their settings, reach from above, and who the caller is as a member. The codes a resource refuses under are with the refusals, under [`MembershipCodes`](refusals.md#membershipcodes).
+The rules of one kind of resource, as one declaration: `MembershipRules.For<TResource>` and the mark that hands them to the export, where the roles come from, the permissions declared on the resource and their settings, reach from above, and who the caller is as a member. The refusals of every resource are on the page [Refusals](refusals.md).
 
 ## Rules
 
@@ -26,7 +26,7 @@ public static MembershipRules Rules { get; } = MembershipRules.For<Board>(
     Roles.Custom(starters: [new("editor", [BoardPermissions.View, BoardPermissions.Edit, BoardPermissions.Comment])]));
 ```
 
-Made through the resource's type, which says its name and its codes ([`IMembershipResource`](resource-and-members.md#imembershipresource)), and from the permissions declared on it, the constants of a `[Permissions]` class marked [`OnAttribute<TResource>`](#onattributetresource): the owner holds those marked `Owner`, every member the one marked `EveryMember`, and a role those marked `InRoles`. So nothing of the resource is said twice.
+Made through the resource's type, which says its name ([`IMembershipResource`](resource-and-members.md#imembershipresource)), and from the permissions declared on it, the constants of a `[Permissions]` class marked [`OnAttribute<TResource>`](#onattributetresource): the owner holds those marked `Owner`, every member the one marked `EveryMember`, and a role those marked `InRoles`. So nothing of the resource is said twice.
 
 They say who holds a permission: the owner by owning the resource, a member by being one and through its roles. They also name the permission that manages the members and the one that names the owner (`ManagesMembers`, `NamesOwner`), which the resource's member service requires, and, where a customer makes the roles, the permission that manages those roles ([`Roles.ManagedWith`](#roles-1)). A rule of the application's own beyond those, such as that nobody gives a role for longer than they hold the permission, it writes itself.
 
@@ -37,25 +37,29 @@ Three things are said apart from each other, and any of the one goes with any of
 | Member | Summary |
 |---|---|
 | `Type Resource { get; }` | The resource's class. |
-| `string Name { get; }` | The resource's name: what its codes and its functions are named after. |
-| `MembershipCodes Codes { get; }` | The codes the resource refuses with. |
+| `string Name { get; }` | The resource's name, such as `documents`. Every error about the resource carries it as the argument `Resource`, and its functions in the database are named after it. |
 | `MembershipFunctions Functions { get; }` | The names of the resource's set functions in the database, which follow from its name. |
 | `MemberSource Members { get; }` | Who the caller is as a member. |
+| `IReadOnlyList<string> ManagingPermissions { get; }` | The permissions with which a caller changes member rows. The list holds the permission that manages each role set and the permission that names the owner. |
+| `bool ManagersWriteMembers { get; }` | Whether the access file lets a signed-in caller with one of [`ManagingPermissions`](#membershiprules) write the member rows of the resource without a row access rule of the application for a change of the resource. The caller can raise the `Version` of the resource, as each save of its members does, and change no other column of the resource. A restrictive policy of Membership requires, for each member row, the permission that manages the role set of the row. |
 | `Roles Roles { get; }` | Where the roles a member holds come from, and the roles declared in code. |
 | [`ReachFromAbove`](#reachfromabove) | Whether a resource is reached from above as well as through its members. |
 | `IReadOnlyList<ResourcePermission> Permissions { get; }` | The permissions on the resource, each once, as they are declared: every permission asked about on a resource of this kind. |
-| `IReadOnlyList<string> OwnerPermissions { get; }` | The permissions the owner holds by owning the resource, those marked `Owner`, in the order they are declared. The owner holds no role, so this is all it holds by owning it. |
-| `string? EveryMemberPermission { get; }` | The permission every member holds by being one, whatever roles it holds, or `null`: usually the one that sees the resource. Without one a resource is still seen by its members, and by its owner, and that is all membership alone gives. Where a resource is reached from above ([`ReachFromAbove`](#reachfromabove)) it is the permission that sees it from there as well. |
+| `bool OwnersByRole { get; }` | Whether the resource is marked [`OwnersByRoleAttribute`](resource-and-members.md#ownersbyroleattribute). The owners of a marked resource are the members that hold the owner role. The resource has no owner column, and nobody holds a permission by owning the resource. |
+| `IReadOnlyList<string> OwnerPermissions { get; }` | The permissions the owner holds by owning the resource, those marked `Owner`, in the order they are declared. The owner holds no role, so this is all it holds by owning it. Empty for a resource whose owners hold a role ([`OwnersByRole`](#membershiprules)). |
+| [`EveryMemberPermission`](#everymemberpermission) | The permission that every member inside the organization holds without a role, or `null`. |
+| [`EveryMemberPermissions`](#everymemberpermissions) | The permissions marked `EveryMember`, in the order they are declared. |
 | `RolePermissions RolePermissions { get; }` | Which permissions a member's role can give on the resource, wherever the roles come from. |
 | [`ManagesMembersPermission`](#managesmemberspermission) | The permission that manages the members of a resource, the one marked `ManagesMembers`, or `null`. |
 | [`NamesOwnerPermission`](#namesownerpermission) | The permission that names the owner of a resource, the one marked `NamesOwner`, or `null`. |
 | `IReadOnlyList<string> SystemScopes { get; }` | The scopes whose work is the application's own for this resource: work that runs as `CurrentUserSnapshot.SystemIn` in one of them holds every permission on every resource of this kind, as `CurrentUserSnapshot.System` does. The module's own scope unless the rules say otherwise; work in any other scope holds nothing on a resource, since a scope is a module's own and another module's work is not above this resource's rules. |
 | `IReadOnlyList<RoleSet> Sets { get; }` | The role sets, at least one, in the order they are declared. The first is the resource's own. |
 | `RoleSet FirstSet { get; }` | The first role set: the resource's own, managed with the permission marked `ManagesMembers`. |
-| [`For(Roles, MemberSource?, bool, IReadOnlyList<string>?)`](#forroles-membersource-bool-ireadonlyliststring) | The rules of the resource `TResource`. |
-| [`MembershipGives(string)`](#membershipgivesstring) | Whether being a member gives `permission` by itself, whatever roles the member holds: so for [`EveryMemberPermission`](#membershiprules), and for nothing else. |
+| [`For(Roles, MemberSource?, bool, IReadOnlyList<string>?, bool)`](#forroles-membersource-bool-ireadonlyliststring-bool) | The rules of the resource `TResource`. |
+| [`NameOf()`](#nameof) | The name of `TResource` ([`IMembershipResource.MembershipName`](resource-and-members.md#imembershipresource)), such as `documents`. |
+| [`MembershipGives(string)`](#membershipgivesstring) | Whether being a member gives `permission` by itself, whatever roles the member holds. |
 | [`OwnerHolds(string)`](#ownerholdsstring) | Whether a resource's owner holds `permission` on it by being its owner: so for every one of [`OwnerPermissions`](#membershiprules), and for no other permission, with no end. |
-| [`MembersHold(string)`](#membersholdstring) | Whether a member can hold `permission` on the resource at all, by being a member or through a role: [`EveryMemberPermission`](#membershiprules), and every permission within [`RolePermissions`](#membershiprules). |
+| [`MembersHold(string)`](#membersholdstring) | Whether a member can hold `permission` on the resource, as a member or through a role. |
 | [`ReachesFromAbove(string)`](#reachesfromabovestring) | Whether `permission` held where the resource sits, or above it, reaches the resource: where the rules let a resource be reached from above, for every permission but the permissions marked `FromAbove = false`. |
 | [`IsOwnWork(CurrentUserSnapshot)`](#isownworkcurrentusersnapshot) | Whether `user` is system work for this resource, which holds every permission on every resource of this kind: `CurrentUserSnapshot.System`, always, and `CurrentUserSnapshot.SystemIn` in one of [`SystemScopes`](#membershiprules). |
 | [`RolesWith(string)`](#roleswithstring) | The fixed roles that give `permission` on the resource: those that list it, when a member's role can give it at all, in the order they are declared. |
@@ -70,7 +74,7 @@ Three things are said apart from each other, and any of the one goes with any of
 | [`SetOf(NamedRole)`](#setofnamedrole) | The set a fixed or starter role is declared in, or `null` for a role the rules do not declare. |
 | [`SetFor(MemberKind)`](#setformemberkind) | The one set whose kinds hold `kind`, by its value or the group of its side, or `null`. |
 | [`MembersManagedWith(RoleSet)`](#membersmanagedwithroleset) | The permission that manages the members of `set`: the one marked `ManagesMembers` for the first set, and the set's own for every other. |
-| [`ProblemsWith(IReadOnlyCollection<MemberKind>)`](#problemswithireadonlycollectionmemberkind) | What of these rules does not fit the kinds of seat an application declares, one sentence per problem; none when they fit. |
+| [`ProblemsWith(IReadOnlyCollection<MemberKind>, Func<string, bool>?, Func<string, IReadOnlyList<string>?>?, Func<string, string, bool>?)`](#problemswithireadonlycollectionmemberkind-funcstring-bool-funcstring-ireadonlyliststring-funcstring-string-bool) | What of these rules does not fit the kinds of seat an application declares, one sentence per problem; none when they fit. |
 
 #### `ReachFromAbove`
 
@@ -101,6 +105,31 @@ A resource the caller does not see does not exist for it, whatever it holds ther
 
 A permission held from above is not cut by what a role gives ([`OnAttribute.InRoles`](#inroles)). That setting is about a member's roles on the resource. A permission held above is held through the place, by a role of the organization, a permission marked `InRoles = false` included. A permission marked `FromAbove = false` is reached from no place. A caller that holds a permission both ways holds it as a member ([`MemberVia.Members`](services.md#membervia)). A hold from any place is [`MemberVia.Above`](services.md#membervia), which does not say the place.
 
+#### `EveryMemberPermission`
+
+```csharp
+public string? EveryMemberPermission { get; }
+```
+
+The permission that every member inside the organization holds without a role, or `null`. A member usually needs this permission to see the resource. Without this permission, only the members and the owner see the resource. Where a resource is reached from above ([`ReachFromAbove`](#reachfromabove)), a caller there needs this permission to see the resource.
+
+Where the rules mark a permission per kind of seat ([`EveryMemberPermissions`](#everymemberpermissions)), this property returns the permission whose `Kinds` list `SeatKinds.InOrganization`, or the first permission when no `Kinds` list does.
+
+#### `EveryMemberPermissions`
+
+```csharp
+public IReadOnlyList<string> EveryMemberPermissions { get; }
+```
+
+The permissions marked `EveryMember`, in the order they are declared. Two of these permissions never list the same kind of seat, so a member holds at most one of these permissions by being a member. A member sees the resource with the permission whose `Kinds` list the kind of the member.
+
+```csharp
+[On<Quay>(EveryMember = true)] public const string View = "quays.view";
+[On<Quay>(EveryMember = true, Kinds = [HarborSeatKinds.Guest])] public const string Visit = "quays.visit";
+```
+
+Rhea has a seat inside the organization and holds `quays.view` on each quay with Rhea as a member. Mira is a guest and holds `quays.visit` on each quay with Mira as a member.
+
 #### `ManagesMembersPermission`
 
 ```csharp
@@ -121,14 +150,15 @@ The permission that names the owner of a resource, the one marked `NamesOwner`, 
 
 Whoever holds it by owning the resource alone holds it no longer once the owner has changed, and what a hand-over writes after that is then not its to write. A hand-over by the owner itself is saved as the application's own work; one by somebody who holds it through a role, or from above, as the caller.
 
-#### `For(Roles, MemberSource?, bool, IReadOnlyList<string>?)`
+#### `For(Roles, MemberSource?, bool, IReadOnlyList<string>?, bool)`
 
 ```csharp
 public static MembershipRules For<TResource>(
     Roles roles,
     MemberSource? members = null,
     bool reachFromAbove = false,
-    IReadOnlyList<string>? systemScopes = null)
+    IReadOnlyList<string>? systemScopes = null,
+    bool managersWriteMembers = false)
     where TResource : class, IMembershipResource
 ```
 
@@ -136,10 +166,11 @@ The rules of the resource `TResource`.
 
 **Parameters**
 
-- `roles`: Where the roles a member holds come from: [`Roles.Fixed`](#fixedireadonlylistdeclaredrole-ireadonlylistroleset) in code, [`Roles.Custom`](#customireadonlylistdeclaredrole-otherpermissions-string-ireadonlylistroleset) made by a customer, or [`Roles.External`](#externaldatabasefunction-otherpermissions) kept elsewhere.
+- `roles`: Where the roles a member holds come from: [`Roles.Fixed`](#fixedireadonlylistdeclaredrole-ireadonlylistroleset) in code, [`Roles.Custom`](#customireadonlylistdeclaredrole-otherpermissions-string-ireadonlylistroleset) made by a customer, or [`Roles.External`](#externaldatabasefunction-otherpermissions-ireadonlylistroleset) kept elsewhere.
 - `members`: Who the caller is as a member; left out, it follows from what a member is known by ([`MemberSource.Inferred`](#inferred)): the caller's seat for the seat id of a package that keeps an organization's seats, the caller's user id for an id over a Guid.
 - `reachFromAbove`: `true` lets a permission held where the resource hangs, or above it, reach the resource ([`ReachFromAbove`](#reachfromabove)). The resource is reached from each of its places, the properties its class marks `[At]`, that something answers for the place's kind. The rules name no place and no function. Left out, or `false`, a resource is reached through its members and by its owner alone. Said, one permission is held by every member ([`OnAttribute.EveryMember`](#everymember)), and what is held above sees a resource by that permission.
 - `systemScopes`: The scopes whose system work holds every permission on every resource of this kind ([`SystemScopes`](#membershiprules)). Left out, the scope of the module that declares the resource ([`IMembershipResource.MembershipScope`](resource-and-members.md#imembershipresource)): `boards` for the module `Boards`, so work begun as `CurrentUserSnapshot.SystemIn("boards")` does what it needs on boards. Said, the scopes named and no other: name the module's own among them to keep it, and say `[]` for no system work in a scope at all.
+- `managersWriteMembers`: `true` makes the access file of the resource let a signed-in caller with a permission that manages members write the member rows and raise the version of the resource ([`ManagersWriteMembers`](#membershiprules)). Left out, or `false`, that caller needs a row access rule of the application for a change of the resource, such as `[RowAccess<Workshop>(RowOperations.Change)]`. The parameter has an effect only on a database with row level security (RLS).
 
 **Type parameters**
 
@@ -150,13 +181,26 @@ The rules of the resource `TResource`.
 - `ArgumentNullException`: `roles` is null.
 - `ArgumentException`: The rules do not hold together; the message says which entry, and what to write.
 
+#### `NameOf()`
+
+```csharp
+public static string NameOf<TResource>()
+    where TResource : IMembershipResource
+```
+
+The name of `TResource` ([`IMembershipResource.MembershipName`](resource-and-members.md#imembershipresource)), such as `documents`. A handler passes it to an error of [`MembershipErrors`](refusals.md#membershiperrors), for example `new MembershipErrors.NotFound(MembershipRules.NameOf<Document>())` for a document that was deleted after the access check.
+
+**Type parameters**
+
+- `TResource`: The resource.
+
 #### `MembershipGives(string)`
 
 ```csharp
 public bool MembershipGives(string permission)
 ```
 
-Whether being a member gives `permission` by itself, whatever roles the member holds: so for [`EveryMemberPermission`](#membershiprules), and for nothing else.
+Whether being a member gives `permission` by itself, whatever roles the member holds. Being a member gives each permission of [`EveryMemberPermissions`](#everymemberpermissions) to the kinds of seat that the permission lists, and no other permission.
 
 **Parameters**
 
@@ -180,7 +224,7 @@ Whether a resource's owner holds `permission` on it by being its owner: so for e
 public bool MembersHold(string permission)
 ```
 
-Whether a member can hold `permission` on the resource at all, by being a member or through a role: [`EveryMemberPermission`](#membershiprules), and every permission within [`RolePermissions`](#membershiprules).
+Whether a member can hold `permission` on the resource, as a member or through a role. A member can hold the permissions in [`EveryMemberPermissions`](#everymemberpermissions) and every permission within [`RolePermissions`](#membershiprules).
 
 **Parameters**
 
@@ -371,10 +415,14 @@ The permission that manages the members of `set`: the one marked `ManagesMembers
 
 - `set`: A set of these rules.
 
-#### `ProblemsWith(IReadOnlyCollection<MemberKind>)`
+#### `ProblemsWith(IReadOnlyCollection<MemberKind>, Func<string, bool>?, Func<string, IReadOnlyList<string>?>?, Func<string, string, bool>?)`
 
 ```csharp
-public IReadOnlyList<string> ProblemsWith(IReadOnlyCollection<MemberKind> declared)
+public IReadOnlyList<string> ProblemsWith(
+    IReadOnlyCollection<MemberKind> declared,
+    Func<string, bool>? managesAccess = null,
+    Func<string, IReadOnlyList<string>?>? catalogued = null,
+    Func<string, string, bool>? limited = null)
 ```
 
 What of these rules does not fit the kinds of seat an application declares, one sentence per problem; none when they fit. The rules name kinds by value without knowing them, so the join with the package that keeps the seats asks this when the host starts.
@@ -382,6 +430,9 @@ What of these rules does not fit the kinds of seat an application declares, one 
 **Parameters**
 
 - `declared`: The kinds of seat the application declares, each with its side of the organization.
+- `managesAccess`: Whether a permission manages access in the catalogue of the application, or `null` without a catalogue.
+- `catalogued`: The kinds that the catalogue lists for a permission, or `null` for a permission that the catalogue does not know. The caller leaves out `catalogued` when the application has no catalogue.
+- `limited`: Whether a licence of a kind can keep a permission from its seats. The parameters of `limited` are the permission and the kind. The caller leaves out `limited` when no kind has licences.
 
 **Exceptions**
 
@@ -389,10 +440,14 @@ What of these rules does not fit the kinds of seat an application declares, one 
 
 **Remarks**
 
-Two problems are found:
+These problems are found:
 
 - a permission or a role set names a kind by value that `declared` does not hold;
-- a declared kind is in two role sets, through the group of its side in one and by its value in the other.
+- a declared kind is in two role sets, through the group of its side in one and by its value in the other;
+- a declared kind may hold two permissions marked `EveryMember`, through the group of its side in one permission and by its value in the other;
+- a permission that manages access lists a kind outside the organization. A permission manages access when `managesAccess` returns `true` for the permission, when it is marked `ManagesMembers` or `NamesOwner`, or when a role set names the permission in `membersManagedWith`. A role set with `membersMayManage: true` lets its kinds hold the permission that manages the set;
+- the catalogue leaves out a kind that a permission lists;
+- a licence of a kind can keep the permission marked `EveryMember` from the members of the kind.
 
 ### `MembershipRulesAttribute<TMember>`
 
@@ -433,13 +488,15 @@ The names of the five set functions a database answers a resource's membership q
 
 | Member | Summary |
 |---|---|
-| [`MembershipFunctions(string, string, string, string, string, string)`](#membershipfunctionsstring-string-string-string-string-string) | The primary constructor: the type's summary says what it makes. |
+| [`MembershipFunctions(string, string, string, string, string, string)`](#membershipfunctionsstring-string-string-string-string-string) | The primary constructor. The summary of the type describes what the constructor makes. |
 | `string AsMember { get; init; }` | Answers the ids of the resources the caller is a member of now. |
 | `string AsMemberWith { get; init; }` | Answers, for a permission, the ids of the resources where the caller is a member now and holds a role now that gives the permission. |
 | `string Seen { get; init; }` | Answers the ids of the resources the caller sees: those it is a member of now, those it owns, from the moment a resource's row names it as owner, and, where the rules say so, those reached from above. |
 | `string HeldOn { get; init; }` | Answers, for a permission, the ids of the resources the caller holds the permission on. |
 | `string FellowMembers { get; init; }` | Answers the ids of the members, now, of every resource the caller is a member of now, the caller among them: the people on the projects a seat works on, which a read rule on the application's seat class may ask. |
 | `string Hold { get; init; }` | Answers, for a permission and one resource the caller sees, how the caller holds the permission there: as a member, from above, and until when; no row for a resource the caller does not see. It is the question `HoldAsync` asks, in one small statement, where the database has it. |
+| `string FromPlace { get; init; }` | The name of the function that returns the member id when that id is now a member of the place that the members of the resource come from. The function takes a resource that the caller sees and a member id. The export writes the function for a resource with `[At(MembersComeFromHere = true)]`. |
+| `string RowKept { get; init; }` | The name of the function that returns the resource id when a changed row differs from the stored row only in `Version`. The function returns no row for a resource on which the caller does not manage members. The export writes the function for rules with [`MembershipRules.ManagersWriteMembers`](#membershiprules). |
 | [`For(string)`](#forstring) | The names a resource's functions have: `documents_as_member`, `documents_as_member_with`, `documents_i_see`, `documents_where_i_hold` and `documents_fellow_members` and `documents_hold` for the resource named `documents`. |
 
 #### `MembershipFunctions(string, string, string, string, string, string)`
@@ -454,7 +511,7 @@ public MembershipFunctions(
     string Hold)
 ```
 
-The primary constructor: the type's summary says what it makes.
+The primary constructor. The summary of the type describes what the constructor makes.
 
 **Parameters**
 
@@ -495,6 +552,8 @@ Roles.Custom(starters: [new("editor", [BoardPermissions.View, BoardPermissions.E
 Roles.External(OrganizationFunctions.RolesWithPermission)
 ```
 
+In the examples, `OrganizationFunctions` stands for the class of your organization package that names the functions of that package in the database.
+
 - **Fixed**: roles in code, the same for everybody, changed with a deploy. A member holds one by its name, as a [`NamedRole`](resource-and-members.md#namedrole).
 - **Custom**: rows a customer makes for itself while the application runs, of the application's role class ([`CustomRoleAttribute<TRoleId, TResource>`](resource-and-members.md#customroleattributetroleid-tresource)), with a name, permissions of the resource's and an archive. A member holds one by the class's id. The starter roles are what a customer's first rows are made from.
 - **External**: roles the application keeps in a repository of its own, the roles of its organization say, which it answers for through [`IMemberRoles<TResourceId, TRoleId>`](#imemberrolestresourceid-troleid) and, in a database that answers the questions itself, through a function. A member holds one by that repository's id.
@@ -511,7 +570,7 @@ Whichever it is, what a role gives a member is held to the resource's permission
 | `string? ManagedWith { get; }` | For [`RolesKind.Custom`](#roleskind), the permission that makes, renames, gives permissions to and archives the roles, or `null`. The roles are a customer's as a whole, not one resource's, so it is held for the whole of what they are kept for: the role service the generator writes for the role class, `BoardRoleService`, asks it of what the application registered for that, which the join with an organization's package answers for the whole organization. Where nothing answers, and where it is `null`, only system work changes the roles. |
 | [`Fixed(IReadOnlyList<DeclaredRole>?, IReadOnlyList<RoleSet>?)`](#fixedireadonlylistdeclaredrole-ireadonlylistroleset) | Roles in code, each with the permissions it gives on the resource, held by name: the same for every resource of the kind, and changed with a deploy. |
 | [`Custom(IReadOnlyList<DeclaredRole>?, OtherPermissions?, string?, IReadOnlyList<RoleSet>?)`](#customireadonlylistdeclaredrole-otherpermissions-string-ireadonlylistroleset) | Roles a customer makes for itself while the application runs: rows of the application's role class ([`CustomRoleAttribute<TRoleId, TResource>`](resource-and-members.md#customroleattributetroleid-tresource)), each with a name and the permissions it gives, which a customer renames, gives other permissions and archives, held by the class's id. |
-| [`External(DatabaseFunction?, OtherPermissions?)`](#externaldatabasefunction-otherpermissions) | Roles the application keeps in a repository of its own, such as the roles of its organization, held by that store's id. |
+| [`External(DatabaseFunction?, OtherPermissions?, IReadOnlyList<RoleSet>?)`](#externaldatabasefunction-otherpermissions-ireadonlylistroleset) | Roles the application keeps in a repository of its own, such as the roles of its organization, held by that store's id. |
 
 #### `Fixed(IReadOnlyList<DeclaredRole>?, IReadOnlyList<RoleSet>?)`
 
@@ -526,7 +585,7 @@ Roles in code, each with the permissions it gives on the resource, held by name:
 **Parameters**
 
 - `roles`: The roles, at least one, each named once, with permissions of the resource that a role can give ([`OnAttribute.InRoles`](#inroles)). Left out where `sets` are given.
-- `sets`: The role sets, each with its fixed roles ([`RoleSet.Named`](#namedstring-ireadonlyliststring-ireadonlylistdeclaredrole-ireadonlylistdeclaredrole-string) with `roles:`), in place of `roles`. A role's set is the set it is declared in.
+- `sets`: The role sets, each with its fixed roles ([`RoleSet.Named`](#namedstring-ireadonlyliststring-ireadonlylistdeclaredrole-ireadonlylistdeclaredrole-string-bool) with `roles:`), in place of `roles`. A role's set is the set it is declared in.
 
 **Exceptions**
 
@@ -553,18 +612,19 @@ Roles.Custom(starters: [new("editor", [BoardPermissions.View, BoardPermissions.E
 - `starters`: The roles a customer starts with: what its first rows are made from (the role service's `CreateStarterRolesAsync`), none when left out. A starter role is no role a member holds; the row made from it is.
 - `otherPermissions`: Which permissions of other modules a role may hold besides the resource's permissions; none when left out.
 - `managedWith`: The permission that changes the roles, held for the whole of what they are kept for ([`ManagedWith`](#roles-1)). Left out, only system work changes them.
-- `sets`: The role sets, each with its starter roles ([`RoleSet.Named`](#namedstring-ireadonlyliststring-ireadonlylistdeclaredrole-ireadonlylistdeclaredrole-string) with `starters:`), in place of `starters`. Left out, the rules have one set, for the kinds inside the organization. One `managedWith` changes the roles of every set.
+- `sets`: The role sets, each with its starter roles ([`RoleSet.Named`](#namedstring-ireadonlyliststring-ireadonlylistdeclaredrole-ireadonlylistdeclaredrole-string-bool) with `starters:`), in place of `starters`. Left out, the rules have one set, for the kinds inside the organization. One `managedWith` changes the roles of every set.
 
 **Exceptions**
 
 - `ArgumentException`: A starter role has no name, the name of another, or a permission twice; `managedWith` is blank; both `starters` and `sets` are given; or a set is given fixed roles.
 
-#### `External(DatabaseFunction?, OtherPermissions?)`
+#### `External(DatabaseFunction?, OtherPermissions?, IReadOnlyList<RoleSet>?)`
 
 ```csharp
 public static Roles External(
     DatabaseFunction? function = null,
-    OtherPermissions? otherPermissions = null)
+    OtherPermissions? otherPermissions = null,
+    IReadOnlyList<RoleSet>? sets = null)
 ```
 
 Roles the application keeps in a repository of its own, such as the roles of its organization, held by that store's id. In C# the application answers which roles there are and which give a permission, through ports it registers with the resource; in a database that answers the questions itself, `function` answers which roles give a permission.
@@ -573,6 +633,23 @@ Roles the application keeps in a repository of its own, such as the roles of its
 
 - `function`: The function that answers the roles that give a permission in the database, one a package ships or the application declares: the organization package's `roles_with_permission` for the roles of its organization. It takes the permission as text and answers the ids of the roles, as a member's row stores them. Left out by an application whose database does not answer the questions itself; whatever writes the resource's functions refuses rules that name none. It is asked by the resource's functions, which run as their owner, so it reads every row whatever policies its tables have: where the roles are some customer's, it keeps to the caller's by a condition of its own, never by a policy. It is never asked without a permission.
 - `otherPermissions`: Which permissions of other modules a role gives on the resource besides the resource's permissions: none when left out. Roles of an organization usually hold permissions of many modules, so say it where those reach the resource.
+- `sets`: The role sets, without roles, because the application keeps the roles. Left out, the rules have one set, for the kinds inside the organization. [`IMemberRoles.FindAsync`](#findasynctroleid-cancellationtoken) returns the set of a role in [`FoundRole.Set`](#foundrole), or the kinds of seat that the role is for in [`FoundRole.Kinds`](#foundrole). The member service refuses a role of another set or for another kind than the member's. The rules have any number of sets. The member rows in the database store no set for a role that the application keeps. On Postgres, the generated function gives a member a permission through a role only when the `Kinds` of the permission list the kind of the member's seat.
+
+  ```csharp
+  Roles.External(
+      OrganizationFunctions.RolesWithPermission,
+      sets:
+      [
+          RoleSet.Named("Staff", kinds: [SeatKinds.InOrganization]),
+          RoleSet.Named("Visitors", kinds: [HarborSeatKinds.Guest], membersManagedWith: WorkshopPermissions.Visitors),
+      ])
+  ```
+
+  `OrganizationFunctions` stands for the class of your organization package that names the functions of that package in the database. For a role for seats outside the organization, the package that keeps an organization's roles returns the kinds of seat of the role in [`FoundRole.Kinds`](#foundrole). The package puts every other role in the first set.
+
+**Exceptions**
+
+- `ArgumentException`: A set is given roles or starter roles, or two sets have one name.
 
 ### `RolesKind`
 
@@ -586,7 +663,7 @@ The kinds of [`Roles`](#roles-1).
 |---|---|
 | `Fixed = 0` | Roles in code, held by name: [`Roles.Fixed`](#fixedireadonlylistdeclaredrole-ireadonlylistroleset). |
 | `Custom = 1` | Rows a customer makes: [`Roles.Custom`](#customireadonlylistdeclaredrole-otherpermissions-string-ireadonlylistroleset). |
-| `External = 2` | The application's own repository of roles: [`Roles.External`](#externaldatabasefunction-otherpermissions). |
+| `External = 2` | The application's own repository of roles: [`Roles.External`](#externaldatabasefunction-otherpermissions-ireadonlylistroleset). |
 
 ### `DeclaredRole`
 
@@ -604,7 +681,7 @@ Of a customer's roles ([`Roles.Custom`](#customireadonlylistdeclaredrole-otherpe
 
 | Member | Summary |
 |---|---|
-| [`DeclaredRole(string, IReadOnlyList<string>)`](#declaredrolestring-ireadonlyliststring) | The primary constructor: the type's summary says what it makes. |
+| [`DeclaredRole(string, IReadOnlyList<string>)`](#declaredrolestring-ireadonlyliststring) | The primary constructor. The summary of the type describes what the constructor makes. |
 | `string Name { get; init; }` | The role's name, unique among the roles of its rules: 1 to [`NamedRole.MaxLength`](resource-and-members.md#namedrole) characters, with no white space around it. It is what a member's row stores, so a name once given out stays. |
 | `IReadOnlyList<string> Permissions { get; init; }` | The permissions the role gives on the resource, each once. |
 
@@ -614,7 +691,7 @@ Of a customer's roles ([`Roles.Custom`](#customireadonlylistdeclaredrole-otherpe
 public DeclaredRole(string Name, IReadOnlyList<string> Permissions)
 ```
 
-The primary constructor: the type's summary says what it makes.
+The primary constructor. The summary of the type describes what the constructor makes.
 
 **Parameters**
 
@@ -697,7 +774,7 @@ public interface IMemberRoles<TResourceId, TRoleId>
 
 The roles there are for the members of one kind of resource: whether a role is in use, and in which role set, which the member service asks before it gives one.
 
-Where the roles are fixed ([`Roles.Fixed`](#fixedireadonlylistdeclaredrole-ireadonlylistroleset)), the package answers it from the rules. Where a customer makes them ([`Roles.Custom`](#customireadonlylistdeclaredrole-otherpermissions-string-ireadonlylistroleset)), the package that stores them answers it from their rows: a role in use. Where they are kept elsewhere ([`Roles.External`](#externaldatabasefunction-otherpermissions)), the roles an organization makes for itself say, the application answers it from there, registered with the resource, or the join with that organization's package answers it. Roles kept elsewhere are in the first set.
+With [`Roles.Fixed`](#fixedireadonlylistdeclaredrole-ireadonlylistroleset), the package reads the roles from the rules. With [`Roles.Custom`](#customireadonlylistdeclaredrole-otherpermissions-string-ireadonlylistroleset), the package that stores the roles reads their rows and returns a role in use. With [`Roles.External`](#externaldatabasefunction-otherpermissions-ireadonlylistroleset), the application registers an implementation with the resource, or the join with the package of the organization has one. Roles kept elsewhere are in the first set, unless [`Roles.External`](#externaldatabasefunction-otherpermissions-ireadonlylistroleset) declares `sets`. [`FoundRole.Set`](#foundrole) then names the set of the role, or [`FoundRole.Kinds`](#foundrole) names the kinds of seat that the role is for.
 
 **Type parameters**
 
@@ -731,20 +808,38 @@ A role in use, found for a member ([`IMemberRoles.FindAsync`](#findasynctroleid-
 
 | Member | Summary |
 |---|---|
-| [`FoundRole(string?)`](#foundrolestring) | The primary constructor: the type's summary says what it makes. |
+| [`FoundRole(string?, Guid?, IReadOnlyList<string>?)`](#foundrolestring-guid-ireadonlyliststring) | The primary constructor. The summary of the type describes what the constructor makes. |
 | `string? Set { get; init; }` | The role set it is in, as a role row stores it: `null` for the first set ([`RoleSet.Stored`](#roleset)). |
+| `Guid? ResourceId { get; init; }` | The value of the id of the one resource that the role is for, or `null` for a role that a member of every resource can hold. The member service refuses the role for another resource, with `Membership.Role.NotForMembers`. |
+| `IReadOnlyList<string>? Kinds { get; init; }` | The kinds of seat that the role is for, each by its value or by a group such as `SeatKinds.OutsideOrganization`. The member service then gives the role only to a member of these kinds, and does not read `Set`. `null` means that the role is for the members of `Set`. |
+| [`IsFor(MemberKind, RoleSet)`](#isformemberkind-roleset) | Whether a member of `kind` in the role set `set` can hold the role. |
 
-#### `FoundRole(string?)`
+#### `FoundRole(string?, Guid?, IReadOnlyList<string>?)`
 
 ```csharp
-public FoundRole(string? Set)
+public FoundRole(string? Set, Guid? ResourceId = null, IReadOnlyList<string>? Kinds = null)
 ```
 
-The primary constructor: the type's summary says what it makes.
+The primary constructor. The summary of the type describes what the constructor makes.
 
 **Parameters**
 
 - `Set`: The role set it is in, as a role row stores it: `null` for the first set ([`RoleSet.Stored`](#roleset)).
+- `ResourceId`: The value of the id of the one resource that the role is for, or `null` for a role that a member of every resource can hold. The member service refuses the role for another resource, with `Membership.Role.NotForMembers`.
+- `Kinds`: The kinds of seat that the role is for, each by its value or by a group such as `SeatKinds.OutsideOrganization`. The member service then gives the role only to a member of these kinds, and does not read `Set`. `null` means that the role is for the members of `Set`.
+
+#### `IsFor(MemberKind, RoleSet)`
+
+```csharp
+public bool IsFor(MemberKind kind, RoleSet set)
+```
+
+Whether a member of `kind` in the role set `set` can hold the role.
+
+**Parameters**
+
+- `kind`: The kind of the member's seat.
+- `set`: The role set of that kind.
 
 ### `RoleSet`
 
@@ -780,13 +875,14 @@ Rules that declare no sets have one set, with no name, for the kinds inside the 
 | `IReadOnlyList<string> Kinds { get; }` | The kinds of seat in the set: kinds by their value, and the groups `SeatKinds.InOrganization` and `SeatKinds.OutsideOrganization`. |
 | `IReadOnlyList<DeclaredRole> Declared { get; }` | The roles declared in the set: its starter roles, where a customer makes the roles, or its fixed roles. |
 | `string? MembersManagedWith { get; }` | The permission that manages the members of this set, or `null` for the first set, which is managed with the permission marked `ManagesMembers` ([`MembershipRules.MembersManagedWith`](#membersmanagedwithroleset)). |
+| `bool MembersMayManage { get; }` | Whether the members of this set may manage the set. The permission that manages the members of a set ([`MembershipRules.MembersManagedWith`](#membersmanagedwithroleset)) lists a kind outside the organization only when `MembersMayManage` is `true` and the set holds that kind. Otherwise the host refuses to start. |
 | `bool HoldsInside { get; }` | Whether the set lists `SeatKinds.InOrganization`: every kind inside the organization is in it. |
 | `bool HoldsOutside { get; }` | Whether the set lists `SeatKinds.OutsideOrganization`: every kind outside the organization is in it. |
 | `IReadOnlyList<string> KindValues { get; }` | The kinds the set names by their value, such as `stakeholder`, without the two groups. |
-| [`Named(string, IReadOnlyList<string>, IReadOnlyList<DeclaredRole>?, IReadOnlyList<DeclaredRole>?, string?)`](#namedstring-ireadonlyliststring-ireadonlylistdeclaredrole-ireadonlylistdeclaredrole-string) | A set of roles for the members of the kinds named. |
+| [`Named(string, IReadOnlyList<string>, IReadOnlyList<DeclaredRole>?, IReadOnlyList<DeclaredRole>?, string?, bool)`](#namedstring-ireadonlyliststring-ireadonlylistdeclaredrole-ireadonlylistdeclaredrole-string-bool) | A set of roles for the members of the kinds named. |
 | [`Holds(MemberKind)`](#holdsmemberkind) | Whether the set holds `kind`, by its value or by the group of its side. |
 
-#### `Named(string, IReadOnlyList<string>, IReadOnlyList<DeclaredRole>?, IReadOnlyList<DeclaredRole>?, string?)`
+#### `Named(string, IReadOnlyList<string>, IReadOnlyList<DeclaredRole>?, IReadOnlyList<DeclaredRole>?, string?, bool)`
 
 ```csharp
 public static RoleSet Named(
@@ -794,7 +890,8 @@ public static RoleSet Named(
     IReadOnlyList<string> kinds,
     IReadOnlyList<DeclaredRole>? starters = null,
     IReadOnlyList<DeclaredRole>? roles = null,
-    string? membersManagedWith = null)
+    string? membersManagedWith = null,
+    bool membersMayManage = false)
 ```
 
 A set of roles for the members of the kinds named.
@@ -805,11 +902,12 @@ A set of roles for the members of the kinds named.
 - `kinds`: The kinds of seat in the set, at least one.
 - `starters`: The starter roles of the set, where a customer makes the roles ([`Roles.Custom`](#customireadonlylistdeclaredrole-otherpermissions-string-ireadonlylistroleset)).
 - `roles`: The roles of the set, where the roles are in code ([`Roles.Fixed`](#fixedireadonlylistdeclaredrole-ireadonlylistroleset)).
-- `membersManagedWith`: The permission that manages the members of the set. Every set but the first names one. Its `Kinds` say which kinds of seat may hold it, kinds outside the organization included.
+- `membersManagedWith`: The permission that manages the members of the set. Every set but the first names one. The `Kinds` of the permission list the kinds of seat that may hold the permission. A kind outside the organization also needs `membersMayManage`.
+- `membersMayManage`: Whether the members of the set may manage the set, for example a lead contractor who adds contractors. The default is `false`. The permission still needs the kind in its `Kinds`, and a role that gives the permission.
 
 **Exceptions**
 
-- `ArgumentException`: The name cannot be converted to a code or is too long, a kind entry is not one, an entry is listed twice, both `starters` and `roles` are given, or a role is declared wrongly.
+- `ArgumentException`: The name cannot be converted to a resource name or is too long, a kind entry is not one, an entry is listed twice, both `starters` and `roles` are given, or a role is declared wrongly.
 
 #### `Holds(MemberKind)`
 
@@ -868,12 +966,13 @@ The package's generator collects every permission on a resource into its rules, 
 | Member | Summary |
 |---|---|
 | [`Owner`](#owner) | Whether the resource's owner holds the permission by owning it: the member its `[Owner]` property names, with no role, from the moment the resource names it and for as long as it does. |
-| [`EveryMember`](#everymember) | Whether every member holds the permission by being a member, whatever roles it holds, or none. |
+| [`EveryMember`](#everymember) | Whether every member of a kind in [`Kinds`](#kinds) holds the permission by being a member, also without a role. |
 | [`InRoles`](#inroles) | Whether a role can give the permission to a member. |
 | [`ManagesMembers`](#managesmembers) | Whether this is the permission that manages the members: the one the resource's member service requires to add or remove a member and to give or take a role. |
 | [`NamesOwner`](#namesowner) | Whether this is the permission that names the owner: the one the resource's member service requires to hand the resource to another owner. |
 | [`FromAbove`](#fromabove) | Whether the permission reaches the resource from above, where its rules let a resource be reached so: held where the resource sits, or above it. |
 | [`Kinds`](#kinds) | The kinds of seat that may hold the permission on the resource. |
+| [`Action`](#action) | The class of action of the permission, such as `PermissionAction.Work`. |
 
 #### `Owner`
 
@@ -887,15 +986,17 @@ Whether the resource's owner holds the permission by owning it: the member its `
 
 The owner holds nothing through a role: what an owner may do is exactly the permissions said here with `Owner = true`. So a request that requires such a permission on the resource lets the owner through already, and `[OrOwn]` beside it says nothing more (DDD00096).
 
+On a resource marked [`OwnersByRoleAttribute`](resource-and-members.md#ownersbyroleattribute) nobody holds a permission by owning, so this setting has no effect there. An owner holds what the owner role gives.
+
 #### `EveryMember`
 
 ```csharp
 public bool EveryMember { get; set; }
 ```
 
-Whether every member holds the permission by being a member, whatever roles it holds, or none. Usually the permission that sees the resource. `false` unless said.
+Whether every member of a kind in [`Kinds`](#kinds) holds the permission by being a member, also without a role. A member usually needs this permission to see the resource. The default is `false`.
 
-`EveryMember = true`: being put on a resource is enough to hold it, for as long as the membership runs. Where the rules let a resource be reached from above it is also the permission that sees it from there: a caller that holds it where the resource sits sees the resource. One permission of a resource at most.
+With `EveryMember = true`, a member holds the permission for as long as the membership runs. The rules can let a resource be reached from above. A caller that holds this permission where the resource sits then sees the resource. A resource has at most one permission marked `EveryMember` for each kind of seat. Mark a second permission for other [`Kinds`](#kinds), such as `quays.visit` for guests. A guest then sees the resource without holding `quays.view`. A caller above the resource sees the resource only with the permission for the kinds inside the organization.
 
 #### `InRoles`
 
@@ -917,7 +1018,7 @@ Whether this is the permission that manages the members: the one the resource's 
 
 `ManagesMembers = true`: the service the generator writes for the resource's member class, `BoardMemberService`, requires it on the resource for each of those changes, and a resource that marks no permission so lets only system work change its members there. Whatever writes the database's policies adds a lock to both member tables as well, and a member row is written only by a caller that holds this permission on the resource, or the one that names the owner. Without it, whoever may change a resource in any way writes its member rows, a role for itself included, by a statement that never went through a command.
 
-It is held by the kinds its [`Kinds`](#kinds) lists, as every permission is. A list that names a kind outside the organization lets a member of that kind manage the members, where its role gives the permission.
+The kinds in [`Kinds`](#kinds) hold the permission, the same as for every other permission. The host refuses to start when the list names a kind outside the organization, unless the first role set holds that kind and has `membersMayManage: true` ([`RoleSet.Named`](#namedstring-ireadonlyliststring-ireadonlylistdeclaredrole-ireadonlylistdeclaredrole-string-bool)).
 
 #### `NamesOwner`
 
@@ -928,6 +1029,8 @@ public bool NamesOwner { get; set; }
 Whether this is the permission that names the owner: the one the resource's member service requires to hand the resource to another owner. `false` unless said; one permission of a resource at most.
 
 `NamesOwner = true`: the member service requires it on the resource to name an owner, and a resource that marks no permission so lets only system work name one there. Whatever writes the database's policies pins the owner column as well, and a change of a resource leaves its owner as it was unless the caller holds this permission on it. The owner holds what it holds by owning, so whoever may write that column could make itself everything.
+
+On a resource marked [`OwnersByRoleAttribute`](resource-and-members.md#ownersbyroleattribute) the member service requires it to change the owners. A caller that holds the permission marked `ManagesMembers` may change them as well.
 
 #### `FromAbove`
 
@@ -956,6 +1059,19 @@ A role on another resource may give the permission through `otherPermissions`. T
 public const string View = "projects.view";
 ```
 
+#### `Action`
+
+```csharp
+public PermissionAction Action { get; set; }
+```
+
+The class of action of the permission, such as `PermissionAction.Work`. The default is `PermissionAction.None`, no class. The licence of a seat allows the classes that the application lists for the licence. A permission whose [`Kinds`](#kinds) list a kind of seat with licences needs a class. A permission with [`EveryMember`](#everymember) that lists such a kind needs the class `PermissionAction.View`. The host refuses to start with another class. The rules of Membership do not read the class.
+
+```csharp
+[On<Project>(Action = PermissionAction.Approve, Kinds = [SeatKinds.InOrganization, HarborSeatKinds.Guest])]
+public const string Close = "projects.close";
+```
+
 ### `ResourcePermission`
 
 ```csharp
@@ -966,7 +1082,7 @@ One permission on a resource with members, as a constant marked [`OnAttribute<TR
 
 | Member | Summary |
 |---|---|
-| [`ResourcePermission(string, bool, bool, bool, bool, bool, bool, IReadOnlyList<string>?)`](#resourcepermissionstring-bool-bool-bool-bool-bool-bool-ireadonlyliststring) | The primary constructor: the type's summary says what it makes. |
+| [`ResourcePermission(string, bool, bool, bool, bool, bool, bool, IReadOnlyList<string>?)`](#resourcepermissionstring-bool-bool-bool-bool-bool-bool-ireadonlyliststring) | The primary constructor. The summary of the type describes what the constructor makes. |
 | `string Name { get; init; }` | The permission's name, such as `boards.edit`. |
 | `bool Owner { get; init; }` | Whether the owner holds it by owning the resource ([`OnAttribute.Owner`](#owner)). |
 | `bool EveryMember { get; init; }` | Whether every member holds it by being one ([`OnAttribute.EveryMember`](#everymember)). |
@@ -990,7 +1106,7 @@ public ResourcePermission(
     IReadOnlyList<string>? Kinds = null)
 ```
 
-The primary constructor: the type's summary says what it makes.
+The primary constructor. The summary of the type describes what the constructor makes.
 
 **Parameters**
 
@@ -1191,6 +1307,7 @@ It is asked for by the resource, so two kinds of resource whose members are know
 |---|---|
 | [`Find(CurrentUserSnapshot)`](#findcurrentusersnapshot) | The member id `user` has, or `null` when it has none that counts now: somebody the application does not know, or knows and no longer counts. |
 | [`KindOf(CurrentUserSnapshot)`](#kindofcurrentusersnapshot) | The kind of member `user` is, or `null` when it has no kind that counts now. |
+| [`RefusalFor(CurrentUserSnapshot, string)`](#refusalforcurrentusersnapshot-string) | The refusal for a `permission` that the application does not allow `user` on any resource, for example because of the licence of the caller's seat. |
 | [`Require(CurrentUserSnapshot)`](#requirecurrentusersnapshot) | Refuses a caller the questions cannot be asked about at all, with the application's own refusal: somebody who is nobody in the organization the resources belong to. |
 
 #### `Find(CurrentUserSnapshot)`
@@ -1217,6 +1334,19 @@ The kind of member `user` is, or `null` when it has no kind that counts now. Rea
 
 - `user`: The caller a question is asked for: a signed-in user.
 
+#### `RefusalFor(CurrentUserSnapshot, string)`
+
+```csharp
+Error? RefusalFor(CurrentUserSnapshot user, string permission)
+```
+
+The refusal for a `permission` that the application does not allow `user` on any resource, for example because of the licence of the caller's seat. `null` means that the application sets no limit. When `RefusalFor` returns a refusal, the caller does not hold the permission. A role, ownership or reach from above does not give the permission back. A caller that would hold the permission without the limit gets this refusal. Every other caller gets [`MembershipErrors.NotPermitted`](refusals.md#membershiperrorsnotpermitted). Like [`Find`](#findcurrentusersnapshot), `RefusalFor` reads no row. The default implementation returns `null`.
+
+**Parameters**
+
+- `user`: The signed-in caller.
+- `permission`: The permission to check.
+
 #### `Require(CurrentUserSnapshot)`
 
 ```csharp
@@ -1231,7 +1361,7 @@ Refuses a caller the questions cannot be asked about at all, with the applicatio
 
 **Exceptions**
 
-- `ErrorException`: The caller is nobody the questions can be asked about.
+- `ErrorException`: The application refuses the caller.
 
 ### `MemberKind`
 
@@ -1246,7 +1376,7 @@ In Harbor Works, Rhea is an `employee`, inside the organization, and Mira, a cli
 | Member | Summary |
 |---|---|
 | `MaxLength = 64` | The longest value a kind may have, as a member row stores it. |
-| [`MemberKind(string, bool)`](#memberkindstring-bool) | The primary constructor: the type's summary says what it makes. |
+| [`MemberKind(string, bool)`](#memberkindstring-bool) | The primary constructor. The summary of the type describes what the constructor makes. |
 | `string Name { get; init; }` | The kind's value, as the seat stores it, such as `stakeholder`. |
 | `bool InOrganization { get; init; }` | Whether the kind is inside the organization. |
 | `static MemberKind Member { get; }` | The one kind of a member where nothing keeps kinds: `member`, inside the organization. |
@@ -1257,7 +1387,7 @@ In Harbor Works, Rhea is an `employee`, inside the organization, and Mira, a cli
 public MemberKind(string Name, bool InOrganization)
 ```
 
-The primary constructor: the type's summary says what it makes.
+The primary constructor. The summary of the type describes what the constructor makes.
 
 **Parameters**
 
@@ -1308,22 +1438,24 @@ The join with a package that keeps seats writes the mark for every resource whos
 
 | Member | Summary |
 |---|---|
-| [`MemberKindSource(Type, DatabaseFunction)`](#memberkindsourcetype-databasefunction) | The primary constructor: the type's summary says what it makes. |
+| [`MemberKindSource(Type, DatabaseFunction, DatabaseFunction?)`](#memberkindsourcetype-databasefunction-databasefunction) | The primary constructor. The summary of the type describes what the constructor makes. |
 | `Type MemberClass { get; init; }` | The application's member class, whose rows the guard holds. |
 | `DatabaseFunction Seat { get; init; }` | The function that answers one seat by its id, with the columns `Kind` and `InOrganization`, and no row for a seat the caller may not admit. It answers whatever seats the caller reads, so the guard admits a seat the caller cannot list. |
+| `DatabaseFunction? Licence { get; init; }` | The function that returns whether the application lets the caller use a permission, for example by the licence of the caller's seat. The parameter of the function is the permission. A statement calls the function at most twice, once for the member rows and once for the permissions from above. The value is `null` when nothing limits the caller. |
 
-#### `MemberKindSource(Type, DatabaseFunction)`
+#### `MemberKindSource(Type, DatabaseFunction, DatabaseFunction?)`
 
 ```csharp
-public MemberKindSource(Type MemberClass, DatabaseFunction Seat)
+public MemberKindSource(Type MemberClass, DatabaseFunction Seat, DatabaseFunction? Licence = null)
 ```
 
-The primary constructor: the type's summary says what it makes.
+The primary constructor. The summary of the type describes what the constructor makes.
 
 **Parameters**
 
 - `MemberClass`: The application's member class, whose rows the guard holds.
 - `Seat`: The function that answers one seat by its id, with the columns `Kind` and `InOrganization`, and no row for a seat the caller may not admit. It answers whatever seats the caller reads, so the guard admits a seat the caller cannot list.
+- `Licence`: The function that returns whether the application lets the caller use a permission, for example by the licence of the caller's seat. The parameter of the function is the permission. A statement calls the function at most twice, once for the member rows and once for the permissions from above. The value is `null` when nothing limits the caller.
 
 ### `MemberKindSourceAttribute`
 

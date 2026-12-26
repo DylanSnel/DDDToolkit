@@ -1338,6 +1338,10 @@ declares the classes: `[assembly: SubscriptionIds<SubscriptionId, InvoiceLineId>
 - every class of `[TemplateFacade]` whose type parameters take only ids, written into the project with the line, in
   its root namespace. In the global namespace it would meet the declaring module's class in every project that sees
   both, the host first;
+- a `global using` alias for every interface of `[TemplateFacade]` whose type parameters take only ids. Only the project with
+  the line sees the alias. By default the alias has the name of the interface without the `I`, such as `TenancyClient` for
+  `ITenancyClient<...>`. The alias keeps the `I` when the package also has a class of the name without the `I`. An
+  `[assembly: TemplateFacadeName]` in the project gives the alias another name;
 - every `[TemplateRegistration]` whose type parameters take only ids, in the project of the module that holds its
   context, below the one with the line.
 
@@ -1351,7 +1355,8 @@ the package's classes constrain the id, so the compiler checks the line.
 `OrganizationService<...>`, `SeatService<...>`, `RoleService<...>` and `InvitationService<...>`, and an application,
 including the sample, takes a `SeatService`. Its access manager, `TenancyAccessManager<...>`, is closed over the four
 ids alone. A module that sees only Tenancy's ids writes `[assembly: TenancyIds<TenantId, SeatId, OrganizationUnitId,
-RoleId>]` and gets `TenancyAccessManager`, `db.Tenancy()` and `services.AddTenancyAccess<TRequests, TContext>()`.
+RoleId>]` and gets `TenancyAccessManager`, the alias `TenancyClient` of `ITenancyClient<...>`, `db.Tenancy()` and
+`services.AddTenancyAccess<TRequests, TContext>()`.
 Its repositories, `ITenancyRepositories<...>` and `IInvitationRepository<...>`, are interfaces, and the application names them
 `TenancyRepositories` and `InvitationRepository`. Membership's access manager, `MembershipAccessManager<TResource>`, is generic over
 the resource alone, which is short to write where the application uses it, so Membership declares no such class.
@@ -1506,12 +1511,16 @@ docs must explain. A package can take over these lines:
 
   An application stacks your attribute next to others, and all of them apply: `AccessRequirement.All` of their calls,
   in the order they are written ([Stacked attributes are all](access-requirements.md#stacked-attributes)). So
-  a module's own attribute declared this way stacks like yours. The marks state three more things, each with a
+  a module's own attribute declared this way stacks like yours. The marks state four more things, each with a
   default:
 
   - `Implies = [typeof(SignedInAttribute)]`, on any of the three marks, names the requirement attributes that yours
     already requires. One of them stacked next to yours is then a warning, [DDD00084](diagnostics.md#ddd00084).
     Tenancy's `[Operator]` names `[SignedIn]`, and its permission cases name `[InTenant]`.
+  - `IsPermission = true` on `[StatesRequirement]` states that your attribute requires a permission, so `[OrOwn]` on a
+    member of the request pairs with your attribute. The requirement is then `Any(Own(member), yours)`. `[RequiresOperatorPermission]`
+    of Operators sets `IsPermission = true`, so `GetOperatorQuery([OrOwn] OperatorId Operator)` lets an operator read their own row without the permission.
+    Without `IsPermission`, `[OrOwn]` next to only your attribute is [DDD00085](diagnostics.md#ddd00085).
   - `OwnAlternative = nameof(...)` on `[PermissionMarker]` states that the marked member is what the request acts on,
     so `[OrOwn]` may stand next to it. It names a method of your factory, with the same parameters as the marker's
     method. The case it returns is what a caller who acts on its own value must still meet. Membership's

@@ -7,7 +7,7 @@ sidebar_label: Entity Framework
 
 # Tenancy API: Entity Framework
 
-The public API of `DTS.Tenancy.EntityFramework`, by folder, with the marker `[OfTenant]` from `DTS.Tenancy.Abstractions`. `db.Tenancy()` is with the queries, under [Queries](queries.md#queries). The services a host registers, `AddTenancy`, `AddTenancyInvitations`, `AddTenancyDomains` and `AddTenancyAccess`, are with the services, under [Registration](services.md#registration).
+The public API of `DTS.Tenancy.EntityFramework`, by folder, with the markers `[OfTenant]` and `[RecordsWhoChanged<SeatId>]` from `DTS.Tenancy.Abstractions`. `db.Tenancy()` is with the queries, under [Queries](queries.md#queries). The services a host registers, `AddTenancy`, `AddTenancyInvitations`, `AddTenancyDomains`, `AddTenancyJoinRequests` and `AddTenancyAccess`, are with the services, under [Registration](services.md#registration).
 
 ## Mapping
 
@@ -114,7 +114,7 @@ The convention is named by its assembly-qualified name, because the marker's ass
 
 | Member | Summary |
 |---|---|
-| [`ModelConventionAttribute(string)`](#modelconventionattributestring) | The primary constructor: the type's summary says what it makes. |
+| [`ModelConventionAttribute(string)`](#modelconventionattributestring) | The primary constructor. The summary of the type describes what the constructor makes. |
 | `string Convention { get; }` | The convention's assembly-qualified name. |
 
 #### `ModelConventionAttribute(string)`
@@ -123,7 +123,7 @@ The convention is named by its assembly-qualified name, because the marker's ass
 public ModelConventionAttribute(string convention)
 ```
 
-The primary constructor: the type's summary says what it makes.
+The primary constructor. The summary of the type describes what the constructor makes.
 
 **Parameters**
 
@@ -148,6 +148,7 @@ Maps Tenancy into an Entity Framework model: its tables into the context the app
 | [`AddTenancy(ModelBuilder, TenancyTableNames?, DatabaseFacade?)`](#addtenancymodelbuilder-tenancytablenames-databasefacade) | Maps Tenancy's tables, closed over the application's classes and ids, into the context's default schema: the tenants, organizations with their units, seats with their placements and grants, roles, the stored rights, the closure of each organization's tree and the tenants' access revisions, plus the read model's views over them. |
 | [`AddTenancyInvitations(ModelBuilder, TenancyTableNames?)`](#addtenancyinvitationsmodelbuilder-tenancytablenames) | Maps invitations into the context that maps Tenancy's tables, for an application that invites people into a tenant: the invitations, closed over the application's invitation class, and next to them the digests of their tokens, in a table of its own. |
 | [`AddTenancyDomains(ModelBuilder, TenancyTableNames?, DatabaseFacade?)`](#addtenancydomainsmodelbuilder-tenancytablenames-databasefacade) | Maps the tenants' domains, for an application that declares a domain class with `[TenantDomainAggregate<TTenantDomainId>]`. |
+| [`AddTenancyJoinRequests(ModelBuilder, TenancyTableNames?, DatabaseFacade?)`](#addtenancyjoinrequestsmodelbuilder-tenancytablenames-databasefacade) | Maps the requests to join a tenant through a verified domain, for an application that declares a join request class with `[JoinRequestAggregate<TJoinRequestId>]`. |
 | [`AddTenancyReadModel(ModelBuilder, string?, TenancyTableNames?)`](#addtenancyreadmodelmodelbuilder-string-tenancytablenames) | Maps Tenancy's read model into a context that is not Tenancy's own, so its queries can ask Tenancy inside them: `db.Tenancy().UnitsWhereIHold(permission)` becomes a subquery of the module's own query, one statement and one round trip. |
 | [`AddTenancyReadFunctions(ModelBuilder, string?)`](#addtenancyreadfunctionsmodelbuilder-string) | Maps Tenancy's read model into a context that is not Tenancy's own as Tenancy's read functions, which a package for one database writes into it (`DTS.Tenancy.Postgres` does): the six rows the access questions read, each from the function of its name ([`TenancyFunctionNames`](#tenancyfunctionnames)) in `schema`, under the column names that function answers. |
 | [`ScopeToTenant(EntityTypeBuilder<TEntity>, Expression<Func<TEntity, TTenantId>>)`](#scopetotenantentitytypebuildertentity-expressionfunctentity-ttenantid) | Keeps an entity of any module to the current Tenancy user's tenant. |
@@ -229,7 +230,7 @@ Both tables get the tenant filter and the save check, as Tenancy's others do. Th
 **Parameters**
 
 - `modelBuilder`: The model being built.
-- `tables`: The names of the tables, the same as `AddTenancy` was given; [`TenancyTableNames.Default`](#tenancytablenames) when not given.
+- `tables`: The names of the tables. Pass the names that `AddTenancy` got. The default is [`TenancyTableNames.Default`](#tenancytablenames).
 
 **Type parameters**
 
@@ -247,13 +248,14 @@ Both tables get the tenant filter and the save check, as Tenancy's others do. Th
 #### `AddTenancyDomains(ModelBuilder, TenancyTableNames?, DatabaseFacade?)`
 
 ```csharp
-public static ModelBuilder AddTenancyDomains<TTenantDomain, TTenantDomainId, TTenantId>(
+public static ModelBuilder AddTenancyDomains<TTenantDomain, TTenantDomainId, TTenantId, TUnitId>(
     this ModelBuilder modelBuilder,
     TenancyTableNames? tables = null,
     DatabaseFacade? database = null)
-    where TTenantDomain : TenantDomainAggregate<TTenantDomainId, TTenantId>
+    where TTenantDomain : TenantDomainAggregate<TTenantDomainId, TTenantId, TUnitId>
     where TTenantDomainId : struct, IEntityId, IEquatable<TTenantDomainId>
     where TTenantId : struct, IEntityId, IEquatable<TTenantId>
+    where TUnitId : struct, IEntityId, IEquatable<TUnitId>
 ```
 
 Maps the tenants' domains, for an application that declares a domain class with `[TenantDomainAggregate<TTenantDomainId>]`. Call it after [`AddTenancy<TTenant, TTenantId, TOrganization, TUnit, TUnitId, TSeat, TSeatId, TRole, TRoleId>`](#addtenancymodelbuilder-tenancytablenames-databasefacade), in the same model, with the same table names, and add the migration that makes the table.
@@ -265,18 +267,64 @@ modelBuilder.AddTenancyDomains<TenantDomain, TenantDomainId>(database: Database)
 **Parameters**
 
 - `modelBuilder`: The model being built.
-- `tables`: The names of the tables, the same as `AddTenancy` was given; [`TenancyTableNames.Default`](#tenancytablenames) when not given.
-- `database`: The context's database. Given, the model gets the unique index on verified domains and the two check constraints, in the SQL of the provider. Without it, only the aggregate keeps those rules.
+- `tables`: The names of the tables. Pass the names that `AddTenancy` got. The default is [`TenancyTableNames.Default`](#tenancytablenames).
+- `database`: The context's database. With `database`, the model gets the unique index on verified domains and the three check constraints in the SQL of the provider. Without `database`, only the aggregate checks those rules.
 
 **Type parameters**
 
 - `TTenantDomain`: The application's domain class.
 - `TTenantDomainId`: The application's domain id.
 - `TTenantId`: The application's tenant id.
+- `TUnitId`: The application's unit id.
 
 **Exceptions**
 
 - `ArgumentNullException`: `modelBuilder` is null.
+
+#### `AddTenancyJoinRequests(ModelBuilder, TenancyTableNames?, DatabaseFacade?)`
+
+```csharp
+public static ModelBuilder AddTenancyJoinRequests<TJoinRequest, TJoinRequestId, TTenantId, TUnitId, TSeatId, TRoleId, TTenantDomainId>(
+    this ModelBuilder modelBuilder,
+    TenancyTableNames? tables = null,
+    DatabaseFacade? database = null)
+    where TJoinRequest : JoinRequestAggregate<TJoinRequestId, TTenantId, TUnitId, TSeatId, TTenantDomainId>
+    where TJoinRequestId : struct, IEntityId, IEquatable<TJoinRequestId>
+    where TTenantId : struct, IEntityId, IEquatable<TTenantId>
+    where TUnitId : struct, IEntityId, IEquatable<TUnitId>
+    where TSeatId : struct, IEntityId, IEquatable<TSeatId>
+    where TRoleId : struct, IEntityId, IEquatable<TRoleId>
+    where TTenantDomainId : struct, IEntityId, IEquatable<TTenantDomainId>
+```
+
+Maps the requests to join a tenant through a verified domain, for an application that declares a join request class with `[JoinRequestAggregate<TJoinRequestId>]`. Call this method after [`AddTenancy<TTenant, TTenantId, TOrganization, TUnit, TUnitId, TSeat, TSeatId, TRole, TRoleId>`](#addtenancymodelbuilder-tenancytablenames-databasefacade) and `AddTenancyDomains`, in the same model, with the same table names, and add the migration that makes the table.
+
+```csharp
+modelBuilder.AddTenancyJoinRequests(database: Database);
+```
+
+The generator writes this call into the project that declares the Tenancy classes, closed over those classes.
+
+**Parameters**
+
+- `modelBuilder`: The model being built.
+- `tables`: The names of the tables. Pass the names that `AddTenancy` got. The default is [`TenancyTableNames.Default`](#tenancytablenames).
+- `database`: The context's database. With `database`, the model gets the unique index on pending requests in the SQL of the provider. Without `database`, only the service refuses a second pending request.
+
+**Type parameters**
+
+- `TJoinRequest`: The application's join request class.
+- `TJoinRequestId`: The application's join request id.
+- `TTenantId`: The application's tenant id.
+- `TUnitId`: The application's unit id.
+- `TSeatId`: The application's seat id.
+- `TRoleId`: The application's role id.
+- `TTenantDomainId`: The application's domain id.
+
+**Exceptions**
+
+- `ArgumentNullException`: `modelBuilder` is null.
+- `InvalidOperationException`: The model has no seat class yet, because [`AddTenancy<TTenant, TTenantId, TOrganization, TUnit, TUnitId, TSeat, TSeatId, TRole, TRoleId>`](#addtenancymodelbuilder-tenancytablenames-databasefacade) was not called before.
 
 #### `AddTenancyReadModel(ModelBuilder, string?, TenancyTableNames?)`
 
@@ -420,7 +468,7 @@ The tables are named here, and the two indexes `AddTenancy` names itself ([`Root
 
 | Member | Summary |
 |---|---|
-| [`TenancyTableNames(string, string, string, string, string, string, string, string, string, string, string, string, string, string)`](#tenancytablenamesstring-string-string-string-string-string-string-string-string-string-string-string-string-string) | The primary constructor: the type's summary says what it makes. |
+| [`TenancyTableNames(string, string, string, string, string, string, string, string, string, string, string, string, string, string, string)`](#tenancytablenamesstring-string-string-string-string-string-string-string-string-string-string-string-string-string-string) | The primary constructor. The summary of the type describes what the constructor makes. |
 | `string Tenants { get; init; }` | The tenants. |
 | `string Organizations { get; init; }` | Each tenant's organization. |
 | `string Units { get; init; }` | The organizations' units. |
@@ -435,15 +483,18 @@ The tables are named here, and the two indexes `AddTenancy` names itself ([`Root
 | `string InvitationDigests { get; init; }` | The digests of the invitations' tokens, kept apart from the invitations. |
 | `string TenantDomains { get; init; }` | The tenants' domains, in a context that maps them with `AddTenancyDomains`. |
 | `string RolePermissions { get; init; }` | The live permissions of each role, one row per role and permission. |
+| `string JoinRequests { get; init; }` | The requests to join a tenant, in a context that maps them with `AddTenancyJoinRequests`. |
 | `static TenancyTableNames Default { get; }` | The names every call uses when it is given none. |
 | `string? RootIndex { get; init; }` | The unique index that keeps a tenant's organization to a single root, which `AddTenancy` makes when it is given the context's database. Named after the units' table when not given: `IX_OrganizationUnits_TenantId_WhereRoot`. It is on the same column as the plain index on a unit's tenant, so it has a name of its own, which a naming convention leaves as it is. |
 | `string? PrimaryIndex { get; init; }` | The unique index that keeps a seat to a single primary placement, made with [`RootIndex`](#tenancytablenames). Named after the placements' table when not given: `IX_SeatPlacements_SeatId_WherePrimary`. |
 | `string? VerifiedDomainIndex { get; init; }` | The unique index that allows one verified row per domain, which `AddTenancyDomains` makes when it is given the context's database. Named after the domains' table when not given: `IX_TenantDomains_Domain_WhereVerified`. |
 | `string? SsoNeedsVerificationCheck { get; init; }` | The check constraint that allows SSO only on a verified domain. Named after the domains' table when not given: `CK_TenantDomains_SsoNeedsVerification`. |
 | `string? LastCheckCheck { get; init; }` | The check constraint that keeps the time and the result of a domain's last check both set or both empty. Named after the domains' table when not given: `CK_TenantDomains_LastCheck`. |
-| [`SnakeCase`](#snakecase) | The same tables, the three indexes and the two check constraints, in snake\_case, for a context that names its columns that way with a naming convention, such as `UseSnakeCaseNamingConvention()`. |
+| `string? JoinTargetCheck { get; init; }` | The check constraint that keeps the unit and the role of a domain's join policy both empty, or both set on a verified domain. When not given, the name follows the domains' table, for example `CK_TenantDomains_JoinTarget`. |
+| `string? PendingJoinRequestIndex { get; init; }` | The name of the unique index that allows a person one pending request per tenant. `AddTenancyJoinRequests` makes the index when the caller passes the context's database. Without a name, the index is named after the table of the requests, for example `IX_JoinRequests_TenantId_IdentityId_WherePending`. |
+| [`SnakeCase`](#snakecase) | The names of the tables, the four indexes and the three check constraints in snake\_case, for a context whose columns get snake\_case names from a naming convention, such as `UseSnakeCaseNamingConvention()`. |
 
-#### `TenancyTableNames(string, string, string, string, string, string, string, string, string, string, string, string, string, string)`
+#### `TenancyTableNames(string, string, string, string, string, string, string, string, string, string, string, string, string, string, string)`
 
 ```csharp
 public TenancyTableNames(
@@ -460,10 +511,11 @@ public TenancyTableNames(
     string Invitations = "Invitations",
     string InvitationDigests = "InvitationDigests",
     string TenantDomains = "TenantDomains",
-    string RolePermissions = "RolePermissions")
+    string RolePermissions = "RolePermissions",
+    string JoinRequests = "JoinRequests")
 ```
 
-The primary constructor: the type's summary says what it makes.
+The primary constructor. The summary of the type describes what the constructor makes.
 
 **Parameters**
 
@@ -481,6 +533,7 @@ The primary constructor: the type's summary says what it makes.
 - `InvitationDigests`: The digests of the invitations' tokens, kept apart from the invitations.
 - `TenantDomains`: The tenants' domains, in a context that maps them with `AddTenancyDomains`.
 - `RolePermissions`: The live permissions of each role, one row per role and permission.
+- `JoinRequests`: The requests to join a tenant, in a context that maps them with `AddTenancyJoinRequests`.
 
 #### `SnakeCase`
 
@@ -488,11 +541,30 @@ The primary constructor: the type's summary says what it makes.
 public static TenancyTableNames SnakeCase { get; }
 ```
 
-The same tables, the three indexes and the two check constraints, in snake\_case, for a context that names its columns that way with a naming convention, such as `UseSnakeCaseNamingConvention()`. A convention renames only what was left to it, and `AddTenancy` gives these their names, so they are named here:
+The names of the tables, the four indexes and the three check constraints in snake\_case, for a context whose columns get snake\_case names from a naming convention, such as `UseSnakeCaseNamingConvention()`. A naming convention renames only the names that the model leaves open. `AddTenancy` sets the names of these tables, indexes and check constraints, so `SnakeCase` lists them:
 
 ```csharp
 modelBuilder.AddTenancy(TenancyTableNames.SnakeCase, Database);
 ```
+
+### `SupportSessionColumns`
+
+```csharp
+public static class SupportSessionColumns
+```
+
+Namespace `DTS.Tenancy.EntityFramework`.
+
+The names of the properties of a support session and its consent. The entity type with [`TenancyModel.SupportSessionAnnotation`](#tenancymodel) is the session. The owner of the session is the consent. `DTS.Tenancy.SupportAccess.EntityFramework` maps classes with these properties.
+
+| Member | Summary |
+|---|---|
+| `OperatorIdentity = "OperatorIdentity"` | The session has this property. The value is the identity of the operator. |
+| `EndedAt = "EndedAt"` | The session has this property. The value is the time when the session was ended, or `null`. |
+| `ExpiresAt = "ExpiresAt"` | The session and the consent have this property. The value is the time when the row expires. |
+| `TenantId = "TenantId"` | The consent has this property. The value is the id of the tenant. |
+| `SeatId = "SeatId"` | The consent has this property. The value is the id of the seat that gave the consent. |
+| `RevokedAt = "RevokedAt"` | The consent has this property. The value is the time when a seat revoked the consent, or `null`. |
 
 ### `TenancyAccessRevision<TTenantId>`
 
@@ -527,10 +599,11 @@ What a model built with `AddTenancy`, `AddTenancyReadModel`, `AddTenancyReadFunc
 | Member | Summary |
 |---|---|
 | `ReadFunctionsAnnotation = "DDDToolkit:Tenancy:ReadFunctions"` | The annotation `AddTenancyReadFunctions` puts on a model: its read model is read from Tenancy's functions, and names no table of Tenancy's. [`ReadsThroughFunctions`](#readsthroughfunctionsireadonlymodel) answers it. |
+| `SupportSessionAnnotation = "DDDToolkit:Tenancy:SupportSession"` | The annotation on the entity type of the support sessions. The owner of the entity type is the consent. The SQL of `current_seat()` reads the properties of [`SupportSessionColumns`](#supportsessioncolumns) on both. |
 | [`ReadsThroughFunctions(IReadOnlyModel)`](#readsthroughfunctionsireadonlymodel) | Whether `model` reads Tenancy through its functions: its read model was mapped with `AddTenancyReadFunctions`, so each row the access questions read comes from the function of [`TenancyFunctionNames`](#tenancyfunctionnames) that answers it, and the model maps no table or view of Tenancy's. |
 | [`ReadsBeyondAccessFacts(IReadOnlyModel, string?, TenancyTableNames?)`](#readsbeyondaccessfactsireadonlymodel-string-tenancytablenames) | What a module's model reads of Tenancy's beyond the access facts, as one sentence per finding; empty when it reads nothing more. |
 | [`TableOf(IEntityType)`](#tableofientitytype) | Which of Tenancy's tables `entityType` is: one of the package's classes, or the application's class declared with its template, mapped to a table. |
-| [`RecordsWhoChanged(IReadOnlyEntityType)`](#recordswhochangedireadonlyentitytype) | Whether `entityType` keeps who wrote its row first and who changed it last, in the six columns of [`TenancyAttribution`](#tenancyattribution): `RecordsWhoChanged` was called on it, or on a type it derives from. |
+| [`RecordsWhoChanged(IReadOnlyEntityType)`](#recordswhochangedireadonlyentitytype) | Whether `entityType` keeps who wrote its row first and who changed it last, in the columns of [`TenancyAttribution`](#tenancyattribution). |
 | [`EventLogOf(IModel)`](#eventlogofimodel) | Tenancy's access history in `model`, the log `AddTenancyEventLogTable` maps, with whether its table lets a row go once it is old enough; `null` for a model without one. |
 | [`TenantPropertyOf(IEntityType)`](#tenantpropertyofientitytype) | The property that holds the tenant of `entityType`, as `ScopeToTenant`, `[OfTenant]` or `AddTenancy` marked it: the property the tenant filter reads and the save check checks. |
 
@@ -593,7 +666,7 @@ Which of Tenancy's tables `entityType` is: one of the package's classes, or the 
 public static bool RecordsWhoChanged(IReadOnlyEntityType entityType)
 ```
 
-Whether `entityType` keeps who wrote its row first and who changed it last, in the six columns of [`TenancyAttribution`](#tenancyattribution): `RecordsWhoChanged` was called on it, or on a type it derives from.
+Whether `entityType` keeps who wrote its row first and who changed it last, in the columns of [`TenancyAttribution`](#tenancyattribution). The method returns `true` when the class of `entityType`, or the class of a type it derives from, is marked [`RecordsWhoChangedAttribute<TSeatId>`](#recordswhochangedattributetseatid).
 
 **Exceptions**
 
@@ -686,6 +759,7 @@ Tenancy's own tables, as [TenancyModel.TableOf](#tableofientitytype) names them.
 | `Invitation = 10` | The invitations into a tenant, in a model that maps them with `AddTenancyInvitations`. |
 | `InvitationDigest = 11` | The digests of the invitations' tokens, kept apart from the invitations. |
 | `TenantDomain = 12` | The domains of a tenant, in a model that maps them with `AddTenancyDomains`. |
+| `JoinRequest = 13` | The requests to join a tenant, in a model that maps them with `AddTenancyJoinRequests`. |
 
 ### `InOrganizationAttribute`
 
@@ -712,6 +786,45 @@ public sealed class OutsideOrganizationAttribute : Attribute
 Namespace `DTS.Tenancy`.
 
 Marks a kind of seat, a constant of a [`SeatKindsAttribute`](#seatkindsattribute) class, as a kind outside the organization. A seat of this kind has no placement and no organization role. While the catalogue's `NarrowOutsideSeats` is on, it reads its own seats and its tenant, and no unit, role or other seat of the tenant.
+
+### `RecordsWhoChangedAttribute<TSeatId>`
+
+```csharp
+[AttributeUsage(AttributeTargets.Class)]
+public sealed class RecordsWhoChangedAttribute<TSeatId> : Attribute
+    where TSeatId : struct, IEntityId, IEquatable<TSeatId>
+```
+
+Namespace `DTS.Tenancy`.
+
+Marks an aggregate root whose row keeps who wrote it first, who changed it last, and when. Tenancy's generator writes two properties into the class, and every save fills them:
+
+```csharp
+[AggregateRoot<ProjectId>]
+[RecordsWhoChanged<SeatId>]
+public sealed partial class Project
+{
+    [OfTenant] public TenantId TenantId { get; private set; }
+
+    // Written by the generator:
+    // public Recorded<SeatId> Created { get; private set; }
+    // public Recorded<SeatId> Changed { get; private set; }
+}
+```
+
+Tenancy's Entity Framework package maps both through `AddDDDToolkitConventions()`, into columns of the row: `CreatedAt`, `CreatedByKind`, `CreatedBySeat`, `CreatedByIdentity`, `CreatedByScope`, and the same five for `Changed`. The context needs no line for `Created` and `Changed`.
+
+**Type parameters**
+
+- `TSeatId`: The application's seat id. A module in another assembly references it through Tenancy's contracts.
+
+**Remarks**
+
+- The class is kept to a tenant, with [`OfTenantAttribute`](#oftenantattribute) or `ScopeToTenant`, because the save reads the actor from the Tenancy user. The first save throws an `InvalidOperationException` when a marked class is not kept to a tenant.
+- In a hierarchy stored in one table, mark the class at the root.
+- The save sets `Created` and `Changed`. Read `Created` and `Changed` after the save, because a new aggregate has no value in them before its first save.
+- `Created` never changes after the first save. `Changed` stays as it is when a save changes only the `Version` of the aggregate, because a row of one of its entities in another table changed.
+- When you mark a class that already has a table, add a migration for the new columns.
 
 ### `SeatKinds`
 
@@ -756,6 +869,280 @@ Tenancy's generator writes `All` into the class: every kind as a [`SeatKind`](#s
 
 A value is lowercase letters, digits and dashes, and starts with a letter. An application with one kind inside the organization has that kind as its default. An application with several marks one of them `[InOrganization(Default = true)]`. The generator refuses a class that breaks one of these rules (DDD10001 to DDD10003). An application that declares no kinds has one built-in kind, [`SeatKinds.Member`](#seatkinds), inside the organization.
 
+### `DomainName`
+
+```csharp
+public record DomainName : SingleValueObject<string>, IValidatable<ValidDomainName>, IValueObject, ISingleValue<DomainName, string>
+```
+
+Namespace `DTS.Tenancy`.
+
+The mail domain of a tenant domain, such as `harbor.example`. A domain has at most 253 characters, which are lowercase letters, digits, dots and hyphens. The domain ends in a dot and a top-level domain of two or more letters.
+
+[`Create`](#createstring) trims the value and makes it lowercase, so `" Harbor.Example "` and `harbor.example` give the same domain. [`OfAddress`](#ofaddressstring) takes the part of an address after the last `@`. The generator writes `ValidDomainName`, the twin that is always valid.
+
+| Member | Summary |
+|---|---|
+| `MaxLength = 253` | The most characters a domain can have. The limit of a DNS name is 253 characters. |
+| `Pattern = "^[a-z0-9.-]+\\.[a-z]{2,}$"` | The regular expression that a domain matches. The top-level domain has two or more letters. |
+| [`DomainName(string)`](#domainnamestring) | *No documentation.* |
+| [`DomainName()`](#domainname-1) | *No documentation.* |
+| `bool IsWellFormed { get; }` | Whether the domain follows [`Pattern`](#domainname) and is at most [`MaxLength`](#domainname) characters. |
+| [`Create(string)`](#createstring) | Makes a domain from the text that a person typed. |
+| [`OfAddress(string?)`](#ofaddressstring) | Returns the domain of an email address, which is the part after the last `@`, trimmed and in lowercase. |
+| [`Validate(ValidationErrorBuilder)`](#validatevalidationerrorbuilder) | Adds a failure for each rule that the value breaks. |
+| [`ToValid()`](#tovalid) | The always-valid twin. |
+| [`implicit operator string(DomainName)`](#implicit-operator-stringdomainname) | The value. |
+| [`implicit operator DomainName(string)`](#implicit-operator-domainnamestring) | A value object of the value. |
+
+#### `DomainName(string)`
+
+```csharp
+protected DomainName(string value)
+```
+
+*No documentation.*
+
+#### `DomainName()`
+
+```csharp
+protected DomainName()
+```
+
+*No documentation.*
+
+#### `Create(string)`
+
+```csharp
+public static DomainName Create(string value)
+```
+
+Makes a domain from the text that a person typed. The method trims the text, makes it lowercase and does not validate it.
+
+**Parameters**
+
+- `value`: The domain as given.
+
+#### `OfAddress(string?)`
+
+```csharp
+public static DomainName? OfAddress(string? address)
+```
+
+Returns the domain of an email address, which is the part after the last `@`, trimmed and in lowercase. The method returns `null` for an address without an `@`, or with nothing after the `@`.
+
+**Parameters**
+
+- `address`: An address, such as `ada@harbor.example`.
+
+#### `Validate(ValidationErrorBuilder)`
+
+```csharp
+protected override void Validate(ValidationErrorBuilder errors)
+```
+
+Adds a failure for each rule that the value breaks. Override this method in place of `ValueObject.Validate` when a caller needs the reason of a refusal.
+
+Both overloads run. The value is valid when `ValueObject.Validate` returns `true` and this method adds no failure. Most value objects override only one of the two. In a project that references `DTS.DDD.FluentValidation`, the generator writes this method. Then override neither overload and write rules instead.
+
+**Parameters**
+
+- `errors`: Collects this run's failures.
+
+#### `ToValid()`
+
+```csharp
+public ValidDomainName ToValid()
+```
+
+The always-valid twin. Throws when the value is invalid. TryToValid() returns the failures instead.
+
+#### `implicit operator string(DomainName)`
+
+```csharp
+public static implicit operator string(DomainName value)
+```
+
+The value. Set DDD\_ImplicitConversions to false for no conversions.
+
+#### `implicit operator DomainName(string)`
+
+```csharp
+public static implicit operator DomainName(string value)
+```
+
+A value object of the value. The conversion does not validate the value. ToValid() validates it. Set DDD\_ImplicitConversions to false for no conversions.
+
+### `TenantSlug`
+
+```csharp
+public record TenantSlug : SingleValueObject<string>, IValidatable<ValidTenantSlug>, IValueObject, ISingleValue<TenantSlug, string>
+```
+
+Namespace `DTS.Tenancy`.
+
+The short name that a caller sends to select a tenant, such as `harbor`. A slug has 2 to 63 characters. Each character is a lowercase letter, a digit or a dash, and the first character is no dash. Provisioning the tenant sets the slug. The slug never changes, because callers keep it.
+
+[`Create`](#createstring-1) trims and lowercases its argument, so `" Harbor "` and `harbor` are the same slug. The generator writes `ValidTenantSlug`, a type that holds only valid slugs.
+
+| Member | Summary |
+|---|---|
+| `MaxLength = 63` | The longest slug has 63 characters, the limit of one DNS label. |
+| `Pattern = "^[a-z0-9][a-z0-9-]{1,62}$"` | The regular expression of a slug. A slug can end in a dash, and a DNS label cannot. A host that puts slugs in host names checks for that dash. |
+| [`TenantSlug(string)`](#tenantslugstring) | *No documentation.* |
+| [`TenantSlug()`](#tenantslug-1) | *No documentation.* |
+| [`Create(string)`](#createstring-1) | Makes a slug from text that a person typed. |
+| [`Validate(ValidationErrorBuilder)`](#validatevalidationerrorbuilder-1) | Adds a failure for each rule that the value breaks. |
+| [`ToValid()`](#tovalid-1) | The always-valid twin. |
+| [`implicit operator string(TenantSlug)`](#implicit-operator-stringtenantslug) | The value. |
+| [`implicit operator TenantSlug(string)`](#implicit-operator-tenantslugstring) | A value object of the value. |
+
+#### `TenantSlug(string)`
+
+```csharp
+protected TenantSlug(string value)
+```
+
+*No documentation.*
+
+#### `TenantSlug()`
+
+```csharp
+protected TenantSlug()
+```
+
+*No documentation.*
+
+#### `Create(string)`
+
+```csharp
+public static TenantSlug Create(string value)
+```
+
+Makes a slug from text that a person typed. The method trims and lowercases the text and does not check the slug.
+
+**Parameters**
+
+- `value`: The slug as given.
+
+#### `Validate(ValidationErrorBuilder)`
+
+```csharp
+protected override void Validate(ValidationErrorBuilder errors)
+```
+
+Adds a failure for each rule that the value breaks. Override this method in place of `ValueObject.Validate` when a caller needs the reason of a refusal.
+
+Both overloads run. The value is valid when `ValueObject.Validate` returns `true` and this method adds no failure. Most value objects override only one of the two. In a project that references `DTS.DDD.FluentValidation`, the generator writes this method. Then override neither overload and write rules instead.
+
+**Parameters**
+
+- `errors`: Collects this run's failures.
+
+#### `ToValid()`
+
+```csharp
+public ValidTenantSlug ToValid()
+```
+
+The always-valid twin. Throws when the value is invalid. TryToValid() returns the failures instead.
+
+#### `implicit operator string(TenantSlug)`
+
+```csharp
+public static implicit operator string(TenantSlug value)
+```
+
+The value. Set DDD\_ImplicitConversions to false for no conversions.
+
+#### `implicit operator TenantSlug(string)`
+
+```csharp
+public static implicit operator TenantSlug(string value)
+```
+
+A value object of the value. The conversion does not validate the value. ToValid() validates it. Set DDD\_ImplicitConversions to false for no conversions.
+
+### `ValidDomainName`
+
+```csharp
+public record ValidDomainName : DomainName, IAlwaysValid, ISingleValue<ValidDomainName, string>
+```
+
+Namespace `DTS.Tenancy`.
+
+*No documentation.*
+
+| Member | Summary |
+|---|---|
+| [`ValidDomainName(DomainName)`](#validdomainnamedomainname) | *No documentation.* |
+| [`ValidDomainName(string)`](#validdomainnamestring) | *No documentation.* |
+| [`implicit operator ValidDomainName(string)`](#implicit-operator-validdomainnamestring) | Validates the value. |
+
+#### `ValidDomainName(DomainName)`
+
+```csharp
+public ValidDomainName(DomainName value)
+```
+
+*No documentation.*
+
+#### `ValidDomainName(string)`
+
+```csharp
+public ValidDomainName(string value)
+```
+
+*No documentation.*
+
+#### `implicit operator ValidDomainName(string)`
+
+```csharp
+public static implicit operator ValidDomainName(string value)
+```
+
+Validates the value. Throws InvalidValueObjectException when the value is invalid. Set DDD\_ImplicitConversions to false for no conversions.
+
+### `ValidTenantSlug`
+
+```csharp
+public record ValidTenantSlug : TenantSlug, IAlwaysValid, ISingleValue<ValidTenantSlug, string>
+```
+
+Namespace `DTS.Tenancy`.
+
+*No documentation.*
+
+| Member | Summary |
+|---|---|
+| [`ValidTenantSlug(TenantSlug)`](#validtenantslugtenantslug) | *No documentation.* |
+| [`ValidTenantSlug(string)`](#validtenantslugstring) | *No documentation.* |
+| [`implicit operator ValidTenantSlug(string)`](#implicit-operator-validtenantslugstring) | Validates the value. |
+
+#### `ValidTenantSlug(TenantSlug)`
+
+```csharp
+public ValidTenantSlug(TenantSlug value)
+```
+
+*No documentation.*
+
+#### `ValidTenantSlug(string)`
+
+```csharp
+public ValidTenantSlug(string value)
+```
+
+*No documentation.*
+
+#### `implicit operator ValidTenantSlug(string)`
+
+```csharp
+public static implicit operator ValidTenantSlug(string value)
+```
+
+Validates the value. Throws InvalidValueObjectException when the value is invalid. Set DDD\_ImplicitConversions to false for no conversions.
+
 ### `SeatKind`
 
 ```csharp
@@ -772,7 +1159,7 @@ It is in Tenancy's abstractions, beside the markers, so the Contracts project th
 
 | Member | Summary |
 |---|---|
-| [`SeatKind(string, bool, bool)`](#seatkindstring-bool-bool) | The primary constructor: the type's summary says what it makes. |
+| [`SeatKind(string, bool, bool)`](#seatkindstring-bool-bool) | The primary constructor. The summary of the type describes what the constructor makes. |
 | `string Name { get; init; }` | The kind as a seat stores it, such as `employee`: lowercase letters, digits and dashes, starting with a letter, at most [`SeatKinds.MaxLength`](#seatkinds) characters. |
 | `bool InOrganization { get; init; }` | Whether a seat of this kind is inside the organization. Such a seat is placed in units and holds organization roles. A seat outside it has neither. |
 | `bool IsDefault { get; init; }` | Whether a seat added without a kind gets this one. Exactly one kind inside the organization is the default. |
@@ -784,7 +1171,7 @@ It is in Tenancy's abstractions, beside the markers, so the Contracts project th
 public SeatKind(string Name, bool InOrganization, bool IsDefault)
 ```
 
-The primary constructor: the type's summary says what it makes.
+The primary constructor. The summary of the type describes what the constructor makes.
 
 **Parameters**
 
@@ -861,7 +1248,7 @@ Tenancy's part of every save, in Tenancy's own context and in every context with
 
 Rows of owned types (units, placements, grants) are checked through the aggregate that owns them, and rows of a derived type as rows of the type at the root of its hierarchy, which is the one kept to a tenant. The check also refuses, on the first save, a model in which an entity type kept to a tenant has lost the tenant filter.
 
-Once the check has let the save through, it fills in who changed each row of an entity type that keeps it ([`TenancyAttribution.RecordsWhoChanged<T, TSeatId>`](#recordswhochangedentitytypebuildert)): the actor of the Tenancy user the save runs as, on a new row as who wrote it first and who changed it last, on a changed row as who changed it last.
+After the check allows the save, the interceptor fills `Created` and `Changed` of each class with [`RecordsWhoChangedAttribute<TSeatId>`](#recordswhochangedattributetseatid). Each value holds the moment of the save and the actor of the Tenancy user. A new row gets both values. A changed row gets a new `Changed`. A save that changes only the version of an aggregate leaves both as they are.
 
 In Tenancy's own context it then writes, in the same save, what the access questions read: the closure of every organization whose tree changed and the rights of every seat the save reaches, a role's holders included. The rights the services check are therefore never behind the aggregates they were saved with. Where the database keeps the rights itself ([`TenancyDatabaseOptions.DatabaseKeepsRights`](#tenancydatabaseoptions)), it writes them, in the same transaction, and the save writes the closure alone.
 
@@ -1008,10 +1395,14 @@ Where the database keeps the rights and shows a seat only its own ([`TenancyData
 | `IQueryable<PlacementRow<TSeatId, TUnitId>> Placements { get; }` | Where seats are placed. |
 | `IQueryable<SeatRow<TTenantId, TSeatId>> Seats { get; }` | The seats. |
 | [`SeatsHoldingPermissionAt(string, TUnitId)`](#seatsholdingpermissionatstring-tunitid) | The seats that hold `permission` at `unit` now, as the storage itself answers the calling seat, or `null` when it has no answer of its own and the question is worked out over the rows above. |
+| [`GrantsWithPermissionAt(string, TUnitId)`](#grantswithpermissionatstring-tunitid) | The grants that give `permission` at `unit` now, as the storage reads them for the calling seat. |
 | [`HoldsAtTenantAsync(TTenantId, TSeatId, string, DateTimeOffset, CancellationToken)`](#holdsattenantasyncttenantid-tseatid-string-datetimeoffset-cancellationtoken) | Whether `seat` holds `permission` at the root unit of `tenant` at `moment`, read by the storage with a query it keeps, or `null` when it has no such query and the question is worked out over the rows above. |
 | [`HoldsAtAsync(TTenantId, TSeatId, string, TUnitId, DateTimeOffset, CancellationToken)`](#holdsatasyncttenantid-tseatid-string-tunitid-datetimeoffset-cancellationtoken) | Whether `seat` holds `permission` at `unit` or at a unit above it at `moment`, read by the storage with a query it keeps, or `null` when it has no such query and the question is worked out over the rows above. |
 | [`HasUnitAsync(TTenantId, TUnitId, CancellationToken)`](#hasunitasyncttenantid-tunitid-cancellationtoken) | Whether `unit` is a unit of `tenant`, read by the storage with a query it keeps, or `null` when it has no such query and the question is worked out over [`ITenancyReadSource.Units`](queries.md#itenancyreadsourcettenantid-tseatid-tunitid-troleid). |
 | [`SeatToAdmitAsync(TTenantId, TSeatId, CancellationToken)`](#seattoadmitasyncttenantid-tseatid-cancellationtoken) | The seat `seat` of `tenant` while it is active, read by the storage past what the caller may read of the seats, or `null` when the storage has no such read and the question is worked out over [`ITenancyReadSource.Seats`](queries.md#itenancyreadsourcettenantid-tseatid-tunitid-troleid). |
+| [`SeatsLicensedFor(TTenantId, IReadOnlyCollection<TSeatId>, string)`](#seatslicensedforttenantid-ireadonlycollectiontseatid-string) | The seats in `seats` of `tenant` whose licence allows `permission`. |
+| [`RoleToAdmitAsync(TTenantId, TRoleId, CancellationToken)`](#roletoadmitasyncttenantid-troleid-cancellationtoken) | The active role `role` of `tenant`, also when the caller may not read the roles. |
+| [`RolesThatGive(TTenantId, string)`](#rolesthatgivettenantid-string) | The active roles of `tenant` that grant `permission`, also when the caller may not read the roles. |
 
 #### `EfTenancyReadSource(DbContext)`
 
@@ -1058,6 +1449,25 @@ The seats that hold `permission` at `unit` now, as the storage itself answers th
 **Remarks**
 
 Answered by the database's function where it keeps the rights and the context's model maps the function's row, as `AddTenancy`, `AddTenancyReadModel` and `AddTenancyReadFunctions` do; `null` anywhere else.
+
+#### `GrantsWithPermissionAt(string, TUnitId)`
+
+```csharp
+public IQueryable<PermissionGrant<TSeatId, TUnitId, TRoleId>>? GrantsWithPermissionAt(
+    string permission,
+    TUnitId unit)
+```
+
+The grants that give `permission` at `unit` now, as the storage reads them for the calling seat. The value is `null` when the storage has no such query. `TenancyQueries` then reads [`ITenancyReadSource.SeatRights`](queries.md#itenancyreadsourcettenantid-tseatid-tunitid-troleid), [`ITenancyReadSource.UnitPaths`](queries.md#itenancyreadsourcettenantid-tseatid-tunitid-troleid) and [`ITenancyReadSource.Seats`](queries.md#itenancyreadsourcettenantid-tseatid-tunitid-troleid). The storage returns the grants that [`ITenancyQueries.GrantsWithPermissionAt`](queries.md#grantswithpermissionatstring-tunitid) describes.
+
+**Parameters**
+
+- `permission`: A live permission of the catalogue.
+- `unit`: The unit.
+
+**Remarks**
+
+Read with the function [`TenancyFunctionNames.GrantsWithPermissionAt`](#tenancyfunctionnames) under the same conditions as [`SeatsHoldingPermissionAt`](#seatsholdingpermissionatstring-tunitid). The value is `null` in every other case.
 
 #### `HoldsAtTenantAsync(TTenantId, TSeatId, string, DateTimeOffset, CancellationToken)`
 
@@ -1150,6 +1560,65 @@ The seat `seat` of `tenant` while it is active, read by the storage past what th
 
 Answered by the database's function, [`TenancyFunctionNames.SeatToAdmit`](#tenancyfunctionnames), where it keeps the rights and the context's model maps the read model, as `AddTenancyReadFunctions` does: there the seats the context reads are the ones the caller may read, and the function reads the one seat asked past them. `null` anywhere else, where the seats the context reads are every seat of the tenant.
 
+#### `SeatsLicensedFor(TTenantId, IReadOnlyCollection<TSeatId>, string)`
+
+```csharp
+public IQueryable<TSeatId>? SeatsLicensedFor(
+    TTenantId tenant,
+    IReadOnlyCollection<TSeatId> seats,
+    string permission)
+```
+
+The seats in `seats` of `tenant` whose licence allows `permission`. The storage also returns a seat that the caller cannot read. When the method returns `null`, `TenancyQueries` compares the licences of [`ITenancyReadSource.Seats`](queries.md#itenancyreadsourcettenantid-tseatid-tunitid-troleid).
+
+**Parameters**
+
+- `tenant`: The caller's tenant.
+- `seats`: The seats to check, at least one.
+- `permission`: A permission of the catalogue.
+
+**Remarks**
+
+The method calls the function [`TenancyFunctionNames.SeatsLicensedFor`](#tenancyfunctionnames) when the option [`TenancyDatabaseOptions.DatabaseKeepsRights`](#tenancydatabaseoptions) is on. A context that `AddTenancyReadFunctions` maps also calls the function, because the rows of that context have no licence. The method returns `null` in every other case.
+
+#### `RoleToAdmitAsync(TTenantId, TRoleId, CancellationToken)`
+
+```csharp
+public Task<RoleRow<TTenantId, TRoleId>?>? RoleToAdmitAsync(
+    TTenantId tenant,
+    TRoleId role,
+    CancellationToken cancellationToken)
+```
+
+The active role `role` of `tenant`, also when the caller may not read the roles. `null` instead of a task makes `TenancyQueries` read [`ITenancyReadSource.Roles`](queries.md#itenancyreadsourcettenantid-tseatid-tunitid-troleid). A storage whose policies hide the roles from a seat outside the organization returns the role here. The result of the task is `null` for a role of another tenant, an archived role and an unknown id.
+
+**Parameters**
+
+- `tenant`: The caller's tenant.
+- `role`: The id of the role.
+- `cancellationToken`: Cancels the read.
+
+**Remarks**
+
+The function [`TenancyFunctionNames.RoleToAdmit`](#tenancyfunctionnames) returns the role under the same conditions as [`SeatToAdmitAsync`](#seattoadmitasyncttenantid-tseatid-cancellationtoken), and the method returns `null` otherwise.
+
+#### `RolesThatGive(TTenantId, string)`
+
+```csharp
+public IQueryable<TRoleId>? RolesThatGive(TTenantId tenant, string permission)
+```
+
+The active roles of `tenant` that grant `permission`, also when the caller may not read the roles. `null` makes `TenancyQueries` filter [`ITenancyReadSource.Roles`](queries.md#itenancyreadsourcettenantid-tseatid-tunitid-troleid). A storage whose policies hide the roles from a seat outside the organization returns the roles here.
+
+**Parameters**
+
+- `tenant`: The caller's tenant.
+- `permission`: A live permission of the catalogue.
+
+**Remarks**
+
+The function [`TenancyFunctionNames.RolesWithPermission`](#tenancyfunctionnames) returns the roles. This method returns the query when three conditions hold, and `null` otherwise. The option [`TenancyDatabaseOptions.DatabaseKeepsRights`](#tenancydatabaseoptions) is on. The model of the context maps the read model, as `AddTenancyReadFunctions` does. The context sends its commands as the caller, because the function reads the tenant of the calling seat.
+
 ### `TenancyRights`
 
 ```csharp
@@ -1208,14 +1677,19 @@ The next three answer a seat what it may learn of other seats' rights, the one a
 | `CurrentPermissions = "current_permissions"` | The rights the caller may read, as rows of [`SeatRight<TTenantId, TSeatId, TUnitId, TRoleId>`](queries.md#seatrightttenantid-tseatid-tunitid-troleid): `"TenantId"`, `"SeatId"`, `"UnitId"`, `"RoleId"`, `"Permission"`, `"StartsAt"` and `"EndsAt"`. |
 | `TenantUnitPaths = "tenant_unit_paths"` | The closure of the organization's tree, as rows of [`OrganizationUnitPath<TTenantId, TUnitId>`](queries.md#organizationunitpathttenantid-tunitid): `"TenantId"`, `"AncestorId"`, `"DescendantId"` and `"Distance"`. |
 | `TenantUnits = "tenant_units"` | The units, as rows of [`OrganizationUnitRow<TTenantId, TUnitId>`](queries.md#organizationunitrowttenantid-tunitid): `"Id"`, `"TenantId"`, `"ParentId"` and `"Status"`; never the name, nor a column the application added. |
-| `TenantRoles = "tenant_roles_with_starter_roles"` | The roles, as rows of [`RoleRow<TTenantId, TRoleId>`](queries.md#rolerowttenantid-troleid): `"Id"`, `"TenantId"`, `"FromStarterRole"`, `"Status"` and `"Permissions"`, an array of text however the roles' table stores them; never the name. |
+| `TenantRoles = "tenant_roles_with_kinds"` | The roles, as rows of [`RoleRow<TTenantId, TRoleId>`](queries.md#rolerowttenantid-troleid): `"Id"`, `"TenantId"`, `"Audience"`, `"ResourceId"`, `"FromStarterRole"`, `"Status"`, `"Permissions"` and `"Kinds"`. `"Permissions"` and `"Kinds"` are arrays of text, however the roles' table stores the two columns. The function never returns the name of a role. `CREATE OR REPLACE FUNCTION` cannot change the columns that a function returns, so the function has a new name. The next access file drops `tenant_roles_with_resource`. |
 | `TenantPlacements = "tenant_placements"` | Where seats are placed, as rows of [`PlacementRow<TSeatId, TUnitId>`](queries.md#placementrowtseatid-tunitid): `"SeatId"`, `"UnitId"` and `"IsPrimary"`, with the seat's `"TenantId"`, which the row is kept to its tenant by. |
 | `TenantSeats = "tenant_seats_with_kinds"` | The seats, as rows of [`SeatRow<TTenantId, TSeatId>`](queries.md#seatrowttenantid-tseatid): `"Id"`, `"TenantId"`, `"Status"`, `"Kind"` and `"InOrganization"`; never the identity, nor a field the application adds to its seat class. Named after what it answers, since Postgres replaces no function by one that answers other columns: the function of the name before, `tenant_seats`, goes with the next access file. |
 | `TenantAdministrators = "tenant_administrators"` | The tenant's administrators, as rows of `"SeatId"` and `"RoleId"`: no parameters. Answered to a seat that may read the grants at the root: one that manages grants, seats or units there, or roles for the whole tenant. |
 | `PermissionsAUnitMoveChanges = "permissions_a_unit_move_changes"` | The rights a move of a unit changes, as rows of `"UnitId"`, `"Permission"`, `"EndsAt"`, `"Parent"` and `"OfCurrentSeat"`: its parameters are the unit's parent and the parent it would get. Answered to a seat that manages units at both: its own rights, and another seat's only where it reaches one parent and not the other, which is where the move changes it. |
 | `SeatsHoldingPermissionAt = "seats_holding_permission_at"` | The seats that hold a permission at a unit, as rows of `"SeatId"`: its parameters are the permission and the unit. A seat is answered each holder whose grant there it may read: itself, and any other seat at a unit where it manages grants, seats or units, or anywhere when it manages roles for the whole tenant. |
 | `PermissionHolders = "permission_holders"` | The active seats that hold permissions at a unit, as rows of `"Permission"` and `"SeatId"`: its parameters are the array of permissions and the unit. It answers every seat of the caller's tenant, whatever grants the caller reads, but only for the permissions of `ApplicationCatalogue.HoldersShown`, which the export writes into it. A seat outside the organization gets no row while the catalogue narrows such seats. |
+| `GrantsWithPermissionAt = "grants_with_permission_at"` | The grants that give a permission at a unit, as rows of `"SeatId"`, `"UnitId"` and `"RoleId"`. The parameters are the permission and the unit. For a permission of `ApplicationCatalogue.HoldersShown` the function returns every such grant of the caller's tenant, except to a seat outside the organization while the catalogue narrows such seats. For another permission the function returns the grants that the seat may read, as [`SeatsHoldingPermissionAt`](#tenancyfunctionnames) does. |
 | `SeatToAdmit = "seat_to_admit"` | One seat of the caller's tenant, as a row of `"Kind"`, `"InOrganization"` and `"Active"`: its parameter is the seat's id. One row, or none for a seat of another tenant and an id no seat has. A calling seat is answered an active seat alone, and scoped system work a seat of its tenant whatever its status. It answers past what the caller reads of the seats, so a module admits a seat as a member that the caller cannot list, and it answers the one id asked, so nobody lists the seats through it. |
+| `LicenceAllows = "licence_allows"` | Whether the licence of the calling seat allows the permission in its parameter. The function returns true for a caller without a seat, for a seat of a kind without licences, and in an application whose catalogue lists no licences. |
+| `SeatsLicensedFor = "seats_licensed_for"` | The seats whose licence allows a permission, as a column `"SeatId"`. The parameters of the function are the permission and an array of seat ids. The function returns only seats of the caller's tenant. The function runs as its owner, so it also returns a seat that the policies hide from the caller. |
+| `RoleToAdmit = "role_to_admit"` | One active role of the caller's tenant, as a row with the columns of [`TenantRoles`](#tenancyfunctionnames). The parameter is the id of the role. The function returns no row for a role of another tenant, an archived role and an unknown id. The function runs as its owner. While `ApplicationCatalogue.NarrowOutsideSeats` is on (the default), a seat outside the organization reads no roles, and a module still checks the one role that such a seat gives to a member. |
+| `RolesWithPermission = "roles_with_permission"` | The ids of the active roles of the caller's tenant that grant a permission, one column of ids. The parameter of the function is the permission. The function runs as its owner. While `ApplicationCatalogue.NarrowOutsideSeats` is on (the default), a seat outside the organization reads no roles. The access check of a module still counts the roles of a seat outside the organization. |
 | `SeatHoldsPermission = "seat_holds_permission"` | Whether a seat holds a permission at a unit at a moment, as a `boolean`: its parameters are the seat's id, the permission, the unit's id and the moment. A null unit asks for a grant at the root. A calling seat is answered about itself alone, and scoped system work about any seat of its tenant. The repositories and the questions ask it for the access check where the database keeps the rights. |
 | `UnitsNamed = "units_named"` | What units of the caller's tenant are called, as rows of `"Id"`, `"Name"`, `"Path"` and `"Depth"`: its parameter is the array of the units asked about. The name and path of each of those that is the tenant's, and nothing more of it, whatever the seat reads of the organization: a seat on a project at a unit it is not placed under, or one an application's restrictive rule keeps out of the units, still reads what that unit is called. |
 | `TenantNamesOfIdentity = "identity_tenant_names"` | What the tenants the caller's identity has a seat in are called, whatever the status of the seat or of the tenant, as rows of `"Id"`, `"Slug"` and `"Name"`: no parameters. The tenant picker reads the names through it, before a tenant is chosen, so it names every tenant by its organization's name whatever an application's restrictive rule on the organization lets the caller read of it; it answers nothing more of one. |
@@ -1225,10 +1699,43 @@ The next three answer a seat what it may learn of other seats' rights, the one a
 | `InvitationOfDigest = "invitation_of_digest"` | The invitation a token's digest is for, in whatever tenant, as a row of `"TenantId"`, `"InvitationId"` and `"IssuedBy"`: its parameter is the digest. Written only where the context maps invitations. Answered to Tenancy's own system work, begun in no tenant, and to nobody else: it is the one way a digest is read at all, and it answers ids for a digest somebody already has, never a digest. |
 | `LoginPolicy = "login_policy"` | The tenant that verified a domain, with its slug and whether it enforces SSO for the domain, or no row. It returns a row only for an active tenant. An access token hook of the application may call it too. |
 | `DomainVerifiedElsewhere = "domain_verified_elsewhere"` | Whether a tenant other than the given one verified a domain. |
+| `JoinableTenants = "joinable_tenants"` | The active tenants that verified a domain and let people join through it, as rows of `"TenantId"`, `"Name"`, `"Slug"`, `"Domain"` and `"IsOpen"`, which is true when nobody has to approve. The parameters of the function are the domain and the verified identity of a person. A tenant where the person has a seat gets no row. Only system work of Tenancy that was begun in no tenant may execute the function. |
 
 ## Attribution
 
 Namespace `DTS.Tenancy.EntityFramework`.
+
+### `RecordsWhoChangedConvention`
+
+```csharp
+public sealed class RecordsWhoChangedConvention : IModelFinalizingConvention, IConvention
+```
+
+Maps `Created` and `Changed` of every class marked [`RecordsWhoChangedAttribute<TSeatId>`](#recordswhochangedattributetseatid) into the columns of [`TenancyAttribution`](#tenancyattribution), and has Tenancy's save interceptor fill them. The marker names this convention, and `AddDDDToolkitConventions()` runs it when the model is finalized.
+
+- `Created` and `Changed` are required complex properties. Their values are columns of the row, so a query filters on `project.Changed.By.Seat` without a join.
+- The kind is stored as its word ([`TenancyActorKinds`](access.md#tenancyactorkinds)).
+- The columns of `Created` do not change after the first save. Entity Framework refuses a save that changes one of them. The privileges that an export writes leave them out of `UPDATE`.
+- A column that the context names, or renames with a naming convention, keeps that name.
+
+| Member | Summary |
+|---|---|
+| [`ProcessModelFinalizing(IConventionModelBuilder, IConventionContext<IConventionModelBuilder>)`](#processmodelfinalizingiconventionmodelbuilder-iconventioncontexticonventionmodelbuilder-1) | Called when a model is being finalized. |
+
+#### `ProcessModelFinalizing(IConventionModelBuilder, IConventionContext<IConventionModelBuilder>)`
+
+```csharp
+public void ProcessModelFinalizing(
+    IConventionModelBuilder modelBuilder,
+    IConventionContext<IConventionModelBuilder> context)
+```
+
+Called when a model is being finalized.
+
+**Parameters**
+
+- `modelBuilder`: The builder for the model.
+- `context`: Additional information associated with convention execution.
 
 ### `TenancyActedByAccessor`
 
@@ -1236,13 +1743,13 @@ Namespace `DTS.Tenancy.EntityFramework`.
 public sealed class TenancyActedByAccessor : IActedByAccessor
 ```
 
-Tells a record that keeps who acted, an event log for one, what Tenancy knows of the caller: a seat as the seat, an operator by its verified identity, the application's own work as the system with its scope, and a link's token as the seat it stands for ([`TenancyUser.Actor`](access.md#tenancyuserttenantid-tseatid)). Where there is no Tenancy user, or the caller is nobody, the accessor it wraps answers from the toolkit's current user.
+Gives a record that keeps who acted, such as an event log, the actor of the Tenancy user ([`TenancyUser.Actor`](access.md#tenancyuserttenantid-tseatid)). A seat is recorded by its id, an operator by the verified identity, and an integration by the id of its connection. System work is recorded with its scope, and a link's token with the seat that the token stands for. When there is no Tenancy user, or the caller is nobody, the wrapped accessor returns the actor of the toolkit's current user.
 
 `AddTenancy` puts it around the accessor that was registered before it, or around the toolkit's default. It is a singleton that reads the ambient Tenancy user each time it is asked, keeps nothing between two answers and takes no scoped service, so it serves a context taken from a pool as it serves any other.
 
 | Member | Summary |
 |---|---|
-| [`TenancyActedByAccessor(IActedByAccessor)`](#tenancyactedbyaccessoriactedbyaccessor) | The primary constructor: the type's summary says what it makes. |
+| [`TenancyActedByAccessor(IActedByAccessor)`](#tenancyactedbyaccessoriactedbyaccessor) | The primary constructor. The summary of the type describes what the constructor makes. |
 | [`Current`](#current) | Who is acting now. |
 
 #### `TenancyActedByAccessor(IActedByAccessor)`
@@ -1251,7 +1758,7 @@ Tells a record that keeps who acted, an event log for one, what Tenancy knows of
 public TenancyActedByAccessor(IActedByAccessor inner)
 ```
 
-The primary constructor: the type's summary says what it makes.
+The primary constructor. The summary of the type describes what the constructor makes.
 
 **Parameters**
 
@@ -1275,62 +1782,74 @@ Who is acting now.
 public static class TenancyAttribution
 ```
 
-Who wrote a row first and who changed it last, kept on the row itself: six columns a module adds to an entity it keeps to a tenant, which every save fills in.
+The columns with the first and the last write of a row, on the table of a class marked [`RecordsWhoChangedAttribute<TSeatId>`](#recordswhochangedattributetseatid). There are ten columns, and every save fills them.
+
+A query reads them through the class, as `project.Changed.By.Seat`. The names here are for SQL that an application writes itself. A naming convention of the context, such as snake case, renames the columns as it renames every other.
 
 | Member | Summary |
 |---|---|
+| `CreatedAt = "CreatedAt"` | When the row was written first. |
 | `CreatedBySeat = "CreatedBySeat"` | The seat that wrote the row first, when a seat did. |
 | `CreatedByKind = "CreatedByKind"` | What kind of actor wrote the row first: one of [`TenancyActorKinds`](access.md#tenancyactorkinds). |
-| `CreatedByIdentity = "CreatedByIdentity"` | The verified identity of the operator the row was first written for, when it was one. |
+| `CreatedByIdentity = "CreatedByIdentity"` | The verified identity of the operator, or the id of the connection, that the row was first written for. |
+| `CreatedByScope = "CreatedByScope"` | The scope of the work that wrote the row first. Null for a seat. |
+| `ChangedAt = "ChangedAt"` | When the row was changed last. |
 | `ChangedBySeat = "ChangedBySeat"` | The seat that changed the row last, when a seat did. |
 | `ChangedByKind = "ChangedByKind"` | What kind of actor changed the row last: one of [`TenancyActorKinds`](access.md#tenancyactorkinds). |
-| `ChangedByIdentity = "ChangedByIdentity"` | The verified identity of the operator the row was last changed for, when it was one. |
+| `ChangedByIdentity = "ChangedByIdentity"` | The verified identity of the operator, or the id of the connection, that the row was last changed for. |
+| `ChangedByScope = "ChangedByScope"` | The scope of the work that changed the row last. Null for a seat. |
 | `KindLength = 32` | The longest kind a column holds. |
-| `static IReadOnlyList<string> Columns { get; }` | The six columns, in one order for everything that reads them by position: who wrote the row first as seat, kind and identity, then who changed it last as seat, kind and identity. |
-| [`RecordsWhoChanged(EntityTypeBuilder<T>)`](#recordswhochangedentitytypebuildert) | Adds six shadow columns to an entity that is kept to a tenant, and has every save fill them in: who wrote the row first and who changed it last, each as a kind ([`TenancyActorKinds`](access.md#tenancyactorkinds)), a seat when a seat did it, and an operator's verified identity when it was done for an operator. |
+| `ScopeLength = 256` | The maximum length of the scope columns. |
+| `static IReadOnlyList<string> Columns { get; }` | The ten columns, in one order for everything that reads them by position: who wrote the row first as seat, kind, identity, scope and time, then who changed it last as the same five. |
+| [`PropertiesOf(IReadOnlyEntityType)`](#propertiesofireadonlyentitytype) | The properties behind [`Columns`](#tenancyattribution), in the same order, of an entity type whose rows keep who changed them ([`TenancyModel.RecordsWhoChanged`](#recordswhochangedireadonlyentitytype)). |
 
-#### `RecordsWhoChanged(EntityTypeBuilder<T>)`
-
-```csharp
-public static EntityTypeBuilder<T> RecordsWhoChanged<T, TSeatId>(this EntityTypeBuilder<T> entity)
-    where T : class
-    where TSeatId : struct, IEntityId, IEquatable<TSeatId>
-```
-
-Adds six shadow columns to an entity that is kept to a tenant, and has every save fill them in: who wrote the row first and who changed it last, each as a kind ([`TenancyActorKinds`](access.md#tenancyactorkinds)), a seat when a seat did it, and an operator's verified identity when it was done for an operator. The application's own work leaves a kind and neither id.
+#### `PropertiesOf(IReadOnlyEntityType)`
 
 ```csharp
-modelBuilder.Entity<Project>(project =>
-{
-    project.ScopeToTenant(row => row.TenantId);
-    project.RecordsWhoChanged<Project, SeatId>();
-});
+public static IReadOnlyList<IReadOnlyProperty> PropertiesOf(IReadOnlyEntityType entityType)
 ```
 
-Tenancy's save interceptor, which `UseDDDToolkit` adds, fills them from the Tenancy user of the save ([`TenancyUser.Actor`](access.md#tenancyuserttenantid-tseatid)): both sets for a new row, and the last three for a row that changes. A row whose own columns did not change, because only a row of one of its entities in another table did, keeps who changed it last; an aggregate with a version changes its row with every change of its parts. The first three are fixed once the row is there: Entity Framework refuses a save that changes one, and the privileges an export writes leave them out of `UPDATE`.
-
-They are ids, never a name: what a seat is shown by is the application's, which Tenancy's services answer by id. They are shadow properties, so the entity's class does not change; read one with `EF.Property<SeatId?>(row, TenancyAttribution.ChangedBySeat)`. Adding them to a table that exists is a migration of your own, as any change to the model is.
-
-On Postgres, `DTS.Tenancy.Postgres` writes a trigger on the table that holds a signed-in user to its own seat in these columns, and the application's own work to a kind that is no seat, so a statement that goes around the model cannot write somebody else's name.
-
-The call without the seat's id is generated into the project that declares the seat class, and into the projects of its module (`TemplateRegistrationAttribute`). A module of its own names the id: `project.RecordsWhoChanged<Project, SeatId>()`.
-
-**Parameters**
-
-- `entity`: The entity's builder.
-
-**Type parameters**
-
-- `T`: The entity, which the model keeps to a tenant with `ScopeToTenant`. In a hierarchy stored in one table it is the type at the root, so every row of the table keeps the columns; the first save refuses a model that leaves either out.
-- `TSeatId`: The application's seat id.
+The properties behind [`Columns`](#tenancyattribution), in the same order, of an entity type whose rows keep who changed them ([`TenancyModel.RecordsWhoChanged`](#recordswhochangedireadonlyentitytype)). Each property has the name of its column in the application's database.
 
 **Exceptions**
 
-- `ArgumentNullException`: `entity` is null.
+- `ArgumentNullException`: `entityType` is null.
+- `InvalidOperationException`: `entityType` does not keep who changed its rows.
 
 ## History
 
 Namespace `DTS.Tenancy.EntityFramework`.
+
+### `TenancyAccessEvents`
+
+```csharp
+public static class TenancyAccessEvents
+```
+
+The domain events of Tenancy that change who may do what. `AddTenancyEventLog` stores these events in the event log. `KeepAccessEvents` of `DTS.Audit.Tenancy` stores these events in the audit.
+
+| Member | Summary |
+|---|---|
+| [`Of()`](#of) | Lists the classes of the events, closed over the application's ids. |
+
+#### `Of()`
+
+```csharp
+public static IReadOnlyList<Type> Of<TTenantId, TSeatId, TUnitId, TRoleId>()
+    where TTenantId : struct, IEntityId, IEquatable<TTenantId>
+    where TSeatId : struct, IEntityId, IEquatable<TSeatId>
+    where TUnitId : struct, IEntityId, IEquatable<TUnitId>
+    where TRoleId : struct, IEntityId, IEquatable<TRoleId>
+```
+
+Lists the classes of the events, closed over the application's ids. The events that rename an organization, a unit or a role, and the event for a new description of a role, are not in the list. Those events change nobody's access.
+
+**Type parameters**
+
+- `TTenantId`: The application's tenant id.
+- `TSeatId`: The application's seat id.
+- `TUnitId`: The application's unit id.
+- `TRoleId`: The application's role id.
 
 ### `TenancyEventLogExtensions`
 

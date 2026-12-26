@@ -14,7 +14,7 @@ public partial class User
     {
         Name = name;
         Email = email;
-        RaiseDomainEvent(new UserCreated(id));
+        RaiseDomainEvent(new UserCreated(id, email));
     }
 
     public PersonName Name { get; private set; }
@@ -26,6 +26,8 @@ public partial class User
 
     /// <summary>Orders placed by this user. Read-only outside the aggregate; backed by the generated <c>_orders</c> list.</summary>
     public partial IReadOnlyList<Order> Orders { get; }
+
+    public void ChangeEmail(ValidEmailAddress email) => Email = email;
 
     public void AddOrder(Order order)
     {

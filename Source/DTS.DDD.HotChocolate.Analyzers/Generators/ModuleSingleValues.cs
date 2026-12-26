@@ -17,9 +17,13 @@ namespace DTS.DDD.HotChocolate.Analyzers;
 ///   <item><description>The published ones, <c>[ModuleContract]</c> or public in an assembly that is its module's
 ///   contracts, <c>[assembly: ModuleContracts]</c>, of an assembly of another module, which are the
 ///   only ones this module may name (DDD00022 allows nothing else).</description></item>
+///   <item><description>Every one of a shared kernel, <c>[assembly: SharedKernel]</c>. Each module that references
+///   the shared kernel binds them in its own bindings.</description></item>
+///   <item><description>The identifiers of a package when a class of this module carries a template attribute of that
+///   package, such as <c>[NotificationSettingsAggregate&lt;TId, TRecipientId&gt;]</c>. The entities of that package become
+///   entities of this module. See <see cref="TemplatePackages"/>.</description></item>
 /// </list>
-/// An assembly that declares no module is left alone: a package or a shared kernel without a module is not something
-/// a module's bindings can speak for. A project without a module binds only its own. A type that has a nested
+/// The generator binds no type of any other assembly that declares no module. A project without a module binds only its own. A type that has a nested
 /// provider keeps it: its project referenced DTS.DDD.HotChocolate and binds it in its own
 /// <c>Add{Module}GraphQlRuntimeBindings()</c>. A type this project cannot name is left out as well: one that is
 /// not accessible from it, or whose value is declared in an assembly it does not reference.
@@ -83,6 +87,12 @@ internal static class ModuleSingleValues
     private static readonly ConditionalWeakTable<IAssemblySymbol, Found[]> ByAssembly = new();
 
     /// <summary>
+    /// The names of the template packages that a referenced assembly uses. <see cref="TemplatePackages"/> reads each assembly
+    /// once and caches the names per assembly symbol.
+    /// </summary>
+    private static readonly ConditionalWeakTable<IAssemblySymbol, HashSet<string>> TemplatesByAssembly = new();
+
+    /// <summary>
     /// The bindings this compilation writes for other projects' types, sorted, so the generated file does not
     /// change when the references are handed over in another order. Empty when the project declares no module or
     /// cannot name <see cref="ProviderMetadataName"/>.
@@ -114,22 +124,29 @@ internal static class ModuleSingleValues
         var writesNodeIds = compilation.GetTypeByMetadataName(NodeIdSerializerMetadataName) is not null;
         var registersCursorKeys = compilation.GetTypeByMetadataName(CursorKeySerializerMetadataName) is not null;
 
+        var templatePackages = TemplatePackages(compilation, module, cancellationToken);
+
         var taken = new Dictionary<string, ReferencedBinding>(StringComparer.Ordinal);
         foreach (var assembly in compilation.SourceModule.ReferencedAssemblySymbols)
         {
             cancellationToken.ThrowIfCancellationRequested();
 
-            if (ModuleBoundary.ModuleOf(assembly) is not { } owner)
+            var owner = ModuleBoundary.ModuleOf(assembly);
+            var sharedKernel = owner is null && ModuleBoundary.IsSharedKernel(assembly);
+            var templatePackage = owner is null && !sharedKernel && templatePackages.Contains(assembly.Identity.Name);
+            if (owner is null && !sharedKernel && !templatePackage)
             {
                 continue;
             }
 
-            var sameModule = string.Equals(owner, module, StringComparison.Ordinal);
+            // Every module that references a shared kernel binds its types, as it binds the types of its own module.
+            var sameModule = sharedKernel || templatePackage || string.Equals(owner, module, StringComparison.Ordinal);
             foreach (var found in Scan(assembly, cancellationToken))
             {
                 // The provider is closed over the type and its value, so both have to be names this project can
                 // write. A value of an assembly it does not reference is not, and neither is the type then.
                 if ((!sameModule && !found.Published)
+                    || (templatePackage && !found.IsIdentifier)
                     || !compilation.IsSymbolAccessibleWithin(found.Symbol, compilation.Assembly)
                     || !CanName(compilation, found.ValueSymbol)
                     || taken.ContainsKey(found.Type)
@@ -164,6 +181,47 @@ internal static class ModuleSingleValues
 
         return taken.Values.OrderBy(static binding => binding.Type, StringComparer.Ordinal).ToEquatableArray();
     }
+
+    /// <summary>
+    /// The names of the packages of which a class of this module carries a template attribute, one marked
+    /// <c>[AggregateRootTemplate]</c> or <c>[EntityTemplate]</c>. The class is in this project or in another project of the
+    /// module. The method reads the attribute, because the base class that the generator writes in this project is not in
+    /// the compilation yet.
+    /// </summary>
+    private static HashSet<string> TemplatePackages(Compilation compilation, string module, CancellationToken cancellationToken)
+    {
+        var packages = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var assembly in compilation.SourceModule.ReferencedAssemblySymbols)
+        {
+            if (string.Equals(ModuleBoundary.ModuleOf(assembly), module, StringComparison.Ordinal))
+            {
+                packages.UnionWith(TemplatesByAssembly.GetValue(assembly, declaring => TemplatesUsedIn(declaring, cancellationToken)));
+            }
+        }
+
+        packages.UnionWith(TemplatesUsedIn(compilation.Assembly, cancellationToken));
+        return packages;
+    }
+
+    private static HashSet<string> TemplatesUsedIn(IAssemblySymbol assembly, CancellationToken cancellationToken)
+    {
+        var packages = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var type in DefinitionFactory.TypesIn(assembly.GlobalNamespace, cancellationToken))
+        {
+            foreach (var attribute in type.GetAttributes())
+            {
+                if (attribute.AttributeClass is { } template && template.GetAttributes().Any(IsTemplateMarker))
+                {
+                    packages.Add(template.ContainingAssembly.Identity.Name);
+                }
+            }
+        }
+
+        return packages;
+    }
+
+    private static bool IsTemplateMarker(AttributeData attribute)
+        => attribute.AttributeClass?.ToDisplayString() is KnownTypes.AggregateRootTemplateAttribute or KnownTypes.EntityTemplateAttribute;
 
     /// <summary>
     /// Whether bindings this project calls already have the type: they are generated into an assembly of the same

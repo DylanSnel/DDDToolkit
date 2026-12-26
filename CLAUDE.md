@@ -1,5 +1,55 @@
 # Claude instructions for DTS.DDD
 
+## Security check before a PR
+
+Run this check before you open a PR and before every push to an open PR. Put the list in the PR body under the
+heading "Security check", with each item checked or with the reason why it does not apply.
+
+- A change to the access check, a `[RowAccess]` rule or the RLS export has a test in which a caller without the
+  permission gets the refusal.
+- Generated SQL quotes every identifier and passes every value as a parameter.
+- A token, key or secret on a request, an event or an entity in a sample or a test carries `[Secret]`.
+- A log message writes no token, password or connection string.
+- A file in the repository holds no real key, password or token. A test uses a value that is clearly fake.
+- A new package or a version bump has no known advisory. Run `dotnet list package --vulnerable --include-transitive`.
+- A new GitHub workflow sets `permissions:` to the least it needs.
+
+## Claude review of a pull request
+
+- The workflow `ClaudeReview.yml` reviews every pull request with Claude Code against this file and the agent skill. It
+  comments its findings on the pull request and fails on a finding.
+- The first review of a pull request reads the complete diff. A review after a later push reads only the lines that changed
+  since the last reviewed commit, and checks the findings of the last review again. A merge of the base branch adds no lines
+  to that review, except in a file with a merge conflict.
+- The comment of the review holds the last reviewed commit. Delete the comment to get a review of the complete diff at the
+  next push.
+- The workflow signs in with the repository secret `CLAUDE_CODE_OAUTH_TOKEN`, a token of a Claude subscription that
+  `claude setup-token` makes. The secret `ANTHROPIC_API_KEY` with an API key also works. When both are set, Claude Code
+  uses the API key. Without either secret the workflow writes a notice and passes.
+
+## Visual Studio and VS Code links in a pull request
+
+- The workflow `VisualStudioLink.yml` adds the marker `<!-- visual-studio-link -->` and a line with two links to the end
+  of the body of every pull request. The first link checks out the branch in the clone on the PC of the owner and
+  opens Visual Studio. The second link checks out the pull request in VS Code and shows it, through the extension
+  GitHub Pull Requests.
+- Write a pull request body without the links. The workflow adds the links again after an edit that removes them.
+- `tools/OpenInVisualStudio/README.md` explains the pages, the scheme `dts-vs`, the install on Windows and what VS Code
+  needs.
+
+## Architecture decisions
+
+- `decisions/` holds one file per architecture decision (ADR), with the reason and the rejected options.
+- Read the decisions that touch your change before you write a design. Ask the owner
+  before you build a change that goes against a decision.
+- Write an ADR when the owner made the decision, a serious alternative existed, and the decision covers more than one
+  module or needs a migration or a breaking release to undo. Copy `decisions/template.md`.
+- Name the file after the date of the decision and its title, such as
+  `2026-12-16-services-return-errors-as-results.md`.
+- Add the ADR in the pull request that builds the decision.
+- Do not rewrite an accepted ADR. Write a new one and set the status of the old one to `Superseded by <link>`.
+- This repository is public. An ADR names no client application and links to no private page.
+
 ## Writing rules: plain prose
 
 These rules hold for everything written in this repository: docs, code comments, commit messages, PR titles and
@@ -92,6 +142,10 @@ Does one of them need a second read? Does a colon join two clauses? Fix those.
   `CurrentTenant<TTenantId, TSeatId>` of DTS Pro has `Id` and `IdOrNull`, and `Seat` and `SeatOrNull`. Do not write a
   `RequireX()`, `FindX()` or `TryGetX(out ...)` member for such a value. A lookup with an argument, such as
   `FindClaim(path)`, stays a method.
+- A string that the code uses in one place is written inline, for example the path in `app.MapGraphQL("/graphql")`.
+  A `const` holds a string that two or more places use, so the places stay equal. A `const` that carries an
+  attribute, such as a limit of a `[RateLimits]` class, stays a `const`. A list of values that change together, such
+  as the colours of a mail theme, stays a class of constants.
 
 ### Docs and tutorials
 

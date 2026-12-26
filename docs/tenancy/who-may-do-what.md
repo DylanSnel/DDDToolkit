@@ -46,8 +46,10 @@ internal sealed class ProjectReads(ProjectsContext db) : IProjectReads
 | `HoldsAtAsync(permission, unit)` | `true` when the caller holds the permission at the unit, from a grant at the unit or above it. |
 | `PermissionsIHoldAt(unit)` | Every live permission the caller holds that reaches the unit. |
 | `RolesWithPermission(permission)` | The tenant's active roles that grant the permission. |
+| `RolesThatGive(permission)` | The same roles, also for a seat outside the organization. While `NarrowOutsideSeats` is on (the default), `RolesWithPermission` returns no roles to a seat outside the organization. Use this query in an access check. Use `RolesWithPermission` for a list on a screen. |
 | `RolesWithPermission(permissions)`, with several permissions | Every pair of an active role and a permission it grants (`RoleWithPermission`), in one query. |
 | `SeatsHoldingPermissionAt(permission, unit)` | The active seats that hold the permission at the unit now. The result contains only seats whose grants the caller [may read](postgres.md#who-reads-which-grants). |
+| `GrantsWithPermissionAt(permission, unit)` | The grants that give the permission at the unit now, each with its seat, unit and role (`PermissionGrant`). For a permission in `HoldersShown` the result contains the grants of [every seat of the tenant](roles-and-permissions.md#holders-of-a-permission). For another permission the result contains only the grants that the caller may read. |
 | `Units()`, `Roles()`, `Seats()` | The tenant's units and roles, archived ones included, and the seats the caller may read. Each row holds access facts and no name. |
 
 Who the caller is, and in which tenant, comes from `TenancyAccessManager`: `access.CurrentUser` and
@@ -198,12 +200,13 @@ public sealed record OpenLedger(                                // TenancyAccess
 | a caller in the tenant | `[InTenant]`, with `[ForTenant]` on the tenant a request names | `TenancyAccess.InTenant()`, `TenancyAccess.InTenant(tenant)` | a seat in the request's tenant, and system work in that tenant | the caller's refusal code, such as `Tenancy.NotSeated`. `Tenancy.Tenant.Mismatch` when `[ForTenant]` names another tenant than the request's tenant. |
 | a permission for the whole tenant | `[RequiresPermission(p)]` | `TenancyAccess.AtTenant(p)` | a caller who holds `p` at the root now, and system work in the tenant | `Tenancy.NotPermitted` |
 | a permission at a unit | `[AtUnit(p)]` on the unit | `TenancyAccess.AtUnit(p, unit)` | a caller who holds `p` at the unit now, from a grant there or above, and system work in the tenant | `Tenancy.NotPermitted`, with the unit |
+| a permission at any unit | `[AtAnyUnit(p)]` | `TenancyAccess.AtAnyUnit(p)` | a caller who holds `p` now at one unit of the tenant or more, and system work in the tenant | `Tenancy.NotPermitted` |
 | a permission at the unit of an aggregate | `[AtUnitOf<TAggregate>(p)]` on the aggregate's id | `TenancyAccess.AtUnitOf(p, id)` | a caller who holds `p` now at the unit of that aggregate, from a grant there or above, and system work in the tenant. An aggregate without a unit asks `p` for the whole tenant. | `Tenancy.NotPermitted`, with the unit; `Access.NotFound` for an aggregate the caller does not see |
 | an operator | `[Operator]`, with `[ForTenant]` on the tenant of a command that acts in one | `TenancyAccess.Operator()`, `TenancyAccess.Operator(tenant)` | an [operator](operators-and-history.md#operators). On a command, the handler then runs as operator work. | `Tenancy.OperatorsOnly`, also for seats and system work. `Tenancy.Tenant.Mismatch` when the request names another tenant than `[ForTenant]`. |
 | the caller's seat, or a permission | `[OrOwn]` on the seat, beside the request's one permission, such as `[RequiresPermission(p)]` | `AccessRequirement.Any(TenancyAccess.Own(seat), ...)` | the named seat when it is the caller's seat, and a caller who holds `p` | one `Access.Refused`, with both reasons |
-| the caller's seat only | `[OwnOnly]`, with `[Own]` on the seat | `TenancyAccess.Own(seat)` | the named seat when it is the caller's seat. System work has no seat, so it is refused. | `Access.NotOwn` |
+| the caller's seat only | `[Own]` on the seat. `[OwnOnly]` on the request is optional. | `TenancyAccess.Own(seat)` | the named seat when it is the caller's seat. System work has no seat, so it is refused. | `Access.NotOwn` |
 
-- **Cost.** `AtTenant` and `AtUnit` each run one SQL statement. The other cases read nothing from the database,
+- **Cost.** `AtTenant`, `AtUnit` and `AtAnyUnit` each run one SQL statement. The other cases read nothing from the database,
   except `[Operator(Tenant = OperatorTenant.FromRequest)]`, whose tenant selection looks up the slug.
   [Requirements](reference/access.md#requirements) lists every case in full.
 - **Level.** A permission's level is declared once, on its constant, with `[AtTenant]` or `[AtUnit]`
@@ -223,6 +226,14 @@ public sealed record OpenLedger(                                // TenancyAccess
   the invitation's unit from the module's context before the handler runs. It reads the one property of the aggregate
   whose type is your unit id. The member is the id of the class in the type argument, and on another type it is
   [DDD00081](../diagnostics.md#ddd00081).
+- **`[AtAnyUnit(p)]`** goes on the request. A request uses it for something that belongs to the whole tenant and that a role at
+  any unit gives access to. The sample's `ListPendingJoinRequestsQuery` has `[AtAnyUnit(TenancyPermissions.SeatsInvite)]`.
+  Rhea manages the seats at North in Harbor Works. `tenancy.seats.manage` implies `tenancy.seats.invite`, so the check accepts
+  the query from Rhea. Leo holds the permission at no unit of Harbor Works, so the check refuses the query from Leo with
+  `Tenancy.NotPermitted`. A request that names the unit it acts at uses `[AtUnit(p)]`, because
+  `[AtAnyUnit(p)]` compares no unit. A role on a resource with members, such as a project, does not count. A request that
+  accepts a role on a project uses
+  [`[OnAnyResource<ProjectId>(p)]`](../membership/checks-and-saves.md#a-permission-on-any-resource).
 - **An optional unit.** When the unit is an `OrganizationUnitId?`, compute the requirement:
   `Unit is { } unit ? TenancyAccess.AtUnit(p, unit) : TenancyAccess.AtTenant(p)`. The sample's `SeatGrants` does
   this.
@@ -268,13 +279,13 @@ When the service's first check needs data from the database, the request declare
 a unit requires `tenancy.units.manage` at the unit's parent, and only the service loads the parent.
 
 ```csharp
-public sealed record MakeGrant(SeatId Seat, RoleId Role, [AtUnit(TenancyPermissions.GrantsManage)] OrganizationUnitId Unit) : ICommand<Seat>, ITenantsRequest;
+public sealed record MakeGrant(SeatId Seat, RoleId Role, [AtUnit(TenancyPermissions.GrantsManage)] OrganizationUnitId Unit) : IResultCommand<Seat>, ITenantsRequest;
 
-public sealed class MakeGrantHandler(SeatService seats) : ICommandHandler<MakeGrant, Seat>
+public sealed class MakeGrantHandler(ISeatService seats) : IResultCommandHandler<MakeGrant, Seat>
 {
     // The access check let through a caller with tenancy.grants.manage at the unit. GrantAsync checks it again,
-    // then the rules that need stored data.
-    public async ValueTask<Seat> Handle(MakeGrant command, CancellationToken cancellationToken)
+    // then the rules that need stored data. A refusal comes back in the result.
+    public async ValueTask<Result<Seat>> Handle(MakeGrant command, CancellationToken cancellationToken)
         => await seats.GrantAsync(command.Seat, command.Role, command.Unit, until: null, reason: null, cancellationToken);
 }
 ```
@@ -332,19 +343,19 @@ involves two separate decisions: who may send the request, and what the work run
 
 ```csharp
 [SignedIn]
-public sealed record RegisterOrganization(string Slug, string Name, string AdministratorName) : ICommand<Tenant>, ITenantsRequest;
+public sealed record RegisterOrganization(string Slug, string Name, string AdministratorName) : IResultCommand<Tenant>, ITenantsRequest;
 
-public sealed class RegisterOrganizationHandler(TenantService tenants, TenancyAccessManager access)
-    : ICommandHandler<RegisterOrganization, Tenant>
+public sealed class RegisterOrganizationHandler(ITenantService tenants, TenancyAccessManager access)
+    : IResultCommandHandler<RegisterOrganization, Tenant>
 {
-    public async ValueTask<Tenant> Handle(RegisterOrganization command, CancellationToken cancellationToken)
+    public async ValueTask<Result<Tenant>> Handle(RegisterOrganization command, CancellationToken cancellationToken)
     {
         // Read the user before the system work begins. Inside the system work, the current user is system work.
         // [SignedIn] guarantees the id. An anonymous sign-in has one too, so the handler refuses that claim itself.
         var administrator = access.CurrentUser.Id;
         if (string.Equals(access.CurrentUser.FindClaim("is_anonymous"), "true", StringComparison.OrdinalIgnoreCase))
         {
-            throw TenancyRefusals.Refuse(TenancyRefusals.IdentityRequired).ToException();
+            return new TenancyErrors.IdentityRequired();
         }
 
         using (access.BeginSystem())
@@ -380,8 +391,37 @@ services.AddTenancyAccess<ITenantsRequest, ShopTenancyContext>();
 // In any other module, with [assembly: TenancyIds<TenantId, SeatId, OrganizationUnitId, RoleId>] in its application
 // project: generated too, closed over the ids the line names
 services.AddTenancyAccess<IBillingRequest, BillingContext>();
+
+// In a module without a context, for example one that only calls a tide service.
+// The module needs no Entity Framework.
+services.AddTenancyAccess<ITidesRequest>();
 ```
 
+The diagram shows which registration a module calls. Purple: the registration. Green: the
+requirements that the checks of the registration decide. Red: a request that stops with an `InvalidOperationException`.
+
+```mermaid
+flowchart LR
+    with["<b>With a context</b><br/><small>AddTenancyAccess<br/>&lt;TRequests, TContext&gt;()</small>"]
+    without["<b>Without a context</b><br/><small>AddTenancyAccess<br/>&lt;TRequests&gt;()</small>"]
+    all["<small>[InTenant], [Operator]<br/>and the permissions</small>"]
+    tenant["<small>[InTenant], [Operator]</small>"]
+    stopped["<small>[RequiresPermission],<br/>[AtUnit], [AtAnyUnit]</small>"]
+    with --> all
+    without --> tenant
+    without -->|stops| stopped
+    class with,without strong
+    class all,tenant good
+    class stopped bad
+    classDef strong fill:#5b2ec933,stroke:#5b2ec9,stroke-width:2px
+    classDef good fill:#1f8a5b26,stroke:#1f8a5b
+    classDef bad fill:#c93c3c24,stroke:#c93c3c
+```
+
+- `AddTenancyAccess<TRequests>()` decides `[InTenant]` and `[Operator]`, with or without `[ForTenant]`. The method is in
+  `DylansTechStack.Pro.Tenancy`, in the namespace `DTS.Tenancy`. In a module without a context, a request with
+  `[RequiresPermission]`, `[AtUnit]` or `[AtAnyUnit]` stops with an `InvalidOperationException`. The check of a permission
+  queries the context of the module. The message names `AddTenancyAccess<TRequests, TContext>()`.
 - The check runs its queries over the module's context. That context maps the
   [read model](#what-a-module-reads-of-tenancy), or is Tenancy's context. When you registered
   `IDbContextFactory<TContext>`, the check uses a separate context from that factory.

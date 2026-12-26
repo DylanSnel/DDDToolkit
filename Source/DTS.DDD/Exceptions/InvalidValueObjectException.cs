@@ -39,7 +39,7 @@ public class InvalidValueObjectException : DDDToolkitException
     /// </summary>
     public IReadOnlyList<ValidationError> Errors { get; }
 
-    private static string Describe(Type objectType, IReadOnlyList<ValidationError>? errors)
+    internal static string Describe(Type objectType, IReadOnlyList<ValidationError>? errors)
     {
         ArgumentNullException.ThrowIfNull(objectType);
 

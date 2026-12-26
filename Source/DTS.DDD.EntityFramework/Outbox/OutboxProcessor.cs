@@ -1,3 +1,4 @@
+using System.Runtime.ExceptionServices;
 using System.Text.Json;
 using DTS.DDD.Access;
 using DTS.DDD.BaseTypes;
@@ -31,11 +32,13 @@ namespace DTS.DDD.EntityFramework.Outbox;
 /// batch delivered.
 /// </para>
 /// <para>
-/// Guarantees: at-least-once. A message is marked processed (and saved) only after everything it was
-/// handed to returned; a crash in between redelivers it. Consumers must therefore be idempotent, keyed by
-/// <see cref="IDomainEvent.EventId"/> (= <see cref="OutboxMessage.Id"/> =
-/// <see cref="IntegrationEventMessage.MessageId"/>); <c>DomainEventInbox&lt;TContext&gt;</c> does that for
-/// you on the receiving side.
+/// Every message is delivered at least once. The processor marks a message as processed after every sink and the
+/// dispatch delegate have returned. A crash before that mark delivers the message again. Consumers must therefore be
+/// idempotent, keyed by <see cref="IntegrationEventMessage.MessageId"/>. For an event with one contract, the
+/// <see cref="IDomainEvent.EventId"/> is also the <see cref="OutboxMessage.Id"/> and the <c>MessageId</c>. For an event
+/// with several contracts, each <c>MessageId</c> is derived from the <c>EventId</c> and the contract's published name. On
+/// the receiving side, <c>DomainEventInbox&lt;TContext&gt;</c> stores each <c>MessageId</c> and skips a message whose id it
+/// already stored.
 /// </para>
 /// <para>
 /// <b>Two processors on one table.</b> A batch starts with a claim: one <c>UPDATE</c> that writes a new
@@ -59,6 +62,13 @@ namespace DTS.DDD.EntityFramework.Outbox;
 /// <see cref="IntegrationEventDeliveryException"/> naming the sinks that threw.
 /// </para>
 /// <para>
+/// <b>One domain event as several contracts.</b> An event with several entries in the
+/// <see cref="IntegrationEventMap"/> goes to the sinks once per contract. Each contract is a message with a
+/// <see cref="IntegrationEventMessage.MessageId"/> of its own, derived from <see cref="OutboxMessage.Id"/> and the
+/// contract's published name. A contract that cannot be created or sent does not stop the others. The outbox row then
+/// counts as failed, and the next attempt publishes every contract again under the same ids.
+/// </para>
+/// <para>
 /// A failure of any kind, an event name nobody registered included, is recorded on the row
 /// (<see cref="OutboxMessage.LastError"/>, <see cref="OutboxMessage.Attempts"/>) and does not stop the
 /// rest of the batch. The row is then left alone until its <see cref="OutboxMessage.NextAttemptAt"/>,
@@ -80,8 +90,9 @@ namespace DTS.DDD.EntityFramework.Outbox;
 /// into the contract it is published as (<see cref="Integration.IOutboundIntegrationEvent{TDomainEvent, TContract}"/>
 /// and <c>PublishAs</c>), and handing it to the sinks, a sink of your own included. Code of yours that runs
 /// there runs past row level security, so it reads only what the event's own module publishes, and writes
-/// nothing. The in-process dispatch runs with nobody begun, so a handler runs as the user it begins itself;
-/// the module sink runs each module's handlers as the module's scopes say. A change an in-process handler
+/// nothing. The in-process dispatch begins no caller. A handler runs as the caller that the handler begins.
+/// The in-process sink runs the handlers of each module inside the scopes that the module registers with
+/// <c>Around</c>. A change an in-process handler
 /// leaves on this processor's context, rather than saving it itself, would be saved with the mark as the
 /// system: the message fails instead, the change is not saved, and the delivery is tried again. A handler
 /// writes as a caller it begins, and saves its own work; on a context of its own when
@@ -170,19 +181,30 @@ public sealed class OutboxProcessor<TContext> where TContext : DbContext
         // The rows, their marks and the sinks are the toolkit's own bookkeeping; the handlers are not.
         using var bookkeeping = ToolkitWork.BeginBookkeeping(_requireExplicitCurrentUser);
 
-        var outbox = _outbox;
-        var claimedAt = _options.TimeProvider.GetUtcNow();
-        var lease = outbox.LeaseDuration;
-        var claim = NewClaim();
+        var batch = await ClaimBatchAsync(batchSize, cancellationToken).ConfigureAwait(false);
+        return batch.Count == 0 ? 0 : (await DeliverClaimedAsync(batch, cancellationToken).ConfigureAwait(false)).Delivered;
+    }
 
-        var messages = await ClaimAsync(claim, claimedAt, claimedAt + lease, batchSize, outbox.MaxAttempts, cancellationToken).ConfigureAwait(false);
-        if (messages.Count == 0)
-        {
-            return 0;
-        }
+    /// <summary>Claims up to <paramref name="batchSize"/> due messages for <see cref="OutboxOptions.LeaseDuration"/>, oldest first.</summary>
+    internal async Task<IReadOnlyList<ClaimedMessage>> ClaimBatchAsync(int batchSize, CancellationToken cancellationToken)
+    {
+        var claimedAt = _options.TimeProvider.GetUtcNow();
+        var lease = _outbox.LeaseDuration;
+        var claim = NewClaim();
+        var rows = await ClaimAsync(claim, claimedAt, claimedAt + lease, batchSize, _outbox.MaxAttempts, cancellationToken).ConfigureAwait(false);
 
         // A message started at this moment or later could still run when the lease ends.
         var startBefore = claimedAt + (lease / 2);
+        return [.. rows.Select(row => new ClaimedMessage(row, claim, startBefore))];
+    }
+
+    /// <summary>
+    /// Delivers <paramref name="messages"/> one after the other. Releases the messages it did not reach when less than
+    /// half of the lease is left, when <paramref name="cancellationToken"/> stops the batch, or when a save throws.
+    /// </summary>
+    internal async Task<DeliveryCount> DeliverClaimedAsync(IReadOnlyList<ClaimedMessage> messages, CancellationToken cancellationToken)
+    {
+        var outbox = _outbox;
 
         // One slot per sink, filled when the first message reaches the sink.
         var sinks = outbox.HasSinks ? new IIntegrationEventSink?[outbox.Sinks.Count] : [];
@@ -203,7 +225,7 @@ public sealed class OutboxProcessor<TContext> where TContext : DbContext
 
         try
         {
-            foreach (var row in messages)
+            foreach (var (row, claim, startBefore) in messages)
             {
                 cancellationToken.ThrowIfCancellationRequested();
 
@@ -211,7 +233,7 @@ public sealed class OutboxProcessor<TContext> where TContext : DbContext
                 {
                     _logger.LogInformation(
                         "Less than half of the {LeaseDuration} lease on the outbox of {Context} is left; {Count} claimed messages are released for the next batch.",
-                        lease, typeof(TContext).Name, messages.Count - finished);
+                        outbox.LeaseDuration, typeof(TContext).Name, messages.Count - finished);
                     break;
                 }
 
@@ -248,7 +270,7 @@ public sealed class OutboxProcessor<TContext> where TContext : DbContext
         {
             if (finished < messages.Count)
             {
-                await ReleaseAsync(claim).ConfigureAwait(false);
+                await ReleaseAsync([.. messages.Skip(finished)]).ConfigureAwait(false);
             }
 
             if (observed is { Count: > 0 })
@@ -257,7 +279,33 @@ public sealed class OutboxProcessor<TContext> where TContext : DbContext
             }
         }
 
-        return processed;
+        return new DeliveryCount(processed, finished - processed);
+    }
+
+    /// <summary>
+    /// The key of the messages that are delivered one after the other: the key of
+    /// <see cref="OutboxOptions.DeliverInParallel"/>, or the aggregate when that returns <see langword="null"/>. A message
+    /// without an aggregate gets its own key.
+    /// </summary>
+    internal object OrderKeyOf(OutboxMessage message)
+    {
+        if (_outbox.OrderKey is { } orderKey)
+        {
+            try
+            {
+                if (orderKey(Deserialize(message, _outbox, _options.Contracts)) is { } key)
+                {
+                    return key;
+                }
+            }
+            catch (Exception exception)
+            {
+                // The delivery reads the payload again and records the failure on the row.
+                _logger.LogDebug(exception, "Outbox message {MessageId} ({EventName}) keeps the order of its aggregate, because its key cannot be read.", message.Id, message.EventName);
+            }
+        }
+
+        return message.AggregateId is { } aggregate ? (message.AggregateType, aggregate) : message.Id;
     }
 
     /// <summary>
@@ -317,24 +365,30 @@ public sealed class OutboxProcessor<TContext> where TContext : DbContext
     }
 
     /// <summary>
-    /// Clears <paramref name="claim"/> from the rows that still hold it, so another processor can claim them at
-    /// once instead of after the lease. It runs on its own timeout, because the batch's token may be the reason
+    /// Clears the claims of <paramref name="messages"/> from the rows that still hold them, so another processor can claim
+    /// the rows at once instead of after the lease. It runs on its own timeout, because the batch's token may be the reason
     /// it runs. A failure is logged and not thrown: the lease then ends on its own.
     /// </summary>
-    private async Task ReleaseAsync(string claim)
+    internal async Task ReleaseAsync(IReadOnlyList<ClaimedMessage> messages)
     {
         using var timeout = new CancellationTokenSource(ReleaseTimeout);
 
         try
         {
-            var released = await _context.Set<OutboxMessage>()
-                .Where(message => message.LockedBy == claim)
-                .ExecuteUpdateAsync(
-                    set => set
-                        .SetProperty(message => message.LockedBy, (string?)null)
-                        .SetProperty(message => message.LockedUntil, (DateTimeOffset?)null),
-                    timeout.Token)
-                .ConfigureAwait(false);
+            var released = 0;
+            foreach (var claimed in messages.GroupBy(message => message.Claim, message => message.Row.Id))
+            {
+                var claim = claimed.Key;
+                Guid[] ids = [.. claimed];
+                released += await _context.Set<OutboxMessage>()
+                    .Where(message => message.LockedBy == claim && ids.Contains(message.Id))
+                    .ExecuteUpdateAsync(
+                        set => set
+                            .SetProperty(message => message.LockedBy, (string?)null)
+                            .SetProperty(message => message.LockedUntil, (DateTimeOffset?)null),
+                        timeout.Token)
+                    .ConfigureAwait(false);
+            }
 
             _logger.LogDebug("Released {Count} outbox messages of {Context} that the batch did not finish.", released, typeof(TContext).Name);
         }
@@ -409,6 +463,7 @@ public sealed class OutboxProcessor<TContext> where TContext : DbContext
     {
         var message = entry.Entity;
         IDomainEvent? domainEvent = null;
+        using var activity = OutboxTelemetry.StartDelivery(message);
 
         // Owned only when the caller has none: joining theirs is what lets a caller batch the whole run.
         var transaction = outbox.DeliverInTransaction && _context.Database.CurrentTransaction is null
@@ -438,6 +493,7 @@ public sealed class OutboxProcessor<TContext> where TContext : DbContext
             }
             catch (Exception exception) when (exception is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
             {
+                OutboxTelemetry.Failed(activity, exception);
                 message.LastError = Describe(exception);
                 message.NextAttemptAt = NextAttemptAfterFailure(message.Attempts, outbox);
 
@@ -456,9 +512,10 @@ public sealed class OutboxProcessor<TContext> where TContext : DbContext
                     // failure on its own so the attempt count and the error survive.
                     await transaction.RollbackAsync(CancellationToken.None).ConfigureAwait(false);
 
-                    // A sink that saved through this context saved the incremented Attempts with it,
-                    // and the rollback took that write back while the change tracker still counts it
-                    // as done. Mark the bookkeeping as changed so it is written whatever a sink saved.
+                    // An in-process handler that saved through this context also saved the incremented Attempts.
+                    // The rollback removed that write from the database. The change tracker still marks the row
+                    // as saved. Mark the bookkeeping as changed so the next save writes the row, whatever a
+                    // handler saved.
                     entry.Property(m => m.Attempts).IsModified = true;
                     entry.Property(m => m.NextAttemptAt).IsModified = true;
                     entry.Property(m => m.LastError).IsModified = true;
@@ -604,7 +661,35 @@ public sealed class OutboxProcessor<TContext> where TContext : DbContext
             return domainEvent;
         }
 
-        if (await BuildMessageAsync(message, domainEvent, outbox, cancellationToken).ConfigureAwait(false) is not { } published)
+        // The row holds its stored Attempts while the sinks run. InProcessSink hands the message to a handler of a
+        // module. The inbox saves the work of that handler through this context as the scoped system role
+        // (ddd_system_in by default). That role may hold no UPDATE privilege on the outbox table, so the save must
+        // not write the row. The inbox row stops a second run of the handler after a lost lease.
+        message.Attempts--;
+        try
+        {
+            await SendToSinksAsync(message, domainEvent, outbox, sinks, cancellationToken).ConfigureAwait(false);
+        }
+        finally
+        {
+            message.Attempts++;
+        }
+    }
+
+    private async Task SendToSinksAsync(OutboxMessage message, IDomainEvent domainEvent, OutboxOptions outbox, IIntegrationEventSink?[] sinks, CancellationToken cancellationToken)
+    {
+        var entries = outbox.IntegrationEvents.EntriesOf(domainEvent.GetType());
+        if (entries.Count > 1)
+        {
+            await PublishAllAsync(message, domainEvent, entries, outbox, sinks, cancellationToken).ConfigureAwait(false);
+            return;
+        }
+
+        var published = entries.Count == 1
+            ? await BuildMessageAsync(message, message.Id, domainEvent, entries[0], outbox, cancellationToken).ConfigureAwait(false)
+            : outbox.IntegrationEvents.IsMapped(domainEvent.GetType()) ? null : AsItStands(message, domainEvent, outbox);
+
+        if (published is null)
         {
             _logger.LogDebug("Outbox message {MessageId} ({EventName}) is mapped as not published; no sink was called.", message.Id, message.EventName);
             return domainEvent;
@@ -631,6 +716,52 @@ public sealed class OutboxProcessor<TContext> where TContext : DbContext
             {
                 _logger.LogError(exception, "Observer {Observer} failed on {Count} delivered outbox messages of {Context}; the messages stay delivered.", registration.Name, observed.Count, typeof(TContext).Name);
             }
+        }
+    }
+
+    /// <summary>
+    /// Publishes one event as the contract of each of its <paramref name="entries"/>. A contract that cannot be created
+    /// or sent does not stop the contracts after it. The failures are thrown at the end, so the row is retried.
+    /// </summary>
+    private async Task PublishAllAsync(
+        OutboxMessage message,
+        IDomainEvent domainEvent,
+        IReadOnlyList<IntegrationEventMap.Entry> entries,
+        OutboxOptions outbox,
+        IIntegrationEventSink?[] sinks,
+        CancellationToken cancellationToken)
+    {
+        List<Exception>? failures = null;
+        List<string>? failed = null;
+
+        foreach (var entry in entries)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+
+            try
+            {
+                var messageId = IntegrationEventMessageId.For(message.Id, entry.ContractName!);
+                if (await BuildMessageAsync(message, messageId, domainEvent, entry, outbox, cancellationToken).ConfigureAwait(false) is { } published)
+                {
+                    await PublishAsync(published, outbox, sinks, cancellationToken).ConfigureAwait(false);
+                }
+            }
+            catch (Exception exception) when (!TookOver(exception, message) && (exception is not OperationCanceledException || !cancellationToken.IsCancellationRequested))
+            {
+                _logger.LogError(exception, "Outbox message {MessageId} ({EventName}) was not published as {Contract}.", message.Id, message.EventName, entry.ContractName);
+                (failures ??= []).Add(exception);
+                (failed ??= []).Add(entry.ContractName!);
+            }
+        }
+
+        if (failures is [var only])
+        {
+            ExceptionDispatchInfo.Throw(only);
+        }
+
+        if (failures is not null)
+        {
+            throw new AggregateException($"Message {message.Id} was not published as {string.Join(", ", failed!)}.", failures);
         }
     }
 
@@ -743,43 +874,53 @@ public sealed class OutboxProcessor<TContext> where TContext : DbContext
     }
 
     /// <summary>
-    /// Turns a stored row into the message that leaves the process, or <see langword="null"/> when the
-    /// map says this event stays inside. An event with no mapping is published as it stands, reusing
-    /// the payload and the name the outbox already stored rather than serializing it a second time.
+    /// Runs <paramref name="entry"/> and wraps its contract in the message that leaves the process, or returns
+    /// <see langword="null"/> when the entry publishes nothing for this event.
     /// </summary>
-    private async ValueTask<IntegrationEventMessage?> BuildMessageAsync(OutboxMessage message, IDomainEvent domainEvent, OutboxOptions outbox, CancellationToken cancellationToken)
+    private async ValueTask<IntegrationEventMessage?> BuildMessageAsync(
+        OutboxMessage message,
+        Guid messageId,
+        IDomainEvent domainEvent,
+        IntegrationEventMap.Entry entry,
+        OutboxOptions outbox,
+        CancellationToken cancellationToken)
     {
-        var mapped = outbox.IntegrationEvents.IsMapped(domainEvent.GetType());
-        var contract = await outbox.IntegrationEvents.ConvertAsync(domainEvent, _serviceProvider, cancellationToken).ConfigureAwait(false);
-        if (contract is null)
+        if (await entry.Convert(domainEvent, _serviceProvider, cancellationToken).ConfigureAwait(false) is not { } contract)
         {
             return null;
         }
 
-        // Published as it stands, the event goes out under the name its type is registered under today,
-        // which is the row's own name except for a row written before events were named by convention.
-        // Published as a contract, the entry says it when it was registered with a name and version, as
-        // the generated registration does; a PublishAs lambda leaves it to the contract's attributes.
-        var (name, version) = !mapped
-            ? outbox.EventTypes.TryDescribe(domainEvent.GetType(), out var eventName, out var eventVersion)
-                ? (eventName, eventVersion)
-                : (message.EventName, CurrentVersionOf(domainEvent.GetType(), outbox))
-            : outbox.IntegrationEvents.TryDescribeContract(domainEvent.GetType(), out var contractName, out var contractVersion)
-                ? (contractName, contractVersion)
-                : (IntegrationEventContract.NameOf(contract), IntegrationEventContract.VersionOf(contract));
+        // Entry.Contract holds the name and version when the registration passed them, as the generated PublishWith line
+        // does. For a PublishAs entry, the processor reads them from the type of the contract.
+        var (name, version) = entry.Contract ?? (IntegrationEventContract.NameOf(contract), IntegrationEventContract.VersionOf(contract));
+        return Envelope(message, messageId, name, version, JsonSerializer.Serialize(contract, contract.GetType(), outbox.JsonOptions), contract);
+    }
 
-        return new IntegrationEventMessage
+    /// <summary>
+    /// Creates the message of an event without a mapping, from the payload that the outbox row stores. The message has the
+    /// name that the event type is registered under today. A row written before events were named by convention can hold
+    /// another name.
+    /// </summary>
+    private static IntegrationEventMessage AsItStands(OutboxMessage message, IDomainEvent domainEvent, OutboxOptions outbox)
+    {
+        var (name, version) = outbox.EventTypes.TryDescribe(domainEvent.GetType(), out var eventName, out var eventVersion)
+            ? (eventName, eventVersion)
+            : (message.EventName, IntegrationEventContract.VersionOf(domainEvent.GetType()));
+        return Envelope(message, message.Id, name, version, message.Payload, domainEvent);
+    }
+
+    private static IntegrationEventMessage Envelope(OutboxMessage message, Guid messageId, string name, int version, string payload, object body)
+        => new()
         {
-            MessageId = message.Id,
+            MessageId = messageId,
             Name = name,
             Version = version,
-            Payload = mapped ? JsonSerializer.Serialize(contract, contract.GetType(), outbox.JsonOptions) : message.Payload,
+            Payload = payload,
             OccurredAt = message.OccurredAt,
             AggregateType = message.AggregateType,
             AggregateId = message.AggregateId,
-            Body = contract,
+            Body = body,
         };
-    }
 
     private bool DispatchesInProcess(OutboxOptions outbox)
         => outbox.AlsoDispatchInProcess || (!outbox.HasSinks && (_options.Dispatcher is not null || !outbox.HasObservers));
@@ -865,3 +1006,9 @@ public sealed class OutboxProcessor<TContext> where TContext : DbContext
         return text.Length <= DomainEventStorage.MaxErrorLength ? text : text[..DomainEventStorage.MaxErrorLength];
     }
 }
+
+/// <summary>A row that a processor claimed, with the claim and the moment after which its delivery no longer starts.</summary>
+internal readonly record struct ClaimedMessage(OutboxMessage Row, string Claim, DateTimeOffset StartBefore);
+
+/// <summary>How many messages were delivered, and how many attempts failed.</summary>
+internal readonly record struct DeliveryCount(int Delivered, int Failed);

@@ -163,10 +163,10 @@ outbox.PublishAs<OrderPlaced, OrderPlacedV2>(e => e.Total.Amount < 1000 ? null :
 outbox.DoNotPublishUnlessMapped<CustomerCreditChecked>();
 ```
 
-`DoNotPublish` is a mapping, so a second mapping of the same event throws. `DoNotPublishUnlessMapped` adds no mapping.
-A `PublishAs` or `PublishWith` of the same event wins, before or after that call. A package that raises domain events
-calls `DoNotPublishUnlessMapped` for each of them, so the application maps the ones it publishes in any order. DTS
-Tenancy's `AddTenancyDomainEvents()` does this.
+`DoNotPublish` cannot be combined with another mapping of the same event. The second call throws.
+`DoNotPublishUnlessMapped` adds no mapping. A `PublishAs` or `PublishWith` of the same event wins, before or after
+that call. A package that raises domain events calls `DoNotPublishUnlessMapped` for each of them, so the application
+maps the ones it publishes in any order. DTS Tenancy's `AddTenancyDomainEvents()` does this.
 
 ### A class per published event
 
@@ -200,7 +200,8 @@ A class can implement the interface more than once, to publish several events. E
 `PublishAs`:
 
 - returning `null` drops that one message;
-- a domain event has one mapping, however it was registered, and a second mapping throws at start-up;
+- a domain event can have several mappings, each to a contract with another published name
+  ([below](#one-domain-event-with-several-contracts)). A second mapping to the same name throws at start-up;
 - events without a mapping are published as they are.
 
 The outbox creates the class with `new` once per message, and takes each constructor parameter from the scope the
@@ -209,6 +210,109 @@ the error on the row and retries the message.
 
 Name the class after what it does, like a handler: `PublishOrderPlaced` next to `BookShipment` and `RecordPayment`.
 Avoid "Publisher" in the name, because the class sends nothing. The sink sends the message.
+
+### Several domain events with one contract
+
+Two or more domain events can become the same contract. In the shop, Catalog raises `ProductListed` and
+`ProductPriceChanged`. Ordering needs the price from both, so Catalog publishes both as `ProductPricedV1`. The events
+stay two records, and they share an interface with the members that the contract needs:
+
+**[`Catalog/Domain/Aggregates/Products/Events/ProductEvents.cs`](../Examples/Modules/Catalog/Examples.Webshop.Catalog/Domain/Aggregates/Products/Events/ProductEvents.cs)**
+
+```csharp
+public interface IProductPriceEvent : IDomainEvent
+{
+    string Sku { get; }
+    Money Price { get; }
+}
+
+public sealed record ProductListed(ProductId ProductId, string Sku, string Name, Money Price) : DomainEvent, IProductPriceEvent;
+
+public sealed record ProductPriceChanged(ProductId ProductId, string Sku, Money Price) : DomainEvent, IProductPriceEvent;
+```
+
+The class lists `IOutboundIntegrationEvent<TDomainEvent, TShared, TContract>` once per domain event, and writes one
+`CreateAsync` for the interface:
+
+**[`Catalog/Application/Products/IntegrationEvents/Outbound/PublishProductPrice.cs`](../Examples/Modules/Catalog/Examples.Webshop.Catalog/Application/Products/IntegrationEvents/Outbound/PublishProductPrice.cs)**
+
+```csharp
+public sealed class PublishProductPrice
+    : IOutboundIntegrationEvent<ProductListed, IProductPriceEvent, ProductPricedV1>,
+      IOutboundIntegrationEvent<ProductPriceChanged, IProductPriceEvent, ProductPricedV1>
+{
+    public ValueTask<ProductPricedV1?> CreateAsync(IProductPriceEvent priced, CancellationToken cancellationToken)
+        => new(new ProductPricedV1(priced.Sku, priced.Price.Amount, priced.Price.Currency));
+}
+```
+
+The diagram shows which events reach the contract. Purple marks the class, green the listed events and the
+published contract, and grey an event that implements `IProductPriceEvent` but has no line on the class:
+
+```mermaid
+flowchart LR
+    listed["ProductListed"] --> publish["<b>PublishProductPrice</b><br/><small>CreateAsync(IProductPriceEvent)</small>"]
+    changed["ProductPriceChanged"] --> publish
+    other["<b>another IProductPriceEvent</b><br/><small>not listed</small>"] -.-x publish
+    publish --> contract["ProductPricedV1"]
+    classDef strong fill:#5b2ec933,stroke:#5b2ec9,stroke-width:2px
+    classDef good fill:#1f8a5b26,stroke:#1f8a5b
+    classDef muted fill:none,stroke:#9a9ab5,stroke-dasharray:4 3,color:#9a9ab5
+    class publish strong
+    class listed,changed,contract good
+    class other muted
+```
+
+The generated registration has one `PublishWith` line per listed event. The compiler refuses a listed event that does
+not implement the interface.
+
+### One domain event with several contracts
+
+The outbox can publish one domain event as two or more contracts. Each consuming module then gets only the fields it
+needs. In the shop, Inventory needs the lines of a placed order, and Payments needs the amount to charge. Ordering
+raises one event, `OrderPlaced`, and publishes it as `OrderPlacedV1` and as `PaymentRequestedV1`. Write one class per
+contract. This is the class for Payments:
+
+**[`Ordering/Application/Orders/IntegrationEvents/Outbound/PublishPaymentRequested.cs`](../Examples/Modules/Ordering/Examples.Webshop.Ordering/Application/Orders/IntegrationEvents/Outbound/PublishPaymentRequested.cs)**
+
+```csharp
+public sealed class PublishPaymentRequested : IOutboundIntegrationEvent<OrderPlaced, PaymentRequestedV1>
+{
+    public ValueTask<PaymentRequestedV1?> CreateAsync(OrderPlaced placed, CancellationToken cancellationToken)
+        => new(new PaymentRequestedV1(placed.OrderId, placed.Total.Amount, placed.Total.Currency));
+}
+```
+
+The generated registration has one `PublishWith` line per class, so nothing else changes. With `PublishAs`, call the
+method once per contract.
+
+The diagram shows one outbox row that becomes two messages. Purple marks the row, and green the messages that the
+modules receive:
+
+```mermaid
+flowchart LR
+    row["<b>OrderPlaced</b><br/><small>one outbox row</small>"] --> placed["PublishOrderPlaced"] --> first["<b>OrderPlacedV1</b><br/><small>message id A</small>"] --> inventory["Inventory"]
+    row --> requested["PublishPaymentRequested"] --> second["<b>PaymentRequestedV1</b><br/><small>message id B</small>"] --> payments["Payments"]
+    classDef strong fill:#5b2ec933,stroke:#5b2ec9,stroke-width:2px
+    classDef good fill:#1f8a5b26,stroke:#1f8a5b
+    class row strong
+    class first,second good
+```
+
+- **Each contract is a message with its own `MessageId`.** The outbox derives the id from the domain event's `EventId`
+  and the contract's published name. The id is the same on every delivery. A consumer that handles both contracts gets
+  both, because its inbox stores each id.
+- **The published names must differ.** Two versions of one contract have the same name, so one event cannot go out as
+  `OrderPlacedV1` and `OrderPlacedV2`. [Versioning and upcasting](#versioning-and-upcasting) covers versions.
+- **A contract that fails does not stop the others.** The outbox still publishes the other contracts. The row then
+  counts as failed, and the next attempt publishes every contract again. The inbox skips the messages that a handler
+  already applied.
+- **Returning `null` drops only that contract.**
+
+A second contract for an event that has one changes the `MessageId` of the first contract as well, because an event with
+one contract uses its `EventId`. Only rows that are still being retried during that deployment are affected. A consumer
+that already applied such a row applies it again. Let the outbox deliver its rows before you deploy the second contract
+when a handler cannot handle a repeat.
 
 ### When the mapping runs
 
@@ -237,7 +341,7 @@ sequenceDiagram
     participant Outbox as Ordering's outbox
     participant Processor as Outbox processor
     participant Publish as PublishOrderPlaced
-    participant Sink as Module sink
+    participant Sink as In-process sink
     participant Inbox as Billing's inbox
     participant Handler as RaiseInvoice
 
@@ -270,7 +374,7 @@ Ordering publishes through its outbox to the modules in this process:
 services.AddDDDToolkitEntityFramework(options => options.UseOutbox<OrderingContext>(outbox =>
 {
     outbox.AddOrderingIntegrationEvents();   // generated: its domain events and its outbound classes
-    outbox.SendToModules();
+    outbox.SendInProcess();
 }));
 services.AddOutboxBackgroundService<OrderingContext>(TimeSpan.FromSeconds(2));
 ```
@@ -320,14 +424,14 @@ sends it to the other modules:
 services.AddDDDToolkitEntityFramework(options => options.UseOutbox<OrderingContext>(outbox =>
 {
     outbox.AddOrderingIntegrationEvents();   // generated: its domain events and its outbound classes
-    outbox.SendToModules();
+    outbox.SendInProcess();
 }));
 services.AddOutboxBackgroundService<OrderingContext>(TimeSpan.FromSeconds(2));
 ```
 
-`SendToModules()` is the sink. It hands each message that the outbox delivers to the modules in this process that
-handle it. The background service is the processor. It reads the outbox rows after the commit and hands them to the
-sink ([Running the processor](event-delivery.md#running-the-processor)).
+`SendInProcess()` adds `InProcessSink` to the outbox. `InProcessSink` hands each message that the outbox delivers to
+the modules in this process that handle the message. The background service is the processor. The processor reads the
+outbox rows after the commit and hands the rows to the sink ([Running the processor](event-delivery.md#running-the-processor)).
 
 A consuming module writes a handler for the contract:
 
@@ -364,7 +468,7 @@ services.AddModuleIntegrationEvents<BillingContext>(module => module.AddBillingI
 - The generator writes the `Add{Module}IntegrationEvents()` methods when the module compiles. So nothing is found,
   read or created by reflection at run time ([The generated registration](#the-generated-registration)).
 
-Neither module names the other. `SendToModules()` offers every message to every module registered with
+Neither module names the other. `InProcessSink` offers every message to every module registered with
 `AddModuleIntegrationEvents`. Each module runs only its own handlers, under its own inbox, in its own context. A third
 module that wants `OrderPlacedV2` registers itself the same way, and nothing in Ordering or Billing changes. The host
 only calls `AddOrderingModule` and `AddBillingModule` ([the example](../Examples/ModularMonolith.Supabase)).
@@ -397,8 +501,8 @@ hands over that body as it is.
 A direct call from Ordering into Billing runs inside Ordering's transaction. If Billing throws, Ordering's order is
 rolled back. A bug in an unrelated module can then refuse an order.
 
-The outbox separates the two. Ordering commits, and the row is stored durably. The consumers run afterwards, on the
-background service's next poll. If Billing fails, Billing's handler is retried later, and the order stays committed.
+The outbox separates the two. Ordering commits, and the row is stored durably. The commit wakes the background
+service, and the consumers run after that. If Billing fails, Billing's handler is retried later, and the order stays committed.
 
 ### Each handler has its own inbox row
 
@@ -462,7 +566,7 @@ In the diagram, everything in the purple band runs as the user that the scope be
 
 ```mermaid
 sequenceDiagram
-    participant Sink as Module sink
+    participant Sink as In-process sink
     participant Scope as The module's scope
     participant Inbox
     participant Handler as BookShipment
@@ -495,7 +599,7 @@ services.AddModuleIntegrationEvents<ShippingContext>(module => module
   that option, a module begins a user for every message it handles.
 - Each handler gets its own scope, and the scope also ends when the handler fails.
 - You can call `Around` more than once. The scopes nest in the order you add them.
-- Every way a message reaches a module goes through the scopes: the module sink, and the receivers of pgmq, Wolverine
+- Every way a message reaches a module goes through the scopes: the in-process sink, and the receivers of pgmq, Wolverine
   and MassTransit.
 
 `IntegrationEventScopes.SystemBypassingRowAccess` runs the handlers as system work that no row access rule holds, which
@@ -506,13 +610,13 @@ system work only where the module says so, so the choice is written where the ha
 without a scope does not run its handlers. The delivery fails with a `NoCurrentUserException` that names the module, before
 the module's inbox is read, and the outbox or the transport retries it.
 
-### Limits of the module sink
+### Limits of the in-process sink
 
 A consumer cannot have its own retry schedule. One outbox row is one message. A consumer that keeps failing keeps the
 row pending until `MaxAttempts`. After that, the processor no longer picks up the row, and its `LastError` shows the
 failure. If one consumer needs a different retry policy, give it its own outbox table and its own processor.
 
-The module sink does not order messages ([Delivery guarantees](#delivery-guarantees)).
+The in-process sink does not order messages ([Delivery guarantees](#delivery-guarantees)).
 
 ## The generated registration
 
@@ -584,7 +688,7 @@ Line by line, this is everything the two modules register:
   the code that creates `PublishOrderPlaced` for each message. The published name also tells this process that it
   publishes `ordering.order-placed` itself, so a [transport](transports.md) does not ask a broker for it.
 - `contracts.Register<OrderPlacedV2>("ordering.order-placed", 2)` tells the contract registry which type to read a
-  payload of that name and version as. The module sink and the inbox read through this registry. Only the contracts
+  payload of that name and version as. The in-process sink and the inbox read through this registry. Only the contracts
   that this module's handlers take are listed. The contracts it publishes are not listed.
 - `module.Handle<OrderPlacedV2, RaiseInvoice>(...)` does three things:
   - it registers `RaiseInvoice` in the container as scoped, created by the lambda;
@@ -693,7 +797,7 @@ Application/
         CatalogPrices/
             CatalogPrice.cs
             IntegrationEvents/
-                Inbound/               RecordListedPrice, RecordChangedPrice
+                Inbound/               RecordPrice
 ```
 
 Every outbound class has an owner, because an aggregate raises every domain event. An inbound class belongs to the
@@ -703,7 +807,7 @@ aggregate or read model it changes. A module's `*.Contracts` project shows what 
 ## Using the inbox directly
 
 All delivery above is at least once, so a consumer will see the same message twice at some point. The inbox makes the
-repeat harmless. `SendToModules` uses the inbox for you. For a message from another source, use the inbox yourself:
+repeat harmless. `SendInProcess` uses the inbox for you. For a message from another source, use the inbox yourself:
 
 ```csharp
 protected override void OnModelCreating(ModelBuilder modelBuilder)
@@ -752,15 +856,19 @@ back both, and the next delivery applies the message cleanly.
 
 When a step fails, the inbox rolls back the transaction and the change tracker. It detaches everything the attempt
 started to track, including the inbox row. Without this, the next save on the same context would write the failed
-handler's changes without their row, and the retry would apply them a second time. The module sink runs all handlers
+handler's changes without their row, and the retry would apply them a second time. The in-process sink runs all handlers
 of a module on one context, so the next save is usually the next consumer's save. Entities that the context tracked
 before the attempt stay tracked.
+
+A handler can fail because it adds an entity whose key the context already tracks. Entity Framework throws, but the entry
+of the refused entity stays in the list of added entries with the state `Detached`. The inbox removes that entry from the
+list. The next message on the same context is then saved as usual, and the outbox retries only the failed message.
 
 In the diagram, the red band is the failed handler. Its transaction rolls back, and its rows are detached:
 
 ```mermaid
 sequenceDiagram
-    participant Sink as Module sink
+    participant Sink as In-process sink
     participant Inbox as Billing's inbox
     participant Context as BillingContext
     participant Db as Billing's database
@@ -923,7 +1031,7 @@ await inbox.ExecuteOnceAsync<OrderPlacedV2>(message, "billing.invoicer", (order,
 ```
 
 A version 1 message arrives, is deserialized as `OrderPlacedV1`, is upcast, and reaches the handler as
-`OrderPlacedV2`. The module sink does the same for every handler it calls. So a handler typed on the current contract
+`OrderPlacedV2`. The in-process sink does the same for every handler it calls. So a handler typed on the current contract
 keeps working when an older message arrives.
 
 ### Rules for versions
@@ -954,7 +1062,7 @@ parsing the body first.
 ```csharp
 options.UseOutbox<OrderingContext>(outbox =>
 {
-    outbox.SendToModules();
+    outbox.SendInProcess();
     outbox.AlsoDispatchInProcess = true;   // handlers inside this module, and the other modules
 });
 ```
@@ -962,7 +1070,10 @@ options.UseOutbox<OrderingContext>(outbox =>
 With `AlsoDispatchInProcess`, a local handler that throws fails the message before any sink sees it. This order is
 correct. Publishing a message whose local side effect failed would announce something that did not happen.
 
-Use the delegate for handlers inside the producing module, which may see the domain event. Use the module sink for
+`AlsoDispatchInProcess` calls the delegate with the domain event. `SendInProcess()` adds `InProcessSink`, which delivers
+the published contract to the modules in this process that registered a handler for the contract.
+
+Use the delegate for handlers inside the producing module, which may see the domain event. Use the in-process sink for
 everything outside that module.
 
 A processor with neither a sink nor a delegate throws an `InvalidOperationException` when it is created. The message
@@ -981,7 +1092,7 @@ table with different failure modes, and this package does not have it. So with t
 sinks must handle a repeat. If one of your transports cannot, give it its own outbox table and its own processor, or
 put a queue in front of it.
 
-The module sink is the exception, because it keeps that record itself. Each consuming module has an inbox row per
+The in-process sink is the exception, because it keeps that record itself. Each consuming module has an inbox row per
 consumer, so the module's handlers keep their progress across a retry.
 
 ## Delivery guarantees
@@ -991,19 +1102,22 @@ consumer, so the module's handlers keep their progress across a retry.
   message. No step is exactly once on the wire.
 - **Two narrow exceptions.** With
   [`DeliverInTransaction`](transports.md#postgres-queues-pgmq) and a sink that writes to the
-  same database, the delivery and the mark commit together, so that one step does not repeat. And the module sink's
+  same database, the delivery and the mark commit together, so that one step does not repeat. And the in-process sink's
   inbox rows make a consumer skip a message it already applied.
 - **More replicas do not add deliveries.** Every host that runs the background service polls the same outbox table.
   Each batch claims its rows with a lease first, so two processors do not deliver one message both. A message can
   still go out twice when one delivery takes longer than half of `OutboxOptions.LeaseDuration`, 5 minutes by
   default. See [Several processors on one table](event-delivery.md#several-processors-on-one-table).
 - **Idempotency is keyed on `MessageId`.** It is the domain event's `EventId`, the same on every delivery, and the
-  inbox stores it. If you write your own deduplication, key it on `MessageId` only.
+  inbox stores it. An event with [several contracts](#one-domain-event-with-several-contracts) has a `MessageId` per
+  contract. If you write your own deduplication, key it on `MessageId` only.
 - **The inbox remembers a message only as long as its row exists.** With [retention](#keeping-the-tables-small), a
   message that arrives again after its row was deleted is applied again.
 - **Order is best effort.** The processor loads the oldest rows first. But a failed message is retried after messages
   written later, two processors can interleave, and a queue has its own order. Do not depend on delivery order.
-- **Delivery is not immediate.** It happens on the next poll of the background service, after the commit.
+- **Delivery happens after the commit.** The commit wakes the background service of the same process. A commit in a
+  process without that service waits for the next poll. See
+  [Running the processor](event-delivery.md#running-the-processor).
 - **Nothing is lost, and nothing is published for a rolled-back transaction.** The outbox guarantees this, because the
   same transaction writes the rows and the aggregate.
 
@@ -1204,7 +1318,7 @@ and weeks for the inbox.
   [how an event is named](domain-events.md#stable-names).
 - [Delivering domain events](event-delivery.md): the outbox itself, the processor, retries and `MaxAttempts`.
 - [GraphQL](graphql.md#pushing-integration-events-to-subscribers): the subscription sink.
-- `Tests/DTS.DDD.EntityFramework.Tests/ModuleIntegrationEventTests.cs`: the module sink, and retries per consumer.
+- `Tests/DTS.DDD.EntityFramework.Tests/ModuleIntegrationEventTests.cs`: the in-process sink, and retries per consumer.
 - `Tests/DTS.DDD.EntityFramework.Tests/OutboundIntegrationEventTests.cs`: the outbound classes.
 - `Tests/DTS.DDD.Analyzers.Tests/Integrations/IntegrationEventsGeneratorTests.cs`: the generated registration and
   DDD00033.

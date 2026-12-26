@@ -103,7 +103,7 @@ sequenceDiagram
         Save->>Db: one transaction: the order and one outbox row per event
     end
     Note over Code,Db: committed, and nothing has been delivered yet
-    loop every polling interval
+    loop after a commit, and every polling interval
         Processor->>Db: due rows, oldest first
         Processor->>Target: deliver each event
         alt delivered
@@ -412,6 +412,7 @@ lengths below.
 | `OccurredAt` | `DateTimeOffset` | Taken from the event |
 | `AggregateType` | `string?`, 512 | CLR type name of the aggregate that raised the event |
 | `AggregateId` | `string?`, 256 | The aggregate's key as text, with the parts joined by `\|` |
+| `TraceParent` | `string?`, 128 | The W3C `traceparent` of the activity that was current at the save. `null` without an activity. See [The delivery of an outbox message](telemetry.md#the-delivery-of-an-outbox-message) |
 | `CreatedAt` | `DateTimeOffset` | When the row was written |
 | `ProcessedAt` | `DateTimeOffset?` | When the handlers succeeded. `null` while the message is pending |
 | `Attempts` | `int` | How many deliveries were attempted |
@@ -547,9 +548,28 @@ builder.Services.AddOutboxBackgroundService<OrderingContext>(
 ```
 
 `AddOutboxBackgroundService` registers the processor, the polling options and the hosted service. `batchSize`
-defaults to 100. On each tick the service drains the outbox, batch after batch, until a batch delivers nothing. Each
-batch runs in a new service scope, so the processor and the handlers get a new context. A failure in a tick is
-logged, and the next tick tries again.
+defaults to 100. The service drains the outbox, batch after batch, until a batch delivers nothing. Each
+batch runs in a new service scope, so the processor and the handlers get a new context. A failure in a drain is
+logged, and the next drain tries again.
+
+A drain starts at three moments:
+
+- When the host starts.
+- After a commit in the same process that wrote rows to the outbox of `TContext`. For a save inside a transaction that
+  your code began, the commit of that transaction wakes the service. The interceptors of `UseDDDToolkit` give the signal.
+- When `pollingInterval` has passed since the last drain. This poll delivers the retries that are due, and the rows of
+  a process that stopped before it delivered them.
+
+The signal carries no message. The service claims its rows in the same way after a signal and after a poll. When two
+replicas wake at the same moment, one of them claims each row and delivers it. When one or more commits happen during a
+drain, the service runs one more drain after it.
+
+The rows of these commits wait for the poll:
+
+- A commit in a process that does not run the service for this context, such as a separate worker or a script. The
+  signal does not leave the process.
+- The commit of a `TransactionScope`. The save sets the signal before that commit, so the service finds no rows yet.
+- The commit of a `DbTransaction` by your code instead of by Entity Framework. That commit sets no signal.
 
 To run the processor yourself, from a job scheduler or a test, register the processor alone:
 
@@ -579,6 +599,65 @@ Cancellation stops the batch before the next message, and the delivery receives 
 finished, the processor still saves its outcome, the mark or the failure. That save may run for 5 seconds after
 cancellation was requested. So a message that was delivered just before the host stopped is marked, and is not
 delivered again. The messages that the batch did not reach are released, so another processor can claim them at once.
+
+### Delivering several messages at the same time
+
+By default the background service delivers one message at a time. A handler that takes 500 ms then holds up every message
+behind it. For example, a customer imports 2,000 orders, and the first order of another customer waits until the import is
+delivered.
+
+`DeliverInParallel` delivers messages with different keys at the same time. Messages with the same key keep their order:
+
+```csharp
+options.UseOutbox<OrderingContext>(outbox =>
+{
+    outbox.AddOrderingIntegrationEvents();
+    outbox.DeliverInParallel(4, domainEvent => (domainEvent as ICustomerEvent)?.CustomerId);
+});
+```
+
+The first argument, `maxDeliveries`, is the limit. It is the highest number of deliveries at one moment in this process.
+The second argument, `orderKey`, is a function that returns the key of an event. `ICustomerEvent` is an interface of your
+own module with the id of the customer. In an application with tenants, the tenant is a good key.
+
+The diagram shows a limit of two. Green: messages that are delivered now. Grey and dashed: messages that wait for the
+message before them.
+
+```mermaid
+flowchart LR
+    subgraph ada["Customer Ada"]
+        direction LR
+        a1["<b>Order 1</b><br/><small>delivered now</small>"] --> a2["<b>Order 2</b><br/><small>waits</small>"] --> a3["<b>Order 3</b><br/><small>waits</small>"]
+    end
+    subgraph leo["Customer Leo"]
+        direction LR
+        l1["<b>Order 4</b><br/><small>delivered now</small>"]
+    end
+    classDef good fill:#1f8a5b26,stroke:#1f8a5b
+    classDef muted fill:none,stroke:#9a9ab5,stroke-dasharray:4 3,color:#9a9ab5
+    class a1,l1 good
+    class a2,a3 muted
+```
+
+| Event | Order |
+|---|---|
+| The function returns a key | The messages with that key are delivered one after the other |
+| The function returns `null`, or you pass no function | The messages of the same aggregate are delivered one after the other |
+| The function returns `null`, and the event has no aggregate | The message waits for no other message |
+
+- The service delivers one message of a key and then moves on to the next key that has messages. A key with many messages
+  therefore has at most one running delivery. The other deliveries of the limit stay free for other keys.
+- The service claims at most 10 batches ahead to find other keys. With the default `batchSize` of 100, a message behind
+  more than 1,000 other messages waits until the service has delivered a part of them.
+- A failed message is retried later, and the messages behind it do not wait. This is the same as without
+  `DeliverInParallel`.
+- Two processes on one table can deliver two messages with the same key at the same time.
+
+Each delivery runs in its own service scope with its own context, and each in-process consumer uses the context of its
+module. Keep the limit well below the size of the connection pool. The handlers must be safe to run at the same time for
+different keys. The service calls the key function outside a delivery, so let it read only the event.
+
+`ProcessPendingAsync` always delivers one message at a time.
 
 ### Failures, retries and poison messages
 
@@ -717,7 +796,7 @@ events its own outbox, registered by that module:
 services.AddDDDToolkitEntityFramework(options => options.UseOutbox<OrderingContext>(outbox =>
 {
     outbox.RegisterEventsFromAssemblyContaining<Order>();
-    outbox.SendToModules();
+    outbox.SendInProcess();
 }));
 
 services.AddOutboxBackgroundService<OrderingContext>(TimeSpan.FromSeconds(2));
@@ -757,9 +836,11 @@ context.
   deliver the message again. Together with the crash window before `ProcessedAt` is written, this keeps delivery
   at-least-once. Handlers must be idempotent, keyed on `EventId`, which is `OutboxMessage.Id`.
 - **Two claims at the same moment can leave one processor idle.** Both claims pick the same oldest rows. The second
-  finds them held and claims nothing, so that processor's drain ends until its next tick. The claim does not use
+  finds them held and claims nothing, so that processor's drain ends until its next signal or poll. The claim does not use
   `FOR UPDATE SKIP LOCKED`, which Entity Framework does not write for every provider.
-- **Delivery is not immediate.** It happens on the next poll after the commit.
+- **Delivery happens after the commit.** The caller that saved does not wait for the handlers, so a read right after the
+  save can still see the old data of another module. See [Running the processor](#running-the-processor) for the commits
+  that wait for the next poll.
 - **Two sinks share one row.** When a message goes to more than one sink and one sink refuses it, the whole message
   is retried, and the sinks that accepted it receive it again. See
   [Integration events](integration-events.md#when-one-sink-fails-and-another-does-not).

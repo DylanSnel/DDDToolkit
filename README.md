@@ -4,7 +4,7 @@ Source generators that remove the repetitive parts of domain driven design in .N
 intent with an attribute; the generator writes the base type, the equality members, the identifier
 plumbing, the persistence mapping and the API conversions.
 
-**Documentation:** [dylansnel.github.io/DDDToolkit](https://dylansnel.github.io/DDDToolkit/), the
+**Documentation:** [dylanstechstack.github.io/DDDToolkit](https://dylanstechstack.github.io/DDDToolkit/), the
 [`docs/`](docs) folder as a site.
 
 ```csharp
@@ -72,17 +72,20 @@ public partial class Order { }
 | [Access requirements](docs/access-requirements.md) | What a command or a query requires of its caller, the checks that hold it to that before the handler, and the behavior written for the toolkit's mediator |
 | [How a request is checked](docs/how-a-request-is-checked.md) | One request followed from the attribute on it to the rows it touches: the generated requirement, the module's checks, the statement the access check sends, the caller on the connection and the policies, with a walk-through to click through |
 | [Rate limits](docs/rate-limits.md) | A catalogue of named limits, `[RateLimited]` on a command or a query, one limit for every HTTP request, trusted networks and numbers from configuration |
+| [Traces and metrics](docs/telemetry.md) | The activity and `dts.request.duration` of each request in the mediator, the delivery of an outbox message in the trace of its request, the names in `DtsTelemetry`, object storage, and `AddDtsOpenTelemetry` of DTS Pro with the route template in `url.path`, Npgsql, HotChocolate and Communication |
 | [Integration events](docs/integration-events.md) | Contracts between modules, the outbox and the inbox, versioning |
 | [Transports](docs/transports.md) | Carrying integration events out of the process: pgmq, Wolverine, MassTransit, or a sink of your own |
 | [Tenancy](docs/tenancy/overview.md) | The first supporting domain: what it is for, what it does and does not do, and how its pieces connect |
 | [Tenancy: the tutorial](docs/tenancy/tutorial.md) | Tenancy built into an application step by step: why each step, the whole files, and what they do |
 | [Tenancy: your module](docs/tenancy/your-module.md) | The module that holds Tenancy: its packages, the model, your own classes and ids, the context and the registration, and calling its services |
 | [Tenancy: roles and permissions](docs/tenancy/roles-and-permissions.md) | The permission catalogue, the starter roles a new tenant gets and how they follow your changes, who may give a role, and containment |
+| [Tenancy: licences for outside seats](docs/tenancy/seat-licences.md) | Free and paid seats for people from outside the organization, the class of action of a permission, and the change of a licence |
 | [Tenancy: who may do what](docs/tenancy/who-may-do-what.md) | Who acts and Tenancy's queries about the caller, what a request requires of its caller, and what a module reads of Tenancy |
 | [Tenancy: keeping tenants apart](docs/tenancy/keeping-tenants-apart.md) | The query filter and the save check that keep every read and save in the caller's tenant, and system work |
 | [Tenancy: names and languages](docs/tenancy/names-and-languages.md) | Turning the ids a module answers into names, how a seat is shown, and refusals and role names in the reader's language |
 | [Tenancy: invitations](docs/tenancy/invitations.md) | Inviting a person without an account yet into a tenant, with a unit and a role waiting |
 | [Tenancy: tenant domains](docs/tenancy/domains.md) | A mail domain that a tenant verifies with a DNS TXT record, SSO for that domain, and the login policy for an address |
+| [Tenancy: joining through a verified domain](docs/tenancy/joining.md) | Asking for a seat through a verified domain without an invitation, the join policies `Closed`, `OnApproval` and `Open`, and approving or declining a request |
 | [Tenancy: operators and history](docs/tenancy/operators-and-history.md) | The application's operators across tenants, who wrote and changed each row, and the access history |
 | [Tenancy on Postgres](docs/tenancy/postgres.md) | Tenancy's rules as row level security policies and functions in Postgres, how to set them up, and what they stop |
 | [Tenancy: DataLoaders](docs/tenancy/dataloaders.md) | The GreenDonut DataLoaders of DTS Pro over Tenancy's services, what each key gets, and where the generator writes the classes |
@@ -92,8 +95,8 @@ public partial class Order { }
 | [Tenancy sample: try it](docs/tenancy/sample/try-it.md) | Running the sample, its UI, one call followed to its refusal, and the presets that each break one rule |
 | [Tenancy sample: design choices](docs/tenancy/sample/design-choices.md) | Every Tenancy design choice with its code, something to try in the sample, and the test that holds it |
 | [Tenancy: design and limits](docs/tenancy/design.md) | Why Tenancy is shaped the way it is, what it does not do, and upgrading from key to permission |
-| [Tenancy API: aggregates and entities](docs/tenancy/reference/aggregates.md) | Generated from the code: the templates of tenant, organization, unit, seat, role, invitation and tenant domain, with their value objects, invariants and events |
-| [Tenancy API: services](docs/tenancy/reference/services.md) | Generated from the code: `TenantService`, `OrganizationService`, `SeatService`, `RoleService`, `InvitationService` and `TenantDomainService`, the repositories a storage package implements, and the registration a host calls |
+| [Tenancy API: aggregates and entities](docs/tenancy/reference/aggregates.md) | Generated from the code: the templates of tenant, organization, unit, seat, role, invitation, tenant domain and join request, with their value objects, invariants and events |
+| [Tenancy API: services](docs/tenancy/reference/services.md) | Generated from the code: `TenantService`, `OrganizationService`, `SeatService`, `RoleService`, `InvitationService`, `TenantDomainService` and `JoinService`, the repositories a storage package implements, and the registration a host calls |
 | [Tenancy API: catalogue and starter roles](docs/tenancy/reference/catalogue.md) | Generated from the code: permissions, the catalogue, starter roles and their sync |
 | [Tenancy API: access manager and users](docs/tenancy/reference/access.md) | Generated from the code: `TenancyAccessManager`, the Tenancy user, actors, tenant selection and the requirement attributes, `[Operator]` among them |
 | [Tenancy API: queries and row access](docs/tenancy/reference/queries.md) | Generated from the code: `db.Tenancy()` and its queries, the read model, the projection and the row access rules |
@@ -113,9 +116,40 @@ public partial class Order { }
 | [Membership API: rules and permissions](docs/membership/reference/rules.md) | Generated from the code: `MembershipRules`, where the roles come from, the permissions on a resource and their settings, reach from above, and who a member is |
 | [Membership API: services and access](docs/membership/reference/services.md) | Generated from the code: the member service, the role service, who may be a member, `MembershipAccessManager`, the requirements and the resource access contracts |
 | [Membership API: refusals](docs/membership/reference/refusals.md) | Generated from the code: every refusal code, the codes of one resource, and their texts |
+| [Clients](docs/clients/overview.md) | A supporting domain for the clients of an application: its scope, its packages, how the classes connect and how other modules use a client |
+| [Clients: declaring and changing clients](docs/clients/using-clients.md) | The templates, the tables, the registration, `IClientService`, organizations above and below, the DataLoaders, the events and the errors |
+| [Operators](docs/operators/overview.md) | A supporting domain for the people who run an application: its scope, its packages, the steps of the access check and how `[RequiresOperatorPermission]` differs from `[Operator]` |
+| [Operators: declaring and changing operators](docs/operators/using-operators.md) | The templates, the roles, the registration, `IOperatorService`, the first operator, the row access rules, the events and the errors |
+| [Support access](docs/support-access/overview.md) | An optional part of Tenancy for operators who read what one seat reads, with the consent of that seat: its scope, its packages and the steps of the access check |
+| [Support access: asking for access and giving consent](docs/support-access/using-support-access.md) | The templates, the registration, the requests, `ISupportAccessService`, the row access rules, the events and the errors |
+| [Erasure](docs/erasure/overview.md) | A supporting domain for a request to erase the personal data of a person: its scope, its packages, the classes and the integration events between the modules |
+| [Erasure: requesting and carrying out an erasure](docs/erasure/using-erasure.md) | The templates, the modules of a scope, the handler of a module, the receipt, `IErasureService`, the row level security, the events and the refusals |
+| [Audit](docs/audit/overview.md) | A supporting domain for the history of records. One table has the actor, the changed values and the time of each change, for every module |
+| [Audit: recording changes](docs/audit/recording.md) | `[Audited]` and `[AuditScope]`, `AddAudit`, the kinds of values, hidden values and actions without a change |
+| [Audit: storing and reading entries](docs/audit/storing-and-reading.md) | The table and its retention, the row access rules, `IAuditReader`, the DataLoader and Audit with Tenancy |
+| [Worklist](docs/worklist/overview.md) | A supporting domain for one list with the open work of a person, with one row per person for the work of every module |
+| [Worklist: publishing work](docs/worklist/publishing-work.md) | `WorkAssignment` for a person or a role, the mapping class with `WorkItemChangedV1`, and the deadline |
+| [Worklist: storing and reading the list](docs/worklist/storing-and-reading.md) | The registration, the tables, the row access rules, `IWorklistReader` and the DataLoader |
 | [Storage](docs/storage/overview.md) | A supporting domain for files: stored files with kinds, uploads through signed URLs, slots, usage per category and kind, and the sweep |
+| [Jobs](docs/jobs/overview.md) | A supporting domain for background work: a job in the transaction of the change, claims, progress, attempts and one waiting job per key |
+| [Declare, add and run jobs](docs/jobs/using-jobs.md) | The job class and its kinds, the registration, `JobQueue.EnqueueAsync`, a handler, the options and the states of a job |
+| [Jobs with Tenancy](docs/jobs/tenancy.md) | `IJobScope<TJob>` for a worker that runs each job in its tenant, and the row access rules of the table `Jobs` on Supabase |
+| [Document conversion](docs/document-conversion/overview.md) | `IDocumentConverter` for a Word document to a PDF, with Gotenberg as the provider |
+| [Features](docs/features/overview.md) | A supporting domain for the parts of an application that a tenant can have or miss: its scope, its packages and how the classes connect |
+| [Features: declaring and changing](docs/features/using-features.md) | The catalogue, the classes, the registration, `[RequiresFeature]`, `FeatureService` and features per resource |
+| [Features: copy of the facts per module](docs/features/copies.md) | The events, the table `FeatureCopies` and the handlers of a module |
+| [Features: when a feature is active](docs/features/rules.md) | The order of the rules, the override, the grant, the switch and the lock |
+| [Branding](docs/branding/overview.md) | A supporting domain for the house style of a tenant: its scope, its packages and how the classes connect |
+| [Theme colours of an owner](docs/branding/colours.md) | The class of the application, `IBrandingService`, the event and the errors |
+| [Mail colours and logo slots](docs/branding/mail-colours-and-logos.md) | `MailPalette` for the colours of a mail, and `BrandImageSlots` for the logo that replaces a missing logo |
+| [Extensibility](docs/extensibility/overview.md) | A supporting domain for customizable fields per tenant: its scope, its packages and how the pieces connect |
+| [Declaring and changing fields](docs/extensibility/using-fields.md) | The classes, the tables, `IFieldService`, the filters, the GraphQL types and the errors |
 | [Membership API: Entity Framework](docs/membership/reference/entity-framework.md) | Generated from the code: the public API of the Entity Framework package |
 | [Membership API: Postgres](docs/membership/reference/postgres.md) | Generated from the code: the public API of the Postgres package |
+| [Communication](docs/communication/overview.md) | A supporting domain for the messages an application sends: `MailService`, your own `IMailTransport`, secret mails, and the start-up checks |
+| [Notifications](docs/communication/notifications.md) | Notifications in the application, deliveries with retries, preferences, daily, weekly and Own week overview mails, unsubscribe links and push |
+| [Push messages to phones](docs/communication/phone-push.md) | `AddExpoPush`: push messages through Expo, the token of a phone, the content of a message, retries and receipts |
+| [Outbound check](docs/outbound/overview.md) | The check for every message that leaves the product: the environments `Production`, `Sandbox` and development, open channels, your own allowlist and a virtual inbox |
 | [What the packages guarantee](docs/package-guarantees.md) | Each rule of Tenancy and Membership about kinds of seat, role sets and places, with the test class that proves it |
 | [Design principles](docs/design-principles.md) | The rules the toolkit's packages follow, each with its reason: what the application writes, how a package plugs in, the domain, access and names |
 | [Writing your own supporting domain](docs/writing-a-supporting-domain.md) | Shipping a domain as a package that applications extend with their own ids and classes, without losing its rules |
@@ -138,18 +172,18 @@ enforce, the wiring for Entity Framework and modules, and the fix for every DDD 
 This repository is also a Claude Code plugin marketplace, so in Claude Code:
 
 ```text
-/plugin marketplace add DylanSnel/DDDToolkit
+/plugin marketplace add DylansTechStack/DDDToolkit
 /plugin install dddtoolkit@dddtoolkit
 ```
 
-For another agent, `npx skills add DylanSnel/DDDToolkit` installs it, or copy the folder into the
+For another agent, `npx skills add DylansTechStack/DDDToolkit` installs it, or copy the folder into the
 agent's skills directory.
 
-**The docs as text.** The site serves [`llms.txt`](https://dylansnel.github.io/DDDToolkit/llms.txt), an
+**The docs as text.** The site serves [`llms.txt`](https://dylanstechstack.github.io/DDDToolkit/llms.txt), an
 index of the pages with what each covers, and
-[`llms-full.txt`](https://dylansnel.github.io/DDDToolkit/llms-full.txt), all of them in one file. Every
+[`llms-full.txt`](https://dylanstechstack.github.io/DDDToolkit/llms-full.txt), all of them in one file. Every
 page is also plain Markdown at its own address with `.md` added, such as
-[`docs/invariants.md`](https://dylansnel.github.io/DDDToolkit/docs/invariants.md).
+[`docs/invariants.md`](https://dylanstechstack.github.io/DDDToolkit/docs/invariants.md).
 
 **The diagnostics.** Every DDD diagnostic carries a link to its entry in [Diagnostics](docs/diagnostics.md),
 so an IDE opens it from the error list and an agent that reads the build output can follow it.
@@ -213,10 +247,53 @@ not published on nuget.org. Their docs are on this site.
 | `DylansTechStack.Pro.Membership` | [Membership](docs/membership/overview.md), a supporting domain: access to a resource through its members, the roles they hold for a period, and roles a customer makes. No database in it. Its generator writes the member list on your aggregate. |
 | `DylansTechStack.Pro.Membership.Abstractions` | Membership's markers for domain classes, `[At]` on the property that says where a resource hangs. Membership's package references it. |
 | `DylansTechStack.Pro.Membership.EntityFramework` | A resource's members in a context of your own, mapped by convention, a registration named after each resource, and queries inside your own statements (`db.Boards.WhereIHold(permission)`). Its generator joins a resource to Tenancy where an application has both. |
+| `DylansTechStack.Pro.Membership.Tenancy` | Connects a resource's members to the roles of Tenancy: a starter role that makes a member an owner, and which roles a member can hold. |
 | `DylansTechStack.Pro.Membership.Postgres` | A resource's access queries as SQL functions for your row access rules, and a start-up check. |
+| `DylansTechStack.Pro.Clients` | [Clients](docs/clients/overview.md), a supporting domain: organizations and persons with contacts, locations and a log of notes. The package contains no database code. |
+| `DylansTechStack.Pro.Clients.Abstractions` | The value objects of Clients, such as `ClientName` and `PostalAddress`, for a contracts project. |
+| `DylansTechStack.Pro.Clients.EntityFramework` | The tables of Clients in a context of your own, the repositories and the registration of the services. |
+| `DylansTechStack.Pro.Clients.DataLoaders` | GreenDonut DataLoaders for clients, contacts, locations, notes and the clients above and below a client. |
+| `DylansTechStack.Pro.Clients.Kvk` | A search for companies in the Dutch trade register, through the Zoeken API of the Dutch chamber of commerce (KVK). |
+| `DylansTechStack.Pro.Clients.Tenancy` | The tenant on every new client and note. |
+| `DylansTechStack.Pro.Operators` | [Operators](docs/operators/overview.md), a supporting domain for the people who run the application. The roles are in code or in a table. The package contains no database code. |
+| `DylansTechStack.Pro.Operators.Abstractions` | The value objects of Operators, such as `OperatorAddress` and `OperatorRoleKey`, for a contracts project. |
+| `DylansTechStack.Pro.Operators.EntityFramework` | The tables `Operators`, `OperatorRoleGrants` and `OperatorRoles`, the repositories and the registration of the services. |
+| `DylansTechStack.Pro.Operators.Postgres` | The access function `holds_operator_permission` for the row access rules of an application with stored roles. |
+| `DylansTechStack.Pro.Operators.DataLoaders` | A GreenDonut DataLoader for operators by id. |
+| `DylansTechStack.Pro.Tenancy.SupportAccess` | [Support access](docs/support-access/overview.md), an optional part of Tenancy. An operator reads what a seat reads, after that seat gave consent. The package contains no database code. |
+| `DylansTechStack.Pro.Tenancy.SupportAccess.Abstractions` | The value objects of Support access, such as `SupportReason` and `SupportOperatorName`, for a contracts project. |
+| `DylansTechStack.Pro.Tenancy.SupportAccess.EntityFramework` | The tables of Support access in the context with the tables of Tenancy, the repository and the registration of the service. |
+| `DylansTechStack.Pro.Erasure` | [Erasure](docs/erasure/overview.md), a supporting domain for requests to erase the personal data of a person. A request has one step per module. The package contains no database code. |
+| `DylansTechStack.Pro.Erasure.Abstractions` | The value objects of Erasure, such as `ErasureScope` and `ErasureModule`, for a contracts project. |
+| `DylansTechStack.Pro.Erasure.EntityFramework` | The tables of the requests in a context of your own, the table of the receipts in each module that erases rows, and the registration of the service. |
+| `DylansTechStack.Pro.Audit.Abstractions` | `[Audited]`, `[AuditScope]` and `AuditCategory`, for a domain project. |
+| `DylansTechStack.Pro.Audit` | [Audit](docs/audit/overview.md), a supporting domain. The package has the entry, its values and the interfaces to record and read. It references no database. |
+| `DylansTechStack.Pro.Audit.EntityFramework` | Records the changes of a context through its outbox, stores the entries of every module in one table and deletes expired entries. |
+| `DylansTechStack.Pro.Audit.Tenancy` | The tenant on every entry, the reader for the current tenant and `KeepAccessEvents()`. |
+| `DylansTechStack.Pro.Audit.DataLoaders` | A GreenDonut DataLoader for a page of the history of a record. |
+| `DylansTechStack.Pro.Worklist.Abstractions` | `WorkAssignment` and its errors, for a domain project. |
+| `DylansTechStack.Pro.Worklist` | [Worklist](docs/worklist/overview.md), a supporting domain. The package has the row, the integration events `WorkItemChangedV1` and `WorkItemsChangedV1` and the interface to read the list. It references no database. |
+| `DylansTechStack.Pro.Worklist.EntityFramework` | The tables `WorkItems` and `WorkItemVersions` in a context of your own, the handler that stores the rows and the reader. |
+| `DylansTechStack.Pro.Worklist.Tenancy` | The tenant on every row and the reader for the current tenant. |
+| `DylansTechStack.Pro.Worklist.DataLoaders` | A GreenDonut DataLoader for the list of a person. |
 | `DylansTechStack.Pro.Storage` | [Storage](docs/storage/overview.md), a supporting domain: stored files with kinds, uploads through signed URLs, slots, usage and the sweep. No database in it. |
 | `DylansTechStack.Pro.Storage.EntityFramework` | The table `StoredFiles` in a context of your own, its repository and the registration of the service and the sweep. |
 | `DylansTechStack.Pro.Storage.Tenancy` | The tenant on every new stored file and first in its object path. |
+| `DylansTechStack.Pro.Jobs` | [Jobs](docs/jobs/overview.md), a supporting domain: the queue, the runner, the handlers and the progress of background work. No database in it. |
+| `DylansTechStack.Pro.Jobs.EntityFramework` | The table `Jobs` in a context of your own, its repository and the registration of the queue, the runner and the worker. |
+| `DylansTechStack.Pro.DocumentConversion` | [Document conversion](docs/document-conversion/overview.md): `IDocumentConverter` for a Word document to a PDF, through Gotenberg. |
+| `DylansTechStack.Pro.Features` | [Features](docs/features/overview.md), a supporting domain: a catalogue of features, rollout rules, grants, switches and `[RequiresFeature]`. The package contains no database code. |
+| `DylansTechStack.Pro.Features.EntityFramework` | The tables of Features in a context of your own, the store of `FeatureService`, and the table `FeatureCopies` for a module with a copy. |
+| `DylansTechStack.Pro.Features.Tenancy` | The tenant on every new grant, switch and label assignment. |
+| `DylansTechStack.Pro.Branding` | [Branding](docs/branding/overview.md), a supporting domain: the theme colours of a tenant or another owner, the event and the errors. The package contains no database code. |
+| `DylansTechStack.Pro.Branding.Abstractions` | `HexColor`, `MailPalette` and `BrandImageSlots`, for a contracts project. The package `DylansTechStack.Pro.Branding` references this package. |
+| `DylansTechStack.Pro.Branding.EntityFramework` | The table `Branding` in a context of your own, its repository and the registration of the service. |
+| `DylansTechStack.Pro.Branding.DataLoaders` | A GreenDonut DataLoader that reads the branding of several owners in one query. |
+| `DylansTechStack.Pro.Extensibility` | [Extensibility](docs/extensibility/overview.md), a supporting domain: `[Extensible]`, the fields of a tenant, the events and the errors. The package has no database code. |
+| `DylansTechStack.Pro.Extensibility.EntityFramework` | The tables and the column `Fields` in the context of the application, and the filters and sort orders on the fields. |
+| `DylansTechStack.Pro.Extensibility.Tenancy` | The current tenant on every new copy of the fields. |
+| `DylansTechStack.Pro.Extensibility.DataLoaders` | A GreenDonut DataLoader that reads the fields per record kind in one query. |
+| `DylansTechStack.Pro.Extensibility.HotChocolate` | The GraphQL types and inputs of customizable fields. |
 
 Requires .NET 10 or .NET 11. Every runtime package has a `net10.0` build and a `net11.0` build. The `net11.0` build
 depends on Entity Framework Core 11, ASP.NET Core 11 and Npgsql 11. The generators themselves target `netstandard2.0` and carry no runtime

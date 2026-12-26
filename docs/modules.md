@@ -232,7 +232,7 @@ var host = new ModuleHost(
     ModuleDatabase.Postgres(connectionString),
     outbox =>
     {
-        outbox.SendToModules();   // Catalog to Ordering, in the same process
+        outbox.SendInProcess();   // Catalog to Ordering, in the same process
         outbox.SendToPgmq();      // everything the other services handle
     });
 
@@ -472,7 +472,7 @@ For them the property only names their generated code:
   test project by the property its test SDK sets: `IsTestProject` or `IsTestingPlatformApplication`.
 - **A project that sets `DDD_DeclareModule` to false.** This is rare. It is a project whose generated code needs a
   name of its own (`Add{Name}Converters` and the others), and that is not a module. Examples are a shared kernel that
-  every module uses without publishing anything, and a package of templates that becomes part of whichever module
+  every module uses without publishing anything ([A shared kernel](#a-shared-kernel)), and a package of templates that becomes part of whichever module
   declares a class with them. Set the property next to `DDD_Module`:
 
 ```xml
@@ -619,6 +619,95 @@ problem would show up only as DDD00022 in the other modules.
 
 </details>
 
+### A shared kernel
+
+A shared kernel is a project without a module that holds the ids and value objects that more than one module uses.
+In the webshop, every module counts in `Money`. A contracts project of a module can name a type of the shared
+kernel, for example a `UserId` on a request that another module sends.
+
+Mark the project with `[assembly: SharedKernel]`:
+
+**SharedKernel/AssemblyInfo.cs**
+
+```csharp
+[assembly: DTS.DDD.Abstractions.Attributes.SharedKernel]
+```
+
+The shared kernel then references `DTS.DDD` and `DTS.DDD.Analyzers` only. The generators of each module that
+references it write what its types need:
+
+- `Add{Module}Converters()` registers a `SingleValueConverter<T, TValue>` for each public id and single value object
+  of the shared kernel.
+- `Add{Module}GraphQlRuntimeBindings()` binds each of them to the [default scalar](graphql.md#the-default-scalar-mapping)
+  of its value.
+- The core generator marks each `[ValueObject]` record `[ComplexType]`, in the shared kernel itself, so Entity Framework
+  stores it inline in the table of the entity that holds it.
+
+Two modules that store the same `UserId` both register its converter, each in its own context. A context over both
+modules receives the same converter twice, and the model stays the same.
+
+A shared kernel that references `DTS.DDD.EntityFramework` or `DTS.DDD.HotChocolate` gets the analyzers of those
+packages, and so does every project that references the shared kernel. A contracts project then gets a converter
+method of its own and the bindings of HotChocolate. Leave those packages out of the shared kernel. A type of a shared
+kernel that has its own nested converter or provider keeps it, and the shared kernel's own registration registers it.
+
+An assembly without a module and without `[assembly: SharedKernel]` is left alone, such as a package. Its own
+registration registers its types.
+
+The attribute has no effect in an assembly that declares a module. A project that sets `DDD_Module` for the name of
+its generated code also sets `DDD_DeclareModule` to false, as below.
+
+### A bridge between two modules
+
+A bridge is a project of one module that runs in the host of a second module. In the webshop, Ordering serves the
+shipments of an order at `/orders/{order}/shipments`. The project `Examples.Webshop.Ordering.Shipping` holds that
+endpoint. The endpoint reads the table of Shipping through `ShippingContext`, a type that Shipping does not publish.
+No project of Ordering or Shipping references the bridge. The host references the bridge. A host that runs both
+modules maps the endpoint.
+
+The diagram shows the project references (purple: the bridge; green: the projects that the bridge references; grey:
+the project of Ordering, which the bridge does not reference):
+
+```mermaid
+flowchart LR
+    host["<b>Host</b><br/><small>MapOrderShipmentsEndpoints</small>"]
+    bridge["<b>Ordering.Shipping</b><br/><small>module Ordering, bridge into Shipping</small>"]
+    ordering["<b>Ordering</b>"]
+    contracts["<b>Ordering.Contracts</b>"]
+    shipping["<b>Shipping</b><br/><small>ShippingContext</small>"]
+    host --> bridge
+    host --> ordering
+    host --> shipping
+    bridge --> contracts
+    bridge --> shipping
+    classDef strong fill:#5b2ec933,stroke:#5b2ec9,stroke-width:2px
+    classDef good fill:#1f8a5b26,stroke:#1f8a5b
+    classDef muted fill:none,stroke:#9a9ab5,stroke-dasharray:4 3,color:#9a9ab5
+    class bridge strong
+    class contracts,shipping good
+    class ordering muted
+```
+
+The bridge declares its module and names the second module with `[assembly: ModuleBridge]`:
+
+**Examples/Modules/Ordering/Examples.Webshop.Ordering.Shipping/Module.cs**
+
+```csharp
+[assembly: Module("Ordering")]
+[assembly: ModuleBridge("Shipping")]
+```
+
+Then:
+
+- DDD00022 reports no type of Shipping in the bridge. The bridge still gets DDD00022 for an unpublished type of any
+  other module.
+- DDD00023 still reports an entity of the bridge that stores an entity of Shipping.
+- The refusal codes, the event names and the generated code of the bridge carry the name `Ordering`.
+- In another module, DDD00022 and DDD00023 treat the types of the bridge as types of Ordering.
+
+Write one attribute per module that the bridge spans. The name is the name of the module as its `[assembly: Module]`
+or `DDD_Module` gives it. The comparison is case sensitive.
+
 ### Folders inside the layers
 
 Inside a layer project, name folders by subject first and by kind second. A folder is named for what its classes are
@@ -657,7 +746,7 @@ Projects/
     Access/                       the access check, the rules it asks, the permissions, and what it reads of a project
       Queries/                    PermissionOnProject.cs, PermissionsOnProjects.cs, PermissionsHeldAtRoot.cs
     Crew/
-      Commands/                   AddCrewMember.cs, GiveCrewRole.cs, TakeCrewRole.cs, RemoveCrewMember.cs
+      Commands/                   AddCrewMember.cs, AddCrewMembers.cs, GiveCrewRole.cs, ChangeCrewRolePeriod.cs, TakeCrewRole.cs, RemoveCrewMember.cs
       Queries/                    AllCrewMembers.cs
       CrewOverview.cs             the result type that more than one use case returns, next to them
     Lifecycle/
@@ -671,7 +760,8 @@ Projects/
     Ownership/
       Commands/                   ChangeProjectOwner.cs
     ProjectRoles/
-      Commands/                   MakeProjectRole.cs, RenameProjectRole.cs, SetProjectRolePermissions.cs, ArchiveProjectRole.cs
+      Commands/                   MakeProjectRole.cs, RenameProjectRole.cs, SetProjectRoleDescription.cs,
+                                  SetProjectRolePermissions.cs, ArchiveProjectRole.cs
       Queries/                    TenantProjectRoles.cs, ProjectRolesById.cs
       ProjectRoleListing.cs       the result type of both
     StoredProjects/               IProjectRepository.cs, IProjectReads.cs, IProjectReading.cs: the ports several features share

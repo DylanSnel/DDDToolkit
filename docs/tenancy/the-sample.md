@@ -13,7 +13,8 @@ part is described. The words are defined in the [overview](overview.md).
 
 - The sample has three modules:
   - **Tenants** holds the application's Tenancy classes, its context and its migrations.
-  - **Projects** holds projects and their crews. It decides who may see and change a project.
+  - **Projects** holds projects with their crews, workshops with their staff, and shifts with their people. The requests of
+    Projects check the permissions on a project, a workshop or a shift, such as `projects.edit` and `projects.workshops.staff`.
   - **Inspections** holds inspections on projects. It calls a Projects contract to check whether the caller may act
     on a project, and reads none of Projects' tables.
 - REST routes and one GraphQL schema serve the same commands and queries. A Blazor UI calls the API.
@@ -67,14 +68,14 @@ crew.
 | Person | Seat | Org role | On a crew | What the person shows |
 |---|---|---|---|---|
 | ada | harbor, root | Access admin, Area manager | Owns Bay bridge and HQ refit | The first administrator, who also runs the work. Ada and maud are both administrators. Either one may step down, and the other one then cannot. |
-| rhea | harbor, North | Area manager | Owns Inland depot | Sees Pier 7 and Inland depot. Bay bridge gives her `projects.not-found`. She grants Observer and Crew lead at North Coast. Granting Access admin fails with `Tenancy.Grant.ExceedsOwn`, and any grant at South Bay fails with `Tenancy.NotPermitted`. |
-| leo | harbor, North Coast | none | Owns Pier 7, with no crew role | Renames, closes and reopens Pier 7 and manages its crew, because he owns it. Recording an inspection or naming an owner fails with `projects.not-permitted`. Giving an org role on the crew fails with `projects.role-not-for-members`. Leaving the crew or taking a crew role fails with `projects.owner-protected`. |
+| rhea | harbor, North | Area manager | Owns Inland depot | Sees Pier 7 and Inland depot. Bay bridge gives her `Membership.Resource.NotFound`. She grants Observer and Crew lead at North Coast. Granting Access admin fails with `Tenancy.Grant.ExceedsOwn`, and any grant at South Bay fails with `Tenancy.NotPermitted`. |
+| leo | harbor, North Coast | none | Owns Pier 7, with no crew role | Renames, closes and reopens Pier 7 and manages its crew, because he owns it. Recording an inspection or naming an owner fails with `Membership.NotPermitted`. Giving an org role on the crew fails with `Membership.Role.NotForMembers`. Leaving the crew or taking a crew role fails with `Membership.Owner.Protected`. |
 | juno | harbor, North Coast | none | Surveyor on Pier 7 | Records an inspection. Renaming Pier 7 is refused. |
 | vic | harbor, North Inland | Observer, ended yesterday | Observer on Pier 7 | Sees Pier 7 through the crew. Does not see Inland depot, because only the expired grant reached it. |
 | seth | harbor, South Bay, suspended | Observer | | Every call in harbor fails with `Tenancy.Seat.Suspended`. `/me/seats` still lists the seat. |
 | tove | harbor, South Bay; meadow, root | meadow: Tenant admin | Surveyor on Bay bridge | Has seats in two tenants and switches between them with the `Tenant` header. She is meadow's only administrator. So in meadow she cannot revoke her grant, suspend herself or withdraw her placement (`Tenancy.Seat.LastAdmin`). |
 | hana | harbor, root | People office | | Gives Surveyor and Observer, which she does not hold, and People office. Giving Crew lead, Area manager or Access admin to others fails with `Tenancy.Grant.ExceedsOwn`. Giving herself any role that manages access fails with `Tenancy.Grant.SelfAppointment`. |
-| maud | harbor, root | Access admin | | Runs access and none of the work. Renaming Pier 7 fails with `projects.not-permitted` until she joins its crew as Crew lead. |
+| maud | harbor, root | Access admin | | Runs access and none of the work. Renaming Pier 7 fails with `Membership.NotPermitted` until she joins its crew as Crew lead. |
 | orla | none, an [operator](operators-and-history.md#operators) | | | A member of the application's staff. Reads every tenant. Changes one thing, a project's name, through an operator's command. |
 
 ## Who may do what, in the sample

@@ -27,6 +27,7 @@ The **catalogue** is every permission the application knows. It combines Tenancy
 | `AccessManagingPermissions` | Permissions declared elsewhere, for example by a module, that manage access in your application | Only the permissions marked where they are declared ([Which permissions manage access](#which-permissions-manage-access)) |
 | `ContainAccessManagingPermissions` | Whether a seat may give a permission that manages access only where the seat holds that permission | On ([Containment, on or off](#containment-on-or-off)) |
 | `SeatKinds` | The kinds of seat, each inside or outside the organization, usually the `All` of your `[SeatKinds]` class | One kind, `member`, inside the organization ([Kinds of seat](your-module.md#kinds-of-seat)) |
+| `SeatLicences` | The licences of the kinds outside the organization, which limit what the roles of a seat give | None ([Licences for outside seats](seat-licences.md)) |
 | `NarrowOutsideSeats` | Whether a seat of a kind outside the organization reads only its own seats and its tenant | On ([What a seat outside the organization reads](postgres.md#what-a-seat-outside-the-organization-reads)) |
 
 - To use no catalogue, leave `options.Catalogue` unset. Tenancy then builds `new ApplicationCatalogue()`.
@@ -47,6 +48,7 @@ Tenancy's permissions are always in the catalogue. No module may declare a permi
 | `tenancy.seats.invite` | Invite a person into the organization, with a role at a unit ([Invitations](invitations.md)). `tenancy.seats.manage` implies it. | For the whole tenant; list and cancel invitations at a unit | No |
 | `tenancy.grants.manage` | Give roles to seats at a unit, and take them away. | At a unit | Yes |
 | `tenancy.roles.manage` | Make roles, and change their names, permissions and status. | For the whole tenant | Yes |
+| `tenancy.roles.create-for-resource` | Make a role for one resource, such as a workshop ([A role for one resource](#a-role-for-one-resource)). A seat with `tenancy.roles.manage` may do so without this permission. | For the whole tenant | No |
 | `tenancy.history.view` | Read the [access history](operators-and-history.md#access-history). | For the whole tenant | No |
 | `tenancy.externals.invite` | Invite a person from outside the organization at a unit ([Invitations from outside the organization](invitations.md#invitations-from-outside-the-organization)). | At a unit | No |
 
@@ -75,13 +77,18 @@ public static class OrderingPermissions
 | Level | Where it is checked | Who holds it |
 |---|---|---|
 | `[AtTenant]` | For the whole tenant, by `TenancyAccess.AtTenant` or by `[RequiresPermission]` without a marker | A seat with a role granted at the root |
-| `[AtUnit]` | At a unit, by `TenancyAccess.AtUnit` or by a request's `[AtUnit(permission)]` member | A seat with a role granted at that unit or above it |
+| `[AtUnit]` | At a unit, by `TenancyAccess.AtUnit` or by a request's `[AtUnit(permission)]` member. At any unit, by `TenancyAccess.AtAnyUnit` or by `[AtAnyUnit(permission)]` on a request | A seat with a role granted at that unit or above it. For any unit, a seat with a role granted at one unit or more |
 | `[On<TResource>]`, [Membership's](../membership/permissions-and-roles.md#the-settings-of-a-permission) | On one resource with members | The resource's owner, its members through their roles, and a role granted at the resource's unit or above it, when the permission allows that (`FromAbove`) |
 
 - A permission that is checked at more than one level carries each level. Put each setting on one of the levels. At
   every level the permission is in the catalogue under its module, so a role of the organization can hold it.
-- `Implies` lists the permissions that come with this one. Implication goes one step. A permission that another
-  permission implies cannot imply anything itself.
+- A permission with only the level `[AtTenant]` gets `Permission.TenantWide` in the catalogue. A role for one resource
+  cannot hold the permission ([The audience of a role](#the-audience-of-a-role)).
+- `Implies` lists the permissions that come with this permission. A permission in the list can imply
+  other permissions. A role with the first permission also holds those implied permissions. For example, `orders.manage` implies
+  `orders.refund`, and `orders.refund` implies `orders.view`. A role with `orders.manage` then holds all three. A cycle stops the
+  application at start-up. A permission with the level `[On<TResource>]` follows the rule of Membership, where
+  [implication goes one step](../membership/permissions-and-roles.md#the-settings-of-a-permission).
 - `Retired = true` makes the permission grant nothing. No role can receive it again, and no stored grant breaks.
   Retire a permission instead of deleting it. A permission that is declared and not retired is **live**.
 - `Description` is the English text that a screen for building roles shows. Without it, the constant's
@@ -186,6 +193,205 @@ the access SQL must see every row of `Roles`. That role is a superuser, a `BYPAS
 while the table does not force RLS on its owner. Any other role fills only the rows that its policies show. On
 another database than Postgres, fill the empty keys in your own migration.
 
+## The audience of a role
+
+A role is given at a unit, or on one resource such as a workshop. `Role.Audience` holds the audience of the
+role: `Organization` for a grant at a unit, `Resource` for a member of one resource, and `Outside` for a member of one
+resource whose seat is outside the organization. The audience is set when the role is made and never changes. An application lists the roles of one audience on the screen where they are given.
+
+| | `RoleAudience.Organization` | `RoleAudience.Resource` | `RoleAudience.Outside` |
+|---|---|---|---|
+| Meant for | a grant at a unit | a member of one resource | a guest who is a member of one resource |
+| In Harbor Works | Area manager, given to Rhea at North | Workshop lead, given to Leo on the workshop Crane shed | Workshop visitor, given to Mira on the workshop Crane shed |
+| May hold | every permission of the catalogue | every permission except those of Tenancy (`tenancy.*`) and those with `Permission.TenantWide` | the same permissions as `Resource` |
+| Default | yes, also for roles stored before 0.63.0 | no | no |
+
+The diagram shows where each role is given. Purple is a role, green is the place where the role is meant to be given,
+and red is a permission that a role for a resource does not hold.
+
+```mermaid
+flowchart LR
+    area["<b>Area manager</b><br/><small>Organization</small>"] --> north["<b>North</b><br/><small>a unit</small>"]
+    lead["<b>Workshop lead</b><br/><small>Resource</small>"] --> shed["<b>Crane shed</b><br/><small>a workshop</small>"]
+    visitor["<b>Workshop visitor</b><br/><small>Outside</small>"] --> shed
+    lead -.- seats["<b>tenancy.seats.manage</b><br/><small>refused</small>"]
+    classDef strong fill:#5b2ec933,stroke:#5b2ec9,stroke-width:2px
+    classDef good fill:#1f8a5b26,stroke:#1f8a5b
+    classDef bad fill:#c93c3c24,stroke:#c93c3c
+    class area,lead,visitor strong
+    class north,shed good
+    class seats bad
+```
+
+A starter role declares its audience, and every copy gets that audience. `WorkshopMembership.LeadRole` is the constant with
+the key `workshop-lead`:
+
+```csharp
+new StarterRole(WorkshopMembership.LeadRole, "Workshop lead", "Leads a workshop",
+    [ProjectPermissionNames.WorkshopsView, ProjectPermissionNames.WorkshopsStaff],
+    Audience: RoleAudience.Resource)
+```
+
+A handler makes a role for a resource, and lists the roles that a member can get:
+
+```csharp
+var role = await roles.CreateAsync("Planner", "Plans the repairs", permissions, cancellationToken, audience: RoleAudience.Resource);
+var forWorkshops = await roles.ListAsync(RoleAudience.Resource, cancellationToken);
+```
+
+- `CreateAsync` and `SetPermissionsAsync` refuse a permission that a role for a resource does not hold, with
+  `Tenancy.Role.Permission-NotForResource`. `catalogue.IsFor(audience, permission)` returns whether a role may hold a
+  permission. A role screen calls `IsFor` to fill its list of permissions.
+- A starter role that administers has the audience `Organization`. The catalogue refuses another audience at start-up.
+- A role follows its starter role only while both have the same audience. Give a starter role a new key when its audience
+  changes.
+- `SeatService.GrantAsync` gives a role of every audience at a unit. An application that refuses a grant of a role for a
+  resource checks `role.Audience` in its handler.
+- On Postgres, the trigger `tenancy_role_audience_is_fixed` refuses a statement that changes the column
+  `Audience`.
+- A role with the audience `Outside` can name the kinds of seat that it is for
+  ([The kinds of seat of a role](#the-kinds-of-seat-of-a-role)). The member service of Membership refuses the role for a member of
+  another kind ([Tenant roles for guests](../membership/beside-an-organization.md#tenant-roles-for-guests)).
+- A member class of Membership can hold the tenant's roles on a resource
+  ([Resource roles and tenant roles](../membership/beside-an-organization.md#resource-roles-and-tenant-roles)).
+
+DTS Pro 0.63.0 needs an EF Core migration for the column `Audience`. The migration gives every stored role
+the audience `Organization`. Export the access file after that migration.
+
+### The kinds of seat of a role
+
+A tenant can have several kinds of seat outside the organization. Harbor Works has guests who visit a workshop, and
+contractors who repair a crane. A guest and a contractor need different roles. `Role.Kinds` holds the kinds that a role is for:
+
+```csharp
+new StarterRole(WorkshopMembership.VisitorRole, "Workshop visitor", "Visits a workshop",
+    [ProjectPermissionNames.WorkshopsView],
+    Kinds: [HarborSeatKinds.Guest])
+```
+
+A tenant can also make a role for one kind. `CreateAsync` of `IRoleService` takes the kinds in the argument `kinds`.
+`ListForKindAsync` returns the roles that a seat of one kind can hold, for example the list of roles for a contractor:
+
+```csharp
+var role = await roles.CreateAsync("Crane contractor", "Repairs a crane", permissions, cancellationToken,
+    kinds: [HarborSeatKinds.Contractor]);
+var forContractors = await roles.ListForKindAsync(HarborSeatKinds.Contractor, cancellationToken);
+```
+
+A role with `Kinds` has the audience `Outside`, so the caller can leave out `Audience`. A role with the audience `Outside` and
+without `Kinds` is for every kind outside the organization.
+
+A permission also has `Kinds`. The generator copies `Kinds` from `[On<Workshop>(Kinds = [...])]` into the catalogue. A
+permission without `Kinds` is for the kinds inside the organization. The catalogue compares the kinds of the role with the
+kinds of each permission:
+
+| The role | Holds a permission when |
+|---|---|
+| names kinds | the permission lists every kind of the role |
+| has the audience `Outside` and names no kinds | the permission lists at least one kind outside the organization |
+| has another audience | the catalogue does not compare the kinds |
+
+The sample declares only the kind `guest`. For contractors, declare the kind `contractor`, list the kind on
+`projects.workshops.view`, and add a permission to report a repair:
+
+```csharp
+[On<Workshop>(EveryMember = true, Kinds = [SeatKinds.InOrganization, HarborSeatKinds.Guest, HarborSeatKinds.Contractor])]
+public const string WorkshopsView = "projects.workshops.view";
+
+[On<Workshop>(Kinds = [HarborSeatKinds.Contractor])]
+public const string WorkshopsReport = "projects.workshops.report";
+
+[On<Workshop>(ManagesMembers = true)]
+public const string WorkshopsStaff = "projects.workshops.staff";
+```
+
+The diagram shows the two roles with these three permissions. Purple is a role, green is a permission that the role can hold, and red is a
+permission that the role cannot hold.
+
+```mermaid
+flowchart LR
+    visitor["<b>Workshop visitor</b><br/><small>Kinds: guest</small>"] --> view["<b>projects.workshops.view</b><br/><small>guest, contractor, every kind<br/>inside the organization</small>"]
+    contractor["<b>Crane contractor</b><br/><small>Kinds: contractor</small>"] --> view
+    contractor --> report["<b>projects.workshops.report</b><br/><small>contractor</small>"]
+    visitor -. refused .-> report2["<b>projects.workshops.report</b><br/><small>contractor</small>"]
+    contractor -. refused .-> staff["<b>projects.workshops.staff</b><br/><small>no Kinds</small>"]
+    classDef strong fill:#5b2ec933,stroke:#5b2ec9,stroke-width:2px
+    classDef good fill:#1f8a5b26,stroke:#1f8a5b
+    classDef bad fill:#c93c3c24,stroke:#c93c3c
+    class visitor,contractor strong
+    class view,report good
+    class report2,staff bad
+```
+
+- `CreateAsync` and `SetPermissionsAsync` refuse a permission of another kind with `Tenancy.Role.Permission-NotForKind`. The
+  catalogue refuses a starter role with a permission of another kind at start-up.
+- `CreateAsync` refuses an empty list and a kind inside the organization with `Tenancy.Role.Kinds-Invalid`, and an unknown kind
+  with `Tenancy.Seat.Kind-Unknown`.
+- `catalogue.PermissionsFor(RoleAudience.Outside, [HarborSeatKinds.Contractor])` returns the permissions for a role screen.
+- `ListForKindAsync` returns the roles that name the kind and the roles for every kind outside the organization.
+- The kinds are set when the role is made and never change. On Postgres, the trigger `tenancy_role_kinds_are_fixed` refuses a
+  statement that changes the column `Kinds`. Give a starter role a new key when its kinds change.
+- `SetPermissionsAsync` accepts a permission that the role already holds, also when the permission is for another kind. A role
+  made before DTS Pro 0.77.0 keeps a permission of another kind until the tenant removes the permission. The access check of
+  Membership does not give the permission to a member of another kind.
+
+The column `Kinds` needs an EF Core migration. The migration leaves the column empty for every stored role, so a stored role
+with the audience `Outside` stays for every kind outside the organization. Export the access file after that migration.
+
+### A role for one resource
+
+A role with the audience `Resource` can be for one resource. Harbor Works makes the role Key holder for the workshop Crane
+shed. `Role.ResourceId` holds the id of Crane shed. The member service of Membership gives the role to the staff of Crane
+shed and refuses the role in every other workshop.
+
+The diagram shows where a member can get the role Key holder. Purple is the role, green is the resource of the role, and red
+is a place that refuses the role.
+
+```mermaid
+flowchart LR
+    key["<b>Key holder</b><br/><small>ResourceId: Crane shed</small>"] --> shed["<b>Crane shed</b><br/><small>a workshop</small>"]
+    key -.- slip["<b>Slipway</b><br/><small>another workshop: refused</small>"]
+    key -.- north["<b>North</b><br/><small>a unit: refused</small>"]
+    classDef strong fill:#5b2ec933,stroke:#5b2ec9,stroke-width:2px
+    classDef good fill:#1f8a5b26,stroke:#1f8a5b
+    classDef bad fill:#c93c3c24,stroke:#c93c3c
+    class key strong
+    class shed good
+    class slip,north bad
+```
+
+```csharp
+// Requires tenancy.roles.create-for-resource or tenancy.roles.manage
+var keyHolder = await roles.CreateForResourceAsync(
+    workshop.Id.Value, "Key holder", "Opens the workshop", [ProjectPermissionNames.WorkshopsView], cancellationToken);
+
+// Also returns the roles for every resource, and the archived roles
+var forThisWorkshop = await roles.ListForResourceAsync(workshop.Id.Value, cancellationToken);
+
+// Cannot be undone
+await roles.OpenToEveryResourceAsync(role, cancellationToken);
+```
+
+- `CreateForResourceAsync` requires `tenancy.roles.create-for-resource` or `tenancy.roles.manage`, for the whole tenant. The
+  permission `tenancy.roles.create-for-resource` allows no other change of a role.
+- Tenancy stores no table of the application's resources. `CreateForResourceAsync` does not check that the resource exists.
+  No member can hold a role for an id that no resource has, because the member service gives the role only to members of that
+  resource. A handler that can read the resource checks before the call that the resource exists in the caller's tenant.
+- `ListForResourceAsync` returns the roles for this resource and the roles for every resource. Archived roles are in the list
+  too.
+- `OpenToEveryResourceAsync` requires `tenancy.roles.manage`. The method sets `ResourceId` to `null`, and the members keep the
+  role. A role cannot go back to one resource, because members of other resources can hold the role by then.
+- `SeatService.GrantAsync` refuses a role for one resource, with `Tenancy.Role.ForOneResource`. The refusal also holds for
+  system work.
+- The member service refuses a role for another resource, with `Membership.Role.NotForMembers`. The id of the resource
+  must be an `[EntityId<Guid>]`.
+- On Postgres, the trigger `tenancy_role_resource_is_fixed` refuses a statement that sets `ResourceId` to another id. The
+  policies of the grants refuse a role with a `ResourceId`.
+
+DTS Pro 0.65.0 needs an EF Core migration for the column `ResourceId`. Every stored role gets the value `null`. Export the
+access file after that migration. An administrators' starter role that lists its permissions must list
+`tenancy.roles.create-for-resource`, or the host does not start.
+
 ## The administrators' starter role
 
 A tenant's first seat gets the administrators' starter role at the root. That role holds the permissions that manage
@@ -219,7 +425,7 @@ services.AddTenancy<ShopTenancyContext>();
 public static ApplicationCatalogue Application { get; } = new(Permissions: ShopPermissions.All);
 
 // In a request that names the tenant: the tenant's role made from the default administrators' starter role
-var administrators = (await roles.ListAsync(cancellationToken))   // roles: RoleService
+var administrators = await roles.ListAsync(cancellationToken)   // roles: RoleService
     .Single(role => role.FromStarterRole == TenancyStarterRoles.DefaultAdministratorsKey);
 
 // Administrators of your own, one seeded for each shape of tenant, and a starter role that every tenant gets
@@ -259,6 +465,7 @@ When you drop your own administrators' starter role and use the default, no tena
 
 A tenant keeps the roles that its starter roles created, whatever you change in the starter roles later. When the host
 runs `SyncStarterRoles()`, those roles follow their starter roles, in every tenant. What a tenant changed itself stays.
+The sync also [makes the role of a starter role that you added later](#a-starter-role-that-you-add-later).
 Another module's starter roles run with them ([Starter roles of another module](#starter-roles-of-another-module)).
 
 ### How a role follows its starter role
@@ -287,6 +494,40 @@ apart. The cases you are likely to meet:
 Permissions that manage access follow the same rule. Only your code puts a permission into a starter role, so the
 sync may add or remove permissions that manage access. The event lists those permissions separately, so you can tell
 the tenant.
+
+### A starter role that you add later
+
+A later version of your application can declare a new starter role, for example "Project lead". A new tenant gets the role when
+it is provisioned. An existing tenant gets the role from the sync:
+
+- The sync makes a role for each starter role that is seeded for the tenant's shape and that the tenant has no copy of. The role
+  has the name and the description of the catalogue. The sync translates neither of them.
+- No seat holds the new role. An administrator grants it.
+- An archived copy counts as a copy, so the sync does not make an archived role again.
+- When another role of the tenant has the name, the sync makes no role and logs a warning with the id of the tenant and the
+  key of the starter role. The sync makes the role once the name is free.
+- The sync makes no role for an administrators' starter role. An existing tenant has an administrators' role already.
+- A starter role with `SeedOnProvision: false` goes into no tenant.
+
+The diagram shows what the sync does with one starter role in one existing tenant. Purple marks the starter role, green marks a
+role that the sync makes or updates, and grey marks what the sync leaves out: an archived copy, and a starter role whose name
+another role has.
+
+```mermaid
+flowchart LR
+    starter["<b>Starter role</b><br/><small>seeded for the shape</small>"] --> copy{"Copy in<br/>the tenant?"}
+    copy -- active --> follow["<b>Role follows</b><br/><small>its starter role</small>"]
+    copy -- archived --> archived["<b>Role stays</b><br/><small>archived</small>"]
+    copy -- none --> name{"Name free?"}
+    name -- yes --> made["<b>New role</b><br/><small>held by nobody</small>"]
+    name -- no --> waits["<b>No role</b><br/><small>warning in the log</small>"]
+    classDef strong fill:#5b2ec933,stroke:#5b2ec9,stroke-width:2px
+    classDef good fill:#1f8a5b26,stroke:#1f8a5b
+    classDef muted fill:none,stroke:#9a9ab5,stroke-dasharray:4 3,color:#9a9ab5
+    class starter strong
+    class follow,made good
+    class archived,waits muted
+```
 
 ### Turning on the sync
 
@@ -332,13 +573,13 @@ if (!report.Succeeded)
 // so the events record the operator.
 [Operator]
 public sealed record FollowStarterRolesIn([ForTenant] TenantId Tenant)
-    : ICommand<RoleService.StarterRolesFollowed>, ITenantsRequest;
+    : IResultCommand<RoleService.StarterRolesFollowed>, ITenantsRequest;
 
-public sealed class FollowStarterRolesInHandler(RoleService roles)
-    : ICommandHandler<FollowStarterRolesIn, RoleService.StarterRolesFollowed>
+public sealed class FollowStarterRolesInHandler(IRoleService roles)
+    : IResultCommandHandler<FollowStarterRolesIn, RoleService.StarterRolesFollowed>
 {
-    // followed.Changed, followed.KeptForAnAdministrator, followed.WithoutTheirStarterRole
-    public async ValueTask<RoleService.StarterRolesFollowed> Handle(FollowStarterRolesIn command, CancellationToken cancellationToken)
+    // followed.Made, followed.Changed, followed.KeptForAnAdministrator, followed.WithoutTheirStarterRole, followed.NameTaken
+    public async ValueTask<Result<RoleService.StarterRolesFollowed>> Handle(FollowStarterRolesIn command, CancellationToken cancellationToken)
         => await roles.FollowStarterRolesAsync(cancellationToken);
 }
 ```
@@ -361,7 +602,7 @@ role class kept for a resource, and `AddBoardMembershipWithTenancy` registers it
 - In a sync, a failure belongs to that tenant, and `StarterRoleSyncReport.Failed` names it. The other modules and the other
   tenants go on.
 - `StarterRoleSyncReport` counts them with Tenancy's own: `RolesMade`, `RolesChanged` and `RolesWithoutTheirStarterRole`.
-  `RolesMade` is always another module's, because Tenancy's sync makes no role of its own.
+  `StarterRolesWithTakenName` counts only Tenancy's starter roles.
 
 To write one yourself, register it per scope with `TryAddEnumerable`, and make it save only when something changed, because
 it runs again at every start. A host on other storage runs them in its own `IStarterRoleSync` with
@@ -466,33 +707,37 @@ and `projects.crew.manage`, and both manage access. At North Coast:
 
 ```csharp
 // seats: SeatService. GrantAsync finds the calling seat and applies the rules above before it saves.
-try
+var granted = await seats.GrantAsync(leo, crewLead, northCoast, until: null, reason: null, cancellationToken);   // until: null, for good
+if (granted.IsFailure && granted.Error is TenancyErrors.GrantExceedsOwn refusal)
 {
-    await seats.GrantAsync(leo, crewLead, northCoast, until: null, reason: null, cancellationToken);   // until: null, for good
-}
-catch (ErrorException refusal) when (refusal.Error.Code == TenancyRefusals.GrantExceedsOwn)
-{
-    var missing = refusal.Error.Arguments["Missing"];   // what the caller lacks there, or lacks for long enough
+    var missing = refusal.Missing;   // what the caller lacks there, or lacks for long enough
 }
 ```
 
-`GrantAsync` takes your `Seat`, `Role` and unit objects, or their ids. It returns the seat with its new grant.
+`GrantAsync` takes your `Seat`, `Role` and unit objects, or their ids. It returns a `Result<Seat>`: the seat with its
+new grant, or the refusal.
 [`SeatService`](reference/services.md#seats) lists every parameter and refusal.
 
 ### Which permissions manage access
 
-- All of Tenancy's permissions manage access, except three. `tenancy.history.view` reads the
-  [access history](operators-and-history.md#access-history). `tenancy.seats.invite` invites a person into the
+- All of Tenancy's permissions manage access, except four. `tenancy.history.view` reads the
+  [access history](operators-and-history.md#access-history). `tenancy.roles.create-for-resource` makes a role for one
+  resource, and whoever manages the members of the resource gives that role. `tenancy.seats.invite` invites a person into the
   organization, and the role on the invitation is held to the rule for giving that role. `tenancy.externals.invite`
   invites a person from outside the organization, whose seat holds no role of the organization.
 - Mark a permission you own with `ManagesAccess: true`. Mark any other permission, including a module's, in
   `AccessManagingPermissions`:
 
 ```csharp
-// The sample's host marks two of its Projects module's permissions
+// The sample's host marks five of its Projects module's permissions
 public static ApplicationCatalogue Application { get; } = new(
     StarterRoles: [/* ... */],
-    AccessManagingPermissions: [ProjectPermissionNames.ChangeOwner, ProjectPermissionNames.ManageCrew]);
+    AccessManagingPermissions:
+    [
+        ProjectPermissionNames.ChangeOwner, ProjectPermissionNames.ManageCrew,
+        ProjectPermissionNames.GuestsManage, ProjectPermissionNames.WorkshopsStaff,
+        ProjectPermissionNames.WorkshopsVisitors,
+    ]);
 
 // A permission of your own, marked where it is declared
 new Permission("widgets.assign", "Widgets", "Hand widgets to people", ManagesAccess: true);
@@ -527,6 +772,9 @@ public async Task The_permissions_that_manage_access_are_exactly_these()
         "tenancy.roles.manage",
         "projects.owner.change",
         "projects.crew.manage",
+        "projects.guests.manage",
+        "projects.workshops.staff",
+        "projects.workshops.visitors",
     ]);
 }
 ```
@@ -544,6 +792,38 @@ public async Task The_permissions_that_manage_access_are_exactly_these()
   marks, restart every instance before anyone grants again. A marked permission that comes out of retirement is
   marked again.
 
+### Suspending, deactivating and reactivating a seat
+
+Use `SuspendAsync` for a pause and `DeactivateAsync` when a person leaves. The grants of a suspended or
+deactivated seat give no permissions. After `ReactivateAsync`, a suspended seat has every grant that has not ended. For a
+deactivated seat, `ReactivateAsync` first removes the seat's placements and grants. The seat is then active without
+roles.
+
+The diagram shows the statuses of a seat with an identity (purple: the active seat, whose grants give permissions; red:
+the access check refuses the seat).
+
+```mermaid
+flowchart LR
+    active["<b>Active</b><br/><small>grants give permissions</small>"] -->|SuspendAsync| suspended["<b>Suspended</b><br/><small>placements and grants stay</small>"]
+    suspended -->|ReactivateAsync| active
+    active -->|DeactivateAsync| deactivated["<b>Deactivated</b><br/><small>placements and grants give nothing</small>"]
+    suspended -->|DeactivateAsync| deactivated
+    deactivated -->|"ReactivateAsync, no roles"| active
+    classDef strong fill:#5b2ec933,stroke:#5b2ec9,stroke-width:2px
+    classDef bad fill:#c93c3c24,stroke:#c93c3c
+    class active strong
+    class suspended,deactivated bad
+```
+
+- Reactivating Leo's suspended seat gives Leo back every role that has not ended.
+- Reactivating Leo's deactivated seat gives Leo the same seat with the same identity and no roles. The save raises
+  `OrganizationRoleRevoked` for each old grant, `SeatWithdrawn` for each old placement, and then `SeatReactivated`.
+- Leo's seat then has no unit. Call `PlaceAsync` and `GrantAsync` to give Leo access again.
+- The seat of a cancelled or declined invitation has no identity. `ReactivateAsync` refuses such a seat
+  with `Tenancy.Seat.Identity-Required`. Invite the person again.
+- Leo can also get the deactivated seat back by accepting a new invitation. The seat then has the unit and the roles of
+  the invitation ([A person with a deactivated seat](invitations.md#a-person-with-a-deactivated-seat)).
+
 ### Other commands that change access
 
 Each of these commands follows the rule for giving a role. With containment on:
@@ -553,7 +833,8 @@ Each of these commands follows the rule for giving a role. With containment on:
 | Take a role away (`SeatService.RevokeAsync`) | `tenancy.grants.manage` at the unit | The role's access-managing permissions at the unit, until at least the grant's end. A seat's current grant counts as the seat's hold, so a seat can take away its own roles. |
 | Change the end of a grant (`SeatService.ChangeGrantEndAsync`) | `tenancy.grants.manage` at the unit | A later end follows the rule for giving the role, until the new end. An earlier end follows the rule for taking it away, until the old end. The new end lies after now. |
 | Withdraw a placement and its grants (`SeatService.WithdrawAsync`) | `tenancy.seats.manage` at the unit, plus `tenancy.grants.manage` when the placement has grants | The same, for each grant. |
-| Suspend, deactivate or reactivate a seat (`SeatService.SuspendAsync`, `DeactivateAsync`, `ReactivateAsync`). This takes away or gives back the seat's grants. | `tenancy.seats.manage` for the whole tenant | The same, for each grant that has not ended. A seat can suspend or deactivate itself. A seat can never reactivate itself, because a suspended seat acts as nobody. |
+| Suspend or deactivate a seat, or reactivate a suspended seat (`SeatService.SuspendAsync`, `DeactivateAsync`, `ReactivateAsync`). Each command takes away or gives back the seat's grants. | `tenancy.seats.manage` for the whole tenant | The same, for each grant that has not ended. A seat can suspend or deactivate itself. A seat can never reactivate itself. The access check refuses a suspended or deactivated seat. |
+| Reactivate a deactivated seat (`SeatService.ReactivateAsync`). The command removes the seat's placements and grants. | `tenancy.seats.manage` for the whole tenant, plus `tenancy.grants.manage` at each unit where the seat still has grants | The same, for each grant. |
 | Move a unit (`OrganizationService.MoveUnitAsync`). This changes which grants reach the unit. | `tenancy.units.manage` at the old parent and at the new parent | Every access-managing permission that the move gives to anyone or takes from anyone, held by the mover at the unit until at least the end of that grant. Even with containment off, the move gives the mover nothing that the mover lacks at the unit, or for longer. |
 | Add or remove an access-managing permission in a role, or archive or reactivate a role that holds one (`RoleService.SetPermissionsAsync`, `ArchiveAsync`, `ReactivateAsync`) | `tenancy.roles.manage` for the whole tenant | A caller who is an administrator, which means `tenancy.roles.manage` at the root with no end. |
 
@@ -593,7 +874,7 @@ flowchart LR
 
 ```csharp
 // Rhea previews Crew lead for Leo at North. until: null means a grant with no end.
-var preview = await seats.PreviewGrantAsync(crewLead, north, leo, until: null, cancellationToken);
+var preview = (await seats.PreviewGrantAsync(crewLead, north, leo, until: null, cancellationToken)).Value;
 var reaches = preview.Reaches.Select(unit => unit.Path);          // "Harbor Works / North", "Harbor Works / North / North Coast"
 var blocked = preview.Refusal;                                     // null, or a code such as "Tenancy.Grant.ExceedsOwn"
 var missing = preview.Missing;                                     // the permissions Rhea lacks for this grant
@@ -644,7 +925,7 @@ var catalogue = new ApplicationCatalogue(starterRoles, permissions)
 };
 
 // Leo, a member without any management permission, asks who invites people.
-var holders = await seats.HoldersAsync([TenancyPermissions.SeatsInvite], at: null, cancellationToken);
+var holders = (await seats.HoldersAsync([TenancyPermissions.SeatsInvite], at: null, cancellationToken)).Value;
 var ask = holders.Single().Seats;          // Ada's seat, and every other seat that invites for the whole tenant
 var me = holders.Single().CallerHolds;     // false for Leo
 ```
@@ -657,6 +938,10 @@ var me = holders.Single().CallerHolds;     // false for Leo
 - On Postgres the function `permission_holders` runs as its owner, because the policies show a seat only its own
   rights. The export writes the list of `HoldersShown` into the function, so a change of the list needs a new
   export.
+- `db.Tenancy().GrantsWithPermissionAt(permission, unit)` returns the grant of each holder at a unit: the seat, the unit of
+  the grant and the role. A module calls the query on its own `DbContext`, for example to list who sees a project through a
+  grant at North. For a permission in `HoldersShown` the query returns the grants of every holder. For another
+  permission the query returns only the grants that the caller may read.
 - `RoleService.HolderCountsAsync` counts the active holders per role. It counts the grants the caller reads.
 
 ### What grants managers can do
@@ -756,28 +1041,36 @@ public static class ShopCatalogue
 // that passed is the caller, and the role and the unit come from the quiz. System work gives whatever it is told, so
 // the client chooses neither.
 [InTenant]
-public sealed record PassQuiz(QuizId Quiz, QuizAnswers Answers) : ICommand<Seat>, ITenantsRequest;
+public sealed record PassQuiz(QuizId Quiz, QuizAnswers Answers) : IResultCommand<Seat>, ITenantsRequest;
 
-public sealed class PassQuizHandler(SeatService seats, TenancyAccessManager access, IQuizzes quizzes)
-    : ICommandHandler<PassQuiz, Seat>
+public sealed class PassQuizHandler(ISeatService seats, TenancyAccessManager access, IQuizzes quizzes)
+    : IResultCommandHandler<PassQuiz, Seat>
 {
-    public async ValueTask<Seat> Handle(PassQuiz command, CancellationToken cancellationToken)
+    public async ValueTask<Result<Seat>> Handle(PassQuiz command, CancellationToken cancellationToken)
     {
         // The tenant the request names, and the caller's seat in it. System work in the tenant has no seat here.
         var current = access.CurrentTenant;
-        var seat = current.IsSystem ? throw QuizRefusals.Refuse(QuizRefusals.SeatsOnly).ToException() : current.Seat;
+        if (current.IsSystem)
+        {
+            return new QuizErrors.SeatsOnly();
+        }
 
-        var quiz = await quizzes.FindAsync(command.Quiz, cancellationToken) ?? throw QuizRefusals.Refuse(QuizRefusals.NotFound).ToException();
+        var quiz = await quizzes.FindAsync(command.Quiz, cancellationToken);
+        if (quiz is null)
+        {
+            return new QuizErrors.NotFound();
+        }
+
         if (!quiz.Passes(command.Answers))
         {
-            throw QuizRefusals.Refuse(QuizRefusals.NotPassed).ToException();
+            return new QuizErrors.NotPassed();
         }
 
         // An administrator set the quiz's role and unit when making the quiz. No person asks for this grant, so
         // the system work names no acting seat. The reason says why the role was given. The seat comes back with it.
         using (access.BeginSystemIn(current.Id))
         {
-            return await seats.GrantAsync(seat, quiz.Role, quiz.Unit, until: null, reason: "passed " + quiz.Name, cancellationToken);
+            return await seats.GrantAsync(current.Seat, quiz.Role, quiz.Unit, until: null, reason: "passed " + quiz.Name, cancellationToken);
         }
     }
 }

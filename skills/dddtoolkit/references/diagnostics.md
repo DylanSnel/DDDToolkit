@@ -2,8 +2,8 @@
 
 Every id below comes from a DDDToolkit generator or analyzer. The build output shows the id and the
 message; the full entry, with examples, is at
-`https://dylansnel.github.io/DDDToolkit/docs/diagnostics#ddd000xx` (lower case id), and the whole page
-as Markdown at `https://dylansnel.github.io/DDDToolkit/docs/diagnostics.md`.
+`https://dylanstechstack.github.io/DDDToolkit/docs/diagnostics#ddd000xx` (lower case id), and the whole page
+as Markdown at `https://dylanstechstack.github.io/DDDToolkit/docs/diagnostics.md`.
 
 How to work with them:
 
@@ -253,9 +253,10 @@ locals and other objects: store the value as a property of the aggregate, or rea
 
 ## DDD00040
 
-Error. The rule is on a type that is not an aggregate root. Put it on the root; the export makes the
-tables of the root's entities follow it. A supporting domain's abstract parent counts as not a root: put
-the rule on the application's class declared with the parent's template.
+Error. The rule is on an entity of an aggregate, or on an abstract class. Put the rule on the root. The export gives
+the tables of the root's entities a policy that follows the root. For a supporting domain's abstract parent, put the
+rule on the application's class declared with the parent's template. A mapped class outside every aggregate, such as
+the entry of a log, may have a rule.
 
 ## DDD00041
 
@@ -441,11 +442,15 @@ with a request of the module's before publishing.
 Warning, on the aggregate a `[Member<TId, TMemberId, TRoleId, TResource>]` class names as its resource
 (`DTS.Membership`). The package's generator writes a private `Members` property on that
 aggregate, a `MemberList<TMember, TId, TMemberId, TRoleId>`, and could not: the message lists what it could
-not tell. It needs exactly one of each on the aggregate: a get-only `partial` collection of the member class
-(`IReadOnlyList<T>`, `IReadOnlyCollection<T>` or `IEnumerable<T>`); the one property of `TMemberId` marked
-`[Owner]`; at most one static property or field of `MembershipCodes` (none: the generator writes `Codes` under the
-resource's name); and `TId` must have a `Create()`, which the generator writes for an
-`[EntityId<Guid>]` and an id over a `long` declares itself. A member id that
+not tell. The aggregate needs:
+
+- One get-only `partial` collection of the member class (`IReadOnlyList<T>`, `IReadOnlyCollection<T>` or
+  `IEnumerable<T>`).
+- One property of `TMemberId` marked `[Owner]`. A class marked `[OwnersByRole]` has no `[Owner]` property. A class with
+  both attributes gets DDD00059.
+- A `Create()` on `TId`. The generator writes it for an `[EntityId<Guid>]`. An id over a `long` declares it itself.
+
+A member id that
 another generator writes, the id of an `[AggregateRoot<Guid>]`, cannot be seen by it: declare that id with
 `[EntityId<Guid>]` yourself. Add what is missing,
 for example `[Owner] public UserId OwnerId { get; private set; }`. If the
@@ -641,13 +646,22 @@ Never answer it with a `using` alias in the host, or by renaming a module.
 
 ## DDD00076
 
-Warning, at an `[assembly: TemplateFacadeName("...", "...")]` line that changes nothing. Read the message: it names
-no class a package asks for (write the package's class's name without type parameters, as the message lists it), it
-names two (write the one meant with its namespace), it is in a project that declares none of the classes (move it into
-the domain project that does), a line before it names the class already, here or in a project of the module it takes
-classes from (keep one), the name is no name a class can have, or a namespace or a type in the global namespace has it,
-such as the module's root namespace (give another). In a module split over two projects the line may sit beside the
-module in either.
+Warning, at an `[assembly: TemplateFacadeName("...", "...")]` line that changes nothing. The message says which case
+applies:
+
+- The line names no class that a package asks for. Write the name of the package's class without type parameters, as the
+  message lists it.
+- The line names two classes. Write the name of the class with its namespace.
+- The line names a class and is in a project that declares none of the classes. Move the line into the project that
+  declares the classes.
+- The line names the alias of an interface and is outside the module. Any project of the module can name the alias. For
+  example, the application project names `IStoredFileByIdDataLoader` when only that project references the package of
+  the DataLoaders.
+- An earlier line names the class already, in this project or in a project of the module. Keep one line.
+- No class can have the name, or a namespace or a type in the global namespace has the name, such as the root namespace
+  of the module. Give another name.
+
+In a module split over two projects, either project may give the line for a class.
 
 ## DDD00077
 
@@ -736,28 +750,42 @@ answer `RequiredAccess` in that interface.
 
 ## DDD00084
 
-Warning, at a stacked requirement attribute its neighbour already requires: `[InTenant]` beside `[RequiresPermission]` or
-`[AtUnit(permission)]` (a permission of Tenancy's is held only by a seat in the tenant or system work there), `[SignedIn]`
-beside `[Operator]`, `[SignedIn]` beside `[OwnOnly]` with `[Own]` on a `Guid` (only a signed-in user has an
-identity), `[InTenant]` or `[SignedIn]` beside `[OwnOnly]` with `[Own]` on the seat id, `[InTenant]` beside a permission of
-Tenancy's with `[OrOwn]` on the seat id (either way the caller is in the tenant), and an attribute a request the
-request derives from carries already. Take it off. Not reported: `[SignedIn]` beside `[RequiresPermission]` (it keeps system
-work out), with or without `[OrOwn]`, and `[InTenant]` beside a permission with `[OrOwn]` on a `Guid`. A package says what its
-requirement implies with `Implies` on its mark, and what its caller's own implies with `Implies` on
-`[assembly: OwnedByCurrentUser]`. Also reported: a sealed request's own attributes that say exactly what its module's default
-says (`[InTenant]` on a request of an `[AccessRequests, InTenant]` module); take them off, the request takes the
-default. Not on a request another derives from, which holds to them beside its own.
+Warning, at a stacked requirement attribute that a neighbour already requires. Remove the attribute that the build reports. The
+build reports:
+
+- `[InTenant]` beside `[RequiresPermission]`, `[AtUnit(permission)]` or `[AtAnyUnit(permission)]`. Only a seat in the tenant or
+  system work there holds a permission of Tenancy's.
+- `[SignedIn]` beside `[Operator]`.
+- `[SignedIn]` beside `[OwnOnly]` with `[Own]` on a `Guid`. Only a signed-in caller has an identity.
+- `[InTenant]` or `[SignedIn]` beside `[OwnOnly]` with `[Own]` on the seat id.
+- `[InTenant]` beside a permission of Tenancy's with `[OrOwn]` on the seat id. The caller is in the tenant in both cases.
+- An attribute that the base request already has.
+- An attribute on a sealed request that repeats the default of its module, such as `[InTenant]` on a request of an
+  `[AccessRequests, InTenant]` module. The request takes the default. The build does not report the attribute on a request that
+  another request derives from.
+
+The build does not report:
+
+- `[InTenant]` with a `[ForTenant]` member beside a permission. `[InTenant]` also checks the tenant that the member names, so
+  keep the attribute.
+- `[SignedIn]` beside `[RequiresPermission]`, with or without `[OrOwn]`. `[SignedIn]` refuses system work.
+- `[InTenant]` beside a permission with `[OrOwn]` on a `Guid`.
+
+A package declares what its requirement implies with `Implies` on its mark. A package declares what the caller's own value
+implies with `Implies` on `[assembly: OwnedByCurrentUser]`.
 
 ## DDD00085
 
 Error, at the marker or the request: a caller's-own attribute in the wrong place. The rules:
-- `[OrOwn]` goes on the member that names the caller's own, beside the request's only permission, on a marker or in
-  `[RequiresPermission]`. Without a permission, add one, or use `[OwnOnly]` with `[Own]` for the caller's own alone.
+- `[OrOwn]` goes on the member that names the caller's own, beside the request's only permission, on a marker, in
+  `[RequiresPermission]` or in an attribute of a package with `IsPermission = true` on its `[StatesRequirement]`, such as
+  `[RequiresOperatorPermission]`. Without a permission, add one, or mark the member `[Own]` for the caller's own alone.
 - Beside two or more permissions, `[OrOwn<TResource>]` names the resource of the `[OnResource]` it pairs with. A bare
   `[OrOwn]` there, `[OrOwn<TResource>]` that names a class no marker is on, and `[OrOwn]` beside two permissions of one
   kind are reported. Compute those as `RequiredAccess`.
-- `[Own]` goes with `[OwnOnly]` on the request, and `[OwnOnly]` needs a member marked `[Own]`. A member has one mark,
-  once.
+- `[Own]` on a member that the request declares states `[OwnOnly]`. `[OwnOnly]` on the request is optional.
+  `[OwnOnly]` needs a member marked `[Own]`. A member has one mark, once. A request that derives from a request with `[Own]` keeps
+  that requirement. On a member inherited from a base class that is no request of a module, `[Own]` needs `[OwnOnly]`.
 - `[OrOwn]` never pairs with `[AtUnit(permission)]`, because a caller could send a unit where it holds the permission
   together with another person's seat. Compute such a requirement as `RequiredAccess`.
 - Beside `[OnResource]` it is allowed. Membership's `[PermissionMarker]` names
@@ -810,7 +838,7 @@ interface; several are `All`, in the order written.
 
 Warning, from the build that runs the Supabase export: the names of resources with members differ from the ones the
 newest access file recorded. A resource is named after its class, made plural (`Board` is `boards`), and the name
-is what its codes start with (`boards.already-member`) and what its database functions are called
+is the argument `Resource` of its refusals (`boards` on `Membership.Member.Duplicate`) and what its database functions are called
 (`boards_i_see`). A class renamed on purpose that should keep its name says `[Members("Boards")]` on the class; one
 that should take the new name needs nothing, and the warning is gone once the new access file is written. Do not
 rename the class back to dodge it.
@@ -835,8 +863,10 @@ constant.
 
 Error, on a constant marked `[On<TResource>]`: `TResource` is no resource with members (no
 `[Member<TId, TMemberId, TRoleId, TResource>]` class names it), or a second permission of that resource says
-`EveryMember`, `ManagesMembers` or `NamesOwner`, or a permission is declared twice on it. Name the aggregate root whose members
-hold it, and keep one permission per setting. Membership's analyzer also reports it at a request's
+`ManagesMembers` or `NamesOwner`, or says `EveryMember` for a kind that the first one also lists, or a permission is declared
+twice on it. Name the aggregate root whose members hold it, and keep one permission per setting. Two `EveryMember` permissions
+are fine when their `Kinds` have no kind in common, for example `Kinds` left out (inside the organization) and
+`Kinds = [HarborSeatKinds.Guest]`. Membership's analyzer also reports it at a request's
 `[OnResource(permission)]` when the permission is declared only on another resource, or with no level on a resource. The
 rules of the marked resource never give such a permission. Name a permission declared on the marked resource, or mark
 the id of the resource it is declared on.
@@ -1080,3 +1110,39 @@ the prefix, such as `Account.NotFound` in the module Billing.
 
 Error, at the argument of `[RateLimited]` that is a string or a constant of a class without `[RateLimits]`. Name a
 constant of a static class marked `[RateLimits]`, such as `[RateLimited(HarborRateLimits.PublicLookup)]`.
+
+## DDD00130
+
+Warning, at `descriptor.Field(x => x.Member).Ignore()` in the type class of an entity or aggregate root. Remove the
+call and put `[Bookkeeping]` (stored, kept for a package's own work) or `[Internal]` (never stored) on the member.
+`AddDDDToolkitTypes()` then hides it in every type. For a member of a package's template, change the template in the
+package. Do not write `Ignore()` for a member of an entity.
+
+## DDD00131
+
+Warning, at `==`, `!=` or `Equals` between a value object and its always-valid twin, such as a loaded `EmailAddress` and a
+`ValidEmailAddress`. The two are never equal. Compare `Value`, compare the components, or call `ToValid()` on the plain
+value. A comparison in an expression tree is not reported.
+
+## DDD10004
+
+Error, at the creation of a request in a method with a `[Parent]` tenant parameter (the class marked
+`[TenantAggregate<TTenantId>]`, or a class with `[GraphQLName("Tenant")]`). The request has no `[ForTenant]` member.
+Mark the request `[InTenant]`, add `[ForTenant] TenantId Tenant`, and pass `tenant.Id`.
+
+## DDD10005
+
+Error, at a class marked `[RecordsWhoChanged<SeatId>]` that the generator cannot write `Created` and `Changed` into. Make
+the class and the types around it `partial`, without type parameters. Rename a member of yours called `Created` or
+`Changed`. In a hierarchy, mark the root class alone.
+
+## DDD12001
+
+Error, at a class marked `[Extensible]` that the generator cannot write the fields into. Make the class and the types around it
+`partial`, without type parameters. Rename a member called `RecordKind`, `Fields`, `ChangeFields` or `ChangeFieldsByModule`.
+Write the record kind as the module and the kind, such as `Works.WorkOrder`.
+
+## DDD12002
+
+Error, at a class marked `[SuppliedFields<TRecord>]` that the generator cannot read. Make the class static, and public or
+internal. Put the class in the project of `TRecord`, which is marked `[Extensible]`.

@@ -1,13 +1,16 @@
 using DTS.DDD.Exceptions;
 using DTS.DDD.HotChocolate.Authorization;
+using DTS.DDD.HotChocolate.Paging;
 using DTS.DDD.Results;
 using Gallery.Application;
 using GreenDonut;
+using GreenDonut.Data;
 using HotChocolate;
 using HotChocolate.Authorization;
 using HotChocolate.Resolvers;
 using HotChocolate.Types;
 using HotChocolate.Types.Composite;
+using HotChocolate.Types.Pagination;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 
@@ -107,6 +110,12 @@ public sealed record GalleryRoom(string Name);
 [DTS.DDD.Abstractions.Attributes.ErrorCode("Room.Closed", "The room is closed.")]
 public sealed partial record RoomClosed : DTS.DDD.Results.NotFoundError;
 
+public sealed record WallLabel(string Text);
+
+public sealed record FloorPlan(string Text);
+
+public sealed record OpeningHour(string Day);
+
 /// <summary>A type class whose resolvers answer a result, as a handler of a module answers one.</summary>
 [ObjectType<GalleryRoom>]
 public static partial class GalleryRoomType
@@ -114,6 +123,43 @@ public static partial class GalleryRoomType
     /// <summary>A result of a value. A closed room has no capacity.</summary>
     public static DTS.DDD.Results.Result<int> GetCapacity([Parent] GalleryRoom room)
         => room.Name == "closed" ? new RoomClosed() : 40;
+
+    /// <summary>A paged field over a query that returns a result of a page.</summary>
+    [UseConnection(IncludeTotalCount = true)]
+    public static async Task<PageConnection<LoanOverview>> GetLoanHistoryAsync([Parent] GalleryRoom room, PagingArguments paging, [Service] GalleryDesk desk)
+        => await LoanPageAsync(room, desk).ToConnectionAsync();
+
+    private static ValueTask<DTS.DDD.Results.Result<Page<LoanOverview>>> LoanPageAsync(GalleryRoom room, GalleryDesk desk)
+        => new(room.Name == "closed"
+            ? new RoomClosed()
+            : DTS.DDD.Results.Result<Page<LoanOverview>>.Success(Page<LoanOverview>.Create([.. desk.LoansOf(1)], false, false, loan => loan.Lender, 2)));
+
+    /// <summary>This field and <c>oldLabels</c> return the same connection type. Neither field counts.</summary>
+    [UseConnection(IncludeTotalCount = false)]
+    public static Task<PageConnection<WallLabel>> GetLabelsAsync([Parent] GalleryRoom room, PagingArguments paging)
+        => Task.FromResult(PageOf(new WallLabel("north")));
+
+    /// <inheritdoc cref="GetLabelsAsync"/>
+    [UseConnection(IncludeTotalCount = false)]
+    public static Task<PageConnection<WallLabel>> GetOldLabelsAsync([Parent] GalleryRoom room, PagingArguments paging)
+        => Task.FromResult(PageOf(new WallLabel("south")));
+
+    /// <summary>This field and <c>countedPlans</c> return the same connection type. Only <c>countedPlans</c> counts.</summary>
+    [UseConnection(IncludeTotalCount = false)]
+    public static Task<PageConnection<FloorPlan>> GetPlansAsync([Parent] GalleryRoom room, PagingArguments paging)
+        => Task.FromResult(PageOf(new FloorPlan("ground floor")));
+
+    /// <inheritdoc cref="GetPlansAsync"/>
+    [UseConnection(IncludeTotalCount = true)]
+    public static Task<PageConnection<FloorPlan>> GetCountedPlansAsync([Parent] GalleryRoom room, PagingArguments paging)
+        => Task.FromResult(PageOf(new FloorPlan("first floor")));
+
+    /// <summary>The paging options of the schema set whether this field counts.</summary>
+    [UseConnection]
+    public static Task<PageConnection<OpeningHour>> GetHoursAsync([Parent] GalleryRoom room, PagingArguments paging)
+        => Task.FromResult(PageOf(new OpeningHour("Monday")));
+
+    private static PageConnection<T> PageOf<T>(T item) => new(Page<T>.Create([item], false, false, _ => "1", 1));
 
     /// <summary>A result of a list, in a task.</summary>
     public static Task<DTS.DDD.Results.Result<IReadOnlyList<string>>> GetWallsAsync([Parent] GalleryRoom room)

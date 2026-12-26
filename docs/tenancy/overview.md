@@ -121,6 +121,10 @@ The classes carry marks that an API layer reads. In GraphQL these are the defaul
 - The seat's `Identity` is `[PersonalData]`. It is left out of the type. The invitation's `Address` is not marked,
   because whoever may read invitations needs it.
 - The role's `FromStarterRole` and `PermissionsFromStarterRole` are `[Bookkeeping]`. They are left out of the type.
+- `TenantId` of the seat, the role, the invitation, the tenant domain and the join request is `[Bookkeeping]`, so the GraphQL type has no `tenantId` field.
+  A field below `tenant` already names the tenant.
+- `DecidedBy` of the join request is `[Bookkeeping]`. An application adds a resolver to show the seat that approved or declined the
+  request.
 - `Placement`, `RoleGrant`, `NamedUnit` and the records of the services have a `[DisplayName]`. The type is named
   `Placement` instead of after its type arguments.
 - `Placement` and `RoleGrant` are entities. Methods such as `RoleGrant.AppliesAt(moment)` are no fields.
@@ -152,7 +156,7 @@ flowchart TD
 ```
 
 > [!TIP]
-> On the [docs site](https://dylansnel.github.io/DDDToolkit/docs/tenancy#reach-a-grant-covers-the-units-below-it)
+> On the [docs site](https://dylanstechstack.github.io/DDDToolkit/docs/tenancy#reach-a-grant-covers-the-units-below-it)
 > this diagram is an explorer. Pick Ada, Rhea or Tove from the [tutorial](tutorial.md#what-we-build) and a
 > permission, and the units show where that person holds it. Pick a unit to see one request there and its answer.
 
@@ -181,15 +185,17 @@ Every choice has a default. An application that changes none of them works.
 |---|---|---|
 | The roles a new tenant starts with | One role, Administrator, with every permission. The tenant's first person gets it at the root. | Declare your own starter roles, and your own administrators' role ([Administrators](roles-and-permissions.md#the-administrators-starter-role)). |
 | Whether a tenant can make its own roles | `RoleService` has the commands (create, rename, change permissions, archive), but no request calls them. Tenants keep their starter roles. | Add a request for each command you want, as the tutorial does, and give `tenancy.roles.manage` to the people who may send them. |
-| A starter role you change later | Existing tenants keep their copy as it was. | Call `services.SyncStarterRoles()`. Existing copies then get your change, and changes a tenant made itself are kept ([Starter roles after provisioning](roles-and-permissions.md#starter-roles-after-provisioning)). |
+| A starter role you change later | Existing tenants keep their copy as it was. | Call `services.SyncStarterRoles()`. Existing copies then get your change, and changes a tenant made itself are kept. An existing tenant also gets a role for a starter role that you added ([Starter roles after provisioning](roles-and-permissions.md#starter-roles-after-provisioning)). |
 | Giving a permission that manages access | A seat can only give such a permission where it holds that permission itself. Rhea manages grants at North, so she cannot give herself the right to manage roles for the whole tenant. | Turn this off with `ContainAccessManagingPermissions: false` on your catalogue ([Containment](roles-and-permissions.md#containment-on-or-off)). |
 | The shape of a tenant | Chosen when the tenant is created: flat (only the root) or hierarchical (a tree of units). | A flat tenant can become hierarchical later. A hierarchical tenant cannot become flat again, because its units would have to be deleted. |
 | Who may read which seats | Tenancy's default read rule. | Your own read rule on your `Seat` class ([Who reads the seats](postgres.md#default-read-policies-for-seats-and-invitations)). |
 | The kinds of seat | One kind, `member`, inside the organization. | Declare your kinds in a `[SeatKinds]` class, each one inside or outside the organization ([Kinds of seat](your-module.md#kinds-of-seat)). |
+| The licence of a seat | No kind has licences, so the roles of a seat give everything they hold. | List licences in `SeatLicences` for a kind outside the organization ([Licences for outside seats](seat-licences.md)). |
 | What a seat outside the organization reads | `NarrowOutsideSeats` is on. The seat reads its own seats and its tenant, and no unit, role or other seat. | Set `NarrowOutsideSeats: false` on your catalogue. The seat then reads what every seat of the tenant reads ([What a seat outside the organization reads](postgres.md#what-a-seat-outside-the-organization-reads)). |
 | Which units a seat lists | `OrganizationService.ListUnitsAsync` returns the units where the seat is placed and every unit below them. Rhea, placed at North, lists North and North Coast. | Call `ListAllUnitsAsync` in your handler. It returns every unit of the tenant, for example for an organization chart that every member sees. A permission still reaches only the units below its grant. To narrow the reads in the database, add a [restrictive rule](postgres.md#restrictive-rules) on your organization class. |
 | Invitations | Off. | Declare an invitation class ([Invitations](invitations.md)). |
 | Tenant domains | Off. | Declare a tenant domain class ([Tenant domains](domains.md)). |
+| Joining through a verified domain | Off. | Declare a join request class, next to the tenant domain class ([Joining through a verified domain](joining.md)). |
 | The database | Any database Entity Framework supports. Every check runs in C#. | On Postgres, the database also checks the same rules, with row level security ([Postgres](postgres.md)). |
 
 ## Where to go next
@@ -200,11 +206,14 @@ Every choice has a default. An application that changes none of them works.
     registration, the services and the access manager.
   - [Roles and permissions](roles-and-permissions.md): the catalogue, starter roles, who may give a role,
     containment.
+  - [Licences for outside seats](seat-licences.md): free and paid seats for people from outside the organization.
   - [Who may do what](who-may-do-what.md): the queries a module runs, and what a request requires of its caller.
   - [Keeping tenants apart](keeping-tenants-apart.md): the query filter, the save check, and system work.
   - [Names and languages](names-and-languages.md): how a seat, a unit or a role is named, and in which language.
   - [Invitations](invitations.md): inviting a person who has no account yet, with a unit and a role ready for them.
   - [Tenant domains](domains.md): a mail domain a tenant verifies with a DNS TXT record, and SSO for its addresses.
+  - [Joining through a verified domain](joining.md): a person with an address on a verified domain gets a seat without an
+    invitation.
   - [Operators and history](operators-and-history.md): your staff who work across tenants, who changed a row, and
     the history of access changes.
   - [Postgres](postgres.md): row level security.

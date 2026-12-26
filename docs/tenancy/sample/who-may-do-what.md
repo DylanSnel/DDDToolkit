@@ -140,7 +140,7 @@ not reach. It refuses nobody for seeing nothing.
 
 | Projects request | Declares | The handler also checks |
 |---|---|---|
-| `VisibleProjects`, `AllCrewMembers`, `PermissionOnProject` | Seen with `projects.view`. | `AllCrewMembers` and `PermissionOnProject` ask about one project, and return `projects.not-found` when it is out of sight. `PermissionOnProject` first returns `Tenancy.Role.Permission-Unknown` for a permission the catalogue does not know. |
+| `VisibleProjects`, `AllCrewMembers`, `PermissionOnProject` | Seen with `projects.view`. | `AllCrewMembers` and `PermissionOnProject` ask about one project, and return `Membership.Resource.NotFound` when it is out of sight. `PermissionOnProject` first returns `Tenancy.Role.Permission-Unknown` for a permission the catalogue does not know. |
 | `ProjectsById`, `CrewsOfProjects`, `AbilitiesOnProjects`, `PermissionsOnProjects` | Seen with `projects.view`. | A project out of sight is left out of the result. |
 | `ProjectDetail` | `projects.view` on the project. | What the caller may do, checked with the permission of each command. |
 | `PermissionsHeldAtRoot`, `TenantProjectRoles`, `ProjectRolesById` | In a tenant, the module default. | A role's permissions are returned only to a caller with `tenancy.roles.manage` for the whole tenant. |
@@ -150,11 +150,23 @@ not reach. It refuses nobody for seeing nothing.
 | `ChangeProjectName`, `PlanProject` | `projects.edit` on the project. | |
 | `MoveProjectToUnit` | `projects.edit` on the project and `projects.open` at the new unit, with a marker on each (`AccessRequirement.All`). | The new unit is active. |
 | `CloseProject`, `ReopenProject` | `projects.close` on the project. | |
-| `AddCrewMember`, `GiveCrewRole` | `projects.crew.manage` on the project. | The crew manager checks that a new member's seat is active, and that a role is one of the tenant's project roles in use. An end that has passed is `projects.invalid-period`. |
+| `AddCrewMembersCommand` | `projects.crew.manage` on the project. | The command puts several seats on the crew in one save. The crew member service does the checks of `AddCrewMember` for each seat that is not on the crew yet. A seat on the crew keeps its roles and its period. |
+| `AddCrewMember`, `GiveCrewRole` | `projects.crew.manage` on the project. | The crew manager checks that a new member's seat is active, and that a role is one of the tenant's project roles in use. An end that has passed is `Membership.Period-Invalid`. |
+| `ChangeCrewRolePeriodCommand` | `projects.crew.manage` on the project. | The member holds the role (`Membership.Role.NotHeld`), and the end is after the start (`Membership.Period-Invalid`). |
 | `TakeCrewRole`, `RemoveCrewMember` | `projects.crew.manage` on the project. | When a seat changes its own place on the crew, the crew manager saves the change as the module's work. |
-| `AddGuest`, `RemoveGuest` | `projects.guests.manage` on the project. | The crew manager takes the set from the seat's kind and asks that set's permission again. A team role for a guest is `projects.role-not-in-set`. |
+| `AddGuest`, `RemoveGuest` | `projects.guests.manage` on the project. | The crew manager takes the set from the seat's kind and asks that set's permission again. A team role for a guest is `Membership.Role.NotInSet`. |
 | `ChangeProjectOwner` | `projects.owner.change` on the project. | The new owner's seat is active. The old owner stays on the crew in the project role that `FormerOwnerRole` names, or leaves the crew. |
-| `MakeProjectRole`, `RenameProjectRole`, `SetProjectRolePermissions`, `ArchiveProjectRole` | `tenancy.roles.manage` for the whole tenant. | The role service asks the same permission, the one the projects' rules name in `managedWith`. |
+| `ListWorkshopsQuery` | Seen with `projects.workshops.view`. | |
+| `GetWorkshopQuery` | `projects.workshops.view` on the workshop. | |
+| `ListWorkshopStaffQuery` | In a tenant, the module default. | The DataLoader of the members returns `Membership.Resource.NotFound` for a workshop that the caller does not see. |
+| `OpenWorkshopCommand` | `projects.workshops.open` at the unit. | The unit is active. The member service admits the seat of each lead. |
+| `AddWorkshopStaffCommand` | `projects.workshops.staff` on the workshop. | The member service admits the seat, and refuses a role for another workshop (`Membership.Role.NotForMembers`). |
+| `AddWorkshopVisitorCommand` | `projects.workshops.visitors` on the workshop. | The member service admits the seat, and refuses a role for the other role set (`Membership.Role.NotInSet`). |
+| `ChangeWorkshopLeadsCommand` | `projects.workshops.staff` on the workshop. | The last lead stays (`Membership.Owner.Last`). |
+| `PlanShiftCommand` | `projects.crew.manage` on the project. | The member service admits the seat of the caller as the first foreman. |
+| `GetShiftQuery` | `projects.shifts.view` on the shift. | |
+| `AddShiftMemberCommand` | `projects.shifts.people` on the shift. | The member service admits the seat, refuses a guest who is not on the crew of the project (`Membership.Member.NotFromPlace`), and refuses a role for the other role set (`Membership.Role.NotInSet`). |
+| `MakeProjectRoleCommand`, `RenameProjectRoleCommand`, `SetProjectRoleDescriptionCommand`, `SetProjectRolePermissionsCommand`, `ArchiveProjectRoleCommand` | `tenancy.roles.manage` for the whole tenant. | The role service checks the same permission, which the rules of the projects name in `managedWith`. |
 
 | Inspections request | Declares | The handler also checks |
 |---|---|---|
@@ -167,9 +179,9 @@ not reach. It refuses nobody for seeing nothing.
 Inspections checks no permission itself. Its access check calls Projects' gate, `IProjectGate.AskAsync`, and turns
 the result into a refusal:
 
-- A project out of sight returns `projects.not-found`.
+- A project out of sight returns `Membership.Resource.NotFound`.
 - A closed project returns `projects.closed`, for a request that adds an inspection.
-- A permission the caller does not hold returns `projects.not-permitted`.
+- A permission the caller does not hold returns `Membership.NotPermitted`.
 
 Most Tenants requests hand their work to one of Tenancy's services. The service checks again what the request
 declared, and then its own rules. The table names each service's method. The reference lists them under
@@ -187,10 +199,15 @@ declared, and then its own rules. The table names each service's method. The ref
 | `MakeGrant`, `RevokeGrant` | `tenancy.grants.manage` at the unit. | `SeatService.GrantAsync`, `RevokeAsync` |
 | `SuspendTenantSeat`, `ReactivateTenantSeat`, `DeactivateTenantSeat` | `tenancy.seats.manage` for the whole tenant. | `SeatService.SuspendAsync`, `ReactivateAsync`, `DeactivateAsync` |
 | `SeatGrants` | `tenancy.seats.manage` for the whole tenant, or at the unit asked about (`?unit=`). | `SeatService.OverviewAsync` |
-| `CreateTenantRole`, `SetRolePermissions`, `ArchiveTenantRole` | `tenancy.roles.manage` for the whole tenant. | `RoleService.CreateAsync`, `SetPermissionsAsync`, `ArchiveAsync` |
+| `CreateTenantRoleCommand`, `SetRolePermissionsCommand`, `ArchiveTenantRoleCommand` | `tenancy.roles.manage` for the whole tenant. | `RoleService.CreateAsync`, `SetPermissionsAsync`, `ArchiveAsync` |
+| `CreateRoleForResourceCommand` | `tenancy.roles.manage` or `tenancy.roles.create-for-resource` for the whole tenant (`AccessRequirement.Any`). | `RoleService.CreateForResourceAsync` |
+| `OpenRoleToEveryResourceCommand` | `tenancy.roles.manage` for the whole tenant. | `RoleService.OpenToEveryResourceAsync` |
 | `InvitePerson`, `CancelInvitation` | `InvitePerson` declares `tenancy.seats.invite` for the whole tenant. A cancel declares only "in a tenant". | `InvitationService.IssueAsync`, `CancelAsync` |
 | `InviteGuest` | `tenancy.externals.invite` at the unit. | `InvitationService.IssueOutsideAsync`, with the kind `guest` |
 | `AcceptInvitation` | Signed in, with no seat yet. | `InvitationService.AcceptAsync` |
+| `ProvisionTenantCommand` | An operator only, with the operator permission `platform.tenants.manage`. | `TenantService.ProvisionAsync`, `InvitationService.IssueAsync` |
+| `CloseTenantCommand`, `ReopenTenantCommand` | An operator only, in the tenant that the `[ForTenant]` member names, with the operator permission `platform.tenants.manage`. | `TenantService.CloseAsync`, `ReopenAsync` |
+| `ChangeSeatLicenceCommand` | An operator only, in the tenant that the `[ForTenant]` member names, with the operator permission `platform.tenants.manage`. | `SeatService.ChangeLicenceAsync` |
 | `RenameSeat` | The caller's own seat, or `tenancy.seats.manage` for the whole tenant (`[OrOwn]`). | No service. The rule is the sample's own ([How a seat is shown](../names-and-languages.md#how-a-seat-is-shown)). A column rule enforces it in the database. |
 | `MarkTenantAsDemo` | In a tenant. No route sends it. | No service. The handler accepts only system work in the tenant it marks. Anyone else gets `Access.SystemOnly`. |
 | `AccessHistory` | `tenancy.history.view` for the whole tenant. | |
@@ -251,18 +268,20 @@ still sees Pier 7, because he is on its crew.
 
 ## The organization's roles
 
-The catalogue declares seven starter roles. Each tenant's roles start as copies of the starter roles that are seeded
+The catalogue declares nine starter roles. Each tenant's roles start as copies of the starter roles that are seeded
 for the tenant's shape.
 
 | Starter role | Permissions | Manages access | Seeded for |
 |---|---|---|---|
 | Tenant admin | None listed, which means all. It is the administrators' starter role of a flat tenant. | yes | flat |
-| Access admin | Tenancy's seven, `projects.owner.change`, `projects.crew.manage`, `projects.guests.manage` and `projects.view`. It is the administrators' starter role of a hierarchical tenant. | yes | hierarchical |
-| Area manager | `projects.view`, `projects.open`, `projects.edit`, `projects.close`, `projects.crew.manage`, `projects.guests.manage`, `projects.owner.change`, `inspections.record`, `tenancy.units.manage`, `tenancy.seats.manage` and `tenancy.grants.manage` | yes | hierarchical |
+| Access admin | All of Tenancy's permissions, `projects.owner.change`, `projects.crew.manage`, `projects.guests.manage`, `projects.view`, `projects.workshops.staff`, `projects.workshops.visitors`, `projects.workshops.view`, `projects.shifts.people` and `projects.shifts.view`. A hierarchical tenant's administrators start with this role. | yes | hierarchical |
+| Area manager | `projects.view`, `projects.open`, `projects.edit`, `projects.close`, `projects.crew.manage`, `projects.guests.manage`, `projects.owner.change`, `inspections.record`, `projects.workshops.view`, `projects.workshops.open`, `projects.workshops.staff`, `projects.workshops.visitors`, `tenancy.units.manage`, `tenancy.seats.manage` and `tenancy.grants.manage` | yes | hierarchical |
 | Crew lead | `projects.view`, `projects.edit`, `projects.close`, `projects.crew.manage`, `projects.guests.manage` and `inspections.record`. Granted at a unit, it leads every crew there. | yes | every shape |
 | Surveyor | `projects.view` and `inspections.record` | no | every shape |
 | Observer | `projects.view` | no | every shape |
 | People office | `tenancy.grants.manage` | yes | every shape |
+| Workshop lead | `projects.workshops.view`, `projects.workshops.staff` and `projects.workshops.visitors`. The role has the audience `Resource`, for the [staff of a workshop](#workshops-and-their-leads). | yes | every shape |
+| Workshop visitor | `projects.workshops.view`. The role has the audience `Outside`, for a [guest who visits a workshop](#workshops-and-their-leads). | no | every shape |
 
 - A flat tenant that turns hierarchical gets Access admin and Area manager.
 - In a **hierarchical** tenant, Access admin runs access and does none of the work. A seat with only Access admin
@@ -271,13 +290,17 @@ for the tenant's shape.
 - An administrators' starter role that lists its permissions must hold every access-managing permission. Otherwise the host
   does not start.
 
-**Which permissions manage access.** All of Tenancy's permissions except `tenancy.history.view` and
-`tenancy.externals.invite`, and three of Projects' permissions that the host marks (`AccessManagingPermissions` in
+**Which permissions manage access.** All of Tenancy's permissions except `tenancy.history.view`,
+`tenancy.roles.create-for-resource`, `tenancy.seats.invite` and `tenancy.externals.invite`, and six of Projects' permissions that the host marks (`AccessManagingPermissions` in
 `SampleCatalogue.cs`):
 
 - `projects.owner.change`, because the owner leads the crew until the organization names another owner.
 - `projects.crew.manage`, because at a unit it puts anyone on every crew there, in any role, the holder included.
 - `projects.guests.manage`, because at a unit it decides which guests see every project there.
+- `projects.workshops.staff`, because a seat that holds this permission at a unit can change the leads of every workshop there.
+- `projects.workshops.visitors`, because a seat that holds this permission at a unit can add guests to every workshop there.
+- `projects.shifts.people`, because a seat that holds this permission on a shift can add people to the shift. A role at a unit does not reach a shift
+  ([Shifts and their guests](#shifts-and-their-guests)).
 
 So a seat can give Crew lead or Area manager only when it holds the role's access-managing permissions at the unit,
 for at least as long. Nobody can give either role to themselves ([Who may give a role](../roles-and-permissions.md#who-may-give-a-role)).
@@ -329,8 +352,10 @@ flowchart LR
 
 | Route | Body | Sends |
 |---|---|---|
+| `POST /projects/{id}/crew/people` | `{ people: [{ seatId, roleId? }], until? }` | `AddCrewMembersCommand`. |
 | `POST /projects/{id}/crew` | `{ seatId, roleId?, until? }` | `AddCrewMember`. A named role is given for the same period. |
 | `POST /projects/{id}/crew/{seatId}/roles` | `{ roleId, until? }` | `GiveCrewRole` |
+| `PUT /projects/{id}/crew/{seatId}/roles/{roleId}/period` | `{ from?, until? }` | `ChangeCrewRolePeriodCommand`. Without `from` the role keeps its start, and without `until` the role has no end. |
 | `DELETE /projects/{id}/crew/{seatId}/roles/{roleId}` | | `TakeCrewRole`. The member stays on the crew. |
 | `DELETE /projects/{id}/crew/{seatId}` | | `RemoveCrewMember`, with every role the member holds there. |
 | `POST /projects/{id}/guests` | `{ seatId, roleId?, until? }` | `AddGuest`. The seat is a guest's, and a named role is one of the guests' roles. |
@@ -358,13 +383,13 @@ sample is that package's worked example.
 - A role the tenant renamed follows too. A role the tenant archived follows nothing and is not made again. What the tenant
   changed itself stays. The tenant can make more project roles itself.
 - A seat with `tenancy.roles.manage` for the whole tenant makes, renames and archives project roles, and sets their
-  permissions. It does so through the `/project-roles` routes, the `projectRoleCreate`, `projectRoleRename`,
-  `projectRolePermissionsSet` and `projectRoleArchive` mutations, or the Crew roles page. Anyone in the tenant can read
-  the names.
+  descriptions and permissions. The seat makes these changes through the `/project-roles` routes, the
+  `projectRoleCreate`, `projectRoleRename`, `projectRoleDescriptionSet`, `projectRolePermissionsSet` and
+  `projectRoleArchive` mutations, or the Crew roles page. Anyone in the tenant can read the names.
 - A project role with a permission of the organization or of Tenancy returns 400
-  `projects.permission-not-for-members`.
+  `Membership.Role.Permission-NotForMembers`.
 - Giving a crew member an organization role, an archived project role or another tenant's role returns 400
-  `projects.role-not-for-members`.
+  `Membership.Role.NotForMembers`.
 - An archived role stays with the members who hold it. It gives no permissions, and it can still be taken away.
 - In the database, a seat that writes a crew's roles can write only roles of its own tenant. The Membership lock reads
   the project roles table as that seat.
@@ -379,7 +404,7 @@ sample is that package's worked example.
   - move the project, which needs `projects.open` at the new unit;
   - name another owner, which needs `projects.owner.change` at the unit or above (declared with `Owner = false`).
 - The owner stays on the crew, with no role, until the organization names another owner
-  (`projects.owner-protected`).
+  (`Membership.Owner.Protected`).
 - A new owner joins the crew if not on it already, and loses the project roles held there. The old owner stays on the
   crew in the project role that `formerOwnerRoleId` names, or leaves the crew.
 
@@ -398,13 +423,118 @@ guest on HQ refit as its client contact.
 - The crew has two role sets. Team holds the kinds inside the organization and is managed with
   `projects.crew.manage`. Guests holds `guest` and is managed with `projects.guests.manage`.
 - The seat's kind decides the set. The crew manager asks the set's permission, whichever command adds the seat.
-- `projects.view` lists guests in its `Kinds`. Every other permission on a project stays inside the organization, so
-  a guest sees the project and its crew and changes nothing.
+- `projects.view` and `projects.close` list guests in their `Kinds`. Every other permission on a project stays inside the
+  organization. The role Client contact gives only `projects.view`, so Mira sees the project and its crew.
+- A guest's seat has the licence `free` or `paid` ([Licences for outside seats](../seat-licences.md)). Ada can add
+  `projects.close` to the role Client contact. Mira then closes HQ refit only with the licence `paid`. With `free`, the refusal is
+  `Tenancy.Seat.Licence-Required`.
+- An operator changes the licence with `PUT /operations/tenants/{tenant}/seats/{seat}/licence`.
 - A guest reads its own seat and the seats of its fellow crew members. It reads no unit and no role of the
   organization. It reads the project's inspections, because the Inspections module shows them to whoever sees the
   project.
 - Ada invites a guest at a unit with `POST /tenancy/invitations/guests`. Accepting puts the guest on no project.
   Whoever holds `projects.guests.manage` on a project adds the guest there.
+
+## Workshops and their leads
+
+A workshop is a place at a unit where seats repair equipment. A workshop is the second resource with members in
+the Projects module. A workshop differs from a project in two ways:
+
+| | Project | Workshop |
+|---|---|---|
+| Owner | one seat, in the property marked `[Owner]` | every member with the role Workshop lead (`[OwnersByRole]`) |
+| Roles of the members | `ProjectRole`, a class of the Projects module | roles of Tenancy (`Roles.External`), such as the tenant's copy of Workshop lead |
+
+The diagram shows the workshop Crane shed after Rhea opened it at North Coast with two leads. Vic works there without a
+role. Purple: the workshop; green: a lead; grey: a member without a role.
+
+```mermaid
+flowchart LR
+    shed["<b>Crane shed</b><br/><small>a workshop at North Coast</small>"]
+    leo["<b>Leo</b><br/><small>Workshop lead</small>"]
+    juno["<b>Juno</b><br/><small>Workshop lead</small>"]
+    vic["<b>Vic</b><br/><small>no role</small>"]
+    shed --> leo
+    shed --> juno
+    shed -.- vic
+    classDef strong fill:#5b2ec933,stroke:#5b2ec9,stroke-width:2px
+    classDef good fill:#1f8a5b26,stroke:#1f8a5b
+    classDef muted fill:none,stroke:#9a9ab5,stroke-dasharray:4 3,color:#9a9ab5
+    class shed strong
+    class leo,juno good
+    class vic muted
+```
+
+- `AddStarterRoleOwner<Workshop, RoleId>("workshop-lead")` makes a member with the tenant's copy of the starter role
+  `workshop-lead` a lead. The tenant can rename its copy, and the copy keeps the key.
+- `ProjectTenancy` calls `TenancyClient.IsActiveUnitAsync` to check that the unit is active. An archived unit gets no new workshop and
+  no new project ([Reading roles and units from another module](../your-module.md#reading-roles-and-units-from-another-module)).
+- `POST /workshops` opens a workshop. The body names the unit and the first leads. Without leads, the caller becomes
+  the lead. Rhea may open a workshop, because Area manager holds `projects.workshops.open`.
+- `GET /workshops` lists the workshops that the caller sees, by name and then by id. `size` and `after` select a page of at
+  most 200 workshops.
+- `PUT /workshops/{id}/leads` adds and removes leads in one change. A removed lead still works in the workshop.
+- `GET /workshops/{id}/staff` returns the seats that work in the workshop, with their roles.
+- `POST /workshops/{id}/staff` adds a seat to the staff, with a role.
+- `POST /workshops/{id}/visitors` lets a guest visit the workshop, with a role that has the audience `Outside`, such as
+  Workshop visitor. Leo adds Mira, because Workshop lead holds `projects.workshops.visitors`. Mira then reads the workshop and
+  its staff ([Tenant roles for guests](../../membership/beside-an-organization.md#tenant-roles-for-guests)).
+- `POST /tenancy/resources/{id}/roles` makes a role for one workshop. Access admin holds the permission
+  `tenancy.roles.create-for-resource`.
+- `POST /tenancy/roles/{id}/open-to-every-resource` opens that role to every workshop
+  ([A role for one resource](../roles-and-permissions.md#a-role-for-one-resource)).
+- The GraphQL query `workshops { nodes { name staff { seat { displayName } roleIds } } }` reads the staff of every
+  workshop on the page in one SQL statement. Each `staff` field sends `ListWorkshopStaffQuery`, and its handler reads through
+  `IMembersDataLoader<WorkshopId, WorkshopMember>`.
+- The seed data has no workshop.
+
+## Shifts and their guests
+
+A shift holds the people who work on a project on one day. A shift is the third resource with members in the Projects
+module, and its place is a project. `[At(MembersComeFromHere = true)]` on `Shift.ProjectId` limits the guests of a shift to
+the crew of that project.
+
+The diagram shows a shift on Pier 7 that Leo planned. Purple is the shift, green is a person with access, and red is a guest
+whom the member service refuses. Grey is a guest whose row on the shift does not count.
+
+```mermaid
+flowchart LR
+    pier["<b>Pier 7</b><br/><small>the project and its crew</small>"]
+    shift["<b>Shift</b><br/><small>on Pier 7, 2 November</small>"]
+    leo["<b>Leo</b><br/><small>foreman</small>"]
+    mira["<b>Mira</b><br/><small>guest on the crew of Pier 7</small>"]
+    left["<b>A guest</b><br/><small>left the crew of Pier 7</small>"]
+    other["<b>Another guest</b><br/><small>only on HQ refit</small>"]
+    pier -- "guests come from here" --> shift
+    leo -- "counts" --> shift
+    mira -- "counts" --> shift
+    left -. "row does not count" .-> shift
+    other -- "refused" --x shift
+    classDef strong fill:#5b2ec933,stroke:#5b2ec9,stroke-width:2px
+    classDef good fill:#1f8a5b26,stroke:#1f8a5b
+    classDef muted fill:none,stroke:#9a9ab5,stroke-dasharray:4 3,color:#9a9ab5
+    classDef bad fill:#c93c3c24,stroke:#c93c3c
+    class shift strong
+    class leo,mira good
+    class left muted
+    class other bad
+```
+
+- `POST /projects/{id}/shifts` plans a shift, with the caller as its first foreman. Leo may plan a shift on Pier 7, because Leo owns
+  Pier 7 and the owner holds `projects.crew.manage`.
+- `POST /shifts/{id}/people` puts a seat on the shift, with the role `foreman` or `helper`. The roles are in code
+  (`Roles.Fixed` in `ShiftMembership.cs`). A foreman is a seat inside the organization and holds `projects.shifts.people`.
+  Every foreman owns the shift (`ForemanOwnsTheShift.cs`), and the last foreman stays. A helper is a guest.
+- The member service refuses Mira with `Membership.Member.NotFromPlace` until Leo puts Mira on the crew of Pier 7. A seat inside
+  the organization joins the shift without a place on the crew.
+- `GET /shifts/{id}` returns the shift to the people on it. When Mira leaves the crew of Pier 7, the request returns
+  `Membership.Resource.NotFound` to Mira. The row of Mira on the shift stays.
+- `ShiftMembership` sets `managersWriteMembers: true`. A foreman writes the people of the shift, and no row access rule lets a
+  seat change the shift.
+- A role at a unit gives no access to a shift, because the rules do not set `reachFromAbove`. Access admin lists
+  `projects.shifts.people`, because an administrator holds every permission that manages access. Access admin also lists
+  `projects.shifts.view`, because `projects.shifts.people` implies `projects.shifts.view`.
+- The seed data has no shift.
 
 ## What `GET /projects` returns
 
@@ -493,6 +623,8 @@ staff. With the dev login, the role goes to the people that `DevLogin:Operators`
 |---|---|---|
 | `GET /operations/tenants` | Tenants | Every tenant by slug, with its status and its number of active seats |
 | `GET /operations/tenants/{tenant}/history` | Tenants | That tenant's access history |
+| `POST /operations/tenants/{tenant}/close` | Tenants | The closed tenant. The body holds the `reason`. |
+| `POST /operations/tenants/{tenant}/reopen` | Tenants | The tenant, active again |
 | `GET /operations/tenants/{tenant}/projects` | Projects | Its projects, by number |
 | `GET /operations/tenants/{tenant}/projects/{project}/inspections` | Inspections | That project's inspections, newest first |
 | `PUT /operations/tenants/{tenant}/projects/{project}/name` | Projects | Nothing. It renames the project. |
@@ -504,10 +636,20 @@ staff. With the dev login, the role goes to the people that `DevLogin:Operators`
 - **The reads.** A query with `[Operator]` starts no work. It runs as Orla, through her database role, and reads past
   the tenant filter (`IgnoreTenantFilter()`) for the tenant in the path. Her database role
   holds only `SELECT`. It reads a table only where a row rule of the table's module allows it.
-- **The one change.** `RenameTenantProject` declares `[Operator(Scope = ProjectMembership.Scope)]` and names its tenant
-  with a `[ForTenant] TenantId Tenant` member. The access check runs its handler as operator work in that tenant, in the
-  Projects module's scope. The work is recorded as `operator`, with Orla's identity. A `Tenant` header that names
-  another tenant gets `Tenancy.Tenant.Mismatch`. The GraphQL field is `tenantProjectRename`.
+- **The changes.** `CloseTenantCommand`, `ReopenTenantCommand` and `RenameTenantProject` name their tenant with a
+  `[ForTenant] TenantId Tenant` member. The access check runs each handler as operator work in that tenant. The work is
+  recorded as `operator`, with Orla's identity. A `Tenant` header that names another tenant gets
+  `Tenancy.Tenant.Mismatch`.
+  - `CloseTenantCommand` and `ReopenTenantCommand` declare `[Operator]`, because the two commands change a table of
+    Tenancy. The two commands also declare `[RequiresOperatorPermission(TenantOperatorPermissions.Manage)]`. The role `admin` of Orla
+    has the permission `platform.tenants.manage`. After
+    Orla closes Harbor Works, the access check refuses Ada with `Tenancy.Tenant.Inactive`. After Orla reopens Harbor Works,
+    Ada has the same roles. The GraphQL fields are `tenantClose` and `tenantReopen`.
+  - `ProvisionTenantCommand` makes a tenant that does not exist yet, so the command has no `[ForTenant]` member. The command
+    declares the same two attributes as `CloseTenantCommand`. The GraphQL field is `tenantProvision`. The sample has no route for
+    the command ([A tenant without an administrator](../your-module.md#a-tenant-without-an-administrator)).
+  - `RenameTenantProject` declares `[Operator(Scope = ProjectMembership.Scope)]`, the scope of the Projects module. The
+    GraphQL field is `tenantProjectRename`.
 - Every other route inside a tenant requires a seat, so Orla gets `Tenancy.NotSeated` there.
 
 Projects' read rule for the operators' role is below. Inspections has the same rule for its table.
@@ -524,16 +666,20 @@ public static partial class OperatorsSeeEveryProject
 
 ### Who changed a row
 
-Projects and inspections return `changedBy`, from the columns that `RecordsWhoChanged` adds
-([Who changed a row](../operators-and-history.md#who-changed-a-row)). The value is one of these:
+`Project` and `Inspection` are marked `[RecordsWhoChanged<SeatId>]`
+([Who changed a row](../operators-and-history.md#who-changed-a-row)). A route returns `changedBy` with a `kind` and a
+`seatId`. The kind is one of these:
 
-- the seat;
+- `seat`, with the id of the seat;
 - `system`, for the seeding;
 - `operator`, for an operator's command, such as `RenameTenantProject`. The operator's identity is left out, because
-  a tenant may not read it.
+  a tenant may not read it;
+- `integration`, for a name that `PlanningImport` takes from the planning system of a tenant. The class begins the work
+  with `BeginIntegrationIn`. The id of the connection is left out of the answer.
 
-`changedBy` records who made the last change. It does not record when. `ChangedBy` is one value object in Tenants'
-contracts, and both modules use it.
+The GraphQL field `changed` also returns the time of the last change:
+`changed { at by { kind scope seat { displayName } } }`. Both modules add the types with `AddTenancyRecordedTypes`.
+A change to the crew alone leaves `changed` as it was, because a crew member is a row of another table.
 
 ### The access history list
 
@@ -568,8 +714,16 @@ The Tenants module turns [invitations](../invitations.md) on, in its own feature
 asks the toolkit's port `IIdentityAccounts` for an account only after the package has issued the invitation. So a
 caller who may not invite never causes an account or a mail.
 
+- `InvitedAccounts` makes the account with `CreateAsync` and asks for its link with `CreateInvitationLinkAsync`. The
+  provider mails nobody. The sample sends the link in a mail of its own with `MailService` of
+  [Communication](../../communication/overview.md). The Razor component
+  `InvitationMail.razor` renders the mail, with its texts in `InvitationMail.resx` and `InvitationMail.nl.resx`. The
+  mail has the language of the person who invites.
+- `AddSampleMail` reads the mode from `Communication:Mail`. Without settings the mode is `Drop`, and nobody is mailed.
+  The AppHost sets the mode `Live` and points `Communication:Smtp` at the mail catcher, so the mail is in `mail`.
+
 - With `Supabase:SecretKey` set, the port is Supabase Auth's admin client. The AppHost sets the key. A new address
-  gets an account and a mailed sign-in link. Without the key, and with the dev login on, the port is
+  gets an account and a sign-in link, which the sample mails. Without the key, and with the dev login on, the port is
   `DevIdentityAccounts`, which knows the demonstration people.
 - The inviter gets the same answer whether the address already had an account or not. The account has no seat until
   the person accepts. If the provider cannot be reached, the handler cancels the invitation again and passes the
@@ -577,9 +731,9 @@ caller who may not invite never causes an account or a mail.
 - **The invitation keeps the account it created** (`Invitation.InvitedAccount`). A provider cannot find an account by
   address, and its link works once. Without the kept account, a person whose mail was lost would have an account, no
   way in, and no further mail.
-- So inviting the same address again mails the kept account again, if nobody has signed in with it yet. If someone
-  has, the inviter hands over the token instead. Cancelling deletes a kept account that nobody used, unless another
-  open invitation keeps it.
+- So inviting the same address again asks a new link for the kept account and mails it, if nobody has signed in with
+  it yet. If someone has, the inviter hands over the token instead. Cancelling deletes a kept account that nobody used,
+  unless another open invitation keeps it.
 
 **The mailed link.** With `Sample:Invitations:AcceptPage` set (`AddTenantsInvitationPage`), the mail leads to that
 page as `…/invitations/accept#<token>#access_token=…&type=invite`. Nothing after a `#` reaches a server. The page
@@ -593,11 +747,12 @@ then:
 
 - Auth redirects only to its site URL's host or to its redirect list. The sample names the UI as Auth's site, in the
   AppHost and in `supabase/config.toml` ([the samples' page](../../../Examples/README.md#on-the-stack-the-supabase-cli-starts)).
-- The sample hands Auth the token, in the request for the mail (`invite?redirect_to=…`). So Auth's logs, the logs of
-  any gateway and the mailbox hold the token. A mailed invitation therefore depends on the sign-in with the invited
-  address, which accepting also requires. To keep the token away from Auth, the application must send its own mail.
-- The sample leaves out the application's own mail, a way back for someone who followed the link and set no password,
-  inviting a deactivated seat back, and removing the account of an invitation that lapsed.
+- The sample hands Auth the token. The token is in the `redirect_to` of the request for the link
+  (`admin/generate_link`), and in the link itself. Opening the link sends it to Auth's `/verify` in the query, so the
+  logs of Auth and of any gateway can hold the token, and so does the mailbox. A mailed invitation therefore depends on
+  the sign-in with the invited address, which accepting also requires.
+- The sample leaves out a way back for someone who followed the link and set no password, inviting a deactivated seat
+  back, and removing the account of an invitation that lapsed.
 
 ## Tenant domains and the login policy
 
@@ -610,14 +765,38 @@ The Tenants module turns [tenant domains](../domains.md) on, in its own feature 
 | `POST /tenancy/domains` | `AddDomain` | The new domain with its verification token. The body is `{ domain }`. |
 | `POST /tenancy/domains/{id}/check` | `CheckDomain` | The domain with the result of the TXT lookup. |
 | `PUT /tenancy/domains/{id}/sso` | `ChangeDomainSso` | The domain with SSO on or off. The body is `{ enforced }`. |
+| `PUT /tenancy/domains/{id}/join-policy` | `ChangeDomainJoinPolicyCommand` | The domain with its join policy. The body is `{ policy, unitId, roleKey }`. |
 | `DELETE /tenancy/domains/{id}` | `RemoveDomain` | The domain as it was before the removal. |
 | `POST /sign-in/policy` | `GetLoginPolicy` | The tenant's id and slug and `isSsoEnforced`, or 204 when no active tenant verified the domain. The body is `{ address }`. |
 
-- The four commands require `tenancy.settings.manage` for the whole tenant. Ada holds it as Harbor Works'
+- The commands require `tenancy.settings.manage` for the whole tenant. Ada holds this permission as Harbor Works'
   administrator. Rhea does not, so `POST /tenancy/domains` refuses her with `Tenancy.NotPermitted`.
 - `GetLoginPolicy` declares `[AllowAnonymous]`. The host maps `POST /sign-in/policy` outside every group that requires
   a token, because the sign-in screen sends it before the person signs in. It is the one route of the sample without a
   token.
 - The address travels in the request body. A server's log keeps the path and the query string.
-- The GraphQL schema has the field `tenantDomains` and the mutations `domainAdd`, `domainCheck`, `domainSsoChange` and
-  `domainRemove`. The login policy has no GraphQL field, because `/graphql` requires a token.
+- The GraphQL schema has the field `tenantDomains` and the mutations `domainAdd`, `domainCheck`, `domainSsoChange`,
+  `domainJoinPolicyChange` and `domainRemove`. The sign-in policy has no GraphQL field, because `/graphql` requires a token.
+
+## Join requests
+
+The Tenants module turns [joining through a verified domain](../joining.md) on, in the feature folder `JoinRequests`. The
+join request class of the sample adds the field `DisplayName`. A name has 1 to 200 characters. A blank or longer name is
+refused with `tenants.seat.display-name`, as for a seat.
+
+| Route | Sends | Returns |
+|---|---|---|
+| `GET /me/joinable-tenants` | `ListJoinableTenantsQuery` | The tenant that verified the domain of the caller's address, when the join policy of the domain is not `Closed` and the caller has no seat in the tenant. |
+| `GET /me/join-requests` | `ListMyJoinRequestsQuery` | The caller's requests in every tenant, newest first. |
+| `POST /me/join-requests` | `JoinTenantCommand` | The request, pending or approved. The body is `{ tenantId, displayName }`. |
+| `DELETE /me/join-requests/{id}` | `WithdrawJoinRequestCommand` | The request, withdrawn. |
+| `GET /tenancy/join-requests` | `ListPendingJoinRequestsQuery` | The pending requests at the units where the caller holds `tenancy.seats.invite`. The access check refuses a caller without that permission at any unit with `Tenancy.NotPermitted`. |
+| `POST /tenancy/join-requests/{id}/approve` | `ApproveJoinRequestCommand` | The request with its new seat. |
+| `POST /tenancy/join-requests/{id}/decline` | `DeclineJoinRequestCommand` | The request, declined. The body is `{ reason }`. |
+
+- The routes under `/me` need a token and no tenant, because the person has no seat yet. The address comes from the claim
+  `email` of the token.
+- The GraphQL schema has the fields `joinableTenants`, `myJoinRequests` and `pendingJoinRequests`, and the mutations
+  `tenantJoin`, `joinRequestWithdraw`, `joinRequestApprove` and `joinRequestDecline`. The host lists the fields for a person
+  without a seat in `SampleGraphQL.JoiningFields`.
+- A role in the schema and in `GET /tenancy/roles` has a `key`. The join policy of a domain names the role by that key.

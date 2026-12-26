@@ -12,8 +12,8 @@ using Examples.Webshop.Ordering.Api;
 using Examples.Webshop.Ordering.Api.GraphQL;
 using Npgsql;
 
-// The shop's storefront service, over pgmq. Catalog and Ordering: what a customer browses and buys. Ordering
-// reads Catalog's prices through the module sink, next door, as in the monolith; only what another service
+// The shop's storefront service, over pgmq. Catalog and Ordering hold what a customer browses and buys. Ordering
+// reads Catalog's prices through the in-process sink, as in the monolith. Only a message that another service
 // consumes leaves the process.
 //
 // All three services share one Postgres, the way three services share one Supabase project: every module in
@@ -43,7 +43,7 @@ var host = new ModuleHost(
     ModuleDatabase.Postgres(connectionString),
     outbox =>
     {
-        outbox.SendToModules();
+        outbox.SendInProcess();
         outbox.SendToPgmq();
     })
     .AlsoSendTo<GraphQlSubscriptionSink>();
@@ -52,8 +52,9 @@ builder.Services.AddCatalogModule(host);
 builder.Services.AddOrderingModule(host);
 
 // Receiving. This service's own queue, which binds itself at start-up to every contract its modules handle
-// and another service publishes, as a RabbitMQ queue binds to a topic exchange. It is read into the same
-// modules the module sink feeds: a handler cannot tell which way a message came.
+// and another service publishes, as a RabbitMQ queue binds to a topic exchange. The consumer
+// hands each message to the same inboxes as the in-process sink. A handler runs the same way for a
+// message from the queue and a message from the in-process sink.
 builder.Services.AddPgmqConsumer(queues, "storefront", consumer => consumer.BindTopics = true);
 
 // GraphQL: this service's source schema, which the gateway composes with the other two into the shop's

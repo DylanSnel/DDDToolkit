@@ -7,7 +7,7 @@ sidebar_label: Access manager and users
 
 # Tenancy API: Access manager and users
 
-`TenancyAccessManager` says who acts (`CurrentUser`, the toolkit's `ICurrentUser`) and which tenant and seat the work acts in (`CurrentTenant`). It derives from the core's `AccessManager`, whose `CurrentUser`, `BeginAs`, `BeginSystemBypassingRowAccess` and `BeginNone` it has as they are. Its `BeginSystem`, `BeginSystemIn` and `BeginTokenIn` start system work, which the row access rules hold. Below it: the Tenancy user it reads, the actor a change records, the selection of a seat in the tenant a request names, and the requirements a request states with an attribute, `[Operator]` among them.
+`TenancyAccessManager` returns the caller (`CurrentUser`, the toolkit's `ICurrentUser`) and the tenant and seat of the work (`CurrentTenant`). It derives from the core's `AccessManager`, and `CurrentUser`, `BeginAs`, `BeginSystemBypassingRowAccess` and `BeginNone` come from that class. Its `BeginSystem`, `BeginSystemIn`, `BeginTokenIn` and `BeginIntegrationIn` start system work. The row access rules apply to system work. The sections below describe the Tenancy user that the access manager reads, the actor that a change records, the selection of a seat in the tenant that a request names, and the requirements that a request states with an attribute, such as `[Operator]`.
 
 Your code takes `TenancyAccessManager` with no type arguments. The generator writes it into the global namespace of the project that declares the application's Tenancy classes. A project of another module says which of its ids are Tenancy's with `[assembly: TenancyIds<TenantId, SeatId, OrganizationUnitId, RoleId>]`, and gets the class in its root namespace. The class derives from `TenancyAccessManager<…>` closed over the four ids:
 
@@ -49,7 +49,7 @@ The project that declares Tenancy's classes gets that class in the global namesp
 
 It keeps no state of its own. `AccessManager.CurrentUser` and [`CurrentTenant`](#currenttenant) read the current flow of work each time they are asked, so they follow every `Begin` made after the service was handed out.
 
-`BeginSystem()`, `BeginSystem(scope)`, [`BeginSystemIn`](#beginsysteminttenantid-tseatid-string) and [`BeginTokenIn`](#begintokeninttenantid-tseatid-string) each start work that is not the caller's own, for one `using`. Each begins the tenant the work acts in, or none, and the kind of work together: the kind decides how the work is recorded, and which database role it runs as. The row access rules hold each of them. When the result is disposed, the user before it is current again. Begin as narrow as possible: around the one call that needs it. `AccessManager.BeginAs`, with a user's id or a snapshot, `AccessManager.BeginSystemBypassingRowAccess` and `AccessManager.BeginNone` are the core's, and leave the tenant as it is.
+`BeginSystem()`, `BeginSystem(scope)`, [`BeginSystemIn`](#beginsysteminttenantid-tseatid-string), [`BeginTokenIn`](#begintokeninttenantid-tseatid-string) and [`BeginIntegrationIn`](#beginintegrationinttenantid-guid-string) each start work of another actor than the caller, for one `using`. Each of these methods sets the tenant of the work, or no tenant, and the kind of work in one step. The kind sets the actor of the work and which database role it runs as. The row access rules apply to each of them. When the result is disposed, the user before it is current again. Put the `using` around the one call that needs the work. `AccessManager.BeginAs`, with a user's id or a snapshot, `AccessManager.BeginSystemBypassingRowAccess` and `AccessManager.BeginNone` are the core's, and leave the tenant as it is.
 
 Tenancy's queries for the current caller come from the context you query: `db.Tenancy()`, which `DTS.Tenancy.EntityFramework` writes for your ids. A read source that is not Entity Framework asks [`In`](#initenancyreadsourcettenantid-tseatid-tunitid-troleid-iqueryexecutor).
 
@@ -68,6 +68,7 @@ Tenancy's queries for the current caller come from the context you query: `db.Te
 | [`BeginSystem(string)`](#beginsystemstring) | Begins system work outside any tenant in `scope`, such as a module's import that makes no tenant's rows. |
 | [`BeginSystemIn(TTenantId, TSeatId?, string)`](#beginsysteminttenantid-tseatid-string) | Begins system work inside one tenant: seeding, an import, a job per tenant, or a right your code grants after a condition. |
 | [`BeginTokenIn(TTenantId, TSeatId, string)`](#begintokeninttenantid-tseatid-string) | Begins system work inside one tenant that answers a link carrying a token a seat made, such as a feed only its owner knows the address of. |
+| [`BeginIntegrationIn(TTenantId, Guid, string)`](#beginintegrationinttenantid-guid-string) | Begins system work inside one tenant for a connection to another system, such as an import from it or a call it makes. |
 | [`TenantsToSweepAsync(string, CancellationToken)`](#tenantstosweepasyncstring-cancellationtoken) | The ids of the tenants a round of system work visits: the active and the suspended ones, in no order. |
 | [`In(ITenancyReadSource<TTenantId, TSeatId, TUnitId, TRoleId>, IQueryExecutor)`](#initenancyreadsourcettenantid-tseatid-tunitid-troleid-iqueryexecutor) | The access queries for the current caller over a read source that is not Entity Framework, at this moment. |
 
@@ -115,7 +116,7 @@ public IDisposable BeginSystem()
 
 Begins system work outside any tenant in Tenancy's own scope, `tenancy`. It is for provisioning a tenant, when no tenant exists yet, so there is no tenant to begin in and no seat whose rights could do it. Of Tenancy's managers, only provisioning accepts it. The work reads nothing inside a tenant, and is recorded as the system in Tenancy's scope. It ends when the result is disposed.
 
-**Returns**: The work, which ends when it is disposed. The user before it is current again then.
+**Returns**: The work. Dispose the result to end the work. The Tenancy user from before the call is then the current user again.
 
 **Remarks**
 
@@ -147,7 +148,7 @@ Begins system work outside any tenant in `scope`, such as a module's import that
 
 - `scope`: The scope of the work, such as the module's name: lower case letters, digits, `_` and `-`.
 
-**Returns**: The work, which ends when it is disposed. The user before it is current again then.
+**Returns**: The work. Dispose the result to end the work. The Tenancy user from before the call is then the current user again.
 
 **Exceptions**
 
@@ -186,7 +187,7 @@ Take the tenant, and what the work changes, from the current tenant or from your
 - `actingSeat`: The seat of the person who asked for the work. It is only recorded in the history, and adds no rights.
 - `scope`: The scope of the work: Tenancy's own, which writes Tenancy's tables, unless a module's own work passes its name. Lower case letters, digits, `_` and `-`.
 
-**Returns**: The work, which ends when it is disposed. The user before it is current again then.
+**Returns**: The work. Dispose the result to end the work. The Tenancy user from before the call is then the current user again.
 
 **Exceptions**
 
@@ -222,7 +223,7 @@ Begins system work inside one tenant that answers a link carrying a token a seat
 - `seat`: The seat the token stands for.
 - `scope`: The scope of the work, the module's name: lower case letters, digits, `_` and `-`.
 
-**Returns**: The work, which ends when it is disposed. The user before it is current again then.
+**Returns**: The work. Dispose the result to end the work. The Tenancy user from before the call is then the current user again.
 
 **Exceptions**
 
@@ -241,6 +242,42 @@ var link = await feeds.FindByTokenAsync(token, cancellationToken) ?? throw new F
 using (access.BeginTokenIn(link.Tenant, link.Seat, scope: "inspections"))
 {
     var due = await db.Inspections.Where(inspection => inspection.Inspector == link.Seat).ToListAsync(cancellationToken);
+}
+```
+
+#### `BeginIntegrationIn(TTenantId, Guid, string)`
+
+```csharp
+public IDisposable BeginIntegrationIn(TTenantId tenant, Guid connection, string scope)
+```
+
+Begins system work inside one tenant for a connection to another system, such as an import from it or a call it makes. The work has the permissions of system work in the tenant. The save interceptor writes the kind `integration` and the id of the connection into `Created` and `Changed`. Before the work begins, check the credentials of a caller from outside, and check that the connection belongs to `tenant`. The work ends when the result is disposed.
+
+**Parameters**
+
+- `tenant`: The tenant.
+- `connection`: The id of the connection. The application chooses this id and uses it to look up the name of the other system.
+- `scope`: The scope of the work, such as `integrations`: lower case letters, digits, `_` and `-`.
+
+**Returns**: The work. Dispose the result to end the work. The Tenancy user from before the call is then the current user again.
+
+**Exceptions**
+
+- `ArgumentException`: `connection` is empty, or `scope` is not a scope. Nothing is begun then.
+
+**Remarks**
+
+The method calls [`TenancyWork.BeginIntegrationIn<TTenantId, TSeatId>`](#beginintegrationinttenantid-guid-string-1). On Postgres the work runs as the toolkit's scoped system work in `scope`, as [`BeginSystemIn`](#beginsysteminttenantid-tseatid-string) does.
+
+**Example**
+
+A job that reads the projects of Harbor Works from another system:
+
+```csharp
+using (access.BeginIntegrationIn(connection.Tenant, connection.Id, scope: "integrations"))
+{
+    project.Rename(imported.Name);
+    await db.SaveChangesAsync(cancellationToken);   // project.Changed.By.Kind is Integration
 }
 ```
 
@@ -342,6 +379,7 @@ var board = Board.Open(BoardId.Create(), current.Id, command.Name, openedBy: cur
 | [`IsSystem`](#issystem) | Whether the current work is system work, in a tenant or outside any tenant. |
 | [`SeatKind`](#seatkind) | The kind of the user's seat, as the seat stores it, such as [`SeatKinds.Member`](entity-framework.md#seatkinds). |
 | [`InOrganization`](#inorganization) | Whether the current work acts inside the organization. |
+| [`SeatLicenceIn(TenancyCatalogue)`](#seatlicenceintenancycatalogue) | The licence that the caller's seat stores, or the default licence of the kind of the seat. |
 
 #### `IsAvailable`
 
@@ -376,7 +414,7 @@ The tenant the current work acts in, for work that only makes sense inside one. 
 
 **Exceptions**
 
-- `ErrorException`: The user is nobody, with the refusal tenant selection gave: `Tenancy.Tenant.Required`, `Tenancy.NotSeated`, `Tenancy.Tenant.Inactive` or `Tenancy.Seat.Suspended`. Outside any request, `Tenancy.NotSeated`.
+- `ErrorException`: The user is nobody, with the refusal tenant selection gave: `Tenancy.Tenant.Required`, `Tenancy.NotSeated`, `Tenancy.Tenant.Inactive`, `Tenancy.Seat.Suspended` or `Tenancy.Seat.Lookup-Failed`. Outside any request, `Tenancy.NotSeated`.
 - `InvalidOperationException`: The work is system work outside any tenant, or the current user was made with other id types.
 
 **Example**
@@ -407,7 +445,7 @@ The seat the current work is done by: the user's seat, or for system work in the
 
 **Exceptions**
 
-- `ErrorException`: The user is nobody, with the refusal [`Id`](#id) gives: `Tenancy.Tenant.Required`, `Tenancy.NotSeated`, `Tenancy.Tenant.Inactive` or `Tenancy.Seat.Suspended`. Outside any request, `Tenancy.NotSeated`.
+- `ErrorException`: The user is nobody, with the refusal [`Id`](#id) gives: `Tenancy.Tenant.Required`, `Tenancy.NotSeated`, `Tenancy.Tenant.Inactive`, `Tenancy.Seat.Suspended` or `Tenancy.Seat.Lookup-Failed`. Outside any request, `Tenancy.NotSeated`.
 - `InvalidOperationException`: The work is system work that acts for no seat: begin it with the overload of `BeginSystemIn` that takes a seat. Or the work is system work outside any tenant, or the current user was made with other id types.
 
 **Example**
@@ -475,6 +513,28 @@ if (!access.CurrentTenant.InOrganization)
 }
 ```
 
+#### `SeatLicenceIn(TenancyCatalogue)`
+
+```csharp
+public SeatLicence? SeatLicenceIn(TenancyCatalogue catalogue)
+```
+
+The licence that the caller's seat stores, or the default licence of the kind of the seat. The method returns `null` for a seat of a kind without licences, for system work and for a caller without a seat.
+
+**Parameters**
+
+- `catalogue`: The catalogue with the licences of each kind of seat.
+
+**Exceptions**
+
+- `InvalidOperationException`: The current user has the id types of another Tenancy registration.
+
+**Example**
+
+```csharp
+var licence = access.CurrentTenant.SeatLicenceIn(catalogue)?.Name;
+```
+
 ### `ITenantsToSweep<TTenantId>`
 
 ```csharp
@@ -537,16 +597,44 @@ Who is asking Tenancy, with the application's ids. Tenancy never takes this from
 | `TTenantId? Tenant { get; }` | The tenant a seat or system work in a tenant acts in. |
 | `TSeatId? Seat { get; }` | The caller's seat; for system work in a tenant, the seat it acts for, if any, which is only recorded as who placed or granted something and gives no rights of its own. |
 | `string? Refusal { get; }` | For [`TenancyUserKind.Nobody`](#tenancyuserkind), the refusal code that says why; otherwise `null`. |
-| `TenancyActor<TSeatId>? Actor { get; }` | Who a change this user makes is recorded as: a seat as itself; system work as the system with its scope, or as the operator or the token [`TenancyWork`](#tenancywork) began it for. `null` for nobody, who changes nothing. An event log's rows, the columns of `RecordsWhoChanged` and Tenancy's own records all read this one answer, so they cannot come to disagree about who acted. |
+| `TenancyActor<TSeatId>? Actor { get; }` | The actor of a change by this user. A seat is recorded as itself. System work is recorded as the system with its scope, or as the operator, the token or the integration that [`TenancyWork`](#tenancywork) began it for. System work that the member service of Membership begins to save a request of a seat is recorded as that seat. `null` when the caller is nobody ([`TenancyUserKind.Nobody`](#tenancyuserkind)). Such a caller cannot save a change. An event log's rows, the columns of [`RecordsWhoChangedAttribute<TSeatId>`](entity-framework.md#recordswhochangedattributetseatid) and the records of Tenancy all take their actor from [`Actor`](#tenancyuserttenantid-tseatid), so they record the same actor. |
 | `TTenantId? NamedTenant { get; }` | The tenant an operator's request names, as tenant selection found it: where a command marked `[Operator(Tenant = OperatorTenant.FromRequest)]` acts, and what a `[ForTenant]` member is held to. `null` for every other caller. The operator holds nothing there, and the caller is nobody. |
 | `string? SeatKind { get; }` | The kind of the caller's seat, as the seat stores it, for a seat; `null` for every other caller, system work included. |
 | `bool InOrganization { get; }` | Whether the caller acts inside the organization: a seat of a kind inside it, and system work, which acts inside every part of it. False for a seat of a kind outside it, and for nobody. |
+| [`SupportSession`](#supportsession) | The id of the support session in which an operator reads what the seat reads. |
+| `string? SupportSessionOrNull { get; }` | The id of the support session in which an operator reads what the seat reads, or `null` for every other caller. A caller with a support session changes nothing. |
+| [`SeatLicenceIn(TenancyCatalogue)`](#seatlicenceintenancycatalogue-1) | The licence that the caller's seat stores, or the default licence of the kind of the seat. |
 | [`Nobody(string)`](#nobodystring) | Nobody Tenancy lets in, and why. |
 | [`OperatorNaming(TTenantId)`](#operatornamingttenantid) | One of the application's operators, whose request names `tenant`. |
-| [`InSeat(TTenantId, TSeatId, string, bool)`](#inseatttenantid-tseatid-string-bool) | A person, through their seat in a tenant. |
+| [`InSeat(TTenantId, TSeatId, string, bool, string?)`](#inseatttenantid-tseatid-string-bool-string) | A person, through their seat in a tenant. |
+| [`InSupportOf(TTenantId, TSeatId, Guid, string, string, bool, string?)`](#insupportofttenantid-tseatid-guid-string-string-bool-string) | An operator in a support session, who reads what the seat reads and changes nothing. |
 | [`SystemIn(TTenantId, TSeatId?)`](#systeminttenantid-tseatid) | System work inside one tenant, holding every permission there. |
 | [`SystemIn(TTenantId, TenancyActor<TSeatId>)`](#systeminttenantid-tenancyactortseatid) | System work inside one tenant, holding every permission there, recorded as `actor`: the system in a scope of its own, an operator the work is carried out for, or the token a link carried. |
 | [`SystemBy(TenancyActor<TSeatId>)`](#systembytenancyactortseatid) | System work outside any tenant, recorded as `actor`: an operator a tenant is provisioned for. |
+
+#### `SupportSession`
+
+```csharp
+public string SupportSession { get; }
+```
+
+The id of the support session in which an operator reads what the seat reads.
+
+**Exceptions**
+
+- `ErrorException`: The caller has no support session (`Tenancy.Support.Required`).
+
+#### `SeatLicenceIn(TenancyCatalogue)`
+
+```csharp
+public SeatLicence? SeatLicenceIn(TenancyCatalogue catalogue)
+```
+
+The licence that the caller's seat stores, or the default licence of the kind of the seat. The method returns `null` for a seat of a kind without licences, and for a caller without a seat.
+
+**Parameters**
+
+- `catalogue`: The catalogue with the licences of each kind of seat.
 
 #### `Nobody(string)`
 
@@ -576,14 +664,15 @@ One of the application's operators, whose request names `tenant`. To Tenancy the
 
 - `tenant`: The tenant the request names.
 
-#### `InSeat(TTenantId, TSeatId, string, bool)`
+#### `InSeat(TTenantId, TSeatId, string, bool, string?)`
 
 ```csharp
 public static TenancyUser<TTenantId, TSeatId> InSeat(
     TTenantId tenant,
     TSeatId seat,
     string kind = "member",
-    bool inOrganization = true)
+    bool inOrganization = true,
+    string? licence = null)
 ```
 
 A person, through their seat in a tenant.
@@ -594,6 +683,36 @@ A person, through their seat in a tenant.
 - `seat`: The person's seat in it.
 - `kind`: The seat's kind, as the seat stores it. Tenant selection passes the stored one. Left out, the kind of an application that declares none, [`SeatKinds.Member`](entity-framework.md#seatkinds).
 - `inOrganization`: Whether the seat's kind is inside the organization, as the seat stores it. Tenant selection passes the stored one.
+- `licence`: The name of the seat's licence, as the seat stores it, or `null` for the default licence of its kind.
+
+#### `InSupportOf(TTenantId, TSeatId, Guid, string, string, bool, string?)`
+
+```csharp
+public static TenancyUser<TTenantId, TSeatId> InSupportOf(
+    TTenantId tenant,
+    TSeatId seat,
+    Guid operatorIdentity,
+    string session,
+    string kind = "member",
+    bool inOrganization = true,
+    string? licence = null)
+```
+
+An operator in a support session, who reads what the seat reads and changes nothing. The actor is the operator. Tenant selection makes this user for a live session.
+
+**Parameters**
+
+- `tenant`: The tenant of the seat.
+- `seat`: The seat that gave the consent.
+- `operatorIdentity`: The verified identity of the operator.
+- `session`: The id of the session.
+- `kind`: The seat's kind, as the seat stores it.
+- `inOrganization`: Whether the seat's kind is inside the organization, as the seat stores it.
+- `licence`: The name of the seat's licence, as the seat stores it, or `null` for the default licence of its kind.
+
+**Exceptions**
+
+- `ArgumentException`: `session` is empty.
 
 #### `SystemIn(TTenantId, TSeatId?)`
 
@@ -625,7 +744,7 @@ System work inside one tenant, holding every permission there, recorded as `acto
 
 **Exceptions**
 
-- `ArgumentException`: `actor` is a seat, or does not say who it is: an operator without an identity, a token without a seat, or any of them without a scope.
+- `ArgumentException`: `actor` is a seat, an operator without an identity, a token without a seat, or an integration without a connection. The exception also occurs for an actor without a scope.
 
 #### `SystemBy(TenancyActor<TSeatId>)`
 
@@ -641,7 +760,7 @@ System work outside any tenant, recorded as `actor`: an operator a tenant is pro
 
 **Exceptions**
 
-- `ArgumentException`: `actor` is a seat, or does not say who it is: an operator without an identity, a token without a seat, or any of them without a scope.
+- `ArgumentException`: `actor` is a seat, an operator without an identity, a token without a seat, or an integration without a connection. The exception also occurs for an actor without a scope.
 
 ### `ITenancyUser`
 
@@ -658,6 +777,20 @@ A [`TenancyUser<TTenantId, TSeatId>`](#tenancyuserttenantid-tseatid) without its
 | `object? SeatId { get; }` | The caller's seat, or the seat system work acts for, boxed; `null` when there is none. |
 | `string? Refusal { get; }` | For [`TenancyUserKind.Nobody`](#tenancyuserkind), the refusal code that says why; otherwise `null`. |
 | `ITenancyActor? Actor { get; }` | Who a change this user makes is recorded as, without its id type; `null` for nobody, who changes nothing. |
+| [`SupportSession`](#supportsession-1) | The id of the support session in which an operator reads what the seat reads. |
+| `string? SupportSessionOrNull { get; }` | The id of the support session in which an operator reads what the seat reads, or `null` for every other caller. A caller with a support session changes nothing. |
+
+#### `SupportSession`
+
+```csharp
+string SupportSession { get; }
+```
+
+The id of the support session in which an operator reads what the seat reads.
+
+**Exceptions**
+
+- `ErrorException`: The caller has no support session (`Tenancy.Support.Required`).
 
 ### `TenancyUsers`
 
@@ -676,6 +809,7 @@ Nothing makes a user up. Outside any scope there is none, which every reader tre
 | `static ITenancyUser? Ambient { get; }` | The user [`Begin`](#beginitenancyuser) made current for this flow of work, or `null` outside any. |
 | [`Begin(ITenancyUser)`](#beginitenancyuser) | Makes `user` the Tenancy user for everything that runs until the result is disposed, and then the one before it again. |
 | [`BeginNone()`](#beginnone) | Makes nobody the Tenancy user for everything that runs until the result is disposed, and then the one before it again: what runs inside acts in no tenant, whatever the flow of work around it began, as it would outside any scope. |
+| [`BeginNobody(string)`](#beginnobodystring) | Makes nobody the Tenancy user until the result is disposed, with `refusal` as the refusal code. |
 | [`Current()`](#current) | The current user with the application's ids; nobody, refused as not seated, outside any scope. |
 | [`CurrentTenantOrNull()`](#currenttenantornull) | The tenant the current user acts in, boxed, for a seat or system work in a tenant; `null` for nobody and for system work outside any tenant, which a tenant filter then matches with nothing. |
 
@@ -698,6 +832,22 @@ public static IDisposable BeginNone()
 ```
 
 Makes nobody the Tenancy user for everything that runs until the result is disposed, and then the one before it again: what runs inside acts in no tenant, whatever the flow of work around it began, as it would outside any scope. For a read that is no seat's and no tenant's, made in the middle of somebody's work: the tenant of the user around it must not travel with it.
+
+#### `BeginNobody(string)`
+
+```csharp
+public static IDisposable BeginNobody(string refusal)
+```
+
+Makes nobody the Tenancy user until the result is disposed, with `refusal` as the refusal code. Code that has no id types, such as the middleware `UseTenantSelection`, uses this method. [`Current<TTenantId, TSeatId>`](#current) returns [`TenancyUser.Nobody`](#nobodystring) with the same refusal code.
+
+**Parameters**
+
+- `refusal`: One of the codes of [`TenancyRefusals`](refusals.md#tenancyrefusals), such as [`TenancyRefusals.SeatLookupFailed`](refusals.md#tenancyrefusals).
+
+**Exceptions**
+
+- `ArgumentException`: `refusal` is not one of Tenancy's codes.
 
 #### `Current()`
 
@@ -744,7 +894,7 @@ Each method begins two things, and ends both when its result is disposed. The Te
 
 They are not the only way. [`TenancyUsers.Begin`](#beginitenancyuser) with a user made by [`TenancyUser.System`](#tenancyuserttenantid-tseatid), `SystemIn` or `SystemBy` begins Tenancy's user alone, a handle for tests and for code that begins the toolkit's current user itself. It leaves the toolkit's current user, and so the role the database runs as, as it is.
 
-Each also says who the work is recorded as ([`TenancyUser.Actor`](#tenancyuserttenantid-tseatid)): the system in its scope, unless the work answers a link that carries a seat's token ([`BeginTokenIn<TTenantId, TSeatId>`](#begintokeninttenantid-tseatid-string-1)).
+Each method also sets the actor of the work ([`TenancyUser.Actor`](#tenancyuserttenantid-tseatid)). [`BeginTokenIn<TTenantId, TSeatId>`](#begintokeninttenantid-tseatid-string-1) records a link's token, and [`BeginIntegrationIn<TTenantId, TSeatId>`](#beginintegrationinttenantid-guid-string-1) records a connection to another system. The other methods record the system with its scope.
 
 An operator's work is begun by none of them. A command marked [`OperatorAttribute`](#operatorattribute) runs as operator work. The access check begins it around the handler, recorded as the operator who sent the command. Nothing else begins it, so no code can record work as an operator who did not ask for it.
 
@@ -755,6 +905,7 @@ An operator's work is begun by none of them. A command marked [`OperatorAttribut
 | [`BeginSystemIn(TTenantId, TSeatId?, string)`](#beginsysteminttenantid-tseatid-string-1) | Begins system work inside one tenant, such as an import or seeding: it holds every permission there, and nothing in any other tenant. |
 | [`BeginSystemIn(TTenantId, TSeatId, string)`](#beginsysteminttenantid-tseatid-string-2) | Begins system work inside one tenant for a seat: [`BeginSystemIn<TTenantId, TSeatId>`](#beginsysteminttenantid-tseatid-string-1) with the seat given, so C# infers both ids from the arguments and the call names neither, `TenancyWork.BeginSystemIn(tenant, seat, "projects")`, in a module that sees only the ids as much as in one that sees the classes. |
 | [`BeginTokenIn(TTenantId, TSeatId, string)`](#begintokeninttenantid-tseatid-string-1) | Begins system work inside one tenant that answers a link carrying a token a seat made, such as a feed only its owner knows the address of: the users of [`BeginSystemIn<TTenantId, TSeatId>`](#beginsysteminttenantid-tseatid-string-1) in the module's own scope, recorded as the token and the seat it stands for. |
+| [`BeginIntegrationIn(TTenantId, Guid, string)`](#beginintegrationinttenantid-guid-string-1) | Begins system work inside one tenant for a connection to another system, such as an import from it or a call it makes. |
 
 #### `BeginSystem(string)`
 
@@ -772,7 +923,7 @@ Begins system work outside any tenant, for provisioning a tenant. It reads nothi
 
 **Exceptions**
 
-- `ArgumentException`: `scope` is not a scope; nothing is begun then.
+- `ArgumentException`: `scope` is not a scope. No work is begun then.
 
 #### `BeginSystemIn(TTenantId, TSeatId?, string)`
 
@@ -797,7 +948,7 @@ Work that calls Tenancy's services keeps the default scope. A module's own syste
 
 **Exceptions**
 
-- `ArgumentException`: `scope` is not a scope; nothing is begun then.
+- `ArgumentException`: `scope` is not a scope. No work is begun then.
 
 #### `BeginSystemIn(TTenantId, TSeatId, string)`
 
@@ -822,7 +973,7 @@ It yields to that one wherever both apply, which is wherever the type arguments 
 
 **Exceptions**
 
-- `ArgumentException`: `scope` is not a scope; nothing is begun then.
+- `ArgumentException`: `scope` is not a scope. No work is begun then.
 
 #### `BeginTokenIn(TTenantId, TSeatId, string)`
 
@@ -847,7 +998,32 @@ It is system work, not the seat: it holds what system work in the tenant holds, 
 
 **Exceptions**
 
-- `ArgumentException`: `scope` is not a scope; nothing is begun then.
+- `ArgumentException`: `scope` is not a scope. No work is begun then.
+
+#### `BeginIntegrationIn(TTenantId, Guid, string)`
+
+```csharp
+public static IDisposable BeginIntegrationIn<TTenantId, TSeatId>(
+    TTenantId tenant,
+    Guid connection,
+    string scope)
+    where TTenantId : struct, IEntityId, IEquatable<TTenantId>
+    where TSeatId : struct, IEntityId, IEquatable<TSeatId>
+```
+
+Begins system work inside one tenant for a connection to another system, such as an import from it or a call it makes. The save interceptor writes the kind `integration` and the id of the connection into `Created` and `Changed`. On Postgres the work runs as the toolkit's scoped system work in `scope`, as [`BeginSystemIn<TTenantId, TSeatId>`](#beginsysteminttenantid-tseatid-string-1) does.
+
+The work has the permissions of system work in the tenant. Before the work begins, check the credentials of a caller from outside, and check that the connection belongs to `tenant`.
+
+**Parameters**
+
+- `tenant`: The tenant.
+- `connection`: The id of the connection. The application chooses this id and uses it to look up the name of the other system.
+- `scope`: The scope of the system work, such as `integrations`: lower case letters, digits, `_` and `-`.
+
+**Exceptions**
+
+- `ArgumentException`: `connection` is empty, or `scope` is not a scope. No work is begun then.
 
 ### `TenancyOperatorTokenRoles`
 
@@ -859,7 +1035,7 @@ The token roles of the application's operators, as Tenancy was registered with t
 
 | Member | Summary |
 |---|---|
-| [`TenancyOperatorTokenRoles(IEnumerable<string>)`](#tenancyoperatortokenrolesienumerablestring) | The primary constructor: the type's summary says what it makes. |
+| [`TenancyOperatorTokenRoles(IEnumerable<string>)`](#tenancyoperatortokenrolesienumerablestring) | The primary constructor. The summary of the type describes what the constructor makes. |
 | `IReadOnlyList<string> TokenRoles { get; }` | The operators' token roles, each once, in ordinal order. Empty for an application without operators. |
 
 #### `TenancyOperatorTokenRoles(IEnumerable<string>)`
@@ -868,7 +1044,7 @@ The token roles of the application's operators, as Tenancy was registered with t
 public TenancyOperatorTokenRoles(IEnumerable<string> tokenRoles)
 ```
 
-The primary constructor: the type's summary says what it makes.
+The primary constructor. The summary of the type describes what the constructor makes.
 
 **Parameters**
 
@@ -893,113 +1069,6 @@ Who is asking Tenancy, as Tenancy sees it.
 
 Namespace `DTS.Tenancy.Access`.
 
-### `ITenancyActor`
-
-```csharp
-public interface ITenancyActor
-```
-
-A [`TenancyActor<TSeatId>`](#tenancyactortseatid) without its id type, for code that cannot name it: the save that fills the columns of `RecordsWhoChanged`, and the accessor that tells an event log who acted.
-
-| Member | Summary |
-|---|---|
-| `TenancyActorKind Kind { get; }` | What kind of actor it is. |
-| `object? SeatId { get; }` | The seat, boxed: a seat's own, the seat a token stands for, or the seat system work is done for; `null` when there is none. |
-| `Guid? Operator { get; }` | An operator's verified identity; `null` for every other kind. |
-| `string? Scope { get; }` | The scope of the application's own work; `null` for a seat. |
-| [`ToActedBy()`](#toactedby) | The actor as the toolkit's own records keep it: a kind and one id. |
-
-#### `ToActedBy()`
-
-```csharp
-ActedBy ToActedBy()
-```
-
-The actor as the toolkit's own records keep it: a kind and one id.
-
-### `TenancyActorKindJsonConverter`
-
-```csharp
-public sealed class TenancyActorKindJsonConverter : JsonConverter<TenancyActorKind>
-```
-
-Writes a kind as the word a record keeps it by. An event that names who made a change is stored for good, and a number would change its meaning with the order the members are declared in.
-
-The kind of a [`TenancyActor<TSeatId>`](#tenancyactortseatid) names this converter itself, so the word does not depend on what the serializer is told about enums in general: an outbox whose options write every enum by its member's name still stores `seat`, the word the row of an event log keeps next to it. It is public so that a serializer context generated at compile time can name it too.
-
-| Member | Summary |
-|---|---|
-| [`Read(ref Utf8JsonReader, Type, JsonSerializerOptions)`](#readref-utf8jsonreader-type-jsonserializeroptions) | Reads and converts the JSON to type `T`. |
-| [`Write(Utf8JsonWriter, TenancyActorKind, JsonSerializerOptions)`](#writeutf8jsonwriter-tenancyactorkind-jsonserializeroptions) | Writes a specified value as JSON. |
-
-#### `Read(ref Utf8JsonReader, Type, JsonSerializerOptions)`
-
-```csharp
-public override TenancyActorKind Read(
-    ref Utf8JsonReader reader,
-    Type typeToConvert,
-    JsonSerializerOptions options)
-```
-
-Reads and converts the JSON to type `T`.
-
-**Parameters**
-
-- `reader`: The reader.
-- `typeToConvert`: The type to convert.
-- `options`: An object that specifies serialization options to use.
-
-**Returns**: The converted value.
-
-**Exceptions**
-
-- `JsonException`: The value is not one of the four words.
-
-#### `Write(Utf8JsonWriter, TenancyActorKind, JsonSerializerOptions)`
-
-```csharp
-public override void Write(
-    Utf8JsonWriter writer,
-    TenancyActorKind value,
-    JsonSerializerOptions options)
-```
-
-Writes a specified value as JSON.
-
-**Parameters**
-
-- `writer`: The writer to write to.
-- `value`: The value to convert to JSON.
-- `options`: An object that specifies serialization options to use.
-
-### `TenancyActorKinds`
-
-```csharp
-public static class TenancyActorKinds
-```
-
-The kinds Tenancy writes into a record that keeps who acted, next to the toolkit's own (`ActedByKinds`): an event log's row, and the columns of `RecordsWhoChanged`.
-
-| Member | Summary |
-|---|---|
-| `Seat = "seat"` | A person, through their seat; the id is the seat's. |
-| `Operator = "operator"` | An operator of the application; the id is the operator's verified identity. |
-| `System = "system"` | The application's own work; the id is the scope it runs in. The toolkit's own kind. |
-| `Token = "token"` | A link that carries a token; the id is the seat the token stands for. |
-| [`From(TenancyActorKind)`](#fromtenancyactorkind) | The kind as a record keeps it. |
-
-#### `From(TenancyActorKind)`
-
-```csharp
-public static string From(TenancyActorKind kind)
-```
-
-The kind as a record keeps it.
-
-**Exceptions**
-
-- `ArgumentOutOfRangeException`: `kind` is none of the four.
-
 ### `TenancyActor<TSeatId>`
 
 ```csharp
@@ -1007,11 +1076,11 @@ public readonly record struct TenancyActor<TSeatId> : ITenancyActor
     where TSeatId : struct, IEntityId, IEquatable<TSeatId>
 ```
 
-Who made a change Tenancy records. Ids only: a seat, an operator's verified identity, or the scope of the application's own work. Never a name, and never an address.
+Who made a change Tenancy records. The actor holds only ids: a seat, an operator's verified identity, an integration's connection, or the scope of system work. The actor holds no name and no address.
 
-Make one with [`OfSeat`](#ofseattseatid), [`OfOperator`](#ofoperatorguid-string), [`OfSystem`](#ofsystemstring-tseatid) or [`OfToken`](#oftokentseatid-string), which give each kind what it is named by. The Tenancy user carries the actor of the work it stands for ([`TenancyUser.Actor`](#tenancyuserttenantid-tseatid)), so nothing works one out for itself: a request's seat, and what [`TenancyWork`](#tenancywork) began on purpose.
+Make one with [`OfSeat`](#ofseattseatid), [`OfOperator`](#ofoperatorguid-string), [`OfSystem`](#ofsystemstring-tseatid), [`OfToken`](#oftokentseatid-string) or [`OfIntegration`](#ofintegrationguid-string). Each method takes the ids that its kind needs, for example `OfIntegration(connection, scope)`. The Tenancy user carries the actor of the work it stands for ([`TenancyUser.Actor`](#tenancyuserttenantid-tseatid)), so no code computes the actor. A request carries the actor of its seat, and [`TenancyWork`](#tenancywork) sets the actor of the work it begins.
 
-Every domain event of Tenancy's carries one as `By`, the actor of the caller whose command raised it, so an event that is stored, kept in an event log or published says who made the change without anything else being read.
+Every domain event of Tenancy has the actor of its caller in the property `By`. A stored or published event therefore includes the actor of the change.
 
 **Type parameters**
 
@@ -1019,35 +1088,40 @@ Every domain event of Tenancy's carries one as `By`, the actor of the caller who
 
 | Member | Summary |
 |---|---|
-| [`TenancyActor(TenancyActorKind, TSeatId?, Guid?, string?)`](#tenancyactortenancyactorkind-tseatid-guid-string) | The primary constructor: the type's summary says what it makes. |
+| [`TenancyActor(TenancyActorKind, TSeatId?, Guid?, string?, Guid?)`](#tenancyactortenancyactorkind-tseatid-guid-string-guid) | The primary constructor. The summary of the type describes what the constructor makes. |
 | `TenancyActorKind Kind { get; init; }` | What kind of actor it is. |
-| `TSeatId? Seat { get; init; }` | The seat: a seat's own, the seat a token stands for, or, for the application's own work, the seat it is done for, which is not who acted. |
+| `TSeatId? Seat { get; init; }` | The seat that acted, the seat that a token stands for, or the seat that system work is done for. In the last two cases the seat did not act. |
 | `Guid? Operator { get; init; }` | An operator's verified identity. |
-| `string? Scope { get; init; }` | The scope the application's own work runs in. |
+| `string? Scope { get; init; }` | The scope that system work runs in. |
+| `Guid? Connection { get; init; }` | The id of the connection to another system that an integration's work runs for. |
 | [`OfSeat(TSeatId)`](#ofseattseatid) | A person, through `seat`. |
 | [`OfOperator(Guid, string)`](#ofoperatorguid-string) | An operator of the application, by the verified identity they signed in with, in the scope of the work that carries out what they asked. |
-| [`OfSystem(string, TSeatId?)`](#ofsystemstring-tseatid) | The application's own work in `scope`. |
-| [`OfToken(TSeatId, string)`](#oftokentseatid-string) | A link that carries a token `seat` made, in the scope of the work that answers it. |
-| [`ToActedBy()`](#toactedby-1) | The toolkit's own `ActedBy`: `seat` with the seat's id, `operator` with the identity, `system` with the scope, and `token` with the seat's id. |
+| [`OfSystem(string, TSeatId?)`](#ofsystemstring-tseatid) | System work in `scope`. |
+| [`OfToken(TSeatId, string)`](#oftokentseatid-string) | A link with a token that `seat` made. |
+| [`OfIntegration(Guid, string)`](#ofintegrationguid-string) | A connection to another system, in the scope of the work that reads from it or writes to it. |
+| [`ToRecorded()`](#torecorded) | The actor as a row keeps it, in the columns of [`RecordsWhoChangedAttribute<TSeatId>`](entity-framework.md#recordswhochangedattributetseatid). |
+| [`ToActedBy()`](#toactedby) | The toolkit's own `ActedBy`: `seat` with the seat's id, `operator` with the identity, `token` with the seat's id, `integration` with the connection's id, and `system` with no id. |
 
-#### `TenancyActor(TenancyActorKind, TSeatId?, Guid?, string?)`
+#### `TenancyActor(TenancyActorKind, TSeatId?, Guid?, string?, Guid?)`
 
 ```csharp
 public TenancyActor(
     TenancyActorKind Kind,
     TSeatId? Seat = null,
     Guid? Operator = null,
-    string? Scope = null)
+    string? Scope = null,
+    Guid? Connection = null)
 ```
 
-The primary constructor: the type's summary says what it makes.
+The primary constructor. The summary of the type describes what the constructor makes.
 
 **Parameters**
 
 - `Kind`: What kind of actor it is.
-- `Seat`: The seat: a seat's own, the seat a token stands for, or, for the application's own work, the seat it is done for, which is not who acted.
+- `Seat`: The seat that acted, the seat that a token stands for, or the seat that system work is done for. In the last two cases the seat did not act.
 - `Operator`: An operator's verified identity.
-- `Scope`: The scope the application's own work runs in.
+- `Scope`: The scope that system work runs in.
+- `Connection`: The id of the connection to another system that an integration's work runs for.
 
 #### `OfSeat(TSeatId)`
 
@@ -1080,12 +1154,12 @@ An operator of the application, by the verified identity they signed in with, in
 public static TenancyActor<TSeatId> OfSystem(string scope, TSeatId? forSeat = null)
 ```
 
-The application's own work in `scope`.
+System work in `scope`.
 
 **Parameters**
 
 - `scope`: The scope it runs in.
-- `forSeat`: The seat it is done for, if any: recorded next to the scope, and not who acted.
+- `forSeat`: The seat that the system work is done for, or `null`. The record keeps the seat next to the scope. The actor is the system.
 
 **Exceptions**
 
@@ -1097,16 +1171,41 @@ The application's own work in `scope`.
 public static TenancyActor<TSeatId> OfToken(TSeatId seat, string scope)
 ```
 
-A link that carries a token `seat` made, in the scope of the work that answers it.
+A link with a token that `seat` made. The work that handles the link runs in `scope`.
 
 **Parameters**
 
 - `seat`: The seat the token stands for.
-- `scope`: The scope of the work that answers the link.
+- `scope`: The scope of the work that handles the link.
 
 **Exceptions**
 
 - `ArgumentException`: `scope` is blank.
+
+#### `OfIntegration(Guid, string)`
+
+```csharp
+public static TenancyActor<TSeatId> OfIntegration(Guid connection, string scope)
+```
+
+A connection to another system, in the scope of the work that reads from it or writes to it.
+
+**Parameters**
+
+- `connection`: The connection's id, which the application gives it.
+- `scope`: The scope of the work.
+
+**Exceptions**
+
+- `ArgumentException`: `connection` is empty, or `scope` is blank.
+
+#### `ToRecorded()`
+
+```csharp
+public RecordedActor<TSeatId> ToRecorded()
+```
+
+The actor as a row keeps it, in the columns of [`RecordsWhoChangedAttribute<TSeatId>`](entity-framework.md#recordswhochangedattributetseatid). The row keeps a seat only when the seat acted. The row keeps no seat for system work that `BeginSystemIn` begins for a seat, or for a token that stands for a seat.
 
 #### `ToActedBy()`
 
@@ -1114,7 +1213,32 @@ A link that carries a token `seat` made, in the scope of the work that answers i
 public ActedBy ToActedBy()
 ```
 
-The toolkit's own `ActedBy`: `seat` with the seat's id, `operator` with the identity, `system` with the scope, and `token` with the seat's id. An id is written as its value, with the invariant culture and a `Guid` as `D`, which is how a database writes the same value as text: a policy can compare the two.
+The toolkit's own `ActedBy`: `seat` with the seat's id, `operator` with the identity, `token` with the seat's id, `integration` with the connection's id, and `system` with no id. Every kind but `seat` has the scope of its work. An id is written as its value, with the invariant culture and a `Guid` as `D`. A database writes the same value as text in this form, so a policy can compare the two values.
+
+### `ITenancyActor`
+
+```csharp
+public interface ITenancyActor
+```
+
+A [`TenancyActor<TSeatId>`](#tenancyactortseatid) without its id type, for code that does not know the id type. The save interceptor uses it to fill the columns of [`RecordsWhoChangedAttribute<TSeatId>`](entity-framework.md#recordswhochangedattributetseatid), and the accessor uses it to give an event log the actor.
+
+| Member | Summary |
+|---|---|
+| `TenancyActorKind Kind { get; }` | What kind of actor it is. |
+| `object? SeatId { get; }` | The seat, boxed: a seat's own, the seat a token stands for, or the seat system work is done for; `null` when there is none. |
+| `Guid? Operator { get; }` | An operator's verified identity; `null` for every other kind. |
+| `Guid? Connection { get; }` | The id of the connection of an integration. `null` for every other kind. |
+| `string? Scope { get; }` | The scope of system work. `null` for a seat. |
+| [`ToActedBy()`](#toactedby-1) | The actor as the toolkit's own records keep it: a kind, an id and a scope. |
+
+#### `ToActedBy()`
+
+```csharp
+ActedBy ToActedBy()
+```
+
+The actor as the toolkit's own records keep it: a kind, an id and a scope.
 
 ### `TenancyActorKind`
 
@@ -1122,14 +1246,193 @@ The toolkit's own `ActedBy`: `seat` with the seat's id, `operator` with the iden
 public enum TenancyActorKind
 ```
 
-What kind of actor made a change Tenancy records. As JSON it is the word of [`TenancyActorKinds`](#tenancyactorkinds), `seat`, `operator`, `system` or `token`: the word an event log and the columns of `RecordsWhoChanged` keep as well ([`TenancyActorKindJsonConverter`](#tenancyactorkindjsonconverter)).
+What kind of actor made a change Tenancy records. As JSON it is the word of [`TenancyActorKinds`](#tenancyactorkinds), `seat`, `operator`, `system`, `token` or `integration`. The event log and the columns of [`RecordsWhoChangedAttribute<TSeatId>`](entity-framework.md#recordswhochangedattributetseatid) keep the same word ([`TenancyActorKindJsonConverter`](#tenancyactorkindjsonconverter)).
 
 | Member | Summary |
 |---|---|
 | `Seat = 0` | A person, through their seat. |
 | `Operator = 1` | An operator of the application, named by their verified identity: never a seat of any tenant. |
-| `System = 2` | The application's own work, named by the scope it runs in. |
+| `System = 2` | System work, named by the scope it runs in. |
 | `Token = 3` | A link that carries a token a seat made: the seat it stands for. |
+| `Integration = 4` | A connection to another system, named by the connection's id. |
+
+### `TenancyActorKinds`
+
+```csharp
+public static class TenancyActorKinds
+```
+
+The words for the kinds of actor that Tenancy writes into a row of an event log and into the columns of [`RecordsWhoChangedAttribute<TSeatId>`](entity-framework.md#recordswhochangedattributetseatid). The toolkit has its kinds in `ActedByKinds`.
+
+| Member | Summary |
+|---|---|
+| `Seat = "seat"` | A person, through their seat. The id is the id of the seat. |
+| `Operator = "operator"` | An operator of the application. The id is the verified identity of the operator. |
+| `System = "system"` | System work. It has no id, and a scope when the work was begun with one. The toolkit has this kind too. |
+| `Token = "token"` | A link that carries a token. The id is the seat that the token stands for. |
+| `Integration = "integration"` | A connection to another system. The id is the id of the connection. |
+| [`From(TenancyActorKind)`](#fromtenancyactorkind) | The word that a record stores for `kind`. |
+| [`Parse(string)`](#parsestring) | The kind that a record keeps as `word`. |
+
+#### `From(TenancyActorKind)`
+
+```csharp
+public static string From(TenancyActorKind kind)
+```
+
+The word that a record stores for `kind`.
+
+**Exceptions**
+
+- `ArgumentOutOfRangeException`: `kind` is none of the five.
+
+#### `Parse(string)`
+
+```csharp
+public static TenancyActorKind Parse(string word)
+```
+
+The kind that a record keeps as `word`.
+
+**Exceptions**
+
+- `ArgumentOutOfRangeException`: `word` is none of the five.
+
+### `Recorded<TSeatId>`
+
+```csharp
+public sealed record Recorded<TSeatId>
+    where TSeatId : struct, IEntityId, IEquatable<TSeatId>
+```
+
+One moment at which a row was written, and who wrote it. A class marked [`RecordsWhoChangedAttribute<TSeatId>`](entity-framework.md#recordswhochangedattributetseatid) has two: `Created` for the first save, and `Changed` for the last one that changed the row.
+
+Tenancy's save interceptor makes a [`Recorded<TSeatId>`](#recordedtseatid) from the clock and the Tenancy user of the save. The code of an application only reads the value.
+
+**Type parameters**
+
+- `TSeatId`: The application's seat id.
+
+| Member | Summary |
+|---|---|
+| [`Recorded(DateTimeOffset, RecordedActor<TSeatId>)`](#recordeddatetimeoffset-recordedactortseatid) | A moment and who wrote the row at that moment. |
+| `DateTimeOffset At { get; }` | When the row was written, in UTC. |
+| `RecordedActor<TSeatId> By { get; }` | Who wrote the row. |
+
+#### `Recorded(DateTimeOffset, RecordedActor<TSeatId>)`
+
+```csharp
+public Recorded(DateTimeOffset at, RecordedActor<TSeatId> by)
+```
+
+A moment and who wrote the row at that moment.
+
+**Parameters**
+
+- `at`: When the row was written.
+- `by`: Who wrote the row.
+
+**Exceptions**
+
+- `ArgumentNullException`: `by` is null.
+
+### `RecordedActor<TSeatId>`
+
+```csharp
+public sealed record RecordedActor<TSeatId>
+    where TSeatId : struct, IEntityId, IEquatable<TSeatId>
+```
+
+Who wrote a row, as the columns of the row keep it. The columns hold ids and a scope. The columns never hold a name or an address.
+
+| Kind | The members with a value |
+|---|---|
+| [`TenancyActorKind.Seat`](#tenancyactorkind) | `Seat`. |
+| [`TenancyActorKind.Operator`](#tenancyactorkind) | The operator's verified identity in `Identity`, and `Scope`. |
+| [`TenancyActorKind.Integration`](#tenancyactorkind) | The connection's id in `Identity`, and `Scope`. |
+| [`TenancyActorKind.System`](#tenancyactorkind) and [`TenancyActorKind.Token`](#tenancyactorkind) | `Scope`. |
+
+**Type parameters**
+
+- `TSeatId`: The application's seat id.
+
+| Member | Summary |
+|---|---|
+| [`RecordedActor(TenancyActorKind, TSeatId?, Guid?, string?)`](#recordedactortenancyactorkind-tseatid-guid-string) | The primary constructor. The summary of the type describes what the constructor makes. |
+| `TenancyActorKind Kind { get; init; }` | What kind of actor it is. |
+| `TSeatId? Seat { get; init; }` | The seat, when a seat wrote the row. `null` for every other kind. |
+| `Guid? Identity { get; init; }` | An operator's verified identity, or the id of an integration's connection. |
+| `string? Scope { get; init; }` | The scope of the work that wrote the row. `null` for a seat. |
+
+#### `RecordedActor(TenancyActorKind, TSeatId?, Guid?, string?)`
+
+```csharp
+public RecordedActor(TenancyActorKind Kind, TSeatId? Seat, Guid? Identity, string? Scope)
+```
+
+The primary constructor. The summary of the type describes what the constructor makes.
+
+**Parameters**
+
+- `Kind`: What kind of actor it is.
+- `Seat`: The seat, when a seat wrote the row. `null` for every other kind.
+- `Identity`: An operator's verified identity, or the id of an integration's connection.
+- `Scope`: The scope of the work that wrote the row. `null` for a seat.
+
+### `TenancyActorKindJsonConverter`
+
+```csharp
+public sealed class TenancyActorKindJsonConverter : JsonConverter<TenancyActorKind>
+```
+
+Writes the kind as its word of [`TenancyActorKinds`](#tenancyactorkinds), such as `seat`. An event log keeps a stored event and never changes it. A number would change its meaning when the order of the enum members changes.
+
+The property `TenancyActor.Kind` carries this converter in a `JsonConverterAttribute`, so the word does not depend on the enum options of the serializer. An outbox whose options write every enum by its member's name still stores `seat`, and the row of an event log keeps the same word in `ActedByKind`. The converter is public, so a serializer context that the compiler generates can name the converter.
+
+| Member | Summary |
+|---|---|
+| [`Read(ref Utf8JsonReader, Type, JsonSerializerOptions)`](#readref-utf8jsonreader-type-jsonserializeroptions) | Reads and converts the JSON to type `T`. |
+| [`Write(Utf8JsonWriter, TenancyActorKind, JsonSerializerOptions)`](#writeutf8jsonwriter-tenancyactorkind-jsonserializeroptions) | Writes a specified value as JSON. |
+
+#### `Read(ref Utf8JsonReader, Type, JsonSerializerOptions)`
+
+```csharp
+public override TenancyActorKind Read(
+    ref Utf8JsonReader reader,
+    Type typeToConvert,
+    JsonSerializerOptions options)
+```
+
+Reads and converts the JSON to type `T`.
+
+**Parameters**
+
+- `reader`: The reader.
+- `typeToConvert`: The type to convert.
+- `options`: An object that specifies serialization options to use.
+
+**Returns**: The converted value.
+
+**Exceptions**
+
+- `JsonException`: The value is not one of the five words.
+
+#### `Write(Utf8JsonWriter, TenancyActorKind, JsonSerializerOptions)`
+
+```csharp
+public override void Write(
+    Utf8JsonWriter writer,
+    TenancyActorKind value,
+    JsonSerializerOptions options)
+```
+
+Writes a specified value as JSON.
+
+**Parameters**
+
+- `writer`: The writer to write to.
+- `value`: The value to convert to JSON.
+- `options`: An object that specifies serialization options to use.
 
 ## Tenant selection
 
@@ -1149,6 +1452,7 @@ Finds a person's seats by their verified identity: the one lookup that looks acr
 |---|---|
 | [`FindAsync(Guid, string, CancellationToken)`](#findasyncguid-string-cancellationtoken) | The identity's seat in the tenant with this slug, or `null` when there is no such tenant or no seat in it for this identity; the two are not told apart. |
 | [`FindTenantAsync(string, CancellationToken)`](#findtenantasyncstring-cancellationtoken) | The tenant with this slug, in any status, or `null` when there is none. |
+| [`FindSeatAsync(TTenantId, TSeatId, CancellationToken)`](#findseatasyncttenantid-tseatid-cancellationtoken) | The seat with this id in the tenant, or `null`. |
 | [`AllOfAsync(Guid, CancellationToken)`](#allofasyncguid-cancellationtoken) | Every seat the identity has, in every tenant and in any status, for a tenant picker: the application's own seats, whole, each beside its tenant ([`SeatInTenant<TSeat>`](#seatintenanttseat)). |
 
 #### `FindAsync(Guid, string, CancellationToken)`
@@ -1181,6 +1485,23 @@ The tenant with this slug, in any status, or `null` when there is none. Tenant s
 - `tenantSlug`: The tenant's slug, trimmed and lowercased.
 - `cancellationToken`: Cancels the lookup.
 
+#### `FindSeatAsync(TTenantId, TSeatId, CancellationToken)`
+
+```csharp
+Task<SeatOfUser<TTenantId, TSeatId>?> FindSeatAsync(
+    TTenantId tenant,
+    TSeatId seat,
+    CancellationToken cancellationToken)
+```
+
+The seat with this id in the tenant, or `null`. Tenant selection reads the seat of a support session with this method. The default finds no seat, so a directory without this method has no support sessions.
+
+**Parameters**
+
+- `tenant`: The tenant.
+- `seat`: The seat.
+- `cancellationToken`: Cancels the lookup.
+
 #### `AllOfAsync(Guid, CancellationToken)`
 
 ```csharp
@@ -1205,6 +1526,42 @@ Every seat the identity has, in every tenant and in any status, for a tenant pic
 
 - `InvalidOperationException`: `TSeat` is no class the storage's seats are.
 
+### `ISupportSessionDirectory<TTenantId, TSeatId>`
+
+```csharp
+public interface ISupportSessionDirectory<TTenantId, TSeatId>
+    where TTenantId : struct, IEntityId, IEquatable<TTenantId>
+    where TSeatId : struct, IEntityId, IEquatable<TSeatId>
+```
+
+Finds the live support session of an operator. In a support session the operator reads what one seat of a tenant reads, with the consent of that seat. `DTS.Tenancy.SupportAccess.EntityFramework` implements the interface. Without an implementation the application has no support sessions.
+
+**Type parameters**
+
+- `TTenantId`: The application's tenant id.
+- `TSeatId`: The application's seat id.
+
+| Member | Summary |
+|---|---|
+| [`FindAsync(Guid, string, CancellationToken)`](#findasyncguid-string-cancellationtoken-1) | The seat of the session, or `null` when the operator has no live session with this id. |
+
+#### `FindAsync(Guid, string, CancellationToken)`
+
+```csharp
+Task<SupportedSeat<TTenantId, TSeatId>?> FindAsync(
+    Guid operatorIdentity,
+    string session,
+    CancellationToken cancellationToken)
+```
+
+The seat of the session, or `null` when the operator has no live session with this id.
+
+**Parameters**
+
+- `operatorIdentity`: The verified identity of the operator.
+- `session`: The id of the session as the request sent it.
+- `cancellationToken`: Cancels the lookup.
+
 ### `ITenantSelection`
 
 ```csharp
@@ -1227,6 +1584,7 @@ using (TenancyUsers.Begin(seat))
 | Member | Summary |
 |---|---|
 | [`ResolveAsync(CurrentUserSnapshot, string?, CancellationToken)`](#resolveasynccurrentusersnapshot-string-cancellationtoken) | The Tenancy user for `user` in the tenant `tenantSlug` names: its active seat there, or nobody and why, as [`TenantSelection.ResolveAsync`](#resolveasynccurrentusersnapshot-string-cancellationtoken-1) answers it. |
+| [`ResolveSupportAsync(CurrentUserSnapshot, string?, string, CancellationToken)`](#resolvesupportasynccurrentusersnapshot-string-string-cancellationtoken) | The Tenancy user of an operator in a support session. |
 
 #### `ResolveAsync(CurrentUserSnapshot, string?, CancellationToken)`
 
@@ -1241,8 +1599,27 @@ The Tenancy user for `user` in the tenant `tenantSlug` names: its active seat th
 
 **Parameters**
 
-- `user`: Who is calling, as the toolkit's current user answers.
+- `user`: The caller, from `ICurrentUser`.
 - `tenantSlug`: The tenant the request names, by its slug; trimmed and lowercased.
+- `cancellationToken`: Cancels the lookup.
+
+#### `ResolveSupportAsync(CurrentUserSnapshot, string?, string, CancellationToken)`
+
+```csharp
+Task<ITenancyUser> ResolveSupportAsync(
+    CurrentUserSnapshot user,
+    string? tenantSlug,
+    string session,
+    CancellationToken cancellationToken)
+```
+
+The Tenancy user of an operator in a support session. The user is the seat that gave the consent, with [`ITenancyUser.SupportSessionOrNull`](#itenancyuser) set, or nobody with [`TenancyRefusals.SupportEnded`](refusals.md#tenancyrefusals). The default has no support sessions and always returns the result of [`ResolveAsync`](#resolveasynccurrentusersnapshot-string-cancellationtoken).
+
+**Parameters**
+
+- `user`: The caller, from `ICurrentUser`.
+- `tenantSlug`: The tenant the request names, by its slug. The seat of the session must be in this tenant.
+- `session`: The id of the session that the request names.
 - `cancellationToken`: Cancels the lookup.
 
 ### `TenantSelection<TTenantId, TSeatId>`
@@ -1265,26 +1642,29 @@ An operator of the application, a user whose token carries one of `operators`, h
 
 | Member | Summary |
 |---|---|
-| [`TenantSelection(ISeatDirectory<TTenantId, TSeatId>, TenantSelectionOptions?, TenancyOperatorTokenRoles?)`](#tenantselectioniseatdirectoryttenantid-tseatid-tenantselectionoptions-tenancyoperatortokenroles) | The primary constructor: the type's summary says what it makes. |
+| [`TenantSelection(ISeatDirectory<TTenantId, TSeatId>, TenantSelectionOptions?, TenancyOperatorTokenRoles?, ISupportSessionDirectory<TTenantId, TSeatId>?)`](#tenantselectioniseatdirectoryttenantid-tseatid-tenantselectionoptions-tenancyoperatortokenroles-isupportsessiondirectoryttenantid-tseatid) | The primary constructor. The summary of the type describes what the constructor makes. |
 | [`ResolveAsync(CurrentUserSnapshot, string?, CancellationToken)`](#resolveasynccurrentusersnapshot-string-cancellationtoken-1) | The Tenancy user for `user` in the tenant `tenantSlug` names. |
+| [`ResolveSupportAsync(CurrentUserSnapshot, string?, string, CancellationToken)`](#resolvesupportasynccurrentusersnapshot-string-string-cancellationtoken-1) | The Tenancy user of an operator in a support session. |
 | [`SeatsOfAsync(CurrentUserSnapshot, CancellationToken)`](#seatsofasynccurrentusersnapshot-cancellationtoken) | Every seat `user` has, in every tenant and in any status, for a tenant picker: the application's own seats, whole, each beside its tenant ([`SeatInTenant<TSeat>`](#seatintenanttseat)), so a picker shows a seat by the name the application keeps on its seat class, say, as every other answer about the seat does. |
 
-#### `TenantSelection(ISeatDirectory<TTenantId, TSeatId>, TenantSelectionOptions?, TenancyOperatorTokenRoles?)`
+#### `TenantSelection(ISeatDirectory<TTenantId, TSeatId>, TenantSelectionOptions?, TenancyOperatorTokenRoles?, ISupportSessionDirectory<TTenantId, TSeatId>?)`
 
 ```csharp
 public TenantSelection(
     ISeatDirectory<TTenantId, TSeatId> seats,
     TenantSelectionOptions? options = null,
-    TenancyOperatorTokenRoles? operators = null)
+    TenancyOperatorTokenRoles? operators = null,
+    ISupportSessionDirectory<TTenantId, TSeatId>? support = null)
 ```
 
-The primary constructor: the type's summary says what it makes.
+The primary constructor. The summary of the type describes what the constructor makes.
 
 **Parameters**
 
 - `seats`: Finds the caller's seats, and the tenant an operator names.
 - `options`: Which token roles are seated; signed-in users with the role `authenticated` when left out.
 - `operators`: Which token roles are operators'; none when left out.
+- `support`: Finds the support session of an operator. Without a support session directory, tenant selection refuses every support session.
 
 #### `ResolveAsync(CurrentUserSnapshot, string?, CancellationToken)`
 
@@ -1299,8 +1679,27 @@ The Tenancy user for `user` in the tenant `tenantSlug` names. Every refusal come
 
 **Parameters**
 
-- `user`: Who is calling, as the toolkit's current user answers.
-- `tenantSlug`: The tenant the request names, by its slug; trimmed and lowercased here.
+- `user`: The caller, from `ICurrentUser`.
+- `tenantSlug`: The slug of the tenant that the request names. The method trims the slug and compares the slug without case.
+- `cancellationToken`: Cancels the lookup.
+
+#### `ResolveSupportAsync(CurrentUserSnapshot, string?, string, CancellationToken)`
+
+```csharp
+public Task<TenancyUser<TTenantId, TSeatId>> ResolveSupportAsync(
+    CurrentUserSnapshot user,
+    string? tenantSlug,
+    string session,
+    CancellationToken cancellationToken)
+```
+
+The Tenancy user of an operator in a support session. The operator reads what the seat of the session reads, and changes nothing. A caller who is no operator gets the result of [`ResolveAsync`](#resolveasynccurrentusersnapshot-string-cancellationtoken-1). The method returns nobody with `Tenancy.Support.Ended` when it finds no live session of the operator with this id in the named tenant, or when the seat or the tenant is not active.
+
+**Parameters**
+
+- `user`: The caller, from `ICurrentUser`.
+- `tenantSlug`: The slug of the tenant that the request names. The method trims the slug and compares the slug without case.
+- `session`: The id of the session that the request names.
 - `cancellationToken`: Cancels the lookup.
 
 #### `SeatsOfAsync(CurrentUserSnapshot, CancellationToken)`
@@ -1316,7 +1715,7 @@ Every seat `user` has, in every tenant and in any status, for a tenant picker: t
 
 **Parameters**
 
-- `user`: Who is calling, as the toolkit's current user answers.
+- `user`: The caller, from `ICurrentUser`.
 - `cancellationToken`: Cancels the lookup.
 
 **Type parameters**
@@ -1367,7 +1766,7 @@ The seat was read for the picker and is tracked by nobody: nothing done to it is
 
 | Member | Summary |
 |---|---|
-| [`SeatInTenant(TSeat, string, string, TenantStatus)`](#seatintenanttseat-string-string-tenantstatus) | The primary constructor: the type's summary says what it makes. |
+| [`SeatInTenant(TSeat, string, string, TenantStatus)`](#seatintenanttseat-string-string-tenantstatus) | The primary constructor. The summary of the type describes what the constructor makes. |
 | `TSeat Seat { get; init; }` | The seat, the application's own class. |
 | `string Slug { get; init; }` | The slug its tenant is selected by. |
 | `string OrganizationName { get; init; }` | Its tenant's name. |
@@ -1379,7 +1778,7 @@ The seat was read for the picker and is tracked by nobody: nothing done to it is
 public SeatInTenant(TSeat Seat, string Slug, string OrganizationName, TenantStatus TenantStatus)
 ```
 
-The primary constructor: the type's summary says what it makes.
+The primary constructor. The summary of the type describes what the constructor makes.
 
 **Parameters**
 
@@ -1404,7 +1803,7 @@ A person's seat in one tenant, as the directory finds it for their verified iden
 
 | Member | Summary |
 |---|---|
-| [`SeatOfUser(TTenantId, string, string, TenantStatus, TSeatId, SeatStatus, string, bool)`](#seatofuserttenantid-string-string-tenantstatus-tseatid-seatstatus-string-bool) | The primary constructor: the type's summary says what it makes. |
+| [`SeatOfUser(TTenantId, string, string, TenantStatus, TSeatId, SeatStatus, string, bool, string?)`](#seatofuserttenantid-string-string-tenantstatus-tseatid-seatstatus-string-bool-string) | The primary constructor. The summary of the type describes what the constructor makes. |
 | `TTenantId Tenant { get; init; }` | The tenant's id. |
 | `string Slug { get; init; }` | The slug the tenant is selected by. |
 | `string OrganizationName { get; init; }` | The tenant's name. |
@@ -1413,8 +1812,9 @@ A person's seat in one tenant, as the directory finds it for their verified iden
 | `SeatStatus SeatStatus { get; init; }` | Whether the seat counts. |
 | `string Kind { get; init; }` | The seat's kind, as the seat stores it. |
 | `bool InOrganization { get; init; }` | Whether the seat's kind is inside the organization, as the seat stores it. |
+| `string? Licence { get; init; }` | The name of the seat's licence, as the seat stores it, or `null` for the default licence of its kind. |
 
-#### `SeatOfUser(TTenantId, string, string, TenantStatus, TSeatId, SeatStatus, string, bool)`
+#### `SeatOfUser(TTenantId, string, string, TenantStatus, TSeatId, SeatStatus, string, bool, string?)`
 
 ```csharp
 public SeatOfUser(
@@ -1425,10 +1825,11 @@ public SeatOfUser(
     TSeatId Seat,
     SeatStatus SeatStatus,
     string Kind = "member",
-    bool InOrganization = true)
+    bool InOrganization = true,
+    string? Licence = null)
 ```
 
-The primary constructor: the type's summary says what it makes.
+The primary constructor. The summary of the type describes what the constructor makes.
 
 **Parameters**
 
@@ -1440,6 +1841,43 @@ The primary constructor: the type's summary says what it makes.
 - `SeatStatus`: Whether the seat counts.
 - `Kind`: The seat's kind, as the seat stores it.
 - `InOrganization`: Whether the seat's kind is inside the organization, as the seat stores it.
+- `Licence`: The name of the seat's licence, as the seat stores it, or `null` for the default licence of its kind.
+
+### `SupportedSeat<TTenantId, TSeatId>`
+
+```csharp
+public sealed record SupportedSeat<TTenantId, TSeatId>
+    where TTenantId : struct, IEntityId, IEquatable<TTenantId>
+    where TSeatId : struct, IEntityId, IEquatable<TSeatId>
+```
+
+The seat of a live support session.
+
+**Type parameters**
+
+- `TTenantId`: The application's tenant id.
+- `TSeatId`: The application's seat id.
+
+| Member | Summary |
+|---|---|
+| [`SupportedSeat(string, TTenantId, TSeatId)`](#supportedseatstring-ttenantid-tseatid) | The primary constructor. The summary of the type describes what the constructor makes. |
+| `string Session { get; init; }` | The id of the session. On Postgres, the setting `TenancyRowLevelSecurity.SupportSessionSetting` gets this value. |
+| `TTenantId Tenant { get; init; }` | The tenant of the seat. |
+| `TSeatId Seat { get; init; }` | The seat that gave the consent. |
+
+#### `SupportedSeat(string, TTenantId, TSeatId)`
+
+```csharp
+public SupportedSeat(string Session, TTenantId Tenant, TSeatId Seat)
+```
+
+The primary constructor. The summary of the type describes what the constructor makes.
+
+**Parameters**
+
+- `Session`: The id of the session. On Postgres, the setting `TenancyRowLevelSecurity.SupportSessionSetting` gets this value.
+- `Tenant`: The tenant of the seat.
+- `Seat`: The seat that gave the consent.
 
 ## Requirements
 
@@ -1461,7 +1899,7 @@ public sealed record TenantRoles : IQuery<IReadOnlyList<RoleListing>>, ITenantsR
 
 **Remarks**
 
-The toolkit's generator turns it into `TenancyAccess.InTenant()` at compile time, in the module's request interface (`[AccessRequests]`, declared `partial`), and the check that `services.AddTenancyAccess<TRequests, TContext>()` adds holds the caller to it. A request handed to a service that asks more than this, a permission the service reads where it acts, says this much and the service asks the rest. Beside a permission of Tenancy's, from `[RequiresPermission]` or `[AtUnit(permission)]`, it adds nothing, because only a caller in the tenant holds such a permission. The generator reports it as a warning (DDD00084).
+The toolkit's generator writes a call of `TenancyAccess.InTenant()` for the attribute, in the module's request interface (`[AccessRequests]`, declared `partial`). The check that `services.AddTenancyAccess<TRequests, TContext>()` adds refuses a caller who is not in the tenant. A service that a request is handed to can check more, such as a permission at the unit that the service reads. Beside a permission of Tenancy's, from `[RequiresPermission]`, `[AtUnit(permission)]` or `[AtAnyUnit(permission)]`, `[InTenant]` without a `[ForTenant]` member adds nothing, because only a caller in the tenant holds such a permission. The diagnostic DDD00084 reports `[InTenant]` as a warning.
 
 On the module's interface it is the module's default, said once where nearly every request reads the tenant's data: a request of the module that states nothing of its own requires a caller in the tenant, and one that states its own, a permission say, keeps only its own.
 
@@ -1491,7 +1929,7 @@ public static class BoardPermissions
 
 **Remarks**
 
-Tenancy's generator puts it into the catalogue, under the module the project declares, with what `PermissionLevelAttribute` says of it, so an organization's role can hold it. With `[AtUnit]` beside it, a permission asked both ways, for the whole tenant and at a unit, says so.
+Tenancy's generator puts it into the catalogue, under the module the project declares, with what `PermissionLevelAttribute` says of it, so an organization's role can hold it. With `[AtUnit]` beside it, a permission asked both ways, for the whole tenant and at a unit, says so. A permission with only this level gets [`Permission.TenantWide`](catalogue.md#permission), so a role with [`RoleAudience.Resource`](aggregates.md#roleaudience) cannot hold the permission.
 
 ### `AtUnitAttribute`
 
@@ -1522,7 +1960,7 @@ On a request it goes on a positional parameter of a record, or on a property. Th
 
 On a permission constant it is the permission's level. Tenancy's generator reads it into the catalogue under the module, with the settings of `PermissionLevelAttribute`. These settings have no effect on a request's member. `[AtUnit(permission)]` on a constant is DDD00092, because the constant is the permission. A permission asked at a unit is held there by a role of the organization granted at that unit or above it. The grant reaches every unit below.
 
-`[OrOwn]` does not pair with it. A caller could send the unit where the permission is checked together with another person's seat. A permission held at one unit would then act on a seat anywhere (DDD00085). Only a seat in the tenant, or system work there, holds a permission at a unit. So `[InTenant]` beside the marker adds nothing, and is a warning (DDD00084).
+`[OrOwn]` does not pair with `[AtUnit(permission)]`. A caller could send the unit where the permission is checked together with another person's seat. A permission held at one unit would then act on a seat anywhere (DDD00085). Only a seat in the tenant, or system work there, holds a permission at a unit. So `[InTenant]` without a `[ForTenant]` member adds nothing beside the marker. The diagnostic DDD00084 reports `[InTenant]` as a warning.
 
 | Member | Summary |
 |---|---|
@@ -1561,7 +1999,7 @@ Says on a request that its caller is one of the application's operators, and nob
 
 ```csharp
 [Operator]
-public sealed record SuspendTenant([ForTenant] TenantId Tenant, string Reason) : ICommand<Tenant>, ITenancyRequest;
+public sealed record SuspendTenantCommand([ForTenant] TenantId Tenant, string? Reason) : ICommand<Tenant>, ITenancyRequest;
 
 [Operator]
 public sealed record AllTenants(string? After) : IQuery<TenantService.TenantPage>, ITenancyRequest;
@@ -1627,7 +2065,7 @@ Marks the member of a request that names the tenant the request is about. It goe
 
 ```csharp
 [Operator]
-public sealed record SuspendTenant([ForTenant] TenantId Tenant, string Reason) : ICommand<Tenant>, ITenancyRequest;
+public sealed record SuspendTenantCommand([ForTenant] TenantId Tenant, string? Reason) : ICommand<Tenant>, ITenancyRequest;
 
 [InTenant]
 public sealed record ListSeatsQuery([ForTenant] TenantId Tenant) : IResultQuery<IReadOnlyList<Seat>>, ITenancyRequest;
@@ -1683,6 +2121,7 @@ They are the one spelling: the cases' constructors are internal, as the core's a
 | [`InTenant(TTenantId)`](#intenantttenantid) | The caller works in the tenant the request was sent for, and that tenant is `tenant` ([`TenancyRequirement.InTenant<TTenantId>`](#tenancyrequirementintenantttenantid)). |
 | [`AtTenant(string)`](#attenantstring) | The caller holds `permission` for the whole tenant, at its root, now ([`TenancyRequirement.AtTenant`](#tenancyrequirementattenant)). |
 | [`AtUnit(string, TUnitId)`](#atunitstring-tunitid) | The caller holds `permission` at `unit`, there or at a unit above it, now ([`TenancyRequirement.AtUnit<TUnitId>`](#tenancyrequirementatunittunitid)). |
+| [`AtAnyUnit(string)`](#atanyunitstring) | The caller holds `permission` at one unit of the tenant or more, now ([`TenancyRequirement.AtAnyUnit`](#tenancyrequirementatanyunit)). |
 | [`AtUnitOf(string, TId)`](#atunitofstring-tid) | The caller holds `permission` at the unit of the aggregate whose id is `id`, there or above it, now ([`TenancyRequirement.AtUnitOf<TId>`](#tenancyrequirementatunitoftid)). |
 | [`Operator(OperatorTenant, string)`](#operatoroperatortenant-string) | The caller is one of the application's operators, and nobody else is: no seat, whatever it holds, and no system work ([`TenancyRequirement.Operator`](#tenancyrequirementoperator)). |
 | [`Operator(TTenantId, OperatorTenant, string)`](#operatorttenantid-operatortenant-string) | The caller is one of the application's operators, and the request names `forTenant` ([`TenancyRequirement.OperatorIn<TTenantId>`](#tenancyrequirementoperatorinttenantid)). |
@@ -1759,6 +2198,26 @@ The caller holds `permission` at `unit`, there or at a unit above it, now ([`Ten
 
 The type is taken from the argument, so the compiler does not tell a unit from another id: on a request that also carries a seat, `AtUnit(permission, Seat)` compiles. It lets nobody through, since the check decides the case for the application's unit id alone and stops every send of another with an `InvalidOperationException` that names it. Where a request carries more ids than one, write the type, `AtUnit<OrganizationUnitId>(permission, Unit)`, and the compiler catches the wrong one; a test that holds every request to the requirement it should declare catches it as well.
 
+#### `AtAnyUnit(string)`
+
+```csharp
+public static AtAnyUnit AtAnyUnit(string permission)
+```
+
+The caller holds `permission` at one unit of the tenant or more, now ([`TenancyRequirement.AtAnyUnit`](#tenancyrequirementatanyunit)).
+
+**Parameters**
+
+- `permission`: The permission that the request needs at a unit. The permission is in the catalogue.
+
+**Exceptions**
+
+- `ArgumentException`: `permission` is blank.
+
+**Remarks**
+
+The attribute [`AtAnyUnitAttribute`](#atanyunitattribute) on a request declares the same requirement.
+
 #### `AtUnitOf(string, TId)`
 
 ```csharp
@@ -1788,7 +2247,9 @@ A request says it with [`AtUnitOfAttribute<TAggregate>`](#atunitofattributetaggr
 #### `Operator(OperatorTenant, string)`
 
 ```csharp
-public static Operator Operator(OperatorTenant tenant = FromCommand, string scope = "tenancy")
+public static Operator Operator(
+    OperatorTenant tenant = OperatorTenant.FromCommand,
+    string scope = "tenancy")
 ```
 
 The caller is one of the application's operators, and nobody else is: no seat, whatever it holds, and no system work ([`TenancyRequirement.Operator`](#tenancyrequirementoperator)). On a command, the handler runs as operator work recorded as the operator, in no tenant, or with [`OperatorTenant.FromRequest`](#operatortenant) in the tenant the request names. On a query nothing begins.
@@ -1811,7 +2272,7 @@ Named for the one kind of caller it lets through. A request says it with [`Opera
 ```csharp
 public static OperatorIn<TTenantId> Operator<TTenantId>(
     TTenantId forTenant,
-    OperatorTenant tenant = FromCommand,
+    OperatorTenant tenant = OperatorTenant.FromCommand,
     string scope = "tenancy")
     where TTenantId : struct, IEntityId, IEquatable<TTenantId>
 ```
@@ -1890,6 +2351,47 @@ A case says the first thing a request requires, the one the request itself can n
 
 The cases are about the tenant: as a whole, or at one of its units ([`TenancyRequirement.AtUnit<TUnitId>`](#tenancyrequirementatunittunitid)). What is held on one thing an application keeps at a unit is that module's own to declare and to check, with the access questions asked inside its own statements.
 
+### `AtAnyUnitAttribute`
+
+```csharp
+[AttributeUsage(AttributeTargets.Class | AttributeTargets.Struct, Inherited = false)]
+public sealed class AtAnyUnitAttribute : Attribute
+```
+
+A request with this attribute requires a caller who holds the permission at one unit of the tenant or more. A request uses the attribute for something that belongs to the whole tenant and that a role at any unit gives access to:
+
+```csharp
+[AtAnyUnit(TenancyPermissions.SeatsInvite)]
+public sealed record ListPendingJoinRequestsQuery : IResultQuery<IReadOnlyList<JoinRequest>>, ITenantsRequest;
+```
+
+The generator writes a call of [`TenancyAccess.AtAnyUnit`](#atanyunitstring): `TenancyAccess.AtAnyUnit(TenancyPermissions.SeatsInvite)`.
+
+**Remarks**
+
+A caller without the permission at any unit gets `Tenancy.NotPermitted` before the handler runs. A request that names the unit it acts at uses `[AtUnit(permission)]` on that member, because this attribute does not compare the unit of the request. Only a seat in the tenant, or system work there, holds a permission at a unit. So `[InTenant]` without a `[ForTenant]` member adds nothing beside this attribute. The diagnostic DDD00084 reports `[InTenant]` as a warning. A row access rule that calls `user.HoldsPermission(permission)` on an aggregate of the tenant allows the same callers in the database.
+
+| Member | Summary |
+|---|---|
+| [`AtAnyUnitAttribute(string)`](#atanyunitattributestring) | The primary constructor. The summary of the type describes what the constructor makes. |
+| `string Permission { get; }` | The permission that the caller holds at one unit of the tenant or more. |
+
+#### `AtAnyUnitAttribute(string)`
+
+```csharp
+public AtAnyUnitAttribute(string permission)
+```
+
+The primary constructor. The summary of the type describes what the constructor makes.
+
+**Parameters**
+
+- `permission`: The permission that the caller holds at a unit. The argument is a constant of a permission in the catalogue.
+
+**Remarks**
+
+A caller without the permission at any unit gets `Tenancy.NotPermitted` before the handler runs. A request that names the unit it acts at uses `[AtUnit(permission)]` on that member, because this attribute does not compare the unit of the request. Only a seat in the tenant, or system work there, holds a permission at a unit. So `[InTenant]` without a `[ForTenant]` member adds nothing beside this attribute. The diagnostic DDD00084 reports `[InTenant]` as a warning. A row access rule that calls `user.HoldsPermission(permission)` on an aggregate of the tenant allows the same callers in the database.
+
 ### `AtUnitOfAttribute<TAggregate>`
 
 ```csharp
@@ -1919,7 +2421,7 @@ The member is the id of the class that the type argument names. On another type 
 
 | Member | Summary |
 |---|---|
-| [`AtUnitOfAttribute(string)`](#atunitofattributestring) | The primary constructor: the type's summary says what it makes. |
+| [`AtUnitOfAttribute(string)`](#atunitofattributestring) | The primary constructor. The summary of the type describes what the constructor makes. |
 | `string Permission { get; }` | The permission that the caller holds at the aggregate's unit. |
 
 #### `AtUnitOfAttribute(string)`
@@ -1928,7 +2430,7 @@ The member is the id of the class that the type argument names. On another type 
 public AtUnitOfAttribute(string permission)
 ```
 
-The primary constructor: the type's summary says what it makes.
+The primary constructor. The summary of the type describes what the constructor makes.
 
 **Parameters**
 
@@ -1939,6 +2441,22 @@ The primary constructor: the type's summary says what it makes.
 The access check reads the unit of the aggregate from the module's context before the handler runs. It reads the one property of the aggregate whose type is the application's unit id. The caller then holds the permission at that unit, there or above it, as with [`AtUnitAttribute`](#atunitattribute). An aggregate without a unit (the property is `null`) asks the permission for the whole tenant. An aggregate that the caller does not see is refused with `Access.NotFound`.
 
 The member is the id of the class that the type argument names. On another type it is DDD00081.
+
+### `TenancyRequirement.AtAnyUnit`
+
+```csharp
+public sealed record AtAnyUnit : TenancyRequirement
+```
+
+The caller holds the permission at one unit of the tenant or more, now. The check refuses another caller with `Tenancy.NotPermitted`, which names the permission and no unit. System work in the tenant holds every permission. A request declares this requirement with [`AtAnyUnitAttribute`](#atanyunitattribute) or [`TenancyAccess.AtAnyUnit`](#atanyunitstring).
+
+**Remarks**
+
+The check runs one SQL statement on the context that `services.AddTenancyAccess<TRequests, TContext>()` names.
+
+| Member | Summary |
+|---|---|
+| `string Permission { get; }` | The permission that the request needs at one unit or more. |
 
 ### `TenancyRequirement.AtTenant`
 

@@ -1065,6 +1065,9 @@ its own ([What a seat outside the organization reads](tenancy/postgres.md#what-a
   So narrowing who reads an organization also narrows who reads its units. A package can declare that a table
   follows an aggregate, as Tenancy declares for the closure of the tree. The rule then covers that table too. There
   the condition may check only the caller, because that table holds no row of the aggregate.
+- **A rule for only `RowOperations.Create`.** Its policy is on the aggregate's table only. For example, a rule that keeps
+  system work from adding an order still lets that work add an order line to an order that exists, because a new line is
+  a change of the order. An order line of a new order needs the row of that order, which the policy refuses.
 - **The roles it narrows.** A rule that names no role narrows the signed-in caller's role and the anonymous caller's
   role, where something lets them use the table. On Tenancy's organization, that is the signed-in user only. Where no
   role may use the table, there is nothing to narrow, and the script refuses the rule and names it.
@@ -1246,6 +1249,44 @@ the transaction that wrote it, and that id can look like the id of a recent tran
 row with only a `Create` rule then fails with an error, instead of the usual refusal. When the old id matches a
 transaction that is running at that moment, the insert is allowed.
 
+### Tables outside an aggregate
+
+A class that belongs to no aggregate can have a rule too, for example the entry of a log or a read model. The class
+needs a table in the context. In the shop, each price that Catalog sets for a product is a row of `CatalogPriceChange`. A
+signed-in customer reads these rows, and a guest reads none:
+
+**[`Ordering/Application/ReadModels/CatalogPrices/CatalogPriceChange.cs`](../Examples/Modules/Ordering/Examples.Webshop.Ordering/Application/ReadModels/CatalogPrices/CatalogPriceChange.cs)**
+
+```csharp
+[RowAccess<CatalogPriceChange>(RowOperations.Read)]
+public static partial class SignedInCustomersReadEarlierPrices
+{
+    public static bool Allows(CatalogPriceChange change, IRowUser user) => user.IsAuthenticated;
+}
+```
+
+The export writes the policies on the table of the class. No other table gets a policy from this rule. A rule on an
+aggregate root also gives policies to the tables of its entities.
+
+The diagram shows the tables that get policies from each rule. Purple: the table of the class that the rule names;
+green: a table that follows its root; grey: a table without a rule.
+
+```mermaid
+flowchart LR
+    order["<b>Orders</b><br/><small>rule on the root Order</small>"]:::strong
+    lines["<b>OrderLines</b><br/><small>follows Orders</small>"]:::good
+    change["<b>CatalogPriceChanges</b><br/><small>rule on the class</small>"]:::strong
+    price["<b>CatalogPrices</b><br/><small>no rule</small>"]:::muted
+    order --> lines
+    change ~~~ price
+    classDef strong fill:#5b2ec933,stroke:#5b2ec9,stroke-width:2px
+    classDef good fill:#1f8a5b26,stroke:#1f8a5b
+    classDef muted fill:none,stroke:#9a9ab5,stroke-dasharray:4 3,color:#9a9ab5
+```
+
+The generator reports [DDD00040](diagnostics.md#ddd00040), with the severity Error, for a rule on an entity of an
+aggregate or on an abstract class.
+
 ### Access functions
 
 Whether the caller is one of a project's members is a question about the project's entities. A rule cannot ask it
@@ -1403,7 +1444,7 @@ The function is `projects.has_role(uuid, text)`. A contract publishes a function
 An access function that checks one row runs once for every row that a query looks at. For the question "which of
 these may the caller see", the other direction is cheaper. The function runs once per statement and returns the set
 of ids it allows. Postgres then finds those rows through the index on the id. A set-shaped access function returns an
-`AccessSet<T>`, and a rule checks the set with `Contains`:
+`AccessSet<T>`. A rule checks with `Contains` whether an id is in the set, and with `Any` whether the set holds at least one id:
 
 ```csharp
 [AccessFunction<Ticket>("tickets_i_watch", Shape = AccessFunctionShape.Set)]
@@ -1737,6 +1778,43 @@ A rule checks the set as it checks any set, with `Contains`, once per statement.
 the rule's SQL by the id's full name and the set. The export writes the policy with the function that a contribution
 declares for that set and that id. The Membership package declares this for the two functions it writes for each
 resource, so a host only lists its contribution.
+
+`Any()` in a rule is `true` when the set holds at least one id. Use `Any()` when the access does not depend
+on the row. In this rule, a seat with `clients.view` on at least one project reads every client of its tenant:
+
+```csharp
+[RowAccess<Client>(RowOperations.Read)]
+public static partial class SeatsThatViewClientsOnAProjectReadEveryClient
+{
+    public static bool Allows(Client client, IRowUser user) => user.Holds<ProjectId>("clients.view").Any();
+}
+```
+
+The diagram shows this rule for two seats of Harbor Works. Purple is the rule, green is a caller that reads rows, and
+red is a caller that reads no rows.
+
+```mermaid
+flowchart LR
+    rhea["<b>Rhea</b><br/><small>clients.view on one project</small>"]
+    leo["<b>Leo</b><br/><small>clients.view on no project</small>"]
+    rule["<b>SeatsThatViewClientsOnAProjectReadEveryClient</b><br/><small>Holds(clients.view).Any()</small>"]
+    all["<b>Every client</b><br/><small>of Harbor Works</small>"]
+    none["<b>No client</b>"]
+    rhea --> rule
+    leo --> rule
+    rule -->|"the set holds one id"| all
+    rule -->|"the set is empty"| none
+    classDef strong fill:#5b2ec933,stroke:#5b2ec9,stroke-width:2px
+    classDef good fill:#1f8a5b26,stroke:#1f8a5b
+    classDef bad fill:#c93c3c24,stroke:#c93c3c
+    class rule strong
+    class rhea,all good
+    class leo,none bad
+```
+
+The generator writes `EXISTS (SELECT 1 FROM ...)`, which Postgres runs once per statement. A role on a project gives a
+permission of another module only when the rules of the project allow it with
+[`OtherPermissions`](membership/reference/rules.md#otherpermissions).
 
 - **The function's name is set in one place, or nowhere.** The functions take their names from the resource's
   rules. A database that already has its own names keeps them in the rules, under `functions:`, and nothing else

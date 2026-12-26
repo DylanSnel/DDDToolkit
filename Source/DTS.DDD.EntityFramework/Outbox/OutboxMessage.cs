@@ -36,6 +36,14 @@ public sealed class OutboxMessage
     /// <summary>The aggregate's id as text.</summary>
     public string? AggregateId { get; set; }
 
+    /// <summary>
+    /// The W3C <c>traceparent</c> of the activity that was current when the save wrote the row, such as
+    /// <c>00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01</c>. The processor starts the activity of the delivery
+    /// as a child of this parent, so the handlers of the event show in the trace of the request that raised it.
+    /// <see langword="null"/> when no activity was current, and on rows written before the column existed.
+    /// </summary>
+    public string? TraceParent { get; set; }
+
     /// <summary>When the row was written.</summary>
     public DateTimeOffset CreatedAt { get; set; }
 

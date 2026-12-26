@@ -5,8 +5,781 @@ All notable changes to this project are documented here. The format follows
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 Releases before 3.0.0 have no changelog entry. Their history is in the
-[commit log](https://github.com/DylanSnel/DDDToolkit/commits/main) and the
-[git tags](https://github.com/DylanSnel/DDDToolkit/tags).
+[commit log](https://github.com/DylansTechStack/DDDToolkit/commits/main) and the
+[git tags](https://github.com/DylansTechStack/DDDToolkit/tags).
+
+## [Unreleased]
+
+### Added
+
+- `outbox.DeliverInParallel(maxDeliveries, orderKey)` lets the `OutboxBackgroundService<TContext>` deliver messages with different
+  keys at the same time. Messages with the same key are delivered one after the other, oldest first.
+- For an event without a key, the messages of its aggregate keep their order.
+- Without `DeliverInParallel`, the service delivers one message at a time, as before.
+- The enum `PermissionAction` has the classes of action of a permission: `View`, `Approve`, `Work` and `Manage`.
+- `Action` of `[On<T>]` in DTS Pro Membership takes a class of `PermissionAction`.
+- The page [Licences for outside seats](docs/tenancy/seat-licences.md) describes `SeatLicences` and `ChangeLicenceAsync` of DTS Pro
+  Tenancy.
+- The agent skill describes the licences of a seat in DTS Pro Tenancy.
+- The page [Push messages to phones](docs/communication/phone-push.md) and the agent skill describe `AddExpoPush` of DTS Pro
+  Communication.
+
+## [0.77.1] - 2026-12-25
+
+### Changed
+
+- The page of Storage and the agent skill say that the sweep of DTS Pro 0.77.1 runs once in each active or suspended
+  tenant with `AddStorageTenancy`, and skips an archived tenant. A module needs no `[RowAccess]` rule for the sweep.
+
+## [0.77.0] - 2026-12-25
+
+DTS Pro 0.77.0 comes out with this release.
+
+### Added
+
+- The docs and the agent skill describe `Kinds` on a role and on a permission of DTS Pro Tenancy.
+- The docs and the agent skill describe `membersMayManage` on a role set of DTS Pro Membership.
+- The docs and the agent skill describe `[At(MembersComeFromHere = true)]` of DTS Pro Membership.
+- The docs and the agent skill describe `managersWriteMembers` of `MembershipRules.For` in DTS Pro Membership.
+- The docs and the agent skill describe the overload of `IMemberRolePolicy` that takes the resource, in DTS Pro Membership.
+- The docs and the agent skill describe `role_to_admit(role)` of DTS Pro Tenancy.
+
+### Changed
+
+- A commit that wrote rows to an outbox wakes the `OutboxBackgroundService<TContext>` of the same process. The service delivers
+  the events right after the commit. Before this version the events waited for the next poll.
+- For a save inside a transaction, the commit of that transaction wakes the service.
+- `pollingInterval` of `AddOutboxBackgroundService` is now the longest wait between two drains. The poll delivers retries, and the
+  rows of a process that stopped or that runs no service.
+- Two replicas on one outbox claim their rows as before, so a signal adds no second delivery.
+
+## [0.76.0] - 2026-12-25
+
+DTS Pro 0.76.0 comes out with this release.
+
+### Added
+
+- The docs and the agent skill describe the new packages `DylansTechStack.Pro.Jobs`, `DylansTechStack.Pro.Jobs.EntityFramework` and
+  `DylansTechStack.Pro.DocumentConversion` of DTS Pro.
+
+## [0.75.0] - 2026-12-25
+
+DTS Pro 0.75.0 comes out with this release.
+
+### Added
+
+- The pages `docs/operators/overview.md` and `docs/operators/using-operators.md` describe Operators of DTS Pro, a supporting
+  domain for the people who run an application.
+- The agent skill has the section Operators.
+- The pages `docs/erasure/overview.md` and `docs/erasure/using-erasure.md` describe Erasure of DTS Pro, a supporting domain for a
+  request to erase the personal data of a person.
+- The agent skill has the section Erasure.
+- `IsPermission = true` on `[StatesRequirement]` states that the attribute of a package requires a permission.
+- `[OrOwn]` on a member pairs with an attribute that has `IsPermission = true`.
+- `[OrOwn]` beside an attribute without `IsPermission` stays `DDD00085`.
+- The pages `docs/support-access/overview.md` and `docs/support-access/using-support-access.md` describe Support access of DTS Pro, an
+  optional part of Tenancy for operators who read what a seat reads, with the consent of that seat.
+- The agent skill has the section Support access.
+
+### Fixed
+
+- A restrictive rule for only `RowOperations.Create` puts its policy on the table of the aggregate, and puts no policy on the
+  tables of its entities.
+- Before this version the policy also refused a new entity in an aggregate that existed, which is a change of the aggregate.
+- The next build writes a new access migration for a context with such a rule.
+
+### Changed
+
+- The pages of Tenancy and the agent skill describe `SuspendAsync` and `CloseAsync` of DTS Pro with a `null` reason.
+- The pages of Tenancy and the agent skill describe `TenantToProvision` of DTS Pro with a `null` `AdminIdentity`, which makes a
+  tenant without an administrator.
+
+## [0.74.1] - 2026-12-25
+
+DTS Pro 0.74.1 comes out with this release.
+
+### Fixed
+
+- A module handles an integration event that the same module publishes. `OutboxProcessor` keeps the stored `Attempts` on
+  the outbox row while the sinks run, so the save of the inbox writes no outbox row. Before, that save wrote the raised
+  `Attempts` as the scoped system role. Postgres refused the save with `42501 permission denied` when that role held no
+  `UPDATE` privilege on the outbox table.
+
+## [0.74.0] - 2026-12-25
+
+DTS Pro 0.74.0 comes out with this release. This version changes only the docs and the agent skill.
+
+### Added
+
+- The pages below `worklist/` and the agent skill describe Worklist, a new supporting domain of DTS Pro.
+- The page `communication/notifications` describes `DueAt`, `ChangeDueAtAsync` and `NotificationPage.WithRetracted` of DTS Pro.
+
+## [0.73.1] - 2026-12-25
+
+DTS Pro 0.73.1 comes out with this release. This version changes only the docs and the agent skill.
+
+### Changed
+
+- The docs and the agent skill describe `TenantAsync` and `TenantOrNullAsync` of `TenancyClient` in DTS Pro. These two methods
+  replace `FindTenantAsync`, the name in the docs of 0.73.0. A seat outside the organization gets the record from both methods
+  while `NarrowOutsideSeats` of the catalogue is on. The docs of 0.73.0 say that a seat outside the organization gets `null`.
+
+## [0.73.0] - 2026-12-25
+
+DTS Pro has no version 0.73.0. This version changes only the docs and the agent skill.
+
+### Added
+
+- The docs and the agent skill describe `FindTenantAsync` of `TenancyClient` in DTS Pro. The method returns the shape and the
+  status of the current tenant.
+
+## [0.72.0] - 2026-12-25
+
+DTS Pro 0.72.0 comes out with this release.
+
+### Added
+
+- The docs and the agent skill describe three additions to Extensibility of DTS Pro: the unit of a number field, who filled in a
+  value, and `MoveToEverySubtypeAsync`.
+
+### Fixed
+
+- `Add{Module}GraphQlRuntimeBindings()` binds the identifiers of a package when the module declares a class with an
+  aggregate or entity template of that package. Before this version the field `id` of a child entity of the package, such as
+  `NotificationPreference` of DTS Pro Communication, failed with `No serializer registered for type`.
+
+## [0.71.1] - 2026-12-25
+
+DTS Pro 0.71.1 comes out with this release. This version changes only the docs and the agent skill.
+
+### Changed
+
+- The pages `docs/tenancy/who-may-do-what.md` and `docs/how-a-request-is-checked.md` and the agent skill describe
+  `AddTenancyAccess<TRequests>()` of DTS Pro. The method adds the access check for a module without a context.
+
+## [0.71.0] - 2026-12-25
+
+DTS Pro has no version 0.71.0. DTS Pro 0.71.1 is the first version that uses these changes.
+
+### Added
+
+- Diagnostic `DDD00131` warns about `==`, `!=` and `Equals` between a value object and its always-valid twin, such as an
+  `EmailAddress` and a `ValidEmailAddress`. The two are never equal. A project with `TreatWarningsAsErrors` fails its build on
+  such a comparison.
+
+### Changed
+
+- **Breaking:** `EnumNameConvention` also stores an enum in a value object as the name of its value. Before this version such
+  an enum was stored as a number, and only an enum of an entity was stored as its name. The next migration of an application
+  with such an enum changes the column from a number to text. Add SQL to that migration that turns each number into its name,
+  for example `USING CASE "Terms_Kind" WHEN 0 THEN 'Fixed' ELSE 'Open' END` on Postgres. Put `[StoredAsNumber]` on the enum to
+  keep the number and to get no migration.
+- The page `docs/audit/recording.md` and the agent skill describe `[Audited(Properties = [...])]` of DTS Pro, which names the
+  properties of a base class that the audit keeps.
+- The page `docs/membership/resources-and-members.md` and the agent skill describe `AddMissingAsync` of DTS Pro. The method
+  adds several people with their roles to a resource in one save.
+- The page `docs/membership/resources-and-members.md` and the agent skill describe `RemoveLeaverAsync` of DTS Pro. The method
+  takes a person who left the organization off a resource. The method also removes the last owner of a resource with several
+  owners.
+- The page `docs/tenancy/your-module.md` and the agent skill describe `ListGrantsReachingAsync` of DTS Pro. The method returns
+  the grants that count at a unit, with the start and the end of each grant.
+
+### Fixed
+
+- `AddDDDToolkitConventions()` maps a generated `IReadOnlyList<T>` of ids, value objects or primitives from a domain project
+  without a reference to Entity Framework. Before this version such a list got no column and no warning, and a save lost its
+  values. An application with such a list gets a new column in its next migration.
+- `ReadOnlyCollectionConvention` throws an `InvalidOperationException` for a generated list of single value objects without a
+  converter in the context, and for a generated list that Entity Framework refuses to map.
+- `Product.ChangePrice` of the webshop example compares the amount and the currency. A loaded product raised
+  `ProductPriceChanged` for the price that the product already had.
+
+## [0.70.0] - 2026-12-24
+
+DTS Pro 0.70.0 comes out with this release.
+
+### Added
+
+- The pages `docs/extensibility/overview.md` and `docs/extensibility/using-fields.md` describe Extensibility of DTS Pro, a
+  supporting domain for customizable fields per tenant.
+- The diagnostics page and the agent skill describe `DDD12001` and `DDD12002`. The agent skill has the section Customizable
+  fields.
+
+### Changed
+
+- The page `docs/membership/beside-an-organization.md` describes the roles of Tenancy for guests on a resource, with
+  `RoleAudience.Outside` and the parameter `sets` of `Roles.External` of DTS Pro.
+- The page of DDD00093 and the agent skill describe two permissions with `EveryMember` for different kinds of seat.
+
+## [0.69.0] - 2026-12-24
+
+DTS Pro 0.69.0 comes out with this release.
+
+### Changed
+
+- `AddDDDToolkitTypes()` registers `ConnectionTotalCountInterceptor`. The interceptor removes `totalCount` from the connection
+  type of a `PageConnection<T>` when `IncludeTotalCount` is `false` for every field that returns the connection. `false` is
+  the default of HotChocolate. Before this version a query for `totalCount` on such a field got an error when the query ran.
+  An application that keeps `totalCount` sets `[UseConnection(IncludeTotalCount = true)]` on a field that returns the
+  connection, or calls `ModifyPagingOptions(options => options.IncludeTotalCount = true)`.
+- The page `docs/audit/storing-and-reading.md` and the agent skill describe the paging of DTS Pro 0.69.0. The key of
+  `IAuditTrailDataLoader<TEntry>` takes `PagingArguments`, and the DataLoader returns a `Result<Page<TEntry>>`.
+
+### Fixed
+
+- `DomainEventInbox` also removes an entity that Entity Framework refused to track, because the context tracks another
+  instance with the same key. Before this version, a message whose handler failed on a tracked key left the entity in the
+  change tracker. Every later message of the batch on the same context then failed with "Unexpected entry.EntityState:
+  Detached". The outbox delivered the failed messages again after the retry delay.
+
+### Documentation
+
+- The Tenancy docs and the skill describe `TenantService.ReopenAsync` of DTS Pro, with a diagram of the statuses of a tenant.
+
+## [0.68.0] - 2026-12-24
+
+DTS Pro 0.68.0 comes out with this release.
+
+### Added
+
+- `DylansTechStack.DDD.EntityFramework` adds the extension method `OwnedNavigationBuilder.ComplexProperty(...)`. The model
+  snapshot of a migration calls this method for a `[ValueObject]` on a child entity. Before this version the build failed on
+  a model snapshot with `b1.ComplexProperty(...)`, because Entity Framework Core 10 and 11 have no method `ComplexProperty` on
+  `OwnedNavigationBuilder`.
+
+## [0.67.0] - 2026-12-24
+
+DTS Pro 0.67.0 comes out with this release. DTS Pro has the new supporting domain Features, for the parts of an application
+that a tenant can have or miss.
+
+### Added
+
+- The pages in `docs/features/` describe the catalogue, the packages, `[RequiresFeature]`, the copy per module and the order
+  of the rules.
+- The agent skill has the section Features.
+
+### Changed
+
+- The page `docs/audit/storing-and-reading.md` and the agent skill describe the GraphQL type of an audit entry. DTS Pro 0.67.0
+  marks the module, the record, the scope, the actor and the tenant of the entry with `[Bookkeeping]`.
+
+## [0.66.0] - 2026-12-24
+
+DTS Pro 0.66.0 comes out with this release.
+
+### Added
+
+- The outbox publishes one domain event as several contracts. Write one `IOutboundIntegrationEvent<TDomainEvent, TContract>`
+  class per contract, or call `PublishAs` once per contract. Each contract needs a published name of its own.
+- Each of several contracts is a message with its own `MessageId`, derived from the `EventId` and the published name. An
+  event with one contract keeps the `EventId` as its `MessageId`.
+- A contract that cannot be created or sent does not stop the other contracts of the event. The outbox row is retried.
+- `IntegrationEventMap.ConvertAllAsync` returns every contract of a domain event.
+- An assembly line of a supporting domain with `[TemplateIds]`, such as `[assembly: TenancyIds<...>]`, also gives the project
+  the `global using` alias of each interface whose type parameters all take ids. A module of DTS Pro takes
+  `ITenancyClient<...>` as `TenancyClient`.
+- In the webshop example, Ordering publishes `OrderPlaced` as `OrderPlacedV1` for Inventory and as `PaymentRequestedV1` for
+  Payments.
+
+### Changed
+
+- `ConvertAsync`, `TryDescribeContract` and `TryConvert` of `IntegrationEventMap` throw an `InvalidOperationException` for
+  an event with several contracts.
+- Two mappings of one domain event to contracts with different published names no longer throw at start-up.
+- The pages of Tenancy and the agent skill describe `[AtAnyUnit(permission)]` and permissions that imply others in a chain, both
+  new in DTS Pro 0.66.0.
+- The page `docs/tenancy/roles-and-permissions.md` and the agent skill describe that `SyncStarterRoles()` of DTS Pro 0.66.0 makes
+  the role of a starter role that the application added later, in each existing tenant.
+
+### Fixed
+
+- The diagnostic DDD00084 no longer reports a requirement attribute whose call takes a marked member of the request. An example is Tenancy's
+  `[InTenant]` with a `[ForTenant]` member beside `[RequiresPermission]`.
+
+## [0.65.0] - 2026-12-24
+
+DTS Pro 0.65.0 comes out with this release. DTS Pro has no version 0.64.0, so DTS Pro 0.65.0 also has the changes that 0.64.0 of
+this changelog lists for DTS Pro. DTS Pro 0.65.0 has these other changes:
+
+- Clients is a new supporting domain.
+- Breaking: `DomainName` is in the package `DylansTechStack.Pro.Tenancy.Abstractions`.
+- Breaking: a GraphQL field of the type `DomainName` is a `String`.
+- Breaking: the events of a tenant domain, `IDomainTxtLookup` and `JoinableTenant` have a `DomainName` in place of a string.
+- Breaking: `TenantDomainJoinPolicyChanged.JoinRole` is a `RoleKey`.
+- Breaking: `JoinableTenant.Slug` and `LoginPolicy.TenantSlug` are a `TenantSlug`.
+
+### Added
+
+- In a row access rule, `AccessSet<T>.Any()` returns `true` when the set holds at least one value. For example,
+  `user.Holds<ProjectId>("clients.view").Any()` allows a caller that holds the permission on at least one project. The
+  generator writes `EXISTS (SELECT 1 FROM ...)`, which Postgres runs once per statement.
+- The pages below `clients/` and the agent skill describe Clients, a new supporting domain of DTS Pro.
+- `AddDDDToolkitConventions()` has the new convention `ChildEntityConvention`. The convention maps a class marked
+  `[Entity<TId>]` as an owned type of its aggregate, also when the domain project references no Entity Framework.
+- The Tenancy docs and the agent skill describe `GrantsWithPermissionAt` of DTS Pro. The query returns the seat, the unit and
+  the role of each grant that gives a permission at a unit.
+- The agent skill describes `TenancyAccessEvents` of DTS Pro, which lists the events of Tenancy that change who may do what.
+- `ToConnection()` and `ToConnectionAsync()` in `DTS.DDD.HotChocolate.Paging` turn a `Result<Page<T>>` into the
+  `PageConnection<T>` of a GraphQL field. A failed result becomes a GraphQL error with the code of its error.
+
+### Changed
+
+- The Tenancy docs, the Tenancy reference and the skill page `references/tenancy.md` describe `DomainName` in the package
+  `DylansTechStack.Pro.Tenancy.Abstractions`.
+- Breaking: a child entity of a domain project without Entity Framework was a separate entity type when the context did not
+  map it. The child entity is now an owned type. Remove `OwnsMany` and `OwnsOne` without other configuration from
+  `OnModelCreating`. Declare a `DbSet` or call `Entity<T>()` for a child entity that keeps its own entity type.
+
+## [0.64.0] - 2026-12-23
+
+DTS Pro has no version 0.64.0. DTS Pro 0.65.0 has these changes:
+
+- Branding is a new supporting domain for the colours and the logo slots of a tenant or another owner.
+- Audit is a new supporting domain for the history of a record.
+- `RoleService.CreateForResourceAsync` makes a role for one resource, such as one project.
+- `ChangePeriodAsync` and `ChangeRolePeriodAsync` of the member service change the start and the end of a member and of a role
+  of the member.
+- Breaking: the table `Roles` has the new column `ResourceId`. An application needs a migration.
+- Breaking: the read function `tenant_roles_with_resource()` replaces `tenant_roles_with_audience()`.
+- Breaking: an administrators' starter role that lists its permissions must list `tenancy.roles.create-for-resource`.
+- Breaking: `StorageService` and `StorageSweep` take `StorageSettings<TStoredFile>`.
+
+### Added
+
+- The page `docs/branding/overview.md` describes the scope and the packages of Branding.
+- The page `docs/branding/colours.md` describes the template `[BrandingAggregate]`, `IBrandingService` and the errors.
+- The page `docs/branding/mail-colours-and-logos.md` describes `MailPalette` and `BrandImageSlots`.
+- The agent skill has the section Branding.
+- The section "A role for one resource" in `docs/tenancy/roles-and-permissions.md` describes
+  `RoleService.CreateForResourceAsync`, `ListForResourceAsync` and `OpenToEveryResourceAsync` of DTS Pro.
+- The agent skill describes these three methods and `Role.ResourceId`.
+- The page `docs/storage/overview.md` describes `AddStorage<TStoredFile>` of DTS Pro, for two modules in one host that
+  store files.
+- `KeepRows(row => row.RecordedAt, keepFor)` on an `EntityTypeBuilder` marks a table that only grows. The scripts of
+  policies of Postgres then contain the triggers that also guard the event log. The triggers refuse an `UPDATE`, a
+  `TRUNCATE`, and a `DELETE` of a row younger than `keepFor`.
+- `RowsKeptFor()` on an entity type returns the `keepFor` of the table.
+- `[RowAccess<T>]` accepts a class that belongs to no aggregate and has a table, such as the entry of a log. Before this
+  version the generator reported DDD00040, with the severity Error, for such a rule. The generator still reports DDD00040
+  for a rule on a child entity or on an abstract class.
+- The pages below `audit/` describe Audit, a new supporting domain of DTS Pro.
+- The Membership docs and the agent skill describe `ChangePeriodAsync` and `ChangeRolePeriodAsync` of the member service, which
+  change the start and the end of a member and of a role of the member.
+- The Membership docs and the agent skill describe `AddAsync` and `GiveRoleAsync` with a `MemberPeriod`.
+
+### Fixed
+
+- `[assembly: TemplateFacadeName]` in any project of a module names the alias of a package's interface in that project and
+  in every project above it. Before, a line in the domain project had no effect on the host when the application project
+  also had a generated class, and the host reported DDD00075.
+- `[assembly: TemplateFacadeName]` in an application project names an interface of a package that only the application project
+  references, such as `IStoredFileByIdDataLoader`. Before, the line reported DDD00076 in the application project and in the
+  domain project.
+
+## [0.63.0] - 2026-12-23
+
+DTS Pro 0.63.0 comes out with this release. DTS Pro 0.63.0 has these changes:
+
+- A role of Tenancy has an `Audience`. `RoleAudience.Organization` is for a grant at a unit, and
+  `RoleAudience.Resource` is for a member of one resource.
+- A permission with only the level `[AtTenant]` gets `Permission.TenantWide`. A role for a resource
+  cannot hold such a permission.
+- `[OwnersByRole]` marks a resource of Membership whose owners are the members with one role. The application
+  registers an `IOwnerRole<TResource, TRoleId>` that returns this role.
+- `HoldersAsync` of the member service returns who holds a permission on a resource.
+- `IHoldersAtPlace<TResourceId, TPlaceId, TMemberId>` returns the holders at a place of the application.
+- `Add{Resource}MembersDataLoader()` registers the DataLoader for the members of a resource.
+- Breaking: the table `Roles` has the new column `Audience`. An application needs a migration.
+- Breaking: the read function `tenant_roles_with_audience()` replaces `tenant_roles_with_starter_roles()`.
+- Breaking: `IMemberRepository` has a fourth type parameter, `TRoleId`.
+- Breaking: `IMemberRepository` has the new methods `RolesWithAsync` and `HoldersFromAboveAsync`.
+- Breaking: `MemberMapping.Owner` can be `null`.
+
+### Added
+
+- The Tenancy docs describe the audience of a role (`Role.Audience`).
+- The Membership docs describe a resource with several owners (`[OwnersByRole]`).
+- The Membership docs describe the holders of a permission on a resource (`HoldersAsync`).
+- The Membership docs describe the DataLoader for the members of a resource.
+- The docs of the Tenancy sample describe workshops, a resource with several leads.
+- The agent skill covers `RoleAudience`, `[OwnersByRole]`, `HoldersAsync`, `IHoldersAtPlace` and
+  `Add{Resource}MembersDataLoader()`.
+
+### Changed
+
+- `[Own]` on a member that a request declares states `[OwnOnly]`. `[OwnOnly]` on the request is optional.
+- A request that derives from a request with `[Own]` keeps that requirement.
+- DDD00085 reports `[Own]` without `[OwnOnly]` only on a member inherited from a base class that is no request of a
+  module.
+- DDD00085 also reports an inherited `[Own]` or `[OrOwn]` that no class of the request reads when the request takes the
+  default of its module. Before this version such a request got the default alone, without a diagnostic.
+- `[InTenant]` or `[SignedIn]` beside `[Own]` alone reports the diagnostic DDD00084, with the severity Warning, where
+  the caller's own already requires it. Before this version such a request reported DDD00085, with the severity Error.
+
+## [0.62.0] - 2026-12-23
+
+DTS Pro 0.62.0 comes out with this release. DTS Pro 0.62.0 adds `[RecordsWhoChanged<TSeatId>]`, the actor kind
+`integration` and the package `DylansTechStack.Pro.Tenancy.HotChocolate`.
+In DTS Pro 0.62.0, a request that needs a seat fails with the server error `Tenancy.Seat.Lookup-Failed` when the seat
+lookup throws. A request that needs no seat runs as nobody.
+
+### Changed
+
+- Breaking: `ActedBy` is `ActedBy(Kind, Id, Scope)`.
+- System work in a scope is `ActedBy("system", null, scope)`.
+- Before 0.62.0, `ActedBy.Id` held the scope of system work.
+- Breaking: the event log has the column `ActedByScope`, at most 256 characters.
+- An application with an event log needs a migration that adds `ActedByScope`.
+- The migration does not move the scopes of existing rows.
+- The system rows from before 0.62.0 keep their scope in `ActedById`.
+
+### Added
+
+- The Tenancy docs describe `[RecordsWhoChanged<SeatId>]`, `BeginIntegrationIn` and the GraphQL types `Recorded` and
+  `Actor`, with a diagram, in "Who changed a row".
+- The agent skill describes `[RecordsWhoChanged<SeatId>]`, `BeginIntegrationIn` and `AddTenancyRecordedTypes`.
+- The diagnostics page describes DDD10005 of DTS Pro.
+- The section "Passing the tenant to Postgres" of the page "Row level security on Postgres" describes a seat lookup that
+  throws.
+- The agent skill describes the code `Tenancy.Seat.Lookup-Failed`.
+
+## [0.61.0] - 2026-12-23
+
+### Added
+
+- The Tenancy docs have a page on joining through a verified domain (`docs/tenancy/joining.md`). The page describes the
+  join policy of a tenant domain, `JoinService` and the join requests of DTS Pro.
+- The skill page `references/tenancy.md` and the API reference of Tenancy describe `ChangeJoinPolicyAsync`, `JoinService`
+  and `JoinRequestAggregate` of DTS Pro.
+
+## [0.60.0] - 2026-12-22
+
+DTS Pro releases 0.60.0 on this release. The packages of the core have no code changes. DTS Pro has these
+changes:
+
+- `AcceptAsync` gives a person with a deactivated seat that seat back.
+- Breaking: `SeatAggregate.Deactivate(at, by)` takes the time of the deactivation.
+- Breaking: the table `Seats` has the new column `DeactivatedAt`. An application needs a migration.
+- Breaking: `ISeatRepository` has the new method `FindByIdentityAsync`.
+- Breaking: `ITenancyUnitOfWork` has the new method `FlushAsync`.
+
+### Changed
+
+- The Tenancy docs describe a person with a deactivated seat who accepts a new invitation, with a diagram, in
+  "Invitations".
+- The agent skill describes when an invitation gives a deactivated seat back.
+- The agent skill describes the code `Tenancy.Invitation.SeatKind-Mismatch`.
+
+## [0.59.0] - 2026-12-22
+
+DTS Pro releases 0.59.0 on this release. In DTS Pro 0.59.0, `SeatService.ReactivateAsync` also makes a deactivated seat
+active again, without its placements and grants. The packages of the core have no code changes.
+
+### Changed
+
+- The Tenancy docs describe the difference between a suspended and a deactivated seat, with a diagram, in "Roles and
+  permissions".
+- The agent skill describes `SeatService.ReactivateAsync` for both statuses.
+
+## [0.58.0] - 2026-12-22
+
+DTS Pro releases 0.58.0 on this release. The packages of DTS Pro have no changes of their own.
+
+### Added
+
+- `value.ToValidResult()` in `DTS.DDD.Validation` returns `Result<TValid>`: the always-valid twin, or an `InvalidError`
+  with the code `Validation.Value-Invalid`, the argument `ValueObject` and the failures. A request handler uses it for
+  input from outside, such as `EmailAddress.Create(command.Email).ToValidResult()`, and returns the error.
+- `Errors.InvalidValueObject(type, failures)` makes that `InvalidError`. `Errors.FromInvalidValueObject` returns the
+  same error for an `InvalidValueObjectException`.
+
+### Changed
+
+- A placeholder in the message of `[ErrorCode]` prints the `Value` of a single value object. `{Email}` of an
+  `EmailAddress Email` printed the `ToString()` of the record before, such as `EmailAddress { Value = ... }`.
+
+## [0.57.0] - 2026-12-22
+
+DTS Pro releases 0.57.0 on this release. In DTS Pro 0.57.0, `RenameAsync` of the
+role services takes no `description`, and `SetDescriptionAsync` sets the description.
+
+### Changed
+
+- Breaking: a `[ValueObject]` without a `Validator` is invalid when a value object in one of its properties is invalid.
+  Before, only a value object with rules checked its nested value objects. The property name of the failure is the path,
+  such as `PostalCode.Value`. A value object with a hand-written `Validate(ValidationErrorBuilder)` does not change.
+
+### Added
+
+- The Membership docs and the skill describe `SetDescriptionAsync` and the hook `OnDescriptionSet()` of a custom role in
+  DTS Pro.
+- The Tenancy docs describe the event `tenancy.role-description-changed` of DTS Pro.
+
+## [0.56.0] - 2026-12-22
+
+DTS Pro releases 0.56.0 on this release. DTS Pro 0.56.0 adds `ISeatEvent` and `ITenantEvent`.
+
+### Added
+
+- `IOutboundIntegrationEvent<TDomainEvent, TShared, TContract>` creates one contract for several domain events with one
+  `CreateAsync`. `TShared` is an interface that the domain events implement. The class lists
+  `IOutboundIntegrationEvent<TDomainEvent, TShared, TContract>` once per domain event, and the generated
+  `Add{Module}IntegrationEvents()` registers each listed event.
+- The page Integration events and the skill page `references/persistence-and-modules.md` describe this form.
+- `docs/tenancy/your-module.md` and the skill page `references/tenancy.md` describe `ISeatEvent` and `ITenantEvent` of
+  DTS Pro, which the seat events and the tenant events implement.
+
+### Changed
+
+- In the shop sample, Catalog publishes `ProductListed` and `ProductPriceChanged` as one contract, `ProductPricedV1`.
+  `ProductPricedV1` replaces `ProductListedV1` and `ProductPriceChangedV1`, and Ordering handles it in `RecordPrice`.
+
+## [0.55.1] - 2026-12-22
+
+### Fixed
+
+- The mask generator writes `protected override` for `PrintMembers` of a `[ValueObject]` or `[SingleValueObject<T>]`
+  record. The value object generators add the base record in another part. Before this fix, the mask
+  generator wrote `protected virtual`. A value object with a member of a type with `[MaskEmail]`, `[Mask]` or `[Secret]` gave
+  CS8871.
+
+## [0.55.0] - 2026-12-22
+
+DTS Pro releases 0.55.0 on this release. DTS Pro 0.55.0 adds texts per language to the Razor mails of
+`DTS.Communication.Razor`.
+
+### Added
+
+- The Communication docs describe the texts of a Razor mail per language, `MailTranslations`, `<Outlook>`,
+  `<NotOutlook>` and `<HtmlOnly>` of DTS Pro.
+- The skill page `references/tenancy.md` names the same features.
+
+## [0.54.0] - 2026-12-22
+
+DTS Pro releases 0.54.0 on this release. DTS Pro 0.54.0 adds `IStorageService.CompleteUploadAsync` with the expected
+kind and target of the file.
+
+### Added
+
+- `[assembly: ModuleBridge("Name")]` declares a bridge. A bridge is a project of one module that runs in the host of the named
+  module. DDD00022 reports no type of the named module in the bridge. DDD00023 still applies. A bridge no longer
+  needs `DDD_DeclareModule` set to false.
+
+### Changed
+
+- `[Mask]` and `[MaskEmail]` on a single value object mask its `Value`. Before, they masked the `ToString()` of the
+  record, which starts with the type name. A value object no longer needs a `ToString()` override for a mask.
+- `[Secret]`, `[Mask]` and `[MaskEmail]` can mark a class or a struct. A record masks every member of a marked type,
+  also a member without an attribute. `[MaskEmail]` on `EmailAddress` masks `Me(EmailAddress? Email)`. An attribute
+  on the member wins over the one on its type. A record that is not `partial` and holds such a member gets DDD00005.
+
+## [0.53.0] - 2026-12-22
+
+DTS Pro releases 0.53.0 on this release. DTS Pro 0.53.0 moves `TenantSlug` to `DTS.Tenancy.Abstractions`.
+
+### Changed
+
+- The Tenancy docs and the skill page `references/tenancy.md` describe `TenantSlug` in the package
+  `DylansTechStack.Pro.Tenancy.Abstractions`, with an integration event that carries the slug.
+
+## [0.52.0] - 2026-12-22
+
+DTS Pro releases 0.52.0 on this release. DTS Pro 0.52.0 changes only `core/`.
+
+### Changed
+
+- Breaking: `OutboxOptions.SendToModules()` is now `SendInProcess()`. Replace `outbox.SendToModules()` with
+  `outbox.SendInProcess()`. The delivery to the modules in the same process does not change.
+- Breaking: the class `ModuleIntegrationEventSink` is now `InProcessSink`, in the same namespace
+  `DTS.DDD.EntityFramework.Integration`.
+- The docs, the samples and the skill call this sink the in-process sink.
+
+## [0.51.0] - 2026-12-22
+
+DTS Pro releases 0.51.0 on this release. DTS Pro 0.51.0 adds `ICommunicationRepositories.ListDeliveriesAboutAsync`,
+which reads the deliveries of several subjects with one statement.
+
+### Added
+
+- The Communication docs describe `ListDeliveriesAboutAsync`, with an example that reads the newest delivery of each
+  subject in a list.
+- The skill page `references/tenancy.md` names `ListDeliveriesAboutAsync` for a DataLoader of the mail status.
+
+## [0.50.0] - 2026-12-21
+
+DTS Pro releases 0.50.0 on this release. DTS Pro 0.50.0 adds spans for Npgsql, HotChocolate and Communication, an
+encrypted invitation token on `InvitationIssued`, the address of a notification, and `StorageOptions.PathPrefix`.
+
+### Added
+
+- `OutboxMessage.TraceParent` keeps the W3C `traceparent` of the activity that was current at the save. The
+  migration helper `CreateDomainEventOutbox` creates the column. An outbox table of an earlier version needs the
+  column: `AddColumn<string>("TraceParent", "OutboxMessages", schema: "ddd", maxLength: 128, nullable: true)`.
+- `OutboxProcessor` starts a `Consumer` activity on `DTS.DDD` for each row that it delivers, named
+  `{EventName} process`, with the `traceparent` of the row as its parent. A failed delivery sets the status to Error.
+- `DtsTelemetry.Attributes` has the messaging attributes `messaging.system`, `messaging.operation.type`,
+  `messaging.destination.name`, `messaging.message.id` and `dts.outbox.attempt`.
+- `TracedObjectStorage` in `DTS.DDD.Storage` starts an activity per call of an `IObjectStorage` on the source
+  `DTS.DDD.Storage`, with the operation and the bucket. `StorageTelemetry` holds the names.
+- `docs/telemetry.md` describes the delivery of an outbox message, Npgsql, HotChocolate, Communication and object
+  storage.
+- `docs/tenancy/invitations.md` describes the encrypted token of `InvitationIssued` (`ProtectedToken`,
+  `IInvitationTokenProtector`), so a module mails the link from an integration event.
+- `docs/communication/notifications.md` describes a notification to an address (`NotificationToPublish.ToAddress`)
+  and the property `NotificationType.Secret`.
+- `docs/storage/overview.md` describes `StorageOptions.PathPrefix`, the first part of every object path of a module.
+
+### Changed
+
+- `AddSupabaseStorage` registers the `IObjectStorage` as a `TracedObjectStorage` around the `SupabaseStorage`.
+- The warning of the rate limiter for a refused request names the route template in place of the path.
+- `DTS.DDD.AspNetCore.Bff` and `DTS.DDD.Auth.Supabase` reference `Microsoft.Bcl.Cryptography` 11.0.1 or later on
+  net11.0. Microsoft.IdentityModel depends on version 10.0.2, which has the advisory GHSA-jhxf-6qff-p2jg.
+- `DTS.DDD.HotChocolate.Fusion.InMemory` references `System.Security.Cryptography.Pkcs` 11.0.0 or later on net11.0.
+  Fusion depends on a preview version, which has the advisories GHSA-846f-f764-76mx and GHSA-2fmv-rv2c-59x7.
+
+## [0.49.0] - 2026-12-21
+
+DTS Pro releases 0.49.0 on this release. DTS Pro 0.49.0 marks `TenantId` of the Tenancy templates `[Bookkeeping]`.
+
+### Changed
+
+- The Tenancy overview and the agent skill say that `TenantId` of the seat, the role, the invitation and the tenant
+  domain is `[Bookkeeping]` in DTS Pro.
+
+## [0.48.0] - 2026-12-21
+
+DTS Pro releases 0.48.0 on this release. DTS Pro 0.48.0 adds an interface per service, such as `ISeatService`.
+
+### Changed
+
+- The docs and the agent skill show a handler that takes the interface of a DTS Pro service, such as `ISeatService`,
+  in place of the class. `docs/tenancy/your-module.md` describes the interfaces in "The interface of each service".
+
+### Removed
+
+- The workflows `SupabaseLive.yml` and `SupabaseAwake.yml`. Supabase paused the free test project, so every run of
+  Supabase Live failed. The job `ModularMonolith.Supabase.Pgmq` of Sample Tests keeps testing the shop on Postgres 17
+  with pgmq 1.5.1.
+
+## [0.47.0] - 2026-12-21
+
+DTS Pro releases 0.47.0 on this release. DTS Pro 0.47.0 adds the package `DylansTechStack.Pro.OpenTelemetry`.
+
+### Added
+
+- The mediator starts an activity on the source `DTS.DDD` for each command, query and request. The activity has the
+  type name of the request, `dts.request.kind`, and `dts.error.code` for a failed result or a refusal.
+- An exception other than a refusal sets the status of the activity to Error and writes `error.type`.
+- The histogram `dts.request.duration` on the meter `DTS.DDD` records the seconds of each request with
+  `dts.request.name`, `dts.request.kind`, `dts.request.outcome` and `dts.error.code`.
+- `DtsTelemetry` in `DTS.DDD.Telemetry` holds the names of the source, the meter and the attributes.
+- `docs/telemetry.md` and the agent skill describe the activity and the histogram.
+
+## [0.46.0] - 2026-12-21
+
+### Added
+
+- `[assembly: SharedKernel]` in `DTS.DDD.Abstractions` marks a project without a module as a shared kernel.
+- `Add{Module}Converters()` of every module that references a shared kernel registers a `SingleValueConverter<T, TValue>`
+  for each public id and single value object of the shared kernel that has no converter of its own.
+- `Add{Module}GraphQlRuntimeBindings()` of every module that references a shared kernel binds those types to the
+  default scalar of their value.
+- A shared kernel can therefore leave out `DTS.DDD.EntityFramework` and `DTS.DDD.HotChocolate`. A contracts project
+  that references it gets no analyzers of those packages.
+- The webshop's shared kernel uses the attribute and references neither package.
+
+### Changed
+
+- The core generator in `DTS.DDD.Analyzers` writes `[ComplexType]` on every `[ValueObject]` record and its valid twin,
+  in every project that can name `System.ComponentModel.DataAnnotations.Schema.ComplexTypeAttribute`. Before, the
+  generator of `DTS.DDD.EntityFramework.Analyzers` wrote it, only in a project that references Entity Framework.
+- The generated file of the attribute is `{Type}.ComplexType.{hash}.g.cs`, where it was `{Type}.EntityFramework.{hash}.g.cs`.
+
+## [0.45.0] - 2026-12-20
+
+DTS Pro releases 0.45.0 on this release. DTS Pro 0.45.0 adds DDD10004, which reports a GraphQL field of the tenant that
+sends a request without a `[ForTenant]` member.
+
+### Added
+
+- DDD00130 (warning, analyzer of `DTS.DDD.HotChocolate`) reports `descriptor.Field(x => x.Member).Ignore()` on an
+  `IObjectTypeDescriptor<T>` when `T` is an entity or an aggregate root. The fix is `[Bookkeeping]` or `[Internal]` on
+  the member. `Ignore(false)` is not reported.
+- `docs/diagnostics.md`, `docs/graphql.md` and the agent skill describe DDD00130.
+- `docs/diagnostics.md` and the agent skill describe DDD10004 of DTS Pro: a GraphQL field of the tenant sends a request
+  without a `[ForTenant]` member.
+
+## [0.44.0] - 2026-12-20
+
+DTS Pro releases 0.44.0 on this release. DTS Pro 0.44.0 adds the package `DylansTechStack.Pro.Storage.DataLoaders` and
+marks the storage columns of `[StoredFileAggregate]` `[Bookkeeping]` and `[Internal]`. It also adds
+`FileKind.AsPrivate()` with the column `Private`.
+
+### Added
+
+- `docs/storage/overview.md` lists the package `DylansTechStack.Pro.Storage.DataLoaders` and has the section
+  "DataLoaders for files" with `StoredFileByIdDataLoader`, `StoredFileBySlotDataLoader`, `StoredFileUrlDataLoader` and
+  `AddStorageDataLoaders`.
+- The skill describes the Storage DataLoaders.
+- `docs/storage/overview.md` describes `FileKind.AsPrivate()` and a read rule on the column `Private`.
+
+## [0.43.0] - 2026-12-20
+
+DTS Pro releases 0.43.0 on this release. DTS Pro 0.43.0 adds the Communication module (mail, notifications, overview
+mails and push) and the package `DylansTechStack.Pro.Outbound`.
+
+### Added
+
+- `IIdentityAccounts.CreateInvitationLinkAsync(identity, signInRedirect, ct)` returns the invitation link of an account
+  and mails nobody. The application sends the link in a mail of its own.
+- The result is `IdentityInvitationLink`: `Made` with the link, `AlreadyProven` or `NoSuchAccount`. `Made.ToString()`
+  prints no link.
+- `SupabaseIdentityAccounts` implements it with `SupabaseAuthAdmin.CreateInvitationLinkAsync`, which calls
+  `POST admin/generate_link` with the type `invite` for the address Auth has for the id.
+- The docs have pages for Communication (`docs/communication/overview.md`, `docs/communication/notifications.md`) and
+  for the outbound check of DTS Pro (`docs/outbound/overview.md`).
+- The Tenancy sample pages describe the sample's own invitation mail, sent with `MailService`.
+
+### Changed
+
+- `IIdentityAccounts` has one more member. An adapter of your own implements `CreateInvitationLinkAsync`.
+
+## [0.42.0] - 2026-12-20
+
+DTS Pro releases 0.42.0 on this release. In DTS Pro 0.42.0 Membership refuses with fixed `Membership.*` codes, and
+its services return `Result<T>` or `Result`.
+
+### Changed
+
+- The Membership docs, the Membership examples on the access pages and the Tenancy sample pages use the codes
+  `Membership.Resource.NotFound`, `Membership.NotPermitted`, `Membership.Member.Duplicate` and the others of DTS Pro
+  0.42.0. Each refusal names the resource in its argument `Resource`.
+- The Membership docs show the member and role services returning `Result<T>`. The tutorial, which builds a REST
+  application, calls `.Value`.
+- The agent skill says that Membership's services return `Result<T>` and names Membership's codes.
+- DDD00059, DDD00090 and DDD00091 speak of the resource name that a refusal carries in `Resource`. The diagnostics
+  keep their ids and severities.
+- The board explorer and the request walkthrough on the site show the new codes.
+- The Membership API reference is written again from DTS Pro 0.42.0.
+- The repository moved from `DylanSnel/DDDToolkit` to `DylansTechStack/DDDToolkit` on GitHub. GitHub redirects links to
+  the old repository.
+- The documentation site moved to [dylanstechstack.github.io/DDDToolkit](https://dylanstechstack.github.io/DDDToolkit/).
+  The help link of every diagnostic points to the new site.
+
+## [0.41.0] - 2026-12-20
+
+DTS Pro releases 0.41.0 on this release. In DTS Pro 0.41.0 every method of Tenancy's services that can refuse returns
+`Result<T>` or `Result`.
+
+### Changed
+
+- The Tenancy docs and the Tenancy page of the agent skill show the services returning `Result<T>`. A handler
+  implements `IResultCommandHandler<TCommand, T>` and returns the service's result. The tutorials, which build a REST
+  application, call `.Value`, which throws the refusal as an `ErrorException` for the host to turn into a status code.
+- The Tenancy API reference is written again from DTS Pro 0.41.0.
+- `RegisterOrganization` on "Who may do what" and "How a request is checked" returns
+  `new TenancyErrors.IdentityRequired()` for an anonymous sign-in.
 
 ## [Unreleased]
 

@@ -80,6 +80,8 @@ public static class DependencyInjection
             services.TryAddScoped<PublishDomainEventsInterceptor>();
             // How that interceptor tells a scope's provider from the root one before a handler gets it.
             services.TryAddScoped<ScopeMarker>();
+            // After a commit that wrote outbox rows, the interceptor wakes the background service through this singleton.
+            services.TryAddSingleton<OutboxSignals>();
             services.TryAddSingleton<AggregateVersionInterceptor>();
             services.TryAddSingleton<InvariantInterceptor>();
             services.TryAddSingleton<DatabaseRefusalInterceptor>();
@@ -112,8 +114,8 @@ public static class DependencyInjection
 
         configure?.Invoke(options);
 
-        // What the outboxes send out, so a transport does not ask the broker for this process's own
-        // messages: the module sink already hands those to the modules here.
+        // The contracts that the outboxes of this process publish. A transport does not subscribe to them at
+        // the broker, because the in-process sink delivers them to the modules here.
         var subscriptions = services.IntegrationEventSubscriptions();
         foreach (var outbox in options.ContextOutboxes.Values.Append(options.Outbox).OfType<OutboxOptions>())
         {
@@ -394,9 +396,9 @@ public static class DependencyInjection
     }
 
     /// <summary>
-    /// Registers a consuming module: the integration events it handles, each handler guarded by the
-    /// inbox of <typeparamref name="TContext"/>. <see cref="ModuleIntegrationEventSink"/>, which a producing
-    /// module names with <c>outbox.SendToModules()</c>, offers every message to every module registered
+    /// Registers a consuming module with the integration events it handles. Each handler runs under the
+    /// inbox of <typeparamref name="TContext"/>. A producing module adds <see cref="InProcessSink"/> to its
+    /// outbox with <c>outbox.SendInProcess()</c>. The sink offers every message to every module registered
     /// this way.
     /// <code>
     /// services.AddModuleIntegrationEvents&lt;ShippingContext&gt;(module => module.Handle&lt;OrderPlacedV1, BookShipment&gt;());
@@ -428,7 +430,7 @@ public static class DependencyInjection
             services.AddDomainEventInbox<TContext>();
             services.AddSingleton(registration);
             services.AddScoped<IModuleIntegrationEventConsumer>(provider => new ModuleIntegrationEventConsumer<TContext>(registration, provider));
-            services.TryAddScoped<ModuleIntegrationEventSink>();
+            services.TryAddScoped<InProcessSink>();
             services.TryAddSingleton<IntegrationEventReceiver>();
         }
 
@@ -463,9 +465,9 @@ public static class DependencyInjection
     }
 
     /// <summary>
-    /// Registers <see cref="OutboxBackgroundService{TContext}"/>, which polls the outbox of
-    /// <typeparamref name="TContext"/> every <paramref name="pollingInterval"/> and delivers pending
-    /// messages in batches of <paramref name="batchSize"/>.
+    /// Registers <see cref="OutboxBackgroundService{TContext}"/>, which delivers the pending messages of the outbox of
+    /// <typeparamref name="TContext"/> in batches of <paramref name="batchSize"/>. The service runs right after a commit
+    /// in this process that wrote to the outbox, and otherwise every <paramref name="pollingInterval"/>.
     /// </summary>
     public static IServiceCollection AddOutboxBackgroundService<TContext>(this IServiceCollection services, TimeSpan pollingInterval, int batchSize = 100) where TContext : DbContext
     {

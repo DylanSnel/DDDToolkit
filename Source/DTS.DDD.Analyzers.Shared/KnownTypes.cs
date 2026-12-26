@@ -18,6 +18,9 @@ internal static class KnownTypes
     /// <summary>The marker interface every strongly typed id implements (metadata name of the non-generic one).</summary>
     public const string EntityIdInterface = "DTS.DDD.Abstractions.Interfaces.IEntityId";
 
+    /// <summary>The marker interface of the always-valid twin of a value object.</summary>
+    public const string AlwaysValid = "DTS.DDD.Abstractions.Interfaces.IAlwaysValid";
+
     /// <summary>
     /// The id that makes a new one of itself, <c>TId.Create()</c>: what the generator implements for an id over a
     /// <c>Guid</c>, and for one that declares its own <c>Create()</c>. Only the .NET 10 build of the abstractions has it.
@@ -91,6 +94,10 @@ internal static class KnownTypes
     /// <summary>Assembly attribute that puts every public type of the assembly in its module's published contract.</summary>
     public const string ModuleContractsAttribute = AttributesNamespace + ".ModuleContractsAttribute";
 
+    /// <summary>Assembly attribute that lets a bridge name every type of another module.</summary>
+    public const string ModuleBridgeAttribute = AttributesNamespace + ".ModuleBridgeAttribute";
+    public const string SharedKernelAttribute = AttributesNamespace + ".SharedKernelAttribute";
+
     /// <summary>Type attribute that names a published message. A published message is part of the contract too.</summary>
     public const string IntegrationEventAttribute = AttributesNamespace + ".IntegrationEventAttribute";
 
@@ -151,6 +158,8 @@ internal static class KnownTypes
 
     public const string ResultOfT = "DTS.DDD.Results.Result`1";
 
+    public const string ExpressionOfT = "System.Linq.Expressions.Expression`1";
+
     public const string ErrorException = "DTS.DDD.Results.ErrorException";
 
     public const string CurrentUser = "DTS.DDD.Abstractions.Access.ICurrentUser";
@@ -167,6 +176,15 @@ internal static class KnownTypes
 
     /// <summary>HotChocolate's attribute that extends a type, a root type among them.</summary>
     public const string ExtendObjectTypeAttribute = "HotChocolate.Types.ExtendObjectTypeAttribute";
+
+    /// <summary>The interface every entity and aggregate root of the toolkit implements.</summary>
+    public const string EntityInterface = "DTS.DDD.Abstractions.Interfaces.IEntity";
+
+    /// <summary>HotChocolate's descriptor of an object type over a runtime type, which a Configure method receives.</summary>
+    public const string ObjectTypeDescriptorOfT = "HotChocolate.Types.IObjectTypeDescriptor`1";
+
+    /// <summary>HotChocolate's descriptor of one field of an object type.</summary>
+    public const string ObjectFieldDescriptor = "HotChocolate.Types.IObjectFieldDescriptor";
 
     /// <summary>What a request implements to say what it requires of its caller; a module's request interface derives from it.</summary>
     public const string RequireAccessInterface = "DTS.DDD.Access.IRequireAccess";

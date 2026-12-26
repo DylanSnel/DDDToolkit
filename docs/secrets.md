@@ -59,9 +59,57 @@ The static class `Masking` holds the two forms, `Masking.Start(value, keep)` and
 - `Email` shows the first character, `***` and everything from the last `@`. A value without an `@` after its first
   character gets `Start(value, 1)`.
 - A value that is no string is masked by its `ToString()`. `[Mask(2)]` on an `int` with the value `4321` prints `43***`.
+- A [single value object](value-objects.md) is masked by its `Value`. `[MaskEmail]` on an `EmailAddress` with the
+  value `ada@harborworks.test` prints `a***@harborworks.test`. The value object needs no `ToString()` of its own.
 - `null` prints nothing, as the compiler prints it.
 
 A member with `[Secret]` and a mask prints `***`. A member with `[MaskEmail]` and `[Mask]` prints the e-mail form.
+
+## Marking a type
+
+`[Secret]`, `[Mask]` and `[MaskEmail]` can also mark a class or a struct, such as a value object. A record then masks
+every member of that type, also a member without an attribute:
+
+```csharp
+[MaskEmail]
+[SingleValueObject<string>]
+public partial record EmailAddress;
+
+public sealed partial record Me(EmailAddress? Email);
+```
+
+```text
+Me { Email = r***@harborworks.test }
+```
+
+The generator picks one attribute per member. The diagram shows the order (purple: the member; green: the attribute
+that applies first; grey: no attribute applies, and the member prints its `ToString()`):
+
+```mermaid
+flowchart LR
+    member["<b>Member</b><br/><small>EmailAddress Backup</small>"]
+    own["<b>Attribute on the member</b><br/><small>[Mask(2)]</small>"]
+    parameter["<b>Attribute on the parameter</b><br/><small>positional record</small>"]
+    type["<b>Attribute on the type</b><br/><small>[MaskEmail] on EmailAddress</small>"]
+    plain["<b>No attribute</b><br/><small>prints ToString()</small>"]
+    member --> own -->|none| parameter -->|none| type -->|none| plain
+    classDef strong fill:#5b2ec933,stroke:#5b2ec9,stroke-width:2px
+    classDef good fill:#1f8a5b26,stroke:#1f8a5b
+    classDef muted fill:none,stroke:#9a9ab5,stroke-dasharray:4 3,color:#9a9ab5
+    class member strong
+    class own good
+    class plain muted
+```
+
+- An attribute on the member wins over the attribute on its type. `[Mask(2)] EmailAddress Backup` prints `ad***`.
+- The sample `DTS.DDD.ExampleLibrary` marks its `EmailAddress` with `[MaskEmail]`. The event `UserCreated` of
+  `DTS.DDD.ExampleApi` holds an `EmailAddress?` without an attribute and prints `Email = j***@gmail.com`.
+- `ToString()` of the value object itself prints the full address. `Value` gives the address too.
+- A record that holds a member of a marked type and is not `partial` gets [DDD00005](diagnostics.md#ddd00005).
+- A log message with the value object as an argument, such as `logger.LogInformation("{Email}", email)`, writes the
+  full address. The mask covers the `ToString()` of a record that holds the value object.
+- A source-generated `[LoggerMessage]` with `[LogProperties]` reads the classification of the property. A property
+  without `[MaskEmail]` writes the full address, also when its type carries the attribute.
 
 ## When the generator writes nothing
 

@@ -13,21 +13,18 @@
     small: a type belongs here only when every module means exactly the same thing by it, and changing it
     is a change to all of them at once.
 
-    Nothing generated here needs a name of its own either: Money is a multi-property value object, which
-    Entity Framework stores inline as a complex type, so there is no converter method to call.
-
-    DTS.DDD.EntityFramework and its generator are here for the same reason Ordering's contracts have
-    them: the modules store Money, and the generator is what marks a value object [ComplexType] so
-    Entity Framework stores it inline. It has to run in the assembly that declares the type.
+    [assembly: SharedKernel] in AssemblyInfo.cs marks the project as a shared kernel. The generated
+    Add{Module}Converters() and Add{Module}GraphQlRuntimeBindings() of each module that references it
+    then register its ids and single value objects. The core generator marks Money [ComplexType], so
+    Entity Framework stores it inline. The project therefore references neither DTS.DDD.EntityFramework
+    nor DTS.DDD.HotChocolate.
   -->
   <ItemGroup>
     <ProjectReference Include="..\..\..\..\Source\DTS.DDD\DTS.DDD.csproj" />
-    <ProjectReference Include="..\..\..\..\Source\DTS.DDD.EntityFramework\DTS.DDD.EntityFramework.csproj" />
   </ItemGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\..\..\..\Source\DTS.DDD.Analyzers\DTS.DDD.Analyzers.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
-    <ProjectReference Include="..\..\..\..\Source\DTS.DDD.EntityFramework.Analyzers\DTS.DDD.EntityFramework.Analyzers.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
   </ItemGroup>
 
 </Project>

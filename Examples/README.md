@@ -7,10 +7,10 @@ way its business splits:
 
 | Module | Owns | Publishes | Listens to |
 |---|---|---|---|
-| **Catalog** | products and their prices | `ProductListedV1`, `ProductPriceChangedV1` | nothing |
-| **Ordering** | orders, and its own copy of the prices | `OrderPlacedV1`, `OrderConfirmedV1`, `OrderCancelledV1` | Catalog, Inventory, Payments |
+| **Catalog** | products and their prices | `ProductPricedV1` | nothing |
+| **Ordering** | orders, and its own copy of the prices | `OrderPlacedV1`, `PaymentRequestedV1`, `OrderConfirmedV1`, `OrderCancelledV1` | Catalog, Inventory, Payments |
 | **Inventory** | stock per SKU, reservations per order | `StockReservedV1`, `StockReservationFailedV1` | `OrderPlacedV1`, `OrderCancelledV1` |
-| **Payments** | a payment per order, a payment provider behind a port | `PaymentSucceededV1`, `PaymentFailedV1` | `OrderPlacedV1`, `StockReservedV1`, `OrderCancelledV1` |
+| **Payments** | a payment per order, a payment provider behind a port | `PaymentSucceededV1`, `PaymentFailedV1` | `PaymentRequestedV1`, `StockReservedV1`, `OrderCancelledV1` |
 | **Shipping** | shipments | nothing | `OrderConfirmedV1` |
 
 The modules live in `Modules/`, apart from any host, because they are the domain and a host is only one
@@ -18,8 +18,8 @@ way to run it. Each sample is a different way, over the very same modules:
 
 | Sample | Topology | Database | Messages travel by |
 |---|---|---|---|
-| `ModularMonolith.Supabase/` | one process | SQLite, or Postgres/Supabase | the module sink, in process; or Supabase Queues, with `Messaging=pgmq` |
-| `ModularMonolith.SqlServer/` | one process | SQL Server | the module sink, in process |
+| `ModularMonolith.Supabase/` | one process | SQLite, or Postgres/Supabase | the in-process sink, or Supabase Queues with `Messaging=pgmq` |
+| `ModularMonolith.SqlServer/` | one process | SQL Server | the in-process sink |
 | `Microservices.Pgmq/` | three services and a gateway | one Postgres, a schema per module | pgmq: a queue per service, in the same database |
 | `Microservices.Wolverine/` | three services and a gateway | a database per service: SQL Server and Postgres | RabbitMQ, through Wolverine |
 | `Microservices.MassTransit/` | three services and a gateway | a SQL Server database per service | RabbitMQ, through MassTransit 8 |
@@ -95,8 +95,8 @@ own namespaces, so the `using` lines above the code name what comes from outside
 1. The endpoint prices the lines with `OrderPricer`, from Ordering's copy of the catalog, and constructs
    the `Order`. It raises `OrderPlaced`. `SaveChanges` writes the order and one outbox row in one
    transaction.
-2. A second later Ordering's outbox poller publishes `OrderPlacedV1`, and the module sink offers it to
-   every module. Inventory's `ReserveStock` asks `StockAllocator` to set every line aside, all or
+2. A second later Ordering's outbox poller publishes the event as two contracts, `OrderPlacedV1` and
+   `PaymentRequestedV1`, and the in-process sink offers both to every module. Inventory's `ReserveStock` asks `StockAllocator` to set every line aside, all or
    nothing. Payments' `OpenPayment` opens a pending payment for the total.
 3. Inventory publishes `StockReservedV1`. Payments' `TakePayment` charges through `IPaymentProvider`
    and publishes `PaymentSucceededV1`. Ordering hears both and the order confirms itself, whichever
@@ -251,6 +251,13 @@ The outbox pollers run outside any request, as the role the host logged in as, s
 regardless. On SQLite and SQL Server nobody signs in, every order is a guest's, and nothing enforces the
 rules.
 
+Ordering also keeps the earlier prices of each product, in
+[`CatalogPriceChange`](Modules/Ordering/Examples.Webshop.Ordering/Application/ReadModels/CatalogPrices/CatalogPriceChange.cs).
+The class belongs to no aggregate. Its rule `SignedInCustomersReadEarlierPrices` gives a signed-in customer the rows of
+`GET /prices/{sku}/history`, and gives a guest an empty list. `KeepRows` in `OrderingContext` makes the build write
+triggers into the access file. The triggers refuse an `UPDATE`, a `TRUNCATE`, and a `DELETE` of a row of the last two
+years.
+
 Who placed an order is also what the one request of Ordering's with a door asks about. `Order.PlacedBy` is marked
 `[Owner]`, a fact about the order and no rule, and `POST /orders/{id}/ship-to` sends the order elsewhere with a request,
 [`ShipElsewhere`](Modules/Ordering/Examples.Webshop.Ordering/Application/Orders/Commands/ShipElsewhere.cs), that is
@@ -291,8 +298,8 @@ build records it in the host, and `AddSupabaseRowLevelSecurity` in `Program.cs` 
 
 The same host, with its modules talking through Supabase Queues instead of in process. Every module's
 outbox sends to one pgmq queue, `shop`, in the same database, and the host reads it back into the modules
-through the same inboxes the module sink uses. No module and no handler changes; `OverSupabaseQueues` at
-the bottom of the host's `Program.cs` is the whole difference.
+through the same inboxes the in-process sink uses. No module and no handler changes. The only change is
+`OverSupabaseQueues` at the bottom of the host's `Program.cs`.
 
 ```bash
 # Aspire: the same container, the host with Messaging=pgmq
@@ -350,8 +357,8 @@ cannot call into Ordering: it does not reference it. What it knows of Ordering i
 Ordering's contracts, the way a service in another repository would. Nothing shared knows the whole
 shop, apart from the gateway's route table in its `appsettings.json`.
 
-A service is not a module, though: Storefront runs Catalog and Ordering in one process, so a price Catalog
-publishes still reaches Ordering through the module sink, next door, and only a message another service
+A service can hold several modules. Storefront runs Catalog and Ordering in one process, so a price Catalog
+publishes reaches Ordering through the in-process sink. Only a message that another service
 consumes leaves the process.
 
 Each sample has a gateway of its own, `Examples.Webshop.{Sample}.Gateway`, and a client talks to
@@ -408,7 +415,7 @@ builder.Services.AddPgmqConsumer(queues, "storefront", consumer => consumer.Bind
 ```
 
 Nothing names another service or a contract. What Storefront is bound to follows from the handlers of
-Catalog and Ordering, less what Storefront publishes itself, which the module sink already delivers.
+Catalog and Ordering, less what Storefront publishes itself, which the in-process sink already delivers.
 
 No broker to run: a queue is a table in the database the outbox is already in. Topic routing needs pgmq
 1.11 or later, and Supabase ships 1.5.1 today, so this sample runs on Postgres with pgmq 1.13; on
@@ -496,17 +503,13 @@ dotnet test Tests/Examples.AppHost.Tests --filter "Sample=ModularMonolith.Supaba
 The Supabase samples add two scenarios of their own, with signed-in customers: one customer's order is
 not another's to see or cancel, and a customer's order still goes through checkout.
 
-The Supabase monolith also runs against a real Supabase project, in the Supabase Live workflow, twice: in
-process and through Supabase Queues. It puts the exported `supabase/migrations` on with `supabase db push`,
-as a deploy would, and plays the same scenarios against the project, where the monolith checks on
-start-up that every migration was applied. Its customers are real users of the project's Auth, made with
-its admin API for each run and deleted afterwards, so their tokens are the project's own. The project exists for these tests alone: each run first
-drops the module schemas and the shop's queue and forgets their migrations. With the repository variable `SUPABASE_BRANCHING` set to `true`, each run gets a preview
-branch of its own instead and deletes it afterwards; branching needs a Supabase Pro organisation. The
-workflow connects through Supabase's pooler, because the database's own host has no IPv4 address and
-GitHub's runners have no IPv6.
+The Sample Tests workflow runs the Supabase monolith on Postgres 17 with pgmq 1.5.1, the versions of a
+Supabase project. No workflow runs it against a hosted Supabase project, because Supabase pauses an idle
+project of the free plan.
 
-Locally, point the AppHost at a project the same way the workflow does:
+To run the monolith against a hosted project, point the AppHost at the project's pooler. Use the pooler,
+because the database's own host has no IPv4 address. The monolith checks on start-up that every exported
+migration in `supabase/migrations` was applied with `supabase db push`.
 
 ```bash
 dotnet user-secrets set "ConnectionStrings:Supabase" "Host=<pooler host>;Port=5432;Database=postgres;Username=postgres.<ref>;Password=<password>;SSL Mode=Require" --project Examples/ModularMonolith.Supabase/Examples.Webshop.Supabase.AppHost
@@ -531,12 +534,13 @@ Paths are under `Modules/`.
 | An anti-corruption layer | `Payments/.../Domain/Services/IPaymentProvider.cs`, `Infrastructure/PaymentProvider/FakePaymentProvider.cs` |
 | Domain events, stable names, Mediator dispatch | `Ordering/.../Domain/Aggregates/Orders/Events/`, `Application/Orders/DomainEvents/OrderLog.cs` |
 | Published contracts, one per module | each `*.Contracts` project |
-| The outbox per module, the module sink | each `*Module.cs` |
+| The outbox per module, the in-process sink | each `*Module.cs` |
 | What a domain event becomes outside the module | each `Application/<slice>/IntegrationEvents/Outbound/` |
 | Policies, the inbox, idempotent consumers | each `Application/<slice>/IntegrationEvents/Inbound/` |
 | A process across modules, with compensation, and no saga class | `Order.RecordStockReserved`, `RecordPayment`, `Cancel`, and the policies around them |
 | Messages that arrive out of order | `Payments/.../PaymentPolicies.cs` (throw and retry), `Ordering/.../ReadModels/CatalogPrices/CatalogPrice.cs` (newest wins) |
 | A read model of another module's data | `Ordering/.../Application/ReadModels/CatalogPrices/` |
+| A table that only grows, and a row access rule outside an aggregate | `Ordering/.../Application/ReadModels/CatalogPrices/CatalogPriceChange.cs`, `KeepRows` in `OrderingContext.cs` |
 | Optimistic concurrency as a 409 | `Api/OrderingEndpoints.cs` (cancel), `Catalog/.../Api/CatalogEndpoints.cs` (reprice) |
 | A module registering itself, a host that only switches modules on | each `*Module.cs`, each sample's `Program.cs` |
 | The same modules on another database, and who applies the migrations | `Shared/Examples.Hosting/ModuleDatabase.cs`, the two monoliths' `Program.cs` |
@@ -582,10 +586,13 @@ permissions their commands ask.
 | **Tenants** | the application's tenant, organization, unit, seat and role classes, on the package; its context and migrations | nothing: it is what the others ask | Contracts, Domain, Application, Infrastructure, Api |
 | **Projects** | projects, their crews and the tenants' project roles, on the Membership package, and who may see and change a project | Tenancy: where the caller holds a permission, and whether a seat is active | Contracts, Domain, Application, Infrastructure, Api |
 | **Inspections** | inspections recorded on a project | Projects, through `IProjectGate`: may the caller do this to that project | Domain, Application, Infrastructure, Api |
+| **Clients** | the clients of a tenant with their contacts, locations and notes, on the Clients packages, with GraphQL and no routes | Tenancy: whether the caller holds a permission at the tenant | Domain, Application, Infrastructure, Api |
+| **Audit** | the entries with the changes of every module, on the Audit packages, and the history of a project | Projects, through `IProjectGate`: does the caller see that project | Application, Infrastructure, Api |
+| **Worklist** | the open work of each seat from every module, on the Worklist packages, with GraphQL and no routes | nothing. Projects publishes the projects that their owner must plan | Application, Infrastructure, Api |
 
 | Project | What it is |
 |---|---|
-| `Examples.Tenancy.Host` | the API: the three modules, the dev login, the tenant a request works in, refusals as problem+json, and the demonstration data |
+| `Examples.Tenancy.Host` | the API: every module of the sample, the dev sign-in, the tenant a request works in, refusals as problem+json, and the demonstration data |
 | `Examples.Tenancy.Catalogue` | the application's permission catalogue, which the host runs with and the exported policies are written from |
 | `Examples.Tenancy.Exporter` | a program without routes whose build writes `Tenancy/supabase/migrations` |
 | `Examples.Tenancy.Ui` | a Blazor Web App, interactive on the server, that knows the API only over HTTP |
@@ -623,6 +630,19 @@ Tenancy/
       Examples.Tenancy.Inspections.Application     a command and its queries in the feature Recording, with the ports IInspectionRepository and IInspectionReads beside them, and the operators' query in Operators; the access check that asks Projects' gate
       Examples.Tenancy.Inspections.Infrastructure  the context, marked [SupabaseMigrations], its migrations, InspectionRepository, EfInspectionReads, the row rules in Access/, AddInspectionsInfrastructure
       Examples.Tenancy.Inspections.Api             the module's entry, InspectionsModule, the routes and the GraphQL schema
+    Clients/
+      Examples.Tenancy.Clients.Domain              Client, ClientContact, ClientLocation and ClientNote, on the templates of DTS.Clients
+      Examples.Tenancy.Clients.Application         the features Directory and Log, the permissions clients.view and clients.manage, and the roles of a contact
+      Examples.Tenancy.Clients.Infrastructure      the context, marked [SupabaseMigrations], its migrations, the row rules in Access/, and the outbox with the events of a client
+      Examples.Tenancy.Clients.Api                 the module's entry, ClientsModule, and the GraphQL fields. The module has no routes
+    Audit/                                                  no domain project, since DTS.Audit has the entry class
+      Examples.Tenancy.Audit.Application           ListProjectHistoryQuery in the feature History, with the port IHistoryReads, and the access check that calls IProjectGate
+      Examples.Tenancy.Audit.Infrastructure        the context with the entries and the inbox, marked [SupabaseMigrations], its migrations, EfHistoryReads, the row rules in Access/, AddAuditInfrastructure
+      Examples.Tenancy.Audit.Api                   the module's entry, AuditModule, the route GET /projects/{id}/history and the GraphQL field project { history }
+    Worklist/                                               no domain project, since DTS.Worklist has the row class
+      Examples.Tenancy.Worklist.Application        ListMyWorkQuery, which reads through the DataLoader of the package
+      Examples.Tenancy.Worklist.Infrastructure     the context with the rows and the inbox, marked [SupabaseMigrations], its migrations, the row rules in Access/, AddWorklistInfrastructure
+      Examples.Tenancy.Worklist.Api                the module's entry, WorklistModule, and the GraphQL field myWorkItems. The module has no routes
   Shared/
     Examples.Tenancy.Shared.Application            what the modules' application projects do the same way: PageSizes, which holds a paged query to one end of its list and to the list's own sizes
     Examples.Tenancy.Shared.Domain                 what several modules share and none owns: DateRange, a project's planned range and the days an inspection covers
@@ -954,9 +974,9 @@ over a stub).
 | Column rules: a column whose command asks a stricter permission than changing the row does, a project's name and planned days the permission to edit it, its state the permission to close it | `NameAndPlanChangeWithTheEditPermission` and `StateChangesWithTheClosePermission` in `...Projects.Infrastructure/Access/`, written as triggers into the module's access files; `SampleOnPostgresTests` |
 | A trigger that refuses as the toolkit's access guards do, so a save it refuses is `Access.Refused`, a 403, and not a failure of the server | `Refusal` in `UnitChangesWithItsPermissions`, which writes its refusal with `RowAccessModel.Refusal`, as the column rules and the Membership lock write theirs; `SampleOnPostgresTests` |
 | Connections per purpose: requests and background | `PostgresPools`, `PostgresPoolBudget` and `ContextsByPurpose` in `Shared/Examples.Hosting`, `ModuleHost.OnPostgres` in `Host/Storage/SampleStorage.cs`, and `host.RequirePostgres()` in each `Add{Module}Infrastructure`; `SampleOnPostgresTests`, `PostgresCompositionTests` |
-| Who wrote a row and who changed it, and an access history that only grows | `RecordsWhoChanged` in `ProjectsContext.cs` and `InspectionsContext.cs`, `AddTenancyEventLogTable` in `TenantsContext.cs` with `KeepEventLog(log => log.AddTenancyEventLog())` in `TenantsInfrastructure.cs`, which keeps what changes access with who made the change; `PeopleOfficeScenarios`, `SampleOnPostgresTests`, `MigrationTests` |
-| Who changed a row, in an answer | `changedBy` on a project and an inspection: the value object `ChangedBy` in `...Tenants.Contracts/ValueObjects/`, declared once for both modules, read in `EfProjectReads.cs` and `EfInspectionReads.cs`, and one GraphQL type in both schemas, shareable because it is a value object; `WhoChangedScenarios` |
-| An operator, who reads across tenants, and whose one command, `[Operator]` with `[ForTenant]`, runs as operator work recorded as the operator | `Host/Access/OperatorRequirement.cs` and `OperatorRequirementHandler.cs`, `Host/DevLogin/DevOperators.cs`, the feature `Operators` in each module's application and API project, with a route and a GraphQL field for each read, `RenameTenantProject` in `...Projects.Application/Operators/Commands/` at `PUT /operations/tenants/{tenant}/projects/{project}/name` and as the mutation `tenantProjectRename`, `OperatorsSeeEveryProject.cs` and `OperatorsSeeEveryInspection.cs` in the infrastructure projects' `Access/`; `OperatorScenarios`, `OperatorFieldScenarios`, `TenantProjectsFieldScenarios`, `TenantProjectInspectionsFieldScenarios`, `SampleOnPostgresTests` |
+| Who wrote a row and who changed it, and an access history that only grows | `[RecordsWhoChanged<SeatId>]` on `Project` and `Inspection`, `AddTenancyEventLogTable` in `TenantsContext.cs` with `KeepEventLog(log => log.AddTenancyEventLog())` in `TenantsInfrastructure.cs`, which keeps what changes access with who made the change; `PeopleOfficeScenarios`, `SampleOnPostgresTests`, `MigrationTests` |
+| Who changed a row, in an answer | `Changed` on a project and an inspection, `changedBy` in the routes and `changed { at by { kind scope seat { displayName } } }` in GraphQL, with the types of `AddTenancyRecordedTypes` in `ProjectsGraphQL.cs` and `InspectionsGraphQL.cs`; `WhoChangedScenarios` |
+| An operator, who reads across tenants and sends commands with `[Operator]`. The commands run as operator work, recorded as the operator. `RenameTenantProject` names its tenant with `[ForTenant]`, and `ProvisionTenantCommand` makes a new tenant | `Host/Access/OperatorRequirement.cs` and `OperatorRequirementHandler.cs`, `Host/DevLogin/DevOperators.cs`, the feature `Operators` in each module's application and API project, with a route and a GraphQL field for each read, `RenameTenantProject` in `...Projects.Application/Operators/Commands/` at `PUT /operations/tenants/{tenant}/projects/{project}/name` and as the mutation `tenantProjectRename`, `ProvisionTenantCommand` in `...Tenants.Application/Operators/Commands/` as the mutation `tenantProvision`, `OperatorsSeeEveryProject.cs` and `OperatorsSeeEveryInspection.cs` in the infrastructure projects' `Access/`; `OperatorScenarios`, `OperatorFieldScenarios`, `TenantProjectsFieldScenarios`, `TenantProjectInspectionsFieldScenarios`, `SampleOnPostgresTests` |
 | The access history as a list, paged with `PagingArguments` and `ToPageAsync` | `...Tenants.Application/History/Queries/AccessHistory.cs`, `HistoryAsync` in `...Tenants.Infrastructure/Persistence/EfTenancyReads.cs`, `...Tenants.Api/History/Rest/HistoryEndpoints.cs` and `History/GraphQL/HistoryPagedQueries.cs`, `Ui/Components/Pages/History.razor`; `AccessHistoryScenarios`, `AccessHistoryFieldScenarios` |
 | Inviting a person by address: the package's invitations, an account through the identity port, whose id the invitation keeps so it can be mailed again or deleted unused, a seat when they accept | `Invitation` in `...Tenants.Domain/Aggregates/Invitations/`, the feature `Invitations` in `...Tenants.Application` and `...Tenants.Api`, with a route and a GraphQL field for each command and query, `AddTenancyInvitations` in `TenantsContext.cs` and `TenantsInfrastructure.cs`, `Host/Auth/SampleIdentityAccounts.cs` and `Host/DevLogin/DevIdentityAccounts.cs`, `Ui/Components/Pages/Invitations.razor` and `AcceptInvitation.razor`, and for the link in Auth's mail `InvitationPage.cs` in the feature, `Sample:Invitations:AcceptPage`, `Ui/Auth/AuthLink.cs` and `Ui/Auth/LinkSignIn.cs`, which asks before a link's sign-in replaces a tab's; `InvitationScenarios`, `LinkSignInTests`, `InvitationFieldScenarios`, `InvitationOverTimeScenarios`, `InvitationWithSupabaseAuthTests`, `InvitedByMailTests` |
 | A column that never changes once its row is saved | `IsFixedAfterInsert()` on a project's number in `ProjectsContext.cs` and on an inspection's project in `InspectionsContext.cs`; `MigrationTests` |
@@ -1001,7 +1021,7 @@ over a stub).
 | One call per context: `UseDDDToolkit` adds the toolkit's interceptors, then what the host's registrations brought, row level security on Postgres and Tenancy's save check last, and the log says once per context what it was given | `.UseDDDToolkit(application)` in each module's infrastructure registration, such as `...Projects.Infrastructure/ProjectsInfrastructure.cs`, with `AddSupabaseRowLevelSecurity` in `Host/Storage/SampleStorage.cs` and `AddTenancy` in `...Tenants.Infrastructure/TenantsInfrastructure.cs`; `StartupTests` |
 | Contexts from a pool: a read's for its one query, and the request's own | `PostgresPools.AddContext` in `Shared/Examples.Hosting`, called by each module's infrastructure registration; `StartupTests`, `PooledContextScenarios` |
 | A domain laid out per aggregate, and one type per file | `...Projects.Domain/Aggregates/Projects/` with `Entities/`, `Events/`, `Invariants/` and `ValueObjects/`; `SourceTreeTests` |
-| The mediator and the first step of every request's pipeline | `Host/Program.cs`, `Host/Requests/RequestTracingBehavior.cs`, registered by `RequestTracingServices.cs` |
+| The mediator, with one activity per request on the source `DTS.DDD`, and OpenTelemetry for the host with `AddDtsOpenTelemetry` of DTS Pro | `Host/Program.cs`; `RequestPipelineTests` |
 | A dev login that issues Supabase access tokens, and the guard that keeps it local | `Host/DevLogin/`, `Host/Auth/DevLoginGuard.cs` |
 | The real login beside the dev login: Supabase Auth's own sign-in, and the demonstration people as its users | `Tenancy/Examples.Tenancy.Ui/Auth/SupabaseLoginClient.cs` and `Components/Shared/PasswordLogin.razor`, `Host/Seeding/DemoAuthUsers.cs`, `Tenancy/Examples.Tenancy.AppHost/Program.cs`; `SupabaseLoginClientTests`, `DemoAuthUsersTests`, `SampleOnSupabaseTests` |
 | Two kinds of token under one issuer: the dev login's, signed with the secret, and Auth's, signed with a key it publishes | The toolkit's bearer scheme, registered in `Host/Auth/SampleAuthentication.cs`; the signing key the images' Auth is given, `Tenancy/Examples.Tenancy.AppHost/AuthSigningKeys.cs`; `PublishedKeyTokenTests`, `SupabaseStackTests`, `SampleOnSupabaseTests`, `SampleOnTheCliStackTests` |
@@ -1022,6 +1042,12 @@ test suite, not to this folder.
 
 They still work, and `ExampleLibrary` is the only place FluentValidation validators and the
 HotChocolate attributes are demonstrated. Read `ModularMonolith.Supabase/` first.
+
+`ExampleApi` also holds the sample of a request handler that returns a `Result<T>`:
+
+| What | Where |
+|---|---|
+| `ToValidResult()` in a request handler, `Validation.Value-Invalid` as a 400 | `Users/ChangeUserEmail/ChangeUserEmail.cs`, `Controllers/UserController.cs` (`ChangeEmail`) |
 
 ## `DTS.DDD.NugetApi`
 

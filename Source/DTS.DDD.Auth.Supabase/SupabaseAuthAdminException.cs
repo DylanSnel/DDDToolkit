@@ -88,6 +88,15 @@ public sealed class SupabaseAuthAdminException : Exception
             status,
             authErrorCode: null);
 
+    /// <summary>Auth made an invitation link, but for another user than the one that was asked for.</summary>
+    internal static SupabaseAuthAdminException LinkedAnother(Guid user)
+        => new(
+            MessageOf(200, authErrorCode: null, "making an invitation link",
+                $"Auth made the invitation link for another user than {user}, the one asked for. Either that user was removed while the link was made, " +
+                "or it signs in through single sign-on, where its address is not its alone. The link was not returned."),
+            200,
+            authErrorCode: null);
+
     /// <summary>Auth mailed an invitation, but to another user than the one that was asked for.</summary>
     internal static SupabaseAuthAdminException InvitedAnother(Guid user)
         => new(

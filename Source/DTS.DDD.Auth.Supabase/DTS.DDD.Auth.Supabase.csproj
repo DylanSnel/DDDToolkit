@@ -22,6 +22,14 @@
     <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" />
   </ItemGroup>
 
+  <!--
+    Microsoft.IdentityModel 8.19.2 is the lowest version on net11.0. It depends on Microsoft.Bcl.Cryptography 10.0.2.
+    GHSA-jhxf-6qff-p2jg names 10.0.2 and 11.0.0, so this project references 11.0.1 or later.
+  -->
+  <ItemGroup Condition="'$(TargetFramework)' == 'net11.0'">
+    <PackageReference Include="Microsoft.Bcl.Cryptography" />
+  </ItemGroup>
+
   <ItemGroup>
     <ProjectReference Include="..\DTS.DDD\DTS.DDD.csproj" />
   </ItemGroup>

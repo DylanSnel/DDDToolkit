@@ -44,6 +44,7 @@ flowchart LR
 
 - The seat aggregate holds the rule: an `Invited` seat has no identity, an `Active` or `Suspended` seat has one, and a
   `Deactivated` seat may have either. On Postgres a trigger on `Seats` checks the same rule.
+- `SeatService.ReactivateAsync` refuses a deactivated seat without an identity with `Tenancy.Seat.Identity-Required`.
 - An invited seat stays invited when its invitation runs out. Cancel the invitation to deactivate the seat.
 
 ## Turning invitations on
@@ -83,8 +84,8 @@ public sealed class InviteColleague(InvitationService invitations, IShopMail mai
 {
     public async Task HandleAsync(string address, OrganizationUnitId unit, IReadOnlyList<RoleId> roles, CancellationToken cancellationToken)
     {
-        var issued = await invitations.IssueAsync(
-            address, unit, roles, grantUntil: null, lifetime: null, cancellationToken);
+        var issued = (await invitations.IssueAsync(
+            address, unit, roles, grantUntil: null, lifetime: null, cancellationToken)).Value;
 
         // The token goes in the link's fragment (after #). Browsers do not send the fragment, so no server log holds the token.
         await mail.SendAsync(address, $"https://shop.example/join#{issued.Token}", cancellationToken);
@@ -97,12 +98,14 @@ app.MapPost("/invitations/accept", async (
     InvitationService invitations,
     CancellationToken cancellationToken) =>
 {
-    var accepted = await invitations.AcceptAsync(request.Token, verifiedAddress: null, cancellationToken,
-        configure: seat => seat.Rename(request.DisplayName));
+    var accepted = (await invitations.AcceptAsync(request.Token, verifiedAddress: null, cancellationToken,
+        configure: seat => seat.Rename(request.DisplayName))).Value;
     return Results.Ok(new { tenant = accepted.Tenant.Slug.Value });
 });
 ```
 
+- The services return a `Result<T>`. A refusal, such as `Tenancy.Invitation.Lapsed`, is the result's error. `.Value`
+  returns the value, or throws the refusal as an `ErrorException` for the host to turn into a status code.
 - `IssueAsync` takes the unit and a list of role ids, at least one. It checks each role as `SeatService.GrantAsync`
   checks a role, in the order given, and grants a role named twice once. An overload takes one role, as an id or as
   your object. It returns an `IssuedInvitation` with your `Invitation` and its `Token`. An empty list is refused with
@@ -189,7 +192,7 @@ An invitation can bring in a person of a kind outside the organization. Harbor W
 of a client, as a `guest`. Rhea holds `tenancy.externals.invite` at North, so she invites Mira at North:
 
 ```csharp
-var issued = await invitations.IssueOutsideAsync(
+Result<InvitationService.IssuedInvitation> issued = await invitations.IssueOutsideAsync(
     "mira@client.example", HarborSeatKinds.Guest, north, lifetime: null, cancellationToken,
     configure: invitation => invitation.ForSite(command.Site));
 ```
@@ -233,15 +236,20 @@ through a handler of yours:
 
 ```csharp
 public sealed record InviteGuestCommand([OnResource(BoardPermissions.ManageGuests)] BoardId Board, string Address)
-    : ICommand<InvitationService.IssuedInvitation>, IBoardsRequest;
+    : IResultCommand<InvitationService.IssuedInvitation>, IBoardsRequest;
 
-public sealed class InviteGuestHandler(IBoardRepository boards, TenancyAccessManager access, InvitationService invitations)
-    : ICommandHandler<InviteGuestCommand, InvitationService.IssuedInvitation>
+public sealed class InviteGuestHandler(IBoardRepository boards, TenancyAccessManager access, IInvitationService invitations)
+    : IResultCommandHandler<InviteGuestCommand, InvitationService.IssuedInvitation>
 {
-    public async ValueTask<InvitationService.IssuedInvitation> Handle(InviteGuestCommand command, CancellationToken cancellationToken)
+    public async ValueTask<Result<InvitationService.IssuedInvitation>> Handle(InviteGuestCommand command, CancellationToken cancellationToken)
     {
         // The request's check let the caller through, so the caller manages the board's guests.
-        var board = await boards.FindAsync(command.Board, cancellationToken) ?? throw Board.Codes.Refuse(MembershipRefusals.NotFound).ToException();
+        var board = await boards.FindAsync(command.Board, cancellationToken);
+        if (board is null)
+        {
+            return Board.Codes.Refuse(MembershipRefusals.NotFound);
+        }
+
         var caller = access.CurrentTenant;
 
         // Tenancy's own work in the caller's tenant, done for the caller's seat.
@@ -272,13 +280,52 @@ public sealed class InviteGuestHandler(IBoardRepository boards, TenancyAccessMan
 - The person must be signed in, with a verified identity and a token role that
   [holds seats](postgres.md#passing-the-tenant-to-postgres). An anonymous sign-in does not count. Otherwise the
   call fails with `Tenancy.Seat.Identity-Required`.
-- An identity that already has a seat in the tenant gets `Tenancy.Seat.Identity-HasSeat`. So nobody can invite
-  themself into a role.
+- An identity with an active or suspended seat in the tenant gets `Tenancy.Seat.Identity-HasSeat`. So nobody can
+  invite themself into a role.
+- An identity with a deactivated seat can get that seat back
+  ([A person with a deactivated seat](#a-person-with-a-deactivated-seat)).
 - The rest of the acceptance runs as system work in the invitation's tenant, for the issuing seat. The grants were
   written at issue, and record the issuer as their giver.
 - `configure` sets the fields of your seat class. Tenancy stores no name for a seat, so this is where you set one.
   `configure` runs on the invited seat, before the seat gets its identity and before anything is saved. If it throws,
   nothing is accepted, and the invitation and the seat stay as they were.
+
+### A person with a deactivated seat
+
+Leo left Harbor Works, and an administrator deactivated Leo's seat. Later Rhea invites Leo again, for North with the
+role Crew lead. Leo accepts the invitation with the same identity. `AcceptAsync` then gives Leo the old seat back.
+
+The diagram shows what `AcceptAsync` does with both seats (purple: Leo's old seat; green: active; grey: the seat of the
+invitation, which ends as a deactivated seat without an identity).
+
+```mermaid
+flowchart LR
+    old["<b>Leo's old seat</b><br/><small>deactivated, old roles</small>"] -->|AcceptAsync| back["<b>Leo's old seat</b><br/><small>active, Crew lead at North</small>"]
+    invited["<b>Seat of the invitation</b><br/><small>invited, Crew lead at North</small>"] -->|AcceptAsync| unused["<b>Seat of the invitation</b><br/><small>deactivated, no identity</small>"]
+    classDef strong fill:#5b2ec933,stroke:#5b2ec9,stroke-width:2px
+    classDef good fill:#1f8a5b26,stroke:#1f8a5b
+    classDef muted fill:none,stroke:#9a9ab5,stroke-dasharray:4 3,color:#9a9ab5
+    class old strong
+    class back good
+    class invited,unused muted
+```
+
+- The seat keeps its id and identity, so data that refers to the seat still refers to Leo.
+- The seat loses its old placements and grants. The seat gets the placement and the grants of the invitation.
+- The seat that the invitation made is deactivated, and `SeatId` of the invitation changes to Leo's seat.
+- `configure` runs on Leo's old seat, before the seat becomes active.
+
+`AcceptAsync` refuses a person with a deactivated seat in these cases:
+
+| Case | Code |
+|---|---|
+| The invitation was issued before the seat was deactivated. | `Tenancy.Seat.Identity-HasSeat` |
+| The person issued the invitation. | `Tenancy.Seat.Identity-HasSeat` |
+| The seat has no value in `DeactivatedAt`, because the seat was deactivated before the application had that column. | `Tenancy.Seat.Identity-HasSeat` |
+| The invitation is for another [kind of seat](your-module.md#kinds-of-seat). A seat keeps its kind. | `Tenancy.Invitation.SeatKind-Mismatch` |
+
+In each of these cases, an administrator can call
+[`ReactivateAsync`](roles-and-permissions.md#suspending-deactivating-and-reactivating-a-seat).
 
 ## The e-mail address
 
@@ -319,6 +366,7 @@ public sealed class InviteGuestHandler(IBoardRepository boards, TenancyAccessMan
 | `Tenancy.Invitation.Lifetime-Invalid` | Invalid | `IssueAsync` got a lifetime outside `MinLifetime` to `MaxLifetime`. The `Field` argument is `lifetime`. |
 | `Tenancy.Invitation.Grant-EndsFirst` | Invalid | `IssueAsync` got a grant that would end before the invitation. The `Field` argument is `grantUntil`. |
 | `Tenancy.Invitation.Kind-Mismatch` | Invalid | `IssueAsync` got a kind outside the organization, or `IssueOutsideAsync` a kind inside it. The `Field` argument is `kind`. |
+| `Tenancy.Invitation.SeatKind-Mismatch` | Conflict | The person has a deactivated seat of another kind than the invitation. |
 | `Tenancy.Seat.Kind-Unknown` | Invalid | The kind is not one of the catalogue's kinds. The `Field` argument is `kind`. |
 
 A form shows an invalid code's text under the input that the [`Field`](names-and-languages.md#refusals-in-english-and-dutch)
@@ -330,8 +378,51 @@ argument names. [TenancyRefusals](reference/refusals.md#tenancyrefusals) in the 
   (base64url without padding). You can use `BearerTokens` for links of your own too.
 - The repositories keep only the token's SHA-256 digest. Nobody can guess 256 random bits, so the token needs no rate
   limit of its own. Nobody can reverse the digest, so the digest needs no salt.
-- The token appears in no event, refusal or log of the package. Keep it out of query strings, because servers log
-  them.
+- No event, refusal or log of the package holds the token as plain text. Keep it out of query strings, because servers
+  log them.
+
+### The token in the issued event
+
+A handler of `tenancy.invitation-issued` sometimes needs the token, for example to mail the link after the commit. The
+repositories keep only the digest, so nothing can read the token after `IssueAsync` returns. Register an
+`IInvitationTokenProtector`, and `InvitationService` writes the encrypted token into `InvitationIssued.ProtectedToken`.
+The outbox row then holds only the ciphertext.
+
+The diagram shows the path of the token from `IssueAsync` to the mail (purple: the encrypted token; green: the plain
+token in the link of the mail; grey: the steps that store no token).
+
+```mermaid
+flowchart LR
+    issue["<b>IssueAsync</b><br/><small>makes the token</small>"] -->|Protect| outbox["<b>Outbox row</b><br/><small>InvitationIssued.ProtectedToken</small>"]
+    outbox --> handler["<b>Your handler</b><br/><small>PublishAsync with ToAddress</small>"]
+    handler --> text["<b>InvitationMailText</b><br/><small>calls Unprotect</small>"]
+    text --> mail["<b>Mail</b><br/><small>link with the token</small>"]
+    classDef strong fill:#5b2ec933,stroke:#5b2ec9,stroke-width:2px
+    classDef good fill:#1f8a5b26,stroke:#1f8a5b
+    classDef muted fill:none,stroke:#9a9ab5,stroke-dasharray:4 3,color:#9a9ab5
+    class outbox,handler strong
+    class mail good
+    class issue,text muted
+```
+
+[A mail to an address](../communication/notifications.md#a-mail-to-an-address) has the code of the handler and of
+`InvitationMailText`.
+
+**Program.cs**
+
+```csharp
+builder.Services.AddInvitationTokenProtection();
+```
+
+- `AddInvitationTokenProtection()` of `DTS.Tenancy.AspNetCore` registers a protector on ASP.NET Core Data Protection
+  with the purpose `DTS.Tenancy.InvitationToken`.
+- The handler passes `issued.ProtectedToken` on unchanged. `InvitationMailText` reads the token back with
+  `IInvitationTokenProtector.Unprotect(model.ProtectedToken)` when it composes the mail.
+- `Protect` and `Unprotect` use the keys of ASP.NET Core Data Protection, called the key ring. Every host that reads
+  the event needs the same key ring. Keep the key ring in a store that every host reads, such as the table in
+  [The key ring in the table](../bff-session-store.md#the-key-ring-in-the-table), Azure Blob Storage or Key Vault.
+- Without a registered protector, `ProtectedToken` is `null`.
+- `ProtectedToken` carries `[Secret]`, so the event's `ToString()` prints `***` for it.
 
 ## Events
 
@@ -339,9 +430,12 @@ argument names. [TenancyRefusals](reference/refusals.md#tenancyrefusals) in the 
 `tenancy.invitation-accepted` record
 [who acted](operators-and-history.md#access-history) and carry ids. They never carry the address.
 `tenancy.invitation-issued` carries the kind, `SeatId`, `RoleIds` and `GrantUntil`. The list is empty for an invitation
-from outside the organization. The access history does not keep the invitation events. Issuing also raises
+from outside the organization. `tenancy.invitation-issued` also carries the encrypted token in `ProtectedToken` (see
+[The token in the issued event](#the-token-in-the-issued-event)). The access history does not keep the invitation events. Issuing also raises
 `tenancy.seat-invited` and the events of the placement and the grants. Accepting raises `tenancy.seat-added`, and
-cancelling and declining raise `tenancy.seat-deactivated`. The access history keeps the seat's events.
+cancelling and declining raise `tenancy.seat-deactivated`. When a person gets a deactivated seat back, accepting raises
+`tenancy.seat-reactivated` and the events of the placements and grants of that seat. Accepting also raises
+`tenancy.seat-deactivated` for the seat that the invitation made. The access history keeps the seat's events.
 
 ## Row level security on Postgres
 
@@ -361,7 +455,8 @@ On Postgres, [row level security](postgres.md) (RLS) applies the same rules in t
   with `tenancy.externals.invite` at the unit does the same for an invitation from outside the organization.
   Accepting and declining run as system work.
 - The kind of each invitation is one the catalogue declares, on the side of the organization that the row says.
-- A trigger keeps the invitation fixed (tenant, kind, unit, seat, end and issuer), for every database role.
+- A trigger keeps the invitation fixed (tenant, kind, unit, seat, end and issuer), for every database role. Only system
+  work in the tenant can change the seat, in the update that accepts the invitation.
 - No caller's role reads the token digests, an operator's role included. The database function
   `invitation_of_digest` returns the invitation for one digest, and only to Tenancy's system work.
 - The start-up checks cover both tables and the function.

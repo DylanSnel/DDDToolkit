@@ -229,8 +229,15 @@ app.UseTenantSelection();   // DTS.Tenancy.AspNetCore: the Tenant header, or ano
 ```
 
 `UseTenantSelection` takes the caller from the Supabase access token (`GetSupabaseUser`). It begins that caller and the
-seat for the rest of the request, and refuses nothing: a request that needs a seat refuses a caller without one. A
-lookup that throws is logged, and the request runs as nobody. Shortened, the middleware does this:
+seat for the rest of the request. The middleware refuses no request. The access check refuses a caller without
+a seat when the request needs a seat.
+
+The lookup of the seat can throw, for example because Postgres has no free connection. The middleware then logs the
+exception and runs the request as nobody. A request that needs a seat fails with `Tenancy.Seat.Lookup-Failed`. This code
+has the kind Unexpected. The client gets a server error. The client can send the request again. A request that needs no
+seat, such as the list of the caller's seats, runs.
+
+The middleware does this, without the handling of a lookup that throws:
 
 ```csharp
 app.Use(async (context, next) =>
@@ -310,10 +317,11 @@ GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA tenancy TO analyst_role;
 ## Who reads Tenancy's tables
 
 Only Tenancy's context reads Tenancy's tables. Every other reader calls a function. A function that runs as its
-owner reads past the policies. Most of these functions return only ids, permissions and dates. Four return more.
+owner reads past the policies. Most of these functions return only ids, permissions and dates. Five return more.
 `current_seat_row()` returns the row of the caller's seat. `identity_tenant_names()` returns the names of the caller's
 tenants. `units_named(ids)` returns the names of units in the caller's tenant. `seat_to_admit(seat)` returns the kind of
-one seat of the caller's tenant. To a signed-in user it returns an active seat alone.
+one seat of the caller's tenant. To a signed-in user it returns an active seat alone. `role_to_admit(role)` returns the audience,
+the kinds and the permissions of one active role of the caller's tenant.
 
 | Reader | Reads through |
 |---|---|
@@ -500,6 +508,7 @@ Harbor Works. Her seat reads:
 | Tenants, TenancyAccessRevisions | The same rows as any seat. The tenant picker and the access revision need them. |
 | `units_named(ids)`, `seats_in_my_units()` | No row. |
 | `seat_to_admit(seat)` | The same row as any seat: the kind of that one active seat of its tenant. A resource's member service admits a seat through it. |
+| `role_to_admit(role)` | The same row as any seat: one active role of its tenant, by its id. A resource's member service gives a role through it. |
 | `identity_tenant_names()`, `current_seat_row()` | The same rows as any seat. |
 
 - The export writes a restrictive policy named "Outside seats read only themselves" on Organizations,
@@ -586,6 +595,9 @@ public static ApplicationCatalogue Application { get; } = new(SeatKinds: HarborS
   It runs as its owner, so it answers whatever seats the caller reads. A signed-in user gets an active seat alone, and
   scoped system work gets a seat of its tenant whatever its status. Membership's kind guard reads it, as
   `TenancyFunctions.SeatToAdmit` ([The kind guard](../membership/postgres.md#the-kind-guard)).
+- `role_to_admit(role)` returns one active role of the caller's tenant by its id, without its name. `role_to_admit(role)` runs as its owner, so a seat that
+  lists no roles gets the row. A manager outside the organization gives a role through this function
+  ([Several kinds outside the organization](../membership/beside-an-organization.md#several-kinds-outside-the-organization)).
 - The trigger `tenancy_seat_kind_is_known` runs before a seat is inserted. It sets `InOrganization` from
   `seat_kind_in_organization`, whatever the statement says. It refuses a kind the catalogue does not declare.
 - The trigger `tenancy_seat_kind_is_fixed` refuses a change of a seat's `Kind` or `InOrganization`, for every role,
@@ -630,6 +642,7 @@ The policies and your rules call these SQL functions:
 | `unit_parent(unit)` | A unit's parent as it was before the statement. | Owner | The units' policies |
 | `units_named(ids)` | The units of the seat's tenant among the ids, with name, path from the root and depth. No row for a seat outside the organization while `NarrowOutsideSeats` is on. Only signed-in users may run it. | Owner | `OrganizationService.UnitsByIdAsync` |
 | `seat_to_admit(seat)` | The seat of the caller's tenant with that id: its kind, whether the kind is inside the organization, and whether the seat is active. No row for a seat of another tenant or an id no seat has. A signed-in user gets an active seat alone, so a seat that is not active gives no row either. The scoped system role gets a seat of the tenant of its work, whatever its status. It answers one id, so it lists no seats. | Owner | `ITenancyQueries.SeatToAdmitAsync`, Membership's member service and kind guard |
+| `role_to_admit(role)` | The active role of the caller's tenant with that id: its audience, its resource, its starter role, its kinds and its permissions. The function returns no name. The function returns no row for an archived role, a role of another tenant or an unknown id. The function takes one id and returns at most one row, so a caller cannot list the roles with `role_to_admit`. | Owner | `ITenancyQueries.RoleToAdmitAsync`, `ITenancyRoleClient.FindRoleToAdmitAsync`, Membership's member service |
 | `permission_manages_access(permission)` | Whether your catalogue marks the permission as managing access. | Caller | `TenancyCatalogue.ManagesAccess` |
 | `permission_is_contained(permission)` | Whether a seat hands the permission on only where it holds it. True for permissions that manage access, while [containment](roles-and-permissions.md#containment-on-or-off) is on. | Caller | `ContainAccessManagingPermissions` |
 | `starter_role_permissions(starter_role)` | The permissions a copy of that starter role holds, implied ones included. Null for an unknown starter role. | Caller | `TenancyCatalogue.StarterRoles` |
@@ -687,7 +700,7 @@ public async Task<List<string>> VisibleProjectsAsync(CancellationToken cancellat
 | `current_permissions()` | The rights the caller may read. For a seat, its own rights. For system work in a tenant, the rights of that tenant. | `"TenantId"`, `"SeatId"`, `"UnitId"`, `"RoleId"`, `"Permission"`, `"StartsAt"`, `"EndsAt"` |
 | `tenant_unit_paths()` | The closure of the tenant's tree. | `"TenantId"`, `"AncestorId"`, `"DescendantId"`, `"Distance"` |
 | `tenant_units()` | The tenant's units. | `"Id"`, `"TenantId"`, `"ParentId"`, `"Status"` |
-| `tenant_roles_with_starter_roles()` | The tenant's roles, with the permissions as an array of text. | `"Id"`, `"TenantId"`, `"FromStarterRole"`, `"Status"`, `"Permissions"` |
+| `tenant_roles_with_kinds()` | The tenant's roles, with the permissions and the kinds of seat as arrays of text. | `"Id"`, `"TenantId"`, `"Audience"`, `"ResourceId"`, `"FromStarterRole"`, `"Status"`, `"Permissions"`, `"Kinds"` |
 | `tenant_placements()` | Where the tenant's seats are placed. | `"SeatId"`, `"UnitId"`, `"IsPrimary"`, `"TenantId"` |
 | `tenant_seats_with_kinds()` | The seats the caller may read. That is every seat, or only the seats that a [read rule of yours](#default-read-policies-for-seats-and-invitations) lets through. | `"Id"`, `"TenantId"`, `"Status"`, `"Kind"`, `"InOrganization"` |
 
@@ -695,6 +708,10 @@ public async Task<List<string>> VisibleProjectsAsync(CancellationToken cancellat
   other columns, so the function with the kinds has a new name. An access file drops `tenant_seats()` once no policy
   calls it. A rule that names the function by hand names the new one, through
   `TenancyFunctionNames.TenantSeats`.
+- **`tenant_roles_with_kinds()` replaces `tenant_roles_with_resource()`.** Postgres cannot
+  replace a function with one that returns other columns, so the function with the column `"Kinds"` has a new name.
+  A module that calls `AddTenancyReadFunctions` gets a changed model snapshot, so add an EF Core migration to that
+  module. The `Up` of that migration is empty.
 - **They run as their caller.** The functions have no `SECURITY DEFINER` and no condition of their own, so the
   [policies](#what-the-policies-check) decide which rows come back. Signed-in users and the scoped system role may
   run them, and `anon` may not. Postgres inlines them into the calling query and plans them over Tenancy's tables
@@ -825,7 +842,7 @@ services. A signed-in user writes where the service requires the permission:
 
 ### Functions about other seats' rights
 
-Three functions return what a seat may learn about other seats' rights, as ids, permissions and dates. They run as
+Four functions return what a seat may learn about other seats' rights, as ids, permissions and dates. They run as
 their owner, and only signed-in users may run them. A seat that does not match the last column gets nothing back:
 
 | Function | Returns | Returned to |
@@ -833,9 +850,11 @@ their owner, and only signed-in users may run them. A seat that does not match t
 | `tenant_administrators()` | The seats that administer the tenant, each with the role that makes it an administrator. | A seat that may read the grants at the root. |
 | `permissions_a_unit_move_changes(parent, new_parent)` | The rights that a move between the two parents changes: the caller's own rights, and anyone's access-managing right that reaches one parent and not the other. | A seat with `tenancy.units.manage` at both parents. |
 | `seats_holding_permission_at(permission, unit)` | The active seats that hold the permission live at the unit or above. | Each holder whose grant there the caller may read. |
+| `grants_with_permission_at(permission, unit)` | The seat, the unit and the role of each grant that gives the permission at the unit now. | Each grant for a permission in `HoldersShown`, except to a seat outside the organization while the catalogue narrows such seats. For another permission, each grant that the caller may read. |
 
 - The repositories call the first two, for the last administrator and for a move. `ITenancyQueries.SeatsHoldingPermissionAt`
-  calls the third, inside a query of yours.
+  calls the third, and `ITenancyQueries.GrantsWithPermissionAt` the fourth, inside a query of yours.
+- The export writes the list of `HoldersShown` into `grants_with_permission_at`. A change of the list needs a new export.
 - The application's clock checks a move, and the database's clock computes what the move changes. When a grant of
   the mover's starts or ends in between, the move fails with a `ConcurrencyConflictException`. Read again and retry.
 

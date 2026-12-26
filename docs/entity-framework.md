@@ -336,7 +336,8 @@ writes the attribute.
 
 Call one method per module, and one per assembly that is not part of a module. Two assemblies of one module, such as
 a module and its contracts project, share a name. Each assembly's method calls the methods of the module's other
-assemblies that it references. A solution with a shared kernel and two modules calls three methods:
+assemblies that it references. A solution with a shared kernel that references Entity Framework and two modules calls
+three methods:
 
 ```csharp
 protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
@@ -347,6 +348,10 @@ protected override void ConfigureConventions(ModelConfigurationBuilder configura
     configurationBuilder.AddBillingConverters();
 }
 ```
+
+A shared kernel with `[assembly: SharedKernel]` references no Entity Framework and has no method of its own. The
+methods of the modules register its ids and single value objects
+([A shared kernel](modules.md#a-shared-kernel)).
 
 An assembly that declares no identifier and no single value object gets no method, because there would be nothing to
 register. The exception is a module project whose other projects declare identifiers without Entity Framework. Its
@@ -581,6 +586,20 @@ property without a warning, and the data would never reach the database. The con
 element type, and copies the converter, max length, unicode, precision and scale from the type mapping that the
 generated registration installed.
 
+A domain project without a reference to Entity Framework needs nothing extra. The generator cannot write
+`[BackingField]` there. The convention then recognizes a generated property by its two fields, the list `_tags` and the
+view `__tagsView`. A property that you write by hand, such as `public IReadOnlyList<string> Remarks => _remarks;`, has no
+view field and stays out of the model.
+
+The convention throws an `InvalidOperationException` when a generated list cannot become a column:
+
+- The elements are single value objects, and the context has no converter for them. Call the generated
+  `Add{Module}Converters()` of their assembly in `ConfigureConventions`, or put `[NotMapped]` on the property.
+- Entity Framework refuses the property. Put `[NotMapped]` on the property.
+
+The convention runs when `modelBuilder.Entity<T>()` adds the class. A call of `Ignore()` in the lambda of
+`Entity<T>(...)` comes after the exception.
+
 The convention only considers public get-only properties. A `protected partial IReadOnlyList<T>` is not mapped as a
 primitive collection.
 
@@ -598,8 +617,8 @@ Entity Framework Core 10 accepts only arrays and `IList<T>` implementations as p
 error. The message:
 
 - names the type and the property;
-- says that the backing field is a `HashSet`, and that only arrays and `IList<T>` qualify;
-- tells you to declare `IReadOnlyList<T>` instead, or to exclude the property with `[NotMapped]` or `Ignore()`.
+- says that the backing field is a `HashSet`, and that only an array or an `IList<T>` can be a primitive collection;
+- tells you to declare the property as `IReadOnlyList<T>`, or to put `[NotMapped]` on the property.
 
 You see the error on the first use of the context, before any save.
 
@@ -727,6 +746,12 @@ matching inbox and drop methods write the same tables
 This applies to everything else on this page too. Struct identifier columns, complex type columns, primitive
 collection columns and the `Version` column are ordinary columns in your model. So `migrations add` after a change to
 an aggregate gives the diff you would expect.
+
+`AddDDDToolkitConventions()` maps a `[ValueObject]` on a child entity as a complex property of an owned type. For that
+property `dotnet ef migrations add` writes `b1.ComplexProperty(...)` in the model snapshot, where `b1` is an
+`OwnedNavigationBuilder`. Entity Framework Core 10 and 11 have no method `ComplexProperty` on that builder. The toolkit adds
+the method in the namespace `Microsoft.EntityFrameworkCore`. Every snapshot imports this namespace, so the snapshot
+compiles. Only the snapshot calls the method.
 
 If you map the outbox table before you need it, as the example context does, a later switch from in-process dispatch
 to the outbox needs no migration.
@@ -1022,8 +1047,10 @@ The generator writes, for each type:
 |---|---|
 | `[EntityId<T>]` | A nested `ValueConverter`, for example `OrderId.OrderIdConverter`, that stores `Value` |
 | `[SingleValueObject<T>]` | The same, plus a converter for the always-valid twin |
-| `[ValueObject]` | `[ComplexType]` on the record and on its twin |
 | `[Entity<TId>]` | `[Owned]` on the class |
+
+The core generator writes `[ComplexType]` on a `[ValueObject]` record and on its twin, also in a project without Entity
+Framework.
 
 It also writes, once per assembly, the registration method, which registers every converter twice. Shortened:
 
@@ -1054,7 +1081,8 @@ Both lines are needed:
 | `MarkerConvention` | Runs the convention of a package that a marker names with `[ModelConvention]`, in every model that maps a class with the marker, on the class or on a property. Tenancy's `[OfTenant]` and Membership's `[Member<...>]` and `[CustomRole<...>]` are mapped this way. A model with a marked class whose convention the application does not have is refused, naming the assembly to reference ([A marker mapped by a convention](writing-a-supporting-domain.md#a-marker-mapped-by-a-convention)). |
 | `AggregateRootVersionConvention` | Makes `Version` on every aggregate root a concurrency token |
 | `KeyPartConvention` | Puts `[KeyPart]` properties into the primary key ahead of `Id`, and into the foreign key of every owned type below ([Composite keys](composite-keys.md)) |
-| `EnumNameConvention` | Stores an enum as the name of its value, such as `Placed`, in a text column with the length of the longest name. An enum marked `[StoredAsNumber]` or `[Flags]` stays a number. A property with a converter or a column type of its own keeps it. |
+| `EnumNameConvention` | Stores an enum of an entity or a value object as the name of its value, such as `Placed`, in a text column with the length of the longest name. An enum marked `[StoredAsNumber]` or `[Flags]` stays a number. A property with a converter or a column type of its own keeps it. |
+| `ChildEntityConvention` | Maps a class marked `[Entity<TId>]` as an owned type, also when its project references no Entity Framework ([A domain project without Entity Framework](#a-domain-project-without-entity-framework)) |
 | `ChildTableNameConvention` | Names the table of an owned collection after the aggregate and the navigation, such as `OrderLines` for `Order.Lines`. A table named with `ToTable` keeps that name. |
 | `IndexRefusalConvention` | Checks, when the model is built, every index that names its refusal with `RefusesAs`. The index must be unique, and every property that its message names in braces must be one the entity maps. |
 
@@ -1078,9 +1106,11 @@ and before `IndexRefusalConvention`, so an index a package adds is checked.
 
 A module that is split into projects by layer ([A module in layers](modules.md#a-module-in-layers)) keeps Entity
 Framework out of its domain and contracts projects. The generator writes Entity Framework's parts only into a project
-that references Entity Framework. So those projects get no nested converters, no `[Owned]`, no `[ComplexType]`, and
-no `[BackingField]` on the field behind a generated collection. The infrastructure project, which holds the context,
-does that mapping instead.
+that references Entity Framework. So those projects get no nested converters, no `[Owned]` and no `[BackingField]` on
+the field behind a generated collection. The infrastructure project, which holds the context, does that mapping
+instead. The infrastructure project calls `AddDDDToolkitConventions()`. `ChildEntityConvention` then maps the child
+entities as owned types. `[ComplexType]` on a `[ValueObject]` record is an attribute of the framework, so the core
+generator writes the attribute in every project.
 
 The diagram shows which code in the infrastructure project maps each part of the domain. Purple: the infrastructure
 code.
@@ -1096,7 +1126,7 @@ flowchart LR
     subgraph infrastructure ["Ordering.Infrastructure, with Entity Framework"]
         direction TB
         i1["<b>AddOrderingConverters()</b><br/><small>a SingleValueConverter for each id</small>"]
-        i2["<b>OrderingContext.OnModelCreating</b><br/><small>OwnsMany for the lines, by hand</small>"]
+        i2["<b>AddDDDToolkitConventions()</b><br/><small>maps the lines as owned types</small>"]
         i3["<b>AddOrderingIntegrationEvents()</b><br/><small>names OrderPlaced</small>"]
     end
     d1 --> i1
@@ -1115,15 +1145,9 @@ public sealed class OrderingContext(DbContextOptions<OrderingContext> options) :
 {
     public DbSet<Order> Orders => Set<Order>();
 
-    protected override void OnModelCreating(ModelBuilder modelBuilder)
-        => modelBuilder.Entity<Order>(order =>
-        {
-            // The domain project marks nothing for Entity Framework, so the context maps the order lines
-            order.OwnsMany(row => row.Lines);
-        });
-
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
     {
+        // Maps the order lines as an owned collection of the order
         configurationBuilder.AddDDDToolkitConventions();
 
         // Generated into this project: a converter for every id and single value object of the module
@@ -1141,9 +1165,9 @@ services.AddDDDToolkitEntityFramework(options => options.UseOutbox<OrderingConte
 - **Identifiers and single value objects.** The infrastructure project's generated `Add{Module}Converters()`
   registers them, with `SingleValueConverter<T, TValue>`. So the context calls that one method, whichever of the
   module's projects declares the ids ([Identifiers](identifiers.md#an-identifier-stored-by-another-project)).
-- **Child entities and value objects.** They carry no Entity Framework attributes, so the context maps them in
-  `OnModelCreating`: `OwnsMany` or `OwnsOne` for a child entity, `ComplexProperty` for a value object. Without that
-  mapping, a child entity with its own id is mapped as a separate entity type, and the model changes.
+- **Child entities.** `ChildEntityConvention` maps a class marked `[Entity<TId>]` as an owned type of its aggregate, with the
+  same tables as `OwnsMany` and `OwnsOne` by hand. A child entity with a `DbSet`, or one that `OnModelCreating` configures
+  with `Entity<T>()` or `HasMany`, keeps its own entity type.
 - **A generated read-only collection of ids or primitives.** Its backing field must be named. The read-only collection
   convention finds the `List<T>` behind the property through `[BackingField]`. Without the attribute the convention
   leaves the collection unmapped, so the context maps it with `HasField`. A collection of child entities is a
@@ -1505,14 +1529,14 @@ The choices add up.
 A row holds the event's id (which is also its outbox row's id), its stable name, version and payload, when it
 occurred and when it was recorded, the aggregate that raised it, and who acted:
 
-| The current user | `ActedByKind` | `ActedById` |
-|---|---|---|
-| A signed-in user | `user` | the user's id, or the token's `sub` where that is not a `uuid` |
-| System work past the row access rules, `access.BeginSystemBypassingRowAccess()` | `system` | `null` |
-| System work inside a scope, `access.BeginSystem("ordering")` | `system` | the scope |
-| A request without a user | `anonymous` | `null` |
+| The current user | `ActedByKind` | `ActedById` | `ActedByScope` |
+|---|---|---|---|
+| A signed-in user | `user` | the user's id, or the token's `sub` where that is not a `uuid` | `null` |
+| System work past the row access rules, `access.BeginSystemBypassingRowAccess()` | `system` | `null` | `null` |
+| System work inside a scope, `access.BeginSystem("ordering")` | `system` | `null` | the scope |
+| A request without a user | `anonymous` | `null` | `null` |
 
-That pair is an `ActedBy`, and `IActedByAccessor` returns it. The accessor that the toolkit registers reads the
+The three values are an `ActedBy`, and `IActedByAccessor` returns it. The accessor that the toolkit registers reads the
 [current user](row-level-security.md#running-queries-as-the-caller) once for each save that keeps an event. To fill it in
 another way, register your own singleton before `AddDDDToolkitEntityFramework`, for example with a kind of your own:
 `new ActedBy("device", serialNumber)`.
@@ -1585,6 +1609,36 @@ The table decides, so `KeepEventLogFor` must be at least the `keepFor` the log w
 finds it shorter, or finds a log that is kept forever, fails before it deletes anything and names both values. The
 guard reads the database's clock, and retention reads the application's clock. So retention waits one minute longer
 than `keepFor`, whatever the window says. Keep the two clocks within one minute of each other.
+
+**A table of your own that only grows.** `KeepRows` gives another table the same guard. The shop keeps the earlier
+prices of each product for two years:
+
+**[`Ordering/Infrastructure/Persistence/OrderingContext.cs`](../Examples/Modules/Ordering/Examples.Webshop.Ordering/Infrastructure/Persistence/OrderingContext.cs)**
+
+```csharp
+modelBuilder.Entity<CatalogPriceChange>().KeepRows(change => change.PricedAt, keepFor: TimeSpan.FromDays(730));
+```
+
+The diagram shows what the triggers do with each statement. Purple: the table; green: allowed; red: refused.
+
+```mermaid
+flowchart LR
+    insert["<b>INSERT</b>"]:::good
+    old["<b>DELETE</b><br/><small>older than keepFor</small>"]:::good
+    table["<b>CatalogPriceChanges</b><br/><small>keepFor: 730 days</small>"]:::strong
+    young["<b>DELETE</b><br/><small>younger than keepFor</small>"]:::bad
+    change["<b>UPDATE, TRUNCATE</b><br/><small>every row</small>"]:::bad
+    insert --> table
+    old --> table
+    young --x table
+    change --x table
+    classDef strong fill:#5b2ec933,stroke:#5b2ec9,stroke-width:2px
+    classDef good fill:#1f8a5b26,stroke:#1f8a5b
+    classDef bad fill:#c93c3c24,stroke:#c93c3c
+```
+
+The first argument is the property that the age of a row is counted from. Retention of the toolkit does not delete the
+rows of this table. Your own job deletes the expired rows.
 
 ## Supabase
 

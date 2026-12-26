@@ -65,7 +65,6 @@ public static class EventLogModelBuilderExtensions
         ArgumentNullException.ThrowIfNull(modelBuilder);
         ArgumentNullException.ThrowIfNull(database);
         ArgumentException.ThrowIfNullOrWhiteSpace(tableName);
-        var keepForSeconds = KeptRows.SecondsOf(keepFor, nameof(keepFor));
 
         var utcDateTime = DomainEventTimestampMapping.StoresUtcDateTime(database.ProviderName, DomainEventTimestamps.ProviderDefault);
 
@@ -83,22 +82,13 @@ public static class EventLogModelBuilderExtensions
             builder.Property(entry => entry.AggregateId).HasMaxLength(DomainEventStorage.MaxAggregateIdLength);
             builder.Property(entry => entry.ActedByKind).HasMaxLength(DomainEventStorage.MaxActedByKindLength).IsRequired();
             builder.Property(entry => entry.ActedById).HasMaxLength(DomainEventStorage.MaxActedByIdLength);
+            builder.Property(entry => entry.ActedByScope).HasMaxLength(DomainEventStorage.MaxActedByScopeLength);
 
             // What a reader pages by and retention deletes by: the newest first, the oldest gone.
             builder.HasIndex(entry => entry.RecordedAt);
 
-            // The mark the guard and the privileges are written from. Plain values, so a migration snapshot can
-            // write them down. A log kept for good carries no period at all.
-            builder.HasAnnotation(KeptRows.AppendOnlyAnnotation, true);
-            builder.HasAnnotation(KeptRows.RecordedAtAnnotation, nameof(EventLogEntry.RecordedAt));
-            if (keepForSeconds is { } seconds)
-            {
-                builder.HasAnnotation(KeptRows.KeepForSecondsAnnotation, seconds);
-            }
-            else
-            {
-                builder.Metadata.RemoveAnnotation(KeptRows.KeepForSecondsAnnotation);
-            }
+            // The Postgres export writes the guard and the privileges from this mark.
+            builder.KeepRows(entry => entry.RecordedAt, keepFor);
 
             configure?.Invoke(builder);
         });

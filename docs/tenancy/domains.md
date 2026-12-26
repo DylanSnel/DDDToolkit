@@ -21,7 +21,9 @@ A tenant domain holds:
 - the verification token, such as `dts-verify=3f9c0e7a5b1d4e8f9a2c6b0d7e1f3a5c`;
 - when the domain was verified, in `VerifiedAt`, or nothing;
 - when it was last checked, and what that check found, in `LastCheckedAt` and `LastCheckResult`;
-- whether SSO is enforced, in `IsSsoEnforced`.
+- whether SSO is enforced, in `IsSsoEnforced`;
+- who may join the tenant through the domain, in `JoinPolicy`, `JoinUnitId` and `JoinRole`
+  ([Joining through a verified domain](joining.md)).
 
 The diagram shows the states of a domain (purple: the domain; green: verified; red: refused).
 
@@ -71,7 +73,7 @@ outbox.AddTenancyTenantDomainEvents<TenantDomainId>();
 - A context that names its tables passes the same `TenancyTableNames` as it passes to `AddTenancy`. The table name is
   `TenancyTableNames.TenantDomains`.
 - `database: Database` names the provider. On Postgres, SQLite and SQL Server the mapping then adds the filtered unique
-  index and the two check constraints. Without it, or on another provider, the model has the unique index on the
+  index and the three check constraints. Without `database:`, or on another provider, the model has the unique index on the
   tenant and the domain only.
 - `services.AddTenancyDomains<TContext>()` registers `TenantDomainService`, which the generator writes for your
   classes beside the other services, and the DNS lookup. The generator writes both only in a project that declares a
@@ -103,9 +105,9 @@ at the domain.
 | `VerifiedElsewhere` | A TXT record holds the token, and another tenant verified the domain first. |
 
 ```csharp
-public sealed class CheckDomainHandler(TenantDomainService domains) : ICommandHandler<CheckDomain, TenantDomain>
+public sealed class CheckDomainHandler(ITenantDomainService domains) : IResultCommandHandler<CheckDomain, TenantDomain>
 {
-    public async ValueTask<TenantDomain> Handle(CheckDomain command, CancellationToken cancellationToken)
+    public async ValueTask<Result<TenantDomain>> Handle(CheckDomain command, CancellationToken cancellationToken)
         => await domains.CheckAsync(command.Domain, cancellationToken);
 }
 ```
@@ -115,6 +117,7 @@ public sealed class CheckDomainHandler(TenantDomainService domains) : ICommandHa
 - The lookup is `IDomainTxtLookup`. The default, `DnsOverHttpsTxtLookup`, asks every resolver at once, and a record
   that one of them returns counts. Register your own `IDomainTxtLookup` before `AddTenancyDomains` to replace it, for
   example with fixed records in development.
+- `FindAsync` of the lookup takes the domain as a `DomainName` and the value of the token as text.
 - Two checks at two tenants can find the record at the same moment. The filtered unique index then refuses the
   second save with `Tenancy.Domain.VerifiedElsewhere`.
 
@@ -133,7 +136,7 @@ after Ada types `ada@harborworks.example` and before she signs in.
 [AllowAnonymous]
 public sealed record GetLoginPolicy(string Address) : IQuery<LoginPolicy<TenantId>?>;
 
-public sealed class GetLoginPolicyHandler(TenantDomainService domains) : IQueryHandler<GetLoginPolicy, LoginPolicy<TenantId>?>
+public sealed class GetLoginPolicyHandler(ITenantDomainService domains) : IQueryHandler<GetLoginPolicy, LoginPolicy<TenantId>?>
 {
     public async ValueTask<LoginPolicy<TenantId>?> Handle(GetLoginPolicy query, CancellationToken cancellationToken)
         => await domains.LoginPolicyAsync(query.Address, cancellationToken);
@@ -165,14 +168,16 @@ The reference lists every member of `TenantDomainService` ([Tenant domains](refe
 | `Tenancy.Domain.Invalid` | The domain is not well formed, such as `harbor` or `harbor works.example`. |
 | `Tenancy.Domain.Taken` | The tenant has the domain already. |
 | `Tenancy.Domain.NotFound` | The domain is not one of the current tenant's. |
-| `Tenancy.Domain.NotVerified` | SSO is turned on for an unverified domain. |
+| `Tenancy.Domain.NotVerified` | SSO is turned on, or the join policy is opened, for an unverified domain. |
+| `Tenancy.Domain.JoinTarget-Required` | A join policy other than `Closed` has no unit or no role. |
+| `Tenancy.Role.NotForUnit` | The role of the join policy has the audience `RoleAudience.Resource`. |
 | `Tenancy.Domain.Check-TooSoon` | The domain was checked less than `CheckInterval` ago. |
 | `Tenancy.Domain.VerifiedElsewhere` | The save of a verification found the domain verified at another tenant. |
 
 ## Events
 
-`tenancy.tenant-domain-added`, `tenancy.tenant-domain-verified`, `tenancy.tenant-domain-sso-changed` and
-`tenancy.tenant-domain-removed` record [who acted](operators-and-history.md#access-history) and carry the domain's id
+`tenancy.tenant-domain-added`, `tenancy.tenant-domain-verified`, `tenancy.tenant-domain-sso-changed`,
+`tenancy.tenant-domain-join-policy-changed` and `tenancy.tenant-domain-removed` record [who acted](operators-and-history.md#access-history) and carry the domain's id
 and name. They never carry the token. A domain changes no seat's permissions, so the access history does not keep
 these events.
 

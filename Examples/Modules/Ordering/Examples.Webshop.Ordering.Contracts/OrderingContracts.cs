@@ -37,8 +37,8 @@ public readonly partial record struct OrderId;
 /// same goes for the total, which travels as an amount and a currency rather than as <c>Money</c>.
 /// </para>
 /// <para>
-/// Two modules read it for different reasons. Inventory needs the lines, to set stock aside; Payments
-/// needs the total, to know what to charge. Neither needs the other's half, and neither is named here.
+/// Inventory reads the lines, to set stock aside. Payments reads the total from <see cref="PaymentRequestedV1"/>, which
+/// Ordering publishes for the same domain event.
 /// </para>
 /// </remarks>
 [IntegrationEvent]
@@ -52,6 +52,14 @@ public sealed record OrderPlacedV1(
 
 /// <summary>One line of <see cref="OrderPlacedV1"/>: how many of which SKU.</summary>
 public sealed record OrderedLineV1(string Sku, int Quantity);
+
+/// <summary>The amount to charge for an order that was placed. Payments opens a payment for it.</summary>
+/// <remarks>
+/// Ordering publishes this contract and <see cref="OrderPlacedV1"/> for one domain event, <c>OrderPlaced</c>. Payments
+/// then gets no address and no order lines.
+/// </remarks>
+[IntegrationEvent]
+public sealed record PaymentRequestedV1(OrderId OrderId, decimal Total, string Currency);
 
 /// <summary>
 /// The stock is set aside and the money is taken: the order will be delivered. Shipping books a van on

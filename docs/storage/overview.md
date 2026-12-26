@@ -33,6 +33,7 @@ access attributes of DTS. Storage references no other supporting domain. `DTS.St
 | `DylansTechStack.Pro.Storage` | The template `[StoredFileAggregate<TStoredFileId>]`, `FileKind`, `StorageService`, `StorageSweep` and the `storage.*` errors. |
 | `DylansTechStack.Pro.Storage.EntityFramework` | The table `StoredFiles` with its indexes, the repository and the registration of the service and the sweep. |
 | `DylansTechStack.Pro.Storage.Tenancy` | The tenant in every new row and as the first segment of every object path. |
+| `DylansTechStack.Pro.Storage.DataLoaders` | GreenDonut DataLoaders over `StorageService`: files by id, the file in a slot and signed read URLs. |
 
 ## How the pieces connect
 
@@ -77,7 +78,8 @@ classDiagram
 - **The stored file** is the application's class, declared with the template. Ada's photo is one row with the kind
   `seat-photo`, the target type `seat` and the id of Ada's seat.
 - **A file kind** is declared in code. `seat-photo` takes one PNG or JPEG of at most 5 MB per seat.
-- **`StorageService`** starts and completes uploads, removes files, signs read URLs and counts the usage.
+- **`StorageService`** starts and completes uploads, removes files, signs read URLs and counts the usage. A handler
+  takes its interface `IStorageService`, which `AddStorageEntityFramework` registers to the same instance.
 - **`StorageSweep`** deletes objects and marks orphans. It runs in the background or from a job of the application.
 - **`IFileTargets`** tells the sweep which seats still exist. The application registers one per target type.
 - **`IFileContexts`** gives a context, such as a project, its name and state for the storage screen.
@@ -111,6 +113,21 @@ A kind's name and target type have 1 to 64 lowercase letters, digits and dashes.
 `image/png` and `image/jpeg`. `FileKind.FileSlot` and `FileKind.Files` accept the content types given, or every
 content type when none are given.
 
+`AsPrivate()` marks a kind that only its target reads, such as the signature of a seat:
+`FileKind.ImageSlot("seat-signature", "seat", "profile", 2 * 1024 * 1024, 1800, 600).AsPrivate()`. `StartUploadAsync`
+copies the setting to the column `Private`. The read rule of the application compares `TargetId` with the caller for
+a private file:
+
+```csharp
+[RowAccess<HarborFile>(RowOperations.Read, To = [RowAccessRoles.User])]
+public static partial class MembersReadTheFilesOfTheirTenant
+{
+    public static bool Allows(HarborFile file, IRowUser user)
+        => file.TenantId == user.CurrentTenant<TenantId>()
+            && (!file.Private || file.TargetId == user.CurrentSeatId<SeatId>().Value);
+}
+```
+
 ## Register Storage
 
 **Program.cs**
@@ -133,6 +150,7 @@ writes `AddStoredFiles` and `AddStorageEntityFramework` into the project that de
 
 | Option | Default | What it does |
 |---|---|---|
+| `PathPrefix` | none | The first segment of every new object path, such as `tenancy`. Each module that shares the bucket writes under its prefix. |
 | `ReadUrlLifetime` | 1 hour | How long a signed read URL works. |
 | `PendingLifetime` | 3 hours | How long a pending file waits for its upload before the sweep deletes it. |
 | `RunSweep` | off | Runs the sweep in the background every `SweepInterval` (15 minutes). |
@@ -140,6 +158,40 @@ writes `AddStoredFiles` and `AddStorageEntityFramework` into the project that de
 | `RefuseOverCap` | off | Refuses an upload over the cap of `IStorageQuota` with `Storage.Quota.Exceeded`. |
 | `WarnFraction` | 0.8 | The part of the cap at which `StorageUsage.NearCap` is true. |
 | `AgeBands` | 1 and 2 years | The ages that split the usage per age. |
+
+## Two modules that store files
+
+A host can run two modules that each have a stored file class. For example, Harbor Works has a module for its seats with
+the class `StoredFile`, and a module for its inspections with the class `InspectionFile`. Each module calls
+`AddStorage` with its class as the type argument:
+
+**Inspections/InspectionsModule.cs**
+
+```csharp
+services.AddStorage<InspectionFile>(options =>
+{
+    options.AddKindsFrom(typeof(InspectionFileKinds));
+    options.PathPrefix = "inspections";
+});
+```
+
+The host references both modules, so the host sees two classes with the name `StorageService`. The build reports
+[DDD00075](../diagnostics.md#ddd00075) for each name that both modules have. One module gives its classes other names:
+
+**Inspections/Domain/Module.cs**
+
+```csharp
+[assembly: TemplateFacadeName("StorageService", "InspectionStorage")]
+[assembly: TemplateFacadeName("IStorageService", "IInspectionStorage")]
+[assembly: TemplateFacadeName("StorageSweep", "InspectionSweep")]
+```
+
+- `StorageService` and `StorageSweep` of a class use the kinds and the settings of that class.
+- A class without its own call uses the settings of `AddStorage(options => ...)`. When two modules both call this overload,
+  the last call sets the kinds and the settings for both modules.
+- A second call for the same class throws an `InvalidOperationException`.
+- The registrations of `IFileTargets` are shared by all classes. One `IFileTargets` for the target type `seat` serves every
+  class with a kind for a seat.
 
 ## Upload a file
 
@@ -169,6 +221,9 @@ var upload = await storage.StartUploadAsync(
 ```
 
 - The object path is `{tenant id}/{kind}/{file id}/{name}`, such as `0193…/seat-photo/0194…/ada.png`.
+- With `PathPrefix = "tenancy"` the path is `tenancy/{tenant id}/{kind}/{file id}/{name}`. A row from before the prefix
+  keeps its path. The service still finds the object under that path. An object store can give each module a credential that
+  reaches only the paths under the prefix of the module.
 - The service keeps `A-Z a-z 0-9 . _ -` in the file name and turns every other run of characters into `-`.
 - The upload URL does not overwrite an object.
 
@@ -176,6 +231,14 @@ var upload = await storage.StartUploadAsync(
 128 KiB and checks the PNG or JPEG header with `PngHeader` and `JpegHeader`. A file in a slot replaces the stored file
 of that slot in the same save. A unique index on the stored files of a slot refuses a second file that fills the slot
 at the same moment with `Storage.Slot.Changed`. Only the user who started the upload, or system work, completes it.
+
+`CompleteUploadAsync(id, kind, target)` completes a file of one kind and one target only. The command of the module
+that owns the slot calls it, so a caller cannot complete a pending file of another slot with that command. A file of
+another kind or target gets `Storage.File.NotFound` and stays pending.
+
+```csharp
+var stored = await storage.CompleteUploadAsync(file, "seat-photo", new FileTarget("seat", seat.Value), cancellationToken);
+```
 
 ## Read files and usage
 
@@ -187,6 +250,29 @@ at the same moment with `Storage.Slot.Changed`. Only the user who started the up
   or age, ordered by date, size or name.
 - `ListContextsAsync()` returns the usage per context, largest first, with the names of `IFileContexts`.
 
+### DataLoaders for files
+
+`DylansTechStack.Pro.Storage.DataLoaders` holds three GreenDonut DataLoaders over `StorageService`. The generator
+closes each DataLoader and its interface over the stored file class, in the project that declares the class.
+`services.AddStorageDataLoaders()` registers them per request scope. Each batch reads in a service scope of its own.
+
+| DataLoader | Key | Value |
+|---|---|---|
+| `StoredFileByIdDataLoader` | `StoredFileId` | `Result<StoredFile>`, with `Storage.File.NotFound` for an id outside the caller's scope |
+| `StoredFileBySlotDataLoader` | `FileSlot(kind, targetId)` | The stored file in the slot, or `null` for an empty slot. One `SlotsAsync` call per kind. |
+| `StoredFileUrlDataLoader` | The stored file | `Result<Uri>`, with `Storage.File.NotFound` for a file that is not stored. One `SignUrlsAsync` call per batch. |
+
+A list of 40 seats with their photos reads the 40 slots with one statement and signs the URLs with one call:
+
+```csharp
+var photo = await slots.LoadAsync(new FileSlot("seat-photo", seat.Value), cancellationToken);
+var url = photo is null ? null : await urls.LoadRequiredAsync(photo, cancellationToken);
+```
+
+`slots` is an `IStoredFileBySlotDataLoader` and `urls` an `IStoredFileUrlDataLoader`, both taken by the handler's
+constructor. Only this package references GreenDonut, so an application with plain HTTP routes uses Storage without
+it.
+
 The category comes from the content type by a fixed map: `Image`, `Document`, `Spreadsheet`, `Presentation`, `Video`,
 `Audio`, `Archive` or `Other`. `FileCategories.Of("application/pdf")` returns `Document`.
 
@@ -196,9 +282,19 @@ The category comes from the content type by a fixed map: `Image`, `Document`, `S
 deletes the object and then the row. A delete that fails stays on the row with its error, and a later run tries again
 after 1, 2, 4 and up to 64 minutes.
 
-The sweep runs as system work without row access rules, because it handles the rows of every tenant. It asks the
-`IFileTargets` of each target type which targets still exist, in batches of `SweepBatchSize` (100). A target type
-without an `IFileTargets` stops the sweep with an error.
+The sweep calls `IFileTargets.ExistingAsync` of each target type with batches of `SweepBatchSize` (100) target ids. The call
+returns the ids of the targets that still exist. A target type without an `IFileTargets` stops the sweep with an error.
+
+With `AddStorageTenancy`, the sweep runs once in each active or suspended tenant, as system work in that tenant:
+
+- The sweep reads and deletes only files of that tenant. The sweep calls `IFileTargets.ExistingAsync` with target ids of that
+  tenant.
+- The policies that Tenancy writes let system work read and write the rows of its tenant. So the module needs no `[RowAccess]`
+  rule for the sweep, and none for the classes that an `IFileTargets` reads, when those classes belong to a tenant.
+- The sweep skips an archived tenant. The sweep handles the files of that tenant again after the tenant becomes active.
+
+Without Tenancy, the sweep runs once, as system work without row access rules. An application with another scope registers its own
+`IStorageSweepScope<TStoredFile>`.
 
 ## The errors
 

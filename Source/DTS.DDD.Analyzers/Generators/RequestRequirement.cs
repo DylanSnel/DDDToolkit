@@ -138,6 +138,7 @@ internal sealed record RequestRequirement(
             return null;
         }
 
+        stated = StatedBy(type, cancellationToken);
         var markers = MarkersOf(type, cancellationToken);
 
         // A request with requirements of its own holds to those of the requests it derives from as well, theirs first, as
@@ -152,7 +153,7 @@ internal sealed record RequestRequirement(
                    || (markers.Any(static each => each.Place) && !answersItself);
         if (line)
         {
-            stated = [.. InheritedBy(type), .. stated];
+            stated = OwnOnlyOnce([.. InheritedBy(type, cancellationToken), .. stated]);
         }
 
         var reading = new Reading(type, compilation, requiredAccess, modules, stated, markers, line, identifier, cancellationToken);
@@ -263,13 +264,13 @@ internal sealed record RequestRequirement(
     /// The requirement attributes of the classes <paramref name="type"/> derives from, the furthest first, each in the
     /// order it is written, marked with the class that carries it.
     /// </summary>
-    private static List<Stated> InheritedBy(INamedTypeSymbol type)
+    private static List<Stated> InheritedBy(INamedTypeSymbol type, CancellationToken cancellationToken)
     {
         var levels = new List<List<Stated>>();
         for (var current = type.BaseType; current is not null && current.SpecialType != SpecialType.System_Object; current = current.BaseType)
         {
             var carried = current;
-            levels.Add(StatedOn(current).Select(each => each with { InheritedFrom = carried }).ToList());
+            levels.Add(StatedBy(current, cancellationToken).Select(each => each with { InheritedFrom = carried }).ToList());
         }
 
         levels.Reverse();
@@ -324,11 +325,57 @@ internal sealed record RequestRequirement(
                 && states.ConstructorArguments[1].Value is string method)
             {
                 var queriesOnly = states.NamedArguments.Any(static named => named.Key == "QueriesOnly" && named.Value.Value is true);
-                found.Add(new Stated(attribute, attributeClass, factory, method, queriesOnly, StatedKind.Call, ImpliesOf(states)));
+                var statesPermission = states.NamedArguments.Any(static named => named.Key == "IsPermission" && named.Value.Value is true);
+                found.Add(new Stated(attribute, attributeClass, factory, method, queriesOnly, StatedKind.Call, ImpliesOf(states)) { StatesPermission = statesPermission });
             }
         }
 
         return found;
+    }
+
+    /// <summary>
+    /// What a request or a class it derives from states: the attributes of <see cref="StatedOn"/>, and <c>[OwnOnly]</c>
+    /// where a member that the class declares carries <c>[Own]</c> and the class does not carry <c>[OwnOnly]</c>.
+    /// <see cref="StatedBy"/> adds no <c>[OwnOnly]</c> for a class that implements no interface marked <c>[AccessRequests]</c>.
+    /// </summary>
+    private static List<Stated> StatedBy(INamedTypeSymbol type, CancellationToken cancellationToken)
+    {
+        var found = StatedOn(type);
+        if (!found.Any(static each => each.Kind == StatedKind.OwnOnly)
+            && type.AllInterfaces.Any(static each => DefinitionFactory.HasAttribute(each, KnownTypes.AccessRequestsAttribute))
+            && OwnDeclaredBy(type, cancellationToken) is { AttributeClass: { } ownClass } own)
+        {
+            found.Add(new Stated(own, ownClass, null, "", false, StatedKind.OwnOnly, ImmutableArray<INamedTypeSymbol>.Empty));
+        }
+
+        return found;
+    }
+
+    /// <summary>
+    /// The <c>[Own]</c> on a property that <paramref name="type"/> declares or on a parameter of its primary constructor.
+    /// The method reads every constructor of a class in another assembly, because metadata does not mark the primary one.
+    /// </summary>
+    private static AttributeData? OwnDeclaredBy(INamedTypeSymbol type, CancellationToken cancellationToken)
+        => type.GetMembers().OfType<IPropertySymbol>().Where(static property => !property.IsStatic && !property.IsIndexer).SelectMany(static property => property.GetAttributes())
+            .Concat(type.InstanceConstructors
+                .Where(constructor => constructor.DeclaringSyntaxReferences.IsEmpty
+                    ? type.DeclaringSyntaxReferences.IsEmpty
+                    : constructor.DeclaringSyntaxReferences.Any(reference => reference.GetSyntax(cancellationToken) is TypeDeclarationSyntax))
+                .SelectMany(static constructor => constructor.Parameters)
+                .SelectMany(static parameter => parameter.GetAttributes()))
+            .FirstOrDefault(static attribute => MarkerOf(attribute) is { Kind: MarkerKind.Own });
+
+    /// <summary>
+    /// Keeps only the <c>[OwnOnly]</c> nearest to the request when <c>[Own]</c> states <c>[OwnOnly]</c> for one of the
+    /// classes. The line reads one member marked <c>[Own]</c>, so a second <c>[OwnOnly]</c> would repeat the same check.
+    /// Where every class carries the attribute <c>[OwnOnly]</c> itself, DDD00084 reports the second one.
+    /// </summary>
+    private static List<Stated> OwnOnlyOnce(List<Stated> stated)
+    {
+        var ownOnly = stated.Where(static each => each.Kind == StatedKind.OwnOnly).ToList();
+        return ownOnly.Any(static each => !Is(each.Class, KnownTypes.OwnOnlyAttribute))
+            ? stated.Where(each => each.Kind != StatedKind.OwnOnly || ReferenceEquals(each, ownOnly[ownOnly.Count - 1])).ToList()
+            : stated;
     }
 
     /// <summary>The requirement attributes a package's mark says its requirement already requires: its <c>Implies</c>.</summary>
@@ -937,6 +984,9 @@ internal sealed record RequestRequirement(
     {
         public bool IsPermission => Kind == StatedKind.Permission;
 
+        /// <summary>Whether the requirement attribute has <c>[StatesRequirement(..., IsPermission = true)]</c>, so that <c>[OrOwn]</c> pairs with the attribute.</summary>
+        public bool StatesPermission { get; init; }
+
         public bool IsAnonymous => Is(Class, KnownTypes.AllowAnonymousAttribute);
 
         /// <summary>The class the request derives from that carries it, or <see langword="null"/> for one the request carries itself.</summary>
@@ -1041,11 +1091,15 @@ internal sealed record RequestRequirement(
     /// </summary>
     private sealed record Part(Stated? Stated, Marker? Place)
     {
-        /// <summary>Whether it is a permission: <c>[RequiresPermission]</c>, or a permission marker.</summary>
-        public bool IsPermission => Place is not null || Stated?.IsPermission == true;
+        /// <summary>
+        /// Whether the part is a permission: <c>[RequiresPermission]</c>, a permission marker, or a requirement attribute whose
+        /// package marks the attribute with <c>[StatesRequirement(..., IsPermission = true)]</c>.
+        /// </summary>
+        public bool IsPermission => Place is not null || Stated is { IsPermission: true } or { StatesPermission: true };
 
-        /// <summary>What it shares with another permission of its kind: a marker's class and the type of its member, or <c>[RequiresPermission]</c>.</summary>
-        public string Kind => Place?.PlaceKind ?? KnownTypes.RequiresPermissionAttribute;
+        /// <summary>What the part shares with another permission of the same kind: the class of a marker and the type of the marked member, or the requirement attribute.</summary>
+        public string Kind => Place?.PlaceKind
+            ?? (Stated is { StatesPermission: true } stated ? stated.Class.OriginalDefinition.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat) : KnownTypes.RequiresPermissionAttribute);
 
         /// <summary>The part as a message names it: <c>[InTenant]</c>, <c>'Unit' [AtUnit]</c>.</summary>
         public string Named => Place?.Named ?? Stated!.Named;
@@ -1115,7 +1169,7 @@ internal sealed record RequestRequirement(
             }
 
             MarkedRightly();
-            OwnMarkedRightly();
+            OwnMarkedRightly(answersItself);
             RequirementArgumentsRight();
             QueriesOnly();
             Redundant();
@@ -1513,9 +1567,13 @@ internal sealed record RequestRequirement(
         /// DDD00085 and DDD00086: <c>[OrOwn]</c> beside a permission it may pair with, <c>[Own]</c> with <c>[OwnOnly]</c>, one of
         /// each at most, on a member the line can read, of a type something says the caller's own of.
         /// </summary>
-        private void OwnMarkedRightly()
+        /// <param name="answersItself">Whether the request, or a class it derives from, computes RequiredAccess.</param>
+        private void OwnMarkedRightly(bool answersItself)
         {
-            var considered = Considered;
+            // A request that states nothing takes the default of its module, which reads no member. DDD00085
+            // also reports an inherited [Own] or [OrOwn] on such a request. The default does not compare the member with the
+            // caller's own value, so the access check would not refuse other callers.
+            var considered = answersItself || InheritsAStatedRequirement() ? Considered : markers;
             var orOwn = considered.Where(static each => each.Kind == MarkerKind.OrOwn).ToList();
             var own = considered.Where(static each => each.Kind == MarkerKind.Own).ToList();
             var ownOnly = stated.FirstOrDefault(static each => each.Kind == StatedKind.OwnOnly);
@@ -1524,7 +1582,10 @@ internal sealed record RequestRequirement(
             if (ownOnly is not null && own.Count == 0)
             {
                 Report(DiagnosticDescriptors.OwnMarkerOutOfPlace, _location, _name,
-                    "carries [OwnOnly] and marks no member [Own]: [OwnOnly] says the request is about the caller's own, so mark the member that names it, [Own] SeatId Seat say");
+                    (ownOnly.InheritedFrom is { } from
+                        ? "derives from '" + from.Name + "', which carries " + Bracketed(ownOnly.Class) + ", and has no member that the generator reads as [Own]"
+                        : "carries [OwnOnly] and marks no member [Own]")
+                    + ". Mark the member that names the caller's own value, for example [Own] SeatId Seat");
                 return;
             }
 
@@ -1537,8 +1598,8 @@ internal sealed record RequestRequirement(
 
             if (!type.IsAbstract)
             {
-                var unread = orOwn.Where(marker => permissions.Count == 0 && !ReadWithABase(marker, StatedKind.Permission)).Select(marker => (marker, "requires no permission. [OrOwn] makes the caller's own an alternative to a permission. Put a permission on the request, on a permission marker such as [OnResource(permission)] or with [RequiresPermission(permission)]. For the caller's own alone, put [OwnOnly] on the request and mark the member [Own]"))
-                    .Concat(own.Where(marker => ownOnly is null && !ReadWithABase(marker, StatedKind.OwnOnly)).Select(marker => (marker, "is not [OwnOnly]. [Own] names the value of a request about the caller's own alone. Put [OwnOnly] on the request. For the caller's own or a permission, mark the member [OrOwn] beside the permission")))
+                var unread = orOwn.Where(marker => permissions.Count == 0 && !ReadWithABase(marker, static each => each.IsPermission || each.StatesPermission)).Select(marker => (marker, "requires no permission. [OrOwn] makes the caller's own an alternative to a permission. Put a permission on the request, on a permission marker such as [OnResource(permission)] or with an attribute such as [RequiresPermission(permission)]. For the caller's own alone, mark the member [Own]"))
+                    .Concat(own.Where(marker => ownOnly is null && !ReadWithABase(marker, static each => each.Kind == StatedKind.OwnOnly)).Select(marker => (marker, "is not [OwnOnly]. [Own] names the value of a request about the caller's own alone. Put [OwnOnly] on the request. For the caller's own or a permission, mark the member [OrOwn] beside the permission")))
                     .ToList();
                 if (unread.Count > 0)
                 {
@@ -1880,7 +1941,7 @@ internal sealed record RequestRequirement(
         /// request and the class that declares the marker, that one included, carries the attribute that reads it, and
         /// its line reads it.
         /// </summary>
-        private bool ReadWithABase(Marker marker, StatedKind readBy)
+        private bool ReadWithABase(Marker marker, Func<Stated, bool> readBy)
         {
             if (DeclaredHere(marker) || marker.Property?.ContainingType is not { } declaring)
             {
@@ -1889,7 +1950,7 @@ internal sealed record RequestRequirement(
 
             for (var current = type.BaseType; current is not null && current.SpecialType != SpecialType.System_Object; current = current.BaseType)
             {
-                if (StatedOn(current).Any(each => each.Kind == readBy))
+                if (StatedBy(current, cancellationToken).Any(readBy))
                 {
                     return true;
                 }
@@ -1910,7 +1971,9 @@ internal sealed record RequestRequirement(
         /// <c>[PermissionWithoutMarker]</c>. The caller's own of <c>[OwnOnly]</c> requires what its package says the own of the
         /// member's type requires, <c>[assembly: OwnedByCurrentUser(..., Implies = ...)]</c>: a sign-in for a <see cref="Guid"/>,
         /// a seat in the tenant for Tenancy's seat id. The permission <c>[OrOwn]</c> pairs with lets either through, so only what
-        /// both the permission and the caller's own require is counted for it.
+        /// both the permission and the caller's own require is counted for it. An attribute whose call takes a marked member of the
+        /// request also checks that member. An example is Tenancy's <c>[InTenant]</c> with <c>[ForTenant]</c>. No neighbouring
+        /// attribute requires that check, so <see cref="Redundant"/> does not report the attribute.
         /// </summary>
         private void Redundant()
         {
@@ -1938,7 +2001,7 @@ internal sealed record RequestRequirement(
                             break;
 
                         case StatedKind.OwnOnly when markers.FirstOrDefault(static marker => marker.Kind == MarkerKind.Own) is { } own:
-                            byPart.AddRange(ImpliedByOwn(OwnTypeOf(own), compilation, cancellationToken).Select(implies => (implies, each.Named + " with [Own] '" + own.Name + "'")));
+                            byPart.AddRange(ImpliedByOwn(OwnTypeOf(own), compilation, cancellationToken).Select(implies => (implies, Is(each.Class, KnownTypes.OwnOnlyAttribute) ? each.Named + " with [Own] '" + own.Name + "'" : own.Named)));
                             break;
 
                         case StatedKind.Permission when PermissionWithoutMarkerIn(compilation) is { Count: 1 } defaults:
@@ -1962,7 +2025,8 @@ internal sealed record RequestRequirement(
 
             foreach (var each in stated.Where(static each => each.InheritedFrom is null && each.Kind != StatedKind.Permission))
             {
-                var by = implied.FirstOrDefault(pair => SymbolEqualityComparer.Default.Equals(pair.Implied.OriginalDefinition, each.Class.OriginalDefinition)).By;
+                var takesAMember = markers.Any(marker => marker.Kind == MarkerKind.RequirementArgument && marker.GoesWithClass(each.Class));
+                var by = takesAMember ? null : implied.FirstOrDefault(pair => SymbolEqualityComparer.Default.Equals(pair.Implied.OriginalDefinition, each.Class.OriginalDefinition)).By;
                 if (by is null && stated.FirstOrDefault(other => other.InheritedFrom is not null && SymbolEqualityComparer.Default.Equals(other.Class.OriginalDefinition, each.Class.OriginalDefinition)) is { InheritedFrom: { } from })
                 {
                     by = "'" + from.Name + "' it derives from";
@@ -2024,7 +2088,7 @@ internal sealed record RequestRequirement(
         {
             for (var current = type.BaseType; current is not null && current.SpecialType != SpecialType.System_Object; current = current.BaseType)
             {
-                if (StatedOn(current).Count > 0)
+                if (StatedBy(current, cancellationToken).Count > 0)
                 {
                     return true;
                 }
@@ -2111,7 +2175,8 @@ internal sealed record RequestRequirement(
                             .Select(static marker => Designation + "." + Identifier(marker.Property!.Name))
                             .ToList();
                         reads |= members.Count > 0;
-                        return RequestRequirement.CallOf(each, members);
+                        held = RequestRequirement.CallOf(each, members);
+                        break;
                 }
             }
 

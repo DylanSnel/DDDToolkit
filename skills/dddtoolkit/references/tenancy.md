@@ -3,18 +3,22 @@
 A supporting domain is a package that ships aggregates an application extends: the package states the
 rules every application shares, and the application declares the classes, with its own ids, fields and
 rules. Tenancy is the toolkit's first: who a person is in a tenant, and what they may do where in its
-organization. Full pages: `https://dylansnel.github.io/DDDToolkit/docs/tenancy/overview.md`, the topic pages
+organization. Full pages: `https://dylanstechstack.github.io/DDDToolkit/docs/tenancy/overview.md`, the topic pages
 beside it under `docs/tenancy/` (listed on the overview and in `llms.txt`), and
 `writing-a-supporting-domain.md`. The Tenancy packages, `DylansTechStack.Pro.Tenancy` and the others, are part of DTS Pro and are not on nuget.org.
 Their names can change while they are 0.x; read the project's references before writing against them.
 
-Packages: `DTS.Tenancy` (the model, its rules, a service per aggregate, the access manager, no
-database), `DTS.Tenancy.Abstractions` (`[OfTenant]`, the marker of a row's tenant, for a module's
-domain project that sees only Tenancy's ids; `[SeatKinds]`, `[InOrganization]` and `[OutsideOrganization]` for the
-contracts project that declares the kinds of seat; Tenancy's generators ship in it; the first package references it),
-`DTS.Tenancy.EntityFramework` (`AddTenancy()`, the read model, the queries as `db.Tenancy()`, the
-convention that maps `[OfTenant]`) and `DTS.Tenancy.Postgres` (the same queries as SQL functions
-and row level security).
+Packages:
+
+- `DTS.Tenancy` holds the model, its rules, a service per aggregate and the access manager. It has no database code.
+- `DTS.Tenancy.Abstractions` is for a project that sees only Tenancy's ids. `DTS.Tenancy` references it.
+  - `[OfTenant]` marks the tenant of a row, in the domain project of a module.
+  - `[SeatKinds]`, `[InOrganization]` and `[OutsideOrganization]` declare the kinds of seat, in a contracts project.
+  - An integration event carries the slug of a tenant as the value object `TenantSlug`, and a mail domain as `DomainName`.
+  - Tenancy's generators ship in this package.
+- `DTS.Tenancy.EntityFramework` holds `AddTenancy()`, the read model, the queries as `db.Tenancy()` and the convention
+  that maps `[OfTenant]`.
+- `DTS.Tenancy.Postgres` holds the same queries as SQL functions, and row level security.
 
 ## A class of a supporting domain
 
@@ -49,6 +53,10 @@ public sealed partial class ShopSeat
   ([diagnostics.md](diagnostics.md)).
 - The package's rules run first and always. There is nothing to override: no virtual members, no hooks.
   Add fields, entities, invariants, and handlers of the package's domain events.
+- Every seat event implements `ISeatEvent<TenantId, SeatId>`, and the tenant events and `OrganizationRenamed`
+  implement `ITenantEvent<TenantId>`. Use one of these interfaces as the shared type of an
+  `IOutboundIntegrationEvent<TDomainEvent, TShared, TContract>` to publish several events as one contract
+  ([persistence-and-modules.md](persistence-and-modules.md)).
 - The package's registrations are generated closed over your classes, internal to the project that
   declares them, or to the project of the same module that holds the context:
   `modelBuilder.AddTenancy(database: Database)` and `services.AddTenancy<TContext>(...)`. Do not write the
@@ -103,6 +111,11 @@ public sealed partial class ShopSeat
    returns the new aggregate, changing returns the changed one, reads return your own classes
    (`seats.ByIdAsync(ids, ct)`, `roles.ListAsync(ct)`). A record nested in a service is the package's own type:
    `SeatService.SeatOverview`, `OrganizationService.UnitInTree`.
+   A handler takes the interface of a service, never the class: `GrantRoleHandler(ISeatService seats)`. The generator
+   writes an alias of each interface beside the class: `ITenantService`, `IOrganizationService`, `ISeatService`,
+   `IRoleService`, `IInvitationService`, `ITenantDomainService`, `IJoinService`, and in DTS Pro's other packages `IStorageService` and
+   `INotificationService`. The registrations register each interface to the class of the same scope.
+   `TenancyAccessManager` has no interface yet.
    The stores the services save through are interfaces (`ITenancyRepositories<...>`, `IInvitationRepository<...>` in
    `DTS.Tenancy.Managers`): the generator writes `global using TenancyRepositories = ...;`, and
    `InvitationRepository` where an invitation class is declared, into the declaring project and every project above that
@@ -123,20 +136,21 @@ public sealed partial class ShopSeat
    which leave the tenant as it is), `access.BeginSystem()` (outside every tenant, in Tenancy's scope `tenancy`, for
    provisioning), `access.BeginSystem(scope)` (outside every tenant, in that scope),
    `access.BeginSystemIn(tenant, actingSeat, scope)`,
-   `access.BeginTokenIn(tenant, seat, scope)` and `access.TenantsToSweepAsync(scope, ct)`. A module that sees only
+   `access.BeginTokenIn(tenant, seat, scope)`, `access.BeginIntegrationIn(tenant, connection, scope)` (work of a
+   connection with another system) and `access.TenantsToSweepAsync(scope, ct)`. A module that sees only
    Tenancy's ids says which they are once, in its application project,
-   `[assembly: TenancyIds<TenantId, SeatId, OrganizationUnitId, RoleId>]`, and gets `TenancyAccessManager` in its
-   root namespace, `db.Tenancy()` and `services.AddTenancyAccess<TRequests, TContext>()` in its infrastructure
-   project. Write no `TenancyWork.BeginSystem<TenantId, SeatId>()`.
+   `[assembly: TenancyIds<TenantId, SeatId, OrganizationUnitId, RoleId>]`, and gets `TenancyAccessManager` in the
+   root namespace of that project and the global alias `TenancyClient`. The infrastructure project of the module gets
+   `db.Tenancy()` and `services.AddTenancyAccess<TRequests, TContext>()`. Write no `TenancyWork.BeginSystem<TenantId, SeatId>()`.
 
    ```csharp
    public sealed class FirstTenant(TenantService tenants, TenancyAccessManager access)
    {
-       public async Task<Tenant> SetUpAsync(Guid identity, CancellationToken cancellationToken)
+       public async Task<Result<Tenant>> SetUpAsync(Guid identity, CancellationToken cancellationToken)
        {
            using (access.BeginSystem())                           // provisioning is system work outside any tenant
            {
-               return await tenants.ProvisionAsync(               // returns the new Tenant
+               return await tenants.ProvisionAsync(               // returns the new Tenant, or the refusal
                    new TenantToProvision(
                        "harbor", "Harbor Works", TenantShape.Hierarchical, "Harbor Works", identity,
                        ConfigureFirstSeat: seat => seat.Rename("Ada")),   // a seat's name is a field of yours
@@ -241,6 +255,17 @@ public sealed partial class ShopSeat
   `db.Tenancy().UnitsWhereIHold(permission)` is a query, not a list: use it in `Where(project =>
   held.Contains(project.UnitId))` and it becomes a subquery. Do not fetch the units first, and do not ask
   `HoldsAtAsync` per row. A read source that is not Entity Framework asks `access.In(source, executor)`.
+- **A handler of another module reads the tenant, roles and units through `TenancyClient`**, the alias of
+  `ITenancyClient<...>` that the `TenancyIds` line writes. `AddTenancy` registers it. The methods are `TenantAsync`,
+  `TenantOrNullAsync`, `IsActiveUnitAsync`, `FindUnitAsync`, `ListActiveUnitsAsync`, `FindRoleAsync`, `FindRoleToAdmitAsync`,
+  `RolesByIdAsync`, `FindStarterRoleAsync(key)`, `ListActiveRolesAsync`, `HoldsAtAsync`, `HoldsAtTenantAsync`, `ListUnitsWhereIHoldAsync`,
+  `ListGrantsWithPermissionAtAsync` and `ListGrantsReachingAsync(unit)`, which returns the grants at the unit and above it
+  with their start and end. The methods return `TenancyTenant`, `TenancyUnit`, `TenancyRole` and `TenancyGrant` records
+  without names. `FindRoleToAdmitAsync(role, ct)` returns one active role by its id, also to a seat outside the organization while
+  `NarrowOutsideSeats` is on. `TenancyTenant` has the `TenantShape` and the `TenantStatus`. `TenantAsync` throws the refusal of a
+  caller who is nobody. `TenantOrNullAsync` returns `null` for a caller who is nobody and for system work outside every
+  tenant. Use `db.Tenancy()` only inside a query of the module that filters rows on what the caller may see. Keep no copy
+  of the shape, the roles and the units in the module.
 - **Permission sets draw a screen; a command asks again.** A list may carry what the caller can do with each row.
   The service still checks when it runs.
 - **A module answers ids, never Tenancy's names.** The read model has ids, permissions, periods and statuses, and
@@ -275,6 +300,25 @@ public sealed partial class ShopSeat
   least as long, and never to itself. A tenant always keeps an administrator. Mark your own permissions that give
   power over other people's access (`ManagesAccess: true`, or `AccessManagingPermissions` in the catalogue), and
   pin the set with a test: a forgotten mark fails open.
+- **Suspend, deactivate and reactivate a seat.** `seats.ReactivateAsync(seat, ct)` makes a suspended or a deactivated
+  seat active again. A suspended seat keeps its placements and gets back every grant that has not ended. A deactivated
+  seat keeps its id and identity. The seat loses its placements and grants. After the reactivation, call
+  `seats.PlaceAsync` and `seats.GrantAsync`. Use suspending for a pause and deactivating for a person who leaves.
+  `ReactivateAsync` refuses a seat without an identity (a cancelled or declined invitation) with
+  `Tenancy.Seat.Identity-Required`. Invite the person again.
+- **Provision a tenant without an administrator.** `new TenantToProvision(...)` with `AdminIdentity: null` makes a tenant without a seat. System
+  work in the tenant invites the first administrator with `InvitationService.IssueAsync`.
+  Choose the ids first. Pass `RootId` and `RoleIds` with `[catalogue.AdministratorStarterRoleFor(shape).Key] = administrators`.
+  Then call `IssueAsync(address, root, administrators, ...)` inside `access.BeginSystemIn(tenant.Id)`. The handler of an
+  `[Operator]` command writes this `using` too, because the operator work of the command runs in no tenant. The history
+  records the operator as the actor of the new tenant, and the system as the actor of the invitation.
+- **Suspend, close and reopen a tenant.** `tenants.SuspendAsync(reason, ct)`, `ReactivateAsync(ct)`, `CloseAsync(reason, ct)`
+  and `ReopenAsync(ct)` accept only system work in the caller's tenant, and they change the caller's tenant. The
+  `reason` of `SuspendAsync` and `CloseAsync` can be `null`. Call these
+  methods inside `access.BeginSystemIn(tenant)`, or from the handler of a command marked `[Operator]` with a
+  `[ForTenant] TenantId Tenant` member. The access check refuses the seats of a suspended or closed tenant with
+  `Tenancy.Tenant.Inactive`. A closed tenant keeps every row. `ReopenAsync` makes the tenant active again with the seats,
+  units, roles and grants that the tenant had at the closing. `ReopenAsync` does not check that an administrator remains.
 - **Role keys.** Every role has a `Key` (the value object `RoleKey`, such as `site-lead`), unique in the tenant and
   fixed when the role is made. Refer to a role by its key in configuration that moves between environments, never by
   its id. A copy of a starter role gets the starter role's key. `roles.CreateAsync(name, ..., key:)` takes a key for
@@ -289,6 +333,64 @@ public sealed partial class ShopSeat
   never from the request. The setting is on the part marked `[TenancyCatalogue]`, so the host and the
   export read one value. On Postgres export and apply the access files after changing it:
   `tenancy.policies-in-place` refuses a database written the other way round.
+- **A role has an audience, fixed when the role is made.** `RoleAudience.Organization` (the default) is for a grant at a
+  unit. `RoleAudience.Resource` is for a member of one resource, such as a workshop lead. A role for a resource holds no
+  permission of Tenancy and no permission with `Permission.TenantWide`. The generator sets `TenantWide` for a permission
+  with only the level `[AtTenant]`. The refusal is `Tenancy.Role.Permission-NotForResource`. Set the audience with
+  `Audience: RoleAudience.Resource` on the `StarterRole` or `roles.CreateAsync(..., audience:)`. List the roles of one
+  audience with `roles.ListAsync(RoleAudience.Resource, ct)`. `catalogue.IsFor(audience, permission)` returns
+  whether a role with that audience may hold the permission. A role screen calls `IsFor` to build its list of
+  permissions. `SeatService.GrantAsync` gives a role of every audience at a unit. A handler that refuses a role for a
+  resource checks `role.Audience`. The column `Roles.Audience` needs an EF Core migration.
+- **A licence limits what the roles of an outside seat give.** List the licences in the catalogue:
+  `SeatLicences: [new(HarborSeatKinds.Guest, "free", [], IsDefault: true), new(HarborSeatKinds.Guest, "paid",
+  [PermissionAction.Approve])]`. Each kind with licences has one default licence. A kind inside the organization has no licences. Set a class on each
+  permission that lists the kind: `[On<Project>(Action = PermissionAction.Approve, Kinds = [...])]`. The classes are `View`, `Approve`,
+  `Work` and `Manage`, and every licence allows `View`. Change a licence as system work with
+  `seats.ChangeLicenceAsync(seat, "paid", ct)`, which writes one column of the seat. A seat that calls
+  `ChangeLicenceAsync` gets the refusal `Access.SystemOnly`. `ChangeLicenceAsync` refuses an unknown name with
+  `Tenancy.Seat.Licence-Unknown`. The access check refuses with `Tenancy.Seat.Licence-Required` when a role of the seat gives the
+  permission and the licence does not allow it. The refusal has the arguments `Permission` and `Licence`. The column `Seats.Licence` needs an EF Core migration. Export the
+  access files after a change of the licences or of a class.
+- **A role for a guest on a resource names the kinds of seat in `Kinds`.** Write `Kinds: [HarborSeatKinds.Guest]` on the
+  `StarterRole`, or call `roles.CreateAsync(..., kinds: [HarborSeatKinds.Guest])`. The role gets the audience
+  `RoleAudience.Outside`, so leave `Audience` out. `RoleAudience.Outside` without `Kinds` is a role for every kind outside the
+  organization. The kinds are fixed when the role is made. The column `Roles.Kinds` needs an EF Core migration.
+- **Every permission of a role with `Kinds` lists every kind of the role in the `Kinds` of the permission.** `CreateAsync` and
+  `SetPermissionsAsync` refuse a permission of another kind with `Tenancy.Role.Permission-NotForKind`. The catalogue refuses a
+  starter role with a permission of another kind at start-up. `CreateAsync` refuses an empty list and a kind inside the organization
+  with `Tenancy.Role.Kinds-Invalid`.
+- `roles.ListForKindAsync(kind, ct)` returns the roles for one kind. `catalogue.PermissionsFor(RoleAudience.Outside, kinds)` returns
+  the permissions for a role screen.
+- **Declare a role set for each kind on the resource.** The first set is for the kinds inside the organization:
+  `Roles.External(TenancyFunctions.RolesWithPermission, sets: [RoleSet.Named("Staff", kinds: [SeatKinds.InOrganization]),
+  RoleSet.Named("Visitors", kinds: [HarborSeatKinds.Guest], membersManagedWith: WorkshopPermissions.Visitors)])`. The member service
+  gives a role with `Outside` only to a member of the kinds of the role. The member service refuses the role for another member with
+  `Membership.Role.NotInSet`. A permission that a guest holds lists the guest's kind in `Kinds`.
+- **A kind outside the organization manages members only with `membersMayManage: true` on its `RoleSet.Named`.** The host refuses to
+  start when a permission that manages access lists a kind outside the organization without the setting. With `Roles.External`, a
+  manager outside the organization also gives a role by its id. `NarrowOutsideSeats` (on by default) still hides the list of roles, so a
+  role picker for a manager outside the organization needs a query of the application.
+- **`[At(MembersComeFromHere = true)] public ProjectId ProjectId` on `Shift` limits the guests of a shift to the crew of that project.**
+  The project is a resource with members in the same `DbContext`. The member service refuses another guest with
+  `Membership.Member.NotFromPlace`. A guest who leaves the crew has no access to the shift, and no member row changes. Write no
+  event handler that removes the guest from each shift.
+- **`managersWriteMembers: true` on `MembershipRules.For<Workshop>(...)` lets a seat that manages members save them on Postgres without a
+  `[RowAccess<Workshop>(RowOperations.Change)]` rule.** The seat can change only the
+  `Version` column of the workshop. The default is `false`.
+- **A limit on roles per resource or per giver is an `IMemberRolePolicy<WorkshopId, RoleId>`** with
+  `MayHoldAsync(workshop, role, giver, cancellationToken)`. `giver` is the kind of the seat of the caller, and `null` for system work.
+- **A query for an access check takes `db.Tenancy().RolesThatGive(permission)`.** `RolesWithPermission` returns nothing to a seat
+  outside the organization while `NarrowOutsideSeats` is on.
+- **A role can be for one resource.** `roles.CreateForResourceAsync(workshop.Id.Value, name, description, permissions, ct)`
+  makes a role with the audience `Resource` and the id in `Role.ResourceId`. The method requires
+  `tenancy.roles.create-for-resource` or `tenancy.roles.manage`, for the whole tenant. The method does not check that the
+  resource exists. No member can hold a role for an id that no resource has, because the member service gives the role only to
+  members of that resource. A handler that can read the resource checks before the call that the resource exists in the
+  caller's tenant. The member service refuses the role on another resource, with `Membership.Role.NotForMembers`. `GrantAsync`
+  refuses the role at a unit, with `Tenancy.Role.ForOneResource`. `roles.ListForResourceAsync(id, ct)` lists the roles that a
+  member of the resource can hold. `roles.OpenToEveryResourceAsync(role, ct)` opens the role to every resource, requires
+  `tenancy.roles.manage`, and cannot be undone. The column `Roles.ResourceId` needs an EF Core migration (0.65.0).
 - **Starter roles after provisioning.** A tenant's roles start as copies of the catalogue's starter roles, and
   are the tenant's own to rename and to give other permissions. `builder.Services.SyncStarterRoles()` in the host,
   beside `RunStartupChecks()` and not a check, since it changes roles, makes every role made from a starter role
@@ -296,11 +398,31 @@ public sealed partial class ShopSeat
   what it lost is taken out, what the tenant changed itself stays, and each role that changes raises `RoleFollowedItsStarterRole`,
   which the access history keeps. It needs the roles' nullable `PermissionsFromStarterRole` column: add a migration. A host
   that syncs from a deployment step runs `IStarterRoleSync` instead; one tenant is `RoleService.FollowStarterRolesAsync`.
-- **A refusal is an `ErrorException` with a code**: `Tenancy.NotPermitted`, `Tenancy.NotSeated`,
-  `Tenancy.Grant.ExceedsOwn`, `Tenancy.Seat.LastAdmin`. Branch on `Error.Code`, never on the message. A refusal
-  about one input names it in its `Field` argument. A class of codes makes its refusal with `Refuse`,
-  `throw TenancyRefusals.Refuse(TenancyRefusals.SeatNotFound).ToException()`, and a module's own does the same,
-  `throw ProjectRefusals.Refuse(ProjectRefusals.NotFound).ToException()`; a method that converts is `From`, one that looks up `For`.
+  The sync also makes the role of a starter role that you add later, in each existing tenant without a copy (0.66.0). It
+  leaves out an administrators' starter role, a copy that the tenant archived, and a starter role whose name another role of
+  the tenant has.
+- **Events that change who may do what.** `TenancyAccessEvents.Of<TTenantId, TSeatId, TUnitId, TRoleId>()` lists the classes
+  of these domain events. `AddTenancyEventLog` and `KeepAccessEvents()` of `DTS.Audit.Tenancy` keep the events of the list.
+- **A refusal is an `Error` with a code**: `Tenancy.NotPermitted`, `Tenancy.NotSeated`,
+  `Tenancy.Grant.ExceedsOwn`, `Tenancy.Seat.LastAdmin`. Branch on `Error.Code` or on the record type
+  (`TenancyErrors.GrantExceedsOwn`), never on the message. A request gets
+  `Tenancy.Seat.Lookup-Failed` when the seat lookup in `UseTenantSelection` throws, for example because Postgres has no
+  free connection. This error has the kind Unexpected. A refusal about one input names it in its `Field` argument.
+  Every method of Tenancy's services (`SeatService`, `RoleService`, `OrganizationService`, `TenantService`,
+  `InvitationService`, `TenantDomainService`, `JoinService`) returns `Result<T>` or `Result`, and a handler returns it as its own
+  result: `IResultCommandHandler<GrantRole, Seat>` with `=> await seats.GrantAsync(...)`. Two calls in a row check the
+  first: `if (!placed.TryGetValue(out var seat)) return placed.Error;`. `.Value` throws the refusal as an
+  `ErrorException`, for code that has no result to return, such as a REST route. The access check, the database's
+  save refusals and an aggregate's invariants still throw an `ErrorException`, and `ResultBoundary` turns it into a
+  failed result. An error is a record of `TenancyErrors`, `return new TenancyErrors.IdentityRequired();`, and a
+  module's own does the same with its records; a method that converts is `From`, one that looks up `For`.
+- **Membership refuses with fixed codes** of `MembershipErrors`: `Membership.Resource.NotFound`,
+  `Membership.NotPermitted`, `Membership.Member.Duplicate`, `Membership.Owner.Protected`. Every refusal carries the
+  resource's name in its `Resource` argument (`boards`), and a refusal about a member carries `Member`. The generated
+  member and role services (`BoardMemberService`, `BoardRoleService`) and the `MembershipAccessManager` methods
+  (`RequireAsync`, `ViaAsync`) return `Result<T>` or `Result`. `ListAsync` of a role service returns a plain list. A
+  handler that refuses a resource it cannot find returns
+  `new MembershipErrors.NotFound(MembershipRules.NameOf<Board>())`, so the code equals the access check's.
 - **Operators** are the application's own staff: a token role listed in `TenancyOptions.OperatorTokenRoles`.
   They hold no seat and no permission. A request for them carries `[Operator]`; every other caller is refused with
   `Tenancy.OperatorsOnly`. On a query nothing begins: an operator reads across tenants through its token's database
@@ -308,11 +430,20 @@ public sealed partial class ShopSeat
   tenant of the command's `[ForTenant] TenantId Tenant` member (another tenant beside it is
   `Tenancy.Tenant.Mismatch`), with `[Operator(Tenant = OperatorTenant.FromRequest)]` in the tenant the request
   names, with neither in no tenant (provisioning). `[Operator(Scope = "projects")]` for a module's own command. The
-  handler writes no `using`, and does the operator's act and nothing more. Not beside `[InTenant]` or
+  handler writes no `using`, and does the operator's act and nothing more. The one exception is an invitation in a tenant that
+  the same handler provisions. See "Provision a tenant without an administrator". Not beside `[InTenant]` or
   `[RequiresPermission]` (DDD00104); for an operator or a seat, `AccessRequirement.Any(TenancyAccess.Operator(),
   TenancyAccess.AtTenant(permission))`.
-- **Who acted** is a seat, an operator, the system or a token, on every event of Tenancy's (`By`) and on a
-  row that `RecordsWhoChanged()`. Never put whoever work acts for into the toolkit's `ICurrentUser`.
+- **Who acted** is a seat, an operator, the system, a token or an integration, on every event of Tenancy's (`By`) and on
+  the rows of an aggregate root marked `[RecordsWhoChanged<SeatId>]`. The generator writes
+  `Recorded<SeatId> Created` and `Changed` into the class (`At`, and `By` with `Kind`, `Seat`, `Identity` and `Scope`),
+  `AddDDDToolkitConventions()` maps them, and every save fills them. Write no `CreatedAt`, `CreatedBy` or `ChangedBy` of
+  your own. `Changed` stays when only the version changes. When the member service of Membership saves a request of the
+  caller as system work, `Changed` names the caller's seat, and so does `Created` on a new row. Keep an owner or an
+  approver as a property of the aggregate. Do not read it from `Created` or `Changed`. In GraphQL
+  call `AddTenancyRecordedTypes<SeatId>()` (`DTS.Tenancy.HotChocolate`) on every source schema with a marked class, or
+  `AddTenancyRecordedTypes((SeatId seat) => new ReferencedSeat(seat))` where the schema has a seat type.
+  Never put whoever work acts for into the toolkit's `ICurrentUser`.
 - **Invitations** are optional (`AddTenancyInvitations`). The token is a bearer credential: show it once,
   store its digest, keep it out of logs and query strings. `invitations.IssueOutsideAsync(address, kind, unit,
   lifetime, ct, configure:)` invites a person of a kind outside the organization: it takes
@@ -320,12 +451,50 @@ public sealed partial class ShopSeat
   seat with no placement and no grant. What the invitation is for is a field of your invitation class, set in
   `configure` and kept fixed by a column rule of yours. A seat with `tenancy.externals.invite` at the unit lists and
   cancels such invitations, beside the seats that manage seats there. A seat is linked to a verified identity, never
-  found by an e-mail address. The account a person signs in with is asked for through `IIdentityAccounts`,
+  found by an e-mail address. A person with a deactivated seat who accepts an invitation gets that seat back, with only
+  the unit and roles of the invitation. The invitation must be issued after the deactivation, by someone else and for
+  the same kind. `AcceptAsync` refuses an invitation for another kind with
+  `Tenancy.Invitation.SeatKind-Mismatch`. The account a person signs in with is asked for through `IIdentityAccounts`,
   after the invitation is issued; to have the provider's mail carry the token, pass the accept page's
-  address with the token after the `#` as the redirect.
-- **Keep access out of the domain project.** `ScopeToTenant`, `RecordsWhoChanged` and `[RowAccess]` rules go
+  address with the token after the `#` as the redirect. To mail the link from a handler of
+  `InvitationIssued`, register `AddInvitationTokenProtection()` (`DTS.Tenancy.AspNetCore`). The event then carries
+  `ProtectedToken`. The handler puts `ProtectedToken` into the notification facts. The `NotificationText` reads the
+  token with `IInvitationTokenProtector.Unprotect` when it composes the mail. Mark the notification type with
+  `Secret = true`. The invited seat has no mail destination yet, so the handler publishes to the invited seat with
+  `ToAddress = new NotificationAddress(address, culture) { Tenant = ... }`. `PublishAsync` refuses `ToAddress` together
+  with more than one recipient. To show the mail status of a page of invitations, a DataLoader calls
+  `ICommunicationRepositories.ListDeliveriesAboutAsync(subjectKind, subjectIds, typeKeys)` once per batch. One statement
+  reads the deliveries of all invitations, each with its notification.
+- **Joining through a verified domain** is optional and needs the tenant domains. Declare
+  `[JoinRequestAggregate<JoinRequestId>] partial class JoinRequest`, and call `modelBuilder.AddTenancyJoinRequests(database:
+  Database)`, `services.AddTenancyJoinRequests<TContext>()` and `outbox.AddTenancyJoinRequestEvents()`, each after its call for
+  the domains. `domains.ChangeJoinPolicyAsync(domain, JoinPolicy.OnApproval, unit, RoleKey.Create("observer"), ct)` sets who
+  may join, and the unit and the role that a person who joins gets. The method refuses a role with
+  `RoleAudience.Resource` (`Tenancy.Role.NotForUnit`). A request of a person without a seat declares
+  `[SignedIn]`, and its handler calls `IJoinService`: `ListJoinableAsync(address, ct)`, `JoinAsync(tenant, address, ct, configure, configureSeat)`, `ListMineAsync(ct)` and `WithdrawAsync(request, ct)`. A
+  seat with `tenancy.seats.invite` at the unit uses `ListPendingAsync(ct)` and `DeclineAsync(request, reason, ct, configure)`.
+  `ApproveAsync(request, ct, configureSeat)` also needs `tenancy.grants.manage` at the unit, and the caller must be able to
+  give the role there. Pass only an address that the identity provider verified, from the token and
+  never from the request. The events carry no address. See `docs/tenancy/joining.md`.
+- **Write a mail as a Razor component with its sentences in resource files.** `RazorNotificationText<TModel, TComponent>`
+  (`DTS.Communication.Razor`) renders the component in the recipient's language, inside the layout of `AddRazorMails`.
+  The component injects `IStringLocalizer<TheMail>` and fills the placeholders of a sentence:
+  `@T["Intro"].With(("unit", Bold(Model.Unit)))`. Use `ToText` for a subject or a preheader, and
+  `T.Plural("Open", count)` for the keys `Open.One` and `Open.Other`. A test calls
+  `MailTranslations.Check("en", "nl").In(assembly).Verify()`. `<Outlook>` renders its content only in classic Outlook
+  for Windows, and `<NotOutlook>` in every other mail client. The plain text part leaves out the content of `<Outlook>`
+  and `<HtmlOnly>`.
+- **Send push messages to an Expo app with `AddExpoPush`.** `services.AddExpoPush(expo => expo.AccessToken = ...)`
+  (`DTS.Communication.Expo`) sends the deliveries on `OutboundChannel.Push` to phones. The access token is optional. The
+  app sends its token and a random install id each time it opens, and your handler calls
+  `RegisterExpoPushTokenAsync(owner, token, installId, ct)` of `INotificationService`. Call
+  `UnregisterExpoPushTokenAsync(owner, token, ct)` at sign-out. The message holds `HiddenTitle`, the id of the
+  notification and the tenant. Set `ShowContent` to send the title and the text. The delivery worker reads the receipts in
+  `BeginSweep`, so the `[RowAccess<PushSubscription>]` rule for Read, Change and Remove has both `RowAccessRoles.SystemIn` and
+  `RowAccessRoles.System` in `To`. See `docs/communication/phone-push.md`.
+- **Keep access out of the domain project.** `ScopeToTenant` and `[RowAccess]` rules go
   in the infrastructure project, permissions and the access check in the application project. Facts about the
-  aggregate stay on it: `[OfTenant]`, Membership's `[At]` and the core's `[Owner]`.
+  aggregate stay on it: `[OfTenant]`, `[RecordsWhoChanged<SeatId>]`, Membership's `[At]` and the core's `[Owner]`.
 
 On Postgres, `services.AddTenancyPostgres()`, with the catalogue marked `[TenancyCatalogue]` (and the operators' token
 roles `[TenancyOperators]`), which the Supabase export writes Tenancy's policies from because the exporting project
@@ -335,7 +504,8 @@ as start-up checks, which `services.RunStartupChecks()` runs with the others. A 
 set-shaped: once per statement, never per row. There a seat reads its own rights and grants, and another seat's
 grants only at the units where it holds `tenancy.grants.manage`, `tenancy.seats.manage` or `tenancy.units.manage`,
 or all of them with `tenancy.roles.manage` for the whole tenant; `db.Tenancy().SeatsHoldingPermissionAt` returns by the
-same rule on every database. The database guards Tenancy's own columns of a seat (no seat changes its id, identity
+same rule on every database. `GrantsWithPermissionAt` returns the seat, the unit and the role of each grant, and for a
+permission in `HoldersShown` the grants of every seat of the tenant. The database guards Tenancy's own columns of a seat (no seat changes its id, identity
 or tenant; its status only as the services do) and none of yours: a field you add to the seat class is as writable
 as the row, by the seat itself and by a seat that manages seats or grants anywhere in the tenant, until a column
 rule of yours holds it to your command's rule, beside your infrastructure:
@@ -350,7 +520,9 @@ field of the caller's own seat; `user.IsInOrganization()` and `user.SeatKind()`,
 seats returns, a direct read, the services' reads, `tenant_seats_with_kinds()` and `db.Tenancy().Seats()`; never Tenancy's
 queries about the caller and rights, the placements (every member still reads each seat's id and units), or who writes.
 Membership's member service and its kind guard admit a seat by its id past the rule, through `db.Tenancy().SeatToAdmitAsync(seat)`
-and `seat_to_admit(seat)`, which answer an active seat of the caller's tenant and its kind alone (`member-not-active` otherwise). A read
+and `seat_to_admit(seat)`, which answer an active seat of the caller's tenant and its kind alone (`member-not-active` otherwise).
+`db.Tenancy().RoleToAdmitAsync(role)` and `role_to_admit(role)` return one active role of the caller's tenant by its id in the same
+way, so a member manager outside the organization can give a role that the list of roles hides. A read
 rule on any other class of Tenancy's is refused.
 To take away what Tenancy allows, write a restrictive rule, `[RowAccess<Organization>(RowOperations.Read, Restrictive = true)]`:
 AND-ed with Tenancy's policies, it narrows and never grants (`CurrentSeat<Seat>().Onboarding == OnboardingState.Done`
@@ -382,14 +554,21 @@ and "Who may change a seat's columns".
   pipeline behavior is generated, which asks the module's checks before the handler runs, and `RequiredAccess` is
   written into it from the attributes. A module writes a check (`IAccessCheck`) only for cases of its own;
   `AddTenancyAccess<TRequests, TContext>()` adds the package's checks for Tenancy's cases (the operator cases among
-  them), and `AddProjectMemberAccess<IProjectsRequest>()`, generated for the Membership package's member class, the
-  check for a permission held on a project. The attributes:
+  them). A module without a context calls `AddTenancyAccess<TRequests>()` of `DTS.Tenancy`.
+  `AddTenancyAccess<TRequests>()` decides `[InTenant]` and `[Operator]` only. The module needs no Entity Framework.
+  `AddProjectMemberAccess<IProjectsRequest>()`, generated for the Membership package's member class, adds the check
+  for a permission held on a project. The attributes:
   - the toolkit's `[AllowAnonymous]` and `[SignedIn]`;
   - Tenancy's `[InTenant]` and `[Operator]`, with `[ForTenant]` on the tenant the request names. Beside `[Operator]`
     the command acts in that tenant. Beside `[InTenant]` a member that names another tenant than the `Tenant` header is
     refused with `Tenancy.Tenant.Mismatch`. A query behind a GraphQL field of a tenant object uses it:
-    `[InTenant] ListSeatsQuery([ForTenant] TenantId Tenant)`;
+    `[InTenant] ListSeatsQuery([ForTenant] TenantId Tenant)`. A field with a `[Parent]` tenant that sends a request
+    without a `[ForTenant]` member is DDD10004;
   - `[RequiresPermission(permission)]` for the whole tenant;
+  - Tenancy's `[AtAnyUnit(permission)]` on a request about something of the whole tenant, for a caller who holds the permission
+    at one unit or more: `[AtAnyUnit(TenancyPermissions.SeatsInvite)] ListPendingJoinRequestsQuery`. The row access rule with
+    the same callers uses `user.HoldsPermission(permission)`. A role on a resource with members does not count. A request that
+    accepts a role on a resource uses `[OnAnyResource<TResourceId>(permission)]`;
   - permission markers on the member where the permission is held: Tenancy's `[AtUnit(permission)]` on a unit, and
     Tenancy's `[AtUnitOf<TAggregate>(permission)]` on the id of an aggregate kept at a unit, such as
     `[AtUnitOf<Invitation>(TenancyPermissions.SeatsInvite)] InvitationId Invitation` (the check reads the
@@ -399,9 +578,14 @@ and "Who may change a seat's columns".
     `[OnResource(permission)]` on a collection of ids, `IReadOnlyCollection<BoardId> Boards`, requires the permission on
     each, in one statement for every 200 ids; it takes no `[ExpectedVersion]` and no `[OrOwn]` (DDD00109);
   - Membership's `[SeenWith<TResourceId>(permission)]` for a query that shows the resources the permission is held on;
+  - Membership's `[OnAnyResource<TResourceId>(permission)]` on a request about no single resource, for a caller who holds the
+    permission on one resource of the kind or more. The refusal is `Membership.NotPermitted`. A module that does not own the
+    resource registers `services.AddAccessCheck<IClientsRequest, MemberOnAnyCheck<ProjectId>>()`. A request that
+    accepts the permission at a unit or on any project writes `IRequireAccess.RequiredAccess` in code, as
+    `AccessRequirement.Any(TenancyAccess.AtAnyUnit(permission), MemberAccess.OnAny<ProjectId>(permission))`. The row access rule with the same callers uses `user.Holds<ProjectId>(permission).Any()`;
   - the core's `[OrOwn]` on a seat beside the request's only permission, for the caller's own seat or the permission
     (`RenameSeat`). It does not pair with `[AtUnit]`. Beside several permissions, use `[OrOwn<TResource>]`;
-  - `[OwnOnly]` with `[Own]` for the seat alone.
+  - `[Own]` for the seat alone.
 
   Where nearly every request of a module requires a caller in the
   tenant, the interface says it once, `[AccessRequests, InTenant]` (the sample's Projects module): a request that
@@ -422,10 +606,10 @@ and "Who may change a seat's columns".
 
 - **GraphQL reads Tenancy through DTS Pro's DataLoaders.** Reference `DylansTechStack.Pro.Tenancy.DataLoaders` in the
   application project and call `services.AddTenancyDataLoaders()` (and `AddTenancyInvitationDataLoaders()`,
-  `AddTenancyDomainDataLoaders()`). The generator writes `SeatByIdDataLoader`, `SeatOverviewByIdDataLoader`,
+  `AddTenancyDomainDataLoaders()`, `AddTenancyJoinRequestDataLoaders()`). The generator writes `SeatByIdDataLoader`, `SeatOverviewByIdDataLoader`,
   `SeatsByTenantDataLoader`, `RoleByIdDataLoader`, `RolesByTenantDataLoader`, `RoleHolderCountByIdDataLoader`,
   `UnitByIdDataLoader`, `UnitsByTenantDataLoader`, `AllUnitsByTenantDataLoader`, `OpenInvitationsByTenantDataLoader`,
-  `AllInvitationsByTenantDataLoader` and `TenantDomainsByTenantDataLoader` into that project, and an alias of each interface with its `I` (`ISeatByIdDataLoader`). A handler takes the
+  `AllInvitationsByTenantDataLoader`, `TenantDomainsByTenantDataLoader` and `PendingJoinRequestsByTenantDataLoader` into that project, and an alias of each interface with its `I` (`ISeatByIdDataLoader`). A handler takes the
   interface. Each fills every key
   with the value or the refusal (`Tenancy.Seat.NotFound`; another tenant's key is `Tenancy.Tenant.Mismatch`), so a
   handler returns `await seats.LoadRequiredAsync(id, cancellationToken)`. Do not write these loaders by hand. See

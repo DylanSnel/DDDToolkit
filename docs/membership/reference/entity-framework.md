@@ -56,12 +56,12 @@ What it registers is asked for by the resource, so there is one for each kind of
 - A [`MembershipRegistration`](#membershipregistration), which a start-up check reads.
 - The start-up check `membership.permissions-of-other-resources`, once for the host, which a host runs with `services.RunStartupChecks()`. A starter role may list a permission that another resource declares, and the module that declares it may load after the rules are made. The check compares the starter roles of every registered resource with the kinds of those permissions, and refuses a permission that two resources declare with different kinds (`MembershipRules.ProblemsWithOtherResources`).
 - The `MemberHoldInterceptor`, one for every resource registered, which nothing uses until a context asks for the expert hold with [`MemberHoldDbContextOptionsExtensions.UseMemberHolds`](#usememberholdsdbcontextoptionsbuilder-iserviceprovider).
-- The package's texts for what the resource refuses with, in English and Dutch, under the resource's own codes ([`MembershipCodes.TextKeys`](refusals.md#membershipcodes)): offered to the application's failure localizer, so an application that localizes its failures (`AddDDDToolkitLocalization`) adds no line for them, and one that does not is given nothing. A text of the application's own for one of these codes is asked first, wherever it was added.
+- The package's texts of the `Membership.*` codes, in English and Dutch, once for every resource. They are offered to the application's failure localizer, so an application that localizes its failures (`AddDDDToolkitLocalization`) adds no line for them, and one that does not is given nothing. A text of the application's own for one of these codes is asked first, wherever it was added.
 
 The rules say three things apart from each other, and what they say decides what the application has to answer. Rules that need an answer nobody registered are refused here, when the application starts, with what to register, rather than read as something they are not:
 
 - **Who a member is.** The caller's user id ([`MemberSource.CurrentUserId`](rules.md#membersource)), for a member id over a `Guid`; a claim of its token ([`MemberSource.Claim`](rules.md#claimstring)), for one over a text; or what the application resolves for the caller ([`MemberSource.Resolved`](rules.md#resolveddatabasefunction)), which needs an [`ICurrentMember<TResourceId, TMemberId>`](rules.md#icurrentmembertresourceid-tmemberid).
-- **Where the roles come from.** The rules declare them, and a member holds them as [`NamedRole`](resource-and-members.md#namedrole); or a customer makes them ([`Roles.Custom`](rules.md#customireadonlylistdeclaredrole-otherpermissions-string-ireadonlylistroleset)), as rows of the application's role class, which needs nothing registered: the context maps that class with `IsCustomRole`, and the roles are read from there; or they are kept elsewhere ([`Roles.External`](rules.md#externaldatabasefunction-otherpermissions)), which needs an [`IRolesWithPermission<TResourceId, TRoleId>`](#iroleswithpermissiontresourceid-troleid) for which roles give a permission and an [`IMemberRoles<TResourceId, TRoleId>`](rules.md#imemberrolestresourceid-troleid) for which roles there are.
+- **Where the roles come from.** With [`Roles.Fixed`](rules.md#fixedireadonlylistdeclaredrole-ireadonlylistroleset), the rules declare the roles, and a member holds a role as [`NamedRole`](resource-and-members.md#namedrole). With [`Roles.Custom`](rules.md#customireadonlylistdeclaredrole-otherpermissions-string-ireadonlylistroleset), a customer makes the roles. The context maps the role class of the application with `IsCustomRole`, and you register nothing for these roles. With [`Roles.External`](rules.md#externaldatabasefunction-otherpermissions-ireadonlylistroleset), the application registers an [`IRolesWithPermission<TResourceId, TRoleId>`](#iroleswithpermissiontresourceid-troleid), which returns the roles that give a permission, and an [`IMemberRoles<TResourceId, TRoleId>`](rules.md#imemberrolestresourceid-troleid), which returns the roles that exist.
 - **Whether a resource is reached from above** ([`MembershipRules.ReachFromAbove`](rules.md#reachfromabove)), which needs the resource to mark where it hangs `[At]`, one place of each kind, and an [`IPlacesReached<TResourceId, TPlaceId>`](#iplacesreachedtresourceid-tplaceid) for at least one of those kinds. The resource is reached from each place whose kind is answered ([`MembershipRegistration.PlacesAnswered`](#membershipregistration)), and from no other.
 
 The application registers what it answers before it registers the resource, or hands the class that answers to the registration that takes one: [`AddMembership<TMember, TId, TMemberId, TRoleId, TContext, TResource, TResourceId, TPorts>`](#addmembershipiservicecollection-membershiprules-1). An answer registered after the resource is not counted.
@@ -120,8 +120,10 @@ services.AddCrateMembership<DepotContext, CratesInTheDepot>(CrateMembership.Rule
 - [`ICurrentMember<TResourceId, TMemberId>`](rules.md#icurrentmembertresourceid-tmemberid): who the caller is as a member, for rules with [`MemberSource.Resolved`](rules.md#resolveddatabasefunction).
 - [`IRolesWithPermission<TResourceId, TRoleId>`](#iroleswithpermissiontresourceid-troleid) and [`IMemberRoles<TResourceId, TRoleId>`](rules.md#imemberrolestresourceid-troleid): which roles give a permission, and which roles there are, for rules whose roles are kept elsewhere.
 - [`IPlacesReached<TResourceId, TPlaceId>`](#iplacesreachedtresourceid-tplaceid): where the caller holds a permission, for rules that let a resource be reached from above.
+- [`IHoldersAtPlace<TResourceId, TPlaceId, TMemberId>`](#iholdersatplacetresourceid-tplaceid-tmemberid): who holds a permission at a place, for `HoldersAsync` of the member service.
 - [`IMemberDirectory<TResourceId, TMemberId>`](services.md#imemberdirectorytresourceid-tmemberid) and [`IMemberRolePolicy<TResourceId, TRoleId>`](services.md#imemberrolepolicytresourceid-troleid), which no rules need: who can be made a member, and which roles go to one, as the member service asks.
 - [`IOwnPlaceWork<TResourceId, TMemberId>`](services.md#iownplaceworktresourceid-tmemberid): how the save of a change to the caller's own place begins as the resource's own work. [`ICustomRoleAccess<TResource>`](services.md#icustomroleaccesstresource): whether the caller may change the roles a customer makes for the resource.
+- [`IOwnerRole<in TResource, TRoleId>`](services.md#iownerrolein-tresource-troleid): the role that makes a member an owner, for a resource marked [`OwnersByRoleAttribute`](resource-and-members.md#ownersbyroleattribute).
 
 A port registered before stays, so an application can answer one of them elsewhere. What the rules need and neither the class nor the application answers is refused, as by the other registration. The generated `AddCrateMembership<TContext, TPorts>` calls this, closed over the member class as the other is.
 
@@ -292,7 +294,7 @@ A query filter, by name, that the database's hold function stands in for: a filt
 
 | Member | Summary |
 |---|---|
-| [`MembershipFilterInDatabase(string)`](#membershipfilterindatabasestring) | The primary constructor: the type's summary says what it makes. |
+| [`MembershipFilterInDatabase(string)`](#membershipfilterindatabasestring) | The primary constructor. The summary of the type describes what the constructor makes. |
 | `string Name { get; init; }` | The filter's name, as the model declares it. |
 
 #### `MembershipFilterInDatabase(string)`
@@ -301,7 +303,7 @@ A query filter, by name, that the database's hold function stands in for: a filt
 public MembershipFilterInDatabase(string Name)
 ```
 
-The primary constructor: the type's summary says what it makes.
+The primary constructor. The summary of the type describes what the constructor makes.
 
 **Parameters**
 
@@ -317,7 +319,7 @@ One kind of resource with members, as its registration added it: which context m
 
 | Member | Summary |
 |---|---|
-| [`MembershipRegistration(Type, Type, Type, Type, MembershipRules)`](#membershipregistrationtype-type-type-type-membershiprules) | The primary constructor: the type's summary says what it makes. |
+| [`MembershipRegistration(Type, Type, Type, Type, MembershipRules)`](#membershipregistrationtype-type-type-type-membershiprules) | The primary constructor. The summary of the type describes what the constructor makes. |
 | [`MembershipRegistration(Type, Type, Type, Type, MembershipRules, IReadOnlyList<Type>)`](#membershipregistrationtype-type-type-type-membershiprules-ireadonlylisttype) | The resource, with the kinds of its places that something answers in C#. |
 | `Type Context { get; init; }` | The context that maps the resource and its members. |
 | `Type Resource { get; init; }` | The resource's aggregate. |
@@ -337,7 +339,7 @@ public MembershipRegistration(
     MembershipRules Rules)
 ```
 
-The primary constructor: the type's summary says what it makes.
+The primary constructor. The summary of the type describes what the constructor makes.
 
 **Parameters**
 
@@ -505,7 +507,7 @@ Everything else, every other column, the keys and the index, is named as the con
 
 | Member | Summary |
 |---|---|
-| [`MemberTableNames(string?, string?, string?)`](#membertablenamesstring-string-string) | The primary constructor: the type's summary says what it makes. |
+| [`MemberTableNames(string?, string?, string?)`](#membertablenamesstring-string-string) | The primary constructor. The summary of the type describes what the constructor makes. |
 | `string? Members { get; init; }` | The table of the members. Left out, it is named after the resource and the property that holds its members: `DocumentShares` for `Document.Shares`. |
 | `string? Roles { get; init; }` | The table of the roles members hold. Left out, it is named after the member class: `DocumentShareRoles` for `DocumentShare`. |
 | `string? MemberColumn { get; init; }` | The column that holds who the member is, for an application whose word for a member is its own: `UserId`, `StaffCode`. Left out, it is named as the context names the property `MemberId`. |
@@ -516,7 +518,7 @@ Everything else, every other column, the keys and the index, is named as the con
 public MemberTableNames(string? Members = null, string? Roles = null, string? MemberColumn = null)
 ```
 
-The primary constructor: the type's summary says what it makes.
+The primary constructor. The summary of the type describes what the constructor makes.
 
 **Parameters**
 
@@ -539,7 +541,9 @@ A model may map several kinds of resource with members, each marked on its own e
 | `MembersAnnotation = "DDDToolkit:Membership:Members"` | The annotation `HasMembers` leaves on a resource's entity type: the name of the property that holds its members. |
 | `OwnerAnnotation = "DDDToolkit:Membership:Owner"` | The annotation `HasMembers` leaves on a resource's entity type: the name of the property that holds its owner. |
 | `PlacesAnnotation = "DDDToolkit:Membership:Places"` | The annotation `HasMembers` leaves on the entity type of a resource that says where it hangs: the names of the properties it marks `[At]`, one for each kind of place, ordered by name, as a `string` array. |
+| `MembersFromAnnotation = "DDDToolkit:Membership:MembersFrom"` | `HasMembers` writes this annotation on the entity type of a resource whose members come from a place. The value is the name of the property marked `[At(MembersComeFromHere = true)]`. |
 | `RoleOfAnnotation = "DDDToolkit:Membership:RoleOf"` | The annotation `IsCustomRole` leaves on the entity type of a role class: the full name of the resource the roles are of, as its template names it. |
+| `IdProperty = "Id"` | The name of the property with the id of an aggregate. |
 | [`MembersOf(IEntityType)`](#membersofientitytype) | The members of `resource`, as `HasMembers` mapped them, or `null` for an entity type it was not called on. |
 | [`For(IModel, Type)`](#forimodel-type) | The resource whose members are of `memberClass`, with those members, or `null` when `model` maps no such resource: a context of another module. |
 
@@ -558,7 +562,7 @@ The members of `resource`, as `HasMembers` mapped them, or `null` for an entity 
 **Exceptions**
 
 - `ArgumentNullException`: `resource` is null.
-- `InvalidOperationException`: The entity type is marked, and the model no longer has what the mark names: the mapping was changed after `HasMembers`. Or the resource was given another key after its members were mapped, which does not reach their tables. Or the model maps two role classes for the resource, or a role class without what `IsCustomRole` maps of it.
+- `InvalidOperationException`: The entity type is marked, and the model no longer has what the mark names: the mapping was changed after `HasMembers`. Or the resource was given another key after its members were mapped, which does not reach their tables. Or the model maps two role classes for the resource, or a role class without what `IsCustomRole` maps of it. Or the members come from a place that the model does not map with members of the same member id.
 
 #### `For(IModel, Type)`
 
@@ -587,37 +591,38 @@ A resource with its members, as one model maps them with `HasMembers`: the resou
 
 | Member | Summary |
 |---|---|
-| [`MemberMapping(IEntityType, INavigation, IProperty, IEntityType, IEntityType, IReadOnlyList<IProperty>, IEntityType?)`](#membermappingientitytype-inavigation-iproperty-ientitytype-ientitytype-ireadonlylistiproperty-ientitytype) | The primary constructor: the type's summary says what it makes. |
+| [`MemberMapping(IEntityType, INavigation, IProperty?, IEntityType, IEntityType, IReadOnlyList<IProperty>, IEntityType?)`](#membermappingientitytype-inavigation-iproperty-ientitytype-ientitytype-ireadonlylistiproperty-ientitytype) | The primary constructor. The summary of the type describes what the constructor makes. |
 | `IEntityType Resource { get; init; }` | The resource's entity type: the application's aggregate. |
 | `INavigation Navigation { get; init; }` | The resource's collection of members. |
-| `IProperty Owner { get; init; }` | The resource's property that holds its owner, as a member is known. |
+| `IProperty? Owner { get; init; }` | The resource's property that holds its owner, as a member is known, or `null` for a resource marked [`OwnersByRoleAttribute`](resource-and-members.md#ownersbyroleattribute). |
 | `IEntityType Members { get; init; }` | The members' entity type, in a table of its own, owned by the resource. |
 | `IEntityType Roles { get; init; }` | The entity type of the roles members hold, in a table of its own, owned by the member. |
 | `IReadOnlyList<IProperty> Places { get; init; }` | The resource's properties that say where it hangs, the ones its class marks `[At]`, one for each kind of place, ordered by name. Empty for a resource that marks none. A permission held from above is compared with them. |
 | `IEntityType? RoleClass { get; init; }` | The entity type of the application's role class for this resource, mapped with `IsCustomRole`, or `null` when the model maps none: the rows a role's permissions are read from, for a resource whose roles are kept. |
+| `MembersFrom? MembersFrom { get; init; }` | The place that the members from outside the organization come from, for a resource that marks a property `[At(MembersComeFromHere = true)]`. `null` for any other resource. |
 | `Type MemberClass { get; }` | The application's member class. |
 | [`PlaceOf(Type)`](#placeoftype) | The place of the kind `kind`: the property whose type, without `Nullable<T>`, is `kind`. |
 
-#### `MemberMapping(IEntityType, INavigation, IProperty, IEntityType, IEntityType, IReadOnlyList<IProperty>, IEntityType?)`
+#### `MemberMapping(IEntityType, INavigation, IProperty?, IEntityType, IEntityType, IReadOnlyList<IProperty>, IEntityType?)`
 
 ```csharp
 public MemberMapping(
     IEntityType Resource,
     INavigation Navigation,
-    IProperty Owner,
+    IProperty? Owner,
     IEntityType Members,
     IEntityType Roles,
     IReadOnlyList<IProperty> Places,
     IEntityType? RoleClass = null)
 ```
 
-The primary constructor: the type's summary says what it makes.
+The primary constructor. The summary of the type describes what the constructor makes.
 
 **Parameters**
 
 - `Resource`: The resource's entity type: the application's aggregate.
 - `Navigation`: The resource's collection of members.
-- `Owner`: The resource's property that holds its owner, as a member is known.
+- `Owner`: The resource's property that holds its owner, as a member is known, or `null` for a resource marked [`OwnersByRoleAttribute`](resource-and-members.md#ownersbyroleattribute).
 - `Members`: The members' entity type, in a table of its own, owned by the resource.
 - `Roles`: The entity type of the roles members hold, in a table of its own, owned by the member.
 - `Places`: The resource's properties that say where it hangs, the ones its class marks `[At]`, one for each kind of place, ordered by name. Empty for a resource that marks none. A permission held from above is compared with them.
@@ -638,6 +643,33 @@ The place of the kind `kind`: the property whose type, without `Nullable<T>`, is
 **Exceptions**
 
 - `ArgumentNullException`: `kind` is null.
+
+### `MembersFrom`
+
+```csharp
+public sealed record MembersFrom
+```
+
+The place that the members of a resource come from. The place is another resource with members in the same model, with the same member id.
+
+| Member | Summary |
+|---|---|
+| [`MembersFrom(IProperty, MemberMapping)`](#membersfromiproperty-membermapping) | The primary constructor. The summary of the type describes what the constructor makes. |
+| `IProperty At { get; init; }` | The property of the resource that holds the id of the place, marked `[At(MembersComeFromHere = true)]`. |
+| `MemberMapping Place { get; init; }` | The place, with its members. |
+
+#### `MembersFrom(IProperty, MemberMapping)`
+
+```csharp
+public MembersFrom(IProperty At, MemberMapping Place)
+```
+
+The primary constructor. The summary of the type describes what the constructor makes.
+
+**Parameters**
+
+- `At`: The property of the resource that holds the id of the place, marked `[At(MembersComeFromHere = true)]`.
+- `Place`: The place, with its members.
 
 ## Queries
 
@@ -917,6 +949,57 @@ It is made by setting its members, which Entity Framework reads back as columns,
 
 Namespace `DTS.Membership.EntityFramework`.
 
+### `IHoldersAtPlace<TResourceId, TPlaceId, TMemberId>`
+
+```csharp
+public interface IHoldersAtPlace<TResourceId, TPlaceId, TMemberId>
+    where TResourceId : struct, IEntityId, IEquatable<TResourceId>
+    where TPlaceId : struct, IEntityId, IEquatable<TPlaceId>
+    where TMemberId : struct, IEntityId, IEquatable<TMemberId>
+```
+
+Who holds a permission at one place, or above it, for one kind of resource that is reached from above ([`MembershipRules.ReachFromAbove`](rules.md#reachfromabove)). [`IPlacesReached<TResourceId, TPlaceId>`](#iplacesreachedtresourceid-tplaceid) returns the places of one caller, and this port returns the people of one place. `HoldersAsync` of the member service calls this port. The access check does not use it. An application registers this port for each kind of place that has an [`IPlacesReached<TResourceId, TPlaceId>`](#iplacesreachedtresourceid-tplaceid), when it calls `HoldersAsync`. This example is for a board that lies at a berth of the harbor. A person can have a hold on the berth, or on a place above the berth.
+
+```csharp
+public IQueryable<UserId> HoldersAt(DbContext context, CurrentUserSnapshot user, string permission, BerthId place)
+    => from path in context.Set<BerthPath>()
+       where path.BerthId == place
+       join hold in context.Set<BerthHold>() on path.AboveId equals hold.BerthId
+       where hold.Permission == permission
+       join person in context.Set<Person>() on hold.UserId equals person.Id
+       where person.Active
+       select person.Id;
+```
+
+**Type parameters**
+
+- `TResourceId`: The id of the resource, for example `BoardId` for a board at a unit.
+- `TPlaceId`: What a place is known by.
+- `TMemberId`: What a member of the resource is known by.
+
+| Member | Summary |
+|---|---|
+| [`HoldersAt(DbContext, CurrentUserSnapshot, string, TPlaceId)`](#holdersatdbcontext-currentusersnapshot-string-tplaceid) | The people who hold `permission` now at `place`, or at a place above it. |
+
+#### `HoldersAt(DbContext, CurrentUserSnapshot, string, TPlaceId)`
+
+```csharp
+IQueryable<TMemberId> HoldersAt(
+    DbContext context,
+    CurrentUserSnapshot user,
+    string permission,
+    TPlaceId place)
+```
+
+The people who hold `permission` now at `place`, or at a place above it. The query returns only active people inside the organization, with a hold that applies now. The member service removes the people whose kind may not hold the permission.
+
+**Parameters**
+
+- `context`: The context the query runs on.
+- `user`: The caller the question is asked for: a signed-in user or system work.
+- `permission`: A permission.
+- `place`: The place of the resource.
+
 ### `IPlacesReached<TResourceId, TPlaceId>`
 
 ```csharp
@@ -950,7 +1033,7 @@ What is above what is the application's to know: the package compares where a re
 
 **Type parameters**
 
-- `TResourceId`: The id of the kind of resource that sits somewhere.
+- `TResourceId`: The id of the resource, for example `BoardId` for a board at a unit.
 - `TPlaceId`: What a place is known by: what the resource's row stores where it sits.
 
 | Member | Summary |
@@ -979,7 +1062,7 @@ public interface IRolesWithPermission<TResourceId, TRoleId>
     where TRoleId : struct, IEntityId, IEquatable<TRoleId>
 ```
 
-Which of the roles an application keeps give a permission, for one kind of resource whose rules say its roles are kept elsewhere ([`Roles.External`](rules.md#externaldatabasefunction-otherpermissions)). An application implements it over the rows it keeps its roles in, and registers it with the resource.
+The roles that give a permission, for one kind of resource with [`Roles.External`](rules.md#externaldatabasefunction-otherpermissions-ireadonlylistroleset) in its rules. An application implements this interface over the rows of its roles, and registers the implementation with the resource.
 
 It answers a query, not a list: the access questions put it into their own statement, where it becomes a subquery next to the member rows, so what a caller holds stays one statement. It is therefore asked with the context that statement runs on, and answers over rows that context maps, the application's own or the ones another module lets it read:
 
@@ -1012,5 +1095,5 @@ The roles that give `permission` now: those in use, as `user` has them, in its p
 **Parameters**
 
 - `context`: The context the statement runs on: the query is over rows of it.
-- `user`: The caller the question is asked for: a signed-in user.
+- `user`: The caller the question is asked for: a signed-in user, or system work when the member service lists the holders of a permission.
 - `permission`: A permission a member's role can give on the resource.

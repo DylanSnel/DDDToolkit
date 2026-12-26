@@ -60,7 +60,7 @@ AddCrewMember request => MemberAccess.On("projects.crew.manage", request.Project
 await _checks.RequireAsync(message, cancellationToken);
 
 // 5. One statement, as the caller: how the caller holds the permission on that project, and its version
-// 6. Refused with the caller's own reason, projects.not-found, projects.not-permitted or a lost race; or let through
+// 6. Refused with the caller's own reason, Membership.Resource.NotFound, Membership.NotPermitted or a lost race; or let through
 // 7. The handler saves the new crew member, and Postgres asks the policies of projects."ProjectCrewMembers"
 ```
 
@@ -98,7 +98,7 @@ runs, and the statement sent to Postgres.
 <div data-interactive="RequestWalkthrough">
 
 > [!TIP]
-> On the [docs site](https://dylansnel.github.io/DDDToolkit/docs/how-a-request-is-checked) this is a walk-through
+> On the [docs site](https://dylanstechstack.github.io/DDDToolkit/docs/how-a-request-is-checked) this is a walk-through
 > you can click through. Pick a request, a caller and a situation, and step through the seven layers. The walk-through
 > shows only what is on this page. The tables in
 > [Results for each request and caller](#results-for-each-request-and-caller) give the same answers.
@@ -129,9 +129,9 @@ handler then reads the same constant. `AddCrewMember` names the catalogue's cons
 
 ```csharp
 [InTenant]
-public sealed record OrganizationUnits : IQuery<IReadOnlyList<OrganizationService.UnitInTree>>, ITenantsRequest;
+public sealed record OrganizationUnits : IResultQuery<IReadOnlyList<OrganizationService.UnitInTree>>, ITenantsRequest;
 
-public sealed record AddOrganizationUnit([AtUnit(TenancyPermissions.UnitsManage)] OrganizationUnitId Parent, string Name, UnitKind? Kind) : ICommand<OrganizationUnit>, ITenantsRequest;
+public sealed record AddOrganizationUnit([AtUnit(TenancyPermissions.UnitsManage)] OrganizationUnitId Parent, string Name, UnitKind? Kind) : IResultCommand<OrganizationUnit>, ITenantsRequest;
 
 [RequiresPermission(RequiredPermission)]
 public sealed record RenameSeat([OrOwn] SeatId Seat, string? DisplayName) : ICommand<Seat>, ITenantsRequest
@@ -159,7 +159,7 @@ public sealed record TenantAuditLog(TenantId Tenant, PagingArguments Paging) : I
 }
 
 [SignedIn]
-public sealed record RegisterOrganization(string Slug, string Name, string AdministratorName) : ICommand<Tenant>, ITenantsRequest;
+public sealed record RegisterOrganization(string Slug, string Name, string AdministratorName) : IResultCommand<Tenant>, ITenantsRequest;
 ```
 
 Each attribute stands for one method call, and the property can return the same call. Written with the property, the
@@ -168,12 +168,12 @@ sample's four requests and the registration look as below. The sample does not w
 one way of writing each requirement.
 
 ```csharp
-public sealed record OrganizationUnits : IQuery<IReadOnlyList<OrganizationService.UnitInTree>>, ITenantsRequest
+public sealed record OrganizationUnits : IResultQuery<IReadOnlyList<OrganizationService.UnitInTree>>, ITenantsRequest
 {
     AccessRequirement IRequireAccess.RequiredAccess => TenancyAccess.InTenant();
 }
 
-public sealed record AddOrganizationUnit(OrganizationUnitId Parent, string Name, UnitKind? Kind) : ICommand<OrganizationUnit>, ITenantsRequest
+public sealed record AddOrganizationUnit(OrganizationUnitId Parent, string Name, UnitKind? Kind) : IResultCommand<OrganizationUnit>, ITenantsRequest
 {
     AccessRequirement IRequireAccess.RequiredAccess => TenancyAccess.AtUnit(TenancyPermissions.UnitsManage, Parent);
 }
@@ -190,7 +190,7 @@ public sealed record AddCrewMember(ProjectId Project, SeatId Seat, ProjectRoleId
     AccessRequirement IRequireAccess.RequiredAccess => MemberAccess.On(ProjectPermissionNames.ManageCrew, Project, ExpectedVersion);
 }
 
-public sealed record RegisterOrganization(string Slug, string Name, string AdministratorName) : ICommand<Tenant>, ITenantsRequest
+public sealed record RegisterOrganization(string Slug, string Name, string AdministratorName) : IResultCommand<Tenant>, ITenantsRequest
 {
     AccessRequirement IRequireAccess.RequiredAccess => AccessRequirement.SignedIn();
 }
@@ -303,14 +303,16 @@ a module adds come after it, in the order they were added.
 |---|---|---|
 | `CurrentUserAccessCheck` | every set, first | `SignedIn()`, `Own(value)`, `OwnerOf(id)` |
 | Tenancy's check of operators | `services.AddTenancyAccess<ITenantsRequest, TenantsContext>()` | `Operator()`, `Operator(tenant)` |
+| Tenancy's check of the tenant | the same call | `InTenant()`, `InTenant(tenant)` |
 | `TenancyAccessCheck` over `TenantsContext` | the same call | every other `TenancyRequirement` |
 
 | The Projects module's set, for `IProjectsRequest` | Added by | Decides |
 |---|---|---|
 | `CurrentUserAccessCheck` | every set, first | `SignedIn()`, `Own(value)`, `OwnerOf(id)` |
 | Tenancy's check of operators | `services.AddTenancyAccess<IProjectsRequest, ProjectsContext>()` | `Operator()`, `Operator(tenant)` |
+| Tenancy's check of the tenant | the same call | `InTenant()`, `InTenant(tenant)` |
 | `TenancyAccessCheck` over `ProjectsContext` | the same call | every other `TenancyRequirement` |
-| `MemberAccessCheck<Project, ProjectId>` | `services.AddProjectMemberAccess<IProjectsRequest>()`, generated for the project's members | `MemberAccess<ProjectId>`: `On`, `Sees`, `SeenWith` |
+| `MemberAccessCheck<Project, ProjectId>` | `services.AddProjectMemberAccess<IProjectsRequest>()`, generated for the project's members | `MemberAccess<ProjectId>`: `On`, `OnEach`, `OnAny`, `Sees`, `SeenWith` |
 | `ProjectsAccessCheck` | `services.AddAccessCheck<IProjectsRequest, ProjectsAccessCheck>()` | `ProjectsRequirement`, the module's own case |
 
 Each check's `Decides` method is a type test on the requirement, such as `requirement is TenancyRequirement`. It reads
@@ -397,11 +399,11 @@ statement is sent. Only four cases read from the database.
 | `SignedIn()` | the core's `CurrentUserAccessCheck` | Nothing. It looks at the caller's token. | `Access.NotSignedIn`, 403 |
 | `Own(seat)` | the core's `CurrentUserAccessCheck` | Nothing. It compares with the caller's seat in the tenant, found when the request came in. | `Access.NotOwn`, 403 |
 | `OwnerOf(board)` | the core's `CurrentUserAccessCheck` | One statement, sent by the storage: the owner column of the one row, read as the caller. Nothing for a caller who has no value of the owner's type. | `Access.NotOwn`, 403. `Access.NotFound`, 404, for a row the caller cannot see ([The owner of an aggregate](access-requirements.md#the-owner-of-an-aggregate)) |
-| `InTenant()` | Tenancy's | Nothing. The seat was found when the request came in. | The caller's own reason, such as `Tenancy.NotSeated`, 403 |
+| `InTenant()`, `InTenant(tenant)` | Tenancy's check of the tenant | Nothing. The seat was found when the request came in. | The caller's own reason, such as `Tenancy.NotSeated`, 403. `Tenancy.Tenant.Mismatch`, 400, for a `[ForTenant]` member that names another tenant. |
 | `AtTenant(permission)` | Tenancy's | One statement for a seat: the permission at the tenant's root. Nothing for system work in the tenant, which holds every permission there. | `Tenancy.NotPermitted` with the permission, 403 |
 | `AtUnit(permission, unit)` | Tenancy's | One statement for a seat: the permission at the unit or above it. For system work in the tenant: whether the unit belongs to the tenant. | `Tenancy.NotPermitted` with the permission and the unit, 403 |
 | `Operator()`, `Operator(tenant)` | Tenancy's check of operators | Nothing. It looks at the token's role, and compares the tenant the request names with the command's `[ForTenant]` member. | `Tenancy.OperatorsOnly`, 403. `Tenancy.Tenant.Mismatch`, 400, for a request that names another tenant than the command. |
-| `On(permission, project, version)` | Membership's | One statement: the project as the caller sees it, how the caller holds the permission there, and the project's version. Nothing for a caller who is nobody. | For nobody, the caller's own reason. For a project the caller cannot see, `projects.not-found`, 404. Without the permission, `projects.not-permitted` with the permission, 403. Then a changed version, 409. |
+| `On(permission, project, version)` | Membership's | One statement: the project as the caller sees it, how the caller holds the permission there, and the project's version. Nothing for a caller who is nobody. | For nobody, the caller's own reason. For a project the caller cannot see, `Membership.Resource.NotFound`, 404. Without the permission, `Membership.NotPermitted` with the permission, 403. Then a changed version, 409. |
 | `All(...)`, `Any(...)` | the set, case by case | What each case reads, in order, until the result is known | For `All`, the refusal of the first failing case. For `Any`, one `Access.Refused` with each case's reason, 403. |
 
 Membership's check always tests in this order: nobody, not found, not permitted, version. So a caller who cannot see a
@@ -432,13 +434,11 @@ switch (requirement)
 
 ```csharp shortened
 // TenancyAccessCheck, Tenancy.EntityFramework, shortened
-public bool Decides(AccessRequirement requirement) => requirement is TenancyRequirement && !IsOperatorCase(requirement);
+public bool Decides(AccessRequirement requirement)
+    => requirement is TenancyRequirement && !IsOperatorCase(requirement) && !IsTenantCase(requirement);
 
 switch (requirement)
 {
-    case TenancyRequirement.InTenant:
-        _ = access.CurrentTenant.Id;                          // a seat here, or system work here
-        break;
     case TenancyRequirement.AtTenant required:
         _ = access.CurrentTenant.Id;                          // nobody is refused without a statement
         if (!await HoldsAtTenantAsync(required.Permission, cancellationToken))
@@ -451,6 +451,20 @@ switch (requirement)
         break;
     default:
         throw new InvalidOperationException("... which Tenancy's access check does not decide ...");
+}
+```
+
+```csharp shortened
+// TenancyTenantCheck, Tenancy, shortened. The check decides InTenant() and InTenant(tenant).
+switch (requirement)
+{
+    case TenancyRequirement.InTenant:
+        _ = access.CurrentTenant.Id;                          // a seat here, or system work here
+        break;
+    case TenancyRequirement.InTenant<TTenantId> required:
+        if (!access.CurrentTenant.Id.Equals(required.Tenant))   // [ForTenant] names another tenant
+            throw TenancyRefusals.Refuse(TenancyRefusals.TenantMismatch).ToException();
+        break;
 }
 ```
 
@@ -476,10 +490,10 @@ return TenancyWork.BeginOperatorIn<TTenantId, TSeatId>(required.Tenant, operator
 public bool Decides(AccessRequirement requirement) => requirement is MemberAccess<ProjectId>;
 
 case MemberAccess<ProjectId>.On required:
-    var hold = await access.RequireAsync(required.Resource, required.Permission, cancellationToken);
+    var hold = (await access.RequireAsync(required.Resource, required.Permission, cancellationToken)).Value;
     //   nobody                         -> the caller's own refusal, Tenancy.NotSeated
-    //   does not see the project       -> projects.not-found
-    //   sees it, does not hold the permission -> projects.not-permitted
+    //   does not see the project       -> Membership.Resource.NotFound
+    //   sees it, does not hold the permission -> Membership.NotPermitted
     if (required.ExpectedVersion is { } expected && expected != hold.Version)
         throw new ConcurrencyConflictException(typeof(Project), required.Resource);    // 409, only now
     kept.KeepFor(request, hold);                                 // what the save is held to
@@ -584,7 +598,7 @@ FROM "projects"."Projects" AS p
 WHERE p."Id" = @project
   AND (/* the caller sees it: on the crew, its owner, or projects.view where it sits */)
 LIMIT 1
--- no row: projects.not-found; a row whose AsMember and FromAbove are both false: projects.not-permitted
+-- no row: Membership.Resource.NotFound; a row whose AsMember and FromAbove are both false: Membership.NotPermitted
 ```
 
 ```sql shortened
@@ -663,7 +677,9 @@ using (access.BeginAs(requestUser))                               // access is t
 }
 ```
 
-```sql title="20261219095618_access.tenants.ddd.sql, the caller's seat and tenant, shortened"
+**20261225211315_access.tenants.ddd.sql, the caller's seat and tenant, shortened**
+
+```sql
 CREATE OR REPLACE FUNCTION "tenancy".system_tenant() RETURNS uuid
     LANGUAGE sql STABLE SET search_path = '' AS $function$
 SELECT nullif(pg_catalog.current_setting('tenancy.current_tenant', true), '')::pg_catalog.uuid
@@ -767,7 +783,9 @@ The policies below are copied from the sample's export. The toolkit quotes schem
 insert policy on the units allows a new unit below a parent where the caller holds the permission that manages units.
 This is the same permission at the same unit that the check tested:
 
-```sql title="20261219095618_access.tenants.ddd.sql, the units' insert policy, shortened"
+**20261225211315_access.tenants.ddd.sql, the units' insert policy, shortened**
+
+```sql
 CREATE POLICY "Unit managers add below their units (insert) for authenticated" ON "tenancy"."OrganizationUnits" FOR INSERT TO authenticated
     WITH CHECK (("TenantId" = (SELECT "tenancy".current_tenant())) AND ("ParentId" = ANY (ARRAY(SELECT "tenancy".units_where_i_hold_permission('tenancy.units.manage')))));
 ```
@@ -785,7 +803,9 @@ In both cases Postgres refuses the statement with 42501, `permission denied`, be
 <details>
 <summary>Show the code: the policies and functions the export writes for the units, the seats, the crew and the audit log</summary>
 
-```sql title="20261219095618_access.tenants.ddd.sql, the units' other policies and the function they ask, shortened"
+**20261225211315_access.tenants.ddd.sql, the units' other policies and the function that they call, shortened**
+
+```sql
 CREATE OR REPLACE FUNCTION "tenancy".units_where_i_hold_permission(permission text) RETURNS SETOF uuid
     LANGUAGE sql STABLE SECURITY DEFINER SET search_path = '' AS $function$
 SELECT DISTINCT p."DescendantId" FROM (SELECT s."TenantId" AS "TenantId", g."SeatId" AS "SeatId", g."UnitId" AS "UnitId", g."RoleId" AS "RoleId", rp."Permission" AS "Permission", g."StartsAt" AS "StartsAt", g."EndsAt" AS "EndsAt"
@@ -809,7 +829,9 @@ CREATE POLICY "Closed to anonymous callers (all) for anon" ON "tenancy"."Organiz
     WITH CHECK (false);
 ```
 
-```sql title="20261219095618_access.tenants.ddd.sql, the seats and the name's column rule, shortened"
+**20261225211315_access.tenants.ddd.sql, the seats and the name's column rule, shortened**
+
+```sql
 CREATE OR REPLACE FUNCTION "tenancy".holds_at_tenant(permission text) RETURNS boolean
     LANGUAGE sql STABLE SECURITY DEFINER SET search_path = '' AS $function$
 SELECT EXISTS (SELECT 1 FROM (SELECT s."TenantId" AS "TenantId", g."SeatId" AS "SeatId", g."UnitId" AS "UnitId", g."RoleId" AS "RoleId", rp."Permission" AS "Permission", g."StartsAt" AS "StartsAt", g."EndsAt" AS "EndsAt"
@@ -844,16 +866,19 @@ CREATE TRIGGER seats_displayname_column_rule BEFORE UPDATE OF "DisplayName" ON "
     EXECUTE FUNCTION "tenancy".seats_displayname_column_rule();
 ```
 
-```sql title="20261217110851_access.projects.ddd.sql, the crew and the function it asks, shortened"
+**20261225211512_access.projects.ddd.sql, the crew and the function that it calls, shortened**
+
+```sql
 CREATE OR REPLACE FUNCTION "projects".projects_where_i_hold(text) RETURNS SETOF uuid
     LANGUAGE sql STABLE SECURITY DEFINER SET search_path = '' AS $function$
+WITH licensed AS MATERIALIZED (SELECT "tenancy".licence_allows($1) AS allowed)
 SELECT holding.id FROM "projects".projects_as_member_with($1) AS holding(id)
 UNION
 SELECT DISTINCT m."ProjectId" FROM "projects"."ProjectCrewMembers" m WHERE $1 = 'projects.view' AND m."SeatId" = (SELECT "tenancy".current_seat()) AND m."StartsAt" <= pg_catalog.now() AND (m."EndsAt" IS NULL OR m."EndsAt" > pg_catalog.now()) AND (m."Kind" IN ('guest') OR m."InOrganization")
 UNION
 SELECT r."Id" FROM "projects"."Projects" r WHERE $1 IN ('projects.view', 'projects.edit', 'projects.close', 'projects.crew.manage', 'projects.guests.manage') AND r."OwnerSeatId" = (SELECT "tenancy".current_seat())
 UNION
-SELECT r."Id" FROM "projects"."Projects" r WHERE $1 IS NOT NULL AND EXISTS (SELECT 1 FROM "tenancy".seat_to_admit((SELECT "tenancy".current_seat())) c WHERE (EXISTS (SELECT 1 FROM (VALUES ('projects.view', 'guest')) AS listed(permission, kind) WHERE listed.permission = $1 AND listed.kind = c."Kind") OR c."InOrganization")) AND r."UnitId" IN (SELECT reached.place FROM "tenancy".units_where_i_hold_permission($1) AS reached(place))
+SELECT r."Id" FROM "projects"."Projects" r WHERE $1 IS NOT NULL AND (SELECT l.allowed FROM licensed l) AND EXISTS (SELECT 1 FROM "tenancy".seat_to_admit((SELECT "tenancy".current_seat())) c WHERE (EXISTS (SELECT 1 FROM (VALUES ('projects.view', 'guest'), ('projects.close', 'guest')) AS listed(permission, kind) WHERE listed.permission = $1 AND listed.kind = c."Kind") OR c."InOrganization")) AND r."UnitId" IN (SELECT reached.place FROM "tenancy".units_where_i_hold_permission($1) AS reached(place))
 UNION
 SELECT r."Id" FROM "projects"."Projects" r WHERE (SELECT auth.role()) = 'ddd_system_in' AND (SELECT auth.jwt() ->> 'scope') IN ('projects') AND $1 IS NOT NULL
 $function$;
@@ -990,7 +1015,7 @@ its handler refuses everyone else ([System work](access-requirements.md#system-w
 var administrator = access.CurrentUser.Id;                        // read before the system work begins
 if (access.CurrentUser.FindClaim("is_anonymous") == "true")
 {
-    throw TenancyRefusals.Refuse(TenancyRefusals.IdentityRequired).ToException();
+    return new TenancyErrors.IdentityRequired();
 }
 
 using (access.BeginSystem())                                      // system work outside any tenant, begun here
@@ -1001,7 +1026,9 @@ using (access.BeginSystem())                                      // system work
 }                                                                 // the user before it is current again
 ```
 
-```sql title="20261219095618_access.tenants.ddd.sql, the tenant the provisioning writes, shortened"
+**20261225211315_access.tenants.ddd.sql, the tenant the provisioning writes, shortened**
+
+```sql
 CREATE POLICY "Tenancy work writes its tenant (insert) for ddd_system_in" ON "tenancy"."Tenants" FOR INSERT TO ddd_system_in
     WITH CHECK (("Id" = (SELECT "tenancy".system_tenant())) AND ((SELECT auth.jwt() ->> 'scope') = 'tenancy'));
 ```
@@ -1148,8 +1175,8 @@ These tables give the walk-through's answers, request by request. The columns:
 |---|---|---|---|---|
 | Ada, either project, the version she read | let through, because she holds `projects.crew.manage` at the root, which counts from above | `HoldAsync`, one statement | the seat is on the crew. The permissive policy and Membership's lock both allow her. | – |
 | Ada, an old version | a changed version, 409 `concurrency-conflict`. The version is compared only after the check finds that she may act. | `HoldAsync` | none. Read the project again, and decide again. | – |
-| Juno, Pier 7 | `projects.not-permitted`, 403, with the permission. She can see the project, but a surveyor has no permission to manage the crew. | `HoldAsync` | none | refused, 42501. Pier 7 is not in `projects_where_i_hold('projects.crew.manage')` for her, so Membership's lock refuses the row. |
-| Juno, Bay bridge | `projects.not-found`, 404. She cannot see the project, so for her it does not exist. | `HoldAsync`, which returns no row | none | refused, 42501. Membership's lock refuses her row as well. |
+| Juno, Pier 7 | `Membership.NotPermitted`, 403, with the permission. She can see the project, but a surveyor has no permission to manage the crew. | `HoldAsync` | none | refused, 42501. Pier 7 is not in `projects_where_i_hold('projects.crew.manage')` for her, so Membership's lock refuses the row. |
+| Juno, Bay bridge | `Membership.Resource.NotFound`, 404. She cannot see the project, so for her it does not exist. | `HoldAsync`, which returns no row | none | refused, 42501. Membership's lock refuses her row as well. |
 | the new sign-in, Orla, Anonymous | `Tenancy.NotSeated`, 403 | nothing | none | refused, 42501. The crew's policies find no seat for the new sign-in. Orla's role has only `SELECT` on the crew table. `anon` cannot use the schema. |
 | System work, the version it read | let through, because the projects' own work, in its scope, holds every permission | the project and its version | the seat is on the crew, allowed by the policy for system work in its tenant and Membership's lock, which lets the projects' scope through | – |
 | System work, an old version | a changed version, 409 `concurrency-conflict` | the project and its version | none | – |

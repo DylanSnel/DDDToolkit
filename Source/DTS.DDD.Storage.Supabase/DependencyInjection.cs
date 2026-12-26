@@ -3,7 +3,10 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace DTS.DDD.Storage.Supabase;
 
-/// <summary>Registers <see cref="SupabaseStorage"/> as a singleton and as the <see cref="IObjectStorage"/>.</summary>
+/// <summary>
+/// Registers <see cref="SupabaseStorage"/> as a singleton, and as the <see cref="IObjectStorage"/> behind a
+/// <see cref="TracedObjectStorage"/>.
+/// </summary>
 public static class DependencyInjection
 {
     /// <summary>
@@ -20,7 +23,7 @@ public static class DependencyInjection
         ArgumentNullException.ThrowIfNull(services);
         var storage = new SupabaseStorage(options, secretKey, handler);
         services.Replace(ServiceDescriptor.Singleton(storage));
-        services.Replace(ServiceDescriptor.Singleton<IObjectStorage>(storage));
+        services.Replace(ServiceDescriptor.Singleton<IObjectStorage>(new TracedObjectStorage(storage)));
         return services;
     }
 }

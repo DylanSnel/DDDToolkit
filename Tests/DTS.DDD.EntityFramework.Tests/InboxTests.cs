@@ -166,13 +166,52 @@ public sealed class InboxTests(ExplicitCurrentUserPostgres postgres) : IDisposab
             });
             await failing.Should().ThrowAsync<InvalidOperationException>();
 
-            // The next consumer of the same message on the same context, the way the module sink runs them.
+            // The next consumer of the same message on the same context, the way the in-process sink runs them.
             return await inbox.ExecuteOnceAsync(messageId, "search", token => ProjectAsync(context, token));
         });
 
         applied.Should().BeTrue();
         People().Select(p => p.Name.FirstName).Should().Equal(["Ada"], "the failed attempt was rolled back, so its write must not ride along with the next save");
         Rows().Select(r => r.Consumer).Should().Equal("search");
+    }
+
+    /// <summary>
+    /// Entity Framework lists an entity as added before it finds that another instance with the same key is tracked. The
+    /// Add throws, and the entity stays in that list with the state Detached.
+    /// </summary>
+    [Fact]
+    public async Task An_attempt_that_failed_on_a_tracked_key_does_not_fail_the_next_save_on_the_same_context()
+    {
+        using var host = CreateHost();
+        var ada = NewPerson("Ada");
+
+        var applied = await host.InScopeAsync(async (context, services) =>
+        {
+            var inbox = services.GetRequiredService<DomainEventInbox<LibraryContext>>();
+            await inbox.ExecuteOnceAsync(Guid.CreateVersion7(), Consumer, _ =>
+            {
+                context.People.Add(ada);
+                return Task.CompletedTask;
+            });
+
+            var failing = () => inbox.ExecuteOnceAsync(Guid.CreateVersion7(), Consumer, _ =>
+            {
+                context.People.Add(new Person(ada.Id, new PersonName("Copy", "Lovelace"), null, new ValidDateOfBirth(new DateOnly(1815, 12, 10))));
+                return Task.CompletedTask;
+            });
+            await failing.Should().ThrowAsync<InvalidOperationException>().WithMessage("*already being tracked*");
+            context.ChangeTracker.Entries<Person>().Should().ContainSingle().Which.Entity.Should().BeSameAs(ada);
+
+            return await inbox.ExecuteOnceAsync(Guid.CreateVersion7(), Consumer, _ =>
+            {
+                context.People.Add(NewPerson("Rhea"));
+                return Task.CompletedTask;
+            });
+        });
+
+        applied.Should().BeTrue();
+        People().Select(person => person.Name.FirstName).Should().BeEquivalentTo("Ada", "Rhea");
+        Rows().Should().HaveCount(2);
     }
 
     [Fact]

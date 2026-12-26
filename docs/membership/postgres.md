@@ -11,7 +11,9 @@ tutorial sets this up in [steps 3 to 5](tutorial.md#step-3-where-it-is-stored).
 
 ## The six functions
 
-`DTS.Membership.Postgres` writes six functions per resource, from the same rules that the access
+`DTS.Membership.Postgres` writes six functions per resource, and one more for each of two settings
+([`managersWriteMembers`](#managers-write-the-members-without-a-change-rule) and
+[`MembersComeFromHere`](#members-from-a-place)). The package writes the functions from the same rules that the access
 manager and `WhereIHold` read in C#. For `documents`:
 
 | Function | Returns | Your rules call it through |
@@ -322,6 +324,64 @@ CASE WHEN "InOrganization" THEN "DocumentId" IN (SELECT held.id FROM documents_w
 - **`documents_where_i_hold` filters by the caller's own row.** A guest passes the lock for a guest's row only where
   `documents.guests.share` lists `guest` and a role of the guest gives it
   ([A kind outside the organization that manages members](permissions-and-roles.md#a-kind-outside-the-organization-that-manages-members)).
+
+### Managers write the members without a change rule
+
+Each save of the members raises the `Version` of the resource. So the caller needs a row access rule for a change of the
+resource, such as `[RowAccess<Workshop>(RowOperations.Change)]`. That rule also lets the caller change the name of the workshop with SQL.
+
+`managersWriteMembers: true` replaces that rule for the callers who manage the members:
+
+```csharp
+public static MembershipRules Rules { get; } = MembershipRules.For<Workshop>(
+    Roles.External(TenancyFunctions.RolesWithPermission, sets: [...]),
+    managersWriteMembers: true);
+```
+
+The access file then has these policies for `authenticated`:
+
+| Policy | Lets a caller with a permission that manages members |
+|---|---|
+| "Managers raise the version" on the resource | raise the `Version` of the resource. The function `workshops_row_kept` compares the new row with the stored row and refuses a change of another column. |
+| The policies on the two member tables | add, change and remove the rows of the members and of their roles. The lock policies still require the permission that manages the role set of the row. |
+
+The diagram shows a lead of the workshop who saves the members without a rule for a change. Purple marks the policies that the
+setting writes, green a change that Postgres accepts, and red a change that Postgres refuses.
+
+```mermaid
+flowchart LR
+    lead["<b>Workshop lead</b><br/><small>manages the staff</small>"] --> policies["<b>Managers raise the version</b><br/><small>calls workshops_row_kept</small>"]
+    lead --> locks["<b>Member policies</b><br/><small>check the role set</small>"]
+    policies --> version["<b>Version</b><br/><small>raised</small>"]
+    locks --> rows["<b>Two member tables</b><br/><small>rows written</small>"]
+    policies -. refused .-> name["<b>Name of the workshop</b><br/><small>unchanged</small>"]
+    classDef strong fill:#5b2ec933,stroke:#5b2ec9,stroke-width:2px
+    classDef good fill:#1f8a5b26,stroke:#1f8a5b
+    classDef bad fill:#c93c3c24,stroke:#c93c3c
+    class policies,locks strong
+    class version,rows good
+    class name bad
+```
+
+- The default is `false`. The access file then has none of these policies.
+- The caller needs your row access rule for reading the resource. Without a rule for `RowOperations.Read` for `RowAccessRoles.User`,
+  the export writes none of these policies.
+- A signed-in caller with the permission can also write the member rows with SQL. Such a statement does not go through the
+  member service. The checks of the member service that run in C# only, such as an `IMemberRolePolicy`, do not apply to such a statement. Write a restrictive
+  row access rule for a limit that must also hold there.
+- `MembershipRules.For` throws an `ArgumentException` when the setting is `true` and no permission manages members.
+
+The sample uses the setting for the workshops and the shifts. A lead changes the staff of a workshop, and no rule lets a seat change a
+workshop. A foreman changes the people of a shift, and no rule lets a seat change a shift.
+
+### Members from a place
+
+A resource with `[At(MembersComeFromHere = true)]` has one more function, for example `shifts_from_place`. The function takes
+a shift that the caller sees and one seat, and returns the seat when the seat is now on the crew of the project of the shift.
+The functions `shifts_as_member`, `shifts_as_member_with`, `shifts_fellow_members` and `shifts_hold` count the row of a guest only
+while the guest is on that crew. A restrictive policy on the member table refuses a new row for a guest who is not on the crew. The start-up check refuses a
+database without the function. See
+[Members from the crew of a project](beside-an-organization.md#members-from-the-crew-of-a-project).
 
 ### The kind guard
 

@@ -196,7 +196,7 @@ public sealed class RowAccessGenerator : IIncrementalGenerator
             return RowAccessDefinition.Nothing(type);
         }
 
-        if (!IsAggregateRoot(aggregate))
+        if (!CanBeGuarded(aggregate))
         {
             diagnostics.Add(DiagnosticInfo.Create(DiagnosticDescriptors.RowAccessRuleNotOnAggregateRoot, LocationInfo.From(syntax.Identifier), symbol.Name, aggregate.Name));
         }
@@ -325,13 +325,13 @@ public sealed class RowAccessGenerator : IIncrementalGenerator
     }
 
     /// <summary>
-    /// Whether the rule is about an aggregate root the export can find a table for. A package's parent is
-    /// declared a root, but it is abstract and never mapped: the export only knows the application's classes,
-    /// and a rule about the parent would be left out of it without a word. The rule belongs on the class
+    /// Whether the export can write policies for the class: an aggregate root, or a class outside every aggregate, such as
+    /// the entry of a log. The parent of a package is an abstract class without a table. The export reads only the
+    /// application's classes and leaves out a rule about the parent without a diagnostic. The rule belongs on the class
     /// declared with the parent's template.
     /// </summary>
-    private static bool IsAggregateRoot(INamedTypeSymbol type)
-        => EntityDeclarations.IsAggregateRoot(type) && !EntityDeclarations.IsBase(type);
+    private static bool CanBeGuarded(INamedTypeSymbol type)
+        => type is { TypeKind: TypeKind.Class, IsAbstract: false } && !EntityDeclarations.IsBase(type) && !EntityDeclarations.IsEntity(type);
 
     /// <summary>What <c>RowOperations.Change</c> is, the one operation a column rule goes with.</summary>
     private const int ChangeOperation = 4;
@@ -1388,6 +1388,17 @@ public sealed class RowAccessGenerator : IIncrementalGenerator
                 return method.Name == "Call" ? SqlCall(invocation) : SqlRaw(invocation);
             }
 
+            // A set that a generator writes in this compilation has no symbol yet. The check for AccessSet<T>.Any()
+            // therefore runs before the check for Any on a collection of the row.
+            if (invocation is { ArgumentList.Arguments.Count: 0, Expression: MemberAccessExpressionSyntax { Name.Identifier.ValueText: "Any" } filled }
+                && Unwrapped(filled.Expression) is InvocationExpressionSyntax answer
+                && SetOf(answer) is { } anyOf)
+            {
+                return anyOf.Asked is { } parameters
+                    ? "EXISTS (SELECT 1 FROM " + Asked(anyOf, parameters, [], perRow: false) + ")"
+                    : Fail(answer);
+            }
+
             if (invocation.Expression is MemberAccessExpressionSyntax any
                 && ((called is { Name: "Any", ContainingType: { } linq } && linq.ToDisplayString() == "System.Linq.Enumerable")
                     || (called is null && any.Name.Identifier.ValueText == "Any" && IsInheritedCollection(any.Expression))))
@@ -1411,7 +1422,7 @@ public sealed class RowAccessGenerator : IIncrementalGenerator
 
             if (SetOf(invocation) is not null)
             {
-                // A set is asked whether it holds a value, and nothing else.
+                // A rule can call only Contains and Any on a set.
                 return Fail(invocation);
             }
 

@@ -99,6 +99,8 @@ public sealed partial record OutOfStock(string Sku, int Available) : ConflictErr
 - `Message` fills each placeholder from the property with the same name, with the invariant culture:
   `new OutOfStock("tea", 5).Message` is `Only 5 left of tea.`. A placeholder may carry a format, such as
   `{Price:0.00}`. `{{` and `}}` are literal braces.
+- A placeholder of a single value object prints its `Value`. `{Email}` of an `EmailAddress Email` prints
+  `rhea@harborworks.test`. The `ToString()` of the record would print `EmailAddress { Value = ... }`.
 - `Arguments` holds each public property of the record and of its own base records, by name. The properties of `Error`
   and its five kinds are no arguments, so `Failures` of `InvalidError` is not among them. Here those
   are `Sku` and `Available`. A localizer fills its translated template for `Stock.Item.OutOfStock` from them.
@@ -232,6 +234,16 @@ two things for such a request:
   code that throws an `ErrorException` gives a failed result with the error of the exception. The handler does not run
   after a refused check. An invalid value object that throws an `InvalidValueObjectException` gives an `InvalidError`
   with the code `Validation.Value-Invalid`, the name of the value object as the argument `ValueObject`, and its failures.
+- **A handler returns the same error for input from outside.** `ToValidResult()` converts a value object into its
+  twin, or returns that `InvalidError` without a throw:
+
+  ```csharp
+  var email = EmailAddress.Create(command.Email).ToValidResult();
+  if (!email.TryGetValue(out var address))
+  {
+      return email.Error;
+  }
+  ```
 - **Every failure is logged.** The line names the request, the error type and the code:
   `ReserveStock gave NotFoundError stock.unknown`. It leaves out the message and the arguments, because they may hold
   personal data such as an address.
@@ -271,6 +283,35 @@ is. An `InvalidError` with failures is one error with the first failure, and eve
 
 ```json
 { "message": "There is no stock with SKU tea.", "extensions": { "code": "Stock.Item.Unknown", "kind": "NOT_FOUND", "arguments": {} } }
+```
+
+A paged field returns HotChocolate's `PageConnection<T>`, because HotChocolate's generator writes the connection type only
+for a resolver that returns the connection itself. `ToConnectionAsync()` in `DTS.DDD.HotChocolate.Paging` takes the
+`Result<Page<T>>` of the request. A page becomes the connection. An error becomes the same coded GraphQL error:
+
+```csharp
+[UseConnection(IncludeTotalCount = true)]
+public static async Task<PageConnection<Reservation>> GetReservationsAsync(
+    [Parent] Warehouse warehouse, PagingArguments paging, ISender sender, CancellationToken cancellationToken)
+    => await sender.Send(new ListReservationsQuery(warehouse.Id, paging), cancellationToken).ToConnectionAsync();
+```
+
+The Tenancy sample of DTS Pro pages its workshops in this way, in `WorkshopsPagedQueries`.
+
+The diagram shows the two outcomes of `ToConnectionAsync()` for this field. Purple is the call, green is the connection of a
+page, and red is the error of a failed result:
+
+```mermaid
+flowchart LR
+    request["<b>ListReservationsQuery</b><br/><small>Result of a page</small>"] --> call["<b>ToConnectionAsync()</b><br/><small>in the resolver</small>"]
+    call -->|page| page["<b>PageConnection</b><br/><small>nodes, pageInfo, totalCount</small>"]
+    call -->|error| error["<b>GraphQL error</b><br/><small>Stock.Warehouse.NotFound</small>"]
+    classDef strong fill:#5b2ec933,stroke:#5b2ec9,stroke-width:2px
+    classDef good fill:#1f8a5b26,stroke:#1f8a5b
+    classDef bad fill:#c93c3c24,stroke:#c93c3c
+    class call strong
+    class page good
+    class error bad
 ```
 
 A `[NodeResolver]` may return a `Result<T>` as well. `node(id:)` and `nodes(ids:)` answer the value of a success. A

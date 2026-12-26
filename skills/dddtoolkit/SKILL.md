@@ -46,6 +46,10 @@ Three consequences for how you work:
   `CurrentTenant<TTenantId, TSeatId>` of DTS Pro has `Id` and `IdOrNull`, and `Seat` and `SeatOrNull`. Do not write a
   `RequireX()`, `FindX()` or `TryGetX(out ...)` member for such a value. A lookup with an argument, such as
   `FindClaim(path)`, stays a method.
+- A string that the code uses in one place is written inline, for example the path in `app.MapGraphQL("/graphql")`.
+  A `const` holds a string that two or more places use, so the places stay equal. A `const` that carries an
+  attribute, such as a limit of a `[RateLimits]` class, stays a `const`. A list of values that change together, such
+  as the colours of a mail theme, stays a class of constants.
 
 Namespaces:
 
@@ -135,14 +139,22 @@ public partial record Address
   `bool Validate()` for a plain yes or no. With `DTS.DDD.FluentValidation` referenced, write the rules
   in a nested `partial class Validator { public Validator() => RuleFor(x => x.Value).EmailAddress(); }`
   instead. Validation is synchronous and sees one value object only.
+- A value object is invalid when a value object in one of its properties is invalid. The generator writes that check,
+  also without a `Validator`. A hand-written `Validate(ValidationErrorBuilder)` or the package `DTS.DDD.FluentValidation`
+  turns the generated check off.
 - An invalid instance may exist; `IsValid` says whether it is. The twin (`ValidEmailAddress`,
   `ValidMoney`) can only hold a value that passed. Take the twin where a method needs a checked value:
   `public Order(OrderId id, ValidAddress shipTo)`.
 - Getting the twin:
   - `ToValid()` throws `InvalidValueObjectException`. Use it where an invalid value is a bug.
+  - `ToValidResult()` returns `Result<TValid>`: the twin, or `Validation.Value-Invalid` with the failures. A request
+    handler uses it for input from outside and returns `result.Error`.
   - `TryToValid(out var valid, out var errors)` never throws. Use it for input from outside. For a whole
     request, gather `errors.Prefixed("shipTo")` into one list and return
     `Results.ValidationProblem(errors.ToErrorDictionary())`.
+- A plain value and its twin are never equal. For example, `Email == email` is false for a loaded `EmailAddress` and
+  a `ValidEmailAddress` with the same `Value`. Write `Email?.Value == email.Value`, or compare the components. Diagnostic
+  DDD00131 warns about the comparison.
 - A single value object's `ToString()` is the record's, listing its validation state too. Print
   `email.Value`.
 - Change a value with the generated `money.With(amount: 12.50m)`. A `with { }` expression only compiles
@@ -380,14 +392,15 @@ and takes nothing from the check. Do not write an access check in a handler.
 | a signed-in user | `[SignedIn]` |
 | a permission without a marker | `[RequiresPermission(permission)]` |
 | a permission at the place the member names | a package's permission marker on the member: `[AtUnit(permission)]`, `[OnResource(permission)]` |
+| a permission at one unit or more, or on one resource or more | a package's attribute on the request: `[AtAnyUnit(permission)]`, `[OnAnyResource<TResourceId>(permission)]` |
 | the caller's own value, or the request's only permission | `[OrOwn]` on the member |
 | the caller's own value, or one of several permissions | `[OrOwn<TResource>]` on the member |
-| the caller's own value only | `[OwnOnly]` on the request and `[Own]` on the member |
+| the caller's own value only | `[Own]` on the member. `[OwnOnly]` on the request is optional. |
 | an operator of the application | `[Operator]`, with `[ForTenant]` on the tenant the request names |
 
-- Use `[OwnOnly]` and `[OrOwn]` for "the caller's own". A handler that compares `user.Id` or the caller's
+- Use `[Own]` and `[OrOwn]` for "the caller's own". A handler that compares `user.Id` or the caller's
   seat with a member of the request by hand repeats what the check does, and gets the suggestion DDD00120. Example:
-  `[OwnOnly] public sealed record CloseAccount([Own] UserId User) : IAccountsRequest;`.
+  `public sealed record CloseAccount([Own] UserId User) : IAccountsRequest;`.
 - An `IOwnedByCurrentUser<T>` returns the caller's own value of a type. The core has one for a `Guid` and for an id
   marked `[UserId]`, and Tenancy has one for its seat id. Do not write one for the user id: mark the id `[UserId]`. For
   another type, an application registers its own with `services.AddOwnedByCurrentUser<T, THandle>()`.
@@ -441,6 +454,28 @@ and takes nothing from the check. Do not write an access check in a handler.
   `app.MapSupabaseBff(signInLimit: HarborRateLimits.SignIn)`.
 - Write a string as the argument and DDD00129 reports it. The counters live in the memory of one process.
 
+## Traces and metrics
+
+- The mediator starts an activity on the source `DTS.DDD` for each command, query and request, named after the type
+  (`EditSeatProfileCommand`), with `dts.request.kind`. A failed `Result` or a refusal adds `dts.error.code` and leaves
+  the status unset. Any other exception sets status Error and `error.type`.
+- The histogram `dts.request.duration` (seconds) on the meter `DTS.DDD` has `dts.request.name`, `dts.request.kind`,
+  `dts.request.outcome` (`ok`, `failed`, `canceled`, `fault`) and `dts.error.code`. It has no tenant or user.
+- `DtsTelemetry` in `DTS.DDD.Telemetry` holds the names. Add them with `tracing.AddSource(DtsTelemetry.SourceName)` and
+  `metrics.AddMeter(DtsTelemetry.MeterName)`, or call `builder.AddDtsOpenTelemetry()` of the DTS Pro package
+  `DylansTechStack.Pro.OpenTelemetry`, which adds every `DTS.*` source and meter and Npgsql. Do not write a pipeline
+  behavior that starts an activity per request.
+- The save writes the W3C `traceparent` of the current activity to `OutboxMessages.TraceParent`. `OutboxProcessor`
+  delivers each row in a `Consumer` activity named `{EventName} process` with that parent, so event handlers show in
+  the trace of the request. An outbox table of an earlier version needs the column (`string?`, 128).
+- `TracedObjectStorage` wraps an `IObjectStorage` with one activity per call on `DTS.DDD.Storage`. `AddSupabaseStorage`
+  registers it. Communication of DTS Pro writes activities on `DTS.Communication`. Neither writes an address or a path.
+- For GraphQL spans call `AddDtsInstrumentation()` of `DylansTechStack.Pro.OpenTelemetry.HotChocolate` on the GraphQL
+  server. `AddDtsInstrumentation()` leaves the variables and the document out of the spans, because both can hold a
+  token.
+- A log message names the route template (`RouteEndpoint.RoutePattern.RawText`), never `Request.Path`, because a path
+  can hold a token.
+
 ## Results and errors
 
 A handler returns a `Result<T>` (or `Result` without a value) of `DTS.DDD.Results` and does not throw for an answer
@@ -459,7 +494,8 @@ return item.Reserve(command.Quantity);                // so does a value
 
 - An error derives from one of five kinds: `InvalidError`, `NotPermittedError`, `NotFoundError`, `ConflictError`,
   `UnexpectedError`. `error.Kind()` returns the `ErrorKind`.
-- `[ErrorCode(code, message)]` on a `partial record` writes `Code`, `Message` and `Arguments`. `Field = "sku"` names
+- `[ErrorCode(code, message)]` on a `partial record` writes `Code`, `Message` and `Arguments`. A placeholder of a single
+  value object, such as `{Email}`, prints its `Value`. `Field = "sku"` names
   the input, and `Error.Field` returns it. DDD00112 to DDD00114 report a wrong record.
 - `SchemaErrorCodes.For(executor.Schema)` (DTS.DDD.HotChocolate) lists the error codes of the assemblies that build a
   schema and of the assemblies they reference: the `[ErrorCode]` records, the errors of each `IErrorCatalog` that
@@ -494,6 +530,9 @@ return item.Reserve(command.Quantity);                // so does a value
   (`dotnet_diagnostic.DDD00124.severity = warning`). DDD00123 reports `[ExtendObjectType("Query")]` where root fields
   are static methods with `[Query]`. DDD00124 reports a command whose name does not end in `Command` and a query whose
   name does not end in `Query`.
+- Hide a member of an entity from GraphQL with `[Bookkeeping]` (stored) or `[Internal]` (never stored) on the member.
+  `descriptor.Field(x => x.Member).Ignore()` in the type class of an entity is DDD00130. A member of a package's
+  template gets the attribute in the package. DTS Pro's Tenancy templates mark `TenantId` `[Bookkeeping]`.
 - A `[NodeResolver]` returns the `Result<T>` of its query. `node(id:)` answers `null` with the coded error after a
   failure. Do not write `IsSuccess ? Value : null`, which drops the error.
 - `result.FirstOr(error)` turns a `Result<IReadOnlyList<T>>` or `Result<IEnumerable<T>>` into a `Result<T>`: the first
@@ -519,6 +558,11 @@ public sealed partial record InviteSeatCommand([MaskEmail] string Email, [Mask(4
 
 - `[Secret]` prints `***`. Use it for a token, a key, or a link that carries one.
 - `[Mask(n)]` prints the first `n` characters, 3 by default. `[MaskEmail]` prints the first character and the domain.
+- On a single value object, such as `[MaskEmail] EmailAddress Email`, the mask reads `Value`. The value object needs no
+  `ToString()` override.
+- The attributes can also mark the type. `[MaskEmail]` on `EmailAddress` masks every record member of that type. A
+  log argument `logger.LogInformation("{Email}", email)` and a `[LogProperties]` property without the attribute still
+  write the full address.
 - The attributes also work in a source-generated `[LoggerMessage]` with `[LogProperties]`.
   `builder.Services.AddRedaction(redaction => redaction.SetDDDToolkitRedactors())` makes the log properties print the
   same text as `ToString()`.
@@ -531,8 +575,401 @@ application checks access before it calls the storage. Full page: `supabase-stor
 
 An application with a table of its files uses Storage of DTS Pro (`DylansTechStack.Pro.Storage`): a class declared
 `[StoredFileAggregate<StoredFileId>]`, kinds as `FileKind` in code, `StorageService.StartUploadAsync` and
-`CompleteUploadAsync` for an upload, slots for one file per target, `UsageAsync`, and `StorageSweep` for the clean-up.
-Do not write a table of files, a key scheme or an image check by hand. Full page: `storage/overview`.
+`CompleteUploadAsync` for an upload (`CompleteUploadAsync(id, kind, target)` in the command that owns the slot), slots for one file per target, `UsageAsync`, and `StorageSweep` for the clean-up.
+With `AddStorageTenancy`, `StorageSweep` runs once in each active or suspended tenant, as system work in that tenant. The sweep skips an archived tenant. Write no `[RowAccess]` rule for the sweep.
+The package `DylansTechStack.Pro.Storage.DataLoaders` gives `StoredFileByIdDataLoader`, `StoredFileBySlotDataLoader`
+(key `FileSlot(kind, targetId)`) and `StoredFileUrlDataLoader`, registered with `services.AddStorageDataLoaders()`.
+`StorageOptions.PathPrefix` sets the first segment of every new object path, such as `tenancy`. Each module that
+shares a bucket sets its own prefix. In a host with two modules that store files, each module calls
+`services.AddStorage<InspectionFile>(options => ...)` with its stored file class, so each class has its own kinds and prefix.
+One of the modules renames its classes with `[assembly: TemplateFacadeName("StorageService", "InspectionStorage")]`.
+Do not write a table of files, a key scheme or an image check by hand. Full page:
+`storage/overview`.
+
+## Background jobs and PDF files
+
+Work that takes too long for a request, such as the PDF of an inspection, is a job of DTS Pro (`DylansTechStack.Pro.Jobs`). Do not
+write a job table or a polling `BackgroundService` by hand.
+
+- Declare the class with `[JobAggregate<JobId>]`, map it with `modelBuilder.AddJobs(Database, scope: job => job.TenantId)`, and
+  register it with `services.AddJobs<Job>(options => options.AddKind<CountInspections>("count-inspections"))` and
+  `services.AddJobsEntityFramework<TContext>()`.
+- `JobQueue.EnqueueAsync(new CountInspections(projectId), key: ...)` adds the job to the unit of work. The caller saves. At most one job of a
+  kind waits per key.
+- The host that runs jobs sets `options.RunWorker = true` and registers `services.AddJobHandler<CountInspections, CountInspectionsHandler>()`.
+- `IJobHandler<TInput>.RunAsync` returns a `Result`. An `UnexpectedError` and an exception get another attempt. Every other error
+  fails the job at once. A job can run more than once, so use `run.JobId` in the path of a file.
+- `ClaimedBy` of the job holds the machine name and the process id of the worker of the last attempt. Use `ClaimedBy` to find the logs of that worker.
+- With Tenancy, implement `IJobScope<Job>`. `Fill` sets the tenant. `BeginSweep` returns `BeginSystemBypassingRowAccess()`.
+  `BeginFor` returns `BeginSystemIn(job.TenantId, scope: "inspections-jobs")`.
+- On Supabase the job class needs two `[RowAccess<Job>]` rules:
+  - `Read | Create | Change` to `RowAccessRoles.User`, for the caller.
+  - `Read | Remove` to `RowAccessRoles.System` with `Allows => true`, for `BeginSweep`.
+- Tenancy exports the policy for the run of a job, on every table with `[OfTenant]`. A handler that reads another table needs a
+  rule for `RowAccessRoles.SystemIn` on that table.
+
+`IDocumentConverter` of `DylansTechStack.Pro.DocumentConversion` converts a Word document to a PDF. Register it with
+`AddDocumentConversion()` and, when the host has Gotenberg, `AddGotenbergConversion(new GotenbergOptions { Url = ... }, password)`.
+Full pages: `jobs/overview`, `jobs/using-jobs`, `jobs/tenancy` and `document-conversion/overview`.
+
+## Features
+
+An application with parts that a tenant can have or miss uses Features of DTS Pro (`DylansTechStack.Pro.Features`).
+
+```csharp
+public static class ProjectFeatures
+{
+    public const string Phasing = "phasing";
+
+    [Features]
+    public static IReadOnlyList<Feature> All { get; } = [new(Phasing, "Phasing", Availability.Included) { PerResource = true }];
+}
+
+[RequiresFeature(ProjectFeatures.Phasing)]   // commands only
+public sealed record SetUpPhasingCommand([OnResource(ProjectPermissions.ManagePhases)] ProjectId Project)
+    : IResultCommand<Project>, IProjectsRequest;
+
+services.AddFeatures(options => options.AddFrom(typeof(ProjectFeatures)));
+services.AddFeatureCopy<IProjectsRequest, ProjectsContext>();   // modelBuilder.AddFeatureCopy() maps FeatureCopies
+services.AddFeatureAccess<IProjectsRequest>();                  // the check of [RequiresFeature]
+```
+
+- One module owns the tables. It declares `[FeatureControlAggregate<TId>]`, `[FeatureSwitchAggregate<TId>]`,
+  `[FeatureRuleAggregate<TId>]`, `[FeatureLabelAggregate<TId>]` and `[LabelAssignmentAggregate<TId>]`, calls
+  `modelBuilder.AddFeatures(scope: nameof(FeatureSwitch.TenantId))`, `services.AddFeaturesEntityFramework<TContext>()`
+  and `services.AddFeaturesTenancy()`, and changes the rows with `FeatureService`. Its outbox registration calls
+  `outbox.AddFeaturesDomainEvents()`, because the events of the package are generic.
+- Another module can keep a copy with `services.AddFeatureCopy<TRequests, TContext>()`. The module that owns the
+  tables then publishes `IFeatureFactsReader.ReadTenantAsync` and `ReadRulesAsync` in integration events, and the
+  handlers of the other module call `IFeatureCopy<TRequests>.SetTenantAsync` and `SetRulesAsync`.
+  `IFeatures<TRequests>` reads the copy, or the tables of Features when the module has no copy. Do not query the
+  tables of Features from another module by hand.
+- A handler takes `IFeatures<TRequests>` for `IsActiveAsync`, `ListAsync` and `FindAsync`.
+- A feature is active when it is released (enforced rule, override, label rule, rule for everyone, catalogue) and an
+  operator locked it on, or no lock is set and the tenant has the feature with its switch on.
+- `FeatureSet` holds the features of one resource, such as a project.
+- Do not write a table of flags or an `if` on a tenant id by hand. Full page: `features/overview`.
+
+## Branding
+
+An application that lets a tenant change its colours uses Branding of DTS Pro (`DylansTechStack.Pro.Branding`).
+
+```csharp
+public enum HarborColor { Primary, Accent, Text }
+
+[BrandingAggregate<TenantId, HarborColor>]
+public sealed partial class TenantBranding;
+
+modelBuilder.AddBranding(Database);                       // the table Branding, one row per owner
+modelBuilder.Entity<TenantBranding>().ScopeToTenant(branding => branding.Id);
+services.AddBrandingEntityFramework<HarborContext>();     // IBrandingService
+services.AddBrandingDataLoaders();                        // IBrandingByOwnerDataLoader
+```
+
+- `IBrandingService.ChangeColorsAsync(owner, light, dark)` replaces the colours of both themes. `GetAsync(owner)` returns
+  a branding without colours for an owner without a row.
+- A slot without a colour keeps the default of the user interface. Do not store the default colours.
+- `HexColor` has `ContrastWith`, `InkFor` and `Mix`. `MailPalette.With(primary, accent, text)` gives the colours of a mail.
+- `BrandImageSlots<TImageSlot>` holds the order of the logos that replace a missing logo. `ResolveOrNull` returns the first
+  filled slot. The application stores the files, for example with Storage.
+- A contracts project references `DylansTechStack.Pro.Branding.Abstractions` for `HexColor` and `BrandColor<TColorSlot>`.
+- Do not write a colour type, a contrast calculation or a table of colours by hand. Full pages: `branding/colours`
+  and `branding/mail-colours-and-logos`.
+
+## Customizable fields
+
+An application whose tenants change the fields of a record uses Extensibility of DTS Pro (`DylansTechStack.Pro.Extensibility`).
+
+```csharp
+[AggregateRoot<Guid>]
+[Extensible("Works.WorkOrder")]                                  // writes RecordKind, Fields and ChangeFields
+public sealed partial class WorkOrder;
+
+[SuppliedFields<WorkOrder>]                                      // the FieldDefinition values that the application supplies
+public static class WorkOrderFields;
+
+[EntityDefinitionAggregate<EntityDefinitionId>]                  // the copy that a tenant has of the fields
+public sealed partial class EntityDefinition { [OfTenant] public TenantId TenantId { get; private set; } }
+
+modelBuilder.AddExtensibility(Database, scope: copy => copy.TenantId);
+services.AddExtensibilityEntityFramework<WorksContext>();         // IFieldService
+services.AddExtensibilityTenancy<EntityDefinition, EntityDefinitionId, TenantId, SeatId>();
+services.AddExtensibilityDataLoaders();                          // IFieldSchemaDataLoader
+```
+
+- A tenant without a copy has the supplied fields. `IFieldService.CreateCopiesAsync()` makes the copy, and the other methods
+  change it. Check the caller in the access attribute of the request.
+- Call `CreateCopiesAsync()` again after a release that adds a record kind. The call makes only the missing copies.
+- Change values with `workOrder.ChangeFields(await fields.GetSchemaAsync<WorkOrder>(ct), inputs)`. Read the
+  values with `schema.Read(workOrder.Fields)`.
+- Filter and sort with `WhereFields(schema, filters)` and `OrderByField(schema, key)`. Write no SQL on the column `Fields`.
+- `FilledIn` of a value has the moment and the actor of the save that changed the value. Write no columns for the moment and
+  the actor of a value. With Tenancy, `filledIn.ToRecorded<SeatId>()` returns `Recorded<SeatId>`.
+- A number has a unit with `new NewField(label, FieldType.Number) { Unit = UnitKey.Create("kw") }` or `SetUnitAsync`. Keep the list
+  of units with their symbols in the application, and check the key against the list.
+- `MoveToEverySubtypeAsync` of the field service moves a field of one subtype to every record of the kind. The values stay.
+- `AddExtensibilityTypes()` adds the GraphQL types. The schema is the same for every tenant.
+  `AddExtensibilityTypes(filledIn => filledIn.ToRecorded<SeatId>())` also adds the field `filledIn`. Use the same call in every
+  source schema of a gateway.
+- Full pages: `extensibility/overview` and `extensibility/using-fields`.
+
+## Clients
+
+An application with clients uses Clients of DTS Pro (`DylansTechStack.Pro.Clients`). A client is an organization or a person
+with contacts, locations and a log of notes.
+
+```csharp
+[ClientAggregate<ClientId>]
+public sealed partial class Client
+{
+    [OfTenant, Bookkeeping]
+    public TenantId TenantId { get; private set; }        // with Tenancy
+}
+
+[ClientContact<ClientContactId>]
+public sealed partial class ClientContact;
+
+[ClientLocation<ClientLocationId>]
+public sealed partial class ClientLocation;
+
+[ClientNoteAggregate<ClientNoteId>]                       // optional, the log
+public sealed partial class ClientNote
+{
+    [OfTenant, Bookkeeping]
+    public TenantId TenantId { get; private set; }
+}
+
+modelBuilder.AddClients(scope: client => client.TenantId);   // the name and the code are unique per scope
+modelBuilder.AddClientNotes();
+services.AddClients(options => options.AddContactRoles("invoicing"));
+services.AddClientsEntityFramework<ClientsContext>();        // IClientService
+services.AddClientNotesEntityFramework<ClientsContext>();    // IClientNoteService
+services.AddKvkCompanyRegister(options => options.ApiKey = key); // optional, DylansTechStack.Pro.Clients.Kvk
+services.AddClientsDataLoaders();
+services.AddClientNoteDataLoaders();
+services.AddClientsTenancy<Client, TenantId, SeatId>();
+services.AddClientsTenancy<ClientNote, TenantId, SeatId>();
+outbox.AddClientsDomainEvents().AddClientNoteDomainEvents();
+```
+
+- One module of the application owns the classes, the requests, the permissions and the `[RowAccess]` rules. Another module
+  stores the client id and keeps a copy of the name from an integration event. The other module does not call `IClientService`.
+- `IClientService` has a method per change, such as `CreateAsync(new ClientDraft(name), ct, parent, configure)`,
+  `ChangeParentAsync` and `AddContactAsync`. `FindOrCreateAsync(name, ct)` returns one client for two calls at the same moment.
+- An organization can have an organization above it, on any number of levels. The service refuses a cycle with
+  `Clients.Parent.Cycle`.
+- `ICompanyRegister.SearchAsync(text, ct)` finds companies. `FillFromRegisterAsync(client, new RegisterReference(number, branch),
+  ct)` takes over the name, the number of the Dutch chamber of commerce (KVK) and the address. For a new client, set
+  `Company` on the `ClientDraft`.
+  `CompareWithRegisterAsync` lists the equal values after an edit in a form.
+  `Client.Register` holds the date of the lookup and the values that still come from the register.
+- A client is never deleted. `DeactivateAsync` sets `IsActive` to `false`.
+- The domain events hold ids only. Map one in an `IOutboundIntegrationEvent` class to send it to another module.
+- An infrastructure project references `DylansTechStack.Pro.Clients.EntityFramework` with `PrivateAssets="compile"`.
+- Do not write an address type, a contact table or a check for a cycle by hand. Full pages: `clients/overview` and
+  `clients/using-clients`.
+
+## Operators
+
+An application with operators who run it uses Operators of DTS Pro (`DylansTechStack.Pro.Operators`). An operator works for the
+company behind the application and has no seat in a tenant. The package works without Tenancy.
+
+```csharp
+[OperatorAggregate<OperatorId>]
+public sealed partial class Operator;
+
+[OperatorRoleGrant<OperatorRoleGrantId>]
+public sealed partial class OperatorRoleGrant;
+
+// Constants of the application.
+public static class OperatorRoles
+{
+    public const string Admin = "admin";
+    public const string Support = "support";
+}
+
+public static class OperatorPermissionNames
+{
+    public const string View = "platform.operators.view";
+    public const string Manage = "platform.operators.manage";
+}
+
+services.AddOperators(options => options
+    .AddRole(OperatorRoles.Admin, OperatorPermissionNames.View, OperatorPermissionNames.Manage)
+    .AddRole(OperatorRoles.Support, OperatorPermissionNames.View));
+services.AddOperatorAccess<IBackofficeRequest>();                // checks [RequiresOperatorPermission]
+services.AddOperatorsEntityFramework<BackofficeContext>();       // IOperatorService
+services.AddOperatorsDataLoaders();                              // optional, IOperatorByIdDataLoader
+modelBuilder.AddOperators();
+outbox.AddOperatorsDomainEvents();
+
+[RequiresOperatorPermission(OperatorPermissionNames.Manage)]
+public sealed record AddOperatorCommand(OperatorAddress Address, OperatorName Name) : IResultCommand<Operator>, IBackofficeRequest;
+```
+
+- The access check reads the grants of the caller from the database at every request. After a revoke, the access
+  check refuses the next request that needs a permission of the revoked role. The refusals are `Operators.Caller.NotAnOperator` and `Operators.Caller.NotPermitted`.
+- `[Operator]` of Tenancy lets the handler read and change every tenant. A command of an operator that changes a tenant has
+  `[Operator]` and `[RequiresOperatorPermission]`. A request about the operators needs only `[RequiresOperatorPermission]`.
+- `[OrOwn]` on an operator id beside `[RequiresOperatorPermission]` lets operators through for themselves without the permission:
+  `GetOperatorQuery([OrOwn] OperatorId Operator)`.
+- `[NoOperatorAccount]` on a request refuses the account of an operator with `Operators.Caller.IsOperator`. Put
+  `[NoOperatorAccount]` on a request that gives the caller a seat. `RecognizeAccountsBy("operator_account")` in `AddOperators`
+  names the claim of the token that marks the account of an operator. The module of the request calls
+  `AddOperatorAccess<TRequests>()`.
+- The ids `GrantedBy` and `RevokedBy` of a grant have `[Bookkeeping]`. Add the operators to the GraphQL type of the grant with
+  `IOperatorByIdDataLoader`.
+- `IOperatorService` checks no permission. `IOperatorService` has `ListAsync`, `GetAsync`, `GetCallerAsync`, `AddAsync`, `GrantRoleAsync`,
+  `RevokeRoleAsync` and `OffboardAsync`. An operator cannot revoke a role of themself or offboard themself. An operator grants and
+  revokes only roles whose permissions the operator has (`Operators.Role.ExceedsOwn`).
+- An application in which operators add and change roles declares `[OperatorRoleAggregate<OperatorRoleId>]` on a class
+  `OperatorRole`. The context calls `modelBuilder.AddOperatorRoles()`. The infrastructure calls
+  `services.AddOperatorRolesEntityFramework<BackofficeContext>()` after `AddOperatorsEntityFramework`. `IOperatorRoleService` has
+  `ListAsync`, `AddAsync`, `RenameAsync`, `ChangePermissionsAsync` and `RemoveAsync`. A role in code is fixed.
+  `new OperatorRoleDefinition(key, permissions) { Name = …, IsStarter = true }` declares a starter role that an operator can
+  change. The start-up task calls `SyncAsync` before `AddFirstAsync`.
+- With stored roles, a `[RowAccess]` rule calls `user.HoldsOperatorPermission(permission)` of the package
+  `DylansTechStack.Pro.Operators.Postgres`. `[OperatorTokenRoles]` marks the list of token roles whose database
+  role may run the function `holds_operator_permission`.
+- A start-up task calls `AddFirstAsync` as system work to add the first operator. The host calls `SignInAsync` after the sign-in,
+  as system work, with an address that the identity provider verified.
+- Put the operators in a context with a schema separate from the schema of Tenancy. The start-up check of Tenancy refuses a
+  function in its schema that the database role of an operator may run.
+- The application writes the `[RowAccess]` rules of `Operator`. A rule that reads the row of the caller calls an
+  `[AccessFunction<Operator>]`.
+- Do not write a table of operators or a check of an operator role by hand. Full pages: `operators/overview` and
+  `operators/using-operators`.
+
+## Support access
+
+An application whose operators help a tenant uses Support access of DTS Pro (`DylansTechStack.Pro.Tenancy.SupportAccess`). The package needs
+Tenancy. An operator asks a tenant for access. A seat gives consent for 8 hours. The operator starts a session on the consent. The
+operator then reads what this seat reads.
+
+```csharp
+[SupportRequestAggregate<SupportRequestId>]
+public sealed partial class SupportRequest;
+
+[SupportConsentAggregate<SupportConsentId>]
+public sealed partial class SupportConsent;
+
+[SupportSession<SupportSessionId>]
+public sealed partial class SupportSession;
+
+services.AddSupportAccess();                                     // the settings and SupportReadOnlyBehavior
+services.AddSupportAccessEntityFramework<TenantsContext>();      // ISupportAccessService
+modelBuilder.AddSupportAccess();                                 // in the context with the tables of Tenancy
+outbox.AddSupportAccessDomainEvents();
+
+[RequiresPermission(TenancyPermissions.SettingsManage)]
+public sealed record AllowSupportAccessCommand(SupportNote? Note, SupportRequestId? Request) : IResultCommand<SupportConsent>, ITenantsRequest;
+```
+
+- The client of the operator sends the id of the session in the header `Support-Session`, next to the header `Tenant`. The cross-origin resource sharing (CORS) policy
+  of the host allows the header (`TenantHeader.SupportSession`).
+- An operator in a session cannot change data. `SupportReadOnlyBehavior` refuses a command with `Tenancy.Support.ReadOnly`. The client ends a session without
+  the header `Support-Session`.
+- A header that names no live session of the caller in the tenant gives `Tenancy.Support.Ended`. The database function `current_seat()` checks
+  the session again.
+- `ISupportAccessService` checks no permission. The methods for a tenant are `ListOpenRequestsAsync`, `ListLiveConsentsAsync`, `AllowAsync`,
+  `DeclineAsync` and `RevokeAsync`. The methods for an operator are `RequestAsync`, `WithdrawAsync`, `StartSessionAsync` and `EndSessionAsync`.
+- When an operator leaves, call `ListTenantsWithSessionOfAsync`, and `EndSessionsOfAsync` in each of these tenants.
+- `SupportAccessOptions` has `RequestLifetime` (7 days) and `ConsentLifetime` (8 hours).
+- The application writes the `[RowAccess]` rules of `SupportRequest` and `SupportConsent`. A restrictive rule for
+  `RowAccessRoles.SystemIn` stops a command of an operator from adding a consent.
+- After the insert, `AddSupportAccess` fixes the seat, the operator and the times. The access file adds policies that refuse a change of a
+  revoked consent and of an ended session. Write no column rule for these columns.
+- Do not write an impersonation of a seat by hand. Full pages: `support-access/overview` and `support-access/using-support-access`.
+
+## Erasure
+
+An application that erases the personal data of a person on request uses Erasure of DTS Pro (`DylansTechStack.Pro.Erasure`). One
+module keeps the requests. Each module with personal data erases the rows of its own tables and stores a receipt.
+
+```csharp
+[ErasureRequestAggregate<ErasureRequestId>] public sealed partial class ErasureRequest;
+[ErasureStep<ErasureStepId>] public sealed partial class ErasureStep;
+
+// The module with the requests
+services.AddErasure(options => options.AddModule(ErasureModules.Tenants, ErasureScopes.Seat));   // module, then its scopes
+services.AddErasureEntityFramework<BackofficeContext>();                // IErasureService
+modelBuilder.AddErasure();
+outbox.AddErasureDomainEvents();
+
+// Each module that erases rows
+modelBuilder.AddErasureReceipts();
+outbox.AddErasureReceiptEvents();
+```
+
+- `IErasureService` checks no permission. `IErasureService` has `ListAsync`, `RequestAsync`, `CompleteStepAsync` and `RejectAsync`. A request has
+  one step for each module of its scope, and the last report completes the request.
+- The application maps `ErasureRequested<TRequestId>` and `ErasureReported` to integration events. Both maps are
+  `IOutboundIntegrationEvent` classes.
+- The handler of a module begins system work in the tenant of the request, erases the rows and adds
+  `new ErasureReceipt(request, module, scope, subject, rows, rejection, at)` in the same save. A receipt with a rejection says why
+  the module erased nothing.
+- The inbox begins its transaction before the handler begins the system work, so the handler opens a service scope for the erasure. The
+  handler skips a request that has a receipt, because the inbox can deliver the event again after the save of the erasure.
+- Call a service of Tenancy, such as `ISeatService.DeactivateAsync`, in a service scope of its own. When the service refuses the change,
+  the service leaves its transaction open. A receipt in that scope is then lost.
+- A handler that copies a person from an integration event first calls `context.IsErasedAsync(scope, subject, ct)` and skips an
+  erased person.
+- `seat.ForgetIdentity()` removes the user id of the person from a deactivated seat. A person who accepts a new invitation gets a
+  new seat. Without the call, the invitation reactivates the erased seat.
+- The project that exports the Supabase migrations references `DylansTechStack.Pro.Erasure.EntityFramework`, so the generator writes
+  the policies of `ErasureReceipts`. The application writes the `[RowAccess]` rules of its requests.
+- Write no name in the legal basis or the rejection, because the request stays. Full pages: `erasure/overview` and
+  `erasure/using-erasure`.
+
+## History of records
+
+An application that shows who changed what uses Audit of DTS Pro (`DylansTechStack.Pro.Audit`). Put `[Audited]` on the
+aggregate root and on each property that the audit keeps. The save records the old and the new value of each such
+property. A property of a base class in a package, such as the name of a client, goes in `Properties` of `[Audited]` on
+the class: `[Audited(Properties = [nameof(Client.Name), "Registration.LegalName"])]`. `[AuditScope]` marks the id of the
+record above. `services.AddAudit<ProjectsContext>()` goes in each module
+with an outbox, and `Keep<TEvent>()` keeps a domain event. One module has the table:
+`AddTenantAuditEntries<AuditEntry, TenantId>(Database, keepFor)` in its context, `AddAuditStore<AuditContext,
+AuditEntry>()` and `AddAuditTenancy<AuditEntry, TenantId, SeatId>()` in its registration, and two
+`[RowAccess<AuditEntry>]` rules. The handlers of its inbox run in `BeginSystem(AuditWork.SystemScope)`. The rule for
+callers lets a seat read the entries of its tenant. The rule for `RowAccessRoles.SystemIn` returns
+`user.FindClaim("scope") == AuditWork.SystemScope`, so system work in another scope reads, adds and deletes no entry.
+The request that reads a history has the access attribute for the record, such as `[OnResource(permission)]`. Its
+handler reads through `IAuditReader<AuditEntry>` or `IAuditTrailDataLoader<AuditEntry>`. A property with `[Mask]`,
+`[MaskEmail]`, `[Secret]` or `[PersonalData]` gives a change without the value. `ExecuteUpdate` gives no entry. Do not
+write a history table, a trigger or a comparison of old and new values by hand. `AddDDDToolkitTypes()`
+leaves the module, the record, the scope, the actor and the tenant of the entry out of the GraphQL type. These members have
+`[Bookkeeping]`. Add the actor with a resolver
+`GetBy([Parent] AuditEntry entry)` that returns `RecordedActor<SeatId>`. `AuditChange.ItemId` and
+`AuditValue.ReferenceType` have `[Bookkeeping]` too (0.69.0). `IAuditTrailDataLoader<AuditEntry>` takes
+`new AuditTrailKey(subject, paging)` with HotChocolate's `PagingArguments` and returns a `Result<Page<AuditEntry>>`
+(0.69.0), so the paged field ends in `.ToConnectionAsync()`. Set `AllowBackwardPagination = false` on that field.
+Full pages: `audit/overview` and `audit/storing-and-reading`.
+
+## List of open work
+
+An application with one list of the open work of a person uses Worklist of DTS Pro (`DylansTechStack.Pro.Worklist`). One
+module has the table, and the other modules publish.
+
+- The aggregate that is the work has a `WorkAssignment<SeatId, RoleId>` from `DylansTechStack.Pro.Worklist.Abstractions`:
+  `ToPerson`, `ToRole`, `Claim`, `Release` and `MoveToRole`. `Claim` and `Release` return a `Result`. The command checks that the
+  caller holds the role before it calls `Claim`.
+- Each module with work maps its domain events to `WorkItemChangedV1` in an `IOutboundIntegrationEvent` class. The event has the
+  current state and every person who has the work on the list. Return `WorkItemChangedV1.Removed(item, asOf)` when the work ends.
+  Read the clock for `asOf` before the class reads the state. Set `TenantId` in an application with Tenancy.
+- Map a change of who holds a role to `WorkItemsChangedV1`, with one `WorkItemChangedV1` per open piece of work for that role.
+- The module computes `OverdueAt` in the time zone of the work. Do not write a background service that marks work as overdue.
+- The module with the table declares `class WorkItem : TenantWorkItem<TenantId, SeatId>`, calls
+  `AddWorkItems<WorkItem, SeatId>(Database)` and `AddDomainEventInbox(Database)` in its context, and registers
+  `AddWorklistStore<WorklistContext, WorkItem, SeatId>()`, `AddWorklistTenancy<WorkItem, TenantId, SeatId>()` and
+  `AddWorklistDataLoaders<WorkItem, SeatId>()`. The handlers of its inbox run in `BeginSystem(WorklistWork.SystemScope)`.
+- Write `[RowAccess]` rules for the row class and for `WorkItemVersion`. A seat reads its rows and no row of `WorkItemVersion`.
+- A handler reads through `IWorkItemsByPersonDataLoader<SeatId>`. A row gives no permission. The command of the module that owns the
+  work checks the permission.
+- `PersonId`, `HolderId`, `ScopeType` and `ScopeId` of a row have `[Bookkeeping]`. A type extension returns the holder as a seat
+  and the record that the work belongs to.
+
+Full pages: `worklist/overview`, `worklist/publishing-work` and `worklist/storing-and-reading`.
 
 ## Sign-in for a web app (BFF)
 
@@ -613,7 +1050,7 @@ The mistakes it prevents most often:
   generated into the module's project that holds the context, and into no project above it: an API project
   that composes the module calls that project's own public registration, not the generated one.
 - Child entities, value objects and collections need no mapping code, and child entities get no `DbSet`.
-- `AddDDDToolkitConventions()` stores an enum as the name of its value. Mark an enum `[StoredAsNumber]` to keep it a
+- `AddDDDToolkitConventions()` stores an enum as the name of its value, also in a value object (0.71.0). Mark an enum `[StoredAsNumber]` to keep it a
   number, for a large table or a hot index. An owned collection gets the table `{Owner}{Navigation}`, such as
   `OrderLines`.
 - A module never holds another module's entity (DDD00023) or names what it does not publish (DDD00022).
@@ -636,23 +1073,64 @@ composed over several: [references/graphql.md](references/graphql.md). The mista
 - A request of the application's operators carries `[Operator]`; on a command the pipeline runs the handler as
   operator work, in the tenant of its `[ForTenant]` member, so the handler begins nothing itself.
 - A role a tenant got from a starter role follows a starter role you change later only where the host calls
-  `builder.Services.SyncStarterRoles()`, beside `RunStartupChecks()` and not among the checks. Without it a permission
-  added to a starter role, or a module's new permissions, reach the tenants provisioned afterwards alone.
+  `builder.Services.SyncStarterRoles()`, beside `RunStartupChecks()` and not among the checks. Without that call, only
+  a tenant that is provisioned later gets a permission that you add to a starter role. The same sync
+  gives an existing tenant the role of a starter role that you add later (0.66.0).
 - Members and custom roles change only through the services that Membership's generator writes. The services are in
   the global namespace and take the names of the member class and the role class:
-  - `BoardMemberService`: `OpenAsync`, `AddAsync`, `GiveRoleAsync`, `TakeRoleAsync`, `RemoveAsync`, `LeaveAsync`,
-    `NameOwnerAsync`, `ListAsync`.
-  - `BoardRoleService`: `CreateStarterRolesAsync`, `RenameAsync`, `SetPermissionsAsync`, `ArchiveAsync`, `ListAsync`.
-- A handler returns what the service returns. The resource has no method that changes members. A guard goes in its
+  - `BoardMemberService`: `OpenAsync`, `AddAsync`, `AddMissingAsync`, `GiveRoleAsync`, `TakeRoleAsync`, `ChangePeriodAsync`,
+    `ChangeRolePeriodAsync`, `RemoveAsync`, `RemoveLeaverAsync`, `LeaveAsync`, `NameOwnerAsync`, `ListAsync`,
+    `HoldersAsync`, and `ChangeOwnersAsync` for a resource with several owners.
+  - `AddAsync` and `GiveRoleAsync` take an end or a `MemberPeriod`, which can start later. In `ChangePeriodAsync` and
+    `ChangeRolePeriodAsync`, `from: null` keeps the start and `until: null` removes the end.
+  - `AddMissingAsync(board, [new(rhea, [editor]), new(leo, [])], until: null, ct)` adds several people with their roles in one
+    save. Each item is a `NewMember<TMemberId, TRoleId>`. A person who is a member already keeps the same roles and period.
+  - `RemoveLeaverAsync(board, member, ct)` takes a person who left the organization off. The method also removes the last owner of a
+    resource with several owners. `RemoveAsync` and `LeaveAsync` refuse the last owner with `Membership.Owner.Last`.
+  - `BoardRoleService`: `CreateStarterRolesAsync`, `RenameAsync`, `SetDescriptionAsync`,
+    `SetPermissionsAsync`, `ArchiveAsync`, `ListAsync`.
+- Every method of these services returns `Result<T>` or `Result`, except `ListAsync` of the role service. A handler
+  returns what the service returns. The resource has no method that changes members. A guard goes in its
   `partial void OnChangingMembers()`, and events go in `OnMemberAdded` and the other hooks.
+- A resource with several owners is marked `[OwnersByRole]` and has no `[Owner]` property. The members with the owner role
+  are the owners. Register an `IOwnerRole<TResource, TRoleId>` that returns the role. When the role is the tenant's copy of a
+  starter role of Tenancy, call `services.AddStarterRoleOwner<Workshop, RoleId>("workshop-lead")` of
+  `DylansTechStack.Pro.Membership.Tenancy` and write no class. Open the resource with
+  `OpenAsync(resource, owners, ct)`. The last owner stays (`Membership.Owner.Last`). The hook is `OnOwnersChanged(changed)`.
+- `members.HoldersAsync(resource, permission, ct)` returns who holds a permission on a resource: `Members`, `FromAbove`
+  and `ToNotify` (the members, or the people from above when no member holds it). Call `HoldersAsync` from system work
+  to choose who gets a notification. `HoldersAsync` is no access check. `HoldersAsync` leaves out a member that
+  `IMemberDirectory<TResourceId, TMemberId>.AllowedAsync` does not return, for example because of the licence of the member.
+- With Tenancy, the generated class applies the licences of the seats. An application without Tenancy can limit the permissions of a
+  member with these three APIs:
+  - `ICurrentMember<TResourceId, TMemberId>.RefusalFor(user, permission)` returns the refusal for the caller, or `null`.
+  - `IMemberDirectory<TResourceId, TMemberId>.AllowedAsync(members, permission, ct)` returns the members that can use the permission.
+  - `MemberKindSource.Licence` names the function in Postgres that returns whether the caller can use the permission.
+- With Tenancy, the generated class returns the holders at a unit. For a place of the application, such as a berth,
+  register an `IHoldersAtPlace<TResourceId, TPlaceId, TMemberId>`. `HoldersAsync` throws an `InvalidOperationException`
+  for a place of the application without this registration.
+- `services.AddTenancyMemberRoles<WorkshopId, RoleId>(WorkshopMembership.Rules, "tenant-admin")` of
+  `DylansTechStack.Pro.Membership.Tenancy` makes the member service refuse a role of Tenancy without a permission of the
+  resource, and the copies of the named starter roles. A role picker takes `TenancyMemberRoles<WorkshopId, RoleId>` and calls
+  `CanHold(role)`. A role picker for one person calls `CanHold(role, kind)` with the kind of the person's seat.
+- An `IMemberRoles<TResourceId, TRoleId>` that you write for `Roles.External` returns a `FoundRole`. For a role for some kinds of seat,
+  put the kinds in `FoundRole.Kinds`, for example `new FoundRole(null, Kinds: [HarborSeatKinds.Guest])`. For another role, put the
+  name of the role set in `FoundRole.Set`.
+- `services.AddBoardMembersDataLoader()` of `DylansTechStack.Pro.Membership.DataLoaders` registers
+  `IMembersDataLoader<BoardId, BoardMember>` for a GraphQL field that shows members. Do not write that loader by hand.
+- `RenameAsync` of a role service takes a name only. `SetDescriptionAsync` sets the description. The role class has
+  the hooks `OnRenamed()`, `OnDescriptionSet()`, `OnPermissionsSet(set)` and `OnArchived()`. `RoleService` of Tenancy
+  has the same two methods. A new name raises `RoleRenamed`. A new description raises `RoleDescriptionChanged`
+  (`tenancy.role-description-changed`).
 - The member service requires the permission marked `[On<T>(ManagesMembers = true)]`. `NamesOwner = true` marks the
   permission to hand a resource on. A role service requires the permission that the rules name in
   `Roles.Custom(managedWith: ...)`, held for the whole tenant with Tenancy.
 - Without a `ManagesMembers` permission, only system work changes the members, in the service and on Postgres.
 - A row rule takes `IRowUser`, not `ICurrentUser`, and asks a resource with members by its id, which is all a module's
   contracts publish of it: `user.Sees<ProjectId>().Contains(row.ProjectId)`, `user.Holds<ProjectId>(permission)` and
-  `user.FellowMembers<ProjectId, SeatId>()`. No rule names the SQL function: the Membership contribution says which of
-  its functions answers. Tenancy's questions are asked of the user too, without type arguments where the module declares
+  `user.FellowMembers<ProjectId, SeatId>()`. `user.Holds<ProjectId>(permission).Any()` is `true` when the caller holds
+  the permission on at least one project. Use it for a row that belongs to no project. No rule names the SQL function. The Membership
+  contribution declares the function of each set. Tenancy's questions are asked of the user too, without type arguments where the module declares
   the classes or has the `[assembly: TenancyIds<...>]` line: `user.UnitsWhereIHold(permission)`, `user.CurrentSeatId()`.
 - Tenancy's and Membership's SQL on Postgres comes with referencing their Postgres packages, from what the
   application marks: the catalogue `[TenancyCatalogue]`, the operators' token roles `[TenancyOperators]`, each
@@ -690,8 +1168,8 @@ the page in the last column before you use one.
 
 ## Further reading
 
-Every page of the documentation is Markdown at `https://dylansnel.github.io/DDDToolkit/docs/<page>.md`,
-and `https://dylansnel.github.io/DDDToolkit/llms.txt` lists them. Fetch the page when a task goes past
+Every page of the documentation is Markdown at `https://dylanstechstack.github.io/DDDToolkit/docs/<page>.md`,
+and `https://dylanstechstack.github.io/DDDToolkit/llms.txt` lists them. Fetch the page when a task goes past
 this skill:
 
 | Task | Page |
@@ -712,8 +1190,20 @@ this skill:
 | `Result<T>`, the five error kinds, `[ErrorCode]`, errors in GraphQL | `results` |
 | `[Secret]`, `[Mask]`, `[MaskEmail]`, redaction in logs | `secrets` |
 | Rate limits per request and per HTTP request (`[RateLimits]`, `[RateLimited]`, `UseCatalogueLimiter`) | `rate-limits` |
+| The activity and the duration of each request (`DtsTelemetry`), OpenTelemetry in a host | `telemetry` |
 | Files through `IObjectStorage` and Supabase Storage | `supabase-storage` |
 | A table of files with kinds, slots, usage and clean-up (DTS Pro Storage) | `storage/overview` |
+| Background jobs with progress and attempts (DTS Pro Jobs) | `jobs/overview`, `jobs/using-jobs`, `jobs/tenancy` |
+| A Word document to a PDF with Gotenberg (DTS Pro Document conversion) | `document-conversion/overview` |
+| Features that a tenant can have or miss (DTS Pro Features) | `features/overview`, `features/using-features`, `features/copies`, `features/rules` |
+| The colours and the logos of a tenant (DTS Pro Branding) | `branding/overview`, `branding/colours`, `branding/mail-colours-and-logos` |
+| Customizable fields per tenant (DTS Pro Extensibility) | `extensibility/overview`, `extensibility/using-fields` |
+| Clients with contacts, locations and a log (DTS Pro Clients) | `clients/overview`, `clients/using-clients` |
+| The people who run the application, with roles in code or in a table (DTS Pro Operators) | `operators/overview`, `operators/using-operators` |
+| Operators who read what a seat reads, with its consent (DTS Pro Support access) | `support-access/overview`, `support-access/using-support-access` |
+| Requests to erase the personal data of a person (DTS Pro Erasure) | `erasure/overview`, `erasure/using-erasure` |
+| The history of a record, who changed what and when (DTS Pro Audit) | `audit/overview` |
+| One list with the open work of a person (DTS Pro Worklist) | `worklist/overview`, `worklist/publishing-work`, `worklist/storing-and-reading` |
 | A web app that signs in through the API and holds no token (`AddBff`, `AddSupabaseBff`, `UseBff`, `MapSupabaseBff`) | `bff` |
 | BFF sessions in a Postgres table (`AddBffSessions`, `AddBffEntityFrameworkStore<TContext>`, `AddBffKeys`, `PersistKeysToBffTable<TContext>`) | `bff-session-store` |
 | Validation rules for value objects without FluentValidation (`Rules<T>`) | `validation-rules` |

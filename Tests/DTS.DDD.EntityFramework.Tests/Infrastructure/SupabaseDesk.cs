@@ -159,6 +159,13 @@ public static partial class WatchersReadTheTicketsTheyWatch
     public static bool Allows(Ticket ticket, IRowUser user) => TicketsIWatch.Ids(user).Contains(ticket.Id);
 }
 
+/// <summary>A caller who watches at least one ticket reads every ticket.</summary>
+[RowAccess<Ticket>(RowOperations.Read)]
+public static partial class WatchersOfAnyTicketReadEveryTicket
+{
+    public static bool Allows(Ticket ticket, IRowUser user) => TicketsIWatch.Ids(user).Any();
+}
+
 /// <summary>What the desk knows of a caller, which a function it creates itself answers.</summary>
 [AccessFunctions]
 public static partial class DeskQuestions
@@ -269,6 +276,8 @@ public static class DeskRules
     public static readonly RowAccessRule TeamFiles = RowAccessRule.For<Ticket>("Teammates file tickets for the team", RowOperations.Create, TeammatesFileTicketsForTheTeam.RowAccessSql);
 
     public static readonly RowAccessFunction IsWatcher = RowAccessFunction.For<Ticket>("desk.is_watcher", TicketWatchers.RowAccessSql);
+
+    public static readonly RowAccessRule WatchersOfAny = RowAccessRule.For<Ticket>("Watchers of any ticket read every ticket", RowOperations.Read, WatchersOfAnyTicketReadEveryTicket.RowAccessSql);
 
     public static readonly RowAccessFunction WatchedSet = RowAccessFunction.For<Ticket>(
         TicketsIWatch.Name, TicketsIWatch.RowAccessSql, TicketsIWatch.RowAccessOwner, TicketsIWatch.RowAccessParameters, TicketsIWatch.RowAccessShape);

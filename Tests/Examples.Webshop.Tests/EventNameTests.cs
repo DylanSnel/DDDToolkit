@@ -36,10 +36,10 @@ public sealed class EventNameTests
     public static TheoryData<Type, string, int, string> Contracts => new()
     {
         { typeof(OrderPlacedV1), "ordering.order-placed", 1, Ordering.Contracts.OrderingEventNames.OrderPlaced },
+        { typeof(PaymentRequestedV1), "ordering.payment-requested", 1, Ordering.Contracts.OrderingEventNames.PaymentRequested },
         { typeof(OrderConfirmedV1), "ordering.order-confirmed", 1, Ordering.Contracts.OrderingEventNames.OrderConfirmed },
         { typeof(OrderCancelledV1), "ordering.order-cancelled", 1, Ordering.Contracts.OrderingEventNames.OrderCancelled },
-        { typeof(ProductListedV1), "catalog.product-listed", 1, Catalog.Contracts.CatalogEventNames.ProductListed },
-        { typeof(ProductPriceChangedV1), "catalog.product-price-changed", 1, Catalog.Contracts.CatalogEventNames.ProductPriceChanged },
+        { typeof(ProductPricedV1), "catalog.product-priced", 1, Catalog.Contracts.CatalogEventNames.ProductPriced },
         { typeof(StockReservedV1), "inventory.stock-reserved", 1, Inventory.Contracts.InventoryEventNames.StockReserved },
         { typeof(StockReservationFailedV1), "inventory.stock-reservation-failed", 1, Inventory.Contracts.InventoryEventNames.StockReservationFailed },
         { typeof(PaymentSucceededV1), "payments.payment-succeeded", 1, Payments.Contracts.PaymentsEventNames.PaymentSucceeded },

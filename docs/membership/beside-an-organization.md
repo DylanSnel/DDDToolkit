@@ -178,6 +178,98 @@ services.AddBoardMembershipWithTenancy<BoardsContext>(BoardMembership.Rules);
 C# and Postgres must reach a resource from the same places. The start-up check compares them, and refuses a database
 written for other places than C# reaches from ([The start-up check](postgres.md#the-start-up-check)).
 
+### Holders at a place
+
+`IPlacesReached` returns the places of one caller. `IHoldersAtPlace` returns the people who hold a permission at one place,
+or above it. `HoldersAsync` of the member service queries `IHoldersAtPlace` for each place of the resource
+([Holders of a permission on a resource](permissions-and-roles.md#holders-of-a-permission-on-a-resource)).
+Register an `IHoldersAtPlace` for each kind of place of your own when you call `HoldersAsync`. In the harbor
+example, a hold on a berth has no end, and the class `PeopleOfTheBerth` returns the active people of a berth:
+
+```csharp
+public sealed class PeopleOfTheBerth : IHoldersAtPlace<BoardId, BerthId, UserId>
+{
+    public IQueryable<UserId> HoldersAt(DbContext context, CurrentUserSnapshot user, string permission, BerthId place)
+        => from path in context.Set<BerthPath>()
+           where path.BerthId == place
+           join hold in context.Set<BerthHold>() on path.AboveId equals hold.BerthId
+           where hold.Permission == permission
+           join person in context.Set<Person>() on hold.UserId equals person.Id
+           where person.Active
+           select person.Id;
+}
+
+services.AddScoped<IHoldersAtPlace<BoardId, BerthId, UserId>, PeopleOfTheBerth>();
+```
+
+With Tenancy, the class that Membership's generator writes for the member class implements
+`IHoldersAtPlace<TResourceId, UnitId, SeatId>` for the unit ([With Tenancy](#with-tenancy)).
+
+## Members from the crew of a project
+
+A project in the Tenancy sample has a crew, and a guest can be on that crew. A shift holds the people who work on a project on
+one day. Leo plans a shift on Pier 7. Mira works for a client of Harbor Works and is a guest on the crew of Pier 7, so Leo can add
+Mira to the shift. A guest who is on the crew of another project cannot join the shift. When Mira leaves the crew of Pier 7, Mira has
+no access to the shift from that moment.
+
+`[At(MembersComeFromHere = true)]` marks the project as the place of the members from outside the organization:
+
+```csharp
+[OwnersByRole]
+[AggregateRoot<ShiftId>]
+public sealed partial class Shift
+{
+    [At(MembersComeFromHere = true)]
+    public ProjectId ProjectId { get; private set; }
+
+    public DateOnly Day { get; private set; }
+
+    public partial IReadOnlyList<ShiftMember> Workers { get; }
+}
+```
+
+The diagram shows who has access to the shift. Purple is the shift, green is a person with access, and red is a person whom the
+member service refuses. Grey is a person with a member row that does not count.
+
+```mermaid
+flowchart LR
+    pier["<b>Pier 7</b><br/><small>the project and its crew</small>"]
+    shift["<b>Shift</b><br/><small>ProjectId: Pier 7</small>"]
+    mira["<b>Mira</b><br/><small>guest on the crew of Pier 7</small>"]
+    leo["<b>Leo</b><br/><small>inside the organization</small>"]
+    left["<b>A guest</b><br/><small>left the crew of Pier 7</small>"]
+    other["<b>Another guest</b><br/><small>on the crew of HQ refit</small>"]
+    pier -- "guests come from here" --> shift
+    mira -- "counts" --> shift
+    leo -- "counts" --> shift
+    left -. "row does not count" .-> shift
+    other -- "refused" --x shift
+    classDef strong fill:#5b2ec933,stroke:#5b2ec9,stroke-width:2px
+    classDef good fill:#1f8a5b26,stroke:#1f8a5b
+    classDef muted fill:none,stroke:#9a9ab5,stroke-dasharray:4 3,color:#9a9ab5
+    classDef bad fill:#c93c3c24,stroke:#c93c3c
+    class shift strong
+    class mira,leo good
+    class left muted
+    class other bad
+```
+
+- **The setting limits only seats outside the organization.** A seat inside the organization joins the shift without a place on the
+  crew of Pier 7.
+- **The member service refuses a guest who is not on the crew** with `Membership.Member.NotFromPlace`. `AddAsync`, `AddMissingAsync` and
+  `GiveRoleAsync` check the crew.
+- **The access check reads the crew for each request.** Membership stores no copy of the crew, so a change of the crew changes no row
+  of a shift. A guest who manages members and leaves the crew can no longer manage members.
+- **The member row stays.** Mira's row on the shift counts again when Mira returns to the crew. Call `RemoveAsync` to remove the row.
+- **An empty place has no members.** When the property is nullable and empty, nobody from outside the organization counts.
+- **On Postgres, `shifts_as_member`, `shifts_as_member_with`, `shifts_fellow_members` and `shifts_hold` count the row of a guest only
+  while the guest is on the crew.** A restrictive policy refuses a new member row of a guest who is not on the crew
+  ([Members from a place](postgres.md#members-from-a-place)).
+
+The project needs the same member id as the shift (`SeatId`), and `HasMembers` in the same `DbContext`. One property of an aggregate
+can have the setting. The project cannot take its members from another place. The routes of the sample are in
+[Shifts and their guests](../tenancy/sample/who-may-do-what.md#shifts-and-their-guests).
+
 ## With Tenancy
 
 The two packages do not reference each other. In a project that references both, Membership's generator writes these
@@ -206,7 +298,7 @@ project roles that each tenant makes from three starter roles.
   through. So Tenancy's own work, in the `tenancy` scope, holds nothing on a board
   ([System work](checks-and-saves.md#system-work)).
 - **A new member's seat must be active in the caller's tenant.** Otherwise the member service refuses with
-  `boards.member-not-active`. The class reads that one seat by its id, through Tenancy's `SeatToAdmitAsync`. It reads
+  `Membership.Member.NotActive`. The class reads that one seat by its id, through Tenancy's `SeatToAdmitAsync`. It reads
   the seat whatever seats the caller reads, so a [read rule on your seat class](../tenancy/postgres.md#default-read-policies-for-seats-and-invitations)
   and `NarrowOutsideSeats` leave it as it is. A seat of another tenant, one that is not active and an id no seat has
   get the same refusal.
@@ -249,13 +341,14 @@ export finds without a line of yours:
 | `[TenancyFellowSeats]` | `FellowSeatsOf`, the resource's id type | Tenancy's contribution, which lets a seat outside the organization read the seats of its fellow members |
 | `[MemberKindSource]` | `Kinds`, a `MemberKindSource` that names the member class and `seat_to_admit` | Membership's contribution, which writes the kind guard on Postgres ([The kind guard](postgres.md#the-kind-guard)) |
 
-The registration also adds the start-up check `membership.kinds-fit-the-catalogue.<name>`. It refuses rules that name a
-kind the catalogue does not declare, or a kind in two role sets
+The registration also adds the start-up check `membership.kinds-fit-the-catalogue.<name>`. The check refuses rules that
+name a kind the catalogue does not declare, and a kind in two role sets. The check also refuses a permission that manages
+access and lists a kind outside the organization, unless the role set of that kind has `membersMayManage: true`
 ([Kinds of seat and role sets](permissions-and-roles.md#kinds-of-seat-and-role-sets)).
 
-A member class that holds the tenant's roles (`Roles.External`) has one role set, for the kinds inside the
-organization. A seat outside the organization is not added there, and the member service refuses it with
-`kind-in-no-set`.
+A member class that holds the tenant's roles (`Roles.External`) and declares no `sets` has one role set, for the kinds inside
+the organization. The member service refuses to add a seat outside the organization to a
+resource with only this role set. The refusal is `Membership.Member.Kind-InNoSet`.
 
 ### Resource roles and tenant roles
 
@@ -268,6 +361,143 @@ roles instead:
 | The member class | `[Member<BoardMemberId, SeatId, BoardRoleId, Board>]` | `[Member<LabTechnicianId, SeatId, RoleId, Lab>]` |
 | The rules say | `Roles.Custom(...)` | `Roles.External(TenancyFunctions.RolesWithPermission)` |
 | A role of the organization | reaches the resource from above | reaches the resource from above, and also gives its permissions where it is given on the member list, limited to what a role may give |
+
+A role of the tenant for a resource has the audience `RoleAudience.Resource`
+([The audience of a role](../tenancy/roles-and-permissions.md#the-audience-of-a-role)). List the roles that a member can get
+with `roles.ListAsync(RoleAudience.Resource, cancellationToken)`. The member service accepts a role of either audience. An
+application that refuses an `Organization` role on a resource checks `role.Audience` in its handler, or registers an
+`IMemberRolePolicy`. [Roles that a member can hold](#roles-that-a-member-can-hold) describes a policy on the permissions of
+the role. A resource with guests also has roles for guests ([Tenant roles for guests](#tenant-roles-for-guests)).
+
+A role of the tenant can be for one resource
+([A role for one resource](../tenancy/roles-and-permissions.md#a-role-for-one-resource)). `FoundRole.ResourceId` holds the id
+of that resource. The member service refuses the role on another resource, with `Membership.Role.NotForMembers`. List the
+roles for the members of one lab with `roles.ListForResourceAsync(lab.Id.Value, cancellationToken)`.
+
+### Tenant roles for guests
+
+A guest is a seat outside the organization, such as Mira, who works for a client of Harbor Works. A workshop can have guests
+beside its staff. The rules then declare two role sets under `Roles.External`:
+
+```csharp
+Roles.External(
+    TenancyFunctions.RolesWithPermission,
+    sets:
+    [
+        RoleSet.Named("Staff", kinds: [SeatKinds.InOrganization]),
+        RoleSet.Named("Visitors", kinds: [HarborSeatKinds.Guest], membersManagedWith: WorkshopPermissions.Visitors),
+    ])
+```
+
+- The sets hold names, kinds and a permission. The sets hold no roles, because the tenant makes its roles in Tenancy.
+- Declare the set of the staff first. A member of the first set gets the tenant's roles with the audience `Organization` or
+  `Resource`. A member of another set gets the roles with the audience `RoleAudience.Outside`.
+- A role with the audience `Outside` can name kinds of seat
+  ([The kinds of seat of a role](../tenancy/roles-and-permissions.md#the-kinds-of-seat-of-a-role)). The member service gives the role
+  only to a member of these kinds. A role without kinds is for every kind outside the organization.
+- The rules can have more sets, one for each kind outside the organization
+  ([Several kinds outside the organization](#several-kinds-outside-the-organization)).
+- The member service takes the set from the kind of the seat. The member service refuses a role of the other set with
+  `Membership.Role.NotInSet`.
+- Changing the members of the first set requires the permission marked `ManagesMembers`. Changing the members of another
+  set requires its `membersManagedWith`. On Postgres the policy of the member table checks the same permission for each row.
+- Rules without `sets` have one set, for the kinds inside the organization. A role with the audience `Outside` is then in no
+  set, so nobody can hold that role on the resource.
+- `Kinds` on a permission lists the kinds of seat that can hold the permission
+  ([Kinds of seat and role sets](permissions-and-roles.md#kinds-of-seat-and-role-sets)). A role for guests gives a guest only the permissions
+  that list the kind of the guest.
+
+The diagram shows who can hold which role in the workshop Crane shed. Purple is a role, green is a member who can hold the
+role, and red is a member for whom the member service refuses the role.
+
+```mermaid
+flowchart LR
+    lead["<b>Workshop lead</b><br/><small>audience Resource</small>"] --> leo["<b>Leo</b><br/><small>set Staff</small>"]
+    visitor["<b>Workshop visitor</b><br/><small>audience Outside</small>"] --> mira["<b>Mira</b><br/><small>set Visitors</small>"]
+    visitor -. refused .-> tove["<b>Tove</b><br/><small>set Staff</small>"]
+    classDef strong fill:#5b2ec933,stroke:#5b2ec9,stroke-width:2px
+    classDef good fill:#1f8a5b26,stroke:#1f8a5b
+    classDef bad fill:#c93c3c24,stroke:#c93c3c
+    class lead,visitor strong
+    class leo,mira good
+    class tove bad
+```
+
+A guest and a seat inside the organization can hold different permissions to see the same resource. For example, a guest such as Mira visits a quay
+without reading the list of the crew. Mark one `EveryMember` permission for each side. The generator reports
+[DDD00093](../diagnostics.md#ddd00093) when the two permissions have a kind in common:
+
+```csharp
+[On<Quay>(EveryMember = true, Description = "See a quay and its crew")]
+public const string View = "quays.view";
+
+[On<Quay>(EveryMember = true, Kinds = [HarborSeatKinds.Guest], Description = "See a quay as a guest")]
+public const string Visit = "quays.visit";
+```
+
+- A guest sees the quay with `quays.visit` and does not hold `quays.view`. The access check refuses a guest who sends a
+  request that requires `quays.view`, such as the list of the crew.
+- `MembershipRules.EveryMemberPermissions` lists both permissions. `EveryMemberPermission` is the permission for the kinds
+  inside the organization. A caller above the resource sees the resource only with `EveryMemberPermission`.
+
+### Several kinds outside the organization
+
+Harbor Works has guests who visit a workshop and contractors who repair a crane there. Each kind gets a role set with a
+permission that manages the set:
+
+```csharp
+Roles.External(
+    TenancyFunctions.RolesWithPermission,
+    sets:
+    [
+        RoleSet.Named("Staff", kinds: [SeatKinds.InOrganization]),
+        RoleSet.Named("Visitors", kinds: [HarborSeatKinds.Guest], membersManagedWith: WorkshopPermissions.Visitors),
+        RoleSet.Named("Contractors", kinds: [HarborSeatKinds.Contractor], membersManagedWith: WorkshopPermissions.Contractors),
+    ])
+```
+
+The member service compares the kind of the seat with `Role.Kinds`:
+
+| The role | A guest | A contractor | A seat inside the organization |
+|---|---|---|---|
+| Workshop lead, with the audience `Resource` | refused | refused | gets the role |
+| Workshop visitor, with `Kinds: [guest]` | gets the role | refused | refused |
+| A role with the audience `Outside` and without `Kinds` | gets the role | gets the role | refused |
+
+- The refusal is `Membership.Role.NotInSet`.
+- A role picker filters on the kind of the person: `roles.Where(role => memberRoles.CanHold(role, kind))`
+  ([Roles that a member can hold](#roles-that-a-member-can-hold)).
+- A member of a set can manage the set when the set has `membersMayManage: true`
+  ([A kind outside the organization that manages members](permissions-and-roles.md#a-kind-outside-the-organization-that-manages-members)).
+- While `NarrowOutsideSeats` is on (the default), a seat outside the organization lists no roles of the tenant. A manager
+  outside the organization still gives one of the tenant's roles to a member of the set. The member service reads that role by its id
+  through `RoleToAdmitAsync(role)`, and on Postgres through the function `role_to_admit(role)`.
+- A screen where that manager picks a role needs a query of your application. The handler lists the roles as system work and returns
+  the names that the manager may see.
+
+### Roles that a member can hold
+
+A tenant makes its roles and changes their permissions. A role such as People office holds permissions of Tenancy only, so it
+gives a member of a workshop nothing. `AddTenancyMemberRoles` of the package `DylansTechStack.Pro.Membership.Tenancy` makes
+the member service refuse such a role with `Membership.Role.NotForMembers`:
+
+```csharp
+services.AddTenancyMemberRoles<WorkshopId, RoleId>(WorkshopMembership.Rules, "tenant-admin");
+```
+
+- A member can hold a role with at least one permission of the resource, and a role without permissions.
+- A member cannot hold a role that has only other permissions.
+- A member cannot hold the tenant's copy of a starter role that the registration names. In the example that is `tenant-admin`.
+- The registration reads the permissions that the role has at that moment, through
+  [`TenancyClient`](../tenancy/your-module.md#reading-roles-and-units-from-another-module).
+
+A role picker shows the same roles. Take `TenancyMemberRoles<WorkshopId, RoleId>` and filter the active roles with `CanHold`:
+
+```csharp
+var roles = (await tenancy.ListActiveRolesAsync(cancellationToken)).Where(memberRoles.CanHold);
+```
+
+`CanHold(role, kind)` also compares the kind of the person with the kinds of the role. A picker for one person calls this overload.
 
 ### Where the class is generated
 

@@ -15,7 +15,7 @@ defines the words.
 | Package | What it contains | Where it goes |
 |---|---|---|
 | `DylansTechStack.Pro.Tenancy` | The model, its rules, its services and their generators. No database code. | The domain project, which declares your classes. Also a contracts project with `[assembly: GenerateTenancyIds]`. |
-| `DylansTechStack.Pro.Tenancy.Abstractions` | Tenancy's markers for domain classes: `[OfTenant]`, on the property that says which tenant a row belongs to ([Keeping tenants apart](keeping-tenants-apart.md)). The markers of the kinds of seat: `[SeatKinds]`, `[InOrganization]` and `[OutsideOrganization]` ([Kinds of seat](#kinds-of-seat)). Tenancy's generators, which every project that references the package gets. No Entity Framework. `DTS.Tenancy` references it. | The domain project of another module, which sees only Tenancy's ids. The contracts project that declares the kinds of seat. |
+| `DylansTechStack.Pro.Tenancy.Abstractions` | Tenancy's markers for domain classes: `[OfTenant]`, on the property that says which tenant a row belongs to ([Keeping tenants apart](keeping-tenants-apart.md)). The markers of the kinds of seat: `[SeatKinds]`, `[InOrganization]` and `[OutsideOrganization]` ([Kinds of seat](#kinds-of-seat)). The value objects `TenantSlug` and `DomainName` ([TenantSlug and DomainName on an integration event](#tenantslug-and-domainname-on-an-integration-event)). Tenancy's generators, which every project that references the package gets. No Entity Framework. `DTS.Tenancy` references it. | The domain project of another module, which sees only Tenancy's ids. The contracts project that declares the kinds of seat or puts a `TenantSlug` or a `DomainName` on an integration event. |
 | `DylansTechStack.Pro.Tenancy.EntityFramework` | `AddTenancy()` for your context, the organization tree as a closure table, and Tenancy's queries as Entity Framework queries. It works with every provider. | The infrastructure project, which has the context |
 | `DylansTechStack.Pro.Tenancy.Postgres` | Tenancy's queries as SQL functions, and row level security (RLS) policies, written by the [export](../supabase.md). It references the Entity Framework package. | The infrastructure project, on Postgres |
 
@@ -27,7 +27,7 @@ their names can still change.
 
 | | Contains | Rules the package enforces |
 |---|---|---|
-| **Tenant** | Its slug, status and shape | A tenant goes from provisioned to active. It can be suspended and reactivated. A closed tenant stays closed. The shape changes only from flat to hierarchical. |
+| **Tenant** | Its slug, status and shape | A tenant goes from provisioned to active. It can be suspended and reactivated. It can be closed and [reopened](operators-and-history.md#status-of-a-tenant). The shape changes only from flat to hierarchical. |
 | **Organization** | The tree of **OrganizationUnits** | One root, no cycles, a depth of at most 32. A unit is archived and never deleted. |
 | **Seat** | A person in a tenant, of one **kind**, with **Placements** at units and **RoleGrants** at each placement | One placement per unit, and one primary placement. Only active roles are granted. An invited seat has no identity until its invitation is accepted. After that the seat's identity and kind never change. A seat of a kind outside the organization has no placements. |
 | **Role** | A name and its **Permissions** | Only permissions from the catalogue. The permissions they imply are added. |
@@ -298,7 +298,7 @@ public static class HarborCatalogue
 Add a seat of a kind with `kind`:
 
 ```csharp
-var mira = await seats.AddAsync(identity, cancellationToken, kind: HarborSeatKinds.Guest);
+Result<Seat> mira = await seats.AddAsync(identity, cancellationToken, kind: HarborSeatKinds.Guest);
 ```
 
 - A kind the catalogue does not declare is refused with `Tenancy.Seat.Kind-Unknown`.
@@ -393,12 +393,12 @@ the class by that name:
 | `TenantToProvision` | The record `ProvisionAsync` takes. Your code makes it with `new`. | (a record) |
 
 ```csharp
-public sealed record GrantRole(SeatId Seat, RoleId Role, [AtUnit(TenancyPermissions.GrantsManage)] OrganizationUnitId Unit) : ICommand<Seat>, ITenancyRequest;
+public sealed record GrantRole(SeatId Seat, RoleId Role, [AtUnit(TenancyPermissions.GrantsManage)] OrganizationUnitId Unit) : IResultCommand<Seat>, ITenancyRequest;
 
-public sealed class GrantRoleHandler(SeatService seats) : ICommandHandler<GrantRole, Seat>
+public sealed class GrantRoleHandler(ISeatService seats) : IResultCommandHandler<GrantRole, Seat>
 {
-    // The request carries ids, so the handler passes ids. GrantAsync returns the seat with its new grant.
-    public async ValueTask<Seat> Handle(GrantRole command, CancellationToken cancellationToken)
+    // The request carries ids, so the handler passes ids. GrantAsync returns the seat with its new grant, or the refusal.
+    public async ValueTask<Result<Seat>> Handle(GrantRole command, CancellationToken cancellationToken)
         => await seats.GrantAsync(command.Seat, command.Role, command.Unit, until: null, reason: null, cancellationToken);
 }
 ```
@@ -411,7 +411,7 @@ public sealed class GrantRoleHandler(SeatService seats) : ICommandHandler<GrantR
   `Tenant`.
 - **What a read returns.** A read returns your classes. A read that adds data your class does not have returns a
   record that holds your objects: `SeatService.SeatOverview`, `OrganizationService.UnitInTree` and
-  `TenantService.TenantListing`. `roles.ManagesAccess(role)` says whether a role holds a permission that manages
+  `TenantService.TenantListing`. `roles.ManagesAccess(role)` returns whether a role holds a permission that manages
   access.
 - **The checks.** Each service checks the caller's permissions where it acts, after the access check before the
   handler ([Requests that call a service](who-may-do-what.md#requests-that-call-a-service)).
@@ -421,6 +421,19 @@ public sealed class GrantRoleHandler(SeatService seats) : ICommandHandler<GrantR
 
 The first service method most applications call provisions a tenant
 ([tutorial step 6](tutorial.md#step-6-provisioning-a-tenant)).
+
+### The interface of each service
+
+Each service has an interface with every public method of the class, such as `ISeatService<TTenant, TTenantId, …>`
+beside `SeatService<TTenant, TTenantId, …>`. The generator writes a `global using` alias of the interface, closed over
+your classes, into the project that declares them and into every project above that sees them: `ITenantService`,
+`IOrganizationService`, `ISeatService`, `IRoleService`, and `IInvitationService`, `ITenantDomainService` and `IJoinService` where
+you declare an invitation class, a domain class or a join request class. The alias keeps the `I`, because the class has the name without it.
+
+A handler takes the interface, as `GrantRoleHandler` above takes `ISeatService`. A test can then hand the handler a
+fake service. The registrations register each interface to the class of the same scope, so `ISeatService` and
+`SeatService` give one instance per request. The records nested in a service stay on the class:
+`SeatService.SeatOverview`. `TenancyAccessManager` has no interface yet.
 
 C# finds a nested type through a derived class. So `SeatService.SeatOverview` is the package's `SeatOverview`,
 closed over your classes. Each name is a class because a `global using` alias works only in its own project. A class
@@ -536,7 +549,7 @@ where you declare them. The last column says where each closed form is available
 
 | What | Generic over your ids | Closed over your ids | Where the closed form is available |
 |---|---|---|---|
-| Who acts, and system work | `TenancyUsers.Current<TenantId, SeatId>()`, `TenancyWork.BeginSystem<TenantId, SeatId>()` and the others | `TenancyAccessManager`: `CurrentUser`, `CurrentTenant`, `BeginSystem()`, `BeginSystemIn(tenant)`, `BeginTokenIn(...)`, `TenantsToSweepAsync(...)` | Every project that sees your classes: their module, the host, your tests. Also a project of another module with the `TenancyIds` line below. |
+| Who acts, and system work | `TenancyUsers.Current<TenantId, SeatId>()`, `TenancyWork.BeginSystem<TenantId, SeatId>()` and the others | `TenancyAccessManager`: `CurrentUser`, `CurrentTenant`, `BeginSystem()`, `BeginSystemIn(tenant)`, `BeginTokenIn(...)`, `BeginIntegrationIn(...)`, `TenantsToSweepAsync(...)` | Every project that sees your classes: their module, the host, your tests. Also a project of another module with the `TenancyIds` line below. |
 | Tenancy's queries over a context | `access.In(source, executor)`, over a read source that is not Entity Framework | `db.Tenancy()` | The project that holds the context, in your classes' module or in a module with the `TenancyIds` line |
 | Registrations | `outbox.AddTenancyDomainEvents<TenantId, SeatId, OrganizationUnitId, RoleId>()` and the others | `outbox.AddTenancyDomainEvents()`, `log.AddTenancyEventLog()`, `modelBuilder.AddTenancyReadModel()` and the others, beside `AddTenancy` | Internal to the project that declares your classes, or to a project of their module that registers Tenancy. A test project that registers Tenancy itself writes the ids. |
 | Tenant selection, for a host's middleware | `TenantSelection<TenantId, SeatId>` | `ITenantSelection`, which returns the caller without its ids | Every project |
@@ -551,11 +564,13 @@ where you declare them. The last column says where each closed form is available
   [assembly: TenancyIds<TenantId, SeatId, OrganizationUnitId, RoleId>]
   ```
 
-  The generator then writes `TenancyAccessManager` into that project's root namespace. The module's project that
+  The generator then writes `TenancyAccessManager` into that project's root namespace, and the alias
+  [`TenancyClient`](#reading-roles-and-units-from-another-module). The module's project that
   holds its context gets `db.Tenancy()`, `services.AddTenancyAccess<TRequests, TContext>()` and
   `modelBuilder.AddTenancyReadFunctions(schema)`. None of them names an id. The services are not written there: only
-  the module that declares Tenancy's classes changes them. A class that the module declares with one of Tenancy's
-  templates wins over the line.
+  the module that declares Tenancy's classes changes them. A module without a context calls
+  [`services.AddTenancyAccess<TRequests>()`](who-may-do-what.md#adding-the-check-to-a-module). A class that the module
+  declares with one of Tenancy's templates wins over the line.
 - **Some types always carry the ids**: `ITenancyQueries<...>`, and records such as `SeatOfUser<TenantId, SeatId>`.
   A module that sees only the ids can use these types. Name each one once per project with a `global using` alias.
 - **Two calls take the ids in every project**, the declaring project included:
@@ -598,6 +613,129 @@ using (access.BeginSystemIn(tenant, scope: "billing"))
 ```
 
 </details>
+
+## Reading roles and units from another module
+
+A module such as Projects sometimes needs a fact about a role or a unit. For example, a project goes only into an active
+unit, and the first member of a team gets the role "Project lead". The Tenants module owns the units and the roles. A handler
+of Projects calls `ITenancyClient`, the contract of Tenancy for other modules.
+
+The diagram shows the call. Purple is the client. Green is the module that owns the data. Grey is the client for a separate
+service, which this application does not have.
+
+```mermaid
+flowchart LR
+    handler["<b>Handler of Projects</b><br/><small>OpenProject</small>"]
+    client["<b>TenancyClient</b><br/><small>IsActiveUnitAsync(unit)</small>"]
+    tenancy["<b>Module Tenants</b><br/><small>units and roles</small>"]
+    service["<b>Tenants as a service</b><br/><small>a client of your own, with gRPC</small>"]
+    handler --> client --> tenancy
+    client -.-> service
+    classDef strong fill:#5b2ec933,stroke:#5b2ec9,stroke-width:2px
+    classDef good fill:#1f8a5b26,stroke:#1f8a5b
+    classDef muted fill:none,stroke:#9a9ab5,stroke-dasharray:4 3,color:#9a9ab5
+    class client strong
+    class tenancy good
+    class service muted
+```
+
+`AddTenancy` registers the client. A project with the [`TenancyIds` line](#calls-closed-over-your-ids) takes it by the name
+`TenancyClient`, an alias that the generator writes for your ids. A handler of Projects refuses an archived unit like this:
+
+```csharp
+public sealed class OpenProjectHandler(TenancyClient tenancy, IProjectRepository projects)
+    : IResultCommandHandler<OpenProjectCommand, ProjectId>
+{
+    public async ValueTask<Result<ProjectId>> Handle(OpenProjectCommand command, CancellationToken cancellationToken)
+    {
+        if (!await tenancy.IsActiveUnitAsync(command.Unit, cancellationToken))
+        {
+            return new UnitNotActive(command.Unit);
+        }
+
+        // open the project
+    }
+}
+```
+
+| Method | What it returns |
+|---|---|
+| `TenantAsync()` | A `TenancyTenant` with the shape and the status of the current tenant. A caller who is nobody gets the refusal that tenant selection gave, such as `Tenancy.NotSeated`. |
+| `TenantOrNullAsync()` | The same record. `null` for a caller who is nobody and for system work outside every tenant. |
+| `IsActiveUnitAsync(unit)` | `true` when the unit is an active unit of the current tenant. |
+| `FindUnitAsync(unit)` | A `TenancyUnit` with the id, the parent and the status. `null` when the tenant has no such unit. |
+| `ListActiveUnitsAsync()` | The active units of the tenant. |
+| `FindRoleAsync(role)` | A `TenancyRole` with the audience, the starter role, the status and the permissions. `null` when the tenant has no such role. |
+| `RolesByIdAsync(roles)` | Several roles in one call, for a DataLoader. |
+| `FindStarterRoleAsync(key)` | The tenant's active copy of a starter role. |
+| `ListActiveRolesAsync()` | The active roles of the tenant, for a role picker. |
+| `HoldsAtAsync(permission, unit)`, `HoldsAtTenantAsync(permission)` | Whether the caller holds the permission at the unit, or for the whole tenant. |
+| `ListUnitsWhereIHoldAsync(permission)` | The units where the caller holds the permission, and every unit below them. |
+| `ListGrantsWithPermissionAtAsync(permission, unit)` | The grants that give the permission at the unit. |
+| `ListGrantsReachingAsync(unit)` | The grants at the unit and at the units above it that count now. Each `TenancyGrant` has the seat, the unit, the role, the start and the end. |
+
+The diagram shows what `TenantAsync` returns for each caller (purple: the call; green: a caller who gets the record, and the
+record; red: a caller who is refused, and the refusal).
+
+```mermaid
+flowchart LR
+    ada["<b>Ada</b><br/><small>seat in Harbor Works</small>"] --> call
+    system["<b>System work</b><br/><small>begun in Harbor Works</small>"] --> call
+    nobody["<b>Nobody</b><br/><small>no seat in the tenant</small>"] --> call
+    call["<b>TenantAsync</b>"] --> tenant["<b>TenancyTenant</b><br/><small>Hierarchical, Active</small>"]
+    call --> refusal["<b>Refusal</b><br/><small>Tenancy.NotSeated</small>"]
+    classDef strong fill:#5b2ec933,stroke:#5b2ec9,stroke-width:2px
+    classDef good fill:#1f8a5b26,stroke:#1f8a5b
+    classDef bad fill:#c93c3c24,stroke:#c93c3c
+    class call strong
+    class ada,system,tenant good
+    class nobody,refusal bad
+```
+
+The diagram shows which grants `ListGrantsReachingAsync` returns for North Coast. Purple is the call, green is a grant in the
+result, and grey is a grant that does not count at North Coast now.
+
+```mermaid
+flowchart LR
+    ada["<b>Ada</b><br/><small>Admin at the root</small>"] --> list
+    rhea["<b>Rhea</b><br/><small>Project lead at North</small>"] --> list
+    leo["<b>Leo</b><br/><small>Editor at North Coast</small>"] --> list
+    tove["<b>Tove</b><br/><small>Editor at South Bay</small>"] -.-> list
+    list["<b>ListGrantsReachingAsync</b><br/><small>North Coast</small>"]
+    classDef strong fill:#5b2ec933,stroke:#5b2ec9,stroke-width:2px
+    classDef good fill:#1f8a5b26,stroke:#1f8a5b
+    classDef muted fill:none,stroke:#9a9ab5,stroke-dasharray:4 3,color:#9a9ab5
+    class list strong
+    class ada,rhea,leo good
+    class tove muted
+```
+
+- **The current caller.** The client reads as the current caller and in the current tenant. It returns nothing of another
+  tenant. System work outside a tenant gets an `InvalidOperationException`.
+- **Grants that a seat reads.** `ListGrantsReachingAsync` returns all the grants to system work and to a seat with
+  `tenancy.roles.manage` for the whole tenant. Another seat gets its own grants, and the grants at the units where the seat
+  holds `tenancy.grants.manage`, `tenancy.seats.manage` or `tenancy.units.manage`. A seat outside the organization gets no
+  grant while `NarrowOutsideSeats` is on.
+- **Finished results.** Every method returns a finished list or record. A module cannot join its tables with the tables of
+  Tenancy through the client.
+- **Names.** A role or a unit has no name in the client. The module stores the id. The GraphQL gateway or the screen reads the
+  name from the Tenants module.
+- **Reads only.** A change of a role, a unit or a grant is a command of the Tenants module.
+- **Transactions.** The client reads through the context of the Tenants module, in a scope of its own. A call is no part of the
+  transaction of your handler. Another caller can archive the unit right after the check.
+- **Lists.** To filter a list on what the caller may see, use [`db.Tenancy()`](who-may-do-what.md#tenancys-queries) in the
+  query of your module. The database then filters in one SQL statement.
+- **Reactions.** To act on a change in Tenancy, such as a deactivated seat, handle an
+  [integration event](#publishing-an-event).
+- **A separate service.** In a modular monolith the client runs in the same process, without a network call. When the Tenants
+  module becomes a separate service, register another `ITenancyClient`, for example one that calls the service with gRPC.
+  The handlers stay the same. The access check and RLS then need a copy of the permissions and the grants in the
+  database of the module.
+
+Membership has two registrations on the client, in the package `DylansTechStack.Pro.Membership.Tenancy`. They
+return the owner role of a resource and the roles that a member can hold
+([Several owners](../membership/resources-and-members.md#several-owners),
+[Roles that a member can hold](../membership/beside-an-organization.md#roles-that-a-member-can-hold)).
 
 ## How your classes add behaviour
 
@@ -648,7 +786,7 @@ Your fields start at their default values. `TenantToProvision` has three callbac
 its root unit and its first seat:
 
 ```csharp
-await tenants.ProvisionAsync(
+Result<Tenant> harbor = await tenants.ProvisionAsync(
     new TenantToProvision(
         "harbor", "Harbor Works", TenantShape.Hierarchical, "Harbor Works", identity,
         ConfigureTenant: tenant => tenant.MarkAsDemo(),
@@ -666,10 +804,85 @@ await tenants.ProvisionAsync(
   role.
 - The provisioning save writes what the callbacks set. An event that your class raises in a callback is saved with
   the provisioning's events. When a callback throws, provisioning stops and nothing is saved.
+- The example passes `identity` as `AdminIdentity`. `AdminIdentity` can also be `null`
+  ([A tenant without an administrator](#a-tenant-without-an-administrator)). `ConfigureFirstSeat` then does not run.
 - For later units, use the `configure` callback of `OrganizationService.AddUnitAsync`
   ([The kind of a unit](#the-kind-of-a-unit)). For later seats, use the callbacks of `SeatService.AddAsync` and of
   `InvitationService.AcceptAsync`
   ([How a seat is shown](names-and-languages.md#how-a-seat-is-shown)).
+
+### A tenant without an administrator
+
+An operator can make a tenant for a customer before the administrator of the customer has an account. Pass `null` as
+`AdminIdentity`. The new tenant has an organization, a root unit and the starter roles, and has no seat. System work in
+the tenant then invites the first administrator with `InvitationService.IssueAsync` ([Invitations](invitations.md)).
+
+In the sample, the operator Orla makes a tenant for a new customer and invites the first administrator. The diagram
+shows the state after each step. Purple: the tenant without a seat; green: the first seat.
+
+```mermaid
+flowchart LR
+    orla["<b>Orla</b><br/><small>ProvisionTenantCommand</small>"] --> tenant["<b>New tenant</b><br/><small>root and roles, no seat</small>"]
+    tenant --> invitation["<b>Invitation</b><br/><small>root, administrators</small>"]
+    invitation -->|accepted| seat["<b>First seat</b><br/><small>administrator</small>"]
+
+    classDef strong fill:#5b2ec933,stroke:#5b2ec9,stroke-width:2px
+    classDef good fill:#1f8a5b26,stroke:#1f8a5b
+    class tenant strong
+    class seat good
+```
+
+**`Tenants.Application/Operators/Commands/ProvisionTenant.cs`**
+
+```csharp
+[Operator]
+[RequiresOperatorPermission(TenantOperatorPermissions.Manage)]
+public sealed partial record ProvisionTenantCommand(string Slug, string Name, [MaskEmail] string Administrator)
+    : IResultCommand<InvitationService.IssuedInvitation>, ITenantsRequest;
+```
+
+The handler chooses the id of the root and the id of the administrators' role, because the invitation needs both:
+
+**`Tenants.Application/Operators/Commands/ProvisionTenant.cs`**
+
+```csharp
+var root = OrganizationUnitId.CreateSequential();
+var administrators = RoleId.CreateSequential();
+
+var provisioned = await tenants.ProvisionAsync(
+    new TenantToProvision(
+        command.Slug,
+        command.Name,
+        TenantShape.Hierarchical,
+        RootName: command.Name,
+        AdminIdentity: null,
+        RootId: root,
+        RoleIds: new Dictionary<string, RoleId>
+        {
+            [catalogue.AdministratorStarterRoleFor(TenantShape.Hierarchical).Key] = administrators,
+        }),
+    cancellationToken);
+if (!provisioned.TryGetValue(out var tenant))
+{
+    return provisioned.Error;
+}
+
+using (access.BeginSystemIn(tenant.Id))
+{
+    return await invitations.IssueAsync(
+        command.Administrator, root, administrators, grantUntil: null, lifetime: null, cancellationToken);
+}
+```
+
+- The operator work of the command runs in no tenant, because the tenant does not exist yet. `BeginSystemIn` therefore begins
+  system work in the new tenant for the invitation.
+- The history records Orla as the actor of the new tenant, and the system as the actor of the invitation.
+- `ProvisionAsync` saves the tenant before the handler issues the invitation. When `IssueAsync` returns an error, the
+  tenant exists without an invitation.
+- Until the administrator accepts the invitation, the access check refuses a signed-in caller in the tenant with `Tenancy.NotSeated`.
+  System work and the commands of an operator still run.
+- The sample exposes the command as the mutation `tenantProvision`. The handler of the sample also requests an
+  account from the identity provider and mails the link, as the handler of `InvitePerson` does.
 
 ### Handling an event in process
 
@@ -744,10 +957,46 @@ stays the same size when your module publishes more events. The order of the two
 services.AddDDDToolkitEntityFramework(options => options.UseOutbox<ShopTenancyContext>(outbox => outbox
     .AddShopIntegrationEvents()
     .AddTenancyDomainEvents()
-    .SendToModules()));
+    .SendInProcess()));
 ```
 
 [A class per published event](../integration-events.md#a-class-per-published-event) describes the class.
+
+Several events of a seat can become one contract. Every seat event of Tenancy implements
+`ISeatEvent<TTenantId, TSeatId>`, with `TenantId` and `SeatId`. A class lists the events and writes one `CreateAsync`:
+
+```csharp
+internal sealed class PublishSeatChanged
+    : IOutboundIntegrationEvent<SeatDeactivated<TenantId, SeatId>, ISeatEvent<TenantId, SeatId>, SeatChangedV1>,
+      IOutboundIntegrationEvent<SeatReactivated<TenantId, SeatId>, ISeatEvent<TenantId, SeatId>, SeatChangedV1>
+{
+    public ValueTask<SeatChangedV1?> CreateAsync(ISeatEvent<TenantId, SeatId> changed, CancellationToken cancellationToken)
+        => new(new SeatChangedV1(changed.SeatId.Value));
+}
+```
+
+A seat event of your module, such as `SeatProfileChanged`, can implement `ISeatEvent` too. `ITenantEvent<TTenantId>`
+has only `TenantId`. The events of the tenant and `OrganizationRenamed` implement it.
+[Several domain events with one contract](../integration-events.md#several-domain-events-with-one-contract) describes
+this form.
+
+### TenantSlug and DomainName on an integration event
+
+`TenantSlug` is in `DylansTechStack.Pro.Tenancy.Abstractions`. A contracts project that references only that package can
+put the slug on an event:
+
+```csharp
+[IntegrationEvent]
+public sealed record TenantOpenedV1(TenantId Tenant, TenantSlug Slug);
+```
+
+- The JSON of the event holds the slug as a string. The event of Harbor Works holds `"harbor"`.
+- The package carries `[assembly: SharedKernel]` ([A shared kernel](../modules.md#a-shared-kernel)). The generated
+  `Add{Module}Converters()` and `Add{Module}GraphQlRuntimeBindings()` of each module that references the package
+  register `TenantSlug`. A module that keeps a copy of the slug in its own table needs no converter by hand.
+- `DomainName`, the mail domain of a [tenant domain](domains.md), is in the same package. The generated
+  `Add{Module}Converters()` and `Add{Module}GraphQlRuntimeBindings()` register `DomainName` as they register
+  `TenantSlug`. The JSON of an event holds the domain as a string, such as `"harborworks.example"`.
 
 ### The kind of a unit
 
@@ -807,11 +1056,11 @@ public sealed partial class OrganizationUnit
 
 // The command's handler. The service adds the unit, the callback sets the kind, and one save writes both.
 // AddUnitAsync returns the new unit with its kind.
-public async ValueTask<OrganizationUnit> Handle(AddOrganizationUnit command, CancellationToken cancellationToken)
+public async ValueTask<Result<OrganizationUnit>> Handle(AddOrganizationUnit command, CancellationToken cancellationToken)
     => await organization.AddUnitAsync(command.Parent, command.Name, cancellationToken, configure: unit => unit.SetKind(command.Kind));
 
 // The query's handler. ListUnitsAsync returns the units the caller reads. Each UnitInTree holds your unit with its kind.
-IReadOnlyList<OrganizationService.UnitInTree> units = await organization.ListUnitsAsync(cancellationToken);
+Result<IReadOnlyList<OrganizationService.UnitInTree>> units = await organization.ListUnitsAsync(cancellationToken);
 
 // AddDDDToolkitConventions() stores the kind by the name of its value. The context writes no conversion.
 ```

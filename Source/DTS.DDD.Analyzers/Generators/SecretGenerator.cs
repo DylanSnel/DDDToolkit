@@ -42,10 +42,22 @@ public sealed class SecretGenerator : IIncrementalGenerator
         var masks = Marked(context, KnownTypes.MaskAttribute);
         var emails = Marked(context, KnownTypes.MaskEmailAttribute);
 
+        // A record whose member has a type marked [Secret], [Mask] or [MaskEmail], such as an EmailAddress, and no
+        // attribute on the member itself.
+        var holders = context.SyntaxProvider.CreateSyntaxProvider(
+                predicate: static (node, _) => node is RecordDeclarationSyntax,
+                transform: static (syntaxContext, cancellationToken) =>
+                    syntaxContext.SemanticModel.GetDeclaredSymbol(syntaxContext.Node, cancellationToken) is INamedTypeSymbol record
+                        ? DescribeRecord(record, cancellationToken)
+                        : null)
+            .Where(static record => record is not null)
+            .Select(static (record, _) => record!)
+            .Collect();
+
         // Each marked member of a record gives the same definition, so the record is written once.
-        context.RegisterSourceOutput(secrets.Combine(masks).Combine(emails), static (production, all) =>
+        context.RegisterSourceOutput(secrets.Combine(masks).Combine(emails).Combine(holders), static (production, all) =>
         {
-            foreach (var record in all.Left.Left.Concat(all.Left.Right).Concat(all.Right).Distinct())
+            foreach (var record in all.Left.Left.Left.Concat(all.Left.Left.Right).Concat(all.Left.Right).Concat(all.Right).Distinct())
             {
                 record.Diagnostics.ReportAll(production);
                 if (record.CanGenerate)
@@ -76,6 +88,11 @@ public sealed class SecretGenerator : IIncrementalGenerator
             _ => null,
         };
 
+        return symbol is null ? null : DescribeRecord(symbol, cancellationToken);
+    }
+
+    private static SecretRecordDefinition? DescribeRecord(INamedTypeSymbol symbol, CancellationToken cancellationToken)
+    {
         if (symbol is not { IsRecord: true } || DeclaresPrinting(symbol))
         {
             return null;
@@ -143,10 +160,11 @@ public sealed class SecretGenerator : IIncrementalGenerator
 
             if (member is IFieldSymbol { AssociatedSymbol: null } or IPropertySymbol { IsIndexer: false, IsOverride: false, GetMethod: not null })
             {
-                var printed = Describe(member.Name, member);
-                members.Add(printed.Form == PrintForm.Plain && parameters.TryGetValue(member.Name, out var fromParameter)
-                    ? fromParameter
-                    : printed);
+                // The attribute on the member wins, then the one on the positional parameter, then the one on the type.
+                var own = Describe(member.Name, member, member.GetAttributes());
+                members.Add(own.Form != PrintForm.Plain ? own
+                    : parameters.TryGetValue(member.Name, out var fromParameter) ? fromParameter
+                    : Describe(member.Name, member));
             }
         }
 
@@ -156,7 +174,31 @@ public sealed class SecretGenerator : IIncrementalGenerator
     // [Secret] wins over the masks on the same member, and [MaskEmail] wins over [Mask]. [Mask] keeps 3 characters.
     private static PrintedMember Describe(string name, ISymbol symbol)
     {
-        var attributes = symbol.GetAttributes();
+        var printed = Describe(name, symbol, symbol.GetAttributes());
+        if (printed.Form != PrintForm.Plain || TypeOf(symbol) is not { } type)
+        {
+            return printed;
+        }
+
+        // The type of the member carries the attribute, such as [MaskEmail] on the class EmailAddress.
+        if (type is INamedTypeSymbol { OriginalDefinition.SpecialType: SpecialType.System_Nullable_T } nullable)
+        {
+            type = nullable.TypeArguments[0];
+        }
+
+        return Describe(name, symbol, type.GetAttributes());
+    }
+
+    private static ITypeSymbol? TypeOf(ISymbol symbol) => symbol switch
+    {
+        IParameterSymbol parameter => parameter.Type,
+        IPropertySymbol property => property.Type,
+        IFieldSymbol field => field.Type,
+        _ => null,
+    };
+
+    private static PrintedMember Describe(string name, ISymbol symbol, ImmutableArray<AttributeData> attributes)
+    {
         if (Has(attributes, KnownTypes.SecretAttribute))
         {
             return new PrintedMember(name, PrintForm.Secret, 0);
@@ -164,7 +206,7 @@ public sealed class SecretGenerator : IIncrementalGenerator
 
         if (Has(attributes, KnownTypes.MaskEmailAttribute))
         {
-            return new PrintedMember(name, PrintForm.MaskEmail, 0);
+            return new PrintedMember(name, PrintForm.MaskEmail, 0, ValueOf(symbol));
         }
 
         var mask = attributes.FirstOrDefault(static attribute => attribute.AttributeClass?.ToDisplayString() == KnownTypes.MaskAttribute);
@@ -174,7 +216,22 @@ public sealed class SecretGenerator : IIncrementalGenerator
         }
 
         var keep = mask.ConstructorArguments.Length == 1 && mask.ConstructorArguments[0].Value is int value ? System.Math.Max(0, value) : 3;
-        return new PrintedMember(name, PrintForm.MaskStart, keep);
+        return new PrintedMember(name, PrintForm.MaskStart, keep, ValueOf(symbol));
+    }
+
+    // "?.Value" when the member is a single value object that is a record class. The value object generator reports
+    // DDD00001 on a struct with [SingleValueObject], so a struct returns null. Null for any other type, whose ToString()
+    // gives the text. A record prints its type name in ToString(), so a mask of the ToString() of a value
+    // object would keep "EmailAddress { Value = " and hide the value.
+    private static string? ValueOf(ISymbol symbol)
+    {
+        var type = TypeOf(symbol);
+
+        var single = type is { IsReferenceType: true } && type.GetAttributes().Any(static attribute =>
+            attribute.AttributeClass?.OriginalDefinition is { } definition
+            && definition.ContainingNamespace.ToDisplayString() + "." + definition.MetadataName == KnownTypes.SingleValueObjectAttribute);
+
+        return single ? "?.Value" : null;
     }
 
     private static bool Has(ImmutableArray<AttributeData> attributes, string name)
@@ -185,13 +242,20 @@ public sealed class SecretGenerator : IIncrementalGenerator
     private static string Signature(INamedTypeSymbol symbol)
     {
         const string Rest = "bool PrintMembers(global::System.Text.StringBuilder builder)";
-        if (symbol.BaseType is { IsRecord: true })
+        // The value object generators add the base record ValueObject or SingleValueObject<T> in another part. This
+        // generator does not see that part, so a value object overrides PrintMembers.
+        if (symbol.BaseType is { IsRecord: true } || IsValueObject(symbol))
         {
             return "protected override " + Rest;
         }
 
         return symbol.IsValueType || symbol.IsSealed ? "private " + Rest : "protected virtual " + Rest;
     }
+
+    private static bool IsValueObject(INamedTypeSymbol symbol)
+        => symbol.IsRecord && !symbol.IsValueType && symbol.GetAttributes().Any(static attribute =>
+            attribute.AttributeClass?.OriginalDefinition is { } definition
+            && (definition.ContainingNamespace.ToDisplayString() + "." + definition.MetadataName) is KnownTypes.ValueObjectAttribute or KnownTypes.SingleValueObjectAttribute);
 
     private const string Masking = "global::DTS.DDD.Abstractions.Attributes.Masking";
 
@@ -223,8 +287,8 @@ public sealed class SecretGenerator : IIncrementalGenerator
                         writer.Line(member.Form switch
                         {
                             PrintForm.Secret => "builder.Append(\"***\");",
-                            PrintForm.MaskStart => "builder.Append(" + Masking + ".Start(((object?)this.@" + member.Name + ")?.ToString(), " + member.Keep + "));",
-                            PrintForm.MaskEmail => "builder.Append(" + Masking + ".Email(((object?)this.@" + member.Name + ")?.ToString()));",
+                            PrintForm.MaskStart => "builder.Append(" + Masking + ".Start(" + Text(member) + ", " + member.Keep + "));",
+                            PrintForm.MaskEmail => "builder.Append(" + Masking + ".Email(" + Text(member) + "));",
                             _ => "builder.Append((object?)this.@" + member.Name + ");",
                         });
                     }
@@ -236,6 +300,10 @@ public sealed class SecretGenerator : IIncrementalGenerator
 
         return writer.ToString();
     }
+
+    // The text a mask hides: the ToString() of the member, or of the Value of a single value object.
+    private static string Text(PrintedMember member)
+        => "((object?)this.@" + member.Name + (member.Value ?? string.Empty) + ")?.ToString()";
 }
 
 /// <summary>What <see cref="SecretGenerator"/> writes for one record.</summary>
@@ -248,7 +316,8 @@ internal sealed record SecretRecordDefinition(
     EquatableArray<DiagnosticInfo> Diagnostics);
 
 /// <summary>A member that <c>PrintMembers</c> prints, and the form of its value.</summary>
-internal sealed record PrintedMember(string Name, PrintForm Form, int Keep);
+/// <param name="Value"><c>?.Value</c> for a single value object that is a record class. The mask reads the value instead of its <c>ToString()</c>. Null for any other type.</param>
+internal sealed record PrintedMember(string Name, PrintForm Form, int Keep, string? Value = null);
 
 /// <summary>The form in which <c>PrintMembers</c> prints the value of a member.</summary>
 internal enum PrintForm

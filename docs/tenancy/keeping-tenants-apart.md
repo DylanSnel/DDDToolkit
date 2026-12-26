@@ -30,7 +30,8 @@ The marker is a fact about the class, like `[Owner]`, so it goes on the domain c
 the context's `ConfigureConventions` finds the marker and adds both checks. The context needs no line for the class.
 
 - **The marker's package.** `[OfTenant]` is in `DTS.Tenancy.Abstractions`, in the namespace
-  `DTS.Tenancy`. The package holds Tenancy's markers for domain classes and has no Entity Framework.
+  `DTS.Tenancy`. The package holds Tenancy's markers for domain classes and the value objects
+  `TenantSlug` and `DomainName`. The package has no Entity Framework.
   Tenancy's own package references it. A module's domain project that sees only Tenancy's ids references the marker's
   package by itself.
 - **The marker names its convention.** The marker carries `[ModelConvention]`, which names `OfTenantConvention` in
@@ -126,15 +127,21 @@ and starts the work with one of its `Begin…` methods:
 // An import that an administrator started. It runs in a job, so no request carries the tenant.
 public sealed class UnitImport(OrganizationService organization, TenancyAccessManager access)
 {
-    public async Task RunAsync(ImportJob job, CancellationToken cancellationToken)
+    public async Task<Result> RunAsync(ImportJob job, CancellationToken cancellationToken)
     {
         using (access.BeginSystemIn(job.Tenant, actingSeat: job.StartedBy))
         {
             foreach (var name in job.UnitNames)
             {
-                await organization.AddUnitAsync(job.Parent, name, cancellationToken);
+                var added = await organization.AddUnitAsync(job.Parent, name, cancellationToken);
+                if (added.IsFailure)
+                {
+                    return added.Error;
+                }
             }
         }
+
+        return Result.Success();
     }
 }
 ```
@@ -156,6 +163,7 @@ such as a host's middleware, which has no scope to take `TenancyAccessManager` f
 | `access.BeginSystem()`, `access.BeginSystem(scope)` | Works outside any tenant. It provisions tenants, and reads or writes no tenant's rows. | `BeginSystem(scope)`, `"tenancy"` by default |
 | `access.BeginSystemIn(tenant, actingSeat, scope)` | Works inside the tenant. It holds every permission there and none elsewhere. | `BeginSystem(scope)`, `"tenancy"` by default |
 | `access.BeginTokenIn(tenant, seat, scope)` | Works like `BeginSystemIn`. The work is recorded as a link's token and the seat the token stands for. | `BeginSystem(scope)`. The scope is required. |
+| `access.BeginIntegrationIn(tenant, connection, scope)` | Works like `BeginSystemIn`. The work is recorded as an integration, with the id of the connection. | `BeginSystem(scope)`. The scope is required. |
 | `[Operator]` on a command | Your code calls nothing. The access check starts the work around the handler. It works like `BeginSystem`, or like `BeginSystemIn` in the tenant the command names. The work is recorded as the operator who sent the command ([Operators](operators-and-history.md#operators)). | `BeginSystem(scope)`, `"tenancy"` by default |
 
 - `actingSeat` is recorded as the seat that placed or granted. It adds no rights. Pass the seat of the person who
@@ -171,8 +179,8 @@ such as a host's middleware, which has no scope to take `TenancyAccessManager` f
 
 ### Which call for which situation
 
-Eight situations follow. For each one, the chooser names the call or the attribute and says why it fits. It also
-shows what the work holds, how Tenancy records it, and which database role it runs as on Postgres.
+Nine situations follow. For each one, the chooser names the call or the attribute and gives the reason. The
+chooser also shows the permissions of the work, how Tenancy records it, and which database role it runs as on Postgres.
 
 <div data-interactive="WhoActs">
 
@@ -185,6 +193,7 @@ shows what the work holds, how Tenancy records it, and which database role it ru
 | A nightly job visits every tenant | `access.TenantsToSweepAsync(scope)`, then `access.BeginSystemIn(tenant, scope: "inspections")` | Every permission on the module's rows in each tenant. It reads Tenancy's tables and writes none. | `system`, in the module's scope | `ddd_system_in`, the module's scope, each tenant in turn |
 | Your code grants a role after a condition | `access.BeginSystemIn(tenant)`, with no acting seat | Every permission in that tenant | `system`, with the grant's reason | `ddd_system_in`, scope `tenancy`, that tenant |
 | A link carries a token instead of a sign-in | `access.BeginTokenIn(tenant, seat, scope)` | Every row of the module in that tenant. Your code reads only the seat's rows. | `token`, with the seat the token stands for | `ddd_system_in`, the module's scope, that tenant |
+| Another system sends changes over a connection | `access.BeginIntegrationIn(tenant, connection, scope)` | Every permission on the module's rows in that tenant. It reads Tenancy's tables and writes none. | `integration`, with the id of the connection | `ddd_system_in`, the module's scope, that tenant |
 | An administrator imports seats | Nothing. The handler runs as the caller. | What the caller's seat holds | `seat`, with the caller's seat | `authenticated`, the caller's own role |
 
 </div>
@@ -216,7 +225,7 @@ shows what the work holds, how Tenancy records it, and which database role it ru
     `access.CurrentTenant.Id` and refuses the caller with `Access.SystemOnly` unless `access.CurrentTenant.IsSystem` is
     true.
   - Tenancy's system-only manager methods refuse every other caller with `Access.SystemOnly`. These are
-    `TenantService.ProvisionAsync`, `SuspendAsync`, `ReactivateAsync` and `CloseAsync`.
+    `TenantService.ProvisionAsync`, `SuspendAsync`, `ReactivateAsync`, `CloseAsync` and `ReopenAsync`.
 - Code that runs without a started Tenancy user is nobody to Tenancy. This holds where the toolkit's current user is
   system work past the row access rules. That is work begun with the core's `BeginSystemBypassingRowAccess()`, and the
   host's answer where nothing was begun in a host that does not

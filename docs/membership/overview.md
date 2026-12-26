@@ -27,7 +27,9 @@ members.
 
 - **Members**: who is on a resource. Each membership starts at a set time, and ends at a set time or never.
 - **Roles on a resource**: a member holds roles there, each for its own period. A role counts only on that resource.
-- **One owner**: the owner is always a member. The owner stays on the resource until somebody else becomes owner.
+- **One owner, or several**: an owner is always a member. With `[Owner]` a resource has one owner, who stays until somebody
+  else becomes owner. With `[OwnersByRole]` the members with one role are the owners, and at least one stays
+  ([Several owners](resources-and-members.md#several-owners)).
 - **Rules for the member list**: a person is on the list once, holds each role once, and the owner cannot be removed.
 - **Two services per resource**, written by the generator. `BoardMemberService` opens a board, adds and removes
   members, gives and takes roles, names an owner, and lists who is on a board. `BoardRoleService` makes and changes
@@ -36,6 +38,8 @@ members.
   run.
 - **Lists in one query**: `db.Boards.WhereIHold(BoardPermissions.View)` makes the boards a caller holds a permission
   on a subquery of your own query. Your code does not fetch a list of ids first.
+- **Holders of a permission**: `BoardMemberService.HoldersAsync` returns who holds a permission on a board, to choose who
+  gets a notification.
 - **Questions in a handler**: `MembershipAccessManager<Board>` returns how the caller holds a permission on a board,
   and which permissions the caller holds on several boards. Use it for a rule of your own or for the buttons of a
   screen.
@@ -103,6 +107,7 @@ classDiagram
         generated
         FollowStarterRolesAsync()
         RenameAsync()
+        SetDescriptionAsync()
         SetPermissionsAsync()
         ListAsync()
     }
@@ -197,8 +202,8 @@ A caller holds a permission on a board in five cases. One query checks all five:
 | holds the permission at the board's unit, or above it | that permission, with reach from above | Ada, from the root |
 | is system work in the module's scope | every permission | seed data written as system work in `boards` |
 
-A caller who holds none of these does not see the board, and gets `boards.not-found`, the same answer as for a
-board that does not exist. A caller who sees the board but lacks the permission gets `boards.not-permitted`.
+A caller who holds none of these does not see the board, and gets `Membership.Resource.NotFound`, the same answer as for a
+board that does not exist. A caller who sees the board but lacks the permission gets `Membership.NotPermitted`.
 
 Each permission also lists the kinds of seat that may hold it (`Kinds`). Left out, only kinds inside the organization
 may. A member whose kind is not in the list does not hold the permission, whatever its roles give. Reach from above
@@ -208,10 +213,10 @@ checks the caller's own kind against the same list. The owner counts as inside t
 <div data-interactive="BoardAccessExplorer">
 
 > [!TIP]
-> On the [docs site](https://dylansnel.github.io/DDDToolkit/docs/membership#who-holds-a-permission-on-a-board) this
+> On the [docs site](https://dylanstechstack.github.io/DDDToolkit/docs/membership#who-holds-a-permission-on-a-board) this
 > section has an explorer. Pick Ada, Rhea, Leo or system work, a board and a permission. The explorer answers each of
 > the five ways with yes or no and why. It then gives the answer to the tutorial's request: let through,
-> `boards.not-found` or `boards.not-permitted`.
+> `Membership.Resource.NotFound` or `Membership.NotPermitted`.
 
 </div>
 
@@ -253,6 +258,7 @@ Most choices have a default. The smallest application decides only where the rol
 | Role sets | One set, for every kind inside the organization. A seat outside the organization cannot be added. | `Roles.Custom(sets: [RoleSet.Named(...), ...])` or `Roles.Fixed(sets: [...])`. Each set names its kinds and its roles. |
 | Who manages the members of each set | The permission marked `ManagesMembers`, for the first set. Only kinds inside the organization hold it. | `membersManagedWith:` on every other set names its own permission. The permission's `Kinds` may list a kind outside the organization, which then manages members through a role of its set ([A kind outside the organization that manages members](permissions-and-roles.md#a-kind-outside-the-organization-that-manages-members)). |
 | Who may change the custom roles | Only system work. | `Roles.Custom(managedWith: ...)` names the permission. With Tenancy, the caller holds it for the whole tenant ([The role service](resources-and-members.md#the-role-service)). |
+| How many owners a resource has | One, the property marked `[Owner]`. | Mark the class `[OwnersByRole]`. Every member with the owner role is an owner ([Several owners](resources-and-members.md#several-owners)). |
 | What the owner holds | Every permission on the board. | Mark a permission `Owner = false` to keep it from the owner. |
 | What every member holds | Nothing. | Mark one permission `EveryMember = true`, usually the one that shows the board. Reach from above needs it. |
 | What a role may give | Every permission on the board. | `InRoles = false` keeps a permission out of every role. `otherPermissions` lets permissions of other modules in. |
@@ -260,7 +266,7 @@ Most choices have a default. The smallest application decides only where the rol
 | Reach from above | Off. Only the members and the owner have access. | `reachFromAbove: true`, and `[At]` on the property that holds the board's unit, and on one property for each other kind of place ([A resource at several places](beside-an-organization.md#a-resource-at-several-places)). |
 | How the caller's member id is found | From the member id's type: the caller's seat for Tenancy's seat id, the user id for an id over a `Guid`. | `members: MemberSource.Claim(...)` reads a claim of the token. `MemberSource.Resolved(...)` uses an id you resolve. |
 | System work | System work in the module's scope, `boards`, holds every permission on every board. | `systemScopes: [...]` names other scopes, `[]` none ([System work](checks-and-saves.md#system-work)). |
-| The name in refusal codes and functions | The class name in the plural: `boards.not-found`, `boards_i_see`. | `[Members("...")]` on the class ([Names](resources-and-members.md#names)). |
+| The name in refusal codes and functions | The class name in the plural: `Membership.Resource.NotFound`, `boards_i_see`. | `[Members("...")]` on the class ([Names](resources-and-members.md#names)). |
 | A save tied to its check | Off. The check, the load by id, the version, the board's rules and RLS protect a change. | `UseMemberHolds` on the context ([The expert hold](checks-and-saves.md#the-expert-hold)). |
 | How the tables are mapped | By convention. A context with `AddDDDToolkitConventions()` maps a resource's members and a custom role class. A role class with `[OfTenant]` also gets a unique index on the tenant and the name, and one on the tenant and the starter role. | `HasMembers(...)` and `IsCustomRole()` in `OnModelCreating`, for table names of your own ([Several kinds of resource](resources-and-members.md#several-kinds-of-resource)). |
 | With or without Tenancy | Works without: members are your users. | Add Tenancy's Entity Framework package to the project: members become seats, and the connecting code is generated ([With Tenancy](beside-an-organization.md#with-tenancy)). |

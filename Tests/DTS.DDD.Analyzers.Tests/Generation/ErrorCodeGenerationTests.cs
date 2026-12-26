@@ -58,6 +58,29 @@ public class ErrorCodeGenerationTests
     }
 
     [Fact]
+    public void A_placeholder_of_a_single_value_object_prints_its_value()
+    {
+        var result = Run(
+            """
+            [SingleValueObject<string>]
+            public partial record EmailAddress;
+
+            [ErrorCode("Owner.HasAccount", "{Email} has an account. {Email,-5}|")]
+            public sealed partial record OwnerHasAccount(EmailAddress Email) : ConflictError;
+
+            public static class Make
+            {
+                public static Error Owner() => new OwnerHasAccount("rhea@harborworks.test");
+            }
+            """);
+
+        result.ShouldCompile();
+        var error = (Error)result.Emit().CallStatic("Shop.Make", "Owner")!;
+
+        error.Message.Should().Be("rhea@harborworks.test has an account. rhea@harborworks.test|");
+    }
+
+    [Fact]
     public void Doubled_braces_are_literal_braces()
     {
         var result = Run(

@@ -38,7 +38,7 @@ public sealed class ModuleIntegrationEventTests : IDisposable
                     o.RegisterEvent<ShelfCreated>().RegisterEvent<BookAdded>();
                     o.PublishAs<ShelfCreated, ShelfOpenedV3>(e => new ShelfOpenedV3(e.ShelfId.ToString(), e.Name));
                     o.DoNotPublish<BookAdded>();
-                    o.SendToModules();
+                    o.SendInProcess();
                     outbox?.Invoke(o);
                 });
             },
@@ -176,6 +176,28 @@ public sealed class ModuleIntegrationEventTests : IDisposable
         Rows().Select(r => r.Consumer).Should().BeEquivalentTo("library.shelf-board", "library.refusing-projector");
     }
 
+    /// <summary>The second message adds a person with the key of the first one. Only that message fails.</summary>
+    [Fact]
+    public async Task A_message_that_fails_on_a_tracked_key_does_not_fail_the_messages_after_it_in_the_batch()
+    {
+        using var host = CreateHost(module => module.Handle<ShelfOpenedV3, OnePersonPerInitial>());
+        await SaveShelfAsync(host, "Fiction");
+        _clock.Advance(TimeSpan.FromSeconds(1));
+        await SaveShelfAsync(host, "Fables");
+        _clock.Advance(TimeSpan.FromSeconds(1));
+        await SaveShelfAsync(host, "Poetry");
+
+        await ProcessAsync(host);
+
+        using var check = _db.CreateLibraryContext();
+        var failed = check.Outbox.Where(row => row.LastError != null).Should().ContainSingle().Subject;
+        failed.Payload.Should().Contain("Fables");
+        failed.LastError.Should().Contain("already being tracked");
+        failed.ProcessedAt.Should().BeNull();
+        People().Select(person => person.Name.FirstName).Should().BeEquivalentTo("Fiction", "Poetry");
+        Rows().Should().HaveCount(2);
+    }
+
     [Fact]
     public async Task A_consumer_without_a_name_falls_back_to_its_type_name()
     {
@@ -217,6 +239,24 @@ public sealed class ModuleIntegrationEventTests : IDisposable
     }
 
     [Fact]
+    public async Task The_save_of_a_handler_in_the_publishing_module_does_not_change_the_outbox_row()
+    {
+        var seen = new OutboxRowStates();
+        using var host = CreateHost(
+            module => module.Handle<ShelfOpenedV3, OutboxRowWatcher>(),
+            services: collection => collection.AddSingleton(seen));
+        await SaveShelfAsync(host);
+
+        var processed = await ProcessAsync(host);
+
+        processed.Should().Be(1);
+        seen.States.Should().Equal([EntityState.Unchanged], "the handler saves as the scoped system role, which may hold no UPDATE privilege on the outbox table");
+        var row = Row();
+        row.Attempts.Should().Be(1);
+        row.ProcessedAt.Should().NotBeNull();
+    }
+
+    [Fact]
     public async Task Two_consuming_modules_each_run_their_own_handlers_under_their_own_inbox()
     {
         var board = new ShelfBoard();
@@ -226,7 +266,7 @@ public sealed class ModuleIntegrationEventTests : IDisposable
             services: collection =>
             {
                 // A second module: its own context, its own inbox table, its own handler. The producing
-                // side above still only says SendToModules() and knows about neither.
+                // outbox above calls only SendInProcess() and references neither module.
                 collection.AddScoped(_ => new RenamedStorageContext(_db.Options<RenamedStorageContext>()));
                 collection.AddModuleIntegrationEvents<RenamedStorageContext>(module => module.Handle<ShelfOpenedV3>(index));
             });
@@ -319,6 +359,36 @@ public sealed class ModuleIntegrationEventTests : IDisposable
         {
             context.People.Add(new Person(MemberId.CreateUnique(), new PersonName("Ada", "Lovelace"), null, new ValidDateOfBirth(new DateOnly(1815, 12, 10))));
             return projector.Refuse ? Task.FromException(new InvalidOperationException("the projector is down")) : Task.CompletedTask;
+        }
+    }
+
+    /// <summary>A consumer that adds a person under a key made from the first letter of the shelf.</summary>
+    [IntegrationEventConsumer("library.one-person-per-initial")]
+    private sealed class OnePersonPerInitial(LibraryContext context) : IIntegrationEventHandler<ShelfOpenedV3>
+    {
+        public Task HandleAsync(ShelfOpenedV3 contract, BaseTypes.IntegrationEventMessage message, CancellationToken cancellationToken = default)
+        {
+            var id = new MemberId(new Guid(contract.DisplayName[0], 0, 0, new byte[8]));
+            context.People.Add(new Person(id, new PersonName(contract.DisplayName, "Lovelace"), null, new ValidDateOfBirth(new DateOnly(1815, 12, 10))));
+            return Task.CompletedTask;
+        }
+    }
+
+    /// <summary>The states of the tracked outbox rows that <see cref="OutboxRowWatcher"/> saw, shared with the test through the container.</summary>
+    private sealed class OutboxRowStates
+    {
+        public List<EntityState> States { get; } = [];
+    }
+
+    /// <summary>A consumer in the publishing module that records the state of each tracked outbox row and writes through the context.</summary>
+    [IntegrationEventConsumer("library.outbox-row-watcher")]
+    private sealed class OutboxRowWatcher(LibraryContext context, OutboxRowStates seen) : IIntegrationEventHandler<ShelfOpenedV3>
+    {
+        public Task HandleAsync(ShelfOpenedV3 contract, BaseTypes.IntegrationEventMessage message, CancellationToken cancellationToken = default)
+        {
+            seen.States.AddRange(context.ChangeTracker.Entries<OutboxMessage>().Select(entry => entry.State));
+            context.People.Add(new Person(MemberId.CreateUnique(), new PersonName("Ada", "Lovelace"), null, new ValidDateOfBirth(new DateOnly(1815, 12, 10))));
+            return Task.CompletedTask;
         }
     }
 

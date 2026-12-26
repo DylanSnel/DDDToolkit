@@ -76,7 +76,7 @@ public sealed class ToolkitWork : IAsyncDisposable
                 if (sendToModules)
                 {
                     outbox.PublishAs<ShelfCreated, ShelfOpenedV3>(created => new ShelfOpenedV3(created.ShelfId.ToString(), created.Name));
-                    outbox.SendToModules();
+                    outbox.SendInProcess();
                 }
             });
             configure?.Invoke(options);

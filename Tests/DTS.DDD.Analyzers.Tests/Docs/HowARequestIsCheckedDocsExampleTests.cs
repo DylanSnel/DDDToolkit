@@ -239,7 +239,7 @@ public partial class HowARequestIsCheckedDocsExampleTests
     [GeneratedRegex(@"^```csharp\n(?<code>.*?)^```", RegexOptions.Multiline | RegexOptions.Singleline)]
     private static partial Regex PlainCsharp();
 
-    [GeneratedRegex(@"^```sql title=""(?<file>[^,""]+)[^""]*""\n(?<code>.*?)^```", RegexOptions.Multiline | RegexOptions.Singleline)]
+    [GeneratedRegex(@"^\*\*(?<file>[^,*]+\.ddd\.sql)[^*\n]*\*\*\n\n```sql\n(?<code>.*?)^```", RegexOptions.Multiline | RegexOptions.Singleline)]
     private static partial Regex TitledSql();
 
     [GeneratedRegex(@"\s+")]

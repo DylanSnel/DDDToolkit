@@ -16,7 +16,7 @@ namespace DTS.DDD.Abstractions.Attributes;
 /// <para>
 /// The attribute only means something when both sides opt in. Another module that names one of this
 /// module's unpublished types reports
-/// <see href="https://github.com/DylanSnel/DDDToolkit/blob/main/docs/diagnostics.md#ddd00022">DDD00022</see>,
+/// <see href="https://github.com/DylansTechStack/DDDToolkit/blob/main/docs/diagnostics.md#ddd00022">DDD00022</see>,
 /// and it reports nothing at all against an assembly that does not carry this attribute. Framework
 /// assemblies, NuGet packages and a shared kernel are therefore never in the way.
 /// </para>

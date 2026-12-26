@@ -22,7 +22,7 @@ service reads its own aggregate and returns your classes. The reference lists th
 | `SeatService.WhoAmIAsync()` | The calling seat's `SeatOverview`. It holds your seat object with its placements and grants, your tenant object and its name, the path of each placement's unit, your role objects that the grants name, and every permission the seat holds now with the units it reaches. |
 | `SeatService.OverviewAsync(seat)` | The same overview for any seat of the tenant ([Another seat's overview](#another-seats-overview)). It takes your seat object or its id. |
 | `SeatService.ListAsync()` | The seats the caller can read, as objects of your seat class with every field, in id order. |
-| `RoleService.ListAsync()` | The tenant's roles, as objects of your role class, active roles first and then by name. `RoleService.ManagesAccess(role)` says whether a role manages access. |
+| `RoleService.ListAsync()` | The tenant's roles, as objects of your role class, active roles first and then by name. `RoleService.ManagesAccess(role)` returns whether a role manages access. |
 | `OrganizationService.ListUnitsAsync()` | The units the caller is placed at and every unit below them, as objects of your unit class with path and depth (`UnitInTree`). System work gets every unit. |
 | `SeatService.ByIdAsync(ids)`, `RoleService.ByIdAsync(ids)` | The seats or roles among the ids, in the same form as the lists. |
 | `OrganizationService.UnitsByIdAsync(ids)` | Each unit among the ids, with its name, path and depth (`NamedUnit`) and no other field. |
@@ -85,8 +85,9 @@ calls the service like this:
 ```csharp
 public sealed class ProjectScreen(SeatService seats)
 {
-    public async Task<IReadOnlyDictionary<SeatId, string>> NamesOfAsync(IReadOnlyCollection<SeatId> ids, CancellationToken cancellationToken)
-        => (await seats.ByIdAsync(ids, cancellationToken)).ToDictionary(seat => seat.Id, seat => seat.DisplayName);
+    public async Task<Result<IReadOnlyDictionary<SeatId, string>>> NamesOfAsync(IReadOnlyCollection<SeatId> ids, CancellationToken cancellationToken)
+        => (await seats.ByIdAsync(ids, cancellationToken))
+            .Map<IReadOnlyDictionary<SeatId, string>>(found => found.ToDictionary(seat => seat.Id, seat => seat.DisplayName));
 }
 ```
 
@@ -118,11 +119,11 @@ public sealed partial class Seat
 
 // Set the name where the seat is made: at provisioning, when a seat is added, and when an invitation is accepted.
 new TenantToProvision(slug, name, shape, name, identity, ConfigureFirstSeat: seat => seat.Rename("Ada"));
-await seats.AddAsync(identity, cancellationToken, configure: seat => seat.Rename("Leo"));
-await invitations.AcceptAsync(command.Token, verifiedAddress, cancellationToken, configure: seat => seat.Rename(command.DisplayName));
+var leo = await seats.AddAsync(identity, cancellationToken, configure: seat => seat.Rename("Leo"));
+var accepted = await invitations.AcceptAsync(command.Token, verifiedAddress, cancellationToken, configure: seat => seat.Rename(command.DisplayName));
 
 // SeatService returns your seat class, so the name is on every seat it returns.
-IReadOnlyList<Seat> listed = await seats.ListAsync(cancellationToken);
+Result<IReadOnlyList<Seat>> listed = await seats.ListAsync(cancellationToken);
 ```
 
 - Each callback runs before anything is saved. When your rule refuses the name, nothing is saved, and an invitation

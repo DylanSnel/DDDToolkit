@@ -3,7 +3,7 @@ using Microsoft.Extensions.Compliance.Classification;
 namespace DTS.DDD.Abstractions.Attributes;
 
 /// <summary>
-/// Marks a property, a field or a positional parameter of a record whose value must not appear in a log, such as a
+/// Marks a property, a field, a positional parameter or a type of a record member whose value must not appear in a log, such as a
 /// bearer token or the link that carries one.
 /// <code>
 /// public sealed partial record AcceptInvitationCommand([Secret] string Token) : IResultCommand&lt;Seat&gt;;
@@ -21,7 +21,7 @@ namespace DTS.DDD.Abstractions.Attributes;
 /// output of the redactor that <c>AddRedaction</c> configures for the classification.
 /// </para>
 /// </summary>
-[AttributeUsage(AttributeTargets.Property | AttributeTargets.Field | AttributeTargets.Parameter, Inherited = true)]
+[AttributeUsage(AttributeTargets.Class | AttributeTargets.Struct | AttributeTargets.Property | AttributeTargets.Field | AttributeTargets.Parameter, Inherited = true)]
 public sealed class SecretAttribute : DataClassificationAttribute
 {
     /// <summary>The classification <c>DTS:Secret</c>, for <c>AddRedaction</c> and <c>SetRedactor</c>.</summary>

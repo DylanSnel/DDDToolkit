@@ -2,12 +2,12 @@
 
 The wiring a DDDToolkit solution needs once aggregates are stored and modules talk to each other. Each
 section links the docs page with the full story; fetch it when a task goes further than this. A page
-named `x.md` below is `https://dylansnel.github.io/DDDToolkit/docs/x.md`.
+named `x.md` below is `https://dylanstechstack.github.io/DDDToolkit/docs/x.md`.
 
 Namespaces: `AddDDDToolkitEntityFramework` and `UseDDDToolkit` are in `DTS.DDD.EntityFramework`;
 `AddDDDToolkitConventions` in `DTS.DDD.EntityFramework.Conventions`; `AddDomainEventOutbox` in
 `DTS.DDD.EntityFramework.Outbox` and `AddDomainEventInbox` in `DTS.DDD.EntityFramework.Inbox`;
-`IOutboundIntegrationEvent<,>`, `IIntegrationEventHandler<>` and `[IntegrationEventConsumer]` in
+`IOutboundIntegrationEvent<,>`, `IOutboundIntegrationEvent<,,>`, `IIntegrationEventHandler<>` and `[IntegrationEventConsumer]` in
 `DTS.DDD.EntityFramework.Integration`; `IntegrationEventMessage` in `DTS.DDD.BaseTypes`;
 `IDomainEvent` in `DTS.DDD.Interfaces`; `DispatchWithMediator()` on the options; `INotificationHandler<>`,
 `IPublisher`, `INotificationBehavior<>`, `AddNotificationBehavior`, `ICommand<>`, `IQuery<>`, `ICommandHandler<,>`,
@@ -16,7 +16,7 @@ Namespaces: `AddDDDToolkitEntityFramework` and `UseDDDToolkit` are in `DTS.DDD.E
 ## Entity Framework Core
 
 Package `DTS.DDD.EntityFramework`. It brings its own generator, so referencing it is the only setup
-for the generated parts. Full page: `https://dylansnel.github.io/DDDToolkit/docs/entity-framework.md`.
+for the generated parts. Full page: `https://dylanstechstack.github.io/DDDToolkit/docs/entity-framework.md`.
 
 ```csharp
 using DTS.DDD.EntityFramework;
@@ -71,7 +71,18 @@ public sealed class OrderingContext(DbContextOptions<OrderingContext> options) :
 - A module and its contracts project share the name, and the module's method calls the contracts'
   one: the module's context calls `AddOrderingConverters()` once, and another module that references
   only the contracts calls the contracts' `AddOrderingConverters()`. Never import both generated
-  namespaces in one file. A shared kernel has a method of its own, and the context calls it too.
+  namespaces in one file. A shared kernel that references Entity Framework has a method of its own, and the context
+  calls it too.
+- A shared kernel (a project without a module with ids and value objects that several modules use) sets
+  `[assembly: SharedKernel]` and references only `DTS.DDD` and `DTS.DDD.Analyzers`. Then `Add{Module}Converters()`
+  and `Add{Module}GraphQlRuntimeBindings()` of every module that references it register and bind its public ids and
+  single value objects, and its `[ValueObject]` records get `[ComplexType]` from the core generator. Contracts
+  projects can then use its types (`UserId`, `Locale`) without the analyzers of Entity Framework and HotChocolate.
+  Keep `DTS.DDD.EntityFramework` and `DTS.DDD.HotChocolate` out of a shared kernel: their analyzers reach every
+  project that references it.
+- A module that declares a class with a template of a package, such as `[NotificationSettingsAggregate<TId, TRecipientId>]`
+  of DTS Pro, gets the node id serializers of the package's entity ids (`NotificationPreferenceId`) in
+  `Add{Module}GraphQlRuntimeBindings()`. Write no `AddNodeIdValueSerializer<...>()` for these ids.
 - A project without Entity Framework, such as a module's domain or contracts project, has no converters of
   its own. The generated `Add{Module}Converters()` of a project of the same `[assembly: Module]` that does
   reference it registers them with `SingleValueConverter<T, TValue>`, through `ISingleValue<TSelf, TValue>`,
@@ -100,6 +111,13 @@ public sealed class OrderingContext(DbContextOptions<OrderingContext> options) :
   converters), `[Entity<T>]` children as owned types, `[ValueObject]` records inline as complex types,
   partial collections through their backing field, `Version` as the concurrency token. Do not write
   `OwnsMany`, `HasConversion` or `ComplexProperty` for these, and give owned children no `DbSet`.
+  `AddDDDToolkitConventions()` also maps the `[Entity<T>]` children of a domain project without Entity Framework as owned
+  types (0.65.0).
+  A generated `IReadOnlyList<T>` of ids, value objects or primitives from such a project becomes a column (0.71.0). The
+  model throws an `InvalidOperationException` for a generated list of single value objects when `ConfigureConventions` does
+  not call the generated `Add{Module}Converters()` of their assembly. `[NotMapped]` leaves the property out of the model.
+  A `[ValueObject]` on a child entity needs no configuration either, and the model snapshot of its migration compiles
+  (0.68.0).
   Column widths come from `ColumnLength:` on `[EntityId<T>]` and `[SingleValueObject<T>]`.
 - `AddDDDToolkitEntityFramework` is required even when nothing raises events: it registers the
   interceptors. Each module may call it again to add its own outbox or contracts; every call
@@ -147,7 +165,7 @@ public sealed class OrderingContext(DbContextOptions<OrderingContext> options) :
 ## Delivering domain events
 
 A save with pending domain events throws until a delivery mode is configured, rather than dropping
-them. Full page: `https://dylansnel.github.io/DDDToolkit/docs/event-delivery.md`.
+them. Full page: `https://dylanstechstack.github.io/DDDToolkit/docs/event-delivery.md`.
 
 | | In-process | Outbox |
 |---|---|---|
@@ -193,7 +211,7 @@ The outbox, with the table in the context:
 services.AddDDDToolkitEntityFramework(options => options.UseOutbox<OrderingContext>(outbox =>
 {
     outbox.AddOrderingIntegrationEvents();   // generated: every domain event of the module and every outbound class
-    outbox.SendToModules();                  // offer what it publishes to the modules in this process
+    outbox.SendInProcess();                  // offer what it publishes to the modules in this process
     outbox.AlsoDispatchInProcess = true;     // optional: also run the in-process handlers at save
 }));
 services.AddOutboxBackgroundService<OrderingContext>(pollingInterval: TimeSpan.FromSeconds(1));
@@ -202,6 +220,16 @@ services.AddOutboxBackgroundService<OrderingContext>(pollingInterval: TimeSpan.F
 protected override void OnModelCreating(ModelBuilder modelBuilder)
     => modelBuilder.AddDomainEventOutbox(Database, schema: Schema);   // the module's own schema when modules share a database
 ```
+
+A commit that wrote outbox rows wakes the background service of the same process, so the handlers run right after the
+commit. The poll of `pollingInterval` delivers the retries that are due, and the rows of a process that stopped or that
+runs no service. Keep `pollingInterval` at one second or more, because a shorter interval adds idle queries.
+
+The service delivers one message at a time. `outbox.DeliverInParallel(4, domainEvent => (domainEvent as ITenantEvent<TenantId>)?.TenantId)`
+delivers up to 4 messages at the same time and keeps the order of the messages with one key. For a `null` key the
+messages of one aggregate keep their order. Use it when many tenants share an outbox, so that an import of one tenant does
+not hold up the events of the others. Each delivery uses its own context, so keep the limit well below the size of the
+connection pool. `ProcessPendingAsync` still delivers one message at a time.
 
 `Add{Module}IntegrationEvents()` is generated into the namespace `{AssemblyName}.IntegrationEvents`.
 It also registers the domain events of the module's projects that do not reference Entity Framework, such
@@ -219,9 +247,13 @@ screens, and a sink for work that must arrive. An outbox with only an observer n
 An event that is also a record, of what happened and who did it, is kept in an event log:
 `outbox.KeepEventLog(log => log.Keep<OrderPlaced>())` with `modelBuilder.AddEventLog(Database, keepFor: ...)`
 in the context. The row is written with the outbox row in the same save and never updated; on Postgres the
-policy scripts guard the table against updates and early deletes. An `IEventLogFields`, or an
-`IActedByAccessor` of your own, is a singleton that reads ambient state when asked and takes no scoped
-service. See `entity-framework.md`.
+policy scripts guard the table against updates and early deletes. The row keeps the actor in
+`ActedByKind`, `ActedById` and `ActedByScope`, the three values of `ActedBy(Kind, Id, Scope)`. System work has no
+id. `CurrentUserSnapshot.SystemIn(scope)` puts the scope in `ActedByScope`. System work without a scope leaves
+`ActedByScope` `null`. An `IEventLogFields`, or an `IActedByAccessor` of your own, is a singleton that reads ambient state when asked
+and takes no scoped service. A table of your own that only grows gets the same guard with
+`entity.KeepRows(row => row.RecordedAt, keepFor)`. `entityType.RowsKeptFor()` returns the `keepFor` of the table, or
+`null` when the table keeps every row or has no mark. See `entity-framework.md`.
 
 ## Modules
 
@@ -238,6 +270,10 @@ declared. Full pages: `modules.md`, `module-contracts.md`.
   `[assembly: ModuleContracts]`. Never by name: a project called `*.Contracts` is no contracts project until it
   says it. A folder that wants that convention sets the property itself, in its own props, under
   `Condition="$(MSBuildProjectName.EndsWith('.Contracts'))"`.
+- A bridge is a project of one module that runs in the host of a second module, such as the endpoint of Ordering in
+  `Examples.Webshop.Ordering.Shipping` that reads `ShippingContext`. The bridge declares its module and writes
+  `[assembly: ModuleBridge("Shipping")]`, one attribute per module that the bridge spans. DDD00022 then reports no type of that module in
+  the bridge. DDD00023 still applies. No module project references the bridge. The host references the bridge.
 - Publish identifiers, integration events, and where really needed a read model or an interface. Never
   publish entities; another module holding one is DDD00023 whether published or not.
 - Keep published types free of unpublished ones: a published record of primitives and published ids.
@@ -300,7 +336,7 @@ declared. Full pages: `modules.md`, `module-contracts.md`.
 
 A domain event is the module's own and uses its types. An integration event is a published contract
 other modules deploy against, written in primitives and published ids. Full page:
-`https://dylansnel.github.io/DDDToolkit/docs/integration-events.md`.
+`https://dylanstechstack.github.io/DDDToolkit/docs/integration-events.md`.
 
 The contract, in the publishing module's contracts project:
 
@@ -318,6 +354,36 @@ public sealed class PublishOrderConfirmed : IOutboundIntegrationEvent<OrderConfi
         => new(new OrderConfirmedV1(confirmed.OrderId, confirmed.ShipTo.City, confirmed.ShipTo.PostalCode));
 }
 ```
+
+Several domain events that become one contract share an interface with the members the contract needs. The class
+lists the three-argument form once per event and writes one method:
+
+```csharp
+public sealed class PublishProductPrice
+    : IOutboundIntegrationEvent<ProductListed, IProductPriceEvent, ProductPricedV1>,
+      IOutboundIntegrationEvent<ProductPriceChanged, IProductPriceEvent, ProductPricedV1>
+{
+    public ValueTask<ProductPricedV1?> CreateAsync(IProductPriceEvent priced, CancellationToken cancellationToken)
+        => new(new ProductPricedV1(priced.Sku, priced.Price.Amount, priced.Price.Currency));
+}
+```
+
+Only the listed events become the contract.
+
+One domain event can become several contracts, for example `OrderPlacedV1` for Inventory and `PaymentRequestedV1` for
+Payments. Write one class per contract:
+
+```csharp
+public sealed class PublishPaymentRequested : IOutboundIntegrationEvent<OrderPlaced, PaymentRequestedV1>
+{
+    public ValueTask<PaymentRequestedV1?> CreateAsync(OrderPlaced placed, CancellationToken cancellationToken)
+        => new(new PaymentRequestedV1(placed.OrderId, placed.Total.Amount, placed.Total.Currency));
+}
+```
+
+Each contract is a message with its own `MessageId`, and a contract that fails does not stop the others. The contracts of
+one event need different published names, so `OrderPlacedV1` and `OrderPlacedV2` for one event throw at start-up.
+Do not raise a second domain event only to publish a second contract.
 
 Returning `null` skips that occurrence. The generated `Add{Module}IntegrationEvents()` on the outbox
 registers the class; a domain event with no outbound class is published as it stands.

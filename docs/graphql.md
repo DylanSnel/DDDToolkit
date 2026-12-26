@@ -48,7 +48,7 @@ builder.Services
 ```
 
 `AddDDDToolkitTypes()` registers the conventions. A schema calls it once, and a second call changes nothing. The
-call does four things, each explained further down:
+call does five things, each explained further down:
 
 - `IgnoreInternalFieldsInterceptor` removes `[Internal]` members, the toolkit's bookkeeping. See
   [Internal members are removed from the schema](#internal-members-are-removed-from-the-schema).
@@ -57,6 +57,8 @@ call does four things, each explained further down:
 - The call adds the `DomainEvent` interface type. See [The DomainEvent interface](#the-domainevent-interface).
 - In a Fusion source schema, and only there, the call marks value objects `@shareable`. See
   [Value objects in a Fusion source schema](#value-objects-in-a-fusion-source-schema).
+- `ConnectionTotalCountInterceptor` removes `totalCount` from a connection that no field counts. See
+  [Total count of a connection](#total-count-of-a-connection).
 
 `Add{Module}GraphQlRuntimeBindings()` is generated. For the ids and single value objects of an assembly, it
 registers:
@@ -520,6 +522,8 @@ with the others. HotChocolate records such a field as it records the fields it f
 resolver, or bind the type explicitly.
 
 An application marks its own members the same way. The Tenancy sample marks its invitation's `InvitedAccount`.
+To hide a member of an entity, mark the member. `descriptor.Field(x => x.Member).Ignore()` in the type class of an
+entity or aggregate root is [DDD00130](diagnostics.md#ddd00130).
 
 ## Display names of the packages' classes
 
@@ -1209,6 +1213,12 @@ The method binds these types:
 - **The published types of the other modules that the project references**: types marked `[ModuleContract]`, or
   public types in a [contracts project](modules.md#a-contracts-project). A module may name only these types of
   another module ([DDD00022](diagnostics.md#ddd00022)), so its schema can show only these.
+- **Every identifier and single value object of a shared kernel** that the project references: an assembly with
+  `[assembly: SharedKernel]` ([A shared kernel](modules.md#a-shared-kernel)).
+- **The identifiers of a package whose template the module uses.** A module that declares a class with
+  `[NotificationSettingsAggregate<NotificationSettingsId, SeatId>]` of DTS Pro gets the package's child entity
+  `NotificationPreference` in its schema. The method then binds `NotificationPreferenceId`, so the field `id` of a
+  preference returns a node id. The template is an attribute marked `[AggregateRootTemplate]` or `[EntityTemplate]`.
 
 The method skips these types:
 
@@ -1216,8 +1226,8 @@ The method skips these types:
   `Add{Module}GraphQlRuntimeBindings()`. A project of the same module that references that project calls that
   method from its own method, and does not bind the type again. For a type in another module's project, the schema
   calls that module's method.
-- **A type of an assembly that declares no module**, such as a package or a shared kernel. No module's bindings can
-  bind such a type. A project that declares no module binds only its own types.
+- **A type of an assembly that declares no module and has no `[assembly: SharedKernel]`**, such as the value objects of
+  a package. The package binds its own types. A project that declares no module binds only its own types.
 - **A type that the project cannot name**: an `internal` type, or a type over a value declared in an assembly that
   the project does not reference. Generated code that names such a type would not compile.
 
@@ -1241,8 +1251,8 @@ When two modules show the same published identifier, each module binds it. In on
 HotChocolate receives the same scalar, converter and serializer twice. The schema is the same as with one
 registration.
 
-When a schema shows a type that no generated method binds, such as a shared kernel's `CountryCode`, bind it by hand
-with the same two classes:
+When a schema shows a type that no generated method binds, such as a `CountryCode` of a project without a module and
+without `[assembly: SharedKernel]`, bind it by hand with the same two classes:
 
 ```csharp
 builder.Services
@@ -1309,6 +1319,53 @@ SingleValueCursorKeySerializer<OrderId, Guid>.Register();
 `ToPageAsync` is HotChocolate's, in `GreenDonut.Data.EntityFramework`. The project that holds the context references
 that package, directly or through `HotChocolate.Data.EntityFramework`. This package does not reference it, because
 the serializer needs only what HotChocolate itself brings.
+
+## Total count of a connection
+
+HotChocolate's generator writes one connection type per node type, such as `OrderConnection` for `PageConnection<Order>`.
+The generator gives each type the field `totalCount: Int!`. A field with
+`[UseConnection(IncludeTotalCount = false)]` does not count its rows. The page of such a field has no total count.
+
+`AddDDDToolkitTypes()` registers `ConnectionTotalCountInterceptor`. The interceptor removes `totalCount` from the connection
+type when no field that returns the connection counts. The validation refuses a query for `totalCount` on that type. The
+field below returns such a connection:
+
+**Ordering.Api/OrderQueries.cs**
+
+```csharp
+[UseConnection(IncludeTotalCount = false, AllowBackwardPagination = false)]
+public static async Task<PageConnection<Order>> GetOrdersAsync(
+    PagingArguments paging, ISender sender, CancellationToken cancellationToken)
+    => await sender.Send(new ListOrdersQuery(paging), cancellationToken).ToConnectionAsync();
+```
+
+```graphql
+type OrderConnection {
+  edges: [OrderEdge!]
+  nodes: [Order!]
+  pageInfo: PageInfo!
+}
+```
+
+- A field without `IncludeTotalCount` has the value of the paging options of the schema. The default of HotChocolate is
+  `false`. `ModifyPagingOptions(options => options.IncludeTotalCount = true)` turns the count on for these fields.
+- Two fields can return `PageConnection<Order>`. `totalCount` stays when one of the two fields counts, because both fields
+  share the type `OrderConnection`.
+
+The diagram shows the connection types of two fields over orders and of one field over invoices. Purple: the connection type;
+green: `totalCount` stays; grey: `totalCount` is removed.
+
+```mermaid
+flowchart LR
+    orders["<b>orders</b><br/><small>IncludeTotalCount = false</small>"] --> orderConnection["<b>OrderConnection</b><br/><small>shared type</small>"]:::strong
+    counted["<b>countedOrders</b><br/><small>IncludeTotalCount = true</small>"] --> orderConnection
+    orderConnection --> stays["<b>totalCount</b><br/><small>stays</small>"]:::good
+    invoices["<b>invoices</b><br/><small>IncludeTotalCount = false</small>"] --> invoiceConnection["<b>InvoiceConnection</b><br/><small>one field</small>"]:::strong
+    invoiceConnection --> removed["<b>totalCount</b><br/><small>removed</small>"]:::muted
+    classDef strong fill:#5b2ec933,stroke:#5b2ec9,stroke-width:2px
+    classDef good fill:#1f8a5b26,stroke:#1f8a5b
+    classDef muted fill:none,stroke:#9a9ab5,stroke-dasharray:4 3,color:#9a9ab5
+```
 
 ## The DomainEvent interface
 
@@ -2199,9 +2256,10 @@ to another service's entity declares a stub of the entity, keyed on its id, as `
 `GraphQlSubscriptionSink` is an [integration event](integration-events.md) sink that publishes to HotChocolate's
 `ITopicEventSender`. A message that leaves the outbox reaches the clients that hold a socket at that moment.
 
-This sink differs from the other sinks. The in-process module sink tells another module that something happened.
-pgmq tells another deployable the same thing. Both are integration. The message is durable and retried, and the
-receiver gets the message even if the receiver was not running at the time.
+This sink differs from the other sinks. The in-process sink delivers a contract to the other modules in
+this process. pgmq delivers the contract to another deployable. The outbox stores the message for both
+sinks, and the outbox processor retries a failed delivery. The receiver therefore gets the message even if the receiver
+was not running at the time.
 
 A subscription has none of these properties:
 

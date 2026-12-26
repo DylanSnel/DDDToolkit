@@ -234,7 +234,7 @@ public sealed class DDDEntityFrameworkOptions
     /// {
     ///     outbox.RegisterEventsFromAssemblyContaining&lt;Order&gt;();
     ///     outbox.PublishAs&lt;OrderPlaced, OrderPlacedV1&gt;(e =&gt; new OrderPlacedV1(...));
-    ///     outbox.SendToModules();
+    ///     outbox.SendInProcess();
     /// }));
     /// </code>
     /// </summary>

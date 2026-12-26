@@ -145,9 +145,9 @@ flowchart LR
     payments["<b>Payments</b><br/><small>payments</small>"]
     shipping["<b>Shipping</b><br/><small>shipments</small>"]
 
-    catalog -->|"ProductListedV1, ProductPriceChangedV1"| ordering
+    catalog -->|"ProductPricedV1"| ordering
     ordering -->|"OrderPlacedV1, OrderCancelledV1"| inventory
-    ordering -->|"OrderPlacedV1, OrderCancelledV1"| payments
+    ordering -->|"PaymentRequestedV1, OrderCancelledV1"| payments
     inventory -->|"StockReservedV1"| payments
     inventory -->|"StockReservedV1, StockReservationFailedV1"| ordering
     payments -->|"PaymentSucceededV1, PaymentFailedV1"| ordering

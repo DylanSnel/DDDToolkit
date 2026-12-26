@@ -24,7 +24,7 @@ One class may mix levels. On a resource, `[On<T>]` also says how the permission 
 | Setting | Default | Change it |
 |---|---|---|
 | `Owner` | The owner holds the permission by owning the resource. | Set `false` when the owner should hold it only the way anybody else does, through a role or from above. Use it for a permission such as naming another owner. |
-| `EveryMember` | Being a member gives nothing. | Set `true` to let every member hold it, whatever their roles. This is usually the permission that sees the resource. One permission at most. |
+| `EveryMember` | Being a member gives nothing. | Set `true` to let every member of a kind in `Kinds` hold the permission, also without a role. A member usually needs this permission to see the resource. A resource has at most one permission marked `EveryMember` for each kind of seat. The `Kinds` of two permissions marked `EveryMember` have no kind in common. |
 | `InRoles` | A role may give it. | Set `false` when only the owner and reach from above may hold it. Use it for a permission a customer must never hand out. A fixed role that lists it is refused when the rules are made. |
 | `ManagesMembers` | It manages nothing. | Set `true` on the permission that adds and removes members and gives and takes their roles. The [member service](resources-and-members.md#the-member-service) requires it. On Postgres, a policy also lets only callers with this permission write the member rows ([Who writes the member rows](postgres.md#who-writes-the-member-rows)). One permission at most. |
 | `NamesOwner` | It names nobody. | Set `true` on the permission that hands the resource to another owner. The member service requires it. On Postgres, a trigger also lets only callers with this permission change the owner column. One permission at most. |
@@ -45,7 +45,7 @@ Every level also takes these settings:
 | Mistake | Reported as |
 |---|---|
 | A `[Permissions]` class that is not static, a constant without a level, or a permission declared twice | [DDD00092](../diagnostics.md#ddd00092) |
-| `[On<T>]` on a type that is not a resource with members, or two permissions marked `EveryMember`, `ManagesMembers` or `NamesOwner` | [DDD00093](../diagnostics.md#ddd00093) |
+| `[On<T>]` on a type that is not a resource with members, two permissions marked `ManagesMembers` or `NamesOwner`, or two permissions marked `EveryMember` whose `Kinds` have a kind in common | [DDD00093](../diagnostics.md#ddd00093) |
 | Rules for a resource with no permission declared on it | [DDD00094](../diagnostics.md#ddd00094), where the rules are made |
 | A permission marked `ManagesMembers` or `NamesOwner` that nobody could hold: not the owner, not every member, no role and nothing above | An `ArgumentException` when the rules are made |
 | `Kinds` that is empty, lists a blank entry or one entry twice, or lists a value that is no kind of seat | [DDD11001](../diagnostics.md#ddd11001) |
@@ -76,6 +76,60 @@ The five ways a caller holds a permission are listed in the
 - **A caller who did not sign in is nobody's member** and holds nothing from above. Nothing is read for that caller.
   A token without the member id or the claim reaches no resource either, unless a permission held above reaches it.
 
+## Holders of a permission on a resource
+
+`HoldersAsync(resource, permission)` of the member service returns who holds a permission on one resource now. Call
+`HoldersAsync` to choose who gets a notification about work that needs the permission. The result has three lists of member ids:
+
+| List | Who is in it |
+|---|---|
+| `Members` | the members that hold the permission by owning the resource, by their membership or through a role on it |
+| `FromAbove` | the people that hold the permission where the resource hangs, or above that place |
+| `ToNotify` | `Members`, or `FromAbove` when no member holds the permission |
+
+Rhea holds `boards.edit` at North, and Leo is an editor on Crane schedule. Leo holds `boards.edit` as a member of Crane
+schedule, so `ToNotify` is `Members` and holds Leo. No member of Quay plan holds `boards.edit` in this example, so
+`ToNotify` is `FromAbove` and holds Rhea. The diagram shows both boards in purple, who is notified in green, and who is
+not in grey.
+
+```mermaid
+flowchart LR
+    crane["<b>Crane schedule</b><br/><small>boards.edit</small>"] --> leo["<b>Leo</b><br/><small>member: notified</small>"]
+    crane -.- rhea1["<b>Rhea</b><br/><small>from above: not notified</small>"]
+    quay["<b>Quay plan</b><br/><small>boards.edit</small>"] --> rhea2["<b>Rhea</b><br/><small>from above: notified</small>"]
+    classDef strong fill:#5b2ec933,stroke:#5b2ec9,stroke-width:2px
+    classDef good fill:#1f8a5b26,stroke:#1f8a5b
+    classDef muted fill:none,stroke:#9a9ab5,stroke-dasharray:4 3,color:#9a9ab5
+    class crane,quay strong
+    class leo,rhea2 good
+    class rhea1 muted
+```
+
+```csharp
+using (tenancy.BeginSystemIn(change.TenantId, scope: "boards"))
+{
+    var holders = await members.HoldersAsync(change.BoardId, BoardPermissions.Edit, cancellationToken);
+    foreach (var seat in holders.Value.ToNotify)
+    {
+        await notifications.PublishAsync(new BoardNeedsEditing(change.BoardId, seat), cancellationToken);
+    }
+}
+```
+
+- **Send notifications from system work.** When a seat calls `HoldersAsync`, `FromAbove` holds only the people
+  whose grants the seat may read. With Tenancy on Postgres, a seat with `tenancy.grants.manage`,
+  `tenancy.seats.manage` or `tenancy.units.manage` at a unit reads every grant at that unit and below. A seat with
+  `tenancy.roles.manage` for the whole tenant reads every grant. Another seat reads only its own grants. See
+  [Who reads which grants](../tenancy/postgres.md#who-reads-which-grants). System work gets all holders.
+- **A caller that does not see the resource** gets `Membership.Resource.NotFound`.
+- **A member counts** while its membership and its role apply, its kind may hold the permission, and the directory admits
+  the member. A suspended seat is in none of the lists.
+- **`HoldersAsync` is no access check.** Mark the request with `[OnResource(permission)]` to check the
+  permission of the caller.
+- **With Tenancy**, the generated class returns the holders at a unit. For a place of your own, register an
+  `IHoldersAtPlace<TResourceId, TPlaceId, TMemberId>` ([Holders at a place](beside-an-organization.md#holders-at-a-place)).
+  Without that registration, `HoldersAsync` throws an `InvalidOperationException` that names the missing registration.
+
 ## Who may give a role
 
 The member service requires one permission for adding a member, giving or taking a role, and taking a member off:
@@ -95,11 +149,16 @@ rule about who gives what to whom.
 public sealed record AdmitStaff([OnResource("folders.staff")] FolderId Folder, StaffCode Staff, NamedRole Role, DateTimeOffset? Until, [ExpectedVersion] long? ExpectedVersion = null) : IFilingRequest;
 
 // In the handler. folderAccess is the MembershipAccessManager<Folder>, and staff the FolderMemberService, the handler takes.
-var hold = await folderAccess.RequireAsync(command.Folder, "folders.staff", cancellationToken);
+var held = await folderAccess.RequireAsync(command.Folder, "folders.staff", cancellationToken);
+if (!held.TryGetValue(out var hold))
+{
+    return held.Error;
+}
+
 if (hold.Until is { } mine && (command.Until is not { } theirs || theirs > mine))
 {
-    throw new NotPermittedError("folders.longer-than-held",
-        "Nobody is put on a folder for longer than you hold the permission to put them there.").ToException();
+    return new NotPermittedError("Filing.Folder.LongerThanHeld",
+        "Nobody is put on a folder for longer than you hold the permission to put them there.");
 }
 
 return await staff.AddAsync(command.Folder, command.Staff, command.Role, command.Until, cancellationToken, command.ExpectedVersion);
@@ -115,6 +174,23 @@ return await staff.AddAsync(command.Folder, command.Staff, command.Role, command
     [for as long as the caller sees the resource](beside-an-organization.md#reach-from-above).
 - **`MemberHold.Via`** says how the caller holds the permission (`Members`, `Above` or `System`), for a rule that
   depends on it.
+- **Limit the roles per resource and per giver with an `IMemberRolePolicy`.** The member service calls the policy each time that a
+  caller gives a role. The policy gets the resource, the role and the kind of the seat of the caller. `giver` is `null` for system
+  work. This policy lets a guest who manages members give only the roles that the workshop allows:
+
+```csharp
+public sealed class WorkshopRolePolicy(HarborContext db) : IMemberRolePolicy<WorkshopId, RoleId>
+{
+    public async ValueTask<bool> MayHoldAsync(WorkshopId workshop, RoleId role, MemberKind? giver, CancellationToken cancellationToken)
+        => giver is not { InOrganization: false }
+           || await db.WorkshopRoles.AnyAsync(allowed => allowed.WorkshopId == workshop && allowed.RoleId == role, cancellationToken);
+}
+
+services.AddScoped<IMemberRolePolicy<WorkshopId, RoleId>, WorkshopRolePolicy>();
+```
+
+  The refusal is `Membership.Role.NotForMembers`. A policy about the role alone implements `MayHoldAsync(role, cancellationToken)`.
+  The policy runs in C# only. No policy of the database checks this limit.
 - **The package adds no rule of this kind.** Neither "no longer than your own hold" nor "never to yourself" is built
   in.
 - **The permission's `Kinds` say which kinds manage members.** A permission marked `ManagesMembers`, or named as a
@@ -203,7 +279,7 @@ What the code does:
   with `membersManagedWith`. Without a `ManagesMembers` permission, only system work changes the first set's members,
   in the member service and on Postgres.
 - **`AddAsync`** reads the member's kind first, finds its set, and requires that set's permission. A role given must be
-  in that set. A kind in no set is refused with `boards.kind-in-no-set`.
+  in that set. A kind in no set is refused with `Membership.Member.Kind-InNoSet`.
 
 Each way of holding a permission is filtered by the kind:
 
@@ -245,11 +321,17 @@ set, the permission or the entry:
 
 **The start-up check.** The rules name kinds by value without knowing them, and cannot tell which side a kind is on.
 With Tenancy, the generated join adds the start-up check `membership.kinds-fit-the-catalogue.<name>`, such as
-`membership.kinds-fit-the-catalogue.boards`. It calls `rules.ProblemsWith(kinds)` with the catalogue's kinds of seat,
-and stops the host for each problem it finds:
+`membership.kinds-fit-the-catalogue.boards`. The check calls `rules.ProblemsWith(...)` with the kinds of seat and the permissions
+of the catalogue. The host refuses to start for each of these problems:
 
 - a permission or a set that names a kind the catalogue does not declare;
-- a kind in two sets, through the group of its side in one set and by its value in the other.
+- a kind in two sets, through the group of its side in one set and by its value in the other;
+- a permission that manages access and lists a kind outside the organization. Such a permission is marked `ManagesMembers` or
+  `NamesOwner`, is named in `membersManagedWith`, or has `ManagesAccess` in the catalogue. A role set with `membersMayManage: true`
+  allows the permission that manages the set for the kinds of that set
+  ([A kind outside the organization that manages members](#a-kind-outside-the-organization-that-manages-members));
+- a permission whose `Kinds` on the resource has a kind that the `Permission` record of the catalogue leaves out. The generator
+  writes the record with the same `Kinds`. The problem occurs for a record that you write by hand.
 
 ### A permission of another resource
 
@@ -301,7 +383,7 @@ What the code does:
   checks her own kind on the card against the same list.
 - **A permission whose `Kinds` leave the kind out stays refused.** `cards.move` lists no kinds, so only kinds inside
   the organization hold it, on the card and on the board. A starter role of the guests' set that lists it stops the
-  host at start-up. A role a customer makes with it is refused with `boards.permission-not-for-set`. A role row
+  host at start-up. A role a customer makes with it is refused with `Membership.Role.Permission-NotForSet`. A role row
   written past the application gives Mira nothing of it, in C# and on Postgres.
 - **The kinds are read when a question asks for them.** The cards' module references the boards' module for the
   `BoardId`, and the boards' module does not reference the cards'. So the board's rules can be made before the cards'
@@ -318,8 +400,11 @@ What the code does:
 
 ### A kind outside the organization that manages members
 
-A kind outside the organization manages members when the permission that manages them lists that kind. The package
-has no setting for it. You open it with three things you write anyway:
+A kind outside the organization cannot manage members by default. The host refuses to start when a permission that manages members
+lists a kind outside the organization. Four things in your code let a kind outside the organization manage members:
+
+- **The role set has `membersMayManage: true`.** The members of the set may then manage this set and no other set. The permission
+  marked `NamesOwner` never lists a kind outside the organization.
 
 - **The permission lists the kind.** The managing permission's `Kinds` names the kind beside
   `SeatKinds.InOrganization`. The owner holds it only while the list holds that group. Reach from above gives it to a
@@ -338,13 +423,17 @@ public const string ManageGuests = "boards.guests.manage";
 
 RoleSet.Named("Guests", kinds: [HarborSeatKinds.Guest],
     starters: [new("visitor", [BoardPermissions.View]), new("guest-host", [BoardPermissions.View, BoardPermissions.ManageGuests])],
-    membersManagedWith: BoardPermissions.ManageGuests)
+    membersManagedWith: BoardPermissions.ManageGuests,
+    membersMayManage: true)
 ```
 
 - **A guest manages the Guests set alone.** `boards.members.manage` lists no kinds, so a guest never adds a member of
   Team.
 - **Without `HarborSeatKinds.Guest` in the list, nothing changes.** The rules refuse `guest-host`, and no role gives a
   guest the permission.
+- **With the tenant's roles (`Roles.External`), a guest gives a role by its id.** The member service reads that one role through
+  `role_to_admit(role)`. While `NarrowOutsideSeats` is on, a guest still lists no roles of the tenant
+  ([Several kinds outside the organization](beside-an-organization.md#several-kinds-outside-the-organization)).
 - **A guest adds a seat it does not read.** While `NarrowOutsideSeats` is on, a guest reads its own seats and the
   seats of its fellow members alone
   ([What a seat outside the organization reads](../tenancy/postgres.md#what-a-seat-outside-the-organization-reads)).
@@ -386,7 +475,7 @@ for `AddBoardMembershipWithTenancy` ([step 7](tutorial.md#step-7-members)).
   `null` for the first set and never changes. `Set` is `[Bookkeeping]` too. A starter role that the rules move to another
   set no longer matches its rows. `FollowStarterRolesAsync` lists such a row in `WithoutTheirStarterRole` and leaves it.
 - **A role a customer makes names its set** in `CustomRoleDraft.Set`, by the set's name. An unknown set is refused with
-  `boards.set-unknown`. A permission that a kind of the set may not hold is refused with `boards.permission-not-for-set`.
+  `Membership.Role.Set-Unknown`. A permission that a kind of the set may not hold is refused with `Membership.Role.Permission-NotForSet`.
   One `managedWith` permission changes the roles of every set.
 
 ### Starter roles with Tenancy
@@ -475,24 +564,25 @@ The toolkit cannot know when one of your scopes begins, so your code says it.
 
 ### Changing a role
 
-The role service has three changes. Each loads the role, checks the caller, changes the role, saves it and returns
-it:
+The role service has four changes. Each loads the role, checks the caller, changes the role, saves it and returns
+a `Result<TRole>` with the role, or the error that refused the change:
 
 ```csharp
 // roles is the BoardRoleService the handler takes
-var renamed = await roles.RenameAsync(command.Role, "Lead editor", "Edits and plans a board.", cancellationToken);   // the name and the description as they should be
+var renamed = await roles.RenameAsync(command.Role, "Lead editor", cancellationToken);
+var described = await roles.SetDescriptionAsync(command.Role, "Edits and plans a board.", cancellationToken);   // null clears the description
 var narrowed = await roles.SetPermissionsAsync(command.Role, [BoardPermissions.View, BoardPermissions.Edit], cancellationToken);
 var archived = await roles.ArchiveAsync(command.Role, cancellationToken);
 ```
 
 - **Who may change a role** is the permission the rules name in `managedWith`
   ([The role service](resources-and-members.md#the-role-service)). Without it, only system work changes roles.
-- **For your own events, implement the role's hooks**: `OnRenamed()`, `OnPermissionsSet(set)` with `set.Added` and
-  `set.Removed`, and `OnArchived()`. Each runs only when the role changed.
+- **For your own events, implement the role's hooks**: `OnRenamed()`, `OnDescriptionSet()`, `OnPermissionsSet(set)` with
+  `set.Added` and `set.Removed`, and `OnArchived()`. Each runs only when the role changed.
 - **The role checks every change against the rules.** A role row does not store them. The rules say what a role may
-  give, and which codes it refuses with.
+  give.
 - **A role gives only permissions a role may give** (`InRoles`). Other permissions are refused with
-  `boards.permission-not-for-members`, which names them. The rules are checked again whenever a role is read. So a
+  `Membership.Role.Permission-NotForMembers`, which names them. The rules are checked again whenever a role is read. So a
   permission later marked `InRoles = false` is given by no role, whatever the row holds.
 - **Permissions of another module**, such as an inspection's permission on a project, need `otherPermissions`, as in
   `Roles.Custom(starters: [...], otherPermissions: OtherPermissions.AllBut(...))`. This lets them through, except
@@ -500,19 +590,19 @@ var archived = await roles.ArchiveAsync(command.Role, cancellationToken);
   marked `InRoles = false` ([`OtherPermissions`](reference/rules.md#otherpermissions)). `OtherPermissions.All` names
   no permission to leave out. The kinds that may hold such a permission come from the resource that declares it
   ([A permission of another resource](#a-permission-of-another-resource)).
-- **A name is trimmed and has 1 to 120 characters.** A description has at most 1000. Both are refused with
-  `boards.role-name-invalid`, which names the field. `RenameAsync` takes both values as they should be, so `null`
-  clears the description.
+- **A name is trimmed and has 1 to 120 characters.** A description has at most 1000 characters.
+  `Membership.Role.Name-Invalid` refuses an empty name, a name longer than 120 characters and a description longer than
+  1000 characters. The refusal names the field. `SetDescriptionAsync` with `null` clears the description.
 - **A name is unique through a unique index** over the scope column and `Name`
   ([Which customer a role belongs to](#which-customer-a-role-belongs-to)). `RefusesAs` on that index gives a second
   role with the same name your refusal code, for example
   `role.HasIndex(row => new { row.TenantId, row.Name }).RefusesAs("boards.role-name-taken", "Another role is called {Name} already.")`.
 - **An archived role** gives nothing from then on, and nobody can give it again. It can no longer be changed
-  (`boards.role-archived`). It stays on the members that hold it, so what they held keeps a name. Roles are never
+  (`Membership.Role.Archived`). It stays on the members that hold it, so what they held keeps a name. Roles are never
   deleted.
 - **`FromStarterRole` cannot change after insert** (`IsFixedAfterInsert`). A save that changes it is refused, and the
   exported privileges leave the column out of `UPDATE`.
-- **A role that is not there for the caller** is refused with `boards.role-not-found`, the same as a role that does
+- **A role that is not there for the caller** is refused with `Membership.Role.NotFound`, the same as a role that does
   not exist.
 
 ### Which customer a role belongs to

@@ -84,7 +84,7 @@ problem, and the fix.
 | [DDD00082](#ddd00082) | Error | A requirement for queries only is on a query |
 | [DDD00083](#ddd00083) | Error | A request's requirement attributes are read where its module's interface is partial |
 | [DDD00084](#ddd00084) | Warning | A requirement attribute beside another adds what that one does not require already |
-| [DDD00085](#ddd00085) | Error | [OrOwn] pairs with one permission, and [Own] needs [OwnOnly] |
+| [DDD00085](#ddd00085) | Error | [OrOwn] pairs with one permission, and [OwnOnly] needs [Own] |
 | [DDD00086](#ddd00086) | Error | [OrOwn] and [Own] mark a member of a type something says the caller's own of |
 | [DDD00087](#ddd00087) | Error | [Owner] marks the one owner of an aggregate root |
 | [DDD00088](#ddd00088) | Error | [Owner] marks a property of a type the caller has an own of |
@@ -129,13 +129,20 @@ problem, and the fix.
 | [DDD00127](#ddd00127) | Error | An error code without a prefix is in a module |
 | [DDD00128](#ddd00128) | Warning | An error code starts with the prefix of its module |
 | [DDD00129](#ddd00129) | Error | [RateLimited] names a constant of a [RateLimits] class |
+| [DDD00130](#ddd00130) | Warning | A member of an entity leaves the schema through an attribute on the member |
+| [DDD00131](#ddd00131) | Warning | A value object is not compared with its always-valid twin |
 | [DDD10001](#ddd10001) | Error | A [SeatKinds] class is a static partial class |
 | [DDD10002](#ddd10002) | Error | A kind of seat is a string constant with one marker and a value of its own |
 | [DDD10003](#ddd10003) | Error | The kinds of seat have one default kind inside the organization |
+| [DDD10004](#ddd10004) | Error | A field of the tenant sends a request with a [ForTenant] member |
+| [DDD10005](#ddd10005) | Error | A [RecordsWhoChanged] class can take Created and Changed |
 | [DDD11001](#ddd11001) | Error | The kinds a permission lists are kinds of seat, each once |
+| [DDD12001](#ddd12001) | Error | An [Extensible] class can take the fields |
+| [DDD12002](#ddd12002) | Error | A [SuppliedFields] class is static and names an [Extensible] class of its project |
 
-The Meaning column is the title the IDE shows for each id. DDD10001 to DDD10003 come from Tenancy's generators, which
+The Meaning column is the title the IDE shows for each id. DDD10001 to DDD10005 come from Tenancy's generators and analyzers, which
 ship in `DylansTechStack.Pro.Tenancy.Abstractions`. DDD11001 comes from Membership's generators.
+DDD12001 and DDD12002 come from the generator of Extensibility.
 
 Most of these diagnostics say that a generator could not do what a declaration asks. The others are rules about
 the model. The code they report compiles, reads well, and does something other than what it seems to do. These
@@ -1471,6 +1478,8 @@ and not the order. Entity Framework would then load half an aggregate, and the a
 half the data. Write the rule for the root. The export gives the tables of the aggregate's entities a policy that
 follows the root. A line is visible when its order is visible, and hidden when its order is hidden.
 
+A rule may also guard a class that belongs to no aggregate and has a table, such as the entry of a log.
+
 A rule about a supporting domain's parent, `[RowAccess<SubscriptionAggregate<SubscriptionId>>]`, also reports
 DDD00040. The parent is abstract and has no table. Write the rule for the application's class declared with the
 parent's template. That class reads the parent's properties like its own.
@@ -2218,9 +2227,8 @@ guess:
 | The list needs | Where it comes from | Not written when |
 |---|---|---|
 | the members | the one get-only `partial` property of `IReadOnlyList<TMember>`, `IReadOnlyCollection<TMember>` or `IEnumerable<TMember>`, which the toolkit keeps in a list | there is none, or there are two. A set property does not count, because the toolkit keeps a set in a `HashSet` |
-| the owner | the one property marked `[Owner]`, of the type a member is known by, the template's second type argument | no property is marked, two are marked, or the marked one has another type |
+| the owner | the one property marked `[Owner]`, of the type a member is known by, the template's second type argument. A class marked `[OwnersByRole]` has no such property | no property is marked, two are marked, the marked one has another type, or the class has both `[Owner]` and `[OwnersByRole]` |
 | a new row's id | the `Create()` of the member class's own id, which the generator writes for an `[EntityId<Guid>]` | the id is over another type, such as a `long`, and declares no `Create()` |
-| the codes | the one static property or field of type `MembershipCodes` on the resource. If the resource declares none, the codes that the generator writes under the resource's [name](membership/resources-and-members.md#names) | there are two, or there is a member called `Codes` of another type |
 
 The generator also does not write the list in these cases:
 
@@ -2965,6 +2973,16 @@ Every project above it then takes Customers' managers as `CustomersSeatService` 
 `SeatService`. Any name that a class can have works, `CustomersSeats` too, as long as no namespace or type of yours
 in the global namespace has it. The message only suggests a name.
 
+The application project of a module can reference a package that the domain project does not, such as a package of
+DataLoaders. The lines for the classes and the interfaces of that package go in the application project. For example,
+a module for inspections names the DataLoader of its stored files there:
+
+```csharp
+// Harbor.Inspections.Application
+[assembly: TemplateFacadeName("StoredFileByIdDataLoader", "InspectionFileByIdDataLoader")]
+[assembly: TemplateFacadeName("IStoredFileByIdDataLoader", "IInspectionFileByIdDataLoader")]
+```
+
 If two packages' classes share a name in one project, the line names the one it means with its namespace:
 `[assembly: TemplateFacadeName("Acme.Billing.UseCases", "BillingUseCases")]`. A type, a namespace or an alias of
 the name that you keep in the global namespace yourself is your own way of naming the classes. DDD00075 does not
@@ -2999,7 +3017,8 @@ it changed the name. So it is reported at the line, and the class keeps its name
 |---|---|
 | names no class that a referenced package asks for | write the class name as the message lists it: the package's class name without its type parameters |
 | names two classes: two packages' classes of one name | name the class you mean with its namespace, `"DTS.Tenancy.Services.SeatService"` |
-| is in a project that declares none of the classes, such as an application project above the domain project | move it into the project that declares the classes. The class is written and named there |
+| names a class and is in a project that declares none of the classes, such as an application project above the domain project | move the line into the project that declares the classes. The generator writes and names the class there |
+| names the alias of an interface and is in a project outside the module | move the line into a project of the module. Each project of the module can name the alias |
 | names a class that an earlier line names already, in this project or in a project of its module that it takes classes from | keep one line. This project's line wins, then the line of the first other project by name |
 | gives a name that no class can have, such as a keyword or a name with a space | give a name that a class can have |
 | gives a name that a namespace or a type in the global namespace already has, such as the module's root namespace, `Customers` for `Customers.Domain` | give another name. The class cannot have that name too, and the projects above would only get CS0234 |
@@ -3274,10 +3293,19 @@ public sealed record OpenLedger([AtUnit(BillingPermissions.OpenLedger)] Organiza
 A request requires every requirement attribute and marker on it. So an attribute that its neighbour already requires
 adds nothing:
 
-- Only a seat in the tenant, or system work there, holds a permission of Tenancy's, from `[RequiresPermission]` or
-  from `[AtUnit(permission)]`. So `[InTenant]` beside such a permission adds nothing.
+- Only a seat in the tenant, or system work there, holds a permission of Tenancy's, from `[RequiresPermission]`,
+  `[AtUnit(permission)]` or `[AtAnyUnit(permission)]`. So `[InTenant]` without a `[ForTenant]` member
+  adds nothing beside such a permission.
 - `[Operator]` lets through only a signed-in caller with an operator's token role. So `[SignedIn]` beside it adds
   nothing.
+
+`[InTenant]` with a `[ForTenant]` member also checks the tenant that the member names. No permission requires that check, so
+DDD00084 does not report the attribute in this request:
+
+```csharp
+[InTenant, RequiresPermission(BillingPermissions.Close)]            // no DDD00084
+public sealed record ListOpenLedgersQuery([ForTenant] TenantId Tenant) : IQuery<IReadOnlyList<Ledger>>, IBillingRequest;
+```
 
 The extra attribute changes nothing that is checked, and the generator writes the line. A reader takes it for a
 second condition and looks for what it adds. So DDD00084 is a warning. Remove the attribute.
@@ -3309,6 +3337,7 @@ Examples:
 | Beside | Reported | Because |
 |---|---|---|
 | `[SignedIn]` beside `[RequiresPermission]` | no | system work holds every permission and has no sign-in. So the two together require more than the permission alone |
+| `[InTenant]` with a `[ForTenant]` member beside `[RequiresPermission]` | no | `[InTenant]` also checks the tenant that the member names, and the permission does not require that check |
 | `[InTenant]` beside `[RequiresPermission]` with `[OrOwn]` on the seat id | yes | both ways through need a caller in the tenant: the caller's own seat, or a permission of Tenancy's |
 | `[InTenant]` beside `[RequiresPermission]` with `[OrOwn]` on a `Guid` | no | a verified identity is no seat, so the caller's own way through does not require the tenant |
 | `[InTenant]` beside `[OnResource(permission)]` and `[AtUnit(permission)]` | yes | the permission at the unit is held only in the tenant, whatever the resource requires |
@@ -3321,7 +3350,7 @@ Examples:
 
 ## DDD00085
 
-**`[OrOwn]` pairs with one permission, and `[Own]` needs `[OwnOnly]`.**
+**`[OrOwn]` pairs with one permission, and `[OwnOnly]` needs `[Own]`.**
 
 ```csharp
 [InTenant]
@@ -3339,20 +3368,22 @@ A request about the caller's own declares it in one of two ways
 ([Yours, or the permission](access-requirements.md#the-callers-own-or-a-permission)):
 
 - `[OrOwn]` on the member, beside a permission: the caller's own, or the permission. The bare form pairs with the
-  request's only permission, on a marker or in `[RequiresPermission(permission)]`. Beside two or more permissions,
+  request's only permission, on a marker, in `[RequiresPermission(permission)]` or in an attribute of a package that
+  states a permission, such as `[RequiresOperatorPermission(permission)]`. Beside two or more permissions,
   `[OrOwn<TResource>]` names the resource of the `[OnResource]` it pairs with.
-- `[Own]` on the member, with `[OwnOnly]` on the request: the caller's own alone.
+- `[Own]` on the member: the caller's own alone. `[Own]` on a member that the request declares states `[OwnOnly]`, so
+  `[OwnOnly]` on the request is optional. A request that derives from a request with `[Own]` keeps that requirement.
 
 DDD00085 is reported at the marker or the request:
 
 | It | Because | Fix |
 |---|---|---|
-| marks `[OrOwn]`, and requires no permission | `[OrOwn]` makes the caller's own an alternative to a permission | put the permission on the request; for the caller's own alone, use `[OwnOnly]` with `[Own]` |
+| marks `[OrOwn]`, and requires no permission | `[OrOwn]` makes the caller's own an alternative to a permission | put the permission on the request; for the caller's own alone, mark the member `[Own]` |
 | marks a bare `[OrOwn]` beside permissions of two kinds | `[OrOwn]` pairs with one permission | name the resource, `[OrOwn<Board>]` |
 | marks `[OrOwn<TResource>]` and no marker on the id of `TResource` | `[OrOwn<TResource>]` pairs with the marker on that resource | mark the resource's id, or name the resource of a marker on the request |
 | marks `[OrOwn]` or `[OrOwn<TResource>]` beside two permissions of one kind, such as two boards | the type argument cannot say which of the two permissions the caller's own is an alternative to | compute the requirement as `RequiredAccess` |
 | marks `[OrOwn]` beside `[RequiresPermission]` and `[AtUnit(permission)]` | neither permission has a resource that `[OrOwn<TResource>]` could name | compute the requirement as `RequiredAccess` |
-| marks `[Own]`, and is not `[OwnOnly]` | `[Own]` names the value for a request about the caller's own alone, which `[OwnOnly]` declares | put `[OwnOnly]` on the request, or mark the member `[OrOwn]` |
+| inherits a member marked `[Own]` from a base class that is no request of a module, and is not `[OwnOnly]` | `[Own]` states `[OwnOnly]` only on a member that a request declares | put `[OwnOnly]` on the request, or mark the member `[OrOwn]` |
 | has `[OwnOnly]`, and marks no member `[Own]` | the request names no value to compare with the caller's own | mark the member `[Own]` |
 | marks one member `[Own]` and `[OrOwn]` | `[Own]` means the caller's own alone, and `[OrOwn]` means the caller's own or the permission | keep the one it means |
 | marks two members `[OrOwn]`, or two `[Own]` | the caller's own is one value | compute the requirement as `RequiredAccess` |
@@ -3525,13 +3556,14 @@ whole tenant, because a default reads no member and has no marker.
 
 ```text
 warning DDD00090: Membership names changed since the last access file. Gone: boards (was Board). New: whiteboards
-(Whiteboard). Codes clients read change with them, and the database gets new functions. A class you renamed keeps
+(Whiteboard). The argument Resource of their errors changes with them, and the database gets new functions. A class you renamed keeps
 its old name with [Members("...")].
 ```
 
-A resource with members is [named after its class](membership/resources-and-members.md#names). Its refusal codes
-start with that name, `boards.already-member`, and its six functions in the database are named after it,
-`boards_i_see`. Renaming the class renames both. A client that branches on a refusal code then reads another code.
+A resource with members is [named after its class](membership/resources-and-members.md#names). Its refusals carry
+that name in the argument `Resource`, such as `boards` on `Membership.Member.Duplicate`, and its six functions in the
+database are named after it, `boards_i_see`. Renaming the class renames both. A client that reads `Resource` then
+reads another name.
 The next access file writes new functions and drops the old ones.
 
 The Supabase export that the build runs compares the names of the resources it writes with the names that the
@@ -3544,7 +3576,7 @@ with `SupabaseMigrationsExport` unset, nothing compares the names, and no warnin
 
 ## DDD00091
 
-**[Members] names a resource with what can be converted to a code and a function's name.**
+**[Members] names a resource with what can be converted to a resource name and a function's name.**
 
 ```csharp
 [Members("Crane boards")]                              // DDD00091: a space
@@ -3554,7 +3586,7 @@ public sealed partial class Board;
 
 The name that `[Members]` gives is written in two forms, as a class name is:
 
-- in lower case with a dash between words, for the resource's refusal codes: `crane-boards.already-member`;
+- in lower case with a dash between words, for the argument `Resource` of its refusals: `crane-boards`;
 - with an underscore between words, for its functions: `crane_boards_i_see`.
 
 The generator converts the name in the same way as a class name, and splits PascalCase into words. It takes the
@@ -3638,8 +3670,9 @@ another class, the permission would be asked on something that has no members, a
 
 Of the permissions on one resource:
 
-- At most one is held by every member (`EveryMember`). That permission is also the one that sees the resource
-  from above.
+- At most one is held by every member of a kind (`EveryMember`). Two permissions marked `EveryMember` are allowed
+  when their `Kinds` have no kind in common, for example one for the kinds inside the organization and one for guests. A caller above the resource needs
+  the permission for the kinds inside the organization to see the resource.
 - At most one manages the members (`ManagesMembers`), and at most one names the owner (`NamesOwner`). The member
   service requires each of them, and the database's lock checks each of them, as one permission.
 
@@ -4515,6 +4548,72 @@ The catalogue of rate limits holds the constants of the classes marked `[RateLim
 another class, names a limit that the catalogue may not have. The request would then fail the first time that a
 caller sends it. Write `[RateLimited(HarborRateLimits.PublicLookup)]`. See [Rate limits](rate-limits.md).
 
+## DDD00130
+
+**A member of an entity leaves the schema through an attribute on the member.**
+
+```csharp
+[ObjectType<Board>]
+public static partial class BoardType
+{
+    static partial void Configure(IObjectTypeDescriptor<Board> descriptor)
+    {
+        descriptor.Field(board => board.DeleteAttempts).Ignore();   // DDD00130
+    }
+}
+
+[AggregateRoot<BoardId>]
+public partial class Board
+{
+    [Bookkeeping] public int DeleteAttempts { get; private set; }   // the fix
+}
+```
+
+The analyzer of `DTS.DDD.HotChocolate` reports `descriptor.Field(x => x.Member).Ignore()` on an
+`IObjectTypeDescriptor<T>` when `T` is an entity or an aggregate root of the toolkit. `Ignore(false)` is not reported.
+`AddDDDToolkitTypes()` leaves a member marked `[Bookkeeping]` or `[Internal]` out of every type that binds its fields
+by convention. A call to `Ignore()` hides the member in one type class only.
+
+- Put `[Bookkeeping]` on a member that is stored and that a package or the application keeps for its own work.
+- Put `[Internal]` on a member that is never stored or serialized.
+- A member that a package's template declares, such as a column of a stored file in DTS Pro, gets the attribute in
+  the package. Ask for that change in the package instead of hiding the member in the application.
+
+The diagnostic is a warning. A project with `TreatWarningsAsErrors` fails its build on it. See
+[Personal data and bookkeeping are left out](graphql.md#personal-data-and-bookkeeping-are-left-out) for the interceptors that read the attributes.
+
+## DDD00131
+
+**A value object is not compared with its always-valid twin.**
+
+```csharp
+public void ChangeEmail(ValidEmailAddress email)
+{
+    if (Email == email)   // DDD00131: Email is an EmailAddress
+    {
+        return;
+    }
+
+    Email = email;
+}
+```
+
+`ValidEmailAddress` is the always-valid twin of `EmailAddress`. The two are records of different types, and record
+equality compares the runtime type. A loaded `EmailAddress` is therefore unequal to a `ValidEmailAddress` with the same
+`Value`. The example never returns early for a customer that the database loaded.
+
+The analyzer reports `==`, `!=` and `Equals` between a value object and its twin. Choose one of these comparisons:
+
+- Compare the value of a single value object: `Email?.Value == email.Value`.
+- Compare the components of a `[ValueObject]`: `price.Amount == other.Amount && price.Currency == other.Currency`.
+- Call `ToValid()` on the plain value: `Email.ToValid() == email`. `ToValid()` throws for an invalid value.
+
+The analyzer reads the declared types. Two variables of type `EmailAddress` get no diagnostic, although one of them can
+hold a `ValidEmailAddress`. A comparison in an expression tree, such as the `Where` of a query, gets no diagnostic,
+because Entity Framework compares the columns.
+
+See [The always-valid twin](value-objects.md#the-always-valid-twin) for the reason that the two types stay unequal.
+
 ## DDD10002
 
 **A kind of seat is a string constant with one marker and a value of its own.**
@@ -4567,6 +4666,65 @@ default kind is inside the organization. DDD10003 reports a class that:
 With one kind inside the organization, that kind is the default. With several, mark one of them
 `[InOrganization(Default = true)]`.
 
+## DDD10004
+
+**A field of the tenant sends a request with a [ForTenant] member.**
+
+```csharp
+[InTenant]
+public sealed record ListLedgersQuery : IResultQuery<IReadOnlyList<Ledger>>, IBillingRequest;
+
+[ObjectType<Tenant>]
+public static partial class TenantType
+{
+    public static async Task<Result<IReadOnlyList<Ledger>>> GetLedgersAsync([Parent] Tenant tenant, ISender sender, CancellationToken cancellationToken)
+        => await sender.Send(new ListLedgersQuery(), cancellationToken);   // DDD10004
+}
+```
+
+The fix names the parent tenant on the request:
+
+```csharp
+[InTenant]
+public sealed record ListLedgersQuery([ForTenant] TenantId Tenant) : IResultQuery<IReadOnlyList<Ledger>>, IBillingRequest;
+
+public static async Task<Result<IReadOnlyList<Ledger>>> GetLedgersAsync([Parent] Tenant tenant, ISender sender, CancellationToken cancellationToken)
+    => await sender.Send(new ListLedgersQuery(tenant.Id), cancellationToken);
+```
+
+The analyzer of DTS Tenancy reports a request of the mediator that a field of the tenant creates when the request has
+no member marked `[ForTenant]`. A field of the tenant is a method with a `[Parent]` parameter of one of these classes:
+
+- the class marked `[TenantAggregate<TTenantId>]`;
+- a class with `[GraphQLName("Tenant")]`, which another module declares to add fields to the GraphQL type `Tenant`.
+
+A request without `[ForTenant]` reads the tenant in the `Tenant` header. `tenant { ledgers }` on a tenant object of
+Harbor Works, sent with the `Tenant` header of another tenant, would list the ledgers of the other tenant. With
+`[InTenant]` and `[ForTenant]` the access check refuses that request with `Tenancy.Tenant.Mismatch`.
+
+## DDD10005
+
+**A [RecordsWhoChanged] class can take Created and Changed.**
+
+```csharp
+[AggregateRoot<ProjectId>]
+[RecordsWhoChanged<SeatId>]
+public sealed class Project                              // DDD10005: not partial
+{
+}
+```
+
+Tenancy's generator writes the properties `Created` and `Changed` into a class marked `[RecordsWhoChanged<SeatId>]`
+([Who changed a row](tenancy/operators-and-history.md#who-changed-a-row)). DDD10005 reports a class that:
+
+- is not `partial`;
+- has type parameters, or is nested in a type that has them;
+- is nested in a type that is not `partial`;
+- derives from a class that is also marked;
+- has a member called `Created` or `Changed` already, or inherits one.
+
+The generator writes nothing into the class it reports. In a hierarchy, mark the root class alone.
+
 ## DDD11001
 
 **The kinds a permission lists are kinds of seat, each once.**
@@ -4602,6 +4760,47 @@ list that:
 Membership does not know the kinds an application declares, so DDD11001 checks only how an entry is written. With
 Tenancy, the join's start-up check refuses a value that the catalogue does not declare. Leave `Kinds` out for the kinds
 inside the organization.
+
+## DDD12001
+
+**An [Extensible] class can take the fields.**
+
+```csharp
+[AggregateRoot<Guid>]
+[Extensible("Works.WorkOrder")]
+public sealed class WorkOrder;                  // DDD12001: not partial
+
+[AggregateRoot<Guid>]
+[Extensible("work order")]
+public sealed partial class Permit;             // DDD12001: the record kind has no module
+```
+
+The generator of [Extensibility](extensibility/overview.md) writes `RecordKind`, `Fields`, `ChangeFields` and
+`ChangeFieldsByModule` into a class marked `[Extensible]`. DDD12001 reports a class that:
+
+- is not `partial`, or is nested in a type that is not `partial`;
+- has type parameters;
+- has a member called `RecordKind`, `Fields`, `ChangeFields` or `ChangeFieldsByModule`, or inherits such a member;
+- has a record kind that is not the module and the kind joined by a period, such as `Works.WorkOrder`;
+- has a record kind of more than 100 characters.
+
+The generator writes nothing into the class it reports.
+
+## DDD12002
+
+**A [SuppliedFields] class is static and names an [Extensible] class of its project.**
+
+```csharp
+[SuppliedFields<WorkOrder>]
+public class WorkOrderFields;                   // DDD12002: not static
+```
+
+The generator puts the `FieldDefinition` fields and properties of the class in the record kind of `WorkOrder`. DDD12002
+reports a class that:
+
+- is not static, or has type parameters;
+- is private;
+- names a class that is not marked `[Extensible]`, or a class of another project.
 
 ## Building the model fails: the owned type must carry the key part
 

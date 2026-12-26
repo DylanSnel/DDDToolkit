@@ -26,6 +26,8 @@ public static class DependencyInjection
     /// the application names it.</item>
     /// <item><see cref="ShareableValueObjectsInterceptor"/> marks value objects <c>@shareable</c> in a Fusion source
     /// schema.</item>
+    /// <item><see cref="ConnectionTotalCountInterceptor"/> leaves <c>totalCount</c> out of a connection when
+    /// <c>IncludeTotalCount</c> is <c>false</c> for every field that returns the connection.</item>
     /// </list>
     /// </summary>
     /// <remarks>
@@ -60,6 +62,7 @@ public static class DependencyInjection
         builder.TryAddTypeInterceptor(typeof(PersonalDataAndBookkeepingFieldsInterceptor));
         builder.TryAddTypeInterceptor(typeof(DisplayNameTypesInterceptor));
         builder.TryAddTypeInterceptor(typeof(ShareableValueObjectsInterceptor));
+        builder.TryAddTypeInterceptor(typeof(ConnectionTotalCountInterceptor));
 
         // The fields of a class marked for another schema, [GraphQLSchema(name)], leave this one.
         var kind = schemaKind ?? builder.Name;
@@ -347,9 +350,9 @@ public static class DependencyInjection
     /// <c>LISTEN</c>/<c>NOTIFY</c>, so several servers share subscriptions with no broker to run.
     /// </para>
     /// <para>
-    /// A subscription reaches the clients connected at that moment and nothing else. It is a way to
-    /// refresh a screen, not a way for another part of the system to find out what happened; that is
-    /// what the module sink and a real queue are for. See <c>docs/graphql.md</c>.
+    /// A subscription reaches the clients connected at that moment and nothing else. Use it to
+    /// refresh a screen. Use the in-process sink or a queue to tell another part of the system what
+    /// happened. See <c>docs/graphql.md</c>.
     /// </para>
     /// </summary>
     /// <param name="services">The service collection.</param>
