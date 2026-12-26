@@ -1403,6 +1403,7 @@ Where the database keeps the rights and shows a seat only its own ([`TenancyData
 | [`SeatsLicensedFor(TTenantId, IReadOnlyCollection<TSeatId>, string)`](#seatslicensedforttenantid-ireadonlycollectiontseatid-string) | The seats in `seats` of `tenant` whose licence allows `permission`. |
 | [`RoleToAdmitAsync(TTenantId, TRoleId, CancellationToken)`](#roletoadmitasyncttenantid-troleid-cancellationtoken) | The active role `role` of `tenant`, also when the caller may not read the roles. |
 | [`RolesThatGive(TTenantId, string)`](#rolesthatgivettenantid-string) | The active roles of `tenant` that grant `permission`, also when the caller may not read the roles. |
+| [`RolesThatGive(TTenantId, string[])`](#rolesthatgivettenantid-string-1) | [`ITenancyReadSource.RolesThatGive`](queries.md#rolesthatgivettenantid-string) for several permissions in one query, or `null` when the storage has no such query. |
 
 #### `EfTenancyReadSource(DbContext)`
 
@@ -1618,6 +1619,25 @@ The active roles of `tenant` that grant `permission`, also when the caller may n
 **Remarks**
 
 The function [`TenancyFunctionNames.RolesWithPermission`](#tenancyfunctionnames) returns the roles. This method returns the query when three conditions hold, and `null` otherwise. The option [`TenancyDatabaseOptions.DatabaseKeepsRights`](#tenancydatabaseoptions) is on. The model of the context maps the read model, as `AddTenancyReadFunctions` does. The context sends its commands as the caller, because the function reads the tenant of the calling seat.
+
+#### `RolesThatGive(TTenantId, string[])`
+
+```csharp
+public IQueryable<RoleWithPermission<TRoleId>>? RolesThatGive(
+    TTenantId tenant,
+    string[] permissions)
+```
+
+[`ITenancyReadSource.RolesThatGive`](queries.md#rolesthatgivettenantid-string) for several permissions in one query, or `null` when the storage has no such query.
+
+**Parameters**
+
+- `tenant`: The caller's tenant.
+- `permissions`: Live permissions of the catalogue, at least one.
+
+**Remarks**
+
+One call of [`TenancyFunctionNames.RolesWithPermission`](#tenancyfunctionnames) per permission, each in a row of the same query. The conditions are those of [`RolesThatGive`](#rolesthatgivettenantid-string).
 
 ### `TenancyRights`
 

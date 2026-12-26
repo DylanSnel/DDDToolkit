@@ -137,6 +137,28 @@ public sealed class BerthsOfTheHarbor : IPlacesReached<BoardId, BerthId>
 }
 ```
 
+`db.Boards.WhereIHold([...])` asks for several permissions in one statement. `IPlacesReached` has a second method for that
+question. The method returns each berth with the permission that the caller holds there:
+
+```csharp
+    public IQueryable<IdWithPermission<BerthId>> PlacesReached(DbContext context, CurrentUserSnapshot user, IReadOnlyCollection<string> permissions)
+    {
+        var id = user.Id;
+        return from hold in context.Set<BerthHold>()
+               where hold.UserId == id && permissions.Contains(hold.Permission)
+               join path in context.Set<BerthPath>() on hold.BerthId equals path.AboveId
+               select new IdWithPermission<BerthId> { Id = path.BerthId, Permission = hold.Permission };
+    }
+```
+
+- The second method is optional. Without it the statement has one `UNION ALL` part for each permission.
+- On Postgres each part repeats the row level security (RLS) policies of its tables. Write the second method when a screen asks for more than a
+  few permissions. In one application, a statement for 32 permissions on one resource took 5 seconds.
+- The statement joins the permissions of all places of a resource in one part only when each `IPlacesReached` of the resource has
+  the second method.
+- `IRolesWithPermission` has the same second method, `RolesWith` with several permissions. The class that the generator writes for a
+  resource with the roles of Tenancy has both methods.
+
 On Postgres the harbor marks the function that answers its berths, once for the kind. Every resource that hangs at
 a berth is reached through it:
 

@@ -99,6 +99,7 @@ A seat outside the organization holds no right and has no placement. While the c
 | [`UnitsUnder(TUnitId)`](#unitsundertunitid) | `unit` and every unit below it, in the caller's tenant: the part of the tree that hangs under one unit, read from the closure. |
 | [`RolesWithPermission(string)`](#roleswithpermissionstring) | The tenant's active roles that grant `permission`. |
 | [`RolesThatGive(string)`](#rolesthatgivestring) | The tenant's active roles that grant `permission`, also for a seat outside the organization. |
+| [`RolesThatGive(IReadOnlyCollection<string>)`](#rolesthatgiveireadonlycollectionstring) | Every pair of one of the tenant's active roles and a permission of `permissions` it grants, also for a seat outside the organization: [`RolesThatGive`](#rolesthatgivestring) for several permissions in one query. |
 | [`RolesWithPermission(IReadOnlyCollection<string>)`](#roleswithpermissionireadonlycollectionstring) | Every pair of one of the tenant's active roles and a permission of `permissions` it grants: [`RolesWithPermission`](#roleswithpermissionstring) for several permissions in one query. |
 | [`PermissionsIHoldAt(TUnitId)`](#permissionsiholdattunitid) | Every live permission the caller holds now that reaches `unit`, each once. |
 | [`SeatsHoldingPermissionAt(string, TUnitId)`](#seatsholdingpermissionatstring-tunitid) | Who holds `permission` at `unit` now: the active seats with a right for it that applies now, held at the unit or at a unit above it. |
@@ -272,6 +273,36 @@ Membership compares the roles of a member with the roles that `IRolesWithPermiss
 ```csharp
 public IQueryable<RoleId> RolesWith(DbContext context, CurrentUserSnapshot caller, string permission)
     => ((ProjectsContext)context).Tenancy().RolesThatGive(permission);
+```
+
+#### `RolesThatGive(IReadOnlyCollection<string>)`
+
+```csharp
+IQueryable<RoleWithPermission<TRoleId>> RolesThatGive(IReadOnlyCollection<string> permissions)
+```
+
+Every pair of one of the tenant's active roles and a permission of `permissions` it grants, also for a seat outside the organization: [`RolesThatGive`](#rolesthatgivestring) for several permissions in one query.
+
+**Parameters**
+
+- `permissions`: Permissions of the catalogue. No role grants a retired permission.
+
+**Returns**: A query of pairs of a role and a permission it grants.
+
+**Exceptions**
+
+- `ArgumentNullException`: `permissions` is null.
+- `ArgumentException`: The catalogue does not know one of `permissions`.
+- `InvalidOperationException`: The caller is system work outside any tenant.
+
+**Example**
+
+A class that implements `IRolesWithPermission` of Membership calls the method for several permissions:
+
+```csharp
+public IQueryable<IdWithPermission<RoleId>> RolesWith(DbContext context, CurrentUserSnapshot caller, IReadOnlyCollection<string> permissions)
+    => ((ProjectsContext)context).Tenancy().RolesThatGive(permissions)
+        .Select(pair => new IdWithPermission<RoleId> { Id = pair.Role, Permission = pair.Permission });
 ```
 
 #### `RolesWithPermission(IReadOnlyCollection<string>)`
@@ -786,6 +817,7 @@ A source may already keep every set to the current tenant. The queries keep to t
 | [`HoldsAtAsync(TTenantId, TSeatId, string, TUnitId, DateTimeOffset, CancellationToken)`](#holdsatasyncttenantid-tseatid-string-tunitid-datetimeoffset-cancellationtoken) | Whether `seat` holds `permission` at `unit` or at a unit above it at `moment`, read by the storage with a query it keeps, or `null` when it has no such query and the question is worked out over the rows above. |
 | [`HasUnitAsync(TTenantId, TUnitId, CancellationToken)`](#hasunitasyncttenantid-tunitid-cancellationtoken) | Whether `unit` is a unit of `tenant`, read by the storage with a query it keeps, or `null` when it has no such query and the question is worked out over [`Units`](#itenancyreadsourcettenantid-tseatid-tunitid-troleid). |
 | [`RolesThatGive(TTenantId, string)`](#rolesthatgivettenantid-string) | The active roles of `tenant` that grant `permission`, also when the caller may not read the roles. |
+| [`RolesThatGive(TTenantId, string[])`](#rolesthatgivettenantid-string-1) | [`RolesThatGive`](#rolesthatgivettenantid-string) for several permissions in one query, or `null` when the storage has no such query. |
 | [`SeatToAdmitAsync(TTenantId, TSeatId, CancellationToken)`](#seattoadmitasyncttenantid-tseatid-cancellationtoken) | The seat `seat` of `tenant` while it is active, read by the storage past what the caller may read of the seats, or `null` when the storage has no such read and the question is worked out over [`Seats`](#itenancyreadsourcettenantid-tseatid-tunitid-troleid). |
 | [`SeatsLicensedFor(TTenantId, IReadOnlyCollection<TSeatId>, string)`](#seatslicensedforttenantid-ireadonlycollectiontseatid-string) | The seats in `seats` of `tenant` whose licence allows `permission`. |
 | [`RoleToAdmitAsync(TTenantId, TRoleId, CancellationToken)`](#roletoadmitasyncttenantid-troleid-cancellationtoken) | The active role `role` of `tenant`, also when the caller may not read the roles. |
@@ -888,6 +920,19 @@ The active roles of `tenant` that grant `permission`, also when the caller may n
 
 - `tenant`: The caller's tenant.
 - `permission`: A live permission of the catalogue.
+
+#### `RolesThatGive(TTenantId, string[])`
+
+```csharp
+IQueryable<RoleWithPermission<TRoleId>>? RolesThatGive(TTenantId tenant, string[] permissions)
+```
+
+[`RolesThatGive`](#rolesthatgivettenantid-string) for several permissions in one query, or `null` when the storage has no such query.
+
+**Parameters**
+
+- `tenant`: The caller's tenant.
+- `permissions`: Live permissions of the catalogue, at least one.
 
 #### `SeatToAdmitAsync(TTenantId, TSeatId, CancellationToken)`
 
