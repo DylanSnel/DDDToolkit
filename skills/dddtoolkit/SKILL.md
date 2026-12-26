@@ -501,7 +501,11 @@ return item.Reserve(command.Quantity);                // so does a value
   schema and of the assemblies they reference: the `[ErrorCode]` records, the errors of each `IErrorCatalog` that
   `[assembly: ErrorCatalog(typeof(...))]` names (the core lists `Access.*`, `Validation.*`, `Validation.Value-Invalid`
   and `Result.NotSet` there, with the full code), and each generic error that `[assembly: UsesError(typeof(NotFound<Vessel>))]` names. The
-  generator writes `[UsesError]` for each `new NotFound<T>(...)` and the other generic errors in the source. A package
+  generator writes `[UsesError]` for each `new NotFound<Vessel>(...)` and the other generic errors in the source. For
+  `new NotFound<TClient>(...)` in a generic class of a package the generator writes `[assembly: TemplateUsesError(...)]`, and the
+  list holds the error for each application class that derives from the generic class. For
+  each code of constants that a value object adds in `Validate`, directly or through a method of the same project, the
+  generator writes `[assembly: UsesValidationCode(code, message)]`. Write none of the three attributes by hand. A package
   or an application lists an error without a record in an `IErrorCatalog`. `SchemaErrorCodes.ForAsync(executors, schemaNames)` merges
   the source schemas of a gateway. `SchemaErrorCodes.ToJson(codes)` writes `error-codes.json`, an array of `code`,
   `kind` (spelled as `extensions.kind`), `message` and `field`. Write the file in the schema snapshot test. A frontend
@@ -578,8 +582,10 @@ An application with a table of its files uses Storage of DTS Pro (`DylansTechSta
 `CompleteUploadAsync` for an upload (`CompleteUploadAsync(id, kind, target)` in the command that owns the slot), slots for one file per target, `UsageAsync`, and `StorageSweep` for the clean-up.
 `StorageService.StoreAsync(kind, target, name, contentType, content, ...)` stores a file that the server made, such as a PDF of a job. Do not send those bytes to an upload URL.
 With `AddStorageTenancy`, `StorageSweep` runs once in each active or suspended tenant, as system work in that tenant. The sweep skips an archived tenant. Write no `[RowAccess]` rule for the sweep.
-The package `DylansTechStack.Pro.Storage.DataLoaders` gives `StoredFileByIdDataLoader`, `StoredFileBySlotDataLoader`
-(key `FileSlot(kind, targetId)`) and `StoredFileUrlDataLoader`, registered with `services.AddStorageDataLoaders()`.
+The package `DylansTechStack.Pro.Storage.DataLoaders` has three DataLoaders, registered with `services.AddStorageDataLoaders()`.
+A handler takes the generic interface with the stored file class of its module: `IStoredFileByIdDataLoader<InspectionFile, InspectionFileId>`,
+`IStoredFileBySlotDataLoader<InspectionFile, InspectionFileId>` (key `FileSlot(kind, targetId)`) or
+`IStoredFileUrlDataLoader<InspectionFile, InspectionFileId>`. Write no `[assembly: TemplateFacadeName]` line for them.
 `StorageOptions.PathPrefix` sets the first segment of every new object path, such as `tenancy`. Each module that
 shares a bucket sets its own prefix. In a host with two modules that store files, each module calls
 `services.AddStorage<InspectionFile>(options => ...)` with its stored file class, so each class has its own kinds and prefix.

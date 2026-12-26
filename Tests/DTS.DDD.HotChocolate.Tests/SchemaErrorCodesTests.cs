@@ -64,6 +64,27 @@ public sealed class SchemaErrorCodesTests
     }
 
     [Fact]
+    public void An_error_of_a_generic_class_is_listed_for_the_class_that_derives_from_it()
+    {
+        var codes = SchemaErrorCodes.For([typeof(SchemaErrorCodesTests).Assembly]);
+
+        codes.Should().ContainEquivalentOf(new SchemaErrorCode("Tests.Tug.NotFound", "NOT_FOUND", "The tug was not found.", null));
+        codes.Should().ContainEquivalentOf(new SchemaErrorCode("Tests.Tow.Duplicate", "CONFLICT", "The tow exists already.", null));
+        codes.Select(code => code.Code).Should().NotContain(code => code.Contains("Unused", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void The_code_that_a_value_object_adds_is_listed_as_invalid()
+        => SchemaErrorCodes.For([typeof(SchemaErrorCodesTests).Assembly])
+            .Should().ContainEquivalentOf(new SchemaErrorCode("Tests.TugName.Invalid", "INVALID", "A tug has a name.", null));
+
+    [Fact]
+    public void A_code_of_a_value_object_and_of_a_record_is_listed_once_as_the_record()
+        => SchemaErrorCodes.For([typeof(SchemaErrorCodesTests).Assembly])
+            .Where(code => code.Code == "Harbor.Berth.Taken")
+            .Should().ContainSingle().Which.Kind.Should().Be("CONFLICT");
+
+    [Fact]
     public async Task A_schema_of_generated_type_classes_lists_the_records_of_its_project_and_no_other()
     {
         var codes = SchemaErrorCodes.For((await GalleryAsync()).Schema);
@@ -97,7 +118,7 @@ public sealed class SchemaErrorCodesTests
         var codes = await SchemaErrorCodes.ForAsync(provider.GetRequiredService<IRequestExecutorProvider>(), ["harbor", "gallery", "harbor-again"], Cancellation);
 
         codes.Select(code => code.Code).Should().Equal(
-            new[] { "Gallery.Room.Closed", "Harbor.Berth.NotFound", "Harbor.Berth.Taken", "Harbor.Vessel.Unknown" }.Concat(ToolkitCodes).Order(StringComparer.Ordinal));
+            new[] { "Gallery.Room.Closed", "Harbor.Berth.NotFound", "Harbor.Berth.Taken", "Harbor.Vessel.Unknown", "NotACallSign" }.Concat(ToolkitCodes).Order(StringComparer.Ordinal));
     }
 
     [Fact]
@@ -152,4 +173,61 @@ public sealed class SchemaErrorCodesTests
 
         public static DTS.DDD.Results.Error Twice() => new DTS.DDD.Results.Duplicate<Vessel>("PH-1");
     }
+}
+
+/// <summary>A tug, the class that an application declares for <see cref="TugService{TTug, TTugId}"/>.</summary>
+[DTS.DDD.Abstractions.Attributes.ErrorName("Tug", Prefix = "Tests")]
+public sealed class Tug;
+
+/// <summary>The name of a tug, with one code.</summary>
+[DTS.DDD.Abstractions.Attributes.SingleValueObject<string>]
+public partial record TugName
+{
+    protected override void Validate(DTS.DDD.Validation.ValidationErrorBuilder errors)
+    {
+        if (string.IsNullOrWhiteSpace(Value))
+        {
+            errors.Add("A tug has a name.", nameof(Value), "Tests.TugName.Invalid", Value);
+        }
+    }
+}
+
+/// <summary>The length of a tow line, with a code that a record of the harbor project has too.</summary>
+[DTS.DDD.Abstractions.Attributes.SingleValueObject<int>]
+public partial record TowLineLength
+{
+    protected override void Validate(DTS.DDD.Validation.ValidationErrorBuilder errors)
+    {
+        if (Value < 10)
+        {
+            errors.Add("A tow line is too short.", nameof(Value), "Harbor.Berth.Taken", Value);
+        }
+    }
+}
+
+/// <summary>A tow, a generic class of the package that is closed over the ids of the application.</summary>
+[DTS.DDD.Abstractions.Attributes.ErrorName("Tow", Prefix = "Tests")]
+public sealed class Tow<TTugId>
+    where TTugId : struct;
+
+/// <summary>A generic service of a package. Its errors name type parameters.</summary>
+public class TugService<TTug, TTugId>
+    where TTug : class
+    where TTugId : struct
+{
+    public static DTS.DDD.Results.Error Missing() => new DTS.DDD.Results.NotFound<TTug>();
+
+    public static DTS.DDD.Results.Error Towed() => new DTS.DDD.Results.Duplicate<Tow<TTugId>>();
+}
+
+/// <summary>The class that the application gets, as <c>[TemplateFacade]</c> writes it. The base class <see cref="NamedTugService{TTug}"/> stays generic.</summary>
+public sealed class HarborTugService : NamedTugService<Tug>;
+
+public abstract class NamedTugService<TTug> : TugService<TTug, int>
+    where TTug : class;
+
+/// <summary>A generic service that no class derives from, so no list holds its error.</summary>
+public class UnusedService<TUnused>
+{
+    public static DTS.DDD.Results.Error Missing() => new DTS.DDD.Results.NotFound<TUnused>();
 }
