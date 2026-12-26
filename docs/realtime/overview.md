@@ -25,6 +25,10 @@ on that query and returns the object or `null`.
 - **Catch-up.** `changes(after, first)` returns the last change of each object after a cursor, oldest first. On Postgres the
   reader returns a change only when every transaction that started earlier has ended, so a client that keeps its cursor
   misses no change.
+- **Seven days.** A background service deletes the rows of the table `Changes` that are older than 7 days. The application
+  sets another time with `keepChangesFor`. A cursor to a deleted row gets the refusal `Realtime.Cursor.Expired`, and the
+  client reads its lists again.
+- **Changes without a save.** A handler sends the change of an `ExecuteUpdate` with `IRealtimePublisher<TContext>`.
 - **No catch-up.** `[Realtime(Store = false)]` writes no row and still sends the change to `nodeChanges`. Use it for a list
   that grows without limit, such as a feed. A client that was offline reads the complete list again, because `changes`
   returns no row for the class.
@@ -37,7 +41,7 @@ Realtime sends no data of the object. A change of an object that the caller may 
 | Package | Contents |
 |---|---|
 | `DylansTechStack.Pro.Realtime` | `[Realtime]`, `ChangeKind`, `ChangeCursor`, `IChangesPublisher`, `IRealtimeTenant`, `IRealtimeScope` and the refusals. No database in it. |
-| `DylansTechStack.Pro.Realtime.EntityFramework` | The table `Changes` in a context of your own, the recorder, the reader, the outbox observer and the row level security (RLS) of the table. |
+| `DylansTechStack.Pro.Realtime.EntityFramework` | The table `Changes` in a context of your own, the recorder, the reader, the outbox observer, the clean-up, `IRealtimePublisher<TContext>` and the row level security (RLS) of the table. |
 | `DylansTechStack.Pro.Realtime.HotChocolate` | The subscription `nodeChanges` and the field `changes` of the tenant, in a source schema of the Fusion gateway. |
 | `DylansTechStack.Pro.Realtime.Tenancy` | The tenant of the caller from Tenancy, and the system work in that tenant that reads the table `Changes`. |
 
@@ -55,6 +59,8 @@ classDiagram
         Kind, TransactionId
     }
     class ChangesObserver
+    class ChangesCleanup
+    class IRealtimePublisher
     class IChangesPublisher
     class nodeChanges {
         <<subscription>>
@@ -69,13 +75,16 @@ classDiagram
     ChangesObserver --> IChangesPublisher : calls after the commit
     IChangesPublisher --> nodeChanges : sends to the topic of the tenant
     Changes --> changes : read by
+    ChangesCleanup --> Changes : deletes old rows
+    IRealtimePublisher --> Changes : Enqueue, row in next save
+    IRealtimePublisher --> IChangesPublisher : PublishAsync, at once
     nodeChanges --> Client : kind and id
     changes --> Client : kind and id after a cursor
     classDef strong fill:#5b2ec933,stroke:#5b2ec9,stroke-width:2px
     classDef good fill:#1f8a5b26,stroke:#1f8a5b
     classDef muted fill:none,stroke:#9a9ab5,stroke-dasharray:4 3,color:#9a9ab5
     cssClass "Changes" strong
-    cssClass "RealtimeAttribute,ChangesObserver,IChangesPublisher,nodeChanges,changes" good
+    cssClass "RealtimeAttribute,ChangesObserver,ChangesCleanup,IRealtimePublisher,IChangesPublisher,nodeChanges,changes" good
     cssClass "Aggregate,Client" muted
 ```
 
@@ -85,6 +94,9 @@ classDiagram
 - **`ChangesObserver`** reads the outbox event `ChangesWritten` after the commit and calls every `IChangesPublisher`.
 - **`TopicChangesPublisher`** sends the change to the topic of its tenant, through the subscription provider of the schema:
   in memory for one host, Redis for more hosts.
+- **`ChangesCleanup`** deletes the rows older than 7 days, once per hour. The newest row stays.
+- **`IRealtimePublisher<TContext>`** sends a change from a handler. `Enqueue` adds the change to the next save.
+  `PublishAsync` sends the change at once and writes no row.
 - **`nodeChanges`** sends the kind and the node id to each subscriber of the tenant.
 - **`changes`** reads the table `Changes` of every module and merges the rows into one list. Its cursor holds one cursor per
   module.
