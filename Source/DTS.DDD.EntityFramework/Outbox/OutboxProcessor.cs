@@ -179,19 +179,30 @@ public sealed class OutboxProcessor<TContext> where TContext : DbContext
         // The rows, their marks and the sinks are the toolkit's own bookkeeping; the handlers are not.
         using var bookkeeping = ToolkitWork.BeginBookkeeping(_requireExplicitCurrentUser);
 
-        var outbox = _outbox;
-        var claimedAt = _options.TimeProvider.GetUtcNow();
-        var lease = outbox.LeaseDuration;
-        var claim = NewClaim();
+        var batch = await ClaimBatchAsync(batchSize, cancellationToken).ConfigureAwait(false);
+        return batch.Count == 0 ? 0 : (await DeliverClaimedAsync(batch, cancellationToken).ConfigureAwait(false)).Delivered;
+    }
 
-        var messages = await ClaimAsync(claim, claimedAt, claimedAt + lease, batchSize, outbox.MaxAttempts, cancellationToken).ConfigureAwait(false);
-        if (messages.Count == 0)
-        {
-            return 0;
-        }
+    /// <summary>Claims up to <paramref name="batchSize"/> due messages for <see cref="OutboxOptions.LeaseDuration"/>, oldest first.</summary>
+    internal async Task<IReadOnlyList<ClaimedMessage>> ClaimBatchAsync(int batchSize, CancellationToken cancellationToken)
+    {
+        var claimedAt = _options.TimeProvider.GetUtcNow();
+        var lease = _outbox.LeaseDuration;
+        var claim = NewClaim();
+        var rows = await ClaimAsync(claim, claimedAt, claimedAt + lease, batchSize, _outbox.MaxAttempts, cancellationToken).ConfigureAwait(false);
 
         // A message started at this moment or later could still run when the lease ends.
         var startBefore = claimedAt + (lease / 2);
+        return [.. rows.Select(row => new ClaimedMessage(row, claim, startBefore))];
+    }
+
+    /// <summary>
+    /// Delivers <paramref name="messages"/> one after the other. Releases the messages it did not reach when less than
+    /// half of the lease is left, when <paramref name="cancellationToken"/> stops the batch, or when a save throws.
+    /// </summary>
+    internal async Task<DeliveryCount> DeliverClaimedAsync(IReadOnlyList<ClaimedMessage> messages, CancellationToken cancellationToken)
+    {
+        var outbox = _outbox;
 
         // One slot per sink, filled when the first message reaches the sink.
         var sinks = outbox.HasSinks ? new IIntegrationEventSink?[outbox.Sinks.Count] : [];
@@ -209,7 +220,7 @@ public sealed class OutboxProcessor<TContext> where TContext : DbContext
 
         try
         {
-            foreach (var row in messages)
+            foreach (var (row, claim, startBefore) in messages)
             {
                 cancellationToken.ThrowIfCancellationRequested();
 
@@ -217,7 +228,7 @@ public sealed class OutboxProcessor<TContext> where TContext : DbContext
                 {
                     _logger.LogInformation(
                         "Less than half of the {LeaseDuration} lease on the outbox of {Context} is left; {Count} claimed messages are released for the next batch.",
-                        lease, typeof(TContext).Name, messages.Count - finished);
+                        outbox.LeaseDuration, typeof(TContext).Name, messages.Count - finished);
                     break;
                 }
 
@@ -254,11 +265,37 @@ public sealed class OutboxProcessor<TContext> where TContext : DbContext
         {
             if (finished < messages.Count)
             {
-                await ReleaseAsync(claim).ConfigureAwait(false);
+                await ReleaseAsync([.. messages.Skip(finished)]).ConfigureAwait(false);
             }
         }
 
-        return processed;
+        return new DeliveryCount(processed, finished - processed);
+    }
+
+    /// <summary>
+    /// The key of the messages that are delivered one after the other: the key of
+    /// <see cref="OutboxOptions.DeliverInParallel"/>, or the aggregate when that returns <see langword="null"/>. A message
+    /// without an aggregate gets its own key.
+    /// </summary>
+    internal object OrderKeyOf(OutboxMessage message)
+    {
+        if (_outbox.OrderKey is { } orderKey)
+        {
+            try
+            {
+                if (orderKey(Deserialize(message, _outbox, _options.Contracts)) is { } key)
+                {
+                    return key;
+                }
+            }
+            catch (Exception exception)
+            {
+                // The delivery reads the payload again and records the failure on the row.
+                _logger.LogDebug(exception, "Outbox message {MessageId} ({EventName}) keeps the order of its aggregate, because its key cannot be read.", message.Id, message.EventName);
+            }
+        }
+
+        return message.AggregateId is { } aggregate ? (message.AggregateType, aggregate) : message.Id;
     }
 
     /// <summary>
@@ -318,24 +355,30 @@ public sealed class OutboxProcessor<TContext> where TContext : DbContext
     }
 
     /// <summary>
-    /// Clears <paramref name="claim"/> from the rows that still hold it, so another processor can claim them at
-    /// once instead of after the lease. It runs on its own timeout, because the batch's token may be the reason
+    /// Clears the claims of <paramref name="messages"/> from the rows that still hold them, so another processor can claim
+    /// the rows at once instead of after the lease. It runs on its own timeout, because the batch's token may be the reason
     /// it runs. A failure is logged and not thrown: the lease then ends on its own.
     /// </summary>
-    private async Task ReleaseAsync(string claim)
+    internal async Task ReleaseAsync(IReadOnlyList<ClaimedMessage> messages)
     {
         using var timeout = new CancellationTokenSource(ReleaseTimeout);
 
         try
         {
-            var released = await _context.Set<OutboxMessage>()
-                .Where(message => message.LockedBy == claim)
-                .ExecuteUpdateAsync(
-                    set => set
-                        .SetProperty(message => message.LockedBy, (string?)null)
-                        .SetProperty(message => message.LockedUntil, (DateTimeOffset?)null),
-                    timeout.Token)
-                .ConfigureAwait(false);
+            var released = 0;
+            foreach (var claimed in messages.GroupBy(message => message.Claim, message => message.Row.Id))
+            {
+                var claim = claimed.Key;
+                Guid[] ids = [.. claimed];
+                released += await _context.Set<OutboxMessage>()
+                    .Where(message => message.LockedBy == claim && ids.Contains(message.Id))
+                    .ExecuteUpdateAsync(
+                        set => set
+                            .SetProperty(message => message.LockedBy, (string?)null)
+                            .SetProperty(message => message.LockedUntil, (DateTimeOffset?)null),
+                        timeout.Token)
+                    .ConfigureAwait(false);
+            }
 
             _logger.LogDebug("Released {Count} outbox messages of {Context} that the batch did not finish.", released, typeof(TContext).Name);
         }
@@ -924,3 +967,9 @@ public sealed class OutboxProcessor<TContext> where TContext : DbContext
         return text.Length <= DomainEventStorage.MaxErrorLength ? text : text[..DomainEventStorage.MaxErrorLength];
     }
 }
+
+/// <summary>A row that a processor claimed, with the claim and the moment after which its delivery no longer starts.</summary>
+internal readonly record struct ClaimedMessage(OutboxMessage Row, string Claim, DateTimeOffset StartBefore);
+
+/// <summary>How many messages were delivered, and how many attempts failed.</summary>
+internal readonly record struct DeliveryCount(int Delivered, int Failed);

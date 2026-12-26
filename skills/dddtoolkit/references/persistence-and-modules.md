@@ -225,6 +225,12 @@ A commit that wrote outbox rows wakes the background service of the same process
 commit. The poll of `pollingInterval` delivers the retries that are due, and the rows of a process that stopped or that
 runs no service. Keep `pollingInterval` at one second or more, because a shorter interval adds idle queries.
 
+The service delivers one message at a time. `outbox.DeliverInParallel(4, domainEvent => (domainEvent as ITenantEvent<TenantId>)?.TenantId)`
+delivers up to 4 messages at the same time and keeps the order of the messages with one key. For a `null` key the
+messages of one aggregate keep their order. Use it when many tenants share an outbox, so that an import of one tenant does
+not hold up the events of the others. Each delivery uses its own context, so keep the limit well below the size of the
+connection pool. `ProcessPendingAsync` still delivers one message at a time.
+
 `Add{Module}IntegrationEvents()` is generated into the namespace `{AssemblyName}.IntegrationEvents`.
 It also registers the domain events of the module's projects that do not reference Entity Framework, such
 as the domain project, under the names they would have had; those events must be `public` (DDD00033).

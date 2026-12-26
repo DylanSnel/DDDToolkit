@@ -557,6 +557,64 @@ finished, the processor still saves its outcome, the mark or the failure. That s
 cancellation was requested. So a message that was delivered just before the host stopped is marked, and is not
 delivered again. The messages that the batch did not reach are released, so another processor can claim them at once.
 
+### Delivering several messages at the same time
+
+By default the background service delivers one message at a time. A handler that takes 500 ms then holds up every message
+behind it. For example, a customer imports 2,000 orders, and the first order of another customer waits until the import is
+delivered.
+
+`DeliverInParallel` delivers messages with different keys at the same time. Messages with the same key keep their order:
+
+```csharp
+options.UseOutbox<OrderingContext>(outbox =>
+{
+    outbox.AddOrderingIntegrationEvents();
+    outbox.DeliverInParallel(4, domainEvent => (domainEvent as ICustomerEvent)?.CustomerId);
+});
+```
+
+The first argument is the highest number of deliveries at one moment in this process. The second argument returns the key
+of an event. `ICustomerEvent` is an interface of your own module with the id of the customer. In an application with tenants,
+the tenant is a good key.
+
+The diagram shows a limit of two. Green: messages that are delivered now. Grey and dashed: messages that wait for the
+message before them.
+
+```mermaid
+flowchart LR
+    subgraph ada["Customer Ada"]
+        direction LR
+        a1["<b>Order 1</b><br/><small>delivered now</small>"] --> a2["<b>Order 2</b><br/><small>waits</small>"] --> a3["<b>Order 3</b><br/><small>waits</small>"]
+    end
+    subgraph leo["Customer Leo"]
+        direction LR
+        l1["<b>Order 4</b><br/><small>delivered now</small>"]
+    end
+    classDef good fill:#1f8a5b26,stroke:#1f8a5b
+    classDef muted fill:none,stroke:#9a9ab5,stroke-dasharray:4 3,color:#9a9ab5
+    class a1,l1 good
+    class a2,a3 muted
+```
+
+| Event | Order |
+|---|---|
+| The function returns a key | The messages with that key are delivered one after the other |
+| The function returns `null`, or you pass no function | The messages of the same aggregate are delivered one after the other |
+| The function returns `null`, and the event has no aggregate | The message waits for no other message |
+
+- The keys take turns of one message, so a key with many messages does not keep a delivery slot.
+- The service claims at most 10 batches ahead to find other keys. With the default `batchSize` of 100, a message behind
+  more than 1,000 other messages waits until the service has delivered a part of them.
+- A failed message is retried later, and the messages behind it do not wait. This is the same as without
+  `DeliverInParallel`.
+- Two processes on one table can deliver two messages with the same key at the same time.
+
+Each delivery runs in its own service scope with its own context, and each in-process consumer uses the context of its
+module. Keep the limit well below the size of the connection pool. The handlers must be safe to run at the same time for
+different keys. The service calls the key function outside a delivery, so let it read only the event.
+
+`ProcessPendingAsync` always delivers one message at a time.
+
 ### Failures, retries and poison messages
 
 A handler that throws does not stop the batch. The processor then:

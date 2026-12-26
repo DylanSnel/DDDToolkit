@@ -10,6 +10,13 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 
 ## [Unreleased]
 
+### Added
+
+- `outbox.DeliverInParallel(maxDeliveries, orderKey)` lets the `OutboxBackgroundService<TContext>` deliver messages with different
+  keys at the same time. Messages with the same key are delivered one after the other, oldest first.
+- For an event without a key, the messages of its aggregate keep their order.
+- Without `DeliverInParallel`, the service delivers one message at a time, as before.
+
 ## [0.77.1] - 2026-12-25
 
 ### Changed
