@@ -4736,6 +4736,9 @@ A request without `[ForTenant]` reads the tenant in the `Tenant` header. `tenant
 Harbor Works, sent with the `Tenant` header of another tenant, would list the ledgers of the other tenant. With
 `[InTenant]` and `[ForTenant]` the access check refuses that request with `Tenancy.Tenant.Mismatch`.
 
+The analyzer does not report a request marked `[RequiresOperatorPermission]` or `[Operator]`. An operator reads every tenant
+and sends no `Tenant` header.
+
 ## DDD10005
 
 **A [RecordsWhoChanged] class can take Created and Changed.**

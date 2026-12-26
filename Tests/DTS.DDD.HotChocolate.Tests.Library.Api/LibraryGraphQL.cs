@@ -151,6 +151,15 @@ public static class LoansStaffDesk
     public static int GetLoanCount([Service] LibraryDesk desk) => desk.LoansOf(LibraryDesk.Ada).Count + desk.LoansOf(LibraryDesk.Ben).Count;
 }
 
+/// <summary>A field of a loan that only the staff's schema has. <see cref="LoanType"/> holds the fields of every schema.</summary>
+[StaffSchema]
+[ObjectType<LoanOverview>]
+public static partial class LoanForStaffType
+{
+    /// <summary>How many loans the member of this loan has.</summary>
+    public static int GetLoansOfMember([Parent] LoanOverview loan, [Service] LibraryDesk desk) => desk.LoansOf(loan.Member).Count;
+}
+
 /// <summary>A field of the staff's and the help desk's, marked with the toolkit's attribute by name only.</summary>
 [GraphQLSchema(LibrarySchemas.Staff)]
 [GraphQLSchema(LibrarySchemas.HelpDesk)]

@@ -1540,12 +1540,8 @@ call or to forget.
 - **The class and the host must use the same schema name**, as with a Fusion source schema. Put the name in a
   constant that both can read. HotChocolate's default schema, `AddGraphQLServer()`, is called `_Default`. To give one
   schema something that the other must not have, name both schemas and mark the classes of each.
-- **Only root fields can be marked**: fields of `Query`, `Mutation` or `Subscription`. A field of one schema on a
-  type that every schema shows, such as a seat's grants on `Seat`, has two options:
-  - Register the field by hand in the schema that has it. The shop sample does this to add `product` to `OrderLine`
-    for its gateway's schema only
-    ([One schema over a modular monolith](#one-schema-over-a-modular-monolith), `AddOrderingProductStub`).
-  - Return the data from a root field of its own, as `seatGrants(seatId:)` does.
+- **The form with an operation type makes root fields only**: fields of `Query`, `Mutation` or `Subscription`. A field of one
+  schema on a type that every schema shows takes [a mark by name](#a-field-of-one-schema-on-a-shared-type).
 - **A type appears where a field returns it.** A record that only a marked field returns, with no type class, is in
   the schemas that have such a field and in no other schema. HotChocolate infers the type from the field. A type
   class, `[ObjectType<T>]`, is registered by HotChocolate's generator in every schema. So a record that only one
@@ -1594,6 +1590,76 @@ public static class OperatorTenantMutations
   for another schema, the schema keeps an empty `Mutation` type, and HotChocolate refuses it with "The object type
   `Mutation` has to at least define one field". Mark such a class with an operation type, which registers its fields
   only where they belong.
+
+### A field of one schema on a shared type
+
+`[GraphQLSchema(name)]` also marks a type class, `[ObjectType<T>]`. The fields of the marked class are then in the schemas that
+the mark names. The type and the fields of its other type classes stay in every schema.
+
+In Harbor Works every caller reads the name of a seat. Only the administration reads the grants of the seat:
+
+```csharp
+[ObjectType<Seat>]
+public static partial class SeatType
+{
+    public static string GetName([Parent] Seat seat) => seat.Name;
+}
+
+[GraphQLSchema("admin")]
+[ObjectType<Seat>]
+public static partial class SeatForAdminType
+{
+    public static async Task<IReadOnlyList<SeatGrant>> GetGrantsAsync([Parent] Seat seat, [Service] ISender sender, CancellationToken cancellationToken)
+        => await sender.Send(new SeatGrants(seat.Id), cancellationToken);
+}
+```
+
+The diagram shows the type `Seat` in both schemas. Purple: the marked class. Green: the fields that a schema has. Grey: the
+field that the schema `user` does not have.
+
+```mermaid
+flowchart LR
+    seatType["<b>SeatType</b><br/><small>no mark</small>"]
+    adminType["<b>SeatForAdminType</b><br/><small>marked for admin</small>"]
+    subgraph user["schema user"]
+        userName["Seat.name"]
+        userGrants["Seat.grants"]
+    end
+    subgraph admin["schema admin"]
+        adminName["Seat.name"]
+        adminGrants["Seat.grants"]
+    end
+    seatType --> userName
+    seatType --> adminName
+    adminType --> adminGrants
+    adminType -.-x userGrants
+    class adminType strong
+    class userName,adminName,adminGrants good
+    class userGrants muted
+    classDef strong fill:#5b2ec933,stroke:#5b2ec9,stroke-width:2px
+    classDef good fill:#1f8a5b26,stroke:#1f8a5b
+    classDef muted fill:none,stroke:#9a9ab5,stroke-dasharray:4 3,color:#9a9ab5
+```
+
+The shop sample marks a field of `Order` in the same way. The number of items is in the source schema that the monoliths
+compose. The storefront services add the types of Ordering to a schema of their own, and that schema does not have the
+field:
+
+**[`Ordering/Api/GraphQL/OrderInSourceSchemaType.cs`](../Examples/Modules/Ordering/Examples.Webshop.Ordering/Api/GraphQL/OrderInSourceSchemaType.cs)**
+
+```csharp
+[GraphQLSchema(OrderingGraphQL.SourceSchemaName)]
+[ObjectType<Order>]
+public static partial class OrderInSourceSchemaType
+{
+    public static int GetItemCount([Parent] Order order) => order.Lines.Sum(line => line.Quantity);
+}
+```
+
+Two type classes that both declare the same field need the registration by hand. HotChocolate keeps one of the two fields, and
+the mark of that field then counts for both. `product` on `OrderLine` in the shop sample is such a field
+([One schema over a modular monolith](#one-schema-over-a-modular-monolith)).
+
 ## One schema over a modular monolith
 
 HotChocolate Fusion puts a gateway in front of several GraphQL services. The gateway composes their schemas, each
@@ -1668,9 +1734,8 @@ public static class ProductStockQueries
 
 Ordering knows only the SKU on an order line, and declares that the SKU identifies a `Product`. Only a schema that a
 gateway composes needs this part, so the host calls `AddOrderingProductStub` for that schema. The part is written by
-hand, because HotChocolate's generator registers what it finds in every schema of the project. A root field for one
-schema can be marked instead ([A field for one schema only](#a-field-for-one-schema-only)). A field on a type, such
-as `product` on `OrderLine`, is registered by hand like this:
+hand, because the storefront service declares a field `product` on `OrderLine` as well. A field that no other type class
+declares can be [marked for one schema](#a-field-of-one-schema-on-a-shared-type) instead:
 
 **[`Ordering/Api/GraphQL/ProductStub.cs`](../Examples/Modules/Ordering/Examples.Webshop.Ordering/Api/GraphQL/ProductStub.cs)**
 

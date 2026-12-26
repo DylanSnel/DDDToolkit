@@ -151,6 +151,22 @@ public sealed record SetUpPhasingCommand([OnResource(ProjectPermissions.ManagePh
 `IFeatures.ListAsync` returns a `FeatureDecision` for every feature. Leave out the features with `IsReleased` false
 before you show the list to a tenant.
 
+## Show the features of several tenants to an operator
+
+`IFeatures.ListAsync` decides for the current tenant. A page for operators can list every tenant with its features. Read the
+controls, the switches and the assigned labels of those tenants in one query per table, and group the rows by tenant. Read the
+rules once with `IFeatureFactsReader.ReadRulesAsync`, because the rules count for every tenant. Then decide per tenant:
+
+```csharp
+var facts = new FeatureFacts(TenantFeatureFacts.Of(now, controls[tenant], switches[tenant], labels[tenant]), rules);
+var decisions = catalogue.Select(feature => FeatureDecision.Of(feature, facts, now)).ToList();
+```
+
+- The request carries `[Operator]` or `[RequiresOperatorPermission]`. The query reads the rows of several tenants with
+  `IgnoreTenantFilter()` of `DTS.Tenancy.EntityFramework`. A `[RowAccess]` rule on each table lets the token role of the operators
+  read the rows.
+- `FeatureService.ListRulesAsync` returns the rules in the [order of the release rules](./rules.md#order-of-the-release-rules).
+
 ## Features per resource
 
 A project of Harbor Works can leave out `phasing`. The module Projects stores the choice in a `FeatureSet` on the

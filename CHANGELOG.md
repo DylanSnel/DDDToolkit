@@ -10,6 +10,10 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 
 ## [Unreleased]
 
+## [0.81.0] - 2026-12-26
+
+DTS Pro 0.81.0 comes out after this release.
+
 ### Added
 
 - Diagnostic `DDD00132` warns about `INodeIdSerializer.Format` with a `Guid` as the id. For a `Guid` with a colon byte
@@ -19,6 +23,10 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
   between does not have the root's key.
 - `ContributedPolicy.RepeatsTheRoot` marks a policy on an entity's table that has the condition of the same contribution's
   policy on the root. The policies of the tables below then skip the entity's table.
+- A mark by name, `[GraphQLSchema(name)]` or an attribute that derives from it, works on an `[ObjectType<T>]` class. The fields of
+  the class are then in the marked schemas only. Before this version the fields were in every schema.
+- The page "Declaring and changing features" and the agent skill show how a page for operators decides the features of several tenants, with
+  `TenantFeatureFacts.Of` of DTS Pro.
 
 ### Changed
 
