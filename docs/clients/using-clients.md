@@ -12,7 +12,8 @@ Harbor Works keeps its clients.
 
 ## Declare the classes
 
-Three classes are required: the client, its contact and its location. The class for the notes is optional. The
+Three classes are required: the client, its contact and its location. The classes for the notes and the types are optional.
+[Types of client](#types-of-client) shows the class for a type. The
 template of a class gives it the members that Clients needs, such as `Name` and `Contacts` of a client.
 
 **Domain/Aggregates/Clients/Client.cs**
@@ -152,7 +153,7 @@ public sealed class CreateClientHandler(IClientService clients) : IResultCommand
 
 | Part | Methods of `IClientService` |
 |---|---|
-| Client | `CreateAsync`, `FindOrCreateAsync`, `RenameAsync`, `ChangeCodeAsync`, `ChangeKindAsync`, `ChangeParentAsync`, `ChangeContactDetailsAsync`, `ChangeBillingAddressAsync`, `ChangeRegistrationAsync`, `FillFromRegisterAsync`, `CompareWithRegisterAsync`, `DeactivateAsync`, `ReactivateAsync` |
+| Client | `CreateAsync`, `FindOrCreateAsync`, `RenameAsync`, `ChangeCodeAsync`, `ChangeKindAsync`, `ChangeParentAsync`, `ChangeTypesAsync`, `ChangeContactDetailsAsync`, `ChangeBillingAddressAsync`, `ChangeRegistrationAsync`, `FillFromRegisterAsync`, `CompareWithRegisterAsync`, `DeactivateAsync`, `ReactivateAsync`, `MergeAsync` |
 | Contacts | `AddContactAsync`, `ChangeContactAsync`, `ChangeDefaultContactAsync`, `ChangeBillingContactAsync`, `DeactivateContactAsync`, `ReactivateContactAsync` |
 | Locations | `AddLocationAsync`, `RenameLocationAsync`, `ChangeLocationAddressAsync`, `ChangeLocationContactAsync`, `ChangePrimaryLocationAsync`, `RemoveLocationAsync` |
 | Reads | `GetAsync`, `ListAsync`, `ListSubsidiariesAsync`, `ListAncestorsAsync`, `ListByContactAsync`, `ListByLocationAsync` |
@@ -162,11 +163,129 @@ public sealed class CreateClientHandler(IClientService clients) : IResultCommand
   `Port of North` and `port of north` as different names, so two saves at the same moment can both succeed.
 - `FindOrCreateAsync(name)` returns the client with the name, or creates it. Two calls at the same moment with the same name
   return one client.
-- The first contact of a client is not the default contact. `ChangeDefaultContactAsync` gives a contact the marker and
-  removes the marker from the contact that had it. The billing contact and the primary location work the same way.
+- The first contact of a client is not the default contact. `ChangeDefaultContactAsync` sets `IsDefault` of a
+  contact to `true`, and to `false` for the contact that was the default. The billing contact and the primary location work the same way.
 - A list of clients with paging is a query of the application on its context, such as `ListClientsQuery` in the sample.
 
 `IClientNoteService.AddAsync(client, kind, body, ...)` adds a note, a phone call or a meeting to the log.
+
+## Types of client
+
+A tenant can keep a list of types, such as Customer and Supplier. A client can have several types. For example, Eastport
+Authority is a customer and a supplier of Harbor Works. An application without types leaves out the class and the calls of
+this part.
+
+**Domain/Aggregates/ClientTypes/ClientType.cs**
+
+```csharp
+[ClientTypeAggregate<ClientTypeId>]
+public sealed partial class ClientType
+{
+    [OfTenant, Bookkeeping]
+    public TenantId TenantId { get; private set; }
+}
+```
+
+**Infrastructure/Persistence/ClientsContext.cs**
+
+```csharp
+modelBuilder.AddClients(scope: client => client.TenantId);
+modelBuilder.AddClientTypes(scope: type => type.TenantId);
+```
+
+`AddClientTypes` maps the table `ClientTypes` and the column `Types` of `Clients`. Add a migration after this step.
+
+**Program.cs**
+
+```csharp
+services.AddClientTypesEntityFramework<ClientsContext>();
+services.AddClientsTenancy<ClientType, TenantId, SeatId>();   // with Tenancy
+
+outbox.AddClientsDomainEvents().AddClientTypeDomainEvents();
+```
+
+A handler takes `IClientTypeService` to change the list, and `IClientService` to give types to a client.
+
+```csharp
+var supplier = await types.CreateAsync(ClientTypeName.Create("Supplier"), cancellationToken);   // the key is "supplier"
+var client = await clients.ChangeTypesAsync(command.Client, [supplier.Value.Key], cancellationToken);
+```
+
+- A client stores the key of each type. The key never changes. `RenameAsync` changes the name for all clients with the type.
+- `CreateAsync` derives the key from the name. The argument `key` sets another key, for example for a type that a
+  configuration file names.
+- `ChangeTypesAsync` replaces all types of the client. The service refuses a key that is not in the list, or whose type is
+  not active, with `Clients.Type.NotAvailable`. A client can keep a type that is no longer active.
+- `RemoveAsync` refuses a type that a client has with `Clients.Type.InUse`. `DeactivateAsync` sets `IsActive` of
+  the type to `false`. `ChangeTypesAsync` refuses to add a type that is not active.
+- `ClientDraft.Types` and the argument `types` of `FindOrCreateAsync` give types to a new client.
+- A type gives no permission. The application decides whether a client needs at least one type.
+
+## Merge two clients
+
+The same company can be in the list twice. `MergeAsync` keeps one of the two clients and deletes the other in one save. The
+diagram shows a merge. Purple: the client that stays; green: what moves to it; grey: the client that the merge deletes.
+
+```mermaid
+flowchart LR
+    merged["<b>Eastport</b><br/><small>deleted</small>"]:::muted
+    rows["<b>Contacts, locations, notes</b><br/><small>and the clients below</small>"]:::good
+    kept["<b>Eastport Authority</b><br/><small>stays</small>"]:::strong
+    merged --> rows --> kept
+    classDef strong fill:#5b2ec933,stroke:#5b2ec9,stroke-width:2px
+    classDef good fill:#1f8a5b26,stroke:#1f8a5b
+    classDef muted fill:none,stroke:#9a9ab5,stroke-dasharray:4 3,color:#9a9ab5
+```
+
+**Application/Directory/Commands/MergeClients.cs**
+
+```csharp
+[RequiresPermission(ClientPermissionNames.Manage)]
+public sealed record MergeClientsCommand(ClientId Kept, ClientId Merged, IReadOnlyList<ClientMergeField> FromMerged)
+    : IResultCommand<Client>, IClientsRequest;
+
+public sealed class MergeClientsHandler(IClientService clients) : IResultCommandHandler<MergeClientsCommand, Client>
+{
+    public async ValueTask<Result<Client>> Handle(MergeClientsCommand command, CancellationToken cancellationToken)
+        => await clients.MergeAsync(
+            command.Kept,
+            command.Merged,
+            command.FromMerged,
+            cancellationToken,
+            configure: (kept, merged) => kept.PayWithin(kept.PaymentDays ?? merged.PaymentDays));
+}
+```
+
+- The client that stays keeps its values. A blank value gets the value of the other client. `FromMerged` names the values
+  that the client takes from the other client although it has a value, such as `ClientMergeField.Name`.
+- The client that stays gets the types of both clients. It keeps its default contact, billing contact and primary location.
+- `configure` sets the properties of the application, such as `PaymentDays`.
+- An organization and a person cannot be merged. The service returns `Clients.Merge.Kind-Differs`.
+- A merge cannot be undone. Ask the caller to confirm the merge in the form.
+- With row level security (RLS), the caller needs a row access rule that allows `RowOperations.Remove` on a client and
+  `RowOperations.Change` on a note.
+
+A table of the application in the same context can also hold the id of a client, for example a table with files. Write one
+`IClientMergePart<ClientId>` per table. `MergeAsync` calls each registered class before the save, so all changes are in one
+transaction.
+
+```csharp
+public sealed class MovesClientFiles(ClientsContext db) : IClientMergePart<ClientId>
+{
+    public async Task MoveAsync(ClientId kept, ClientId merged, CancellationToken cancellationToken)
+    {
+        foreach (var file in await db.Files.Where(file => file.ClientId == merged).ToListAsync(cancellationToken))
+        {
+            file.MoveTo(kept);
+        }
+    }
+}
+
+services.AddScoped<IClientMergePart<ClientId>, MovesClientFiles>();
+```
+
+Another module, such as Projects, replaces the id in its tables when it handles an integration event. The application maps
+the domain event `ClientMerged(ClientId, MergedId)` to that integration event.
 
 ## Properties of the application on a contact
 
@@ -356,10 +475,13 @@ Each event holds ids only, so the outbox has no personal data of a contact.
 | `ClientLocationAdded` | `clients.location-added` |
 | `ClientLocationChanged` | `clients.location-changed` |
 | `ClientLocationRemoved` | `clients.location-removed` |
+| `ClientMerged` | `clients.client-merged` |
 | `ClientNoteAdded` | `clients.note-added` |
 | `ClientParentChanged` | `clients.client-parent-changed` |
 | `ClientReactivated` | `clients.client-reactivated` |
 | `ClientRenamed` | `clients.client-renamed` |
+| `ClientTypeChanged` | `clients.type-changed` |
+| `ClientTypeCreated` | `clients.type-created` |
 
 The outbox sends none of these events to another module until the application maps one in an
 [`IOutboundIntegrationEvent`](../integration-events.md) class.
@@ -374,12 +496,19 @@ The outbox sends none of these events to another module until the application ma
 | `Clients.Note.NotFound` | No note has the id, or the caller may not see the note. |
 | `Clients.Name.Taken` | Another client has the name in any upper or lower case. |
 | `Clients.Code.Taken` | Another client has the code in any upper or lower case. |
+| `Clients.Type.NotFound` | No type has the id, or the caller may not see the type. |
+| `Clients.Type.NotAvailable` | The list has no active type with the key. |
+| `Clients.Type.Name-Taken` | Another type has the name in any upper or lower case. |
+| `Clients.Type.Key-Taken` | Another type has the key that the caller gave. |
+| `Clients.Type.InUse` | A client has the type that would be removed. |
+| `Clients.Merge.SameClient` | Both ids of a merge are the same. |
+| `Clients.Merge.Kind-Differs` | One client of a merge is an organization and the other a person. |
 | `Clients.Parent.NotOrganization` | The client or the parent is a person, or a person would keep clients below it. |
 | `Clients.Parent.Cycle` | The parent is the client itself or a client below it. |
 | `Clients.Registration.Person` | The client is a person and has registration numbers. |
 | `Clients.Register.Company-NotFound` | The register has no company or branch with the number. |
 | `Clients.Register.Unavailable` | The register did not respond or refused the request. |
-| `Clients.Contact.NotActive` | A contact that is not active would get a marker or a location. |
+| `Clients.Contact.NotActive` | A contact that is not active would become the default contact, the billing contact or the contact of a location. |
 
 A value that is too long or has a wrong form gives `Validation.Value-Invalid`. The package has English and Dutch texts for
 every error.

@@ -776,9 +776,11 @@ public sealed partial class ClientNote
 
 modelBuilder.AddClients(scope: client => client.TenantId);   // the name and the code are unique per scope
 modelBuilder.AddClientNotes();
+modelBuilder.AddClientTypes(scope: type => type.TenantId);   // optional, with a class [ClientTypeAggregate<ClientTypeId>]
 services.AddClients();
 services.AddClientsEntityFramework<ClientsContext>();        // IClientService
 services.AddClientNotesEntityFramework<ClientsContext>();    // IClientNoteService
+services.AddClientTypesEntityFramework<ClientsContext>();    // optional, IClientTypeService
 services.AddKvkCompanyRegister(options => options.ApiKey = key); // optional, DylansTechStack.Pro.Clients.Kvk
 services.AddClientsDataLoaders();
 services.AddClientNoteDataLoaders();
@@ -798,7 +800,14 @@ outbox.AddClientsDomainEvents().AddClientNoteDomainEvents();
   `Company` on the `ClientDraft`.
   `CompareWithRegisterAsync` lists the equal values after an edit in a form.
   `Client.Register` holds the date of the lookup and the values that still come from the register.
-- A client is never deleted. `DeactivateAsync` sets `IsActive` to `false`.
+- `DeactivateAsync` sets `IsActive` of a client to `false`. Only a merge deletes a client.
+- A tenant can keep a list of types, such as Customer and Supplier. `IClientTypeService.CreateAsync(name, ct)` adds one, and
+  `IClientService.ChangeTypesAsync(client, keys, ct)` replaces the types of a client. A client stores the keys.
+  `outbox.AddClientTypeDomainEvents()` registers the events.
+- `MergeAsync(kept, merged, fromMerged, ct, configure)` keeps `kept` and deletes `merged` in one save. The contacts, locations, notes and the
+  clients below move to `kept`. Write an `IClientMergePart<ClientId>` for a table of the same context that holds a client id.
+  The application maps `ClientMerged` to an integration event. Another module replaces the client id in its tables when it
+  handles that event.
 - The application declares its properties of a contact, such as the topics for which it calls the contact, on its contact
   class. `AddContactAsync(..., configure)` sets such a property on a new contact, and
   `ChangeContactAsync(client, contact, change, ct)` changes the property. The client raises `ClientContactChanged` when `change`
