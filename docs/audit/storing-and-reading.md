@@ -113,8 +113,8 @@ descriptions of `id`, `at`, `action` and `traceId`. The method applies to every 
 graphql.AddDDDToolkitTypes().AddAuditEntryType();
 ```
 
-The type has the name of the application's class. An application whose class has another name puts
-[`[DisplayName("AuditEntry")]`](../graphql.md#display-names-of-the-packages-classes) on the class.
+The type has the name of the application's class. An application whose entry class has a name other than `AuditEntry`, such as
+`TenantEntry`, puts [`[DisplayName("AuditEntry")]`](../graphql.md#display-names-of-the-packages-classes) on the class.
 
 `At` is the moment of the change. Its column in the table `AuditEntries` has the name `OccurredAt`.
 

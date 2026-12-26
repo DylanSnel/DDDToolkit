@@ -7,7 +7,7 @@ namespace DTS.DDD.Abstractions.Attributes;
 /// [DisplayName("Placement")]
 /// public sealed class Placement&lt;TSeatId, TUnitId, TRoleId&gt;
 /// </code>
-/// An application puts it on a class whose type needs another name than the class, such as
+/// An application puts <c>[DisplayName]</c> on its class when the GraphQL type needs a name other than the class name, such as
 /// <c>[DisplayName("AuditEntry")]</c> on <c>TenantEntry</c>.
 /// </summary>
 /// <remarks>
@@ -33,7 +33,7 @@ namespace DTS.DDD.Abstractions.Attributes;
 /// needs an alias for one of them.
 /// </para>
 /// </remarks>
-/// <param name="name">The type's name: no spaces, and in GraphQL letters, digits and underscores, with no digit first. <c>{TStoredFile}</c> is the name of that type argument.</param>
+/// <param name="name">The type's name: no spaces, and in GraphQL letters, digits and underscores, with no digit first. A type parameter in braces, such as <c>{TStoredFile}</c>, is replaced by the name of its type argument.</param>
 [AttributeUsage(AttributeTargets.Class, Inherited = false)]
 public sealed class DisplayNameAttribute(string name) : Attribute
 {

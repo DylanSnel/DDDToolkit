@@ -117,7 +117,7 @@ public sealed partial class PackageClassDefaultsTests
         (await build.Should().ThrowAsync<Exception>()).Which.ToString().Should().Contain("{TFile}Upload");
     }
 
-    /// <summary>A query that returns one generic class with two type arguments.</summary>
+    /// <summary>A query that returns one generic class, closed with two different type arguments.</summary>
     public sealed class UploadQuery
     {
         /// <summary>An upload of a photo.</summary>
@@ -141,7 +141,7 @@ public sealed partial class PackageClassDefaultsTests
     /// <summary>A query that returns a class whose display name names no type parameter of the class.</summary>
     public sealed class UnknownParameterQuery
     {
-        /// <summary>The class.</summary>
+        /// <summary>A field whose type has a display name with an unknown type parameter.</summary>
         public UnknownParameter<Photo> Upload() => new(new Photo("quay.jpg"));
     }
 

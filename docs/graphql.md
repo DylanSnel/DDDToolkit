@@ -605,6 +605,23 @@ Tenancy gives each of them a name with `[DisplayName]` from `DTS.DDD.Abstraction
 `DisplayNameTypesInterceptor` uses the display name for the object type and the interface type over the class. An
 input object type keeps HotChocolate's name.
 
+The diagram shows two closed classes of Storage and their type names. Purple: the display name; green: the type names.
+
+```mermaid
+flowchart LR
+    project["FileUpload&lt;ProjectFile&gt;"]
+    client["FileUpload&lt;ClientFile&gt;"]
+    name["<b>{TStoredFile}Upload</b><br/><small>the [DisplayName]</small>"]:::strong
+    projectType["ProjectFileUpload"]:::good
+    clientType["ClientFileUpload"]:::good
+    project --> name
+    client --> name
+    name --> projectType
+    name --> clientType
+    classDef strong fill:#5b2ec933,stroke:#5b2ec9,stroke-width:2px
+    classDef good fill:#1f8a5b26,stroke:#1f8a5b
+```
+
 - **A type parameter in braces gives the name of its type argument.** An application closes `FileUpload<TStoredFile>` of
   Storage once per file class. Its display name is `{TStoredFile}Upload`, so `FileUpload<ProjectFile>` is
   `ProjectFileUpload` and `FileUpload<ClientFile>` is `ClientFileUpload`. The name of the type argument is its own
@@ -1771,13 +1788,13 @@ lookup lets the gateway fetch the product:
 **[`Inventory/Api/GraphQL/ProductStock.cs`](../Examples/Modules/Inventory/Examples.Webshop.Inventory/Api/GraphQL/ProductStock.cs)**
 
 ```csharp
+[DisplayName("Product")]
 public sealed record InventoryProduct(string Sku);
 
 public sealed class InventoryProductType : ObjectType<InventoryProduct>
 {
     protected override void Configure(IObjectTypeDescriptor<InventoryProduct> descriptor)
     {
-        descriptor.Name("Product");
         descriptor.BindFieldsExplicitly();
         descriptor.Directive(new EntityKey("sku"));
         descriptor.Field(product => product.Sku);
