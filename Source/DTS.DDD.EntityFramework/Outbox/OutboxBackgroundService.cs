@@ -45,6 +45,7 @@ public sealed class OutboxBackgroundService<TContext> : BackgroundService where 
     private readonly IServiceScopeFactory _scopeFactory;
     private readonly OutboxBackgroundServiceOptions<TContext> _options;
     private readonly ILogger _logger;
+    private OutboxSignal? _signal;
 
     /// <summary>Creates the service.</summary>
     public OutboxBackgroundService(IServiceScopeFactory scopeFactory, OutboxBackgroundServiceOptions<TContext> options, ILogger<OutboxBackgroundService<TContext>>? logger = null)
@@ -57,7 +58,7 @@ public sealed class OutboxBackgroundService<TContext> : BackgroundService where 
     /// <inheritdoc />
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
-        var signal = Signal();
+        var signal = _signal ??= Signal();
 
         do
         {
@@ -82,9 +83,20 @@ public sealed class OutboxBackgroundService<TContext> : BackgroundService where 
     /// <see cref="OutboxMessage.NextAttemptAt"/>, so the next batch reaches past it rather than trying it
     /// again, and a batch in which everything failed ends the drain: a sink that is down is asked about
     /// one batch a poll, not the whole table in a loop.
+    /// <para>
+    /// With <see cref="Options.OutboxOptions.DeliverInParallel"/> the drain delivers messages with different keys at the same
+    /// time. It claims up to 10 batches ahead of the deliveries. It ends when no message is left or when a batch size of
+    /// attempts failed in a row.
+    /// </para>
     /// </summary>
     public async Task DrainAsync(CancellationToken cancellationToken)
     {
+        if (MaxDeliveries() is > 1 and var maxDeliveries)
+        {
+            await new OutboxParallelDrain<TContext>(_scopeFactory, _signal ??= Signal(), _options, maxDeliveries).RunAsync(cancellationToken).ConfigureAwait(false);
+            return;
+        }
+
         int delivered;
         do
         {
@@ -97,6 +109,12 @@ public sealed class OutboxBackgroundService<TContext> : BackgroundService where 
             delivered = await processor.ProcessPendingAsync(_options.BatchSize, cancellationToken).ConfigureAwait(false);
         }
         while (delivered > 0 && !cancellationToken.IsCancellationRequested);
+    }
+
+    private int MaxDeliveries()
+    {
+        using var scope = _scopeFactory.CreateScope();
+        return scope.ServiceProvider.GetService<Options.DDDEntityFrameworkOptions>()?.OutboxFor(typeof(TContext))?.MaxDeliveries ?? 1;
     }
 
     /// <summary>

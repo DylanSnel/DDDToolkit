@@ -12,6 +12,10 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 
 ### Added
 
+- `outbox.DeliverInParallel(maxDeliveries, orderKey)` lets the `OutboxBackgroundService<TContext>` deliver messages with different
+  keys at the same time. Messages with the same key are delivered one after the other, oldest first.
+- For an event without a key, the messages of its aggregate keep their order.
+- Without `DeliverInParallel`, the service delivers one message at a time, as before.
 - The enum `PermissionAction` has the classes of action of a permission: `View`, `Approve`, `Work` and `Manage`.
 - `Action` of `[On<T>]` in DTS Pro Membership takes a class of `PermissionAction`.
 - The page [Licences for outside seats](docs/tenancy/seat-licences.md) describes `SeatLicences` and `ChangeLicenceAsync` of DTS Pro

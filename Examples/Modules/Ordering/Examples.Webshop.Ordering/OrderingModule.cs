@@ -58,6 +58,9 @@ public static class OrderingModule
             // Sinks normally replace the in-process delegate. This asks for both: the local handler
             // (OrderLog) sees the domain events, the other modules see the contract.
             outbox.AlsoDispatchInProcess = true;
+
+            // Delivers the events of up to four orders at the same time. The events of one order keep their order.
+            outbox.DeliverInParallel(4);
         }));
 
         // The handlers of Ordering's own domain events, OrderLog among them, for the in-process delivery

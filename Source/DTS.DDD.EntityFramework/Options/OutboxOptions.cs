@@ -224,6 +224,44 @@ public sealed class OutboxOptions
     public bool DeliverInTransaction { get; set; }
 
     /// <summary>
+    /// Lets <see cref="OutboxBackgroundService{TContext}"/> deliver up to <paramref name="maxDeliveries"/> messages at the
+    /// same time. Without this call the service delivers one message at a time.
+    /// <code>
+    /// outbox.DeliverInParallel(4, domainEvent => (domainEvent as ITenantEvent&lt;TenantId&gt;)?.TenantId);
+    /// </code>
+    /// <para>
+    /// <b>Order.</b> Messages with the same key are delivered one after the other, oldest first. Messages with different
+    /// keys are delivered at the same time, in any order. <paramref name="orderKey"/> returns the key of an event. When it
+    /// returns <see langword="null"/>, or when you leave it out, the aggregate of the event is the key. An event without an
+    /// aggregate waits for no other event. As before, a message that failed is tried again later, and the messages after it
+    /// do not wait for it. Two processes on one outbox can deliver two messages with the same key at the same time.
+    /// </para>
+    /// <para>
+    /// <b>Connections.</b> Each delivery runs in its own service scope with its own context. It uses a connection of that
+    /// context and one of each handler that runs, so keep <paramref name="maxDeliveries"/> well below the size of the
+    /// connection pool.
+    /// </para>
+    /// <para>
+    /// The handlers must be safe to run at the same time for different keys.
+    /// <see cref="OutboxProcessor{TContext}.ProcessPendingAsync"/> always delivers one message at a time.
+    /// </para>
+    /// </summary>
+    /// <param name="maxDeliveries">The highest number of deliveries at one moment in this process.</param>
+    /// <param name="orderKey">Returns the key of an event. The key needs value equality, such as an id.</param>
+    /// <exception cref="ArgumentOutOfRangeException"><paramref name="maxDeliveries"/> is below 1.</exception>
+    public OutboxOptions DeliverInParallel(int maxDeliveries, Func<IDomainEvent, object?>? orderKey = null)
+    {
+        ArgumentOutOfRangeException.ThrowIfLessThan(maxDeliveries, 1);
+        MaxDeliveries = maxDeliveries;
+        OrderKey = orderKey;
+        return this;
+    }
+
+    internal int MaxDeliveries { get; private set; } = 1;
+
+    internal Func<IDomainEvent, object?>? OrderKey { get; private set; }
+
+    /// <summary>
     /// Which events this outbox's contexts also keep in their event log, or <see langword="null"/> when they
     /// keep none; see <see cref="KeepEventLog"/>.
     /// </summary>
