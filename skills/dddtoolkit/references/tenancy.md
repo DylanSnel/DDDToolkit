@@ -355,7 +355,8 @@ public sealed partial class ShopSeat
 - **A role for a guest on a resource names the kinds of seat in `Kinds`.** Write `Kinds: [HarborSeatKinds.Guest]` on the
   `StarterRole`, or call `roles.CreateAsync(..., kinds: [HarborSeatKinds.Guest])`. The role gets the audience
   `RoleAudience.Outside`, so leave `Audience` out. `RoleAudience.Outside` without `Kinds` is a role for every kind outside the
-  organization. The kinds are fixed when the role is made. The column `Roles.Kinds` needs an EF Core migration.
+  organization. The kinds do not change once they are set. `SyncStarterRoles` gives a role without kinds the kinds of its
+  starter role. The column `Roles.Kinds` needs an EF Core migration.
 - **Every permission of a role with `Kinds` lists every kind of the role in the `Kinds` of the permission.** `CreateAsync` and
   `SetPermissionsAsync` refuse a permission of another kind with `Tenancy.Role.Permission-NotForKind`. The catalogue refuses a
   starter role with a permission of another kind at start-up. `CreateAsync` refuses an empty list and a kind inside the organization
@@ -489,9 +490,10 @@ public sealed partial class ShopSeat
   app sends its token and a random install id each time it opens, and your handler calls
   `RegisterExpoPushTokenAsync(owner, token, installId, ct)` of `INotificationService`. Call
   `UnregisterExpoPushTokenAsync(owner, token, ct)` at sign-out. The message holds `HiddenTitle`, the id of the
-  notification and the tenant. Set `ShowContent` to send the title and the text. The delivery worker reads the receipts in
-  `BeginSweep`, so the `[RowAccess<PushSubscription>]` rule for Read, Change and Remove has both `RowAccessRoles.SystemIn` and
-  `RowAccessRoles.System` in `To`. See `docs/communication/phone-push.md`.
+  notification and the tenant. Set `ShowContent` to send the title and the text. With row level security, register a
+  phone in `tenancy.BeginSystemIn(tenant, scope: ...)`, because the row can belong to the previous person on the phone. The
+  `[RowAccess<PushSubscription>]` rule has `RowOperations.All`, with `RowAccessRoles.SystemIn` for the registration and
+  `RowAccessRoles.System` for the receipts in `To`. See `docs/communication/phone-push.md`.
 - **Keep access out of the domain project.** `ScopeToTenant` and `[RowAccess]` rules go
   in the infrastructure project, permissions and the access check in the application project. Facts about the
   aggregate stay on it: `[OfTenant]`, `[RecordsWhoChanged<SeatId>]`, Membership's `[At]` and the core's `[Owner]`.

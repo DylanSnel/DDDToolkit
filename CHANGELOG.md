@@ -12,6 +12,20 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 
 ### Added
 
+- `IOutboxObserver` receives the domain events that a batch of `OutboxProcessor<TContext>` delivered, once per batch
+  and after the batch saved its marks. `ObservedEvent` holds `MessageId`, `Event`, `AggregateType` and
+  `AggregateId`.
+- `outbox.Observe<TObserver>()`, `Observe<TObserver>(Func<IServiceProvider, TObserver>)` and
+  `Observe(IOutboxObserver)` register an observer. `OutboxOptions.Observers` and `HasObservers` list them.
+- The processor logs an exception of an observer and calls the next observer. The messages stay delivered.
+- An outbox with only an observer is valid. The processor no longer requires a sink or `DispatchInProcess` for it.
+
+## [0.78.0] - 2026-12-26
+
+DTS Pro 0.78.0 comes out with this release.
+
+### Added
+
 - `outbox.DeliverInParallel(maxDeliveries, orderKey)` lets the `OutboxBackgroundService<TContext>` deliver messages with different
   keys at the same time. Messages with the same key are delivered one after the other, oldest first.
 - For an event without a key, the messages of its aggregate keep their order.
@@ -22,14 +36,13 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
   Tenancy.
 - The agent skill describes the licences of a seat in DTS Pro Tenancy.
 - The page [Push messages to phones](docs/communication/phone-push.md) and the agent skill describe `AddExpoPush` of DTS Pro
-  Communication.
-- `IOutboxObserver` receives the domain events that a batch of `OutboxProcessor<TContext>` delivered, once per batch
-  and after the batch saved its marks. `ObservedEvent` holds `MessageId`, `Event`, `AggregateType` and
-  `AggregateId`.
-- `outbox.Observe<TObserver>()`, `Observe<TObserver>(Func<IServiceProvider, TObserver>)` and
-  `Observe(IOutboxObserver)` register an observer. `OutboxOptions.Observers` and `HasObservers` list them.
-- The processor logs an exception of an observer and calls the next observer. The messages stay delivered.
-- An outbox with only an observer is valid. The processor no longer requires a sink or `DispatchInProcess` for it.
+  Communication. The page and the skill register the phone in a handler as system work, because the row can belong to the
+  previous person on the phone.
+
+### Changed
+
+- The page [Roles and permissions](docs/tenancy/roles-and-permissions.md) and the agent skill say that `SyncStarterRoles` of DTS Pro
+  gives a role without `Kinds` the kinds of its starter role once.
 
 ## [0.77.1] - 2026-12-25
 

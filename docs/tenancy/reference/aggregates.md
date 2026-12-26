@@ -2838,7 +2838,7 @@ Every method that changes the role takes who makes the change, `by`, and puts it
 | `string Name { get; }` | The role's name, unique in its tenant. |
 | `RoleKey Key { get; }` | The role's key, such as `site-lead`: unique in its tenant, the same in every environment, and fixed when the role is made. Configuration that moves between environments refers to a role by its key, because the id exists in one database only. A rename leaves the key as it is. |
 | `RoleAudience Audience { get; }` | What the role is meant for: a unit, or one resource such as a workshop. The audience is fixed when the role is made. |
-| `IReadOnlyList<string>? Kinds { get; }` | The kinds of seat outside the organization that the role is for, such as `stakeholder`, in ordinal order. `null` for a role with [`RoleAudience.Outside`](#roleaudience) that is for every kind outside the organization, and for a role with another audience. The kinds are fixed when the role is made. |
+| `IReadOnlyList<string>? Kinds { get; }` | The kinds of seat outside the organization that the role is for, such as `stakeholder`, in ordinal order. `null` for a role with [`RoleAudience.Outside`](#roleaudience) that is for every kind outside the organization, and for a role with another audience. The kinds do not change once they are set. A role that is made from a starter role and has no kinds gets the kinds of the starter role from [`FollowStarterRole<TSeatId>`](#followstarterroletenancycatalogue-tenancyactortseatid). |
 | `Guid? ResourceId { get; }` | The id of the one resource that the role is for, such as a workshop, or `null` for a role that a member of every resource can hold. `RoleService.CreateForResourceAsync` sets the id. [`OpenToEveryResource<TSeatId>`](#opentoeveryresourcetenancyactortseatid) clears the id. The role cannot get a `ResourceId` again. Only a role with [`RoleAudience.Resource`](#roleaudience) has this id. |
 | `string Description { get; }` | What the role is for. |
 | `string? FromStarterRole { get; }` | The key of the starter role the role was copied from, or `null` for a role made by hand. Set when it is made. |
@@ -2974,11 +2974,11 @@ A permission that manages access follows the same rule, whoever runs this: only 
 
 - `TSeatId`: The application's seat id, which the actor is closed over: a role does not know it by itself.
 
-**Returns**: Whether the role changed. A change of its permissions raises [`RoleFollowedItsStarterRole<TTenantId, TRoleId, TSeatId>`](#rolefolloweditsstarterrolettenantid-troleid-tseatid). A change of only [`PermissionsFromStarterRole`](#role-roleaggregatetroleid-ttenantid), or of only the order of its permissions, raises nothing. The method returns `false` for a role made by hand, for a role whose starter role the catalogue no longer has or now declares with another [`Audience`](#role-roleaggregatetroleid-ttenantid), and for a role that already follows its starter role.
+**Returns**: Whether the role changed. A change of its permissions raises [`RoleFollowedItsStarterRole<TTenantId, TRoleId, TSeatId>`](#rolefolloweditsstarterrolettenantid-troleid-tseatid). A change of only [`PermissionsFromStarterRole`](#role-roleaggregatetroleid-ttenantid), of only [`Kinds`](#role-roleaggregatetroleid-ttenantid), or of only the order of its permissions, raises nothing. The method returns `false` for a role made by hand, for a role whose starter role the catalogue no longer has or now declares with another [`Audience`](#role-roleaggregatetroleid-ttenantid), for a role with [`Kinds`](#role-roleaggregatetroleid-ttenantid) whose starter role has other kinds, and for a role that already follows its starter role.
 
 **Remarks**
 
-`Tenancy.Role.Archived` is the refusal for an archived role, which follows nothing.
+`Tenancy.Role.Archived` is the refusal for an archived role, which follows nothing. A role without [`Kinds`](#role-roleaggregatetroleid-ttenantid) gets the kinds of its starter role. Roles made before DTS Pro 0.77.0 have no kinds.
 
 #### `Archive(TenancyActor<TSeatId>?)`
 
