@@ -655,7 +655,7 @@ applies:
 - The line names a class and is in a project that declares none of the classes. Move the line into the project that
   declares the classes.
 - The line names the alias of an interface and is outside the module. Any project of the module can name the alias. For
-  example, the application project names `IStoredFileByIdDataLoader` when only that project references the package of
+  example, the application project names `ISeatByIdDataLoader` when only that project references the package of
   the DataLoaders.
 - An earlier line names the class already, in this project or in a project of the module. Keep one line.
 - No class can have the name, or a namespace or a type in the global namespace has the name, such as the root namespace

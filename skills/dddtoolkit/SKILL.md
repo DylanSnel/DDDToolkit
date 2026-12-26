@@ -64,7 +64,7 @@ Namespaces:
 | `DTS.DDD.Access` | `CurrentUser`, `AccessManager`, the access attributes, `AccessRequirement`, `IAccessCheck`, `AccessChecks<TRequests>`, `Checked<T>`, `RequestInHand` (see [Who may send a request](#who-may-send-a-request)) |
 | `DTS.DDD.Results` | `Result`, `Result<T>`, `Error` and its five kinds, `ErrorException`, `ErrorKind`, `Errors` (see [Results and errors](#results-and-errors)) |
 | `DTS.DDD.Mediator` | `IResultCommand<T>`, `IResultQuery<T>`, `IResultCommandHandler<TCommand, T>`, `IResultQueryHandler<TQuery, T>` |
-| `DTS.DDD.Storage` | `IObjectStorage` (with `GetInfoAsync` for size and content type), `StorageObject`, `StorageObjectInfo`, `SignedUpload`, `PngHeader`, `JpegHeader`, `ObjectStorageException` (package `DylansTechStack.DDD.Storage`) |
+| `DTS.DDD.Storage` | `IObjectStorage` (with `GetInfoAsync` for size and content type, `WriteAsync` for a file that the server made, and `ReadRangeAsync` for a part of a large file), `StorageObject`, `StorageObjectInfo`, `SignedUpload`, `PngHeader`, `JpegHeader`, `ObjectStorageException` (package `DylansTechStack.DDD.Storage`) |
 
 ## Identifiers
 
@@ -133,8 +133,8 @@ public partial record Address
   domain event stored in the outbox. Without it they deserialize as defaults. Positional records get it
   generated.
 - Equality covers every property. Leave one out with `[DontCompare]` (`[property: DontCompare]` on a
-  positional parameter). `[Internal]` also keeps a member out of Entity Framework, Newtonsoft JSON and
-  the GraphQL schema.
+  positional parameter). `[Internal]` also keeps a member out of Entity Framework, the System.Text.Json
+  JSON of `AddDDDToolkitConverters()`, Newtonsoft JSON and the GraphQL schema.
 - Validation: override `Validate(ValidationErrorBuilder errors)` to say what is wrong, or
   `bool Validate()` for a plain yes or no. With `DTS.DDD.FluentValidation` referenced, write the rules
   in a nested `partial class Validator { public Validator() => RuleFor(x => x.Value).EmailAddress(); }`
@@ -503,7 +503,9 @@ return item.Reserve(command.Quantity);                // so does a value
   and `Result.NotSet` there, with the full code), and each generic error that `[assembly: UsesError(typeof(NotFound<Vessel>))]` names. The
   generator writes `[UsesError]` for each `new NotFound<Vessel>(...)` and the other generic errors in the source. For
   `new NotFound<TClient>(...)` in a generic class of a package the generator writes `[assembly: TemplateUsesError(...)]`, and the
-  list holds the error for each application class that derives from the generic class. Write neither attribute by hand. A package
+  list holds the error for each application class that derives from the generic class. For
+  each code of constants that a value object adds in `Validate`, directly or through a method of the same project, the
+  generator writes `[assembly: UsesValidationCode(code, message)]`. Write none of the three attributes by hand. A package
   or an application lists an error without a record in an `IErrorCatalog`. `SchemaErrorCodes.ForAsync(executors, schemaNames)` merges
   the source schemas of a gateway. `SchemaErrorCodes.ToJson(codes)` writes `error-codes.json`, an array of `code`,
   `kind` (spelled as `extensions.kind`), `message` and `field`. Write the file in the schema snapshot test. A frontend
@@ -578,9 +580,12 @@ application checks access before it calls the storage. Full page: `supabase-stor
 An application with a table of its files uses Storage of DTS Pro (`DylansTechStack.Pro.Storage`): a class declared
 `[StoredFileAggregate<StoredFileId>]`, kinds as `FileKind` in code, `StorageService.StartUploadAsync` and
 `CompleteUploadAsync` for an upload (`CompleteUploadAsync(id, kind, target)` in the command that owns the slot), slots for one file per target, `UsageAsync`, and `StorageSweep` for the clean-up.
+`StorageService.StoreAsync(kind, target, name, contentType, content, ...)` stores a file that the server made, such as a PDF of a job. Do not send those bytes to an upload URL.
 With `AddStorageTenancy`, `StorageSweep` runs once in each active or suspended tenant, as system work in that tenant. The sweep skips an archived tenant. Write no `[RowAccess]` rule for the sweep.
-The package `DylansTechStack.Pro.Storage.DataLoaders` gives `StoredFileByIdDataLoader`, `StoredFileBySlotDataLoader`
-(key `FileSlot(kind, targetId)`) and `StoredFileUrlDataLoader`, registered with `services.AddStorageDataLoaders()`.
+The package `DylansTechStack.Pro.Storage.DataLoaders` has three DataLoaders, registered with `services.AddStorageDataLoaders()`.
+A handler takes the generic interface with the stored file class of its module: `IStoredFileByIdDataLoader<InspectionFile, InspectionFileId>`,
+`IStoredFileBySlotDataLoader<InspectionFile, InspectionFileId>` (key `FileSlot(kind, targetId)`) or
+`IStoredFileUrlDataLoader<InspectionFile, InspectionFileId>`. Write no `[assembly: TemplateFacadeName]` line for them.
 `StorageOptions.PathPrefix` sets the first segment of every new object path, such as `tenancy`. Each module that
 shares a bucket sets its own prefix. In a host with two modules that store files, each module calls
 `services.AddStorage<InspectionFile>(options => ...)` with its stored file class, so each class has its own kinds and prefix.
@@ -597,7 +602,7 @@ write a job table or a polling `BackgroundService` by hand.
   register it with `services.AddJobs<Job>(options => options.AddKind<CountInspections>("count-inspections"))` and
   `services.AddJobsEntityFramework<TContext>()`.
 - `JobQueue.EnqueueAsync(new CountInspections(projectId), key: ...)` adds the job to the unit of work. The caller saves. At most one job of a
-  kind waits per key.
+  kind waits per key. `startAt:` makes the job start later, and a second request with the key moves the start.
 - The host that runs jobs sets `options.RunWorker = true` and registers `services.AddJobHandler<CountInspections, CountInspectionsHandler>()`.
 - `IJobHandler<TInput>.RunAsync` returns a `Result`. An `UnexpectedError` and an exception get another attempt. Every other error
   fails the job at once. A job can run more than once, so use `run.JobId` in the path of a file.
@@ -735,6 +740,8 @@ services.AddExtensibilityDataLoaders();                          // IFieldSchema
 - Filter and sort with `WhereFields(schema, filters)` and `OrderByField(schema, key)`. Write no SQL on the column `Fields`.
 - `FilledIn` of a value has the moment and the actor of the save that changed the value. Write no columns for the moment and
   the actor of a value. With Tenancy, `filledIn.ToRecorded<SeatId>()` returns `Recorded<SeatId>`.
+- A field with `FieldType.Address` holds a postal address: `FieldInput.Address(key, new FieldPostalAddress("Quay 4", city: "Rotterdam"))`.
+  Use this type for an address instead of four text fields.
 - A number has a unit with `new NewField(label, FieldType.Number) { Unit = UnitKey.Create("kw") }` or `SetUnitAsync`. Keep the list
   of units with their symbols in the application, and check the key against the list.
 - `MoveToEverySubtypeAsync` of the field service moves a field of one subtype to every record of the kind. The values stay.
@@ -771,9 +778,11 @@ public sealed partial class ClientNote
 
 modelBuilder.AddClients(scope: client => client.TenantId);   // the name and the code are unique per scope
 modelBuilder.AddClientNotes();
+modelBuilder.AddClientTypes(scope: type => type.TenantId);   // optional, with a class [ClientTypeAggregate<ClientTypeId>]
 services.AddClients();
 services.AddClientsEntityFramework<ClientsContext>();        // IClientService
 services.AddClientNotesEntityFramework<ClientsContext>();    // IClientNoteService
+services.AddClientTypesEntityFramework<ClientsContext>();    // optional, IClientTypeService
 services.AddKvkCompanyRegister(options => options.ApiKey = key); // optional, DylansTechStack.Pro.Clients.Kvk
 services.AddClientsDataLoaders();
 services.AddClientNoteDataLoaders();
@@ -793,7 +802,14 @@ outbox.AddClientsDomainEvents().AddClientNoteDomainEvents();
   `Company` on the `ClientDraft`.
   `CompareWithRegisterAsync` lists the equal values after an edit in a form.
   `Client.Register` holds the date of the lookup and the values that still come from the register.
-- A client is never deleted. `DeactivateAsync` sets `IsActive` to `false`.
+- `DeactivateAsync` sets `IsActive` of a client to `false`. Only a merge deletes a client.
+- A tenant can keep a list of types, such as Customer and Supplier. `IClientTypeService.CreateAsync(name, ct)` adds one, and
+  `IClientService.ChangeTypesAsync(client, keys, ct)` replaces the types of a client. A client stores the keys.
+  `outbox.AddClientTypeDomainEvents()` registers the events.
+- `MergeAsync(kept, merged, fromMerged, ct, configure)` keeps `kept` and deletes `merged` in one save. The contacts, locations, notes and the
+  clients below move to `kept`. Write an `IClientMergePart<ClientId>` for a table of the same context that holds a client id.
+  The application maps `ClientMerged` to an integration event. Another module replaces the client id in its tables when it
+  handles that event.
 - The application declares its properties of a contact, such as the topics for which it calls the contact, on its contact
   class. `AddContactAsync(..., configure)` sets such a property on a new contact, and
   `ChangeContactAsync(client, contact, change, ct)` changes the property. The client raises `ClientContactChanged` when `change`

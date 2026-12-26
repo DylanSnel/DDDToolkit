@@ -2977,12 +2977,12 @@ in the global namespace has it. The message only suggests a name.
 
 The application project of a module can reference a package that the domain project does not, such as a package of
 DataLoaders. The lines for the classes and the interfaces of that package go in the application project. For example,
-a module for inspections names the DataLoader of its stored files there:
+the module Customers names the DataLoader of its seats there:
 
 ```csharp
-// Harbor.Inspections.Application
-[assembly: TemplateFacadeName("StoredFileByIdDataLoader", "InspectionFileByIdDataLoader")]
-[assembly: TemplateFacadeName("IStoredFileByIdDataLoader", "IInspectionFileByIdDataLoader")]
+// Shop.Customers.Application
+[assembly: TemplateFacadeName("SeatByIdDataLoader", "CustomersSeatByIdDataLoader")]
+[assembly: TemplateFacadeName("ISeatByIdDataLoader", "ICustomersSeatByIdDataLoader")]
 ```
 
 If two packages' classes share a name in one project, the line names the one it means with its namespace:

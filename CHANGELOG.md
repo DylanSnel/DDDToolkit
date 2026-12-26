@@ -17,6 +17,39 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
   `[DisplayName]`, or the name of its class.
 - The pages of Audit, Storage, Worklist and Tenancy and the agent skill describe `AddAuditEntryType()`, `AuditEntry.At` and the
   GraphQL names of `FileUpload`, `WorkItem`, `LoginPolicy` and `JoinableTenant` of DTS Pro.
+- The Clients pages and the agent skill describe the types of a client and `MergeAsync`, which come out with DTS Pro 0.87.0.
+- The Extensibility pages and the agent skill describe `FieldType.Address`, which comes out with DTS Pro 0.87.0.
+
+## [0.86.0] - 2026-12-26
+
+DTS Pro 0.86.0 comes out after this release.
+
+### Added
+
+- `IObjectStorage.WriteAsync(storageObject, content, contentType, overwrite, cancellationToken)` writes bytes that the server has,
+  such as a PDF. `SupabaseStorage` sends the bytes in one `POST`. `TracedObjectStorage` starts the activity `storage write`.
+- `IObjectStorage.ReadRangeAsync(storageObject, offset, length, cancellationToken)` reads a part of an object with a range request.
+  `SupabaseStorage` throws `SupabaseStorageException` when Storage answers a range after the start with the complete object, and
+  then reads no byte of the body. `TracedObjectStorage` starts the activity `storage read-range`.
+- A class of the application that implements `IObjectStorage` needs the two new methods.
+- The Storage page describes `StoreAsync`, and the Jobs pages describe `startAt` of `EnqueueAsync`, both of DTS Pro 0.86.0.
+
+### Fixed
+
+- `JsonSerializerOptions.AddDDDToolkitConverters()` leaves out the members with `[Internal]` of a value object, an entity and an id,
+  as the Newtonsoft.Json package does. The JSON of a value object with two or more members had `isValidated`, which changed after the first
+  read of `IsValid`. Equal value objects now give the same JSON.
+
+## [0.85.0] - 2026-12-26
+
+DTS Pro 0.85.0 comes out after this release.
+
+### Added
+
+- The generator writes `[assembly: UsesValidationCode(code, message)]` for each code that a value object adds in
+  `Validate(ValidationErrorBuilder)`. The generator follows a method of the same project that `Validate` passes the
+  builder to. `SchemaErrorCodes` lists these codes with the kind `INVALID`, so a package or an application needs no
+  `IErrorCatalog` for the codes of its value objects.
 - The generator writes `[assembly: TemplateUsesError(typeof(ClientService<,,,,,>), typeof(NotFound<>), "TContact")]` for a
   generic error that a generic class creates about its type parameter, and the same for `NotFound<RoleGrant<TSeatId, TRoleId>>`.
   `SchemaErrorCodes` lists the error for each class of the application that derives from the generic class.
@@ -26,6 +59,8 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 
 ### Changed
 
+- The page `storage/overview` and the agent skill show the generic interfaces of the DataLoaders of DTS Pro Storage, such as
+  `IStoredFileBySlotDataLoader<InspectionFile, InspectionFileId>`. DTS Pro 0.85.0 writes no short names for these DataLoaders.
 - The pages `clients/overview` and `clients/using-clients` and the agent skill describe Clients of DTS Pro without contact
   roles. The page `clients/using-clients` has the section "Properties of the application on a contact", with
   `ChangeContactAsync(client, contact, change, cancellationToken)` of `IClientService`.

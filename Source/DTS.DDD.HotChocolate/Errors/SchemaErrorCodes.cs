@@ -39,7 +39,7 @@ public sealed record SchemaErrorCode(string Code, string Kind, string Message, s
 /// whose name starts with <c>System</c>, <c>Microsoft</c>, <c>netstandard</c> or <c>mscorlib</c> are not followed.
 /// </para>
 /// <para>
-/// The list holds four sources of codes from these assemblies:
+/// The list holds five sources of codes from these assemblies:
 /// </para>
 /// <list type="bullet">
 /// <item><description>
@@ -62,6 +62,11 @@ public sealed record SchemaErrorCode(string Code, string Kind, string Message, s
 /// Every generic error that <c>[assembly: TemplateUsesError]</c> of a package names, for each class of the application that
 /// derives from the package's generic class. A class that derives from <c>ClientService&lt;Client, ClientId, ClientContact, ...&gt;</c>
 /// adds the code of <c>NotFound&lt;ClientContact&gt;</c>. The generator writes the attribute into the package.
+/// </description></item>
+/// <item><description>
+/// Every code that <c>[assembly: UsesValidationCode]</c> names. The generator writes the attribute for each code that the
+/// <c>Validate</c> of a value object adds, such as <c>Clients.Website-Invalid</c>. A code that one of the other
+/// sources has is in the list once, with the message and the field of that source.
 /// </description></item>
 /// </list>
 /// <para>
@@ -92,8 +97,7 @@ public static class SchemaErrorCodes
     {
         ArgumentNullException.ThrowIfNull(schema);
 
-        var spelling = schema.Services.GetService<SchemaEnumValueSpelling>()?.Spelling ?? EnumValueSpelling.UpperSnakeCase;
-        return For(RootAssemblies(schema), spelling);
+        return For(RootAssemblies(schema), Spelling(schema));
     }
 
     /// <summary>
@@ -115,13 +119,16 @@ public static class SchemaErrorCodes
         ArgumentNullException.ThrowIfNull(executors);
         ArgumentNullException.ThrowIfNull(schemaNames);
 
-        var codes = new List<SchemaErrorCode>();
+        var schemas = new List<ISchemaDefinition>();
         foreach (var name in schemaNames)
         {
             var executor = await executors.GetExecutorAsync(name, cancellationToken).ConfigureAwait(false);
-            codes.AddRange(For(executor.Schema));
+            schemas.Add(executor.Schema);
         }
 
+        // One schema can have a value object, and another schema the record with the same code. For reads the assemblies of
+        // both schemas together and lists the record.
+        var codes = schemas.GroupBy(Spelling).SelectMany(group => For(group.SelectMany(RootAssemblies), group.Key));
         return [.. codes.Distinct().OrderBy(code => code.Code, StringComparer.Ordinal).ThenBy(code => code.Kind, StringComparer.Ordinal)];
     }
 
@@ -150,10 +157,22 @@ public static class SchemaErrorCodes
             .Concat(referenced.SelectMany(UsedErrors).Concat(TemplateErrors(referenced)).Distinct().Select(Example).OfType<DTS.DDD.Results.Error>())
             .Select(error => new SchemaErrorCode(error.Code, Kind(error.GetType(), kindSpelling), error.Message, error.Field));
 
+        var listed = records.Concat(declared).ToList();
+        var known = listed.Select(error => error.Code).ToHashSet(StringComparer.Ordinal);
+        var validation = referenced
+            .SelectMany(SafeAttributes<UsesValidationCodeAttribute>)
+            .Where(used => !known.Contains(used.Code))
+            .GroupBy(used => used.Code, StringComparer.Ordinal)
+            .Select(uses => new SchemaErrorCode(
+                uses.Key,
+                Kind(typeof(InvalidError), kindSpelling),
+                uses.Select(used => used.Message).OfType<string>().Order(StringComparer.Ordinal).FirstOrDefault() ?? "The value is not valid.",
+                null));
+
         return
         [
-            .. records
-                .Concat(declared)
+            .. listed
+                .Concat(validation)
                 .Distinct()
                 .OrderBy(error => error.Code, StringComparer.Ordinal)
                 .ThenBy(error => error.Kind, StringComparer.Ordinal),
@@ -181,6 +200,9 @@ public static class SchemaErrorCodes
 
         return JsonSerializer.Serialize(codes.ToList(), Json).ReplaceLineEndings("\n") + "\n";
     }
+
+    private static EnumValueSpelling Spelling(ISchemaDefinition schema)
+        => schema.Services.GetService<SchemaEnumValueSpelling>()?.Spelling ?? EnumValueSpelling.UpperSnakeCase;
 
     // The assemblies of the classes that declare the schema's types, the runtime types they bind, and the members
     // that resolve their fields. HotChocolate's own types add their assemblies too, which hold no error records.

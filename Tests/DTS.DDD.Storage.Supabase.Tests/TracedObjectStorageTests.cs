@@ -70,6 +70,28 @@ public sealed class TracedObjectStorageTests : IDisposable
     }
 
     [Fact]
+    public async Task A_write_gets_an_activity_with_the_name_write()
+    {
+        var storage = new TracedObjectStorage(new FakeStorage());
+
+        using var test = _test.StartActivity("test");
+        await storage.WriteAsync(Photo, new byte[] { 1 }, "image/jpeg", overwrite: false, TestContext.Current.CancellationToken);
+
+        Only(test!.TraceId).DisplayName.Should().Be("storage write");
+    }
+
+    [Fact]
+    public async Task A_read_of_a_range_gets_an_activity_with_the_name_read_range()
+    {
+        var storage = new TracedObjectStorage(new FakeStorage());
+
+        using var test = _test.StartActivity("test");
+        await storage.ReadRangeAsync(Photo, 5, 3, TestContext.Current.CancellationToken);
+
+        Only(test!.TraceId).DisplayName.Should().Be("storage read-range");
+    }
+
+    [Fact]
     public async Task A_failed_call_sets_the_status_to_Error()
     {
         var storage = new TracedObjectStorage(new FakeStorage { Fail = true });
@@ -98,6 +120,12 @@ public sealed class TracedObjectStorageTests : IDisposable
 
         public Task<byte[]?> ReadStartAsync(StorageObject storageObject, int length, CancellationToken cancellationToken)
             => Task.FromResult<byte[]?>([]);
+
+        public Task<byte[]?> ReadRangeAsync(StorageObject storageObject, long offset, int length, CancellationToken cancellationToken)
+            => Task.FromResult<byte[]?>([]);
+
+        public Task WriteAsync(StorageObject storageObject, ReadOnlyMemory<byte> content, string contentType, bool overwrite, CancellationToken cancellationToken)
+            => Task.CompletedTask;
 
         public Task<bool> CopyAsync(StorageObject source, StorageObject destination, bool overwrite, CancellationToken cancellationToken)
             => Task.FromResult(true);

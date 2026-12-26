@@ -145,13 +145,31 @@ public sealed class SupabaseStorage : IObjectStorage, IDisposable
     /// when the object is shorter. <see langword="null"/> when Storage has no such object.
     /// </summary>
     /// <exception cref="SupabaseStorageException">Storage refused.</exception>
-    public async Task<byte[]?> ReadStartAsync(StorageObject storageObject, int length, CancellationToken cancellationToken)
+    public Task<byte[]?> ReadStartAsync(StorageObject storageObject, int length, CancellationToken cancellationToken)
+        => ReadRangeAsync(storageObject, 0, length, cancellationToken);
+
+    /// <summary>
+    /// The <paramref name="length"/> bytes of <paramref name="storageObject"/> from <paramref name="offset"/>, with a range
+    /// request. Fewer bytes when the object ends inside the range, and no bytes when the object ends before the range.
+    /// <see langword="null"/> when Storage has no such object.
+    /// </summary>
+    /// <exception cref="ArgumentOutOfRangeException"><paramref name="offset"/> is negative, or <paramref name="length"/> is less than one.</exception>
+    /// <exception cref="SupabaseStorageException">
+    /// Storage refused, or answered a range after the start with the complete object. The method then reads no byte of the body.
+    /// </exception>
+    public async Task<byte[]?> ReadRangeAsync(StorageObject storageObject, long offset, int length, CancellationToken cancellationToken)
     {
+        ArgumentOutOfRangeException.ThrowIfNegative(offset);
         ArgumentOutOfRangeException.ThrowIfLessThan(length, 1);
 
         using var request = new HttpRequestMessage(HttpMethod.Get, Route($"object/authenticated/{storageObject.Bucket}/{Escaped(storageObject)}"));
-        request.Headers.Range = new RangeHeaderValue(0, length - 1);
+        request.Headers.Range = new RangeHeaderValue(offset, offset + length - 1);
         using var response = await _http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancellationToken).ConfigureAwait(false);
+        if (response.StatusCode == HttpStatusCode.OK && offset > 0)
+        {
+            throw new SupabaseStorageException("reading a range of an object", (int)response.StatusCode, "range ignored");
+        }
+
         if (response.StatusCode is HttpStatusCode.OK or HttpStatusCode.PartialContent)
         {
             var buffer = new byte[length];
@@ -166,8 +184,33 @@ public sealed class SupabaseStorage : IObjectStorage, IDisposable
             return null;
         }
 
+        if (answer.IsAfterTheEnd)
+        {
+            return [];
+        }
+
         answer.ThrowUnlessSucceeded("reading an object");
         return null;
+    }
+
+    /// <summary>
+    /// Writes <paramref name="content"/> to <paramref name="storageObject"/> with one <c>POST</c>. With
+    /// <paramref name="overwrite"/> the write replaces an object that is there. The bucket's size limit and allowed content
+    /// types apply to the write.
+    /// </summary>
+    /// <exception cref="SupabaseStorageException">
+    /// Storage refused, for example because an object is there and <paramref name="overwrite"/> is <see langword="false"/>.
+    /// </exception>
+    public async Task WriteAsync(StorageObject storageObject, ReadOnlyMemory<byte> content, string contentType, bool overwrite, CancellationToken cancellationToken)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Post, Route($"object/{storageObject.Bucket}/{Escaped(storageObject)}"))
+        {
+            Content = new ReadOnlyMemoryContent(content),
+        };
+        request.Content.Headers.ContentType = MediaTypeHeaderValue.Parse(contentType);
+        request.Headers.TryAddWithoutValidation("x-upsert", overwrite ? "true" : "false");
+        var answer = await SendAsync(request, cancellationToken).ConfigureAwait(false);
+        answer.ThrowUnlessSucceeded("writing an object");
     }
 
     /// <summary>
@@ -302,6 +345,9 @@ public sealed class SupabaseStorage : IObjectStorage, IDisposable
         // Storage answers a missing object with 400 and {"statusCode":"404","error":"not_found","code":"NoSuchKey"}.
         // A missing bucket has the same statusCode with the error InvalidRequest, and stays a refusal.
         public bool IsNotFound => (Status == 404 || (Status == 400 && Property("statusCode") == "404")) && Property("code") == "NoSuchKey";
+
+        // The range starts at or after the end of the object. Storage can put the status 416 in the body of a 400, as for a missing object.
+        public bool IsAfterTheEnd => Status == 416 || (Status == 400 && Property("statusCode") == "416");
 
         public void ThrowUnlessSucceeded(string operation)
         {

@@ -57,8 +57,9 @@ public static class WorkOrderFields
 }
 ```
 
-- The field types are `Text`, `LongText`, `Number`, `Boolean`, `Date` and `Option`. A field of the type `Option` has a list of
-  options, such as the disciplines `electrical` and `mechanical`.
+- The field types are `Text`, `LongText`, `Number`, `Boolean`, `Date`, `Option` and `Address`. A field of the type `Option` has a list of
+  options, such as the disciplines `electrical` and `mechanical`. A value of the type `Address` is a `FieldPostalAddress` with a
+  line, a postal code, a city and a country.
 - `Source` holds who writes the value. A person changes a `Declared` field. The module changes a `Measured` or an `External`
   field with `ChangeFieldsByModule`.
 - Read `IsRequired` in a form of your application to mark an empty field. `ChangeFields` accepts a record without the value.
@@ -129,6 +130,8 @@ var changed = workOrder.ChangeFields(schema, [FieldInput.Text(FieldKey.Create("b
 
 - `ChangeFields` returns an error for an unknown field, a value of another type or an unknown option.
 - A field that the call does not name keeps its value. `FieldInput.Empty(key)` clears a field.
+- `FieldInput.Address(key, new FieldPostalAddress("Quay 4", city: "Rotterdam", country: "NL"))` gives a field an address. Every
+  part of the address is optional. An address without a line, a postal code and a city clears the field.
 - `schema.Read(workOrder.Fields)` returns the values with their definitions, in the order of the form.
 - `FilledIn` of a value returns when the value was filled in and by whom. See
   [Who filled in a value](#who-filled-in-a-value).
@@ -264,6 +267,7 @@ var sorted = found.Value.OrderByField(schema, FieldKey.Create("berth"));
 
 - The filters are `Contains`, `Is`, `AtLeast`, `AtMost`, `AnyOf`, `Empty` and `Filled`.
 - A filter works on a field with `IsFilterable`.
+- Only the filters `Empty` and `Filled` work on an address. `OrderByField` returns `Extensibility.Field.NotSortable` for an address.
 - Records without a value come last in both directions. An option sorts on its place in the list of the field.
 
 ## GraphQL
@@ -283,6 +287,7 @@ query {
       ... on TextFieldValue { text }
       ... on NumberFieldValue { number }
       ... on OptionFieldValue { option { key label(language: "nl") } }
+      ... on AddressFieldValue { address { line postalCode city country } }
     }
   }
 }
@@ -338,10 +343,12 @@ query {
 | `Extensibility.Field.NoOptions` | The field has another type than `Option`. |
 | `Extensibility.Field.NoUnit` | The field has another type than `Number`, so it has no unit. |
 | `Extensibility.Field.Unit-Locked` | A record has a value, so the unit cannot change. |
+| `Extensibility.Field.NotSortable` | The field has the type `Address`, and a list cannot sort on it. |
 | `Extensibility.Option.InUse` | A record has the option as its value. |
 | `Extensibility.Option.Limit-Reached` | The field has 200 options. |
 | `Extensibility.Value.Type-Mismatch` | The value has another type than the field. |
-| `Extensibility.Value.TooLong` | The text has more than 500 characters, or more than 10,000 for a long text. |
+| `Extensibility.Value.TooLong` | The text has more than 500 characters, or more than 10,000 for a long text. The line or the city of an address has more than 200, or the postal code more than 20. |
+| `Extensibility.Value.Country-Invalid` | The country of an address is no code of two letters, such as `NL`. |
 | `Extensibility.Value.Option-Unknown` | The field does not have the option. |
 | `Extensibility.Value.NotEditable` | A person changes a measured or an external field. |
 | `Extensibility.Value.TooMany` | A GraphQL input has two values. |
