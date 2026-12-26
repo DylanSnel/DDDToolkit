@@ -164,7 +164,7 @@ await storage.WriteAsync(report, pdf, "application/pdf", overwrite: true, cancel
 `ReadRangeAsync` reads the bytes from an offset, such as one tile of a map archive of several gigabytes:
 
 ```csharp
-var archive = new StorageObject("maps", "netherlands.pmtiles");
+var archive = new StorageObject("site-maps", "harbor-works.pmtiles");
 var tile = await storage.ReadRangeAsync(archive, tileOffset, tileLength, cancellationToken);
 ```
 

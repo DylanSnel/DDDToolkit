@@ -5,7 +5,7 @@ namespace DTS.DDD.Storage.Supabase.Tests;
 /// <summary>A range request to a server that sends the complete object.</summary>
 public sealed class SupabaseStorageRangeTests
 {
-    private static readonly StorageObject Archive = new("maps", "netherlands.pmtiles");
+    private static readonly StorageObject Archive = new("site-maps", "harbor-works.pmtiles");
 
     [Fact]
     public async Task A_complete_object_for_a_range_after_the_start_is_refused_and_not_read()
