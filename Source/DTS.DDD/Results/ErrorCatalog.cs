@@ -59,6 +59,42 @@ public sealed class UsesErrorAttribute(Type error) : Attribute
 }
 
 /// <summary>
+/// A generic error that a generic class of the assembly creates about a type parameter. The generator of DTS.DDD writes the
+/// attribute into a package for each <c>new NotFound&lt;TClient&gt;(...)</c> and the other generic errors, where
+/// <c>TClient</c> is a type parameter of the class around it:
+/// <code>
+/// [assembly: TemplateUsesError(typeof(ClientService&lt;,&gt;), typeof(NotFound&lt;&gt;), "TClient")]
+/// </code>
+/// An application has a class that derives from <c>ClientService&lt;Client, ClientId&gt;</c>, by hand or through
+/// <c>[TemplateFacade]</c>. <c>SchemaErrorCodes</c> of DTS.DDD.HotChocolate then lists the code of
+/// <c>NotFound&lt;Client&gt;</c>, so the application lists no error of the package itself.
+/// </summary>
+/// <param name="template">The open generic class that creates the error, such as <c>typeof(ClientService&lt;,&gt;)</c>.</param>
+/// <param name="error">The open generic error, such as <c>typeof(NotFound&lt;&gt;)</c>.</param>
+/// <param name="typeParameters">
+/// The name of the type parameter of <paramref name="template"/> that the error is about. With <see cref="Subject"/> set,
+/// the names of the type parameters that close <see cref="Subject"/>, in order.
+/// </param>
+[AttributeUsage(AttributeTargets.Assembly, AllowMultiple = true)]
+public sealed class TemplateUsesErrorAttribute(Type template, Type error, params string[] typeParameters) : Attribute
+{
+    /// <summary>The open generic class that creates the error.</summary>
+    public Type Template { get; } = template;
+
+    /// <summary>The open generic error.</summary>
+    public Type Error { get; } = error;
+
+    /// <summary>The names of the type parameters of <see cref="Template"/>.</summary>
+    public IReadOnlyList<string> TypeParameters { get; } = typeParameters;
+
+    /// <summary>
+    /// The open generic type that the error is about, such as <c>typeof(RoleGrant&lt;,&gt;)</c> for
+    /// <c>new NotFound&lt;RoleGrant&lt;TSeatId, TRoleId&gt;&gt;()</c>. Null when the error is about a type parameter.
+    /// </summary>
+    public Type? Subject { get; set; }
+}
+
+/// <summary>
 /// The errors that the core makes without an <c>[ErrorCode]</c> record: the <c>Access.*</c> refusals of
 /// <see cref="ToolkitRefusals"/>, the <c>Validation.*</c> codes of <see cref="RuleFailures"/>, <c>Validation.Value-Invalid</c>
 /// and <c>Result.NotSet</c>. The English texts are the neutral texts of <c>DTS.DDD.Localization</c>.

@@ -64,6 +64,16 @@ public sealed class SchemaErrorCodesTests
     }
 
     [Fact]
+    public void An_error_of_a_generic_class_is_listed_for_the_class_that_derives_from_it()
+    {
+        var codes = SchemaErrorCodes.For([typeof(SchemaErrorCodesTests).Assembly]);
+
+        codes.Should().ContainEquivalentOf(new SchemaErrorCode("Tests.Tug.NotFound", "NOT_FOUND", "The tug was not found.", null));
+        codes.Should().ContainEquivalentOf(new SchemaErrorCode("Tests.Tow.Duplicate", "CONFLICT", "The tow exists already.", null));
+        codes.Select(code => code.Code).Should().NotContain(code => code.Contains("Unused", StringComparison.Ordinal));
+    }
+
+    [Fact]
     public async Task A_schema_of_generated_type_classes_lists_the_records_of_its_project_and_no_other()
     {
         var codes = SchemaErrorCodes.For((await GalleryAsync()).Schema);
@@ -152,4 +162,35 @@ public sealed class SchemaErrorCodesTests
 
         public static DTS.DDD.Results.Error Twice() => new DTS.DDD.Results.Duplicate<Vessel>("PH-1");
     }
+}
+
+/// <summary>A tug, the class that an application declares for <see cref="TugService{TTug, TTugId}"/>.</summary>
+[DTS.DDD.Abstractions.Attributes.ErrorName("Tug", Prefix = "Tests")]
+public sealed class Tug;
+
+/// <summary>A tow, a generic class of the package that is closed over the ids of the application.</summary>
+[DTS.DDD.Abstractions.Attributes.ErrorName("Tow", Prefix = "Tests")]
+public sealed class Tow<TTugId>
+    where TTugId : struct;
+
+/// <summary>A generic service of a package. Its errors name type parameters.</summary>
+public class TugService<TTug, TTugId>
+    where TTug : class
+    where TTugId : struct
+{
+    public static DTS.DDD.Results.Error Missing() => new DTS.DDD.Results.NotFound<TTug>();
+
+    public static DTS.DDD.Results.Error Towed() => new DTS.DDD.Results.Duplicate<Tow<TTugId>>();
+}
+
+/// <summary>The class that the application gets, as <c>[TemplateFacade]</c> writes it. The class between them stays generic.</summary>
+public sealed class HarborTugService : NamedTugService<Tug>;
+
+public abstract class NamedTugService<TTug> : TugService<TTug, int>
+    where TTug : class;
+
+/// <summary>A generic service that no class derives from, so no list holds its error.</summary>
+public class UnusedService<TUnused>
+{
+    public static DTS.DDD.Results.Error Missing() => new DTS.DDD.Results.NotFound<TUnused>();
 }

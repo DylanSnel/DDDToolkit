@@ -20,14 +20,22 @@ namespace DTS.DDD.Analyzers;
 /// The generic errors are <c>NotFound&lt;T&gt;</c>, <c>StateConflict&lt;T&gt;</c>, <c>NotActive&lt;T&gt;</c>,
 /// <c>Archived&lt;T&gt;</c>, <c>NotArchived&lt;T&gt;</c> and <c>Duplicate&lt;T&gt;</c>. <c>SchemaErrorCodes</c> of
 /// DTS.DDD.HotChocolate reads the attributes, because the code of such an error depends on <c>T</c> and has no
-/// <c>[ErrorCode]</c> record. The generator skips a target-typed <c>new(...)</c>, a <c>T</c> that is a type
-/// parameter, and a <c>T</c> that the assembly attribute cannot name, such as a private nested class.
+/// <c>[ErrorCode]</c> record. The generator skips a target-typed <c>new(...)</c> and a <c>T</c> that the assembly
+/// attribute cannot name, such as a private nested class or a type parameter of a method.
+/// </para>
+/// <para>
+/// A generic class of a package, such as <c>ClientService&lt;TClient, TClientId&gt;</c>, creates
+/// <c>new NotFound&lt;TClient&gt;(client)</c>. The generator writes
+/// <c>[assembly: TemplateUsesError(typeof(ClientService&lt;,&gt;), typeof(NotFound&lt;&gt;), "TClient")]</c> into the package,
+/// and <c>SchemaErrorCodes</c> fills in the class of the application.
 /// </para>
 /// </summary>
 [Generator(LanguageNames.CSharp)]
 public sealed class ErrorUseGenerator : IIncrementalGenerator
 {
     private const string UsesErrorAttribute = "DTS.DDD.Results.UsesErrorAttribute";
+
+    private const string TemplateUsesErrorAttribute = "DTS.DDD.Results.TemplateUsesErrorAttribute";
 
     private static readonly string[] GenericErrors = ["NotFound", "StateConflict", "NotActive", "Archived", "NotArchived", "Duplicate"];
 
@@ -52,9 +60,9 @@ public sealed class ErrorUseGenerator : IIncrementalGenerator
 
             var writer = new CodeWriter().Header();
             writer.Line("// The closed generic errors that this project creates, for SchemaErrorCodes of DTS.DDD.HotChocolate.");
-            foreach (var type in pair.Left.Distinct().OrderBy(static type => type, StringComparer.Ordinal))
+            foreach (var attribute in pair.Left.Distinct().OrderBy(static attribute => attribute, StringComparer.Ordinal))
             {
-                writer.Line("[assembly: global::" + UsesErrorAttribute + "(typeof(" + type + "))]");
+                writer.Line("[assembly: global::" + attribute + "]");
             }
 
             production.AddSource("DDDToolkitErrorUses.g.cs", SourceText.From(writer.ToString(), Encoding.UTF8));
@@ -75,19 +83,47 @@ public sealed class ErrorUseGenerator : IIncrementalGenerator
             && Array.IndexOf(GenericErrors, generic.Identifier.ValueText) >= 0;
     }
 
-    /// <summary>The fully qualified name of the created error, or null when the generator skips it.</summary>
+    /// <summary>The attribute for the created error, or null when the generator skips the error.</summary>
     private static string? Describe(GeneratorSyntaxContext context, CancellationToken cancellationToken)
     {
         if (context.SemanticModel.GetTypeInfo(context.Node, cancellationToken).Type is not INamedTypeSymbol { IsGenericType: true } error
             || error.ContainingNamespace?.ToDisplayString() != "DTS.DDD.Results"
-            || error.TypeArguments.Length != 1
-            || !IsNameable(error.TypeArguments[0], context.SemanticModel.Compilation))
+            || error.TypeArguments.Length != 1)
         {
             return null;
         }
 
-        return error.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
+        var compilation = context.SemanticModel.Compilation;
+        return IsNameable(error.TypeArguments[0], compilation)
+            ? UsesErrorAttribute + "(typeof(" + error.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat) + "))"
+            : DescribeTemplate(error, context.SemanticModel.GetEnclosingSymbol(context.Node.SpanStart, cancellationToken)?.ContainingType, compilation);
     }
+
+    /// <summary>
+    /// The attribute for an error about a type parameter of the class around it, <c>NotFound&lt;TClient&gt;</c>, or about a
+    /// generic type closed over such type parameters, <c>NotFound&lt;RoleGrant&lt;TSeatId, TRoleId&gt;&gt;</c>.
+    /// </summary>
+    private static string? DescribeTemplate(INamedTypeSymbol error, INamedTypeSymbol? template, Compilation compilation)
+    {
+        var subject = error.TypeArguments[0] as INamedTypeSymbol;
+        var arguments = subject is null ? error.TypeArguments : subject.TypeArguments;
+        if (template is not { IsGenericType: true, ContainingType: null }
+            || !IsNameable(template.ConstructUnboundGenericType(), compilation)
+            || (subject is not null && (subject.ContainingType is not null || !IsNameable(subject.ConstructUnboundGenericType(), compilation)))
+            || arguments.Any(argument => !template.TypeParameters.Contains(argument, SymbolEqualityComparer.Default)))
+        {
+            return null;
+        }
+
+        return TemplateUsesErrorAttribute
+            + "(typeof(" + Unbound(template) + "), typeof(" + Unbound(error) + "), "
+            + string.Join(", ", arguments.Select(static argument => "\"" + argument.Name + "\""))
+            + (subject is null ? string.Empty : ", Subject = typeof(" + Unbound(subject) + ")")
+            + ")";
+    }
+
+    private static string Unbound(INamedTypeSymbol type)
+        => type.ConstructUnboundGenericType().ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
 
     // An assembly attribute names only a type without type parameters that the assembly can reach.
     private static bool IsNameable(ITypeSymbol type, Compilation compilation)
@@ -97,7 +133,7 @@ public sealed class ErrorUseGenerator : IIncrementalGenerator
             return false;
         }
 
-        if (type is INamedTypeSymbol named && named.TypeArguments.Any(argument => !IsNameable(argument, compilation)))
+        if (type is INamedTypeSymbol { IsUnboundGenericType: false } named && named.TypeArguments.Any(argument => !IsNameable(argument, compilation)))
         {
             return false;
         }
