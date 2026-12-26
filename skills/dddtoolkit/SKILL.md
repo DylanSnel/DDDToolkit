@@ -663,8 +663,8 @@ public sealed record SetUpPhasingCommand([OnResource(ProjectPermissions.ManagePh
     : IResultCommand<Project>, IProjectsRequest;
 
 services.AddFeatures(options => options.AddFrom(typeof(ProjectFeatures)));
-services.AddFeatureCopy<IProjectsRequest, ProjectsContext>();   // modelBuilder.AddFeatureCopy() maps FeatureCopies
-services.AddFeatureAccess<IProjectsRequest>();                  // the check of [RequiresFeature]
+services.AddFeatureCopy<IProjectsRequest, ProjectsContext, TenantFeaturesChangedV1, FeatureRulesChangedV1>("projects");
+services.AddFeatureAccess<IProjectsRequest>();   // the check of [RequiresFeature]
 ```
 
 - One module owns the tables. It declares `[FeatureControlAggregate<TId>]`, `[FeatureSwitchAggregate<TId>]`,
@@ -672,9 +672,11 @@ services.AddFeatureAccess<IProjectsRequest>();                  // the check of 
   `modelBuilder.AddFeatures(scope: nameof(FeatureSwitch.TenantId))`, `services.AddFeaturesEntityFramework<TContext>()`
   and `services.AddFeaturesTenancy()`, and changes the rows with `FeatureService`. Its outbox registration calls
   `outbox.AddFeaturesDomainEvents()`, because the events of the package are generic.
-- Another module can keep a copy with `services.AddFeatureCopy<TRequests, TContext>()`. The module that owns the
-  tables then publishes `IFeatureFactsReader.ReadTenantAsync` and `ReadRulesAsync` in integration events, and the
-  handlers of the other module call `IFeatureCopy<TRequests>.SetTenantAsync` and `SetRulesAsync`.
+- Another module can keep a copy. `modelBuilder.AddFeatureCopy()` maps the table `FeatureCopies`, and
+  `services.AddFeatureCopy<TRequests, TContext, TTenantFeatures, TFeatureRules>("projects")` registers the handlers that write
+  the copy. Do not write these handlers by hand. The module that owns the tables declares the two integration events, with
+  `ITenantFeaturesChanged` and `IFeatureRulesChanged`, and publishes `IFeatureFactsReader.ReadTenantAsync` and
+  `ReadRulesAsync` in them. The other module begins the system work in the tenant of the event with `Around`.
   `IFeatures<TRequests>` reads the copy, or the tables of Features when the module has no copy. Do not query the
   tables of Features from another module by hand.
 - A handler takes `IFeatures<TRequests>` for `IsActiveAsync`, `ListAsync` and `FindAsync`.

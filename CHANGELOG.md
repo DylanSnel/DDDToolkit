@@ -14,6 +14,9 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 
 - The Clients pages and the agent skill describe the types of a client and `MergeAsync`, which come out with DTS Pro 0.87.0.
 - The Extensibility pages and the agent skill describe `FieldType.Address`, which comes out with DTS Pro 0.87.0.
+- The page Copy per module of Features and the agent skill describe `AddFeatureCopy` with the two integration events, which
+  registers the handlers that write the copy. The method comes out with the next release of
+  DTS Pro.
 
 ## [0.86.0] - 2026-12-26
 
