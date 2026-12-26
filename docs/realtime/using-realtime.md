@@ -152,33 +152,52 @@ query($after: String) {
 ## Send a change from a handler
 
 A save of an aggregate with `[Realtime]` writes its change, and the handler calls nothing. `IRealtimePublisher<TContext>`
-sends a change that no `SaveChanges` writes, such as the change of an `ExecuteUpdate`. It also sends a progress that the
-clients see before a commit. `AddRealtime<TContext>()`
-registers the service.
+sends a change that no save of the aggregate writes. Three cases need the service:
 
-`Enqueue` adds the change to the next save of the context. The handler below renames many projects of Harbor Works with
-one `ExecuteUpdate`. The Tenancy sample has no such command.
+- A save of another aggregate changes what a screen of the aggregate shows.
+- An `ExecuteUpdate` or an `ExecuteDelete` changes the rows without a `SaveChanges`.
+- A handler sends a progress that the clients see before a commit.
+
+`AddRealtime<TContext>()` registers the service.
+
+`Enqueue` adds the change to the next save of the context. In the Tenancy sample Leo plans a shift on the project Pier 7.
+The class `Shift` has no `[Realtime]`, and the save of a shift saves no project. `PlanShiftHandler` adds the change of the
+project, so a screen of Pier 7 reads its shifts again.
+
+The application project references no Entity Framework. The handler calls the port `IProjectChanges`, and the
+infrastructure project implements the port with the service.
+
+**Modules/Projects/Examples.Tenancy.Projects.Infrastructure/Persistence/ProjectChanges.cs**
 
 ```csharp
-internal sealed class RenameProjectsHandler(ProjectsContext context, IRealtimePublisher<ProjectsContext> realtime)
-    : ICommandHandler<RenameProjectsCommand>
+internal sealed class ProjectChanges(IRealtimePublisher<ProjectsContext> realtime) : IProjectChanges
 {
-    public async ValueTask<Unit> Handle(RenameProjectsCommand command, CancellationToken cancellationToken)
+    public void Changed(ProjectId project, TenantId tenant) => realtime.Enqueue<Project>(project, tenant.Value);
+}
+```
+
+**Modules/Projects/Examples.Tenancy.Projects.Application/Shifts/Commands/PlanShift.cs**
+
+```csharp
+public sealed class PlanShiftHandler(ShiftMemberService people, TenancyAccessManager tenancy, IProjectChanges changes)
+    : IResultCommandHandler<PlanShiftCommand, ShiftId>
+{
+    public async ValueTask<Result<ShiftId>> Handle(PlanShiftCommand command, CancellationToken cancellationToken)
     {
-        await context.Projects
-            .Where(project => command.Projects.Contains(project.Id))
-            .ExecuteUpdateAsync(rows => rows.SetProperty(project => project.Name, project => command.Prefix + project.Name), cancellationToken);
-
-        foreach (var project in command.Projects)
-        {
-            realtime.Enqueue<Project>(project, command.Tenant.Value);
-        }
-
-        await context.SaveChangesAsync(cancellationToken);
-        return Unit.Value;
+        var current = tenancy.CurrentTenant;
+        changes.Changed(command.Project, current.Id);
+        var planned = await people.OpenAsync(
+            new Shift(ShiftId.Create(), current.Id, command.Project, command.Day),
+            [current.Seat],
+            cancellationToken);
+        return planned.Map(shift => shift.Id);
     }
 }
 ```
+
+`OpenAsync` saves the shift on the context of the request. That save writes the row of the project to `ProjectsChanges` in
+the transaction of the shift. A handler with an `ExecuteUpdate` calls `Enqueue` for each changed id and then
+`SaveChangesAsync`.
 
 - `Enqueue<TAggregate>(id, tenantId, kind)` takes the id of the aggregate, the tenant and the kind. The default kind is
   `CHANGED`.
