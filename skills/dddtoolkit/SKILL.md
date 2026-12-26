@@ -993,7 +993,8 @@ handler reads through `IAuditReader<AuditEntry>` or `IAuditTrailDataLoader<Audit
 `[MaskEmail]`, `[Secret]` or `[PersonalData]` gives a change without the value. `ExecuteUpdate` gives no entry. Do not
 write a history table, a trigger or a comparison of old and new values by hand. `AddDDDToolkitTypes()`
 leaves the module, the record, the scope, the actor and the tenant of the entry out of the GraphQL type. These members have
-`[Bookkeeping]`. Add the actor with a resolver
+`[Bookkeeping]`. `AddAuditEntryType()` of `DylansTechStack.Pro.Audit.HotChocolate` gives `id` the type `ID!` and sets the
+descriptions, so write no `Configure` for the entry. The moment of the entry is `At`. Add the actor with a resolver
 `GetBy([Parent] AuditEntry entry)` that returns `RecordedActor<SeatId>`. `AuditChange.ItemId` and
 `AuditValue.ReferenceType` have `[Bookkeeping]` too (0.69.0). `IAuditTrailDataLoader<AuditEntry>` takes
 `new AuditTrailKey(subject, paging)` with HotChocolate's `PagingArguments` and returns a `Result<Page<AuditEntry>>`

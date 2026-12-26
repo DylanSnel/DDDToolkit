@@ -106,6 +106,18 @@ The request that reads the history states the permission on the record with an a
 `Module`, `SubjectType`, `SubjectId`, `ScopeType`, `ScopeId`, `ActedByKind`, `ActedById`, `ActedByScope` and `TenantId`.
 `AuditChange.ItemId` and `AuditValue.ReferenceType` have `[Bookkeeping]` too.
 
+`AddAuditEntryType()` of `DylansTechStack.Pro.Audit.HotChocolate` gives the field `id` the type `ID!`. It also sets the
+descriptions of `id`, `at`, `action` and `traceId`. The method applies to every class that derives from `AuditEntry`:
+
+```csharp
+graphql.AddDDDToolkitTypes().AddAuditEntryType();
+```
+
+The type has the name of the application's class. An application whose entry class has a name other than `AuditEntry`, such as
+`TenantEntry`, puts [`[DisplayName("AuditEntry")]`](../graphql.md#display-names-of-the-packages-classes) on the class.
+
+`At` is the moment of the change. Its column in the table `AuditEntries` has the name `OccurredAt`.
+
 The application adds the actor with a resolver. In an application with Tenancy, the resolver returns
 `RecordedActor<SeatId>`. `AddTenancyRecordedTypes` declares the GraphQL type `Actor` for `RecordedActor<SeatId>`. The Fusion
 gateway combines the GraphQL schemas of the modules into one schema. The gateway reads `displayName` of the seat through the

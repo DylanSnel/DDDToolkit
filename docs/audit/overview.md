@@ -43,7 +43,7 @@ classDiagram
         Module, Action, Category
         SubjectType, SubjectId
         ActedByKind, ActedById
-        OccurredAt
+        At
     }
     class AuditChange {
         Property
@@ -84,6 +84,7 @@ classDiagram
 | `DylansTechStack.Pro.Audit.EntityFramework` | `AddAudit`, which records changes, and `AddAuditStore`, which stores and reads them and deletes expired entries. |
 | `DylansTechStack.Pro.Audit.Tenancy` | The tenant on every entry, the reader for the current tenant, and `KeepAccessEvents()`. |
 | `DylansTechStack.Pro.Audit.DataLoaders` | A GreenDonut DataLoader for a page of the history of a record. |
+| `DylansTechStack.Pro.Audit.HotChocolate` | `AddAuditEntryType()`, which gives the fields of the GraphQL type of an entry their types and descriptions. |
 
 ## How a change becomes an entry
 

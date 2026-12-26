@@ -407,7 +407,7 @@ own classes and for the classes of its packages, such as Tenancy and Membership:
 | A member marked `[Internal]` | Removed | Nothing. It is never part of an API. |
 | A method of an entity, an aggregate, a value object or a package class | Removed | A resolver in the type class |
 | A member marked `[PersonalData]` or `[Bookkeeping]` | Removed | A resolver in the type class, or `BindFieldsExplicitly()` that lists it |
-| A generic package class with `[DisplayName]` | Named after the display name | `descriptor.Name(...)` |
+| A class with `[DisplayName]` | Named after the display name | `descriptor.Name(...)` |
 
 The sections below explain each row. A type class over an application's own aggregate uses two more tools:
 
@@ -599,11 +599,35 @@ Tenancy gives each of them a name with `[DisplayName]` from `DTS.DDD.Abstraction
 | `SeatService.SeatOverview`, `PermissionReach`, `UnitRef` | `SeatOverview`, `PermissionReach`, `UnitRef` |
 | `OrganizationService.UnitInTree` | `UnitInTree` |
 | `TenantService.TenantListing`, `TenantPage` | `TenantListing`, `TenantPage` |
-| `InvitationService.IssuedInvitation`, `AcceptedInvitation` | `IssuedInvitation`, `AcceptedInvitation` |
+| `InvitationService.IssuedInvitation`, `AcceptedInvitation`, `InvitationPreview` | `IssuedInvitation`, `AcceptedInvitation`, `InvitationPreview` |
+| `LoginPolicy<TTenantId>`, `JoinableTenant<TTenantId>` | `LoginPolicy`, `JoinableTenant` |
 
 `DisplayNameTypesInterceptor` uses the display name for the object type and the interface type over the class. An
 input object type keeps HotChocolate's name.
 
+The diagram shows two closed classes of Storage and their type names. Purple: the display name; green: the type names.
+
+```mermaid
+flowchart LR
+    project["FileUpload&lt;ProjectFile&gt;"]
+    client["FileUpload&lt;ClientFile&gt;"]
+    name["<b>{TStoredFile}Upload</b><br/><small>the [DisplayName]</small>"]:::strong
+    projectType["ProjectFileUpload"]:::good
+    clientType["ClientFileUpload"]:::good
+    project --> name
+    client --> name
+    name --> projectType
+    name --> clientType
+    classDef strong fill:#5b2ec933,stroke:#5b2ec9,stroke-width:2px
+    classDef good fill:#1f8a5b26,stroke:#1f8a5b
+```
+
+- **A type parameter in braces gives the name of its type argument.** An application closes `FileUpload<TStoredFile>` of
+  Storage once per file class. Its display name is `{TStoredFile}Upload`, so `FileUpload<ProjectFile>` is
+  `ProjectFileUpload` and `FileUpload<ClientFile>` is `ClientFileUpload`. The name of the type argument is its own
+  `[DisplayName]`, or the name of its class.
+- **An application puts `[DisplayName]` on its own class too.** `[DisplayName("AuditEntry")]` on the class `TenantEntry` names
+  the type `AuditEntry`. The type class then needs no `Configure` method with `descriptor.Name("AuditEntry")`.
 - **The application's own name wins.** `descriptor.Name("OrganizationUnitName")` in a type class over
   `NamedUnit<OrganizationUnitId>` names the type `OrganizationUnitName`. The interceptor only replaces HotChocolate's
   default name.
@@ -1764,13 +1788,13 @@ lookup lets the gateway fetch the product:
 **[`Inventory/Api/GraphQL/ProductStock.cs`](../Examples/Modules/Inventory/Examples.Webshop.Inventory/Api/GraphQL/ProductStock.cs)**
 
 ```csharp
+[DisplayName("Product")]
 public sealed record InventoryProduct(string Sku);
 
 public sealed class InventoryProductType : ObjectType<InventoryProduct>
 {
     protected override void Configure(IObjectTypeDescriptor<InventoryProduct> descriptor)
     {
-        descriptor.Name("Product");
         descriptor.BindFieldsExplicitly();
         descriptor.Directive(new EntityKey("sku"));
         descriptor.Field(product => product.Sku);
