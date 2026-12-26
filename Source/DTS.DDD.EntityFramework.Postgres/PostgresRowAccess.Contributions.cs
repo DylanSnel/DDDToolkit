@@ -906,10 +906,11 @@ public static partial class PostgresRowAccess
 
     /// <summary>
     /// Who may execute each access function of <paramref name="prepared"/>: the roles of every policy that asks
-    /// it, those of its own <see cref="RowAccessFunction.GrantTo"/>, and those of every contributed function that
-    /// runs as its caller and asks it. Refuses a policy, or such a
-    /// function, that asks a contributed function for a role it is not granted to: a contributed function's
-    /// grants are exactly its <see cref="ContributedFunction.GrantTo"/>. An access function runs as its owner,
+    /// it, the roles in its <see cref="RowAccessFunction.GrantTo"/>, and the roles of every contributed function
+    /// that runs as its caller and asks it. Refuses a policy, an access function with
+    /// <see cref="RowAccessFunction.GrantTo"/> and a contributed function that runs as its caller when it asks a
+    /// contributed function for a role that the asked function is not granted to. The grants of a contributed
+    /// function are the roles in its <see cref="ContributedFunction.GrantTo"/>. An access function runs as its owner,
     /// so one a policy asks is followed to the functions it asks in turn: a contributed function it asks, which
     /// is granted to some roles, is asked for the policy's roles as well. One granted to none is a helper for
     /// the functions that run as their owner, and an access function may ask it.

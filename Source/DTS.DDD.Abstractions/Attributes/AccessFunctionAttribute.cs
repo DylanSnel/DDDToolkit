@@ -64,8 +64,8 @@ public sealed class AccessFunctionAttribute<TAggregate>(string name) : Attribute
     /// <summary>
     /// The roles that may execute the function besides the roles of the policies that call it, for example
     /// <c>GrantTo = [RowAccessRoles.User]</c> for a function that an access check in C# calls with SQL. The roles
-    /// are named as in <see cref="RowAccessAttribute{TAggregate}.To"/>. Empty by default: the export then grants
-    /// the function only to the roles of the policies that call it.
+    /// are named as in <see cref="RowAccessAttribute{TAggregate}.To"/>. The default is empty. The export then
+    /// grants the function only to the roles of the policies that call it.
     /// </summary>
     public string[] GrantTo { get; set; } = [];
 }

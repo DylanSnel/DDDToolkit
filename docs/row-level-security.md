@@ -1338,7 +1338,7 @@ see the class that declares it. That context writes the function before the poli
 - Two functions with the same `schema.name` in the database are refused, whether one context writes both or two
   contexts write one each.
 
-**The script decides which roles may run the function.** The script:
+**Who may run the function.** The script:
 
 - revokes the function from `PUBLIC`,
 - takes back every other grant on it except its owner's, including grants from a schema's default privileges and

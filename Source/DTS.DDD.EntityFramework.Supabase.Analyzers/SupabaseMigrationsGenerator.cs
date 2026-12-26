@@ -433,8 +433,9 @@ public sealed partial class SupabaseMigrationsGenerator : IIncrementalGenerator
     /// <summary>
     /// An <c>[AccessFunction&lt;TAggregate&gt;]</c> whose SQL the core generator wrote into it as
     /// <c>RowAccessSql</c>, or null, for the same reason as <see cref="RuleOf"/>. Its name is the one the core
-    /// generator wrote as <c>Name</c>, which is the logical <c>owner/name</c> for a name without a schema, and
-    /// with it come the SQL types of the parameters it takes after the key, its shape and the roles it is granted to.
+    /// generator wrote as <c>Name</c>, which is the logical <c>owner/name</c> for a name without a schema.
+    /// The record also holds the SQL types of the parameters after the key, the shape, and the roles in
+    /// <c>GrantTo</c>.
     /// </summary>
     private static Function? FunctionOf(INamedTypeSymbol type)
     {

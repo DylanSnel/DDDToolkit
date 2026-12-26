@@ -66,7 +66,8 @@ public sealed partial class RowAccessFunction
 
     /// <summary>
     /// The roles that may execute the function besides the roles of the policies that call it, as
-    /// <see cref="AccessFunctionAttribute{TAggregate}.GrantTo"/> names them; empty for none.
+    /// <see cref="AccessFunctionAttribute{TAggregate}.GrantTo"/> names them. The list is empty
+    /// when the attribute names no role.
     /// </summary>
     public IReadOnlyList<string> GrantTo { get; }
 
