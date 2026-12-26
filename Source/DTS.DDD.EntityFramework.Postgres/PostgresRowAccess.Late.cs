@@ -169,7 +169,8 @@ public static partial class PostgresRowAccess
                 .Order(StringComparer.Ordinal)
                 .ToList();
 
-            // A function that reads keeps its plan, as the function it asks does. A VOLATILE one stays in sql.
+            // The script writes a STABLE or IMMUTABLE forwarding function as a PL/pgSQL block with a kept plan, like the
+            // function that it calls. A VOLATILE forwarding function stays in sql.
             var volatility = function.Function.Volatility.Trim().ToUpperInvariant();
             var keepsPlan = volatility != "VOLATILE";
             var statement = new StringBuilder()

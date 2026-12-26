@@ -2452,7 +2452,9 @@ COMMENT ON POLICY "Entries are read by who wrote them (select) for authenticated
   context's schema, because a contribution may write for several tables. The schema is any schema that Entity
   Framework accepts, written in double quotes like [every schema](#schema-names): `"tenancy".current_seat()`,
   `"Tenancy".current_seat()`.
-- They are `LANGUAGE sql` with `SET search_path = ''`, so their bodies name everything with its schema.
+- They have `SET search_path = ''`, so their bodies name everything with its schema.
+- A function is `LANGUAGE sql`, unless it has `KeepsPlan` or is an access function of a `[RowAccess]` rule. Those
+  functions are `LANGUAGE plpgsql` with `SET search_path = '' SET plan_cache_mode = force_generic_plan`.
 - Postgres plans a `sql` function with a `SET` clause again in every statement that calls it. A policy calls its
   function in every statement on the table, so the planning adds up. For example, a function whose plan takes 3 ms
   costs 30 ms in a statement that reads the table through ten policies.
@@ -2464,7 +2466,8 @@ COMMENT ON POLICY "Entries are read by who wrote them (select) for authenticated
   refuses any other function with `KeepsPlan`. A function that returns rows must select each column in the type that
   the function returns. PL/pgSQL refuses `character varying` for `text` when the function runs, and a `sql` function
   casts it. Call the function once in a test.
-- `KeepsPlan` is false by default. The script writes the access functions of the rules this way always.
+- `KeepsPlan` is false by default. The script always writes the access functions of the `[RowAccess]` rules as
+  PL/pgSQL blocks with a kept plan.
 - `PostgresRowAccess.SelectOf(prosrc)` returns the `SELECT` of a stored function, with or without the block. Use it
   in a start-up check that compares the body of a function in the database with the expected body.
 - `SecurityDefiner` is false unless the contribution sets it.

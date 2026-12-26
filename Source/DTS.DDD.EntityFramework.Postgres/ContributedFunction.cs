@@ -77,13 +77,18 @@ namespace DTS.DDD.EntityFramework.Postgres;
 /// that is not folded is planned at every call. Only a <c>sql</c> function can be <see cref="Inlinable"/>.
 /// </param>
 /// <param name="KeepsPlan">
-/// Whether Postgres keeps the plan of the body for the server connection. The script then writes the body, one
-/// <c>SELECT</c> in <c>sql</c>, inside a PL/pgSQL block that returns its rows, with <c>#variable_conflict use_column</c>
-/// and <c>SET plan_cache_mode = force_generic_plan</c>, so Postgres plans the body once for all values of its parameters.
-/// The function returns the same rows at every call as the <c>sql</c> function does, and stores none. Only for a
-/// <c>STABLE</c> or <c>IMMUTABLE</c> function that is not <see cref="Inlinable"/>. A function that returns rows must
-/// select each column in the type it returns: PL/pgSQL refuses <c>character varying</c> for <c>text</c> when the
-/// function runs, where a <c>sql</c> function casts it. False by default.
+/// Whether Postgres keeps the plan of the body for the server connection. False by default.
+/// <list type="bullet">
+/// <item>The script writes the body, one <c>SELECT</c> in <c>sql</c>, inside a PL/pgSQL block.</item>
+/// <item>The block returns the rows of the <c>SELECT</c>.</item>
+/// <item>The function gets <c>#variable_conflict use_column</c> and <c>SET plan_cache_mode = force_generic_plan</c>.</item>
+/// <item>Postgres plans the body once for all values of its parameters.</item>
+/// <item>The function reads the tables at every call, like the <c>sql</c> function, and stores no rows.</item>
+/// <item>Set <c>KeepsPlan</c> only on a <c>STABLE</c> or <c>IMMUTABLE</c> function that is not <see cref="Inlinable"/>.
+/// The script refuses it on any other function.</item>
+/// <item>A function that returns rows must select each column in the type that it returns. PL/pgSQL refuses
+/// <c>character varying</c> for <c>text</c> when the function runs. A <c>sql</c> function casts it.</item>
+/// </list>
 /// </param>
 public sealed record ContributedFunction(
     string Name,

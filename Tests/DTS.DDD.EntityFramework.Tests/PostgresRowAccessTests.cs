@@ -117,12 +117,13 @@ public sealed class PostgresRowAccessTests(PostgresRowAccessDatabase database) :
             return reader.GetInt64(0);
         }
 
-        // PL/pgSQL plans a query anew for its first five runs and may keep one plan from the sixth, so each caller asks more often than that.
+        // PL/pgSQL plans a query again in each of its first five runs and can keep one plan from the sixth run.
+        // The loop calls the function eight times for each caller.
         for (var round = 0; round < 8; round++)
         {
             await using var asking = await connection.BeginTransactionAsync(Cancellation);
             (await WatchedByAsync(PostgresRowAccessDatabase.Carol)).Should().Be(1, "Carol watches one ticket, in round {0}", round);
-            (await WatchedByAsync(PostgresRowAccessDatabase.Bob)).Should().Be(0, "Bob watches none, on the connection that answered Carol, in round {0}", round);
+            (await WatchedByAsync(PostgresRowAccessDatabase.Bob)).Should().Be(0, "Bob watches no ticket, on the connection that ran Carol's query, in round {0}", round);
             await asking.RollbackAsync(Cancellation);
         }
 

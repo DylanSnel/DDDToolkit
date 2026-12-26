@@ -262,12 +262,17 @@ The access file writes `current_seat()` like this:
 
 ```sql
 CREATE OR REPLACE FUNCTION "tenancy".current_seat() RETURNS uuid
-    LANGUAGE sql STABLE SECURITY DEFINER SET search_path = '' AS $function$
+    LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = '' SET plan_cache_mode = force_generic_plan AS $function$
+#variable_conflict use_column
+BEGIN
+RETURN (SELECT answer.value FROM (
 SELECT s."Id" FROM "tenancy"."Seats" s
 JOIN "tenancy"."Tenants" t ON t."Id" = s."TenantId"
 WHERE s."Identity" = (SELECT auth.uid())
   AND s."TenantId" = (SELECT "tenancy".system_tenant())
   AND s."Status" = 'Active' AND t."Status" = 'Active'
+) AS answer(value) LIMIT 1);
+END
 $function$;
 ```
 
@@ -612,7 +617,11 @@ public static ApplicationCatalogue Application { get; } = new(SeatKinds: HarborS
 
 The policies and your rules call these SQL functions:
 
-- The export writes them with your table names and id column types, as `LANGUAGE sql` with an empty `search_path`.
+- The export writes them with your table names and id column types, with an empty `search_path`.
+- A `STABLE` function that Postgres cannot inline is a PL/pgSQL block around one `SELECT`, with
+  `plan_cache_mode = force_generic_plan`. A server connection plans such a function at its first call and uses that
+  plan for every later call. The function reads the rows again at every call. See
+  [What a contribution writes](../row-level-security.md#what-a-contribution-writes) for `KeepsPlan`.
 - Signed-in users and the scoped system role may run them. `anon` may not. The table says where a function differs.
 - **Live** means a period that holds at the database's `now()`. The application's clock stamps a grant's start, so
   keep the two clocks in step. While the database clock runs behind, the policies do not see a new grant as live
