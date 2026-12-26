@@ -627,6 +627,12 @@ a trigger or a subscription per type by hand.
 - The module that owns the tenant type marks the type `[EntityKey("id")]`.
 - A change holds `kind` and `id`. The client reads the object with `node(id:)`. Do not add the data of the object to a change.
 - A client that was offline reads `tenant { changes(after, first) }` and keeps `pageInfo.endCursor`.
+- `AddRealtime<TContext>(keepChangesFor, cleanupInterval)` deletes the rows older than 7 days, once per hour. Do not write a
+  clean-up job by hand. A cursor to a deleted row gets the refusal `Realtime.Cursor.Expired`. The client then reads its lists
+  again and calls `changes` without `after`.
+- An `ExecuteUpdate`, an `ExecuteDelete` or SQL by hand writes no change. Call
+  `IRealtimePublisher<TContext>.Enqueue<Project>(id, tenantId)` before the `SaveChanges` of the handler.
+  `PublishAsync<Project>(id, tenantId)` sends a change at once and writes no row. Use it for a progress.
 
 Full pages: `realtime/overview` and `realtime/using-realtime`.
 
