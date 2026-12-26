@@ -1610,8 +1610,8 @@ public static partial class PostgresRowAccess
         return (signature, new StringBuilder()
             .Append('\n')
             .Append("CREATE OR REPLACE FUNCTION ").Append(signature).Append(" RETURNS ").Append(returns).Append('\n')
-            .Append("    LANGUAGE sql STABLE SECURITY DEFINER SET search_path = '' AS $function$").Append('\n')
-            .Append(body)
+            .Append("    LANGUAGE plpgsql STABLE SECURITY DEFINER").Append(KeptPlanSettings).Append(" AS $function$").Append('\n')
+            .Append(KeptPlanBlock(returns, body)).Append('\n')
             .Append("$function$;").Append('\n')
             .Append("COMMENT ON FUNCTION ").Append(signature).Append(" IS ").Append(Literal(FunctionComment(context))).Append(";\n")
             .ToString());

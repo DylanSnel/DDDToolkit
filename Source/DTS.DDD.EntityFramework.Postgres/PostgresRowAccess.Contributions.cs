@@ -228,6 +228,19 @@ public static partial class PostgresRowAccess
                 throw new InvalidOperationException($"{what} is Inlinable, to be folded into the queries that call it, but it is written in {function.Language}, and Postgres folds only a sql function. Leave Inlinable off, or write it in sql.");
             }
 
+            if (function.KeepsPlan)
+            {
+                var unkept = function.Inlinable ? "it is Inlinable, and Postgres plans a folded function with the query that calls it"
+                    : function.Language.Trim().ToLowerInvariant() != "sql" ? "it is written in plpgsql, which keeps its plans already"
+                    : function.Volatility.Trim().ToUpperInvariant() == "VOLATILE" ? "it is VOLATILE, and only a STABLE or IMMUTABLE function is written this way"
+                    : !IsOneSelect(function.Body) ? "its body is not one SELECT"
+                    : null;
+                if (unkept is not null)
+                {
+                    throw new InvalidOperationException($"{what} has KeepsPlan, and {unkept}. Leave KeepsPlan off, or write it as one SELECT in sql that is STABLE or IMMUTABLE.");
+                }
+            }
+
             if (function.Inlinable)
             {
                 // What Postgres asks of a function before it folds it into the query that calls it. One that runs
@@ -583,14 +596,14 @@ public static partial class PostgresRowAccess
                 var signature = resolved + "(" + string.Join(", ", TopLevel(function.Parameters)) + ")";
 
                 // A function to fold has no settings: with any, Postgres keeps it a step of its own.
-                var settings = function.Inlinable ? "" : " SET search_path = ''";
+                var settings = function.Inlinable ? "" : function.KeepsPlan ? KeptPlanSettings : " SET search_path = ''";
                 var statement = new StringBuilder()
                     .Append('\n')
                     .Append("-- Written by the row access contribution ").Append(Commented(contributed.Source)).Append('.').Append('\n')
                     .Append("CREATE OR REPLACE FUNCTION ").Append(signature).Append(" RETURNS ").Append(function.Returns.Trim()).Append('\n')
-                    .Append("    LANGUAGE ").Append(function.Language.Trim().ToLowerInvariant()).Append(' ').Append(function.Volatility.Trim().ToUpperInvariant()).Append(function.SecurityDefiner ? " SECURITY DEFINER" : "")
+                    .Append("    LANGUAGE ").Append(function.KeepsPlan ? "plpgsql" : function.Language.Trim().ToLowerInvariant()).Append(' ').Append(function.Volatility.Trim().ToUpperInvariant()).Append(function.SecurityDefiner ? " SECURITY DEFINER" : "")
                     .Append(settings).Append(" AS $function$").Append('\n')
-                    .Append(FillContributed(what, function.Body.Trim('\r', '\n'), writing)).Append('\n')
+                    .Append(function.KeepsPlan ? KeptPlanBlock(function.Returns, FillContributed(what, function.Body, writing)) : FillContributed(what, function.Body.Trim('\r', '\n'), writing)).Append('\n')
                     .Append("$function$;").Append('\n')
                     .Append("COMMENT ON FUNCTION ").Append(signature).Append(" IS ").Append(Literal(FunctionComment(context))).Append(";\n")
                     .ToString();

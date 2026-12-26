@@ -326,10 +326,11 @@ public sealed class SupabaseRowAccessExportTests : IDisposable
         var sql = File.ReadAllText(Directory.GetFiles(_directory, "*_access.*").Single());
         sql.Should().Contain(
             "CREATE OR REPLACE FUNCTION desk.is_watcher(uuid) RETURNS boolean\n" +
-            "    LANGUAGE sql STABLE SECURITY DEFINER SET search_path = '' AS $function$\n" +
+            "    LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = '' SET plan_cache_mode = force_generic_plan AS $function$\n" +
+            "#variable_conflict use_column\nBEGIN\nRETURN (SELECT answer.value FROM (\n" +
             "    SELECT EXISTS (SELECT 1 FROM \"desk\".\"Tickets\" root\n" +
             "                   WHERE root.\"Id\" = $1 AND (EXISTS (SELECT 1 FROM \"desk\".\"TicketWatchers\" e1 WHERE e1.\"TicketId\" = root.\"Id\" AND ((e1.\"User\" IS NOT DISTINCT FROM (SELECT auth.uid()))))))\n" +
-            "$function$;\n" +
+            ") AS answer(value) LIMIT 1);\nEND\n$function$;\n" +
             "COMMENT ON FUNCTION desk.is_watcher(uuid) IS 'DDDToolkit access function of DeskContext';");
         sql.Should().Contain("FOR SELECT TO anon\n    USING (desk.is_watcher(\"Id\"));", "the rule asks the function about the row");
         sql.IndexOf("CREATE OR REPLACE FUNCTION", StringComparison.Ordinal).Should().BeLessThan(sql.IndexOf("CREATE POLICY", StringComparison.Ordinal));

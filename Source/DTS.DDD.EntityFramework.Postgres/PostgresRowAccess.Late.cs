@@ -169,6 +169,10 @@ public static partial class PostgresRowAccess
                 .Order(StringComparer.Ordinal)
                 .ToList();
 
+            // The script writes a STABLE or IMMUTABLE forwarding function as a PL/pgSQL block with a kept plan, like the
+            // function that it calls. A VOLATILE forwarding function stays in sql.
+            var volatility = function.Function.Volatility.Trim().ToUpperInvariant();
+            var keepsPlan = volatility != "VOLATILE";
             var statement = new StringBuilder()
                 .Append('\n')
                 .Append("-- ").Append(function.Target).Append(" is written by ").Append(function.DefinedBy).Append(", whose file runs after this one, since it asks a function of ")
@@ -176,8 +180,8 @@ public static partial class PostgresRowAccess
                 .Append("-- A policy cannot ask a function that does not exist yet, so the policies here ask it through this one, which finds it when it runs.").Append('\n')
                 .Append("SET check_function_bodies = off;").Append('\n')
                 .Append("CREATE OR REPLACE FUNCTION ").Append(signature).Append(" RETURNS ").Append(returns).Append('\n')
-                .Append("    LANGUAGE sql ").Append(function.Function.Volatility.Trim().ToUpperInvariant()).Append(" SET search_path = '' AS $function$").Append('\n')
-                .Append(body).Append('\n')
+                .Append("    LANGUAGE ").Append(keepsPlan ? "plpgsql " : "sql ").Append(volatility).Append(keepsPlan ? KeptPlanSettings : " SET search_path = ''").Append(" AS $function$").Append('\n')
+                .Append(keepsPlan ? KeptPlanBlock(returns, body) : body).Append('\n')
                 .Append("$function$;").Append('\n')
                 .Append("RESET check_function_bodies;").Append('\n')
                 .Append("COMMENT ON FUNCTION ").Append(signature).Append(" IS ").Append(Literal(FunctionComment(prepared.Context))).Append(";\n")

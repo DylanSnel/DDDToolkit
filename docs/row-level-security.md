@@ -1375,10 +1375,15 @@ The rule calls the function for the row:
 
 ```sql
 CREATE OR REPLACE FUNCTION projects.is_member(uuid) RETURNS boolean
-    LANGUAGE sql STABLE SECURITY DEFINER SET search_path = '' AS $function$
+    LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = '' SET plan_cache_mode = force_generic_plan AS $function$
+#variable_conflict use_column
+BEGIN
+RETURN (SELECT answer.value FROM (
     SELECT EXISTS (SELECT 1 FROM "projects"."Projects" root
                    WHERE root."Id" = $1 AND (EXISTS (SELECT 1 FROM "projects"."ProjectMember" e1
                                                      WHERE e1."ProjectId" = root."Id" AND ((e1."UserId" IS NOT DISTINCT FROM (SELECT "ddd".current_user_id()))))))
+) AS answer(value) LIMIT 1);
+END
 $function$;
 
 CREATE POLICY "Members work on their projects (select) for authenticated" ON "projects"."Projects" FOR SELECT TO authenticated
@@ -1555,9 +1560,14 @@ flowchart TD
 
 ```sql
 CREATE OR REPLACE FUNCTION "desk".tickets_i_watch() RETURNS SETOF uuid
-    LANGUAGE sql STABLE SECURITY DEFINER SET search_path = '' AS $function$
+    LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = '' SET plan_cache_mode = force_generic_plan AS $function$
+#variable_conflict use_column
+BEGIN
+RETURN QUERY
     SELECT DISTINCT e1."TicketId" FROM "desk"."TicketWatcher" e1
     WHERE (e1."User" IS NOT DISTINCT FROM (SELECT "ddd".current_user_id()))
+;
+END
 $function$;
 
 CREATE POLICY "Watchers read the tickets they watch (select) for authenticated" ON "desk"."Tickets" FOR SELECT TO authenticated
@@ -1592,9 +1602,14 @@ public static partial class TicketsIReactedIn
 
 ```sql
 CREATE OR REPLACE FUNCTION desk.tickets_i_reacted_in() RETURNS SETOF uuid
-    LANGUAGE sql STABLE SECURITY DEFINER SET search_path = '' AS $function$
+    LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = '' SET plan_cache_mode = force_generic_plan AS $function$
+#variable_conflict use_column
+BEGIN
+RETURN QUERY
     SELECT DISTINCT e1."TicketId" FROM "desk"."TicketComment" e1
     WHERE (EXISTS (SELECT 1 FROM "desk"."CommentReaction" e2 WHERE e2."TicketCommentTicketId" = e1."TicketId" AND e2."TicketCommentId" = e1."Id" AND ((e2."User" IS NOT DISTINCT FROM (SELECT "ddd".current_user_id())))))
+;
+END
 $function$;
 ```
 
@@ -1790,9 +1805,14 @@ modelBuilder.HasDefaultSchema("Help_Desk");
 
 ```sql
 CREATE OR REPLACE FUNCTION "Help_Desk".tickets_i_watch() RETURNS SETOF uuid
-    LANGUAGE sql STABLE SECURITY DEFINER SET search_path = '' AS $function$
+    LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = '' SET plan_cache_mode = force_generic_plan AS $function$
+#variable_conflict use_column
+BEGIN
+RETURN QUERY
     SELECT DISTINCT e1."TicketId" FROM "Help_Desk"."TicketWatcher" e1
     WHERE (e1."User" IS NOT DISTINCT FROM (SELECT "ddd".current_user_id()))
+;
+END
 $function$;
 
 CREATE POLICY "Watchers read the tickets they watch (select) for authenticated" ON "Help_Desk"."Tickets" FOR SELECT TO authenticated
@@ -2432,7 +2452,24 @@ COMMENT ON POLICY "Entries are read by who wrote them (select) for authenticated
   context's schema, because a contribution may write for several tables. The schema is any schema that Entity
   Framework accepts, written in double quotes like [every schema](#schema-names): `"tenancy".current_seat()`,
   `"Tenancy".current_seat()`.
-- They are `LANGUAGE sql` with `SET search_path = ''`, so their bodies name everything with its schema.
+- They have `SET search_path = ''`, so their bodies name everything with its schema.
+- A function is `LANGUAGE sql`, unless it has `KeepsPlan` or is an access function of a `[RowAccess]` rule. Those
+  functions are `LANGUAGE plpgsql` with `SET search_path = '' SET plan_cache_mode = force_generic_plan`.
+- Postgres plans a `sql` function with a `SET` clause again in every statement that calls it. A policy calls its
+  function in every statement on the table, so the planning adds up. For example, a function whose plan takes 3 ms
+  costs 30 ms in a statement that reads the table through ten policies.
+- A function with `KeepsPlan: true` avoids that cost. The script writes the `SELECT` of the function inside a
+  PL/pgSQL block, with `#variable_conflict use_column` and `SET plan_cache_mode = force_generic_plan`. Postgres then
+  plans the `SELECT` once per server connection, also behind a transaction pooler. The function still reads the
+  tables at every call and returns the rows of that moment. Postgres stores a plan and no rows.
+- `KeepsPlan` is for a `STABLE` or `IMMUTABLE` function in `sql` with one `SELECT` that is not `Inlinable`. The script
+  refuses any other function with `KeepsPlan`. A function that returns rows must select each column in the type that
+  the function returns. PL/pgSQL refuses `character varying` for `text` when the function runs, and a `sql` function
+  casts it. Call the function once in a test.
+- `KeepsPlan` is false by default. The script always writes the access functions of the `[RowAccess]` rules as
+  PL/pgSQL blocks with a kept plan.
+- `PostgresRowAccess.SelectOf(prosrc)` returns the `SELECT` of a stored function, with or without the block. Use it
+  in a start-up check that compares the body of a function in the database with the expected body.
 - `SecurityDefiner` is false unless the contribution sets it.
 - Rules and other contributions call a function by its logical name, `{fn:audit/entries_i_wrote}`, with the
   contribution's `Owner`. A script writes a function after the functions it calls.
