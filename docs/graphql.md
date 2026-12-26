@@ -1638,6 +1638,21 @@ flowchart LR
     classDef muted fill:none,stroke:#9a9ab5,stroke-dasharray:4 3,color:#9a9ab5
 ```
 
+The shop sample marks a field of `Order` in the same way. The number of items is in the source schema that the monoliths
+compose. The storefront services add the types of Ordering to a schema of their own, and that schema does not have the
+field:
+
+**[`Ordering/Api/GraphQL/OrderInSourceSchemaType.cs`](../Examples/Modules/Ordering/Examples.Webshop.Ordering/Api/GraphQL/OrderInSourceSchemaType.cs)**
+
+```csharp
+[GraphQLSchema(OrderingGraphQL.SourceSchemaName)]
+[ObjectType<Order>]
+public static partial class OrderInSourceSchemaType
+{
+    public static int GetItemCount([Parent] Order order) => order.Lines.Sum(line => line.Quantity);
+}
+```
+
 Two type classes that both declare the same field need the registration by hand. HotChocolate keeps one of the two fields, and
 the mark of that field then counts for both. `product` on `OrderLine` in the shop sample is such a field
 ([One schema over a modular monolith](#one-schema-over-a-modular-monolith)).

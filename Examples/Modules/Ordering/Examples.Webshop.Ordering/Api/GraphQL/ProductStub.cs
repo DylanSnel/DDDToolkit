@@ -29,8 +29,8 @@ public sealed class OrderLineProductStub
 /// Not for a schema that also has Catalog's <c>Product</c>: two types of one name. The storefront
 /// service, which runs both modules, joins the two in-process instead, with an <c>[ObjectType&lt;OrderLine&gt;]</c>
 /// class of its own. So this part is asked for, and described here by hand. A static partial class with
-/// <c>[GraphQLSchema("ordering")]</c> and <c>[ObjectType&lt;OrderLine&gt;]</c> does not fit: its field would have the
-/// name of the storefront's field, and HotChocolate keeps one of the two.
+/// <c>[GraphQLSchema("ordering")]</c>, as <see cref="OrderInSourceSchemaType"/> has, does not fit. The field of that class
+/// would have the name of the storefront's field, and HotChocolate keeps one of the two fields.
 /// </para>
 /// </remarks>
 public static class ProductStubGraphQL
