@@ -12,6 +12,7 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 
 ### Added
 
+- The Clients pages and the agent skill describe the types of a client and `MergeAsync`, which come out with DTS Pro 0.87.0.
 - `[Unique]` on a property of an aggregate root or a child entity makes a unique index and names its refusal.
   `[Unique<BerthNumberTaken>(nameof(HarborId))]` replaces `HasIndex(...).IsUnique().RefusesAs(...)` in the context.
   `[Unique]` without an error refuses with `Duplicate<T>`. On a child entity the index starts with the foreign key to the
