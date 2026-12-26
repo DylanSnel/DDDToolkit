@@ -15,6 +15,22 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 - Diagnostic `DDD00132` warns about `INodeIdSerializer.Format` with a `Guid` as the id. For a `Guid` with a colon byte
   (`0x3A`), the serializer of an identifier such as `OrderId` refuses that node id.
 - `docs/diagnostics.md`, `docs/graphql.md` and the agent skill describe DDD00132.
+- `EntityTableChain.ToRoot` is one step from the table of an entity to the table of the root. It is `null` when a foreign key in
+  between does not have the root's key.
+- `ContributedPolicy.RepeatsTheRoot` marks a policy on an entity's table that has the condition of the same contribution's
+  policy on the root. The policies of the tables below then skip the entity's table.
+
+### Changed
+
+- The policies on the table of an entity of an entity read the root's table directly when the foreign keys have the root's
+  key. Until now each policy read every table in between, and Postgres checked the policies of those tables for every row.
+  In a test with 600 inserted rows on three levels, the time went from 21 to 4 seconds. A script of such an aggregate changes, so
+  the next export writes a new access file. See "Entities of an entity" in the docs page `row-level-security`.
+- The page "How a request is checked" copies `20261226074217_access.projects.ddd.sql`, the newest access file of the projects of
+  the DTS Pro sample.
+- The script stops when the database has no validated foreign key to a table that the policies skip.
+- The script stops when a table that the policies skip has a policy for `SELECT` or `ALL` that you wrote by hand. Write that
+  policy with an `IRowAccessContribution`. The policies of the tables below then read the table.
 
 ## [0.80.1] - 2026-12-26
 

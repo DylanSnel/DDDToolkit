@@ -43,4 +43,11 @@ public sealed record ContributedPolicy(
     /// not mark. See <see cref="ContributedDefault"/>.
     /// </summary>
     public ContributedDefault? Default { get; init; }
+
+    /// <summary>
+    /// Set on a policy of an entity's table that lets through the rows whose root the same contribution's policy on the
+    /// root's table lets through, for the same role. The policies of the tables below this one may then read the
+    /// root's table directly. Without it they read this table, so this policy narrows them too.
+    /// </summary>
+    public bool RepeatsTheRoot { get; init; }
 }
