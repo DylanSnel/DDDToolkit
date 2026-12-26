@@ -10,6 +10,10 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 
 ## [Unreleased]
 
+## [0.85.0] - 2026-12-26
+
+DTS Pro 0.85.0 comes out after this release.
+
 ### Added
 
 - The generator writes `[assembly: UsesValidationCode(code, message)]` for each code that a value object adds in
