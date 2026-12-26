@@ -792,10 +792,10 @@ outbox.AddClientsDomainEvents().AddClientNoteDomainEvents();
   `CompareWithRegisterAsync` lists the equal values after an edit in a form.
   `Client.Register` holds the date of the lookup and the values that still come from the register.
 - A client is never deleted. `DeactivateAsync` sets `IsActive` to `false`.
-- A property of the application on a contact, such as the topics for which the application calls the contact, is a
-  property of the application's contact class. `AddContactAsync(..., configure)` sets it on a new contact, and
-  `ChangeContactAsync(client, contact, change, ct)` changes it. `change` returns whether a value changed, and the client then
-  raises `ClientContactChanged`. Clients has no list of contact roles.
+- The application declares its properties of a contact, such as the topics for which it calls the contact, on its contact
+  class. `AddContactAsync(..., configure)` sets such a property on a new contact, and
+  `ChangeContactAsync(client, contact, change, ct)` changes the property. The client raises `ClientContactChanged` when `change`
+  returns `true`. Clients has no list of contact roles.
 - The domain events hold ids only. Map one in an `IOutboundIntegrationEvent` class to send it to another module.
 - An infrastructure project references `DylansTechStack.Pro.Clients.EntityFramework` with `PrivateAssets="compile"`.
 - Do not write an address type, a contact table or a check for a cycle by hand. Full pages: `clients/overview` and

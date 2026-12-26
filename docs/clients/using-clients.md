@@ -174,7 +174,7 @@ The package gives a contact a name, a job title, an email address and a phone nu
 property on its contact class. Harbor Works stores the topics for which it calls a contact, such as `invoicing` for the
 person who gets the questions about invoices.
 
-The value object holds the topics that exist. `Checked` returns `Validation.Value-Invalid` for a key that does not exist.
+`ContactTopic.All` lists the topics that exist. `Checked` returns `Validation.Value-Invalid` for a key that is not in `All`.
 
 **Domain/Aggregates/Clients/ValueObjects/ContactTopic.cs**
 
