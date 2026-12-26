@@ -42,8 +42,6 @@ public sealed class ErrorUseGenerator : IIncrementalGenerator
 
     private const string TemplateUsesErrorAttribute = "DTS.DDD.Results.TemplateUsesErrorAttribute";
 
-    private const string UniqueAttribute = "DTS.DDD.Results.UniqueAttribute";
-
     private static readonly string[] GenericErrors = ["NotFound", "StateConflict", "NotActive", "Archived", "NotArchived", "Duplicate"];
 
     /// <inheritdoc />
@@ -57,7 +55,7 @@ public sealed class ErrorUseGenerator : IIncrementalGenerator
             .Collect();
 
         var duplicates = context.SyntaxProvider.ForAttributeWithMetadataName(
-                UniqueAttribute,
+                "DTS.DDD.Results.UniqueAttribute",
                 predicate: static (_, _) => true,
                 transform: static (syntaxContext, _) => syntaxContext.TargetSymbol.ContainingType is { } type && IsNameable(type, syntaxContext.SemanticModel.Compilation)
                     ? UsesErrorAttribute + "(typeof(global::DTS.DDD.Results.Duplicate<" + type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat) + ">))"

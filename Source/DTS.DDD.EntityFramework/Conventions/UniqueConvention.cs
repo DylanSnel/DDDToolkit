@@ -23,9 +23,6 @@ namespace DTS.DDD.EntityFramework.Conventions;
 /// </summary>
 public sealed class UniqueConvention : IModelFinalizingConvention
 {
-    // AreNullsDistinct(false) of Npgsql, written as its annotation, because this package does not reference Npgsql.
-    private const string NullsDistinct = "Npgsql:NullsDistinct";
-
     /// <inheritdoc />
     public void ProcessModelFinalizing(IConventionModelBuilder modelBuilder, IConventionContext<IConventionModelBuilder> context)
     {
@@ -76,8 +73,8 @@ public sealed class UniqueConvention : IModelFinalizingConvention
             }
         }
 
-        // The marker is a data annotation: it wins from the conventions, such as the index of a foreign key, and what the
-        // context configures wins from the marker.
+        // HasIndex with fromDataAnnotation: true overrides an index that a convention adds, such as the index of a foreign
+        // key. An index that the context configures overrides the marker.
         var index = entityType.Builder.HasIndex(properties, fromDataAnnotation: true)?.Metadata
             ?? throw new InvalidOperationException(where + ", and Entity Framework refuses the index over (" + string.Join(", ", properties.Select(property => property.Name)) + ").");
         if (index.Builder.IsUnique(true, fromDataAnnotation: true) is null)
@@ -87,7 +84,8 @@ public sealed class UniqueConvention : IModelFinalizingConvention
 
         if (unique.NullsAreEqual)
         {
-            index.Builder.HasAnnotation(NullsDistinct, false, fromDataAnnotation: true);
+            // The annotation of Npgsql's AreNullsDistinct(false). This package does not reference Npgsql.
+            index.Builder.HasAnnotation("Npgsql:NullsDistinct", false, fromDataAnnotation: true);
         }
 
         var refusal = IndexRefusal.From(unique.ErrorFor(entityType.ClrType));

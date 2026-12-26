@@ -220,7 +220,7 @@ public sealed class UniqueConventionTests : IDisposable
         }
     }
 
-    /// <summary>The same tables with every index in the context. The markers find an index that the context configured.</summary>
+    /// <summary>The same tables, with every index configured in <c>OnModelCreating</c> and no <c>MarkerConvention</c>, so no marker adds an index.</summary>
     private sealed class ByHandContext(DbContextOptions options) : DbContext(options)
     {
         public DbSet<Berth> Berths => Set<Berth>();

@@ -50,7 +50,7 @@ public static class CatalogEndpoints
             }
             catch (ErrorException refused) when (refused.Error is ConflictError)
             {
-                // The unique index of Product.Sku refused the row: Catalog.Product.Duplicate.
+                // The unique index of Product.Sku refuses the row with Catalog.Product.Duplicate.
                 return Results.Problem(
                     title: refused.Message,
                     statusCode: StatusCodes.Status409Conflict,

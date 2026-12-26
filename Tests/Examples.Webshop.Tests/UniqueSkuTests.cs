@@ -11,7 +11,7 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace Examples.Webshop.Tests;
 
-/// <summary><c>[Unique]</c> on <c>Product.Sku</c>: the database refuses a second product with the SKU.</summary>
+/// <summary><c>[Unique]</c> on <c>Product.Sku</c> makes a unique index. The database refuses a second product with the same SKU.</summary>
 public sealed class UniqueSkuTests : IDisposable
 {
     private readonly string _directory = Directory.CreateTempSubdirectory("examples-webshop-").FullName;

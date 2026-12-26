@@ -112,7 +112,8 @@ internal sealed record IndexRefusal(string Code, string Message, ErrorKind Kind,
     {
         ArgumentNullException.ThrowIfNull(error);
         return error.Kind() is var kind && kind != ErrorKind.Unexpected
-            // The message of an error is text with its values filled in, so a brace in it is a brace.
+            // The message of an error has its values filled in. The code doubles each brace, so RefusalTemplate.Fill
+            // prints the brace and reads no placeholder.
             ? new IndexRefusal(error.Code, error.Message.Replace("{", "{{", StringComparison.Ordinal).Replace("}", "}}", StringComparison.Ordinal), kind, error.Field)
             : throw new ArgumentOutOfRangeException(nameof(error), error, "An index refuses as Invalid, NotPermitted, NotFound or Conflict.");
     }
