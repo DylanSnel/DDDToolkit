@@ -379,6 +379,7 @@ var board = Board.Open(BoardId.Create(), current.Id, command.Name, openedBy: cur
 | [`IsSystem`](#issystem) | Whether the current work is system work, in a tenant or outside any tenant. |
 | [`SeatKind`](#seatkind) | The kind of the user's seat, as the seat stores it, such as [`SeatKinds.Member`](entity-framework.md#seatkinds). |
 | [`InOrganization`](#inorganization) | Whether the current work acts inside the organization. |
+| [`SeatLicenceIn(TenancyCatalogue)`](#seatlicenceintenancycatalogue) | The licence that the caller's seat stores, or the default licence of the kind of the seat. |
 
 #### `IsAvailable`
 
@@ -512,6 +513,28 @@ if (!access.CurrentTenant.InOrganization)
 }
 ```
 
+#### `SeatLicenceIn(TenancyCatalogue)`
+
+```csharp
+public SeatLicence? SeatLicenceIn(TenancyCatalogue catalogue)
+```
+
+The licence that the caller's seat stores, or the default licence of the kind of the seat. The method returns `null` for a seat of a kind without licences, for system work and for a caller without a seat.
+
+**Parameters**
+
+- `catalogue`: The catalogue with the licences of each kind of seat.
+
+**Exceptions**
+
+- `InvalidOperationException`: The current user has the id types of another Tenancy registration.
+
+**Example**
+
+```csharp
+var licence = access.CurrentTenant.SeatLicenceIn(catalogue)?.Name;
+```
+
 ### `ITenantsToSweep<TTenantId>`
 
 ```csharp
@@ -580,10 +603,11 @@ Who is asking Tenancy, with the application's ids. Tenancy never takes this from
 | `bool InOrganization { get; }` | Whether the caller acts inside the organization: a seat of a kind inside it, and system work, which acts inside every part of it. False for a seat of a kind outside it, and for nobody. |
 | [`SupportSession`](#supportsession) | The id of the support session in which an operator reads what the seat reads. |
 | `string? SupportSessionOrNull { get; }` | The id of the support session in which an operator reads what the seat reads, or `null` for every other caller. A caller with a support session changes nothing. |
+| [`SeatLicenceIn(TenancyCatalogue)`](#seatlicenceintenancycatalogue-1) | The licence that the caller's seat stores, or the default licence of the kind of the seat. |
 | [`Nobody(string)`](#nobodystring) | Nobody Tenancy lets in, and why. |
 | [`OperatorNaming(TTenantId)`](#operatornamingttenantid) | One of the application's operators, whose request names `tenant`. |
-| [`InSeat(TTenantId, TSeatId, string, bool)`](#inseatttenantid-tseatid-string-bool) | A person, through their seat in a tenant. |
-| [`InSupportOf(TTenantId, TSeatId, Guid, string, string, bool)`](#insupportofttenantid-tseatid-guid-string-string-bool) | An operator in a support session, who reads what the seat reads and changes nothing. |
+| [`InSeat(TTenantId, TSeatId, string, bool, string?)`](#inseatttenantid-tseatid-string-bool-string) | A person, through their seat in a tenant. |
+| [`InSupportOf(TTenantId, TSeatId, Guid, string, string, bool, string?)`](#insupportofttenantid-tseatid-guid-string-string-bool-string) | An operator in a support session, who reads what the seat reads and changes nothing. |
 | [`SystemIn(TTenantId, TSeatId?)`](#systeminttenantid-tseatid) | System work inside one tenant, holding every permission there. |
 | [`SystemIn(TTenantId, TenancyActor<TSeatId>)`](#systeminttenantid-tenancyactortseatid) | System work inside one tenant, holding every permission there, recorded as `actor`: the system in a scope of its own, an operator the work is carried out for, or the token a link carried. |
 | [`SystemBy(TenancyActor<TSeatId>)`](#systembytenancyactortseatid) | System work outside any tenant, recorded as `actor`: an operator a tenant is provisioned for. |
@@ -599,6 +623,18 @@ The id of the support session in which an operator reads what the seat reads.
 **Exceptions**
 
 - `ErrorException`: The caller has no support session (`Tenancy.Support.Required`).
+
+#### `SeatLicenceIn(TenancyCatalogue)`
+
+```csharp
+public SeatLicence? SeatLicenceIn(TenancyCatalogue catalogue)
+```
+
+The licence that the caller's seat stores, or the default licence of the kind of the seat. The method returns `null` for a seat of a kind without licences, and for a caller without a seat.
+
+**Parameters**
+
+- `catalogue`: The catalogue with the licences of each kind of seat.
 
 #### `Nobody(string)`
 
@@ -628,14 +664,15 @@ One of the application's operators, whose request names `tenant`. To Tenancy the
 
 - `tenant`: The tenant the request names.
 
-#### `InSeat(TTenantId, TSeatId, string, bool)`
+#### `InSeat(TTenantId, TSeatId, string, bool, string?)`
 
 ```csharp
 public static TenancyUser<TTenantId, TSeatId> InSeat(
     TTenantId tenant,
     TSeatId seat,
     string kind = "member",
-    bool inOrganization = true)
+    bool inOrganization = true,
+    string? licence = null)
 ```
 
 A person, through their seat in a tenant.
@@ -646,8 +683,9 @@ A person, through their seat in a tenant.
 - `seat`: The person's seat in it.
 - `kind`: The seat's kind, as the seat stores it. Tenant selection passes the stored one. Left out, the kind of an application that declares none, [`SeatKinds.Member`](entity-framework.md#seatkinds).
 - `inOrganization`: Whether the seat's kind is inside the organization, as the seat stores it. Tenant selection passes the stored one.
+- `licence`: The name of the seat's licence, as the seat stores it, or `null` for the default licence of its kind.
 
-#### `InSupportOf(TTenantId, TSeatId, Guid, string, string, bool)`
+#### `InSupportOf(TTenantId, TSeatId, Guid, string, string, bool, string?)`
 
 ```csharp
 public static TenancyUser<TTenantId, TSeatId> InSupportOf(
@@ -656,7 +694,8 @@ public static TenancyUser<TTenantId, TSeatId> InSupportOf(
     Guid operatorIdentity,
     string session,
     string kind = "member",
-    bool inOrganization = true)
+    bool inOrganization = true,
+    string? licence = null)
 ```
 
 An operator in a support session, who reads what the seat reads and changes nothing. The actor is the operator. Tenant selection makes this user for a live session.
@@ -669,6 +708,7 @@ An operator in a support session, who reads what the seat reads and changes noth
 - `session`: The id of the session.
 - `kind`: The seat's kind, as the seat stores it.
 - `inOrganization`: Whether the seat's kind is inside the organization, as the seat stores it.
+- `licence`: The name of the seat's licence, as the seat stores it, or `null` for the default licence of its kind.
 
 **Exceptions**
 
@@ -1763,7 +1803,7 @@ A person's seat in one tenant, as the directory finds it for their verified iden
 
 | Member | Summary |
 |---|---|
-| [`SeatOfUser(TTenantId, string, string, TenantStatus, TSeatId, SeatStatus, string, bool)`](#seatofuserttenantid-string-string-tenantstatus-tseatid-seatstatus-string-bool) | The primary constructor. The summary of the type describes what the constructor makes. |
+| [`SeatOfUser(TTenantId, string, string, TenantStatus, TSeatId, SeatStatus, string, bool, string?)`](#seatofuserttenantid-string-string-tenantstatus-tseatid-seatstatus-string-bool-string) | The primary constructor. The summary of the type describes what the constructor makes. |
 | `TTenantId Tenant { get; init; }` | The tenant's id. |
 | `string Slug { get; init; }` | The slug the tenant is selected by. |
 | `string OrganizationName { get; init; }` | The tenant's name. |
@@ -1772,8 +1812,9 @@ A person's seat in one tenant, as the directory finds it for their verified iden
 | `SeatStatus SeatStatus { get; init; }` | Whether the seat counts. |
 | `string Kind { get; init; }` | The seat's kind, as the seat stores it. |
 | `bool InOrganization { get; init; }` | Whether the seat's kind is inside the organization, as the seat stores it. |
+| `string? Licence { get; init; }` | The name of the seat's licence, as the seat stores it, or `null` for the default licence of its kind. |
 
-#### `SeatOfUser(TTenantId, string, string, TenantStatus, TSeatId, SeatStatus, string, bool)`
+#### `SeatOfUser(TTenantId, string, string, TenantStatus, TSeatId, SeatStatus, string, bool, string?)`
 
 ```csharp
 public SeatOfUser(
@@ -1784,7 +1825,8 @@ public SeatOfUser(
     TSeatId Seat,
     SeatStatus SeatStatus,
     string Kind = "member",
-    bool InOrganization = true)
+    bool InOrganization = true,
+    string? Licence = null)
 ```
 
 The primary constructor. The summary of the type describes what the constructor makes.
@@ -1799,6 +1841,7 @@ The primary constructor. The summary of the type describes what the constructor 
 - `SeatStatus`: Whether the seat counts.
 - `Kind`: The seat's kind, as the seat stores it.
 - `InOrganization`: Whether the seat's kind is inside the organization, as the seat stores it.
+- `Licence`: The name of the seat's licence, as the seat stores it, or `null` for the default licence of its kind.
 
 ### `SupportedSeat<TTenantId, TSeatId>`
 
@@ -2204,7 +2247,9 @@ A request says it with [`AtUnitOfAttribute<TAggregate>`](#atunitofattributetaggr
 #### `Operator(OperatorTenant, string)`
 
 ```csharp
-public static Operator Operator(OperatorTenant tenant = FromCommand, string scope = "tenancy")
+public static Operator Operator(
+    OperatorTenant tenant = OperatorTenant.FromCommand,
+    string scope = "tenancy")
 ```
 
 The caller is one of the application's operators, and nobody else is: no seat, whatever it holds, and no system work ([`TenancyRequirement.Operator`](#tenancyrequirementoperator)). On a command, the handler runs as operator work recorded as the operator, in no tenant, or with [`OperatorTenant.FromRequest`](#operatortenant) in the tenant the request names. On a query nothing begins.
@@ -2227,7 +2272,7 @@ Named for the one kind of caller it lets through. A request says it with [`Opera
 ```csharp
 public static OperatorIn<TTenantId> Operator<TTenantId>(
     TTenantId forTenant,
-    OperatorTenant tenant = FromCommand,
+    OperatorTenant tenant = OperatorTenant.FromCommand,
     string scope = "tenancy")
     where TTenantId : struct, IEntityId, IEquatable<TTenantId>
 ```

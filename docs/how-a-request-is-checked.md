@@ -677,7 +677,7 @@ using (access.BeginAs(requestUser))                               // access is t
 }
 ```
 
-**20261225165844_access.tenants.ddd.sql, the caller's seat and tenant, shortened**
+**20261225211315_access.tenants.ddd.sql, the caller's seat and tenant, shortened**
 
 ```sql
 CREATE OR REPLACE FUNCTION "tenancy".system_tenant() RETURNS uuid
@@ -783,7 +783,7 @@ The policies below are copied from the sample's export. The toolkit quotes schem
 insert policy on the units allows a new unit below a parent where the caller holds the permission that manages units.
 This is the same permission at the same unit that the check tested:
 
-**20261225165844_access.tenants.ddd.sql, the units' insert policy, shortened**
+**20261225211315_access.tenants.ddd.sql, the units' insert policy, shortened**
 
 ```sql
 CREATE POLICY "Unit managers add below their units (insert) for authenticated" ON "tenancy"."OrganizationUnits" FOR INSERT TO authenticated
@@ -803,7 +803,7 @@ In both cases Postgres refuses the statement with 42501, `permission denied`, be
 <details>
 <summary>Show the code: the policies and functions the export writes for the units, the seats, the crew and the audit log</summary>
 
-**20261225165844_access.tenants.ddd.sql, the units' other policies and the function that they call, shortened**
+**20261225211315_access.tenants.ddd.sql, the units' other policies and the function that they call, shortened**
 
 ```sql
 CREATE OR REPLACE FUNCTION "tenancy".units_where_i_hold_permission(permission text) RETURNS SETOF uuid
@@ -829,7 +829,7 @@ CREATE POLICY "Closed to anonymous callers (all) for anon" ON "tenancy"."Organiz
     WITH CHECK (false);
 ```
 
-**20261225165844_access.tenants.ddd.sql, the seats and the name's column rule, shortened**
+**20261225211315_access.tenants.ddd.sql, the seats and the name's column rule, shortened**
 
 ```sql
 CREATE OR REPLACE FUNCTION "tenancy".holds_at_tenant(permission text) RETURNS boolean
@@ -866,18 +866,19 @@ CREATE TRIGGER seats_displayname_column_rule BEFORE UPDATE OF "DisplayName" ON "
     EXECUTE FUNCTION "tenancy".seats_displayname_column_rule();
 ```
 
-**20261225165845_access.projects.ddd.sql, the crew and the function that it calls, shortened**
+**20261225211512_access.projects.ddd.sql, the crew and the function that it calls, shortened**
 
 ```sql
 CREATE OR REPLACE FUNCTION "projects".projects_where_i_hold(text) RETURNS SETOF uuid
     LANGUAGE sql STABLE SECURITY DEFINER SET search_path = '' AS $function$
+WITH licensed AS MATERIALIZED (SELECT "tenancy".licence_allows($1) AS allowed)
 SELECT holding.id FROM "projects".projects_as_member_with($1) AS holding(id)
 UNION
 SELECT DISTINCT m."ProjectId" FROM "projects"."ProjectCrewMembers" m WHERE $1 = 'projects.view' AND m."SeatId" = (SELECT "tenancy".current_seat()) AND m."StartsAt" <= pg_catalog.now() AND (m."EndsAt" IS NULL OR m."EndsAt" > pg_catalog.now()) AND (m."Kind" IN ('guest') OR m."InOrganization")
 UNION
 SELECT r."Id" FROM "projects"."Projects" r WHERE $1 IN ('projects.view', 'projects.edit', 'projects.close', 'projects.crew.manage', 'projects.guests.manage') AND r."OwnerSeatId" = (SELECT "tenancy".current_seat())
 UNION
-SELECT r."Id" FROM "projects"."Projects" r WHERE $1 IS NOT NULL AND EXISTS (SELECT 1 FROM "tenancy".seat_to_admit((SELECT "tenancy".current_seat())) c WHERE (EXISTS (SELECT 1 FROM (VALUES ('projects.view', 'guest')) AS listed(permission, kind) WHERE listed.permission = $1 AND listed.kind = c."Kind") OR c."InOrganization")) AND r."UnitId" IN (SELECT reached.place FROM "tenancy".units_where_i_hold_permission($1) AS reached(place))
+SELECT r."Id" FROM "projects"."Projects" r WHERE $1 IS NOT NULL AND (SELECT l.allowed FROM licensed l) AND EXISTS (SELECT 1 FROM "tenancy".seat_to_admit((SELECT "tenancy".current_seat())) c WHERE (EXISTS (SELECT 1 FROM (VALUES ('projects.view', 'guest'), ('projects.close', 'guest')) AS listed(permission, kind) WHERE listed.permission = $1 AND listed.kind = c."Kind") OR c."InOrganization")) AND r."UnitId" IN (SELECT reached.place FROM "tenancy".units_where_i_hold_permission($1) AS reached(place))
 UNION
 SELECT r."Id" FROM "projects"."Projects" r WHERE (SELECT auth.role()) = 'ddd_system_in' AND (SELECT auth.jwt() ->> 'scope') IN ('projects') AND $1 IS NOT NULL
 $function$;
@@ -1025,7 +1026,7 @@ using (access.BeginSystem())                                      // system work
 }                                                                 // the user before it is current again
 ```
 
-**20261225165844_access.tenants.ddd.sql, the tenant the provisioning writes, shortened**
+**20261225211315_access.tenants.ddd.sql, the tenant the provisioning writes, shortened**
 
 ```sql
 CREATE POLICY "Tenancy work writes its tenant (insert) for ddd_system_in" ON "tenancy"."Tenants" FOR INSERT TO ddd_system_in
