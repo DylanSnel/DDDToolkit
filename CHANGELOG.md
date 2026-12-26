@@ -10,6 +10,11 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 
 ## [Unreleased]
 
+### Changed
+
+- The page `storage/overview` and the agent skill show the generic interfaces of the DataLoaders of DTS Pro Storage, such as
+  `IStoredFileBySlotDataLoader<InspectionFile, InspectionFileId>`. DTS Pro 0.85.0 writes no short names for these DataLoaders.
+
 ## [0.84.0] - 2026-12-26
 
 DTS Pro 0.84.0 comes out after this release.

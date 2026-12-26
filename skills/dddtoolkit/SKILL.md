@@ -577,8 +577,10 @@ An application with a table of its files uses Storage of DTS Pro (`DylansTechSta
 `[StoredFileAggregate<StoredFileId>]`, kinds as `FileKind` in code, `StorageService.StartUploadAsync` and
 `CompleteUploadAsync` for an upload (`CompleteUploadAsync(id, kind, target)` in the command that owns the slot), slots for one file per target, `UsageAsync`, and `StorageSweep` for the clean-up.
 With `AddStorageTenancy`, `StorageSweep` runs once in each active or suspended tenant, as system work in that tenant. The sweep skips an archived tenant. Write no `[RowAccess]` rule for the sweep.
-The package `DylansTechStack.Pro.Storage.DataLoaders` gives `StoredFileByIdDataLoader`, `StoredFileBySlotDataLoader`
-(key `FileSlot(kind, targetId)`) and `StoredFileUrlDataLoader`, registered with `services.AddStorageDataLoaders()`.
+The package `DylansTechStack.Pro.Storage.DataLoaders` has three DataLoaders, registered with `services.AddStorageDataLoaders()`.
+A handler takes the generic interface with the stored file class of its module: `IStoredFileByIdDataLoader<InspectionFile, InspectionFileId>`,
+`IStoredFileBySlotDataLoader<InspectionFile, InspectionFileId>` (key `FileSlot(kind, targetId)`) or
+`IStoredFileUrlDataLoader<InspectionFile, InspectionFileId>`. Write no `[assembly: TemplateFacadeName]` line for them.
 `StorageOptions.PathPrefix` sets the first segment of every new object path, such as `tenancy`. Each module that
 shares a bucket sets its own prefix. In a host with two modules that store files, each module calls
 `services.AddStorage<InspectionFile>(options => ...)` with its stored file class, so each class has its own kinds and prefix.
