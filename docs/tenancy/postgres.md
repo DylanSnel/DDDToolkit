@@ -621,9 +621,10 @@ The policies and your rules call these SQL functions:
 - The export writes a `STABLE` or `IMMUTABLE` function of the contribution that Postgres cannot inline as a PL/pgSQL
   block around one `SELECT`, with `plan_cache_mode = force_generic_plan`. `current_seat()` is an example. A server
   connection plans such a function at its first call and uses that plan for every later call. The function reads the
-  rows again at every call.
-- `fellow_seats()` stays `LANGUAGE sql`. The export writes that function after the functions of the other modules. See
-  [What a contribution writes](../row-level-security.md#what-a-contribution-writes) for `KeepsPlan`.
+  rows again at every call. See [What a contribution writes](../row-level-security.md#what-a-contribution-writes) for
+  `KeepsPlan`.
+- `fellow_seats()` stays `LANGUAGE sql`. The export writes that function as a statement of its own, without
+  `KeepsPlan`.
 - Signed-in users and the scoped system role may run them. `anon` may not. The table says where a function differs.
 - **Live** means a period that holds at the database's `now()`. The application's clock stamps a grant's start, so
   keep the two clocks in step. While the database clock runs behind, the policies do not see a new grant as live
