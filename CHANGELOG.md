@@ -22,6 +22,19 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 - An application needs no `[assembly: UsesError(typeof(NotFound<Client>))]` for an error that a service of DTS Pro returns,
   when the package is built with this version. `SchemaErrorCodes.ToJson` writes the codes of the generic errors of these
   services, such as `Clients.Contact.NotFound`, into `error-codes.json`.
+- `[Unique]` on a property of an aggregate root or a child entity makes a unique index and names its refusal.
+  `[Unique<BerthNumberTaken>(nameof(HarborId))]` replaces `HasIndex(...).IsUnique().RefusesAs(...)` in the context.
+  `[Unique]` without an error refuses with `Duplicate<T>`. On a child entity the index starts with the foreign key to the
+  owner. `NullsAreEqual` gives `NULLS NOT DISTINCT` on Postgres.
+- `RefusesAs(error)` on an index takes the code, the message, the kind and the field from an error, such as
+  `RefusesAs(new BerthNumberTaken())`.
+- `Product.Sku` of the webshop sample is `[Unique]`. `POST /products` returns a 409 with the code
+  `Catalog.Product.Duplicate` for a SKU that exists.
+
+### Fixed
+
+- The refusal of a unique index has a `Field` when the error of the index names one. Before, an index could declare only
+  a code, a message and a kind, so a form could not show the message next to its input.
 
 ### Changed
 

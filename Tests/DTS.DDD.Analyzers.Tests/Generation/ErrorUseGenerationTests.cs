@@ -31,6 +31,31 @@ public class ErrorUseGenerationTests
     }
 
     [Fact]
+    public void A_property_marked_unique_gives_the_duplicate_of_its_class()
+    {
+        var result = Run(
+            """
+            public sealed record NumberTaken() : ConflictError("Shop.Seat.Number-Taken", "Taken.");
+
+            public sealed class Seat
+            {
+                [Unique] public int Row { get; private set; }
+                [Unique(nameof(Row))] public int Letter { get; private set; }
+            }
+
+            public sealed class Table
+            {
+                [Unique<NumberTaken>] public int Number { get; private set; }
+            }
+            """);
+
+        result.ShouldCompile();
+        var source = result.Source("DDDToolkitErrorUses");
+        source.Should().Contain("[assembly: global::DTS.DDD.Results.UsesErrorAttribute(typeof(global::DTS.DDD.Results.Duplicate<global::Shop.Seat>))]");
+        source.Split("Duplicate<").Should().HaveCount(2, "the class gets one attribute, and an error of the application gets none");
+    }
+
+    [Fact]
     public void A_type_parameter_of_a_method_a_private_type_and_a_target_typed_new_get_no_attribute()
     {
         var result = Run(
