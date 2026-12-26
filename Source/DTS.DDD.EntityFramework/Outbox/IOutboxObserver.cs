@@ -9,6 +9,8 @@ namespace DTS.DDD.EntityFramework.Outbox;
 /// The processor calls each observer once per batch, after the batch has saved the "processed" mark of every
 /// message in <paramref name="events"/>. The list holds the domain events in delivery order, also events that
 /// the integration event map does not publish. An observer runs after the sinks and the in-process dispatch.
+/// With <c>OutboxOptions.DeliverInParallel</c> a turn of one key delivers one message, so the processor calls each
+/// observer once per turn with one event.
 /// </para>
 /// <para>
 /// The processor logs an exception that an observer throws and continues. The messages stay delivered and get

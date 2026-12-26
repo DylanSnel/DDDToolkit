@@ -369,7 +369,8 @@ public sealed class ScreenPush(ITopicEventSender sender) : IOutboxObserver
 An observer differs from a sink in four ways:
 
 - The processor calls an observer once per batch, with the events of every message whose `ProcessedAt` the batch
-  saved. A sink gets one call per message.
+  saved. A sink gets one call per message. With `DeliverInParallel` a turn of one key delivers one message, so the
+  observer gets one call per message there too.
 - An observer receives the domain event. It also receives events that the integration event map does not publish.
 - The processor calls the observers after the sinks and after the in-process dispatch. A message that failed is not
   in the list.

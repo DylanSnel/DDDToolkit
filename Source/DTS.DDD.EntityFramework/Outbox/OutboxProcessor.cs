@@ -674,6 +674,8 @@ public sealed class OutboxProcessor<TContext> where TContext : DbContext
         {
             message.Attempts++;
         }
+
+        return domainEvent;
     }
 
     private async Task SendToSinksAsync(OutboxMessage message, IDomainEvent domainEvent, OutboxOptions outbox, IIntegrationEventSink?[] sinks, CancellationToken cancellationToken)
@@ -692,11 +694,10 @@ public sealed class OutboxProcessor<TContext> where TContext : DbContext
         if (published is null)
         {
             _logger.LogDebug("Outbox message {MessageId} ({EventName}) is mapped as not published; no sink was called.", message.Id, message.EventName);
-            return domainEvent;
+            return;
         }
 
         await PublishAsync(published, outbox, sinks, cancellationToken).ConfigureAwait(false);
-        return domainEvent;
     }
 
     /// <summary>
