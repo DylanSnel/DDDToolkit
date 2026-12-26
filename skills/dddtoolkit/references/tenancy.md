@@ -113,7 +113,7 @@ public sealed partial class ShopSeat
    `SeatService.SeatOverview`, `OrganizationService.UnitInTree`.
    A handler takes the interface of a service, never the class: `GrantRoleHandler(ISeatService seats)`. The generator
    writes an alias of each interface beside the class: `ITenantService`, `IOrganizationService`, `ISeatService`,
-   `IRoleService`, `IInvitationService`, `ITenantDomainService`, `IJoinService`, and in DTS Pro's other packages `IStorageService` and
+   `IRoleService`, `IInvitationService`, `ITenantDomainService`, `IJoinService`, and in the Communication package of DTS Pro
    `INotificationService`. The registrations register each interface to the class of the same scope.
    `TenancyAccessManager` has no interface yet.
    The stores the services save through are interfaces (`ITenancyRepositories<...>`, `IInvitationRepository<...>` in

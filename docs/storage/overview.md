@@ -79,7 +79,8 @@ classDiagram
   `seat-photo`, the target type `seat` and the id of Ada's seat.
 - **A file kind** is declared in code. `seat-photo` takes one PNG or JPEG of at most 5 MB per seat.
 - **`StorageService`** starts and completes uploads, removes files, signs read URLs and counts the usage. A handler
-  takes its interface `IStorageService`, which `AddStorageEntityFramework` registers to the same instance.
+  takes the interface with the stored file class and its id class, such as `IStorageService<StoredFile, StoredFileId>`.
+  `AddStorageEntityFramework` registers the interface to the same instance.
 - **`StorageSweep`** deletes objects and marks orphans. It runs in the background or from a job of the application.
 - **`IFileTargets`** tells the sweep which seats still exist. The application registers one per target type.
 - **`IFileContexts`** gives a context, such as a project, its name and state for the storage screen.
@@ -175,16 +176,9 @@ services.AddStorage<InspectionFile>(options =>
 });
 ```
 
-The host references both modules, so the host sees two classes with the name `StorageService`. The build reports
-[DDD00075](../diagnostics.md#ddd00075) for each name that both modules have. One module gives its classes other names:
-
-**Inspections/Domain/Module.cs**
-
-```csharp
-[assembly: TemplateFacadeName("StorageService", "InspectionStorage")]
-[assembly: TemplateFacadeName("IStorageService", "IInspectionStorage")]
-[assembly: TemplateFacadeName("StorageSweep", "InspectionSweep")]
-```
+A handler of the inspections takes `IStorageService<InspectionFile, InspectionFileId>` of `DTS.Storage.Services`. A handler of
+the seats takes `IStorageService<StoredFile, StoredFileId>`. The two modules need no `[assembly: TemplateFacadeName]` line for
+Storage.
 
 - `StorageService` and `StorageSweep` of a class use the kinds and the settings of that class.
 - A class without its own call uses the settings of `AddStorage(options => ...)`. When two modules both call this overload,
@@ -219,6 +213,8 @@ sequenceDiagram
 var upload = await storage.StartUploadAsync(
     HarborFileKinds.SeatPhoto.Name, new FileTarget("seat", seat.Value), name, contentType, byteSize, cancellationToken);
 ```
+
+`storage` is the `IStorageService<StoredFile, StoredFileId>` that the handler takes in its constructor.
 
 - The object path is `{tenant id}/{kind}/{file id}/{name}`, such as `0193…/seat-photo/0194…/ada.png`.
 - With `PathPrefix = "tenancy"` the path is `tenancy/{tenant id}/{kind}/{file id}/{name}`. A row from before the prefix
