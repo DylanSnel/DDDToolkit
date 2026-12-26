@@ -22,7 +22,8 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
   Tenancy.
 - The agent skill describes the licences of a seat in DTS Pro Tenancy.
 - The page [Push messages to phones](docs/communication/phone-push.md) and the agent skill describe `AddExpoPush` of DTS Pro
-  Communication.
+  Communication. The page and the skill register the phone in a handler as system work, because the row can belong to the
+  previous person on the phone.
 
 ## [0.77.1] - 2026-12-25
 
