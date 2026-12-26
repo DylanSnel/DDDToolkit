@@ -162,8 +162,9 @@ var facts = new FeatureFacts(TenantFeatureFacts.Of(now, controls[tenant], switch
 var decisions = catalogue.Select(feature => FeatureDecision.Of(feature, facts, now)).ToList();
 ```
 
-- An operator works outside the tenants, so the queries leave out the tenant filter. A `[RowAccess]` rule on each table
-  decides which operator reads the rows.
+- The request carries `[Operator]` or `[RequiresOperatorPermission]`. The query reads the rows of several tenants with
+  `IgnoreTenantFilter()` of `DTS.Tenancy.EntityFramework`. A `[RowAccess]` rule on each table lets the token role of the operators
+  read the rows.
 - `FeatureService.ListRulesAsync` returns the rules in the [order of the release rules](./rules.md#order-of-the-release-rules).
 
 ## Features per resource

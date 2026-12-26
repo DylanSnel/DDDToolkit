@@ -28,9 +28,9 @@ public sealed class OrderLineProductStub
 /// <para>
 /// Not for a schema that also has Catalog's <c>Product</c>: two types of one name. The storefront
 /// service, which runs both modules, joins the two in-process instead, with an <c>[ObjectType&lt;OrderLine&gt;]</c>
-/// class of its own. So this part is asked for, and described here by hand: what HotChocolate's generator
-/// finds in a project, a type class or a static partial class with <c>[ObjectType&lt;T&gt;]</c>, it registers
-/// in every schema the project is part of.
+/// class of its own. So this part is asked for, and described here by hand. A static partial class with
+/// <c>[GraphQLSchema("ordering")]</c> and <c>[ObjectType&lt;OrderLine&gt;]</c> does not fit: its field would have the
+/// name of the storefront's field, and HotChocolate keeps one of the two.
 /// </para>
 /// </remarks>
 public static class ProductStubGraphQL

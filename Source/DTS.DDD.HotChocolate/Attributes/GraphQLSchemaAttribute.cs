@@ -57,9 +57,9 @@ namespace DTS.DDD.HotChocolate.Attributes;
 public class GraphQLSchemaAttribute : Attribute
 {
     /// <summary>
-    /// Marks a class whose methods carry <c>[Query]</c>, <c>[Mutation]</c> or <c>[Subscription]</c> as they do anywhere
-    /// else, or a class marked <c>[ObjectType&lt;T&gt;]</c>. HotChocolate's generator registers them in every schema, and <see cref="Interceptors.SchemaFieldsInterceptor"/>
-    /// removes them from every schema but the one named <paramref name="name"/>. An application may derive an attribute
+    /// Marks a class whose methods carry <c>[Query]</c>, <c>[Mutation]</c> or <c>[Subscription]</c>, or a class marked
+    /// <c>[ObjectType&lt;T&gt;]</c>. HotChocolate's generator registers the fields of both in every schema, and
+    /// <see cref="Interceptors.SchemaFieldsInterceptor"/> removes the fields from every schema but the one named <paramref name="name"/>. An application may derive an attribute
     /// of its own: <c>public sealed class OperatorSchemaAttribute() : GraphQLSchemaAttribute("operator");</c>.
     /// </summary>
     /// <param name="name">The name of the schema the class belongs to.</param>
