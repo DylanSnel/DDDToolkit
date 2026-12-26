@@ -10,6 +10,10 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 
 ## [Unreleased]
 
+### Added
+
+- The Clients pages and the agent skill describe the types of a client and `MergeAsync`, which come out with DTS Pro 0.87.0.
+
 ## [0.86.0] - 2026-12-26
 
 DTS Pro 0.86.0 comes out after this release.

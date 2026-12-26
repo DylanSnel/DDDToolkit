@@ -19,6 +19,8 @@ The client has the contact Tove and the location Pier 12.
   from the register and when the application read them.
 - **Parent.** An organization can have an organization above it, on any number of levels. The service refuses a cycle.
   A client takes no values from the client above it.
+- **Types.** An application can let each tenant keep a list of types, such as Customer and Supplier. A client can have
+  several types. The types are optional.
 - **Contacts.** A contact has a name, a job title, an email address and a phone number. A client has at most one default
   contact and one billing contact. The application adds its own properties to its contact class, such as the topics for
   which Harbor Works calls a contact.
@@ -27,8 +29,9 @@ The client has the contact Tove and the location Pier 12.
 - **Log.** A note, a phone call or a meeting is a row in the log of a client. The package has no method that changes or
   deletes a row. The log is optional.
 
-A client is never deleted. `DeactivateAsync` sets `IsActive` to `false`. A record of another module, such as a project,
-keeps the id of the client.
+`DeactivateAsync` sets `IsActive` of a client to `false`. A record of another module, such as a project, keeps the id of the
+client. `MergeAsync` is the only method that deletes a client. `MergeAsync` makes one client of two, and raises an event with
+both ids.
 
 Clients has no permissions. The application puts an access attribute on its request, such as
 `[RequiresPermission("clients.manage")]`. The access check refuses a caller without the permission. `DTS.Clients.Tenancy`
@@ -60,11 +63,18 @@ classDiagram
         Kind, Body
         OccurredAt
     }
+    class ClientType {
+        <<aggregate>>
+        Key, Name, IsActive
+    }
     class IClientService
     class IClientNoteService
+    class IClientTypeService
     class Project
     IClientService --> Client : reads and changes
     IClientNoteService --> ClientNote : adds
+    IClientTypeService --> ClientType : keeps the list
+    Client --> ClientType : many types
     Client --> ClientContact : many contacts
     Client --> ClientLocation : many locations
     Client --> Client : one parent
@@ -74,16 +84,18 @@ classDiagram
     classDef good fill:#1f8a5b26,stroke:#1f8a5b
     classDef muted fill:none,stroke:#9a9ab5,stroke-dasharray:4 3,color:#9a9ab5
     cssClass "Client" strong
-    cssClass "IClientService,IClientNoteService" good
+    cssClass "IClientService,IClientNoteService,IClientTypeService" good
     cssClass "Project" muted
 ```
 
 - **The client** is the application's class, declared with a template. Harbor Works adds a payment term to it.
+- **A type** says what a client is for the tenant, such as a supplier.
 - **A contact** is a person at the client, such as Tove, who receives the invoices.
 - **A location** is a place of the client, such as the quay Pier 12.
 - **A note** is a line in the log, such as a phone call with Tove about the planning.
 - **`IClientService`** creates and changes clients, contacts and locations.
 - **`IClientNoteService`** adds notes.
+- **`IClientTypeService`** creates, renames and removes types.
 - **`ICompanyRegister`** finds companies, such as Eastport Authority, for the form of a client.
 
 ## The packages
@@ -91,11 +103,11 @@ classDiagram
 | Package | Contents |
 |---|---|
 | `DylansTechStack.Pro.Clients.Abstractions` | The value objects, such as `ClientName`, `PostalAddress` and `GeoPoint`. A contracts project can reference this package. |
-| `DylansTechStack.Pro.Clients` | The templates, `IClientService`, `IClientNoteService`, the domain events and the errors. The package contains no database code. |
-| `DylansTechStack.Pro.Clients.EntityFramework` | The tables `Clients`, `ClientContacts`, `ClientLocations` and `ClientNotes`, the repositories and the registration of the services. |
+| `DylansTechStack.Pro.Clients` | The templates, `IClientService`, `IClientNoteService`, `IClientTypeService`, the domain events and the errors. The package contains no database code. |
+| `DylansTechStack.Pro.Clients.EntityFramework` | The tables `Clients`, `ClientContacts`, `ClientLocations`, `ClientNotes` and `ClientTypes`, the repositories and the registration of the services. |
 | `DylansTechStack.Pro.Clients.DataLoaders` | GreenDonut DataLoaders for clients, contacts, locations, notes, the clients below a client and the clients above it. |
 | `DylansTechStack.Pro.Clients.Kvk` | The Dutch trade register as the company register, through the Zoeken API of the KVK. |
-| `DylansTechStack.Pro.Clients.Tenancy` | The tenant on every new client and note. |
+| `DylansTechStack.Pro.Clients.Tenancy` | The tenant on every new client, note and type. |
 
 ## Clients in one module of the application
 
