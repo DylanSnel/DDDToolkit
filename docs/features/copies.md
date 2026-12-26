@@ -42,22 +42,45 @@ through `IFeatures`.
 The module Projects registers three things:
 
 - `AddFeatures` adds the features of the module to the catalogue.
-- `AddFeatureCopy` stores the copy in the context of the module.
+- `AddFeatureCopy` stores the copy in the context of the module, and registers the two handlers that write the copy.
 - `AddFeatureAccess` registers the check of `[RequiresFeature]`.
 
 **Projects.Infrastructure/ProjectsInfrastructure.cs**
 
 ```csharp
 services.AddFeatures(options => options.AddFrom(typeof(ProjectFeatures)));
-services.AddFeatureCopy<IProjectsRequest, ProjectsContext>();
+services.AddFeatureCopy<IProjectsRequest, ProjectsContext, TenantFeaturesChangedV1, FeatureRulesChangedV1>("projects");
 services.AddFeatureAccess<IProjectsRequest>();
 ```
 
-The context of the module maps the table with `modelBuilder.AddFeatureCopy()`. The export writes row level security
+`TenantFeaturesChangedV1` and `FeatureRulesChangedV1` are the [integration events](../integration-events.md) of the module
+Features. [Publish the facts](#publish-the-facts) has the code of both events.
+
+The context of the module maps the table with `modelBuilder.AddFeatureCopy()`, and the inbox with
+`modelBuilder.AddDomainEventInbox(Database)`. The export writes row level security
 (RLS) for `FeatureCopies` that lets only system work read and write the rows.
 
-The module Features publishes the facts after a change, in the [integration event](../integration-events.md)
-`TenantFeaturesChangedV1` of its contracts project. `IFeatureFactsReader` reads the facts from the tables of Features.
+## Publish the facts
+
+The contracts project of the module Features declares two integration events. `ITenantFeaturesChanged` marks the event with
+the facts of one tenant, and `IFeatureRulesChanged` marks the event with the rules. `AddFeatureCopy` of another module reads
+the property `Features` of these interfaces.
+
+**Features.Contracts/TenantFeaturesChangedV1.cs**
+
+```csharp
+[IntegrationEvent]
+public sealed record TenantFeaturesChangedV1(TenantId Tenant, TenantFeatureFacts Features) : ITenantFeaturesChanged;
+```
+
+**Features.Contracts/FeatureRulesChangedV1.cs**
+
+```csharp
+[IntegrationEvent]
+public sealed record FeatureRulesChangedV1(FeatureRuleFacts Features) : IFeatureRulesChanged;
+```
+
+The module Features publishes `TenantFeaturesChangedV1` after a change. `IFeatureFactsReader` reads the facts from the tables of Features.
 `ReadTenantAsync` reads the facts of one tenant, and `ReadRulesAsync` reads the rules. The package raises the [domain
 events](../domain-events.md) `FeatureSwitched`, `FeatureControlChanged` and `LabelAssignmentChanged` for a tenant. These
 events share the interface `ITenantFeatureEvent`, which has the tenant as text.
@@ -96,25 +119,32 @@ services.AddDDDToolkitEntityFramework(options => options.UseOutbox<FeaturesConte
 
 The outbox sends an event only when a mapping exists for it.
 
-In Projects, a handler of `TenantFeaturesChangedV1` calls `SetTenantAsync` of `IFeatureCopy<IProjectsRequest>`, which
-writes the facts to `FeatureCopies`.
+A second mapping turns `FeatureRuleChanged` into `FeatureRulesChangedV1` with the result of `ReadRulesAsync`.
 
-**Projects.Infrastructure/SyncTenantFeatures.cs**
+## Write the copy
+
+`AddFeatureCopy` registers a handler of each event with the inbox of Projects. The handlers write the facts and the rules to
+`FeatureCopies`. The argument `"projects"` gives the handlers the consumer names `projects.tenant-features` and
+`projects.feature-rules` in the inbox. Keep the argument the same. A new name makes the inbox handle old messages again.
+
+The handlers need system work in the tenant of the event. The module begins that work with `Around`. See [Who the handlers
+run as](../integration-events.md#who-the-handlers-run-as).
+
+**Projects.Infrastructure/ProjectsInfrastructure.cs**
 
 ```csharp
-[IntegrationEventConsumer("projects.tenant-features")]
-public sealed class SyncTenantFeatures(IFeatureCopy<IProjectsRequest> copy) : IIntegrationEventHandler<TenantFeaturesChangedV1>
-{
-    public Task HandleAsync(TenantFeaturesChangedV1 contract, IntegrationEventMessage message, CancellationToken cancellationToken)
-        => copy.SetTenantAsync(contract.Features, cancellationToken);
-}
+services.AddModuleIntegrationEvents<ProjectsContext>(module => module
+    .Around((provider, message, contract) => contract is TenantFeaturesChangedV1 changed
+        ? provider.GetRequiredService<TenancyAccessManager>().BeginSystemIn(changed.Tenant, scope: IFeatureScope.SystemScope)
+        : provider.GetRequiredService<TenancyAccessManager>().BeginSystem(IFeatureScope.SystemScope)));
 ```
 
-- The module registers the handler with `AddModuleIntegrationEvents`. The method `Around` of that registration begins
-  system work in the tenant of the event, and the handler runs in that system work. See [Who the handlers run
-  as](../integration-events.md#who-the-handlers-run-as).
-- A second event carries the rules. A mapping turns `FeatureRuleChanged` into a contract with the result of
-  `ReadRulesAsync`, and the handler of that contract calls `SetRulesAsync`.
+- A module that does more after a change writes a handler of `TenantFeaturesChangedV1` with a consumer name that no other
+  handler of the module has. For example, Projects creates the project fields of a tenant after the grant of a feature. The
+  handler of the package still writes the copy.
+- A module with one event for the facts and the rules calls `AddFeatureCopy<IProjectsRequest, ProjectsContext>()`, which
+  registers no handler. The handler of that module calls `SetTenantAsync` and `SetRulesAsync` of
+  `IFeatureCopy<IProjectsRequest>`.
 - The contract has the time at which the read of the facts began. The copy skips facts that were read earlier than the
   facts it holds, so two events can arrive in any order. The hosts that publish the events need clocks that are in sync.
 - Code of the module takes `IFeatures<IProjectsRequest>`. That interface reads the copy, and it reads the tables when
