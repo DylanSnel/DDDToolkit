@@ -90,6 +90,8 @@ public sealed class RegisterPhoneHandler(INotificationService notifications, ICu
 
 - A new token with the same install id replaces the old token, so one phone has one row.
 - When Rhea signs in on the phone of Leo, the row moves to Rhea. Leo gets no messages on that phone.
+- With row level security (RLS), Rhea may not change the row of Leo. The handler then registers the phone as system work, see
+  [Row level security](#row-level-security).
 - A token without the form `ExponentPushToken[...]`, `ExpoPushToken[...]` or a uuid gets the refusal code
   `Communication.PushSubscription.Invalid`. An empty install id gets the same refusal code.
 - A phone that did not register for 21 days gets no messages. `CommunicationOptions.PushConfirmedWithin` changes the
@@ -141,23 +143,42 @@ Google. The delivery worker reads the receipt 15 minutes after the send.
 
 ## Row level security
 
-The worker reads the receipts of every owner in `IDeliveryWorkScope.BeginSweep`. With row level security (RLS) and
-`BeginSystemBypassingRowAccess()` in `BeginSweep`, your application gives system work the rows of `PushSubscriptions`:
+The table `PushSubscriptions` holds the push tokens of every person, so no signed-in person reads the table. Two kinds of
+system work use the rows:
+
+- `RegisterPhoneHandler` registers a phone as system work. When Rhea signs in on the phone of Leo, the handler finds and
+  changes the row of Leo. As Rhea, the handler finds no row, and the unique index on `InstallId` refuses a second row.
+- The delivery worker sends to the phones, and reads the receipts of every owner in `IDeliveryWorkScope.BeginSweep`.
 
 **Access/SystemWorkWritesEveryPushSubscription.cs**
 
 ```csharp
-[RowAccess<PushSubscription>(
-    RowOperations.Read | RowOperations.Change | RowOperations.Remove,
-    To = [RowAccessRoles.SystemIn, RowAccessRoles.System])]
+[RowAccess<PushSubscription>(RowOperations.All, To = [RowAccessRoles.SystemIn, RowAccessRoles.System])]
 public static partial class SystemWorkWritesEveryPushSubscription
 {
     public static bool Allows(PushSubscription subscription, IRowUser user) => true;
 }
 ```
 
-`SystemIn` lets the worker send a delivery in its tenant. `System` lets the worker read the receipts. Without `System` the worker writes
-an error to the log each round and deletes no phone after a receipt.
+`SystemIn` lets the handler register a phone and lets the worker send a delivery in its tenant. `System` lets the worker
+read the receipts with `BeginSystemBypassingRowAccess()`. Without `System` the worker writes an error to the log each
+round and deletes no phone after a receipt.
+
+In an application with [Tenancy](../tenancy/overview.md), the handler begins the system work in the tenant of the caller:
+
+```csharp
+var (tenant, seat) = (tenancy.CurrentTenant.Id, tenancy.CurrentTenant.Seat);
+using (tenancy.BeginSystemIn(tenant, scope: "notifications"))
+{
+    var registered = await notifications.RegisterExpoPushTokenAsync(
+        seat.ToString(), command.Token, command.InstallId, cancellationToken);
+    return registered.IsSuccess ? Result.Success() : registered.Error;
+}
+```
+
+The access check of the command runs before the handler, so only a caller with a seat registers a phone. The handler
+takes the owner from the caller and never from the command. The sample's module Notifications has this handler, the rules
+and a test in which a seat cannot read the tokens. The sample uses the seat id as the owner.
 
 ## Existing tables
 
