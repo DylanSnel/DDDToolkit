@@ -10,6 +10,12 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 
 ## [Unreleased]
 
+### Added
+
+- Diagnostic `DDD00132` warns about `INodeIdSerializer.Format` with a `Guid` as the id. For a `Guid` with a colon byte
+  (`0x3A`), the serializer of an identifier such as `OrderId` refuses that node id.
+- `docs/diagnostics.md`, `docs/graphql.md` and the agent skill describe DDD00132.
+
 ## [0.80.1] - 2026-12-26
 
 DTS Pro 0.80.1 comes out after this release. DTS Pro 0.80.0 does not come out.

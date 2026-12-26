@@ -183,6 +183,9 @@ internal static class KnownTypes
     /// <summary>HotChocolate's descriptor of an object type over a runtime type, which a Configure method receives.</summary>
     public const string ObjectTypeDescriptorOfT = "HotChocolate.Types.IObjectTypeDescriptor`1";
 
+    /// <summary>HotChocolate's writer and reader of Relay node ids.</summary>
+    public const string NodeIdSerializer = "HotChocolate.Types.Relay.INodeIdSerializer";
+
     /// <summary>HotChocolate's descriptor of one field of an object type.</summary>
     public const string ObjectFieldDescriptor = "HotChocolate.Types.IObjectFieldDescriptor";
 
