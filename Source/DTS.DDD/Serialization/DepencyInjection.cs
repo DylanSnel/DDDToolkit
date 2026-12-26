@@ -9,10 +9,9 @@ namespace DTS.DDD.Serialization;
 public static class DepencyInjection
 {
     /// <summary>
-    /// Teaches <see cref="DDDJsonSettings.DefaultSettings"/> about single value objects and strongly typed
-    /// ids, so they serialize as the value they wrap, leaves out the members with <c>[Internal]</c>, and blocks
-    /// direct deserialization of always valid twins. Calling it more than once is harmless: the converters are
-    /// added at most once.
+    /// Adds the DDDToolkit converters to <see cref="DDDJsonSettings.DefaultSettings"/>. A single value object and a
+    /// strongly typed id serialize as the value they wrap. The JSON leaves out the members with <c>[Internal]</c>.
+    /// The converters block direct deserialization of always valid twins. A second call adds no converter again.
     /// </summary>
     /// <param name="builder">The DDDToolkit builder.</param>
     /// <param name="jsonOptions">Optional further configuration, applied after the converters are in place.</param>

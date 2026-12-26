@@ -806,7 +806,8 @@ The analyzer checks such a property like any other declared property, so it need
 ## Hiding members
 
 `[Internal]` marks a member as infrastructure. The toolkit leaves the member out of equality, the Entity Framework
-mapping, the Newtonsoft contract resolver and the GraphQL schema.
+mapping, the System.Text.Json JSON of `AddDDDToolkitConverters()`, the Newtonsoft contract resolver and the GraphQL
+schema.
 
 ```csharp
 [Internal]
