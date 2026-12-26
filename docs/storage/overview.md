@@ -252,26 +252,54 @@ var stored = await storage.CompleteUploadAsync(file, "seat-photo", new FileTarge
 
 ### DataLoaders for files
 
-`DylansTechStack.Pro.Storage.DataLoaders` holds three GreenDonut DataLoaders over `StorageService`. The generator
-closes each DataLoader and its interface over the stored file class, in the project that declares the class.
-`services.AddStorageDataLoaders()` registers them per request scope. Each batch reads in a service scope of its own.
+`DylansTechStack.Pro.Storage.DataLoaders` holds three GreenDonut DataLoaders over `StorageService`. Each DataLoader and
+its interface take the stored file class and its id as type arguments. `services.AddStorageDataLoaders()` registers them
+per request scope for the stored file class of the module. Each batch reads in a service scope of its own.
 
 | DataLoader | Key | Value |
 |---|---|---|
-| `StoredFileByIdDataLoader` | `StoredFileId` | `Result<StoredFile>`, with `Storage.File.NotFound` for an id outside the caller's scope |
-| `StoredFileBySlotDataLoader` | `FileSlot(kind, targetId)` | The stored file in the slot, or `null` for an empty slot. One `SlotsAsync` call per kind. |
-| `StoredFileUrlDataLoader` | The stored file | `Result<Uri>`, with `Storage.File.NotFound` for a file that is not stored. One `SignUrlsAsync` call per batch. |
+| `IStoredFileByIdDataLoader<StoredFile, StoredFileId>` | `StoredFileId` | `Result<StoredFile>`, with `Storage.File.NotFound` for an id outside the caller's scope |
+| `IStoredFileBySlotDataLoader<StoredFile, StoredFileId>` | `FileSlot(kind, targetId)` | The stored file in the slot, or `null` for an empty slot. One `SlotsAsync` call per kind. |
+| `IStoredFileUrlDataLoader<StoredFile, StoredFileId>` | The stored file | `Result<Uri>`, with `Storage.File.NotFound` for a file that is not stored. One `SignUrlsAsync` call per batch. |
 
 A list of 40 seats with their photos reads the 40 slots with one statement and signs the URLs with one call:
 
+**Seats/GetSeatPhotoUrl.cs**
+
 ```csharp
-var photo = await slots.LoadAsync(new FileSlot("seat-photo", seat.Value), cancellationToken);
-var url = photo is null ? null : await urls.LoadRequiredAsync(photo, cancellationToken);
+using DTS.Storage.DataLoaders;
+using GreenDonut;
+
+namespace Harbor.Application.Seats;
+
+// Inside the namespace, so Result<T> is the toolkit's and not GreenDonut.Result<T>.
+using DTS.DDD.Results;
+
+[SignedIn]
+public sealed record GetSeatPhotoUrlQuery(SeatId Seat) : IResultQuery<Uri?>;
+
+public sealed class GetSeatPhotoUrlHandler(
+    IStoredFileBySlotDataLoader<StoredFile, StoredFileId> slots,
+    IStoredFileUrlDataLoader<StoredFile, StoredFileId> urls) : IResultQueryHandler<GetSeatPhotoUrlQuery, Uri?>
+{
+    public async ValueTask<Result<Uri?>> Handle(GetSeatPhotoUrlQuery query, CancellationToken cancellationToken)
+    {
+        var photo = await slots.LoadAsync(new FileSlot("seat-photo", query.Seat.Value), cancellationToken);
+        if (photo is null)
+        {
+            return (Uri?)null;
+        }
+
+        var url = await urls.LoadRequiredAsync(photo, cancellationToken);
+        return url.Map<Uri?>(signed => signed);
+    }
+}
 ```
 
-`slots` is an `IStoredFileBySlotDataLoader` and `urls` an `IStoredFileUrlDataLoader`, both taken by the handler's
-constructor. Only this package references GreenDonut, so an application with plain HTTP routes uses Storage without
-it.
+Several modules of one host can each store files. Each module takes the interfaces with its stored file class, for example
+`IStoredFileBySlotDataLoader<InspectionFile, InspectionFileId>` in a module for inspections. The module needs no
+`[assembly: TemplateFacadeName]` line for these DataLoaders. Only this package references GreenDonut, so an application
+with plain HTTP routes uses Storage without it.
 
 The category comes from the content type by a fixed map: `Image`, `Document`, `Spreadsheet`, `Presentation`, `Video`,
 `Audio`, `Archive` or `Other`. `FileCategories.Of("application/pdf")` returns `Document`.

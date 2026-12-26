@@ -10,6 +10,10 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 
 ## [Unreleased]
 
+## [0.85.0] - 2026-12-26
+
+DTS Pro 0.85.0 comes out after this release.
+
 ### Added
 
 - The generator writes `[assembly: UsesValidationCode(code, message)]` for each code that a value object adds in
@@ -25,6 +29,8 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 
 ### Changed
 
+- The page `storage/overview` and the agent skill show the generic interfaces of the DataLoaders of DTS Pro Storage, such as
+  `IStoredFileBySlotDataLoader<InspectionFile, InspectionFileId>`. DTS Pro 0.85.0 writes no short names for these DataLoaders.
 - The pages `clients/overview` and `clients/using-clients` and the agent skill describe Clients of DTS Pro without contact
   roles. The page `clients/using-clients` has the section "Properties of the application on a contact", with
   `ChangeContactAsync(client, contact, change, cancellationToken)` of `IClientService`.
