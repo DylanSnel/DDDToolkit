@@ -62,8 +62,8 @@ public readonly partial record struct MooringNumber
 [SingleValueObject<string>]
 public partial record CallSign
 {
-    /// <summary>A call sign over the given text, not yet checked.</summary>
-    public static CallSign Create(string value) => new(value);
+    /// <summary>A call sign over the given text without the spaces around it and in capitals, not yet checked.</summary>
+    public static CallSign Create(string value) => new((value ?? string.Empty).Trim().ToUpperInvariant());
 
     /// <inheritdoc />
     protected override void Validate(ValidationErrorBuilder errors)

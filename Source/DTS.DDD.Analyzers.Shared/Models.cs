@@ -296,6 +296,18 @@ internal sealed record SingleValueObjectDefinition(
     /// two never clash; the twin's conversion from the value is still written.
     /// </summary>
     public bool DeclaresConversion { get; init; }
+
+    /// <summary>
+    /// True when the author declared a static <c>Create</c> that takes the value and returns the record. A value that
+    /// a caller sent is then read through that method.
+    /// </summary>
+    public bool DeclaresCreateOverValue { get; init; }
+
+    /// <summary>
+    /// True when the <c>ISingleValue</c> that the project sees has <c>FromInput</c>. A DTS.DDD version older than
+    /// <c>FromInput</c> has no <c>FromInput</c>, and the generator writes none.
+    /// </summary>
+    public bool SingleValueFromInputAvailable { get; init; }
 }
 
 internal sealed record ValueObjectDefinition(

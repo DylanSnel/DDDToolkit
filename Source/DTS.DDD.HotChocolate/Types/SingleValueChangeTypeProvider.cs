@@ -41,7 +41,7 @@ public sealed class SingleValueChangeTypeProvider<T, TValue> : IChangeTypeProvid
 
         if (source == typeof(TValue) && target == typeof(T))
         {
-            converter = static value => T.FromValue((TValue)value!);
+            converter = static value => T.FromInput((TValue)value!);
             return true;
         }
 

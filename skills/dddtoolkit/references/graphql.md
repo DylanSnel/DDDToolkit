@@ -24,6 +24,9 @@ builder.Services
 
 - An identifier is its raw value in the schema (`OrderId` is `UUID`). Write no scalar or converter for an
   id or a single value object: the generated bindings have them.
+- A single value object with `public static EmailAddress Create(string value)` gets the argument of a field through
+  that `Create`. Trim or change the case there, and do not repeat it in a handler. Without such a `Create` the binding
+  calls the constructor. Entity Framework and JSON always read through the constructor.
 - Write HotChocolate's `Module` attribute with its namespace in a project that also declares the
   toolkit's `[assembly: Module]`: the two have one name.
 - Do not put a sample or an application in a namespace that starts with `DDDToolkit.`: code HotChocolate

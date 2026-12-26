@@ -36,4 +36,12 @@ public interface ISingleValue<TSelf, TValue>
     /// check, the always-valid twin validated.
     /// </summary>
     static abstract TSelf FromValue(TValue value);
+
+    /// <summary>
+    /// The type holding a <paramref name="value"/> that a caller sent, for example the argument of a GraphQL field.
+    /// A single value object that declares a static <c>Create</c> over its value is read through that method, so
+    /// what <c>Create</c> does to the value, such as trimming it, also happens to a value of a caller. Every other
+    /// type is read as <see cref="FromValue"/> reads it.
+    /// </summary>
+    static virtual TSelf FromInput(TValue value) => TSelf.FromValue(value);
 }

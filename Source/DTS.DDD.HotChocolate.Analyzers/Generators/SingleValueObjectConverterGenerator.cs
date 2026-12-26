@@ -62,7 +62,10 @@ public sealed class SingleValueObjectConverterGenerator : IIncrementalGenerator
 
         var singleValueObjects = context.SingleValueObjects()
             .Where(static definition => definition.CanGenerate)
-            .Select(static (definition, _) => new BindingTarget(definition.Type, definition.Value, definition.GraphQLSchemaType, IsEntityId: false));
+            .Select(static (definition, _) => new BindingTarget(definition.Type, definition.Value, definition.GraphQLSchemaType, IsEntityId: false)
+            {
+                ReadsThroughCreate = definition.DeclaresCreateOverValue,
+            });
 
         var targets = entityIds.Collect()
             .Combine(singleValueObjects.Collect())
@@ -116,12 +119,18 @@ public sealed class SingleValueObjectConverterGenerator : IIncrementalGenerator
                 {
                     using (writer.Block("public bool TryCreateConverter(global::System.Type source, global::System.Type target, global::HotChocolate.Utilities.ChangeTypeProvider root, [global::System.Diagnostics.CodeAnalysis.NotNullWhen(true)] out global::HotChocolate.Utilities.ChangeType? converter)"))
                     {
-                        EmitConversion(writer, type.FullyQualifiedName, valueType, "((" + type.FullyQualifiedName + ")value!).Value", "new " + type.FullyQualifiedName + "((" + valueType + ")value!)");
+                        // A value of a caller goes through the Create that the author declared, so a Create that trims
+                        // or changes the case also does so for the argument of a field.
+                        var fromValue = target.ReadsThroughCreate
+                            ? type.FullyQualifiedName + ".Create((" + valueType + ")value!)"
+                            : "new " + type.FullyQualifiedName + "((" + valueType + ")value!)";
+                        EmitConversion(writer, type.FullyQualifiedName, valueType, "((" + type.FullyQualifiedName + ")value!).Value", fromValue);
 
                         if (type.HasValidTwin)
                         {
                             writer.Line();
-                            EmitConversion(writer, type.ValidTwinFullyQualifiedName, valueType, "((" + type.ValidTwinFullyQualifiedName + ")value!).Value", "new " + type.ValidTwinFullyQualifiedName + "((" + valueType + ")value!)");
+                            var twinFromValue = "new " + type.ValidTwinFullyQualifiedName + "(" + (target.ReadsThroughCreate ? fromValue : "(" + valueType + ")value!") + ")";
+                            EmitConversion(writer, type.ValidTwinFullyQualifiedName, valueType, "((" + type.ValidTwinFullyQualifiedName + ")value!).Value", twinFromValue);
                         }
 
                         writer.Line();
@@ -355,6 +364,9 @@ public sealed class SingleValueObjectConverterGenerator : IIncrementalGenerator
 
     private sealed record BindingTarget(TypeDeclarationInfo Type, ValueTypeInfo Value, string? GraphQLSchemaType, bool IsEntityId)
     {
+        /// <summary>Whether the type declares a static <c>Create</c> over its value, which then reads the value of a caller.</summary>
+        public bool ReadsThroughCreate { get; init; }
+
         /// <summary>
         /// Whether a Relay node id can carry this type: an identifier over a value HotChocolate can write
         /// into a node id. A single value object is not an identity, so it never gets one.

@@ -251,6 +251,65 @@ input SeatReservationInput {
 }
 ```
 
+### A value object with a Create that changes the value
+
+A single value object can declare a static `Create` that takes the value and returns the value object. The binding
+reads the argument of a field through that `Create`. The example trims an email address and writes it in lower case:
+
+```csharp
+[SingleValueObject<string>]
+public partial record EmailAddress
+{
+    public static EmailAddress Create(string value) => new(value.Trim().ToLowerInvariant());
+
+    protected override void Validate(ValidationErrorBuilder errors)
+    {
+        if (Value != Value.ToLowerInvariant() || !Value.Contains('@'))
+        {
+            errors.Add("An email address is in lower case and has an @.", nameof(Value), "NotAnEmailAddress", Value);
+        }
+    }
+}
+```
+
+```graphql
+{ echoEmailAddress(address: " Ada@Harbor.example ") }
+```
+
+The resolver receives `ada@harbor.example`. Without the `Create`, the binding calls the constructor, the value object
+keeps `" Ada@Harbor.example "` and `Validate` refuses it.
+
+The diagram shows the two routes of an argument to `Validate`. Purple is the `Create` of the value object, green is the
+value that `Validate` accepts, red is the value that `Validate` refuses, and grey is the route without a `Create`.
+
+```mermaid
+flowchart LR
+    argument["<b>Argument</b><br/><small>' Ada@Harbor.example '</small>"]
+    create["<b>EmailAddress.Create</b><br/><small>trims, lower case</small>"]
+    constructor["<b>Constructor</b><br/><small>no Create of this shape</small>"]
+    accepted["<b>Validate</b><br/><small>ada@harbor.example</small>"]
+    refused["<b>Validate</b><br/><small>' Ada@Harbor.example '</small>"]
+    argument --> create --> accepted
+    argument -.-> constructor -.-> refused
+    classDef strong fill:#5b2ec933,stroke:#5b2ec9,stroke-width:2px
+    classDef good fill:#1f8a5b26,stroke:#1f8a5b
+    classDef muted fill:none,stroke:#9a9ab5,stroke-dasharray:4 3,color:#9a9ab5
+    classDef bad fill:#c93c3c24,stroke:#c93c3c
+    class create strong
+    class accepted good
+    class constructor muted
+    class refused bad
+```
+
+- The binding uses a `Create` with one parameter of the value type that returns the value object. The binding calls the
+  constructor for a `Create` of another shape.
+- The always-valid twin is read through the same `Create` and validated after it.
+- An identifier is read through its constructor.
+- Entity Framework and `System.Text.Json` read a stored value through the constructor. A `Create` does not change a
+  value that comes from a column or from JSON.
+- A value object of a project without the HotChocolate package goes through `ISingleValue<TSelf, TValue>.FromInput`.
+  The generator implements `FromInput` with the `Create`. See [Binding ids from other projects](#binding-ids-from-other-projects).
+
 ## The default scalar mapping
 
 When a type has no `[GraphQLType<T>]` attribute, the generator picks the schema type from the CLR type that the id
