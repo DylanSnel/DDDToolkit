@@ -990,6 +990,9 @@ A script never merges a policy that you wrote by hand, permissive or restrictive
 drops and makes only the policies it made, which it finds by their comment. A restrictive policy of yours on the same
 table still holds every caller it names to its condition. So does a [restrictive rule](#restrictive-rules).
 
+The script stops at a policy for `SELECT` or `ALL` that you wrote by hand on the table of an entity when that entity has
+entities of its own. See [Entities of an entity](#entities-of-an-entity).
+
 The types of a hierarchy that Entity Framework maps to one table share that table's policies in the same way, and the
 policies of their entities' tables. A rule about a derived type holds only for that type's rows and for the rows of
 the types derived from it. Its condition also checks the table's discriminator. So a rule about priority orders says
@@ -1150,8 +1153,8 @@ root's rules against the root row that the entity belongs to:
 - A caller sees all of an aggregate or none of it. Entity Framework never loads half an aggregate.
 - A caller whose rules only let it read an order cannot add, change or remove the order's lines. This holds through
   Entity Framework, through your SQL, and through the Data API.
-- An entity of an entity, such as a line's parts, is read with its line and written under the order's rules. Its
-  policies reach the order through the line.
+- An entity of an entity, such as a line's parts, is read with its line and written under the order's rules. See
+  [Entities of an entity](#entities-of-an-entity).
 - A command that no rule grants to a role gets no policy for that role, and Postgres refuses the command.
 
 In the diagram, purple is the command, green is allowed and red is refused:
@@ -1248,6 +1251,59 @@ Postgres freezes a row that was written more than two billion transactions earli
 the transaction that wrote it, and that id can look like the id of a recent transaction. Adding an entity to such a
 row with only a `Create` rule then fails with an error, instead of the usual refusal. When the old id matches a
 transaction that is running at that moment, the insert is allowed.
+
+#### Entities of an entity
+
+A policy on the table of a line's parts reads the order directly when each part has the order's id. Entity Framework gives
+an owned entity a composite key by default, so the foreign key of a part has the columns `OrderLineOrderId` and `OrderLineId`.
+That foreign key guarantees that the line exists and belongs to the same order:
+
+```sql
+CREATE POLICY "OrderLinePart (select) for authenticated" ON "ordering"."OrderLinePart" FOR SELECT TO authenticated
+    USING (EXISTS (SELECT 1 FROM "ordering"."Orders" parent WHERE parent."Id" = "ordering"."OrderLinePart"."OrderLineOrderId"));
+```
+
+Postgres checks the policies of each table that a policy reads. A policy that also reads the lines makes Postgres
+check the policies of the lines for every part, and an insert of many parts becomes slow.
+
+In the diagram, purple is the table of the policy, green is the table that the policy reads, and grey is the table that
+the policy skips:
+
+```mermaid
+flowchart LR
+    part["<b>OrderLinePart</b><br/><small>OrderLineOrderId, OrderLineId</small>"]
+    line["<b>OrderLine</b><br/><small>OrderId, Id</small>"]
+    order["<b>Orders</b><br/><small>Id</small>"]
+    part -->|"policy"| order
+    part -.->|"foreign key"| line
+    line -.->|"foreign key"| order
+    classDef strong fill:#5b2ec933,stroke:#5b2ec9,stroke-width:2px
+    classDef good fill:#1f8a5b26,stroke:#1f8a5b
+    classDef muted fill:none,stroke:#9a9ab5,stroke-dasharray:4 3,color:#9a9ab5
+    class part strong
+    class order good
+    class line muted
+```
+
+The policy reads the lines as well, one table at a time, in these cases:
+
+- The key of the line is only its `Id`, or a column of the foreign key allows a null. The foreign key then does not
+  guarantee the order.
+- An [`IRowAccessContribution`](#policies-a-package-ships) has a policy for `SELECT` or `ALL` on the lines. That
+  policy then also narrows the parts. Set `ContributedPolicy.RepeatsTheRoot` when the same contribution has a policy
+  with the same condition on the orders. The parts then skip the lines.
+- No rule lets the role read the order.
+
+The script checks the database after it wrote the policies. It stops with an error in two cases:
+
+- The database has no validated foreign key from the parts to the lines.
+- The lines have a policy for `SELECT` or `ALL` that you wrote by hand. The policies of the parts would not check that
+  policy. Write the policy with an `IRowAccessContribution`.
+
+Do not add such a policy by hand after the script ran, because the check runs only with the script.
+
+A contribution finds the direct step in `EntityTableChain.ToRoot`, which `RowAccessModel.EntityTablesOf(root)` returns.
+`ToRoot` is `null` when the foreign keys do not have the root's key.
 
 ### Tables outside an aggregate
 
