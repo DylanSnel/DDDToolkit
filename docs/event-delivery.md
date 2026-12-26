@@ -347,7 +347,7 @@ observer suits work that may be lost, such as a push to the screens that are ope
 options.UseOutbox(outbox =>
 {
     outbox.RegisterEventsFromAssemblyContaining<Program>();
-    outbox.SendToModules();
+    outbox.SendInProcess();
     outbox.Observe<ScreenPush>();
 });
 ```
@@ -366,13 +366,39 @@ public sealed class ScreenPush(ITopicEventSender sender) : IOutboxObserver
 }
 ```
 
-An observer differs from a sink in four ways:
+The diagram shows one batch of the processor. Purple: the observer. Green: a delivered message. Grey: a message
+that failed and is not in the list of the observer.
+
+```mermaid
+flowchart LR
+    batch["<b>Batch</b><br/><small>claimed messages</small>"]
+    deliver["<b>Sinks and in-process dispatch</b><br/><small>one call per message</small>"]
+    ok["<b>Message 1</b><br/><small>delivered</small>"]
+    failed["<b>Message 2</b><br/><small>failed, tried again later</small>"]
+    marks["<b>Marks saved</b><br/><small>ProcessedAt</small>"]
+    observer["<b>Observer</b><br/><small>one call with message 1</small>"]
+    batch --> deliver
+    deliver --> ok
+    deliver --> failed
+    ok --> marks
+    marks --> observer
+
+    classDef strong fill:#5b2ec933,stroke:#5b2ec9,stroke-width:2px
+    classDef good fill:#1f8a5b26,stroke:#1f8a5b
+    classDef muted fill:none,stroke:#9a9ab5,stroke-dasharray:4 3,color:#9a9ab5
+    class observer strong
+    class ok good
+    class failed muted
+```
+
+An observer differs from a sink in these ways:
 
 - The processor calls an observer once per batch, with the events of every message whose `ProcessedAt` the batch
-  saved. A sink gets one call per message. With `DeliverInParallel` a turn of one key delivers one message, so the
-  observer gets one call per message there too. The calls of different keys run at the same time, each in a scope
-  of its own, so a singleton observer must be thread-safe. The next message of a key waits until the observers of
-  the previous message return, so a slow observer holds up that key.
+  saved. A sink gets one call per message.
+- With `DeliverInParallel` the processor delivers one message of a key at a time. The observer gets one call per
+  message there. The processor calls the observers for different keys at the same time. Each call runs in a separate
+  scope. A singleton observer must be thread-safe. The next message of a key waits until the observers of the
+  previous message return. A slow observer delays every later message of that key.
 - An observer receives the domain event. It also receives events that the integration event map does not publish.
 - The processor calls the observers after the sinks and after the in-process dispatch. A message that failed is not
   in the list.
@@ -380,8 +406,9 @@ An observer differs from a sink in four ways:
   and get no new attempt.
 
 An outbox with only an observer needs no sink and no `DispatchInProcess`. The processor marks each message delivered
-and gives it to the observers. An observer is resolved from the scope of the processor when it is registered there.
-Otherwise the processor constructs it with its constructor services. `Observe<TObserver>(Func<IServiceProvider,
+and gives it to the observers. The processor takes the observer from its scope when the observer is registered in the
+service collection. Otherwise the processor constructs the observer and injects the services of the observer's
+constructor. `Observe<TObserver>(Func<IServiceProvider,
 TObserver>)` and `Observe(IOutboxObserver)` register a factory or an instance.
 
 ## The outbox in detail

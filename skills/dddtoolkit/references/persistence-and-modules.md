@@ -238,11 +238,14 @@ Each row stores the event's name, which by convention is the module and the clas
 Renaming a stored event's class changes that name, so pin the old one with `[DomainEventName(...)]`,
 or the rows already written are orphaned.
 
-An observer gets the domain events that a batch of the processor delivered, once per batch:
-`outbox.Observe<TObserver>()` with a class that implements `IOutboxObserver` (`ObserveAsync(IReadOnlyList<ObservedEvent>
-events, ...)`, where `ObservedEvent` holds `MessageId`, `Event`, `AggregateType` and `AggregateId`). An exception in an
-observer is logged and does not fail a message, so use an observer for work that may be lost, such as a push to open
-screens, and a sink for work that must arrive. An outbox with only an observer needs no sink and no dispatch delegate.
+An observer gets the domain events that a batch of the processor delivered:
+
+- `outbox.Observe<TObserver>()` registers a class that implements `IOutboxObserver`.
+- The processor calls `ObserveAsync(IReadOnlyList<ObservedEvent> events, ...)` once per batch. `ObservedEvent` holds
+  `MessageId`, `Event`, `AggregateType` and `AggregateId`.
+- The processor logs an exception of an observer. The message stays delivered.
+- Use an observer for work that may be lost, such as a push to open screens. Use a sink for work that must arrive.
+- An outbox with only an observer needs no sink and no dispatch delegate.
 
 An event that is also a record, of what happened and who did it, is kept in an event log:
 `outbox.KeepEventLog(log => log.Keep<OrderPlaced>())` with `modelBuilder.AddEventLog(Database, keepFor: ...)`

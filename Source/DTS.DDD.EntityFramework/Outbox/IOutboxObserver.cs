@@ -7,15 +7,16 @@ namespace DTS.DDD.EntityFramework.Outbox;
 /// delivered. Register an observer with <c>outbox.Observe&lt;TObserver&gt;()</c>.
 /// <para>
 /// The processor calls each observer once per batch, after the batch has saved the "processed" mark of every
-/// message in <paramref name="events"/>. The list holds the domain events in delivery order, also events that
+/// message in the list. The list holds the domain events in delivery order, also events that
 /// the integration event map does not publish. An observer runs after the sinks and the in-process dispatch.
-/// With <c>OutboxOptions.DeliverInParallel</c> a turn of one key delivers one message, so the processor calls each
-/// observer once per turn with one event. Turns of different keys call observers at the same time, so a singleton
-/// observer must be thread-safe. The next message of a key starts after the observers of the turn return.
+/// With <c>OutboxOptions.DeliverInParallel</c> the processor delivers one message of a key at a time. The processor
+/// then calls each observer with one event. The processor calls the observers for different keys at the same time.
+/// A singleton observer must be thread-safe. The next message of a key starts after the observers of the previous
+/// message return.
 /// </para>
 /// <para>
-/// The processor logs an exception that an observer throws and continues. The messages stay delivered and get
-/// no new attempt, so an observer suits work that may be lost, such as a push to the screens that are open.
+/// The processor logs an exception that an observer throws and calls the next observer. The messages stay delivered
+/// and get no new attempt. Use an observer for work that may be lost, such as a push to the screens that are open.
 /// Use a sink for work that must reach its receiver.
 /// </para>
 /// </summary>

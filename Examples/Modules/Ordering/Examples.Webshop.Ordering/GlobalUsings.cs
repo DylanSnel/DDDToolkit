@@ -7,5 +7,6 @@ global using Examples.Webshop.Ordering.Domain.Services;
 global using Examples.Webshop.Ordering.Application.Orders;
 global using Examples.Webshop.Ordering.Application.CatalogPrices;
 global using Examples.Webshop.Ordering.Infrastructure.Persistence;
+global using Examples.Webshop.Ordering.Infrastructure.Outbox;
 global using Examples.Webshop.Ordering.Api;
 global using Examples.Webshop.Ordering.Api.GraphQL;

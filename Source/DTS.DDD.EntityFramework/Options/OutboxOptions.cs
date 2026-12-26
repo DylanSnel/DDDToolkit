@@ -203,10 +203,11 @@ public sealed class OutboxOptions
     public bool HasObservers => _observers.Count > 0;
 
     /// <summary>
-    /// Gives the domain events that a batch delivered to <typeparamref name="TObserver"/>, once per batch and
-    /// after the batch saved its marks. The observer is taken from the scope the processor runs in when it is
-    /// registered there, and otherwise constructed with its constructor services injected. An exception in the
-    /// observer is logged and does not fail a message; see <see cref="IOutboxObserver"/>.
+    /// Registers <typeparamref name="TObserver"/>. The processor calls <typeparamref name="TObserver"/> once per batch
+    /// with the domain events that the batch delivered, after the batch saved its marks. The processor takes the
+    /// observer from its scope when the scope has it. Otherwise the processor constructs the observer and injects the
+    /// constructor services. The processor logs an exception of the observer, and the message stays delivered. See
+    /// <see cref="IOutboxObserver"/>.
     /// </summary>
     public OutboxOptions Observe<TObserver>() where TObserver : IOutboxObserver
     {

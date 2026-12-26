@@ -147,8 +147,9 @@ public sealed class OutboxProcessor<TContext> where TContext : DbContext
         if (DispatchesInProcess(outbox) && _options.Dispatcher is null)
         {
             throw new InvalidOperationException(
-                $"The outbox processor has nowhere to deliver to. Call {nameof(DDDEntityFrameworkOptions.DispatchInProcess)}(...) to handle events inside this process, " +
-                $"or outbox.{nameof(OutboxOptions.SendTo)}<TSink>() to publish them to a transport, or outbox.{nameof(OutboxOptions.Observe)}<TObserver>().");
+                $"The outbox processor has nowhere to deliver to. Call {nameof(DDDEntityFrameworkOptions.DispatchInProcess)}(...) to handle events inside this process. " +
+                $"Call outbox.{nameof(OutboxOptions.SendTo)}<TSink>() to publish them to a transport. " +
+                $"Call outbox.{nameof(OutboxOptions.Observe)}<TObserver>() to give them to an observer.");
         }
     }
 
@@ -715,7 +716,7 @@ public sealed class OutboxProcessor<TContext> where TContext : DbContext
             }
             catch (Exception exception)
             {
-                _logger.LogError(exception, "Observer {Observer} failed on {Count} delivered outbox messages of {Context}; the messages stay delivered.", registration.Name, observed.Count, typeof(TContext).Name);
+                _logger.LogError(exception, "Observer {Observer} failed on {Count} delivered outbox messages of {Context}. The messages stay delivered.", registration.Name, observed.Count, typeof(TContext).Name);
             }
         }
     }
