@@ -26,6 +26,14 @@ DTS Pro 0.82.0 comes out after this release.
 - The agent skill names the clean-up, `Realtime.Cursor.Expired` and `IRealtimePublisher<TContext>` in "Live screens".
 - The page `how-a-request-is-checked` names the access file `20261226111029_access.projects.ddd.sql` of the Tenancy sample.
 
+## [0.81.1] - 2026-12-26
+
+DTS Pro 0.81.1 comes out after this release. The packages of the core have no change.
+
+### Changed
+
+- The page "Push messages to phones" and the agent skill say which members of `PushSubscription` a GraphQL schema has.
+
 ## [0.81.0] - 2026-12-26
 
 DTS Pro 0.81.0 comes out after this release.
