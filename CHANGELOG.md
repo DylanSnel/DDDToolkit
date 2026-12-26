@@ -10,6 +10,12 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 
 ## [Unreleased]
 
+### Fixed
+
+- `JsonSerializerOptions.AddDDDToolkitConverters()` leaves out the members with `[Internal]` of a value object, an entity and an id,
+  as the Newtonsoft.Json package does. The JSON of a value object with two or more members had `isValidated`, which changed after the first
+  read of `IsValid`. Equal value objects now give the same JSON.
+
 ## [0.86.0] - 2026-12-26
 
 DTS Pro 0.86.0 comes out after this release.
@@ -23,12 +29,6 @@ DTS Pro 0.86.0 comes out after this release.
   then reads no byte of the body. `TracedObjectStorage` starts the activity `storage read-range`.
 - A class of the application that implements `IObjectStorage` needs the two new methods.
 - The Storage page describes `StoreAsync`, and the Jobs pages describe `startAt` of `EnqueueAsync`, both of DTS Pro 0.86.0.
-
-### Fixed
-
-- `JsonSerializerOptions.AddDDDToolkitConverters()` leaves out the members with `[Internal]` of a value object, an entity and an id,
-  as the Newtonsoft.Json package does. The JSON of a value object with two or more members had `isValidated`, which changed after the first
-  read of `IsValid`. Equal value objects now give the same JSON.
 
 ## [0.85.0] - 2026-12-26
 
