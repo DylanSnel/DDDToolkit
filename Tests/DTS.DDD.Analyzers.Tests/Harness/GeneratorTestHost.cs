@@ -11,6 +11,7 @@ using CoreEventNamesGenerator = DTS.DDD.Analyzers.EventNamesGenerator;
 using CoreHandlersGenerator = DTS.DDD.Analyzers.HandlersGenerator;
 using CoreErrorCodeGenerator = DTS.DDD.Analyzers.ErrorCodeGenerator;
 using CoreErrorUseGenerator = DTS.DDD.Analyzers.ErrorUseGenerator;
+using CoreValidationCodeGenerator = DTS.DDD.Analyzers.ValidationCodeGenerator;
 using CoreSecretGenerator = DTS.DDD.Analyzers.SecretGenerator;
 using CoreValidatorGenerator = DTS.DDD.Analyzers.ValidatorGenerator;
 using CoreModuleContractsGenerator = DTS.DDD.Analyzers.ModuleContractsGenerator;
@@ -133,6 +134,7 @@ public sealed partial class GeneratorTestHost
         new CoreHandlersGenerator(),
         new CoreErrorCodeGenerator(),
         new CoreErrorUseGenerator(),
+        new CoreValidationCodeGenerator(),
         new CoreSecretGenerator(),
         new CoreValidatorGenerator(),
     ];

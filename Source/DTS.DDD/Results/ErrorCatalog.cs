@@ -95,6 +95,24 @@ public sealed class TemplateUsesErrorAttribute(Type template, Type error, params
 }
 
 /// <summary>
+/// A code that a value object of the assembly adds in <c>Validate(ValidationErrorBuilder)</c>. The generator of DTS.DDD writes
+/// one attribute for each <c>errors.Add(message, property, code, ...)</c> with a code of constants. The generator follows
+/// a method of the same project that <c>Validate</c> passes the builder to. <c>SchemaErrorCodes</c> of
+/// DTS.DDD.HotChocolate lists the code as an <see cref="InvalidError"/>.
+/// </summary>
+/// <param name="code">The full code, such as <c>Clients.Website-Invalid</c>.</param>
+/// <param name="message">The English text with its placeholders, or null when the text is not built from constants.</param>
+[AttributeUsage(AttributeTargets.Assembly, AllowMultiple = true)]
+public sealed class UsesValidationCodeAttribute(string code, string? message) : Attribute
+{
+    /// <summary>The full code.</summary>
+    public string Code { get; } = code;
+
+    /// <summary>The English text, or null.</summary>
+    public string? Message { get; } = message;
+}
+
+/// <summary>
 /// The errors that the core makes without an <c>[ErrorCode]</c> record: the <c>Access.*</c> refusals of
 /// <see cref="ToolkitRefusals"/>, the <c>Validation.*</c> codes of <see cref="RuleFailures"/>, <c>Validation.Value-Invalid</c>
 /// and <c>Result.NotSet</c>. The English texts are the neutral texts of <c>DTS.DDD.Localization</c>.
