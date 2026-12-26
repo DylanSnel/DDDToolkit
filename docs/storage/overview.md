@@ -250,6 +250,12 @@ var stored = await storage.CompleteUploadAsync(file, "seat-photo", new FileTarge
   or age, ordered by date, size or name.
 - `ListContextsAsync()` returns the usage per context, largest first, with the names of `IFileContexts`.
 
+### GraphQL type of an upload
+
+`StartUploadAsync` returns a `FileUpload<TStoredFile>`. Its GraphQL type has the name of the file class with `Upload` after
+it. For example, `FileUpload<ProjectFile>` is `ProjectFileUpload`. Two modules with their own file class get two type names, so
+the types stay apart in a composed schema. `descriptor.Name("FileUpload")` in a type class sets another name.
+
 ### DataLoaders for files
 
 `DylansTechStack.Pro.Storage.DataLoaders` holds three GreenDonut DataLoaders over `StorageService`. The generator

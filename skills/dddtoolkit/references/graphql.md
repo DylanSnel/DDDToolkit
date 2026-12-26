@@ -119,7 +119,10 @@ public static async Task<IReadOnlyDictionary<ProjectId, ProjectCrew>> GetCrewByP
   mapping. The exception is a reference to another module's entity, which is a record of its key alone.
 - A type class binds by convention unless it says otherwise. `AddDDDToolkitTypes()` leaves out `[Internal]` members,
   the methods of entities and value objects (the packages' `RoleGrant` and `MemberRole` included), and members marked
-  `[PersonalData]` or `[Bookkeeping]`. A package class with `[DisplayName]` names its type, as `Placement`. Write only
+  `[PersonalData]` or `[Bookkeeping]`. A class with `[DisplayName]` names its type, as `Placement`. Put
+  `[DisplayName("AuditEntry")]` on a class of the application too, instead of `descriptor.Name(...)` in a `Configure`
+  method. `[DisplayName("{TStoredFile}Upload")]` on a generic class takes the name of the type argument, so
+  `FileUpload<ProjectFile>` of Storage is `ProjectFileUpload`. Write only
   the differences: `descriptor.Ignore(...)` for a property the application does not show, a resolver for a marked
   member it does show, and `descriptor.Name(...)` for Membership's `MemberRole`, which has no display name.
 - `[BindMember(nameof(Board.UnitId))]` on `GetUnit` puts `unit` in the place of `unitId`. Never put `[BindMember]` on
