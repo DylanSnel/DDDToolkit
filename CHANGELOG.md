@@ -28,6 +28,11 @@ DTS Pro 0.78.0 comes out with this release.
 - The page [Push messages to phones](docs/communication/phone-push.md) and the agent skill describe `AddExpoPush` of DTS Pro
   Communication.
 
+### Changed
+
+- The page [Roles and permissions](docs/tenancy/roles-and-permissions.md) and the agent skill say that `SyncStarterRoles` of DTS Pro
+  gives a role without `Kinds` the kinds of its starter role once.
+
 ## [0.77.1] - 2026-12-25
 
 ### Changed
