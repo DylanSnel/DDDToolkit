@@ -10,7 +10,8 @@ namespace DTS.DDD.EntityFramework.Outbox;
 /// message in <paramref name="events"/>. The list holds the domain events in delivery order, also events that
 /// the integration event map does not publish. An observer runs after the sinks and the in-process dispatch.
 /// With <c>OutboxOptions.DeliverInParallel</c> a turn of one key delivers one message, so the processor calls each
-/// observer once per turn with one event.
+/// observer once per turn with one event. Turns of different keys call observers at the same time, so a singleton
+/// observer must be thread-safe. The next message of a key starts after the observers of the turn return.
 /// </para>
 /// <para>
 /// The processor logs an exception that an observer throws and continues. The messages stay delivered and get
