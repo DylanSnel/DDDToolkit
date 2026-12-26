@@ -94,6 +94,7 @@ await jobs.EnqueueAsync(
     new CountInspections(command.Project.Value),
     key: command.Project.ToString(),
     configure: job => job.SetProject(command.Project),
+    startAt: command.StartAt,
     cancellationToken: cancellationToken);
 await inspections.SaveAsync(cancellationToken);
 ```
@@ -105,6 +106,19 @@ await inspections.SaveAsync(cancellationToken);
   new job.
 - The save fails with a concurrency conflict when a worker claimed the waiting job in the meantime. The save fails with
   `Jobs.Job.AlreadyWaiting` when another request added a job with the key in the meantime. The caller runs the request again.
+
+## Start a job later
+
+`startAt` is the first moment that a worker may claim the job. The route `POST /projects/{id}/inspections/summary` of the sample
+takes the moment from the caller, for example `?startAt=2026-12-26T18:00:00Z`. Without `startAt` the job is due at once.
+
+An application can also compute the moment. For example, Rhea changes four inspections of Pier 7 in ten minutes, and the
+summary needs one run after the last change. Each change then adds the job with `startAt: clock.GetUtcNow().AddMinutes(5)` and the
+project as the key:
+
+- A second request with the same key moves the start of the job that waits, so each change of Rhea starts the five minutes again.
+- A second request without `startAt` makes the job that waits due now.
+- The worker claims the job in its first poll after `startAt`. The start is later when every worker is busy.
 
 ## Run a job
 

@@ -99,6 +99,37 @@ public sealed class SupabaseStorageOnStorageTests(SupabaseStorageStack stack)
     }
 
     [Fact]
+    public async Task A_write_of_the_server_stores_the_bytes_with_their_content_type()
+    {
+        var cancellation = TestContext.Current.CancellationToken;
+        using var storage = await stack.ClientAsync(cancellation);
+        var avatar = NewObject();
+        var png = Png.Of(4, 3);
+
+        await storage.WriteAsync(avatar, png, "image/png", overwrite: false, cancellation);
+
+        (await storage.ReadStartAsync(avatar, png.Length, cancellation)).Should().Equal(png);
+        (await storage.GetInfoAsync(avatar, cancellation)).Should().Be(new StorageObjectInfo(png.Length, "image/png"));
+    }
+
+    [Fact]
+    public async Task A_write_replaces_an_object_only_with_overwrite()
+    {
+        var cancellation = TestContext.Current.CancellationToken;
+        using var storage = await stack.ClientAsync(cancellation);
+        var avatar = NewObject();
+        var second = Png.Of(5, 5);
+        await storage.WriteAsync(avatar, Png.Of(4, 3), "image/png", overwrite: false, cancellation);
+
+        var refused = () => storage.WriteAsync(avatar, second, "image/png", overwrite: false, cancellation);
+
+        await refused.Should().ThrowAsync<SupabaseStorageException>();
+        await storage.WriteAsync(avatar, second, "image/png", overwrite: true, cancellation);
+        PngHeader.TryRead(await storage.ReadStartAsync(avatar, PngHeader.Length, cancellation), out var png).Should().BeTrue();
+        png.Should().Be(new PngHeader(5, 5));
+    }
+
+    [Fact]
     public async Task Copy_with_overwrite_replaces_the_destination_and_keeps_the_source()
     {
         var cancellation = TestContext.Current.CancellationToken;

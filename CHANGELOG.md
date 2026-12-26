@@ -10,6 +10,13 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 
 ## [Unreleased]
 
+### Added
+
+- `IObjectStorage.WriteAsync(storageObject, content, contentType, overwrite, cancellationToken)` writes bytes that the server has,
+  such as a PDF. `SupabaseStorage` sends the bytes in one `POST`. `TracedObjectStorage` starts the activity `storage write`.
+  A class of the application that implements `IObjectStorage` needs the new method.
+- The Storage page describes `StoreAsync`, and the Jobs pages describe `startAt` of `EnqueueAsync`, both of DTS Pro 0.87.0.
+
 ### Changed
 
 - The pages `clients/overview` and `clients/using-clients` and the agent skill describe Clients of DTS Pro without contact

@@ -77,6 +77,21 @@ public sealed class TracedObjectStorage(IObjectStorage inner) : IObjectStorage
     }
 
     /// <inheritdoc />
+    public async Task WriteAsync(StorageObject storageObject, ReadOnlyMemory<byte> content, string contentType, bool overwrite, CancellationToken cancellationToken)
+    {
+        using var activity = Start("write", storageObject.Bucket);
+        try
+        {
+            await inner.WriteAsync(storageObject, content, contentType, overwrite, cancellationToken).ConfigureAwait(false);
+        }
+        catch (Exception exception) when (Fault(activity, exception))
+        {
+            // Fault returns false, so this block never runs.
+            throw;
+        }
+    }
+
+    /// <inheritdoc />
     public async Task<bool> CopyAsync(StorageObject source, StorageObject destination, bool overwrite, CancellationToken cancellationToken)
     {
         using var activity = Start("copy", source.Bucket);

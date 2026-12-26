@@ -171,6 +171,26 @@ public sealed class SupabaseStorage : IObjectStorage, IDisposable
     }
 
     /// <summary>
+    /// Writes <paramref name="content"/> to <paramref name="storageObject"/> with one <c>POST</c>. With
+    /// <paramref name="overwrite"/> the write replaces an object that is there. The bucket's size limit and allowed content
+    /// types apply to the write.
+    /// </summary>
+    /// <exception cref="SupabaseStorageException">
+    /// Storage refused, for example because an object is there and <paramref name="overwrite"/> is <see langword="false"/>.
+    /// </exception>
+    public async Task WriteAsync(StorageObject storageObject, ReadOnlyMemory<byte> content, string contentType, bool overwrite, CancellationToken cancellationToken)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Post, Route($"object/{storageObject.Bucket}/{Escaped(storageObject)}"))
+        {
+            Content = new ReadOnlyMemoryContent(content),
+        };
+        request.Content.Headers.ContentType = MediaTypeHeaderValue.Parse(contentType);
+        request.Headers.TryAddWithoutValidation("x-upsert", overwrite ? "true" : "false");
+        var answer = await SendAsync(request, cancellationToken).ConfigureAwait(false);
+        answer.ThrowUnlessSucceeded("writing an object");
+    }
+
+    /// <summary>
     /// Copies <paramref name="source"/> to <paramref name="destination"/>, also into another bucket. With
     /// <paramref name="overwrite"/> the copy replaces an object at the destination. Returns <see langword="false"/> when
     /// Storage has no object at <paramref name="source"/>.

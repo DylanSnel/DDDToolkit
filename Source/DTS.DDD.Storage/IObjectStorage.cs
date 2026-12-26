@@ -36,6 +36,13 @@ public interface IObjectStorage
     Task<byte[]?> ReadStartAsync(StorageObject storageObject, int length, CancellationToken cancellationToken);
 
     /// <summary>
+    /// Writes <paramref name="content"/> to <paramref name="storageObject"/>, for a file that the server made, such as a
+    /// PDF. With <paramref name="overwrite"/> the write replaces an object that is there. Without it, the storage refuses
+    /// the write when an object is there. A browser uploads its file through <see cref="CreateUploadUrlAsync"/>.
+    /// </summary>
+    Task WriteAsync(StorageObject storageObject, ReadOnlyMemory<byte> content, string contentType, bool overwrite, CancellationToken cancellationToken);
+
+    /// <summary>
     /// Copies <paramref name="source"/> to <paramref name="destination"/>, also into another bucket. With
     /// <paramref name="overwrite"/> the copy replaces an object at the destination. Returns <see langword="false"/> when
     /// the storage has no object at <paramref name="source"/>.

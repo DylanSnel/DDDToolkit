@@ -20,7 +20,8 @@ adds a job in the transaction of its change. A worker runs the job later, on the
 - **One waiting job per key.** A second request for the same work changes the job that waits.
 - **Clean-up.** The worker deletes a finished job after 30 days by default.
 
-A job starts as soon as a worker is free. Jobs has no schedule for work at a fixed time.
+A job starts as soon as a worker is free. `EnqueueAsync` with `startAt` makes a job that starts at a later moment. Jobs has no
+schedule for work that repeats, such as a job for every night.
 
 ## The packages
 

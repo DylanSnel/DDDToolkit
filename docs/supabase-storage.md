@@ -146,6 +146,19 @@ file copied unchecked. The bucket still applies its size limit and content types
 A bucket accepts the content type that the browser sends. `PngHeader` checks the bytes. A JPEG that the browser sends
 as `image/png` fails `TryRead`.
 
+## Write a file that the server made
+
+`WriteAsync` stores bytes that the server has, such as the PDF of an inspection that a background job made:
+
+```csharp
+var report = new StorageObject("inspection-reports", $"{tenantId}/{inspectionId}/report.pdf");
+await storage.WriteAsync(report, pdf, "application/pdf", overwrite: true, cancellationToken);
+```
+
+- The server sends the bytes to Storage in one `POST` with the secret key.
+- Storage applies the bucket's `file_size_limit` and `allowed_mime_types` to the write.
+- With `overwrite: false` Storage refuses the write when an object is there, and the call throws `SupabaseStorageException`.
+
 ## Check the size and the format
 
 `GetInfoAsync` returns a `StorageObjectInfo` with the size in bytes and the content type that Storage keeps for the
