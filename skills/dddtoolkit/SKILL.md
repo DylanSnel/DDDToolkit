@@ -631,8 +631,9 @@ a trigger or a subscription per type by hand.
   `keepChangesFor` (default 7 days), every `cleanupInterval` (default 1 hour). `Timeout.InfiniteTimeSpan` registers no service.
   Do not write a clean-up job by hand. A cursor to a deleted row gets the refusal `Realtime.Cursor.Expired`. The client then reads its lists
   again and calls `changes` without `after`.
-- An `ExecuteUpdate`, an `ExecuteDelete` or SQL by hand writes no change. Call
-  `IRealtimePublisher<TContext>.Enqueue<Project>(id, tenantId)` before the `SaveChanges` of the handler.
+- An `ExecuteUpdate`, an `ExecuteDelete` or SQL by hand writes no change. A save of another class, such as a shift of the
+  project, writes no change of the project. Call `IRealtimePublisher<TContext>.Enqueue<Project>(id, tenantId)` before the
+  `SaveChanges` of the handler.
   `PublishAsync<Project>(id, tenantId)` sends a change at once and writes no row. Use it for a progress.
 
 Full pages: `realtime/overview` and `realtime/using-realtime`.
