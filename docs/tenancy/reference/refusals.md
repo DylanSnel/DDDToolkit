@@ -120,6 +120,8 @@ services.AddDDDToolkitLocalization(options => options.AddResource<TenancyFailure
 | `DomainInvalid = "Tenancy.Domain.Invalid"` | A tenant domain is not a well-formed domain of at most 253 characters, such as `example.com`. Argument: `Field`, which is `domain`. |
 | `JoinTargetRequired = "Tenancy.Domain.JoinTarget-Required"` | A join policy other than closed names no unit or no role for a person who joins. |
 | `SeatKindUnknown = "Tenancy.Seat.Kind-Unknown"` | A seat or an invitation names a kind of seat the catalogue does not declare. Arguments: `Kind`, the kind named, and `Field`, which is `kind`. |
+| `LicenceUnknown = "Tenancy.Seat.Licence-Unknown"` | A change of a licence names one that the catalogue does not have for the kind of the seat. Arguments: `Licence`, the licence named, `Kind`, the kind of the seat, and `Field`, which is `licence`. |
+| `LicenceRequired = "Tenancy.Seat.Licence-Required"` | The licence of the caller's seat does not allow a permission that the caller would hold with another licence. Arguments: `Permission`, and `Licence`, the name of the licence the seat has. |
 | `InvitationKind = "Tenancy.Invitation.Kind-Mismatch"` | An invitation's role does not fit its kind of seat: an invitation for a kind inside the organization names a role, and one for a kind outside it names none. `IssueAsync` takes a kind inside the organization, and `IssueOutsideAsync` a kind outside it. Argument: `Field`, which is `kind`. |
 | `InvitationSeatKind = "Tenancy.Invitation.SeatKind-Mismatch"` | The person who accepts has a deactivated seat of another kind than the invitation offers. |
 | `static IReadOnlyCollection<string> Codes { get; }` | Every code, in the order the table lists them. |
@@ -667,6 +669,56 @@ After the change the tenant, which has an administrator now, would have none.
 | `override string Code { get; }` | The code from \[ErrorCode\]: `Tenancy.Seat.LastAdmin`. |
 | `override string Message { get; }` | The English message from \[ErrorCode\], filled in with the invariant culture. |
 | `override IReadOnlyDictionary<string, object?> Arguments { get; }` | The properties of the record, by name. |
+
+### `TenancyErrors.LicenceRequired`
+
+```csharp
+public sealed record LicenceRequired : NotPermittedError
+```
+
+The licence of the caller's seat does not allow a permission that the caller would hold with another licence. Arguments: `Permission`, and `Licence`, the name of the licence the seat has.
+
+| Member | Summary |
+|---|---|
+| [`LicenceRequired(string, string)`](#licencerequiredstring-string) | The primary constructor. The summary of the type describes what the constructor makes. |
+| `string Permission { get; init; }` | *No documentation.* |
+| `string Licence { get; init; }` | *No documentation.* |
+| `override string Code { get; }` | The code from \[ErrorCode\]: `Tenancy.Seat.Licence-Required`. |
+| `override string Message { get; }` | The English message from \[ErrorCode\], filled in with the invariant culture. |
+| `override IReadOnlyDictionary<string, object?> Arguments { get; }` | The properties of the record, by name. |
+
+#### `LicenceRequired(string, string)`
+
+```csharp
+public LicenceRequired(string Permission, string Licence)
+```
+
+The primary constructor. The summary of the type describes what the constructor makes.
+
+### `TenancyErrors.LicenceUnknown`
+
+```csharp
+public sealed record LicenceUnknown : InvalidError
+```
+
+A change of a licence names one that the catalogue does not have for the kind of the seat. Arguments: `Licence`, the licence named, `Kind`, the kind of the seat, and `Field`, which is `licence`.
+
+| Member | Summary |
+|---|---|
+| [`LicenceUnknown(object?, object?)`](#licenceunknownobject-object) | The primary constructor. The summary of the type describes what the constructor makes. |
+| `object? Kind { get; init; }` | *No documentation.* |
+| `object? Licence { get; init; }` | *No documentation.* |
+| `override string Code { get; }` | The code from \[ErrorCode\]: `Tenancy.Seat.Licence-Unknown`. |
+| `override string Message { get; }` | The English message from \[ErrorCode\], filled in with the invariant culture. |
+| `override IReadOnlyDictionary<string, object?> Arguments { get; }` | The properties of the record, by name. |
+
+#### `LicenceUnknown(object?, object?)`
+
+```csharp
+public LicenceUnknown(object? Kind, object? Licence)
+```
+
+The primary constructor. The summary of the type describes what the constructor makes.
 
 ### `TenancyErrors.NameInvalid`
 

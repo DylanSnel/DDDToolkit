@@ -1400,6 +1400,7 @@ Where the database keeps the rights and shows a seat only its own ([`TenancyData
 | [`HoldsAtAsync(TTenantId, TSeatId, string, TUnitId, DateTimeOffset, CancellationToken)`](#holdsatasyncttenantid-tseatid-string-tunitid-datetimeoffset-cancellationtoken) | Whether `seat` holds `permission` at `unit` or at a unit above it at `moment`, read by the storage with a query it keeps, or `null` when it has no such query and the question is worked out over the rows above. |
 | [`HasUnitAsync(TTenantId, TUnitId, CancellationToken)`](#hasunitasyncttenantid-tunitid-cancellationtoken) | Whether `unit` is a unit of `tenant`, read by the storage with a query it keeps, or `null` when it has no such query and the question is worked out over [`ITenancyReadSource.Units`](queries.md#itenancyreadsourcettenantid-tseatid-tunitid-troleid). |
 | [`SeatToAdmitAsync(TTenantId, TSeatId, CancellationToken)`](#seattoadmitasyncttenantid-tseatid-cancellationtoken) | The seat `seat` of `tenant` while it is active, read by the storage past what the caller may read of the seats, or `null` when the storage has no such read and the question is worked out over [`ITenancyReadSource.Seats`](queries.md#itenancyreadsourcettenantid-tseatid-tunitid-troleid). |
+| [`SeatsLicensedFor(TTenantId, IReadOnlyCollection<TSeatId>, string)`](#seatslicensedforttenantid-ireadonlycollectiontseatid-string) | The seats in `seats` of `tenant` whose licence allows `permission`. |
 | [`RoleToAdmitAsync(TTenantId, TRoleId, CancellationToken)`](#roletoadmitasyncttenantid-troleid-cancellationtoken) | The active role `role` of `tenant`, also when the caller may not read the roles. |
 | [`RolesThatGive(TTenantId, string)`](#rolesthatgivettenantid-string) | The active roles of `tenant` that grant `permission`, also when the caller may not read the roles. |
 
@@ -1559,6 +1560,27 @@ The seat `seat` of `tenant` while it is active, read by the storage past what th
 
 Answered by the database's function, [`TenancyFunctionNames.SeatToAdmit`](#tenancyfunctionnames), where it keeps the rights and the context's model maps the read model, as `AddTenancyReadFunctions` does: there the seats the context reads are the ones the caller may read, and the function reads the one seat asked past them. `null` anywhere else, where the seats the context reads are every seat of the tenant.
 
+#### `SeatsLicensedFor(TTenantId, IReadOnlyCollection<TSeatId>, string)`
+
+```csharp
+public IQueryable<TSeatId>? SeatsLicensedFor(
+    TTenantId tenant,
+    IReadOnlyCollection<TSeatId> seats,
+    string permission)
+```
+
+The seats in `seats` of `tenant` whose licence allows `permission`. The storage also returns a seat that the caller cannot read. When the method returns `null`, `TenancyQueries` compares the licences of [`ITenancyReadSource.Seats`](queries.md#itenancyreadsourcettenantid-tseatid-tunitid-troleid).
+
+**Parameters**
+
+- `tenant`: The caller's tenant.
+- `seats`: The seats to check, at least one.
+- `permission`: A permission of the catalogue.
+
+**Remarks**
+
+The method calls the function [`TenancyFunctionNames.SeatsLicensedFor`](#tenancyfunctionnames) when the option [`TenancyDatabaseOptions.DatabaseKeepsRights`](#tenancydatabaseoptions) is on. A context that `AddTenancyReadFunctions` maps also calls the function, because the rows of that context have no licence. The method returns `null` in every other case.
+
 #### `RoleToAdmitAsync(TTenantId, TRoleId, CancellationToken)`
 
 ```csharp
@@ -1664,6 +1686,8 @@ The next three answer a seat what it may learn of other seats' rights, the one a
 | `PermissionHolders = "permission_holders"` | The active seats that hold permissions at a unit, as rows of `"Permission"` and `"SeatId"`: its parameters are the array of permissions and the unit. It answers every seat of the caller's tenant, whatever grants the caller reads, but only for the permissions of `ApplicationCatalogue.HoldersShown`, which the export writes into it. A seat outside the organization gets no row while the catalogue narrows such seats. |
 | `GrantsWithPermissionAt = "grants_with_permission_at"` | The grants that give a permission at a unit, as rows of `"SeatId"`, `"UnitId"` and `"RoleId"`. The parameters are the permission and the unit. For a permission of `ApplicationCatalogue.HoldersShown` the function returns every such grant of the caller's tenant, except to a seat outside the organization while the catalogue narrows such seats. For another permission the function returns the grants that the seat may read, as [`SeatsHoldingPermissionAt`](#tenancyfunctionnames) does. |
 | `SeatToAdmit = "seat_to_admit"` | One seat of the caller's tenant, as a row of `"Kind"`, `"InOrganization"` and `"Active"`: its parameter is the seat's id. One row, or none for a seat of another tenant and an id no seat has. A calling seat is answered an active seat alone, and scoped system work a seat of its tenant whatever its status. It answers past what the caller reads of the seats, so a module admits a seat as a member that the caller cannot list, and it answers the one id asked, so nobody lists the seats through it. |
+| `LicenceAllows = "licence_allows"` | Whether the licence of the calling seat allows the permission in its parameter. The function returns true for a caller without a seat, for a seat of a kind without licences, and in an application whose catalogue lists no licences. |
+| `SeatsLicensedFor = "seats_licensed_for"` | The seats whose licence allows a permission, as a column `"SeatId"`. The parameters of the function are the permission and an array of seat ids. The function returns only seats of the caller's tenant. The function runs as its owner, so it also returns a seat that the policies hide from the caller. |
 | `RoleToAdmit = "role_to_admit"` | One active role of the caller's tenant, as a row with the columns of [`TenantRoles`](#tenancyfunctionnames). The parameter is the id of the role. The function returns no row for a role of another tenant, an archived role and an unknown id. The function runs as its owner. While `ApplicationCatalogue.NarrowOutsideSeats` is on (the default), a seat outside the organization reads no roles, and a module still checks the one role that such a seat gives to a member. |
 | `RolesWithPermission = "roles_with_permission"` | The ids of the active roles of the caller's tenant that grant a permission, one column of ids. The parameter of the function is the permission. The function runs as its owner. While `ApplicationCatalogue.NarrowOutsideSeats` is on (the default), a seat outside the organization reads no roles. The access check of a module still counts the roles of a seat outside the organization. |
 | `SeatHoldsPermission = "seat_holds_permission"` | Whether a seat holds a permission at a unit at a moment, as a `boolean`: its parameters are the seat's id, the permission, the unit's id and the moment. A null unit asks for a grant at the root. A calling seat is answered about itself alone, and scoped system work about any seat of its tenant. The repositories and the questions ask it for the access check where the database keeps the rights. |

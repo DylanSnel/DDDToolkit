@@ -207,6 +207,7 @@ declared, and then its own rules. The table names each service's method. The ref
 | `AcceptInvitation` | Signed in, with no seat yet. | `InvitationService.AcceptAsync` |
 | `ProvisionTenantCommand` | An operator only, with the operator permission `platform.tenants.manage`. | `TenantService.ProvisionAsync`, `InvitationService.IssueAsync` |
 | `CloseTenantCommand`, `ReopenTenantCommand` | An operator only, in the tenant that the `[ForTenant]` member names, with the operator permission `platform.tenants.manage`. | `TenantService.CloseAsync`, `ReopenAsync` |
+| `ChangeSeatLicenceCommand` | An operator only, in the tenant that the `[ForTenant]` member names, with the operator permission `platform.tenants.manage`. | `SeatService.ChangeLicenceAsync` |
 | `RenameSeat` | The caller's own seat, or `tenancy.seats.manage` for the whole tenant (`[OrOwn]`). | No service. The rule is the sample's own ([How a seat is shown](../names-and-languages.md#how-a-seat-is-shown)). A column rule enforces it in the database. |
 | `MarkTenantAsDemo` | In a tenant. No route sends it. | No service. The handler accepts only system work in the tenant it marks. Anyone else gets `Access.SystemOnly`. |
 | `AccessHistory` | `tenancy.history.view` for the whole tenant. | |
@@ -422,8 +423,12 @@ guest on HQ refit as its client contact.
 - The crew has two role sets. Team holds the kinds inside the organization and is managed with
   `projects.crew.manage`. Guests holds `guest` and is managed with `projects.guests.manage`.
 - The seat's kind decides the set. The crew manager asks the set's permission, whichever command adds the seat.
-- `projects.view` lists guests in its `Kinds`. Every other permission on a project stays inside the organization, so
-  a guest sees the project and its crew and changes nothing.
+- `projects.view` and `projects.close` list guests in their `Kinds`. Every other permission on a project stays inside the
+  organization. The role Client contact gives only `projects.view`, so Mira sees the project and its crew.
+- A guest's seat has the licence `free` or `paid` ([Licences for outside seats](../seat-licences.md)). Ada can add
+  `projects.close` to the role Client contact. Mira then closes HQ refit only with the licence `paid`. With `free`, the refusal is
+  `Tenancy.Seat.Licence-Required`.
+- An operator changes the licence with `PUT /operations/tenants/{tenant}/seats/{seat}/licence`.
 - A guest reads its own seat and the seats of its fellow crew members. It reads no unit and no role of the
   organization. It reads the project's inspections, because the Inspections module shows them to whoever sees the
   project.

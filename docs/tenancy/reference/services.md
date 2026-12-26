@@ -1802,6 +1802,8 @@ The interface of `SeatService`, closed over the same classes. Your code takes it
 | [`ChangeGrantEndAsync(TSeat, TRole, TUnit, DateTimeOffset?, string?, CancellationToken)`](#changegrantendasynctseat-trole-tunit-datetimeoffset-string-cancellationtoken) | Changes the end of a role a seat holds at a unit, as [`ChangeGrantEndAsync`](#changegrantendasynctseatid-troleid-tunitid-datetimeoffset-string-cancellationtoken) does with their ids. |
 | [`SuspendAsync(TSeatId, CancellationToken)`](#suspendasynctseatid-cancellationtoken) | Suspends a seat: its grants give it nothing until it is reactivated. |
 | [`SuspendAsync(TSeat, CancellationToken)`](#suspendasynctseat-cancellationtoken) | Suspends a seat, as [`SuspendAsync`](#suspendasynctseatid-cancellationtoken) does with its id. |
+| [`ChangeLicenceAsync(TSeatId, string, CancellationToken)`](#changelicenceasynctseatid-string-cancellationtoken) | Gives a seat another licence of its kind. |
+| [`ChangeLicenceAsync(TSeat, string, CancellationToken)`](#changelicenceasynctseat-string-cancellationtoken) | Gives a seat another licence, as [`ChangeLicenceAsync`](#changelicenceasynctseatid-string-cancellationtoken) does with its id. |
 | [`ReactivateAsync(TSeatId, CancellationToken)`](#reactivateasynctseatid-cancellationtoken) | Makes a suspended or deactivated seat active again. |
 | [`ReactivateAsync(TSeat, CancellationToken)`](#reactivateasynctseat-cancellationtoken) | Makes a suspended or deactivated seat active again, as [`ReactivateAsync`](#reactivateasynctseatid-cancellationtoken) does with its id. |
 | [`DeactivateAsync(TSeatId, CancellationToken)`](#deactivateasynctseatid-cancellationtoken) | Deactivates a seat. |
@@ -2286,6 +2288,73 @@ The refusals of the result: `Tenancy.NotPermitted` without [`TenancyPermissions.
 tove = await seats.SuspendAsync(tove, cancellationToken);
 ```
 
+#### `ChangeLicenceAsync(TSeatId, string, CancellationToken)`
+
+```csharp
+Task<Result<TSeat>> ChangeLicenceAsync(
+    TSeatId seat,
+    string licence,
+    CancellationToken cancellationToken)
+```
+
+Gives a seat another licence of its kind. The method writes one column of the seat and no row of a role, a grant or a member. The seat holds what the new licence allows from its next request. Only system work in the tenant changes a licence. The application decides when a seat gets another licence, for example after a payment.
+
+**Parameters**
+
+- `seat`: The seat.
+- `licence`: The name of a licence in [`ApplicationCatalogue.SeatLicences`](catalogue.md#applicationcatalogue) for the kind of the seat.
+- `cancellationToken`: Cancels the work.
+
+**Returns**: The seat, with the licence.
+
+**Exceptions**
+
+- `InvalidOperationException`: The caller is system work outside any tenant.
+
+**Remarks**
+
+The refusals of the result: `Access.SystemOnly` for a seat, `Tenancy.Seat.NotFound`, and `Tenancy.Seat.Licence-Unknown` for a licence that the catalogue does not have for the kind of the seat.
+
+**Example**
+
+```csharp
+using var scope = access.BeginSystemIn(tenant);
+var seat = await seats.ChangeLicenceAsync(mira, "paid", cancellationToken);
+```
+
+#### `ChangeLicenceAsync(TSeat, string, CancellationToken)`
+
+```csharp
+Task<Result<TSeat>> ChangeLicenceAsync(
+    TSeat seat,
+    string licence,
+    CancellationToken cancellationToken)
+```
+
+Gives a seat another licence, as [`ChangeLicenceAsync`](#changelicenceasynctseatid-string-cancellationtoken) does with its id.
+
+**Parameters**
+
+- `seat`: The seat.
+- `licence`: The name of a licence in [`ApplicationCatalogue.SeatLicences`](catalogue.md#applicationcatalogue) for the kind of the seat.
+- `cancellationToken`: Cancels the work.
+
+**Returns**: The seat, with the licence.
+
+**Exceptions**
+
+- `InvalidOperationException`: The caller is system work outside any tenant.
+
+**Remarks**
+
+The refusals of the result: `Access.SystemOnly` for a seat, `Tenancy.Seat.NotFound`, and `Tenancy.Seat.Licence-Unknown` for a licence that the catalogue does not have for the kind of the seat.
+
+**Example**
+
+```csharp
+var seat = await seats.ChangeLicenceAsync(mira, "paid", cancellationToken);
+```
+
 #### `ReactivateAsync(TSeatId, CancellationToken)`
 
 ```csharp
@@ -2716,6 +2785,8 @@ The reads answer seats as the application's own class, whole: the seat with its 
 | [`ChangeGrantEndAsync(TSeat, TRole, TUnit, DateTimeOffset?, string?, CancellationToken)`](#changegrantendasynctseat-trole-tunit-datetimeoffset-string-cancellationtoken-1) | Changes the end of a role a seat holds at a unit, as [`ISeatService.ChangeGrantEndAsync`](#changegrantendasynctseatid-troleid-tunitid-datetimeoffset-string-cancellationtoken) does with their ids. |
 | [`SuspendAsync(TSeatId, CancellationToken)`](#suspendasynctseatid-cancellationtoken-1) | Suspends a seat: its grants give it nothing until it is reactivated. |
 | [`SuspendAsync(TSeat, CancellationToken)`](#suspendasynctseat-cancellationtoken-1) | Suspends a seat, as [`ISeatService.SuspendAsync`](#suspendasynctseatid-cancellationtoken) does with its id. |
+| [`ChangeLicenceAsync(TSeatId, string, CancellationToken)`](#changelicenceasynctseatid-string-cancellationtoken-1) | Gives a seat another licence of its kind. |
+| [`ChangeLicenceAsync(TSeat, string, CancellationToken)`](#changelicenceasynctseat-string-cancellationtoken-1) | Gives a seat another licence, as [`ISeatService.ChangeLicenceAsync`](#changelicenceasynctseatid-string-cancellationtoken) does with its id. |
 | [`ReactivateAsync(TSeatId, CancellationToken)`](#reactivateasynctseatid-cancellationtoken-1) | Makes a suspended or deactivated seat active again. |
 | [`ReactivateAsync(TSeat, CancellationToken)`](#reactivateasynctseat-cancellationtoken-1) | Makes a suspended or deactivated seat active again, as [`ISeatService.ReactivateAsync`](#reactivateasynctseatid-cancellationtoken) does with its id. |
 | [`DeactivateAsync(TSeatId, CancellationToken)`](#deactivateasynctseatid-cancellationtoken-1) | Deactivates a seat. |
@@ -3226,6 +3297,73 @@ The refusals of the result: `Tenancy.NotPermitted` without [`TenancyPermissions.
 
 ```csharp
 tove = await seats.SuspendAsync(tove, cancellationToken);
+```
+
+#### `ChangeLicenceAsync(TSeatId, string, CancellationToken)`
+
+```csharp
+public Task<Result<TSeat>> ChangeLicenceAsync(
+    TSeatId seat,
+    string licence,
+    CancellationToken cancellationToken)
+```
+
+Gives a seat another licence of its kind. The method writes one column of the seat and no row of a role, a grant or a member. The seat holds what the new licence allows from its next request. Only system work in the tenant changes a licence. The application decides when a seat gets another licence, for example after a payment.
+
+**Parameters**
+
+- `seat`: The seat.
+- `licence`: The name of a licence in [`ApplicationCatalogue.SeatLicences`](catalogue.md#applicationcatalogue) for the kind of the seat.
+- `cancellationToken`: Cancels the work.
+
+**Returns**: The seat, with the licence.
+
+**Exceptions**
+
+- `InvalidOperationException`: The caller is system work outside any tenant.
+
+**Remarks**
+
+The refusals of the result: `Access.SystemOnly` for a seat, `Tenancy.Seat.NotFound`, and `Tenancy.Seat.Licence-Unknown` for a licence that the catalogue does not have for the kind of the seat.
+
+**Example**
+
+```csharp
+using var scope = access.BeginSystemIn(tenant);
+var seat = await seats.ChangeLicenceAsync(mira, "paid", cancellationToken);
+```
+
+#### `ChangeLicenceAsync(TSeat, string, CancellationToken)`
+
+```csharp
+public Task<Result<TSeat>> ChangeLicenceAsync(
+    TSeat seat,
+    string licence,
+    CancellationToken cancellationToken)
+```
+
+Gives a seat another licence, as [`ISeatService.ChangeLicenceAsync`](#changelicenceasynctseatid-string-cancellationtoken) does with its id.
+
+**Parameters**
+
+- `seat`: The seat.
+- `licence`: The name of a licence in [`ApplicationCatalogue.SeatLicences`](catalogue.md#applicationcatalogue) for the kind of the seat.
+- `cancellationToken`: Cancels the work.
+
+**Returns**: The seat, with the licence.
+
+**Exceptions**
+
+- `InvalidOperationException`: The caller is system work outside any tenant.
+
+**Remarks**
+
+The refusals of the result: `Access.SystemOnly` for a seat, `Tenancy.Seat.NotFound`, and `Tenancy.Seat.Licence-Unknown` for a licence that the catalogue does not have for the kind of the seat.
+
+**Example**
+
+```csharp
+var seat = await seats.ChangeLicenceAsync(mira, "paid", cancellationToken);
 ```
 
 #### `ReactivateAsync(TSeatId, CancellationToken)`
@@ -3877,7 +4015,7 @@ Task<Result<TRole>> CreateAsync(
     CancellationToken cancellationToken,
     TRoleId? id = null,
     RoleKey? key = null,
-    RoleAudience audience = Organization,
+    RoleAudience audience = RoleAudience.Organization,
     IReadOnlyCollection<string>? kinds = null)
 ```
 
@@ -4577,7 +4715,7 @@ public Task<Result<TRole>> CreateAsync(
     CancellationToken cancellationToken,
     TRoleId? id = null,
     RoleKey? key = null,
-    RoleAudience audience = Organization,
+    RoleAudience audience = RoleAudience.Organization,
     IReadOnlyCollection<string>? kinds = null)
 ```
 

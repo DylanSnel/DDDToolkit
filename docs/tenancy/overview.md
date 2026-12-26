@@ -190,6 +190,7 @@ Every choice has a default. An application that changes none of them works.
 | The shape of a tenant | Chosen when the tenant is created: flat (only the root) or hierarchical (a tree of units). | A flat tenant can become hierarchical later. A hierarchical tenant cannot become flat again, because its units would have to be deleted. |
 | Who may read which seats | Tenancy's default read rule. | Your own read rule on your `Seat` class ([Who reads the seats](postgres.md#default-read-policies-for-seats-and-invitations)). |
 | The kinds of seat | One kind, `member`, inside the organization. | Declare your kinds in a `[SeatKinds]` class, each one inside or outside the organization ([Kinds of seat](your-module.md#kinds-of-seat)). |
+| The licence of a seat | No kind has licences, so the roles of a seat give everything they hold. | List licences in `SeatLicences` for a kind outside the organization ([Licences for outside seats](seat-licences.md)). |
 | What a seat outside the organization reads | `NarrowOutsideSeats` is on. The seat reads its own seats and its tenant, and no unit, role or other seat. | Set `NarrowOutsideSeats: false` on your catalogue. The seat then reads what every seat of the tenant reads ([What a seat outside the organization reads](postgres.md#what-a-seat-outside-the-organization-reads)). |
 | Which units a seat lists | `OrganizationService.ListUnitsAsync` returns the units where the seat is placed and every unit below them. Rhea, placed at North, lists North and North Coast. | Call `ListAllUnitsAsync` in your handler. It returns every unit of the tenant, for example for an organization chart that every member sees. A permission still reaches only the units below its grant. To narrow the reads in the database, add a [restrictive rule](postgres.md#restrictive-rules) on your organization class. |
 | Invitations | Off. | Declare an invitation class ([Invitations](invitations.md)). |
@@ -205,6 +206,7 @@ Every choice has a default. An application that changes none of them works.
     registration, the services and the access manager.
   - [Roles and permissions](roles-and-permissions.md): the catalogue, starter roles, who may give a role,
     containment.
+  - [Licences for outside seats](seat-licences.md): free and paid seats for people from outside the organization.
   - [Who may do what](who-may-do-what.md): the queries a module runs, and what a request requires of its caller.
   - [Keeping tenants apart](keeping-tenants-apart.md): the query filter, the save check, and system work.
   - [Names and languages](names-and-languages.md): how a seat, a unit or a role is named, and in which language.

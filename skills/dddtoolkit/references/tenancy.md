@@ -342,6 +342,16 @@ public sealed partial class ShopSeat
   whether a role with that audience may hold the permission. A role screen calls `IsFor` to build its list of
   permissions. `SeatService.GrantAsync` gives a role of every audience at a unit. A handler that refuses a role for a
   resource checks `role.Audience`. The column `Roles.Audience` needs an EF Core migration.
+- **A licence limits what the roles of an outside seat give.** List the licences in the catalogue:
+  `SeatLicences: [new(HarborSeatKinds.Guest, "free", [], IsDefault: true), new(HarborSeatKinds.Guest, "paid",
+  [PermissionAction.Approve])]`. Each kind with licences has one default licence. A kind inside the organization has no licences. Set a class on each
+  permission that lists the kind: `[On<Project>(Action = PermissionAction.Approve, Kinds = [...])]`. The classes are `View`, `Approve`,
+  `Work` and `Manage`, and every licence allows `View`. Change a licence as system work with
+  `seats.ChangeLicenceAsync(seat, "paid", ct)`, which writes one column of the seat. A seat that calls
+  `ChangeLicenceAsync` gets the refusal `Access.SystemOnly`. `ChangeLicenceAsync` refuses an unknown name with
+  `Tenancy.Seat.Licence-Unknown`. The access check refuses with `Tenancy.Seat.Licence-Required` when a role of the seat gives the
+  permission and the licence does not allow it. The refusal has the arguments `Permission` and `Licence`. The column `Seats.Licence` needs an EF Core migration. Export the
+  access files after a change of the licences or of a class.
 - **A role for a guest on a resource names the kinds of seat in `Kinds`.** Write `Kinds: [HarborSeatKinds.Guest]` on the
   `StarterRole`, or call `roles.CreateAsync(..., kinds: [HarborSeatKinds.Guest])`. The role gets the audience
   `RoleAudience.Outside`, so leave `Audience` out. `RoleAudience.Outside` without `Kinds` is a role for every kind outside the

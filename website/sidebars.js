@@ -49,6 +49,7 @@ const sidebars = {
               items: [
                 'tenancy/your-module',
                 'tenancy/roles-and-permissions',
+                'tenancy/seat-licences',
                 'tenancy/who-may-do-what',
                 'tenancy/keeping-tenants-apart',
                 'tenancy/names-and-languages',
