@@ -79,7 +79,7 @@ classDiagram
   `seat-photo`, the target type `seat` and the id of Ada's seat.
 - **A file kind** is declared in code. `seat-photo` takes one PNG or JPEG of at most 5 MB per seat.
 - **`StorageService`** starts and completes uploads, removes files, signs read URLs and counts the usage. A handler
-  takes the interface with the stored file class and the id of its module, such as `IStorageService<StoredFile, StoredFileId>`.
+  takes the interface with the stored file class and its id class, such as `IStorageService<StoredFile, StoredFileId>`.
   `AddStorageEntityFramework` registers the interface to the same instance.
 - **`StorageSweep`** deletes objects and marks orphans. It runs in the background or from a job of the application.
 - **`IFileTargets`** tells the sweep which seats still exist. The application registers one per target type.

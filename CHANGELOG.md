@@ -17,8 +17,8 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 
 ### Changed
 
-- The Storage page and the agent skill show the generic interface `IStorageService<InspectionFile, InspectionFileId>`. The next
-  release of DTS Pro writes no class and no alias for `StorageService`, `IStorageService` and `StorageSweep`.
+- The Storage page and the agent skill show the generic interface `IStorageService<InspectionFile, InspectionFileId>`. From
+  DTS Pro 0.88.0, the generator writes no class and no alias for `StorageService`, `IStorageService` and `StorageSweep`.
 
 ## [0.86.0] - 2026-12-26
 
