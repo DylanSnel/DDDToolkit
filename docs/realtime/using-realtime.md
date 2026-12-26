@@ -55,7 +55,8 @@ services.AddRealtime<ProjectsContext>();
 - Add a migration after the mapping. The table has an index on the tenant and the transaction, and an index on the type
   and the key.
 - `ExecuteUpdate`, `ExecuteDelete` and SQL by hand do not run `SaveChanges`. They write no row to the table `Changes` and
-  send no change to `nodeChanges`.
+  send no change to `nodeChanges`. The section "Send a change from a handler" shows `IRealtimePublisher<TContext>` for such
+  a change.
 
 ## Serve the changes in a source schema
 
@@ -145,17 +146,105 @@ query($after: String) {
 
 - `changes` returns the last change of each object after the cursor. An object that changed twice gives one change.
 - A cursor that `changes` did not write gets the refusal `Realtime.Cursor.Invalid`.
+- A cursor to a row that the clean-up deleted gets the refusal `Realtime.Cursor.Expired`.
 - The field `changes` of another tenant gets the refusal `Realtime.Tenant.Other`.
+
+## Send a change from a handler
+
+A save of an aggregate with `[Realtime]` writes its change, and the handler calls nothing. `IRealtimePublisher<TContext>`
+sends a change that no `SaveChanges` writes, such as the change of an `ExecuteUpdate`. It also sends a progress that the
+clients see before a commit. `AddRealtime<TContext>()`
+registers the service.
+
+`Enqueue` adds the change to the next save of the context. The handler below renames many projects of Harbor Works with
+one `ExecuteUpdate`. The Tenancy sample has no such command.
+
+```csharp
+internal sealed class RenameProjectsHandler(ProjectsContext context, IRealtimePublisher<ProjectsContext> realtime)
+    : ICommandHandler<RenameProjectsCommand>
+{
+    public async ValueTask<Unit> Handle(RenameProjectsCommand command, CancellationToken cancellationToken)
+    {
+        await context.Projects
+            .Where(project => command.Projects.Contains(project.Id))
+            .ExecuteUpdateAsync(rows => rows.SetProperty(project => project.Name, project => command.Prefix + project.Name), cancellationToken);
+
+        foreach (var project in command.Projects)
+        {
+            realtime.Enqueue<Project>(project, command.Tenant.Value);
+        }
+
+        await context.SaveChangesAsync(cancellationToken);
+        return Unit.Value;
+    }
+}
+```
+
+- `Enqueue<TAggregate>(id, tenantId, kind)` takes the id of the aggregate, the tenant and the kind. The default kind is
+  `CHANGED`.
+- The next `SaveChanges` of the context writes one row to the table `Changes` per enqueued aggregate and puts the changes in
+  the outbox event of that save. The subscribers get the changes after the commit.
+- A save that also saves the aggregate writes one change, with the kind of that save.
+- A save that fails keeps the enqueued changes for the next save of the same context.
+- `Enqueue` throws an `ArgumentException` for a class without `[Realtime]`.
+
+`PublishAsync` sends the change to `nodeChanges` at once. It writes no row and uses no transaction, so a client that is
+offline does not get the change. Use it for a progress, such as the percentage of a long import.
+
+```csharp
+await realtime.PublishAsync<Project>(project, tenant.Value, cancellationToken: cancellationToken);
+```
+
+## Clean-up of the table `Changes`
+
+`AddRealtime<TContext>()` registers a background service that deletes the rows older than 7 days, at the start of the
+host and then once per hour.
+
+```csharp
+services.AddRealtime<ProjectsContext>(keepChangesFor: TimeSpan.FromDays(14), cleanupInterval: TimeSpan.FromMinutes(15));
+```
+
+| Argument | Default | Effect |
+|---|---|---|
+| `keepChangesFor` | 7 days | The age after which the clean-up deletes a row. |
+| `cleanupInterval` | 1 hour | The time between two runs. `Timeout.InfiniteTimeSpan` registers no background service. |
+
+- The clean-up deletes the rows in the order of their cursor, 1000 rows per statement.
+- The clean-up keeps the newest row of the table, also when that row is older than `keepChangesFor`.
+- The service runs as system work in the scope `realtime`.
+- An application with more than one replica runs the service in every replica. Two runs at the same time delete each row
+  once. To run the clean-up from a job, pass `Timeout.InfiniteTimeSpan` and call `ChangesCleanup<TContext>.DeleteExpiredAsync`
+  inside `AccessManager.BeginSystem(IRealtimeScope.SystemScope)`.
+
+## An expired cursor
+
+A client that was offline for longer than `keepChangesFor` holds a cursor to a deleted row. The field `changes` refuses
+that cursor with `Realtime.Cursor.Expired`.
+
+```json
+{ "errors": [{ "message": "The changes after this cursor are deleted. Read the objects again.",
+               "path": ["tenant", "changes"], "extensions": { "code": "Realtime.Cursor.Expired", "field": "after" } }] }
+```
+
+- The reader compares the cursor with the cursor of the oldest row of the table. A cursor below that row is expired.
+- The client then reads its lists again, and calls `changes` without `after` to get a new `endCursor`.
+- A call without `after` never gets this refusal.
+- Leo was offline for 8 days. His cursor points to a row that the clean-up deleted, so `changes` refuses his cursor. Leo's
+  client reads the projects again.
 
 ## Row level security of the table `Changes`
 
 `ChangesRowAccess` writes the RLS of the table into the access file of each context that maps the table. The Supabase build
 reads the class from the package.
 
-- A save adds rows as the role of the caller: a signed-in user, system work in a scope or a token role.
-- Each of these roles reads the rows of its own transaction. The `INSERT` of the save returns the `Id` and the `TransactionId` of
-  the new row with `RETURNING`.
+- A save adds rows as a signed-in user or as system work in a scope.
+- Both roles read the rows of their transaction. The `INSERT` of the save returns the `Id` and the `TransactionId` of the new
+  row with `RETURNING`.
+- A token role, such as the role of an operator, gets no policy. A save of a `[Realtime]` class by a token role fails.
 - System work in the scope `realtime` reads every row. `IRealtimeScope` begins that work. `AddRealtimeTenancy` begins it in
   the tenant of the caller.
+- System work in the scope `realtime` deletes rows. The clean-up runs in that scope. No other role deletes a row, and no
+  role changes a row.
 
-Export the access file of each context after the migration that adds the table. The package deletes no rows yet.
+Export the access file of each context after the migration that adds the table, and again after the upgrade to
+DTS Pro 0.82.0. The new access file adds the `DELETE` policy.

@@ -27,6 +27,29 @@ DTS Pro 0.83.0 comes out after this release.
 - The script writes the access functions of the rules, and the functions that call a function of another context, in the
   same way as a function with `KeepsPlan`. Export the access files again and apply them. The policies and the grants do
   not change.
+## [0.82.0] - 2026-12-26
+
+DTS Pro 0.82.0 comes out after this release.
+
+### Changed
+
+- The docs page `realtime/using-realtime` has three new sections for Realtime of DTS Pro 0.82.0. "Send a change from a handler"
+  describes `IRealtimePublisher<TContext>` with `Enqueue` and `PublishAsync`. "Clean-up of the table `Changes`" describes
+  `keepChangesFor` and `cleanupInterval` of `AddRealtime<TContext>()`. "An expired cursor" describes the refusal
+  `Realtime.Cursor.Expired`.
+- The section "Row level security of the table `Changes`" of that page names the `DELETE` policy of system work in the scope
+  `realtime`. The section no longer says that a token role adds rows. A token role gets no policy since DTS Pro 0.81.0.
+- The page `realtime/overview` and its class diagram name `ChangesCleanup` and `IRealtimePublisher<TContext>`.
+- The agent skill names the clean-up, `Realtime.Cursor.Expired` and `IRealtimePublisher<TContext>` in "Live screens".
+- The page `how-a-request-is-checked` names the access file `20261226111029_access.projects.ddd.sql` of the Tenancy sample.
+
+## [0.81.1] - 2026-12-26
+
+DTS Pro 0.81.1 comes out after this release. The packages of the core have no change.
+
+### Changed
+
+- The page "Push messages to phones" and the agent skill say which members of `PushSubscription` a GraphQL schema has.
 
 ## [0.81.0] - 2026-12-26
 
