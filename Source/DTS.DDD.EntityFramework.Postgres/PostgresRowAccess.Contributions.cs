@@ -906,7 +906,8 @@ public static partial class PostgresRowAccess
 
     /// <summary>
     /// Who may execute each access function of <paramref name="prepared"/>: the roles of every policy that asks
-    /// it, and of every contributed function that runs as its caller and asks it. Refuses a policy, or such a
+    /// it, those of its own <see cref="RowAccessFunction.GrantTo"/>, and those of every contributed function that
+    /// runs as its caller and asks it. Refuses a policy, or such a
     /// function, that asks a contributed function for a role it is not granted to: a contributed function's
     /// grants are exactly its <see cref="ContributedFunction.GrantTo"/>. An access function runs as its owner,
     /// so one a policy asks is followed to the functions it asks in turn: a contributed function it asks, which
@@ -949,15 +950,20 @@ public static partial class PostgresRowAccess
                 }
                 else if (access.ContainsKey(asked))
                 {
-                    if (!grantees.TryGetValue(asked, out var granted))
-                    {
-                        grantees[asked] = granted = new SortedSet<string>(StringComparer.Ordinal);
-                    }
-
-                    granted.UnionWith(roles);
-                    Through(what, asked, roles, advice);
+                    Granted(what, asked, roles, advice);
                 }
             }
+        }
+
+        void Granted(string what, string function, IReadOnlyList<string> roles, Func<string, IReadOnlyList<string>, string> advice)
+        {
+            if (!grantees.TryGetValue(function, out var granted))
+            {
+                grantees[function] = granted = new SortedSet<string>(StringComparer.Ordinal);
+            }
+
+            granted.UnionWith(roles);
+            Through(what, function, roles, advice);
         }
 
         // The contributed functions an access function asks, itself or through the access functions it asks, run
@@ -1001,6 +1007,16 @@ public static partial class PostgresRowAccess
         foreach (var each in prepared)
         {
             var roleNames = each.RoleNames;
+            foreach (var function in each.Functions.Where(function => function.GrantTo.Count > 0))
+            {
+                var what = $"The access function {function.LogicalName}";
+                Granted(
+                    what,
+                    Resolve(function.LogicalName),
+                    ResolvedRoles(function.GrantTo, roleNames, what + " is granted to"),
+                    (_, granted) => $"Set GrantTo = [{string.Join(", ", granted.Select(role => Symbolic(role, roleNames)))}].");
+            }
+
             foreach (var (rule, ruleRoles) in each.Roles)
             {
                 Asked($"The rule '{rule.Name}'", ruleRoles, rule.Sql, (_, granted) =>

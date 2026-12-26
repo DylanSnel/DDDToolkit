@@ -1338,17 +1338,29 @@ see the class that declares it. That context writes the function before the poli
 - Two functions with the same `schema.name` in the database are refused, whether one context writes both or two
   contexts write one each.
 
-**Only the roles that call the function may run it.** The script:
+**The script decides which roles may run the function.** The script:
 
 - revokes the function from `PUBLIC`,
 - takes back every other grant on it except its owner's, including grants from a schema's default privileges and
   grants from an earlier script,
-- grants it to the roles of the policies that call it, `anon` and `authenticated` above.
+- grants it to the roles of the policies that call it, `anon` and `authenticated` above,
+- grants it to the roles in `GrantTo` of the attribute.
 
-Only its owner, a superuser and functions that run as their owner can run a function that no policy calls. A script
-for one context knows only that context's policies. When another module's policy calls the function for a different
-role, write the contexts together with `PostgresRowAccess.Scripts`, as the Supabase build does. Or grant the function
-yourself after the script.
+`GrantTo` is empty by default. Only its owner, a superuser and functions that run as their owner can then run a
+function that no policy calls. Name a role in `GrantTo` when C# calls the function with SQL, for example in an access
+check that reads the answer for a list of projects:
+
+```csharp
+[AccessFunction<Project>("projects.is_member", GrantTo = [RowAccessRoles.User])]
+```
+
+The roles in `GrantTo` have the same names as the roles in `To` of a rule. A role in `GrantTo` can call the function for
+every id, also for a row that the policies hide from it. The answer is still about the caller, because the function
+reads the caller of the statement.
+
+A script for one context knows only that context's policies. When another module's policy calls the function for a
+different role, write the contexts together with `PostgresRowAccess.Scripts`, as the Supabase build does. Or name that
+role in `GrantTo`.
 
 **Its parameters and its return type are fixed.** Postgres cannot change either with `CREATE OR REPLACE`. Postgres
 also cannot drop a function that other modules' policies call without dropping those policies. To change the

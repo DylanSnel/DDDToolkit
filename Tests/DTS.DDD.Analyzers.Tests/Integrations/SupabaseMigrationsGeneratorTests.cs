@@ -472,6 +472,38 @@ public sealed class SupabaseMigrationsGeneratorTests
             "global::DTS.DDD.EntityFramework.Postgres.RowAccessFunction.For(\"Shop.Ordering.Order\", \"ordering/orders_of_team\", \"({col:Team} IS NOT DISTINCT FROM {arg:1})\", owner: null, parameters: \"text\", shape: (global::DTS.DDD.Abstractions.Attributes.AccessFunctionShape)1),");
     }
 
+    [Fact]
+    public void An_access_function_is_listed_with_the_roles_of_its_GrantTo()
+    {
+        var module = OrderingModule + """
+
+
+            [DTS.DDD.Abstractions.Attributes.EntityId<System.Guid>]
+            public readonly partial record struct OrderId;
+
+            [DTS.DDD.Abstractions.Attributes.AggregateRoot<OrderId>]
+            public partial class Order
+            {
+                public Order(OrderId id) : base(id) { }
+
+                public System.Guid? PlacedBy { get; private set; }
+            }
+
+            [DTS.DDD.Abstractions.Attributes.AccessFunction<Order>("ordering.placed_by_current_user", GrantTo = [DTS.DDD.Abstractions.Attributes.RowAccessRoles.User, "reporting"])]
+            public static partial class PlacedByTheCurrentUser
+            {
+                public static bool Allows(Order order, DTS.DDD.Abstractions.Access.IRowUser user) => order.PlacedBy == user.Id;
+            }
+            """;
+
+        var result = HostReferencing(module).Run(GeneratorTestHost.SupabaseGenerators());
+
+        result.ShouldCompile();
+        result.ShouldContain(
+            "SupabaseMigrationSources",
+            "owner: null, parameters: \"\", shape: (global::DTS.DDD.Abstractions.Attributes.AccessFunctionShape)0, grantTo: new string[] { \"@user\", \"reporting\" }),");
+    }
+
     [Theory]
     [InlineData(null)]
     [InlineData("")]

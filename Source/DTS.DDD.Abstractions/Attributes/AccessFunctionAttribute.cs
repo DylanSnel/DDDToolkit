@@ -60,4 +60,12 @@ public sealed class AccessFunctionAttribute<TAggregate>(string name) : Attribute
     /// the default), or with the keys of every aggregate it allows (<see cref="AccessFunctionShape.Set"/>).
     /// </summary>
     public AccessFunctionShape Shape { get; set; } = AccessFunctionShape.Row;
+
+    /// <summary>
+    /// The roles that may execute the function besides the roles of the policies that call it, for example
+    /// <c>GrantTo = [RowAccessRoles.User]</c> for a function that an access check in C# calls with SQL. The roles
+    /// are named as in <see cref="RowAccessAttribute{TAggregate}.To"/>. Empty by default: the export then grants
+    /// the function only to the roles of the policies that call it.
+    /// </summary>
+    public string[] GrantTo { get; set; } = [];
 }

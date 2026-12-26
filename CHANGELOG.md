@@ -12,6 +12,13 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 
 ### Added
 
+- `GrantTo` of `[AccessFunction<T>]` names the roles that may execute the function besides the roles of the policies that
+  call it. Use `GrantTo = [RowAccessRoles.User]` for a function that an access check in C# calls with SQL. Until now the
+  export took back every grant that no policy needed.
+- `RowAccessFunction.For` has the parameter `grantTo`, and `RowAccessFunction` has the property `GrantTo`.
+
+### Added
+
 - `IOutboxObserver` receives the domain events that a batch of `OutboxProcessor<TContext>` delivered, once per batch
   and after the batch saved its marks. `ObservedEvent` holds `MessageId`, `Event`, `AggregateType` and
   `AggregateId`.

@@ -701,6 +701,38 @@ public sealed class RowAccessContributionTests
     }
 
     [Fact]
+    public void An_access_function_that_no_policy_calls_is_granted_to_its_GrantTo()
+    {
+        using var desk = DeskContext.Create();
+        RowAccessFunction Watcher(params string[] grantTo) => RowAccessFunction.For<Ticket>("desk.is_watcher", TicketWatchers.RowAccessSql, owner: null, grantTo: grantTo);
+        string Script(RowAccessFunction function, params RowAccessRule[] rules) => PostgresRowAccess.Script(desk, rules, [function], new RowAccessExport());
+
+        Script(Watcher()).Should().NotContain("GRANT EXECUTE ON FUNCTION desk.is_watcher(uuid)", "no policy calls the function and it names no role");
+        Script(Watcher(RowAccessRoles.User)).Should().Contain("GRANT EXECUTE ON FUNCTION desk.is_watcher(uuid) TO authenticated;\n");
+
+        var scoped = RowAccessRule.For<Ticket>("Scoped work reads watched tickets", RowOperations.Read, "{call:desk.is_watcher}", RowAccessRoles.SystemIn);
+        Script(Watcher(RowAccessRoles.User), scoped).Should().Contain(
+            "GRANT EXECUTE ON FUNCTION desk.is_watcher(uuid) TO authenticated, ddd_system_in;\n",
+            "the roles of the policies that call the function are added");
+    }
+
+    [Fact]
+    public void An_access_function_granted_to_a_role_that_cannot_run_what_it_calls_is_refused()
+    {
+        using var desk = DeskContext.Create();
+        RowAccessFunction OnDuty(string grantTo) => RowAccessFunction.For<Ticket>("desk.open_on_duty", "{fn:duty/on_duty}()", owner: null, grantTo: [grantTo]);
+
+        var anonymous = () => PostgresRowAccess.Script(desk, [], [OnDuty(RowAccessRoles.Anonymous)], With(new DutyRowAccess()));
+        var everybody = () => PostgresRowAccess.Script(desk, [], [OnDuty("public")], With(new DutyRowAccess()));
+
+        anonymous.Should().Throw<InvalidOperationException>().WithMessage(
+            "The access function desk.open_on_duty asks duty/on_duty through desk.open_on_duty, which runs as its owner, for anon, which that function is not granted to. Set GrantTo = [RowAccessRoles.User].");
+        everybody.Should().Throw<InvalidOperationException>().WithMessage("The access function desk.open_on_duty is granted to 'public', which no policy or grant can be for.*");
+        PostgresRowAccess.Script(desk, [], [OnDuty(RowAccessRoles.User)], With(new DutyRowAccess()))
+            .Should().Contain("GRANT EXECUTE ON FUNCTION desk.open_on_duty(uuid) TO authenticated;\n");
+    }
+
+    [Fact]
     public void A_policy_for_a_role_a_contributed_function_is_not_granted_to_is_refused()
     {
         using var desk = DeskContext.Create();

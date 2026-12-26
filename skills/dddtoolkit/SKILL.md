@@ -1154,6 +1154,7 @@ the page in the last column before you use one.
 | Attribute | What it does | Page |
 |---|---|---|
 | `[AccessRow("function")]` | A row access question that returns the caller's row of a table. A rule reads a field of the row. | `row-level-security` |
+| `[AccessFunction<T>("schema.name")]` | A question about an aggregate and its entities becomes a SQL function that rules call. `GrantTo = [RowAccessRoles.User]` lets C# call the function with SQL when no rule calls it. | `row-level-security` |
 | `[AccessFunctionContract]` | A module's contracts declare a SQL access function by name, so a rule in another module can call it. | `row-level-security` |
 | `[GraphQLType<TSchemaType>]` | Replaces the default GraphQL type of an id or a single value object. | `graphql` |
 | `[AccessBehavior]` | A request interface names the access behaviors that the generator wrote and their registration. | `access-requirements` |
