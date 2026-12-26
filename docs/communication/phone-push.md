@@ -98,6 +98,9 @@ public sealed class RegisterPhoneHandler(INotificationService notifications, ICu
   number of days.
 - The app calls `UnregisterExpoPushTokenAsync(owner, token)` through your application at sign-out. The method deletes
   the row only for its owner.
+- A GraphQL mutation can return the `PushSubscription` of `RegisterExpoPushTokenAsync`. The type then has `installId`, `provider`,
+  `createdAt` and `confirmedAt`. The token, the owner and the columns of the delivery worker have `[Bookkeeping]`, so
+  `DTS.DDD.HotChocolate` leaves them out of the schema.
 
 ## What the message holds
 
