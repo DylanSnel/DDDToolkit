@@ -7,13 +7,13 @@ slug: /communication/phone-push
 # Push messages to phones
 
 `DylansTechStack.Pro.Communication.Expo` sends the push messages of [Notifications](notifications.md) to iPhones and
-Android phones. It uses the push service of [Expo](https://docs.expo.dev/push-notifications/overview/), so it fits an
-app that is built with Expo. Leo gets a line on his phone when Ada moves his inspection.
+Android phones. The package uses the push service of [Expo](https://docs.expo.dev/push-notifications/overview/), so
+the app has to be built with Expo. Leo gets a line on his phone when Ada moves his inspection.
 
 | The package does | Your application does |
 |---|---|
 | Stores the Expo push token of each phone in `PushSubscriptions`. | Has an endpoint or a mutation that receives the token of the signed-in person. |
-| Asks the [outbound check](../outbound/overview.md) before each message. | Returns the owner of the tokens as the destination on `OutboundChannel.Push`. |
+| Calls `IOutboundPolicy`, the [outbound check](../outbound/overview.md), before each message. | Returns the owner of the tokens as the destination on `OutboundChannel.Push`. |
 | Sends at most 100 messages in one request, and retries. | Sets up the Expo project with the credentials of Apple and Google. |
 | Reads the receipts and deletes the tokens of phones that removed the app. | Asks the person for permission, and makes the Android channel. |
 | Puts the id of the notification and the tenant in the message. | Opens the notification when the person taps the message. |
@@ -25,7 +25,7 @@ your application).
 flowchart LR
     app["<b>Leo's phone</b><br/><small>registers its token</small>"]
     service["<b>INotificationService</b><br/><small>PushSubscriptions</small>"]
-    worker["<b>Delivery worker</b><br/><small>asks IOutboundPolicy</small>"]
+    worker["<b>Delivery worker</b><br/><small>calls IOutboundPolicy</small>"]
     transport["<b>ExpoPushTransport</b><br/><small>100 per request</small>"]
     expo["<b>Expo</b><br/><small>ticket and receipt</small>"]
     phones["<b>Apple and Google</b><br/><small>deliver to the phone</small>"]
@@ -54,7 +54,7 @@ builder.Services.AddExpoPush(expo =>
 
 | Option | What it does | Default |
 |---|---|---|
-| `AccessToken` | The access token of the Expo account. Expo requires the token when enhanced security for push is on in the Expo project. It is a secret. | `null` |
+| `AccessToken` | The access token of the Expo account. Expo refuses a request without the token when enhanced security for push is on in the Expo project. The token is a secret. | `null` |
 | `ShowContent` | Sends the title and the text of the notification. | `false` |
 | `HiddenTitle` | The title of a message without content, per language. | `New notification` |
 | `ChannelId` | The Android channel. Android shows no message on a channel that the app did not create. | `default` |
@@ -67,7 +67,8 @@ A notification goes to phones when its type has `OutboundChannel.Push` in `Chann
 ## Register the token of a phone
 
 The app gets its token from `getExpoPushTokenAsync` of `expo-notifications` and sends the token each time it opens. The
-app also sends an install id. That is a random id, such as a uuid, that the app makes once and keeps on the phone.
+app also sends an install id. The install id is a random id, such as a uuid. The app makes the install id once and
+keeps the id on the phone.
 
 **Push/RegisterPhone.cs**
 
@@ -90,7 +91,7 @@ public sealed class RegisterPhoneHandler(INotificationService notifications, ICu
 - A new token with the same install id replaces the old token, so one phone has one row.
 - When Rhea signs in on the phone of Leo, the row moves to Rhea. Leo gets no messages on that phone.
 - A token without the form `ExponentPushToken[...]`, `ExpoPushToken[...]` or a uuid gets the refusal code
-  `Communication.PushSubscription.Invalid`. So does an empty install id.
+  `Communication.PushSubscription.Invalid`. An empty install id gets the same refusal code.
 - A phone that did not register for 21 days gets no messages. `CommunicationOptions.PushConfirmedWithin` changes the
   number of days.
 - The app calls `UnregisterExpoPushTokenAsync(owner, token)` through your application at sign-out. The method deletes
@@ -113,27 +114,29 @@ characters.
 
 ## Errors and retries
 
-- Expo answers 429 or 5xx: the transport sends the request again after about 1 and 2 seconds. After the second retry the
-  delivery waits for its next attempt, as a mail does.
+- When Expo returns 429 or 5xx, the transport sends the request again after about 1 and 2 seconds. After the second retry the
+  delivery waits for its next attempt.
 - Another error, such as `UNAUTHORIZED` for a wrong access token, fails the attempt at once. `LastError` of the delivery holds
   the code of Expo and never the token.
 - `DeviceNotRegistered` means that the person removed the app or withdrew the permission. The worker deletes the row.
 - The delivery is `Sent` when at least one install of the person accepted the message.
-- A second attempt has the same `collapseId` and `tag`, so it replaces the first message on the phone.
+- A second attempt has the same `collapseId` and `tag`, so the second message replaces the first message
+  on the phone.
 - Expo refuses one request with tokens of two Expo projects, such as a test build and the released app. The transport then
   sends one request per token.
 
 ## Receipts
 
-Expo accepts a message before Apple or Google gets it. The receipt says what happened after that. The delivery worker
-reads the receipt 15 minutes after the send.
+Expo accepts a message before Apple or Google gets the message. The receipt holds the result of the delivery by Apple or
+Google. The delivery worker reads the receipt 15 minutes after the send.
 
 - A receipt with `DeviceNotRegistered` deletes the row of the phone.
 - Any other error writes a warning to the log with the code, such as `InvalidCredentials`. That code means that the credentials
   of Apple or Google in the Expo project are wrong, and no phone gets a message. Look for this warning before you
   release the app.
-- Without a receipt the worker reads again each hour. It stops 24 hours after the send, when Expo has deleted the receipt.
-- A phone waits for one receipt at a time. A message that goes out in the meantime has no receipt check.
+- Without a receipt the worker reads again each hour. The worker stops 24 hours after the send, when Expo has deleted the receipt.
+- `PushSubscriptions` keeps one ticket per phone. The worker checks no receipt of a message that goes out while a ticket is
+  open.
 - `DeliveryStatus` stays `Sent` after an error in a receipt.
 
 ## Row level security
@@ -153,11 +156,11 @@ public static partial class SystemWorkWritesEveryPushSubscription
 }
 ```
 
-`SystemIn` covers the send of a delivery in its tenant. `System` covers the receipts. Without `System` the worker writes
+`SystemIn` lets the worker send a delivery in its tenant. `System` lets the worker read the receipts. Without `System` the worker writes
 an error to the log each round and deletes no phone after a receipt.
 
 ## Existing tables
 
 An application that already has `PushSubscriptions` adds a migration. The table gets the columns `Provider`, `InstallId`,
 `TicketId`, `TicketSentAt` and `TicketCheckAt`, and `P256dh` and `Auth` can be null. The rows that exist get the provider
-`WebPush`. `IPushTransport` for browsers stays as it was, and one person can have a browser and a phone.
+`WebPush`. `IPushTransport` for browsers does not change. One person can have a browser and a phone.
