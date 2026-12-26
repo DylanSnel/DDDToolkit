@@ -433,8 +433,9 @@ public sealed partial class SupabaseMigrationsGenerator : IIncrementalGenerator
     /// <summary>
     /// An <c>[AccessFunction&lt;TAggregate&gt;]</c> whose SQL the core generator wrote into it as
     /// <c>RowAccessSql</c>, or null, for the same reason as <see cref="RuleOf"/>. Its name is the one the core
-    /// generator wrote as <c>Name</c>, which is the logical <c>owner/name</c> for a name without a schema, and
-    /// with it come the SQL types of the parameters it takes after the key and its shape.
+    /// generator wrote as <c>Name</c>, which is the logical <c>owner/name</c> for a name without a schema.
+    /// The record also holds the SQL types of the parameters after the key, the shape, and the roles in
+    /// <c>GrantTo</c>.
     /// </summary>
     private static Function? FunctionOf(INamedTypeSymbol type)
     {
@@ -453,7 +454,7 @@ public sealed partial class SupabaseMigrationsGenerator : IIncrementalGenerator
         var name = Constant(type, "Name") as string ?? written;
         var parameters = Constant(type, "RowAccessParameters") as string ?? "";
         var shape = Constant(type, "RowAccessShape") is int value ? value : 0;
-        return new Function(ClrName(aggregate), name, sql, parameters, shape);
+        return new Function(ClrName(aggregate), name, sql, parameters, shape, new EquatableArray<string>(Strings(attribute, "GrantTo")));
     }
 
     /// <summary>The value of the constant <paramref name="name"/> the core generator wrote into <paramref name="type"/>, or null.</summary>
@@ -635,9 +636,10 @@ public sealed partial class SupabaseMigrationsGenerator : IIncrementalGenerator
                 "\n",
                 functions.Select(function =>
                     $"            {Postgres}.RowAccessFunction.For({Literal(function.Aggregate)}, {Literal(function.Name)}, {Literal(function.Sql)}"
-                    + (function.Parameters.Length == 0 && function.Shape == 0
+                    + (function.Parameters.Length == 0 && function.Shape == 0 && function.GrantTo.Count == 0
                         ? ""
-                        : $", owner: null, parameters: {Literal(function.Parameters)}, shape: (global::{KnownTypes.AttributesNamespace}.AccessFunctionShape){function.Shape}")
+                        : $", owner: null, parameters: {Literal(function.Parameters)}, shape: (global::{KnownTypes.AttributesNamespace}.AccessFunctionShape){function.Shape}"
+                            + (function.GrantTo.Count == 0 ? "" : $", grantTo: new string[] {{ {string.Join(", ", function.GrantTo.Select(Literal))} }}"))
                     + "),"));
 
         // The packages' first, made in the classes written for them, then the application's own.
@@ -814,9 +816,10 @@ public sealed partial class SupabaseMigrationsGenerator : IIncrementalGenerator
 
     /// <summary>
     /// One access function: the aggregate's CLR name, the function's name, its SQL, the SQL types of the
-    /// parameters it takes after the key, and its shape, as <c>AccessFunctionShape</c> numbers it.
+    /// parameters it takes after the key, its shape, as <c>AccessFunctionShape</c> numbers it, and the roles that
+    /// may execute it besides those of the policies that call it.
     /// </summary>
-    private sealed record Function(string Aggregate, string Name, string Sql, string Parameters, int Shape);
+    private sealed record Function(string Aggregate, string Name, string Sql, string Parameters, int Shape, EquatableArray<string> GrantTo);
 
     /// <summary>
     /// What the generator found: what the project is to it, the namespace the registration goes in, whether the host

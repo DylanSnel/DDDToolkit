@@ -23,7 +23,7 @@ namespace DTS.DDD.EntityFramework.Postgres;
 /// </remarks>
 public sealed partial class RowAccessFunction
 {
-    private RowAccessFunction(string name, string logicalName, string? owner, string aggregateTypeName, string sql, string parameters, AccessFunctionShape shape)
+    private RowAccessFunction(string name, string logicalName, string? owner, string aggregateTypeName, string sql, string parameters, AccessFunctionShape shape, IReadOnlyList<string> grantTo)
     {
         Name = name;
         LogicalName = logicalName;
@@ -32,6 +32,7 @@ public sealed partial class RowAccessFunction
         Sql = sql;
         Parameters = parameters;
         Shape = shape;
+        GrantTo = grantTo;
     }
 
     /// <summary>The function's name as given: <c>projects.is_member</c>, <c>projects/is_member</c> or <c>is_member</c>.</summary>
@@ -63,6 +64,13 @@ public sealed partial class RowAccessFunction
     /// <summary>Whether the function answers about one row, given its key, or with the keys of every row it allows.</summary>
     public AccessFunctionShape Shape { get; }
 
+    /// <summary>
+    /// The roles that may execute the function besides the roles of the policies that call it, as
+    /// <see cref="AccessFunctionAttribute{TAggregate}.GrantTo"/> names them. The list is empty
+    /// when the attribute names no role.
+    /// </summary>
+    public IReadOnlyList<string> GrantTo { get; }
+
     /// <summary>A function about <typeparamref name="TAggregate"/>, named <c>schema.name</c>.</summary>
     /// <exception cref="ArgumentException">The name is not <c>schema.name</c>, or the SQL is empty.</exception>
     public static RowAccessFunction For<TAggregate>(string name, string sql)
@@ -70,14 +78,15 @@ public sealed partial class RowAccessFunction
 
     /// <summary>
     /// A function about <typeparamref name="TAggregate"/>: its name, relative to <paramref name="owner"/> when
-    /// it has no schema, the SQL types of the parameters it takes after the key, and its shape.
+    /// it has no schema, the SQL types of the parameters it takes after the key, its shape, and the roles that
+    /// may execute it besides those of the policies that call it.
     /// </summary>
     /// <exception cref="ArgumentException">
     /// The name is none of <c>schema.name</c>, <c>owner/name</c> or a name relative to an owner given, the SQL is
     /// empty, or a parameter is not an SQL type name.
     /// </exception>
-    public static RowAccessFunction For<TAggregate>(string name, string sql, string? owner, string? parameters = null, AccessFunctionShape shape = AccessFunctionShape.Row)
-        => For(typeof(TAggregate).FullName!, name, sql, owner, parameters, shape);
+    public static RowAccessFunction For<TAggregate>(string name, string sql, string? owner, string? parameters = null, AccessFunctionShape shape = AccessFunctionShape.Row, IReadOnlyList<string>? grantTo = null)
+        => For(typeof(TAggregate).FullName!, name, sql, owner, parameters, shape, grantTo);
 
     /// <summary>A function about the aggregate named <paramref name="aggregateTypeName"/>, which is how generated code names it.</summary>
     /// <exception cref="ArgumentException">The name is not <c>schema.name</c> or <c>owner/name</c>, or the SQL is empty.</exception>
@@ -87,7 +96,8 @@ public sealed partial class RowAccessFunction
     /// <summary>
     /// A function about the aggregate named <paramref name="aggregateTypeName"/>, which is how generated code
     /// names it: its name, relative to <paramref name="owner"/> when it has no schema, the SQL types of the
-    /// parameters it takes after the key, and its shape.
+    /// parameters it takes after the key, its shape, and the roles that may execute it besides those of the
+    /// policies that call it.
     /// </summary>
     /// <exception cref="ArgumentException">
     /// The name is none of <c>schema.name</c>, <c>owner/name</c> or a name relative to an owner given, the SQL is
@@ -99,7 +109,8 @@ public sealed partial class RowAccessFunction
         string sql,
         string? owner,
         string? parameters = null,
-        AccessFunctionShape shape = AccessFunctionShape.Row)
+        AccessFunctionShape shape = AccessFunctionShape.Row,
+        IReadOnlyList<string>? grantTo = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(aggregateTypeName);
         ArgumentException.ThrowIfNullOrWhiteSpace(name);
@@ -116,7 +127,7 @@ public sealed partial class RowAccessFunction
             throw new ArgumentException($"{shape} is not a shape of an access function.", nameof(shape));
         }
 
-        return new(name, logical, logical.Contains('/', StringComparison.Ordinal) ? logical[..logical.IndexOf('/', StringComparison.Ordinal)] : normalizedOwner, aggregateTypeName, sql, TypesOf(parameters), shape);
+        return new(name, logical, logical.Contains('/', StringComparison.Ordinal) ? logical[..logical.IndexOf('/', StringComparison.Ordinal)] : normalizedOwner, aggregateTypeName, sql, TypesOf(parameters), shape, [.. grantTo ?? []]);
     }
 
     /// <inheritdoc />

@@ -657,6 +657,28 @@ public sealed class PostgresRowAccessScriptTests(PostgresRowAccessDatabase datab
     }
 
     [Fact]
+    public async Task Only_the_roles_of_GrantTo_may_run_an_access_function_that_no_policy_calls()
+    {
+        database.Require();
+        await using var connection = await database.OpenAsOwnerAsync(Cancellation);
+        await using var transaction = await connection.BeginTransactionAsync(Cancellation);
+        await using var desk = DeskContext.Create();
+
+        var granted = RowAccessFunction.For<Ticket>("desk.is_watcher", TicketWatchers.RowAccessSql, owner: null, grantTo: [RowAccessRoles.User]);
+        await RunAsync(connection, PostgresRowAccess.Script(desk, [], [granted]));
+
+        (await CanExecuteAsync("authenticated")).Should().BeTrue("GrantTo names the role of a signed-in caller");
+        (await CanExecuteAsync("anon")).Should().BeFalse("no policy calls the function and GrantTo leaves the role out");
+
+        // Without GrantTo, the next script takes the grant back.
+        await RunAsync(connection, PostgresRowAccess.Script(desk, [], [DeskRules.IsWatcher]));
+        (await CanExecuteAsync("authenticated")).Should().BeFalse();
+
+        async Task<bool> CanExecuteAsync(string role)
+            => await ScalarAsync<bool>(connection, $"SELECT has_function_privilege('{role}', 'desk.is_watcher(uuid)', 'EXECUTE')");
+    }
+
+    [Fact]
     public async Task A_function_another_modules_policy_still_asks_is_dropped_by_a_later_file_once_nothing_does()
     {
         database.Require();

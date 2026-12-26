@@ -852,6 +852,7 @@ public static partial class PostgresRowAccess
         // where that name is the one its system work runs as, a role that bypasses the policies for one.
         var bookkeeping = export.WriteGrants
             || prepared.Rules.Any(rule => rule.Roles.Contains(RowAccessRoles.System, StringComparer.Ordinal))
+            || prepared.Functions.Any(function => function.GrantTo.Contains(RowAccessRoles.System, StringComparer.Ordinal))
             || prepared.Contributions.Any(contributed =>
                 contributed.Result.Policies.Any(policy => string.Equals(policy.Role, RowAccessRoles.System, StringComparison.Ordinal))
                 || contributed.Result.Functions.Any(function => (function.GrantTo ?? []).Contains(RowAccessRoles.System, StringComparer.Ordinal)));
