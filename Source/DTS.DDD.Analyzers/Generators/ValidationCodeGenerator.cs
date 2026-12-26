@@ -21,15 +21,14 @@ namespace DTS.DDD.Analyzers;
 /// <para>
 /// The generator also reads the methods of the project that <c>Validate</c> passes its builder to, with the constant
 /// arguments of the call. <c>Required(errors, Value, "Clients.Name")</c> with <c>errors.Add(text, property, code + "-Required")</c>
-/// in its body gives <c>Clients.Name-Required</c>. The generator skips a code that is not built from constants, and writes
-/// <c>null</c> for such a message.
+/// in its body gives <c>Clients.Name-Required</c>. The generator skips a code that is not built from constants. The generator
+/// writes <c>null</c> as the message when the message is not built from constants.
 /// </para>
 /// </summary>
 [Generator(LanguageNames.CSharp)]
 public sealed class ValidationCodeGenerator : IIncrementalGenerator
 {
     private const string Attribute = "DTS.DDD.Results.UsesValidationCodeAttribute";
-    private const string Builder = "DTS.DDD.Validation.ValidationErrorBuilder";
 
     // Values of the parameters of a method for one call. Null for a parameter without a constant value.
     private static readonly Dictionary<IParameterSymbol, string?> NoArguments = new(SymbolEqualityComparer.Default);
@@ -128,7 +127,7 @@ public sealed class ValidationCodeGenerator : IIncrementalGenerator
         bool Named(string parameter) => call.ArgumentList.Arguments.Any(argument => argument.NameColon?.Name.Identifier.ValueText == parameter);
     }
 
-    private static bool IsBuilder(ITypeSymbol? type) => type?.ToDisplayString() == Builder;
+    private static bool IsBuilder(ITypeSymbol? type) => type?.ToDisplayString() == "DTS.DDD.Validation.ValidationErrorBuilder";
 
     private static Dictionary<IParameterSymbol, string?> Arguments(
         InvocationExpressionSyntax call, IMethodSymbol target, Dictionary<IParameterSymbol, string?> values, SemanticModel model)

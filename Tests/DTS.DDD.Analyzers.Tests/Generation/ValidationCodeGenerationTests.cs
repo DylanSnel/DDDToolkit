@@ -6,9 +6,8 @@ namespace DTS.DDD.Analyzers.Tests.Generation;
 /// </summary>
 public class ValidationCodeGenerationTests
 {
-    private const string Preamble = "using DTS.DDD.Abstractions.Attributes;\nusing DTS.DDD.Validation;\n\nnamespace Harbor;\n\n";
-
-    private static GeneratorRunOutcome Run(string source) => GeneratorTestHost.Create(Preamble + source).RunCore();
+    private static GeneratorRunOutcome Run(string source)
+        => GeneratorTestHost.Create("using DTS.DDD.Abstractions.Attributes;\nusing DTS.DDD.Validation;\n\nnamespace Harbor;\n\n" + source).RunCore();
 
     private static string Attribute(string arguments) => "[assembly: global::DTS.DDD.Results.UsesValidationCodeAttribute(" + arguments + ")]";
 
@@ -78,7 +77,7 @@ public class ValidationCodeGenerationTests
     }
 
     [Fact]
-    public void A_text_that_depends_on_the_value_is_null_and_such_a_code_gets_no_attribute()
+    public void A_text_that_depends_on_the_value_is_null_and_a_code_that_depends_on_the_value_gets_no_attribute()
     {
         var result = Run(
             """
