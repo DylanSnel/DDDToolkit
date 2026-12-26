@@ -573,9 +573,9 @@ options.UseOutbox<OrderingContext>(outbox =>
 });
 ```
 
-The first argument is the highest number of deliveries at one moment in this process. The second argument returns the key
-of an event. `ICustomerEvent` is an interface of your own module with the id of the customer. In an application with tenants,
-the tenant is a good key.
+The first argument, `maxDeliveries`, is the limit. It is the highest number of deliveries at one moment in this process.
+The second argument, `orderKey`, is a function that returns the key of an event. `ICustomerEvent` is an interface of your
+own module with the id of the customer. In an application with tenants, the tenant is a good key.
 
 The diagram shows a limit of two. Green: messages that are delivered now. Grey and dashed: messages that wait for the
 message before them.
@@ -603,7 +603,7 @@ flowchart LR
 | The function returns `null`, and the event has no aggregate | The message waits for no other message |
 
 - The service delivers one message of a key and then moves on to the next key that has messages. A key with many messages
-  therefore uses at most one of the `maxDeliveries` deliveries at a time.
+  therefore has at most one running delivery. The other deliveries of the limit stay free for other keys.
 - The service claims at most 10 batches ahead to find other keys. With the default `batchSize` of 100, a message behind
   more than 1,000 other messages waits until the service has delivered a part of them.
 - A failed message is retried later, and the messages behind it do not wait. This is the same as without
