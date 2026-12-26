@@ -85,6 +85,21 @@ public sealed class SupabaseStorageOnStorageTests(SupabaseStorageStack stack)
     }
 
     [Fact]
+    public async Task A_range_gives_the_bytes_from_the_offset()
+    {
+        var cancellation = TestContext.Current.CancellationToken;
+        using var storage = await stack.ClientAsync(cancellation);
+        var avatar = NewObject();
+        var png = Png.Of(4, 3);
+        await storage.WriteAsync(avatar, png, "image/png", overwrite: false, cancellation);
+
+        (await storage.ReadRangeAsync(avatar, 8, 16, cancellation)).Should().Equal(png[8..24]);
+        (await storage.ReadRangeAsync(avatar, png.Length - 4, 100, cancellation)).Should().Equal(png[^4..]);
+        (await storage.ReadRangeAsync(avatar, png.Length, 10, cancellation)).Should().BeEmpty();
+        (await storage.ReadRangeAsync(NewObject(), 8, 16, cancellation)).Should().BeNull();
+    }
+
+    [Fact]
     public async Task Delete_removes_the_object_and_a_second_delete_is_no_error()
     {
         var cancellation = TestContext.Current.CancellationToken;

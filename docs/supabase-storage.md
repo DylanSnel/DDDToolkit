@@ -159,6 +159,20 @@ await storage.WriteAsync(report, pdf, "application/pdf", overwrite: true, cancel
 - Storage applies the bucket's `file_size_limit` and `allowed_mime_types` to the write.
 - With `overwrite: false` Storage refuses the write when an object is there, and the call throws `SupabaseStorageException`.
 
+## Read a part of a large file
+
+`ReadRangeAsync` reads the bytes from an offset, such as one tile of a map archive of several gigabytes:
+
+```csharp
+var archive = new StorageObject("maps", "netherlands.pmtiles");
+var tile = await storage.ReadRangeAsync(archive, tileOffset, tileLength, cancellationToken);
+```
+
+- The method returns fewer bytes when the object ends inside the range, and an empty array when the object ends before the range.
+- The method returns `null` when Storage has no object at the path.
+- A server between the application and Storage can ignore the range and send the complete object with status 200. The method then
+  throws `SupabaseStorageException` and reads no byte of the body. For a range at offset 0 the method reads the first bytes.
+
 ## Check the size and the format
 
 `GetInfoAsync` returns a `StorageObjectInfo` with the size in bytes and the content type that Storage keeps for the

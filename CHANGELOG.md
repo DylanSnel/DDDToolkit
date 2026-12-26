@@ -14,7 +14,10 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 
 - `IObjectStorage.WriteAsync(storageObject, content, contentType, overwrite, cancellationToken)` writes bytes that the server has,
   such as a PDF. `SupabaseStorage` sends the bytes in one `POST`. `TracedObjectStorage` starts the activity `storage write`.
-  A class of the application that implements `IObjectStorage` needs the new method.
+- `IObjectStorage.ReadRangeAsync(storageObject, offset, length, cancellationToken)` reads a part of an object with a range request.
+  `SupabaseStorage` throws `SupabaseStorageException` when Storage answers a range after the start with the complete object, and
+  then reads no byte of the body. `TracedObjectStorage` starts the activity `storage read-range`.
+- A class of the application that implements `IObjectStorage` needs the two new methods.
 - The Storage page describes `StoreAsync`, and the Jobs pages describe `startAt` of `EnqueueAsync`, both of DTS Pro 0.87.0.
 
 ### Changed

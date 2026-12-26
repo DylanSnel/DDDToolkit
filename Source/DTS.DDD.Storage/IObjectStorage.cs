@@ -36,6 +36,13 @@ public interface IObjectStorage
     Task<byte[]?> ReadStartAsync(StorageObject storageObject, int length, CancellationToken cancellationToken);
 
     /// <summary>
+    /// The <paramref name="length"/> bytes of <paramref name="storageObject"/> from <paramref name="offset"/>, for a file of
+    /// which the server needs a part, such as one tile of a map archive. Fewer bytes when the object ends inside the range,
+    /// and no bytes when the object ends before the range. <see langword="null"/> when the storage has no such object.
+    /// </summary>
+    Task<byte[]?> ReadRangeAsync(StorageObject storageObject, long offset, int length, CancellationToken cancellationToken);
+
+    /// <summary>
     /// Writes <paramref name="content"/> to <paramref name="storageObject"/>, for a file that the server made, such as a
     /// PDF. With <paramref name="overwrite"/> the write replaces an object that is there. Without it, the storage refuses
     /// the write when an object is there. A browser uploads its file through <see cref="CreateUploadUrlAsync"/>.

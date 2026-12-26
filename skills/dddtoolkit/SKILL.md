@@ -64,7 +64,7 @@ Namespaces:
 | `DTS.DDD.Access` | `CurrentUser`, `AccessManager`, the access attributes, `AccessRequirement`, `IAccessCheck`, `AccessChecks<TRequests>`, `Checked<T>`, `RequestInHand` (see [Who may send a request](#who-may-send-a-request)) |
 | `DTS.DDD.Results` | `Result`, `Result<T>`, `Error` and its five kinds, `ErrorException`, `ErrorKind`, `Errors` (see [Results and errors](#results-and-errors)) |
 | `DTS.DDD.Mediator` | `IResultCommand<T>`, `IResultQuery<T>`, `IResultCommandHandler<TCommand, T>`, `IResultQueryHandler<TQuery, T>` |
-| `DTS.DDD.Storage` | `IObjectStorage` (with `GetInfoAsync` for size and content type, and `WriteAsync` for a file that the server made), `StorageObject`, `StorageObjectInfo`, `SignedUpload`, `PngHeader`, `JpegHeader`, `ObjectStorageException` (package `DylansTechStack.DDD.Storage`) |
+| `DTS.DDD.Storage` | `IObjectStorage` (with `GetInfoAsync` for size and content type, `WriteAsync` for a file that the server made, and `ReadRangeAsync` for a part of a large file), `StorageObject`, `StorageObjectInfo`, `SignedUpload`, `PngHeader`, `JpegHeader`, `ObjectStorageException` (package `DylansTechStack.DDD.Storage`) |
 
 ## Identifiers
 
