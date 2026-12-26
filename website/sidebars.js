@@ -113,6 +113,16 @@ const sidebars = {
         },
         {
           type: 'category',
+          label: 'Realtime',
+          collapsed: false,
+          link: { type: 'doc', id: 'realtime/overview' },
+          items: [
+            { type: 'doc', id: 'realtime/overview', label: 'Overview' },
+            { type: 'doc', id: 'realtime/using-realtime', label: 'Using Realtime' },
+          ],
+        },
+        {
+          type: 'category',
           label: 'Document conversion',
           collapsed: false,
           link: { type: 'doc', id: 'document-conversion/overview' },

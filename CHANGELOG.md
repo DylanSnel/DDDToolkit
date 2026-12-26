@@ -10,6 +10,11 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 
 ## [Unreleased]
 
+### Added
+
+- The docs pages `realtime/overview` and `realtime/using-realtime` describe Realtime of DTS Pro: `[Realtime]`, the table `Changes`, the
+  subscription `nodeChanges`, the catch-up field `changes` and the RLS of the table. The agent skill has the section "Live screens".
+
 ## [0.79.0] - 2026-12-26
 
 DTS Pro 0.79.0 comes out after this release.

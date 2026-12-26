@@ -612,6 +612,23 @@ write a job table or a polling `BackgroundService` by hand.
 `AddDocumentConversion()` and, when the host has Gotenberg, `AddGotenbergConversion(new GotenbergOptions { Url = ... }, password)`.
 Full pages: `jobs/overview`, `jobs/using-jobs`, `jobs/tenancy` and `document-conversion/overview`.
 
+## Live screens
+
+A screen that shows changes while it is open uses Realtime of DTS Pro (`DylansTechStack.Pro.Realtime`). Do not write a change table,
+a trigger or a subscription per type by hand.
+
+- Mark the aggregate root with `[Realtime]`, or `[Realtime(RemovedWhen = nameof(ArchivedAt))]` for an aggregate that is archived.
+  `[Realtime(Store = false)]` writes no row, for a list without an end.
+- Map the table with `modelBuilder.AddRealtimeChanges(Database, change => change.ToTable("ProjectsChanges"))` and register
+  `services.AddRealtime<TContext>()`. The context needs an outbox. Add a migration and export the access file of the context.
+- Serve the changes in one source schema with `AddRealtimeChanges(realtime => realtime.Node("Project"))`, a subscription provider and
+  `AddDefaultNodeIdSerializer()`. With Tenancy, register `AddRealtimeTenancy<TenantId, SeatId>()`.
+- The module that owns the tenant type marks the type `[EntityKey("id")]`.
+- A change holds `kind` and `id`. The client reads the object with `node(id:)`. Do not add the data of the object to a change.
+- A client that was offline reads `tenant { changes(after, first) }` and keeps `pageInfo.endCursor`.
+
+Full pages: `realtime/overview` and `realtime/using-realtime`.
+
 ## Features
 
 An application with parts that a tenant can have or miss uses Features of DTS Pro (`DylansTechStack.Pro.Features`).
@@ -1196,6 +1213,7 @@ this skill:
 | A table of files with kinds, slots, usage and clean-up (DTS Pro Storage) | `storage/overview` |
 | Background jobs with progress and attempts (DTS Pro Jobs) | `jobs/overview`, `jobs/using-jobs`, `jobs/tenancy` |
 | A Word document to a PDF with Gotenberg (DTS Pro Document conversion) | `document-conversion/overview` |
+| Live screens: changes of aggregates through a subscription and a catch-up field (DTS Pro Realtime) | `realtime/overview`, `realtime/using-realtime` |
 | Features that a tenant can have or miss (DTS Pro Features) | `features/overview`, `features/using-features`, `features/copies`, `features/rules` |
 | The colours and the logos of a tenant (DTS Pro Branding) | `branding/overview`, `branding/colours`, `branding/mail-colours-and-logos` |
 | Customizable fields per tenant (DTS Pro Extensibility) | `extensibility/overview`, `extensibility/using-fields` |
