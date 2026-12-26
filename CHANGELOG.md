@@ -28,7 +28,8 @@ DTS Pro 0.83.0 comes out after this release.
   same way as a function with `KeepsPlan`. Export the access files again and apply them. The policies and the grants do
   not change.
 - The page `how-a-request-is-checked`, its walk-through and the page `tenancy/postgres` show the functions as PL/pgSQL
-  blocks. The page names the access files `20261226115629_access.tenants.ddd.sql` and
+  blocks.
+- The page `how-a-request-is-checked` names the access files `20261226115629_access.tenants.ddd.sql` and
   `20261226115630_access.projects.ddd.sql` of the Tenancy sample.
 
 ## [0.82.0] - 2026-12-26
