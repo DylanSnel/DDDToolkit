@@ -161,7 +161,7 @@ public partial class HotChocolateGeneratorTests
         twinFromValue!(" Ada@Example.com ").Should().BeAssignableTo(emitted.Type("Sample.EmailAddress"))
             .And.Subject.As<object>().ToString().Should().Contain("ada@example.com");
 
-        // A Create with another shape does not read a value: the provider keeps the constructor.
+        // The provider calls the constructor for a Create with another shape, such as Nickname.Create(string, bool).
         var other = (IChangeTypeProvider)emitted.New("Sample.Nickname+ChangeTypeProvider");
         other.TryCreateConverter(typeof(string), emitted.Type("Sample.Nickname"), NoRoot, out var plain).Should().BeTrue();
         plain!(" Ada ").ToString().Should().Contain(" Ada ");

@@ -279,6 +279,28 @@ public partial record EmailAddress
 The resolver receives `ada@harbor.example`. Without the `Create`, the binding calls the constructor, the value object
 keeps `" Ada@Harbor.example "` and `Validate` refuses it.
 
+The diagram shows the two routes of an argument to `Validate`. Purple is the `Create` of the value object, green is the
+value that `Validate` accepts, red is the value that `Validate` refuses, and grey is the route without a `Create`.
+
+```mermaid
+flowchart LR
+    argument["<b>Argument</b><br/><small>' Ada@Harbor.example '</small>"]
+    create["<b>EmailAddress.Create</b><br/><small>trims, lower case</small>"]
+    constructor["<b>Constructor</b><br/><small>no Create of this shape</small>"]
+    accepted["<b>Validate</b><br/><small>ada@harbor.example</small>"]
+    refused["<b>Validate</b><br/><small>' Ada@Harbor.example '</small>"]
+    argument --> create --> accepted
+    argument -.-> constructor -.-> refused
+    classDef strong fill:#5b2ec933,stroke:#5b2ec9,stroke-width:2px
+    classDef good fill:#1f8a5b26,stroke:#1f8a5b
+    classDef muted fill:none,stroke:#9a9ab5,stroke-dasharray:4 3,color:#9a9ab5
+    classDef bad fill:#c93c3c24,stroke:#c93c3c
+    class create strong
+    class accepted good
+    class constructor muted
+    class refused bad
+```
+
 - The binding uses a `Create` with one parameter of the value type that returns the value object. The binding calls the
   constructor for a `Create` of another shape.
 - The always-valid twin is read through the same `Create` and validated after it.

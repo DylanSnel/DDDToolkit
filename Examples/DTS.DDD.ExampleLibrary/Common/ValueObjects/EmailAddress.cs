@@ -15,7 +15,8 @@ public partial record EmailAddress
 
     public const string EmailRegex = @"^([\w\.\-]+)@([\w\-]+)((\.(\w){2,3})+)$";
 
-    public static EmailAddress Create(string value) => new(value);
+    // Trims the address and writes it in lower case. The GraphQL binding reads an argument through this method.
+    public static EmailAddress Create(string value) => new(value?.Trim().ToLowerInvariant()!);
 
 
     partial class Validator

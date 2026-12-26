@@ -304,8 +304,8 @@ internal sealed record SingleValueObjectDefinition(
     public bool DeclaresCreateOverValue { get; init; }
 
     /// <summary>
-    /// True when the <c>ISingleValue</c> that the project sees has <c>FromInput</c>. A DTS.DDD from before that
-    /// member has none to implement.
+    /// True when the <c>ISingleValue</c> that the project sees has <c>FromInput</c>. A DTS.DDD version older than
+    /// <c>FromInput</c> has no <c>FromInput</c>, and the generator writes none.
     /// </summary>
     public bool SingleValueFromInputAvailable { get; init; }
 }

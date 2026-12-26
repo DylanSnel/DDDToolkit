@@ -107,7 +107,7 @@ internal static class Emit
 
     /// <summary>
     /// The explicit <c>FromInput</c> of <see cref="SingleValueInterface"/> for a single value object that declares a
-    /// <c>Create</c> over its value: <paramref name="expression"/> builds the type from the parameter <c>value</c>.
+    /// <c>Create</c> over its value. <paramref name="expression"/> builds the type from the parameter <c>value</c>.
     /// </summary>
     public static void SingleValueFromInput(CodeWriter writer, string typeName, string valueType, string expression)
     {
