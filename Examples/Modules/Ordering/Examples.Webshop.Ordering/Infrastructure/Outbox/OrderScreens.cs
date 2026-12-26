@@ -4,12 +4,13 @@ using Microsoft.Extensions.Logging;
 namespace Examples.Webshop.Ordering.Infrastructure.Outbox;
 
 /// <summary>
-/// An outbox observer. The processor calls it after a batch saved its marks, with the domain events that the batch
-/// delivered. An application pushes these orders to the screens that show them. The sample writes a log line instead.
+/// <c>OrderScreens</c> is an outbox observer. The processor calls <c>OrderScreens</c> after a batch saved its marks. The
+/// call holds the domain events that the batch delivered. An application pushes the changed orders to the screens that
+/// show them. The sample writes a log line instead.
 /// </summary>
 /// <remarks>
 /// <c>DeliverInParallel(4)</c> in <c>OrderingModule</c> calls the observer for up to four orders at the same time. The class
-/// keeps no state, so the calls do not share data.
+/// keeps no state. The calls share no data.
 /// </remarks>
 public sealed class OrderScreens(ILogger<OrderScreens> logger) : IOutboxObserver
 {

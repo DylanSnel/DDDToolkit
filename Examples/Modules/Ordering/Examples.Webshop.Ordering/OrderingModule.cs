@@ -62,8 +62,8 @@ public static class OrderingModule
             // Delivers the events of up to four orders at the same time. The events of one order keep their order.
             outbox.DeliverInParallel(4);
 
-            // Gives the delivered domain events to OrderScreens after each batch. A failure there is logged, and the
-            // messages stay delivered.
+            // Gives the delivered domain events to OrderScreens after each batch. The processor logs an exception of
+            // OrderScreens. The messages stay delivered.
             outbox.Observe<OrderScreens>();
         }));
 
