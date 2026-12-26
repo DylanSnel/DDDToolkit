@@ -339,7 +339,7 @@ reference. The records of an application project and a domain project are found 
 references. The application writes no list by hand. Assemblies whose name starts with `System`, `Microsoft`,
 `netstandard` or `mscorlib` are not read.
 
-The list has four sources in these assemblies:
+The list has five sources in these assemblies:
 
 | Source | Example |
 |---|---|
@@ -347,6 +347,7 @@ The list has four sources in these assemblies:
 | Each error of an `IErrorCatalog` that `[assembly: ErrorCatalog(typeof(...))]` names. | `Access.NotSignedIn`, `Validation.MaximumLength`, `concurrency-conflict` |
 | Each closed generic error that `[assembly: UsesError(typeof(...))]` names. | `Harbor.Berth.NotFound` of `NotFound<Berth>` |
 | Each generic error that `[assembly: TemplateUsesError(...)]` of a package names, for each class that derives from the package's generic class. | `Clients.Contact.NotFound` of `NotFound<TContact>` in `ClientService<...>` |
+| Each code of a value object that `[assembly: UsesValidationCode(...)]` names. | `Clients.Website-Invalid` |
 
 - The core lists its own codes in a catalog:
   - `Access.Refused`, `Access.NotOwn`, `Access.NotFound`, `Access.Role-NotAllowed`, `Access.NotSignedIn` and
@@ -367,6 +368,13 @@ The list has four sources in these assemblies:
   the code of `NotFound<ClientContact>`. The generator writes that class for `[TemplateFacade]`. The application lists no
   error of a package by hand.
 - The errors of a generic class that no class derives from are not in the list.
+- The generator writes `[assembly: UsesValidationCode("Clients.Website-Invalid", "...")]` for each
+  `errors.Add(message, property, code)` in the `Validate(ValidationErrorBuilder)` of a value object. The code has to be built
+  from constants. The generator also reads a method of the same project that `Validate` passes `errors` to. A code that
+  the method builds from a constant argument, such as `code + "-Required"`, is in the list for each call.
+- A text that is not built from constants has the message `The value is not valid.` in the list.
+- A code of a value object that a record or a catalog also has is in the list once, with the message and the field of that
+  record or catalog. A code with two texts in `Validate` is in the list with the first text in ordinal order.
 - The code of a generic error follows [Errors that repeat per type](#errors-that-repeat-per-type). The prefix comes from
   `[ErrorName]` on `Berth` or from the assembly of `Berth`.
 - An application that returns an error without a record, such as `Errors.Create(kind, code, message)`, lists the error
