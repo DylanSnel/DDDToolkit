@@ -10,6 +10,10 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 
 ## [Unreleased]
 
+## [0.84.0] - 2026-12-26
+
+DTS Pro 0.84.0 comes out after this release.
+
 ### Fixed
 
 - The GraphQL binding reads the argument of a field through the static `Create` of a single value object, when the
