@@ -1103,6 +1103,9 @@ generators do not see each other's output. HotChocolate's generator therefore fi
 serializer that writes nothing and reads every node id back as an empty id. The code compiles, and the toolkit
 reports the call with diagnostic [DDD00032](diagnostics.md#ddd00032), a warning.
 
+Pass an identifier to `INodeIdSerializer.Format("Order", id)`. The serializer of `OrderId` refuses the node id of a bare
+`Guid` that has a colon byte. Diagnostic [DDD00132](diagnostics.md#ddd00132), a warning, reports the call with a `Guid`.
+
 ### Node ids for every identifier
 
 `AddDDDToolkitNodeIds()` publishes every field, argument and input field over a toolkit identifier as a node id. The

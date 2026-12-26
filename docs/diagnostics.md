@@ -131,6 +131,7 @@ problem, and the fix.
 | [DDD00129](#ddd00129) | Error | [RateLimited] names a constant of a [RateLimits] class |
 | [DDD00130](#ddd00130) | Warning | A member of an entity leaves the schema through an attribute on the member |
 | [DDD00131](#ddd00131) | Warning | A value object is not compared with its always-valid twin |
+| [DDD00132](#ddd00132) | Warning | A node id is written from an identifier of the toolkit |
 | [DDD10001](#ddd10001) | Error | A [SeatKinds] class is a static partial class |
 | [DDD10002](#ddd10002) | Error | A kind of seat is a string constant with one marker and a value of its own |
 | [DDD10003](#ddd10003) | Error | The kinds of seat have one default kind inside the organization |
@@ -162,7 +163,8 @@ rules, by topic:
   policies that never reach Supabase, that are written from settings the host does not run with, or that are
   written twice. They also catch migration files that a class rename would write a second time.
   [DDD00108](#ddd00108) reports access files that wait until the migrations make the model.
-- [DDD00032](#ddd00032): [Relay node ids](graphql.md#relay-node-ids). It catches a node id that stores nothing.
+- [DDD00032](#ddd00032) and [DDD00132](#ddd00132): [Relay node ids](graphql.md#relay-node-ids). They catch a node id that
+  stores nothing, and a node id that the module of the type refuses.
 - [DDD00062](#ddd00062): [a field for one schema only](graphql.md#a-field-for-one-schema-only). It catches an
   administration field that every schema offers.
 - [DDD00033](#ddd00033): the [generated integration event registration](integration-events.md#the-generated-registration).
@@ -4613,6 +4615,38 @@ hold a `ValidEmailAddress`. A comparison in an expression tree, such as the `Whe
 because Entity Framework compares the columns.
 
 See [The always-valid twin](value-objects.md#the-always-valid-twin) for the reason that the two types stay unequal.
+
+## DDD00132
+
+**A node id is written from an identifier of the toolkit.**
+
+```csharp
+public static string GetSubject([Parent] AuditRow row, INodeIdSerializer ids)
+    => ids.Format(row.Type, row.RecordId);                 // DDD00132: RecordId is a Guid
+
+public static string GetSubject([Parent] AuditRow row, INodeIdSerializer ids)
+    => ids.Format(row.Type, new RecordId(row.RecordId));   // the fix
+
+[EntityId<Guid>("REC")]
+public readonly partial record struct RecordId;
+```
+
+A node id has a colon between the type name and the key. The serializer of a toolkit identifier puts a backslash in
+front of each byte of the `Guid` that is a colon (`0x3A`). HotChocolate's serializer of a bare `Guid` writes the byte
+without a backslash. For a `Guid` with that byte, the two node ids differ. The serializer of the identifier refuses the
+node id of the bare `Guid`, and the request fails with *No serializer registered*. A few percent of the ids have the byte,
+so a test with a random id passes most of the time.
+
+The analyzer of `DTS.DDD.HotChocolate` reports a call of `INodeIdSerializer.Format` with a `Guid` as the id.
+
+- Pass the identifier of the type, such as an `OrderId`.
+- A module that has the type name as text and no reference to the identifier declares an identifier for the call, as
+  `RecordId` in the example. Every identifier over a `Guid` writes the same bytes.
+- A node type whose id is a `Guid` in the C# class reads the node id of the bare `Guid`. Suppress the diagnostic for
+  such a type with `#pragma warning disable DDD00132`.
+
+The analyzer reads the declared type. A `Guid` in a variable of type `object` gets no diagnostic. See
+[Relay node ids](graphql.md#relay-node-ids) for the serializers.
 
 ## DDD10002
 

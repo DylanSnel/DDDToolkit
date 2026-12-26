@@ -1124,6 +1124,13 @@ Warning, at `==`, `!=` or `Equals` between a value object and its always-valid t
 `ValidEmailAddress`. The two are never equal. Compare `Value`, compare the components, or call `ToValid()` on the plain
 value. A comparison in an expression tree is not reported.
 
+## DDD00132
+
+Warning, at `INodeIdSerializer.Format(typeName, id)` with a `Guid` as the id. For a `Guid` with the byte `0x3A` the node id
+differs from the node id of the identifier, and the module of the type refuses it. Pass the identifier, such as an
+`OrderId`. With the type name as text and no reference to the identifier, declare an `[EntityId<Guid>]` record struct for the
+call and pass that.
+
 ## DDD10004
 
 Error, at the creation of a request in a method with a `[Parent]` tenant parameter (the class marked

@@ -12,6 +12,9 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 
 ### Added
 
+- Diagnostic `DDD00132` warns about `INodeIdSerializer.Format` with a `Guid` as the id. For a `Guid` with a colon byte
+  (`0x3A`), the serializer of an identifier such as `OrderId` refuses that node id.
+- `docs/diagnostics.md`, `docs/graphql.md` and the agent skill describe DDD00132.
 - `EntityTableChain.ToRoot` is one step from the table of an entity to the table of the root. It is `null` when a foreign key in
   between does not have the root's key.
 - `ContributedPolicy.RepeatsTheRoot` marks a policy on an entity's table that has the condition of the same contribution's
