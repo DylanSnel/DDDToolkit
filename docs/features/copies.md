@@ -54,7 +54,7 @@ services.AddFeatureAccess<IProjectsRequest>();
 ```
 
 `TenantFeaturesChangedV1` and `FeatureRulesChangedV1` are the [integration events](../integration-events.md) of the module
-Features. The next section declares them.
+Features. [Publish the facts](#publish-the-facts) has the code of both events.
 
 The context of the module maps the table with `modelBuilder.AddFeatureCopy()`, and the inbox with
 `modelBuilder.AddDomainEventInbox(Database)`. The export writes row level security

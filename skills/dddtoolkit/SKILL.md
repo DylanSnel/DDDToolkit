@@ -674,10 +674,12 @@ services.AddFeatureAccess<IProjectsRequest>();   // the check of [RequiresFeatur
   `outbox.AddFeaturesDomainEvents()`, because the events of the package are generic.
 - Another module can keep a copy. `modelBuilder.AddFeatureCopy()` maps the table `FeatureCopies`, and
   `services.AddFeatureCopy<TRequests, TContext, TTenantFeatures, TFeatureRules>("projects")` registers the handlers that write
-  the copy. Do not write these handlers by hand. The module that owns the tables declares the two integration events, with
-  `ITenantFeaturesChanged` and `IFeatureRulesChanged`, and publishes `IFeatureFactsReader.ReadTenantAsync` and
-  `ReadRulesAsync` in them. The other module begins the system work in the tenant of the event with `Around`.
-  `IFeatures<TRequests>` reads the copy, or the tables of Features when the module has no copy. Do not query the
+  the copy. Do not write these handlers by hand.
+- The module that owns the tables declares two integration events. The event with the facts of a tenant implements
+  `ITenantFeaturesChanged`, and the event with the rules implements `IFeatureRulesChanged`. The module publishes the results of
+  `IFeatureFactsReader.ReadTenantAsync` and `ReadRulesAsync` in these events.
+- The module with the copy begins system work in the tenant of the event with `Around` of `AddModuleIntegrationEvents`.
+- `IFeatures<TRequests>` reads the copy, or the tables of Features when the module has no copy. Do not query the
   tables of Features from another module by hand.
 - A handler takes `IFeatures<TRequests>` for `IsActiveAsync`, `ListAsync` and `FindAsync`.
 - A feature is active when it is released (enforced rule, override, label rule, rule for everyone, catalogue) and an
