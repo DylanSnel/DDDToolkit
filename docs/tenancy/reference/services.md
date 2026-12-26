@@ -6612,8 +6612,8 @@ What [`InvitationService.PreviewAsync`](#previewasyncstring-cancellationtoken) a
 | [`InvitationPreview(InvitationPreviewState, string?, TInvitation?, TSeat?, bool)`](#invitationpreviewinvitationpreviewstate-string-tinvitation-tseat-bool) | The primary constructor. The summary of the type describes what the constructor makes. |
 | `InvitationPreviewState State { get; init; }` | The state, with [`InvitationPreviewState.Lapsed`](aggregates.md#invitationpreviewstate) for an open invitation whose time ran out. |
 | `string? TenantName { get; init; }` | The name of the tenant, its organization's name; `null` for an unknown token. |
-| `TInvitation? Invitation { get; init; }` | The invitation, the application's own class, or `null` for an unknown token. Its address is `null` once it was accepted, cancelled or declined. |
-| `TSeat? Issuer { get; init; }` | The seat that issued it, or `null` when system work issued it with no seat acting. |
+| `TInvitation? Invitation { get; init; }` | The invitation, the application's own class, or `null` for an unknown token. Its address is `null` once it was accepted, cancelled or declined. The GraphQL type leaves the invitation out. |
+| `TSeat? Issuer { get; init; }` | The seat that issued it, or `null` when system work issued it with no seat acting. The GraphQL type leaves the seat out. |
 | `bool Declined { get; init; }` | Whether the call that answered declined the invitation. Always false for a preview. |
 | `static InvitationPreview None { get; }` | The answer for a text that is no token of an invitation. |
 
@@ -6634,8 +6634,8 @@ The primary constructor. The summary of the type describes what the constructor 
 
 - `State`: The state, with [`InvitationPreviewState.Lapsed`](aggregates.md#invitationpreviewstate) for an open invitation whose time ran out.
 - `TenantName`: The name of the tenant, its organization's name; `null` for an unknown token.
-- `Invitation`: The invitation, the application's own class, or `null` for an unknown token. Its address is `null` once it was accepted, cancelled or declined.
-- `Issuer`: The seat that issued it, or `null` when system work issued it with no seat acting.
+- `Invitation`: The invitation, the application's own class, or `null` for an unknown token. Its address is `null` once it was accepted, cancelled or declined. The GraphQL type leaves the invitation out.
+- `Issuer`: The seat that issued it, or `null` when system work issued it with no seat acting. The GraphQL type leaves the seat out.
 - `Declined`: Whether the call that answered declined the invitation. Always false for a preview.
 
 ### `InvitationService.IssuedInvitation`
@@ -7261,7 +7261,7 @@ The tenant that verified the domain of an address, as `TenantDomainService.Login
 | Member | Summary |
 |---|---|
 | [`LoginPolicy(TTenantId, TenantSlug, bool)`](#loginpolicyttenantid-tenantslug-bool) | The primary constructor. The summary of the type describes what the constructor makes. |
-| `TTenantId TenantId { get; init; }` | The tenant that verified the domain. |
+| `TTenantId TenantId { get; init; }` | The tenant that verified the domain. The GraphQL type leaves the id out, because a client selects the tenant by its slug. |
 | `TenantSlug TenantSlug { get; init; }` | The slug of that tenant. |
 | `bool IsSsoEnforced { get; init; }` | Whether the tenant allows only a sign-in through its identity provider for the domain. |
 
@@ -7275,7 +7275,7 @@ The primary constructor. The summary of the type describes what the constructor 
 
 **Parameters**
 
-- `TenantId`: The tenant that verified the domain.
+- `TenantId`: The tenant that verified the domain. The GraphQL type leaves the id out, because a client selects the tenant by its slug.
 - `TenantSlug`: The slug of that tenant.
 - `IsSsoEnforced`: Whether the tenant allows only a sign-in through its identity provider for the domain.
 
