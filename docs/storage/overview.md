@@ -264,23 +264,42 @@ per request scope for the stored file class of the module. Each batch reads in a
 
 A list of 40 seats with their photos reads the 40 slots with one statement and signs the URLs with one call:
 
-```csharp
-var photo = await slots.LoadAsync(new FileSlot("seat-photo", seat.Value), cancellationToken);
-var url = photo is null ? null : await urls.LoadRequiredAsync(photo, cancellationToken);
-```
-
-The handler takes `slots` and `urls` in its constructor, with `using DTS.Storage.DataLoaders;` at the top of the file:
+**Seats/GetSeatPhotoUrl.cs**
 
 ```csharp
-public sealed class GetSeatPhotoHandler(
+using DTS.Storage.DataLoaders;
+using GreenDonut;
+
+namespace Harbor.Application.Seats;
+
+// Inside the namespace, so Result<T> is the toolkit's and not GreenDonut.Result<T>.
+using DTS.DDD.Results;
+
+[SignedIn]
+public sealed record GetSeatPhotoUrlQuery(SeatId Seat) : IResultQuery<Uri?>;
+
+public sealed class GetSeatPhotoUrlHandler(
     IStoredFileBySlotDataLoader<StoredFile, StoredFileId> slots,
-    IStoredFileUrlDataLoader<StoredFile, StoredFileId> urls)
+    IStoredFileUrlDataLoader<StoredFile, StoredFileId> urls) : IResultQueryHandler<GetSeatPhotoUrlQuery, Uri?>
+{
+    public async ValueTask<Result<Uri?>> Handle(GetSeatPhotoUrlQuery query, CancellationToken cancellationToken)
+    {
+        var photo = await slots.LoadAsync(new FileSlot("seat-photo", query.Seat.Value), cancellationToken);
+        if (photo is null)
+        {
+            return (Uri?)null;
+        }
+
+        var url = await urls.LoadRequiredAsync(photo, cancellationToken);
+        return url.Map<Uri?>(signed => signed);
+    }
+}
 ```
 
 Several modules of one host can each store files. Each module takes the interfaces with its stored file class, for example
 `IStoredFileBySlotDataLoader<InspectionFile, InspectionFileId>` in a module for inspections. The module needs no
-`[assembly: TemplateFacadeName]` line for these DataLoaders. Only this package references GreenDonut, so an application with plain HTTP routes uses Storage without
-it.
+`[assembly: TemplateFacadeName]` line for these DataLoaders. Only this package references GreenDonut, so an application
+with plain HTTP routes uses Storage without it.
 
 The category comes from the content type by a fixed map: `Image`, `Document`, `Spreadsheet`, `Presentation`, `Video`,
 `Audio`, `Archive` or `Other`. `FileCategories.Of("application/pdf")` returns `Document`.
