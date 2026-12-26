@@ -329,11 +329,12 @@ flowchart LR
   with `Tenancy.Seat.Kind-Unknown`.
 - `catalogue.PermissionsFor(RoleAudience.Outside, [HarborSeatKinds.Contractor])` returns the permissions for a role screen.
 - `ListForKindAsync` returns the roles that name the kind and the roles for every kind outside the organization.
-- The kinds are set when the role is made. On Postgres, the trigger `tenancy_role_kinds_are_fixed` refuses a statement that changes
-  the column `Kinds`. Give a starter role a new key when its kinds change.
-- `SyncStarterRoles` gives a role without kinds the kinds of its starter role once. A role that was made before the starter role
-  named its kinds then follows the starter role. A seat of another kind keeps the grant of the role, and the access check of
-  Membership gives a member of that kind only the permissions for that kind.
+- The kinds of a role do not change once they are set. Give a starter role a new key when its kinds change.
+- A role that was made before its starter role had `Kinds` gets the kinds of the starter role at the next run of
+  `SyncStarterRoles`. A seat of another kind keeps its grant of the role. The access check of Membership gives a member of that
+  kind only the permissions for that kind.
+- On Postgres, the trigger `tenancy_role_kinds_are_fixed` refuses a statement that changes the column `Kinds`. Only system work and
+  the owner of the tables can fill an empty column `Kinds`, and only for a role from a starter role.
 - `SetPermissionsAsync` accepts a permission that the role already holds, also when the permission is for another kind. A role
   made before DTS Pro 0.77.0 keeps a permission of another kind until the tenant removes the permission. The access check of
   Membership does not give the permission to a member of another kind.
