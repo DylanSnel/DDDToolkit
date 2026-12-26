@@ -484,6 +484,14 @@ public sealed partial class ShopSeat
   `MailTranslations.Check("en", "nl").In(assembly).Verify()`. `<Outlook>` renders its content only in classic Outlook
   for Windows, and `<NotOutlook>` in every other mail client. The plain text part leaves out the content of `<Outlook>`
   and `<HtmlOnly>`.
+- **Send push messages to an Expo app with `AddExpoPush`.** `services.AddExpoPush(expo => expo.AccessToken = ...)`
+  (`DTS.Communication.Expo`) sends the deliveries on `OutboundChannel.Push` to phones. The access token is optional. The
+  app sends its token and a random install id each time it opens, and your handler calls
+  `RegisterExpoPushTokenAsync(owner, token, installId, ct)` of `INotificationService`. Call
+  `UnregisterExpoPushTokenAsync(owner, token, ct)` at sign-out. The message holds `HiddenTitle`, the id of the
+  notification and the tenant. Set `ShowContent` to send the title and the text. The delivery worker reads the receipts in
+  `BeginSweep`, so the `[RowAccess<PushSubscription>]` rule for Read, Change and Remove has both `RowAccessRoles.SystemIn` and
+  `RowAccessRoles.System` in `To`. See `docs/communication/phone-push.md`.
 - **Keep access out of the domain project.** `ScopeToTenant` and `[RowAccess]` rules go
   in the infrastructure project, permissions and the access check in the application project. Facts about the
   aggregate stay on it: `[OfTenant]`, `[RecordsWhoChanged<SeatId>]`, Membership's `[At]` and the core's `[Owner]`.

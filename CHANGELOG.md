@@ -25,6 +25,8 @@ DTS Pro 0.78.0 comes out with this release.
 - The page [Licences for outside seats](docs/tenancy/seat-licences.md) describes `SeatLicences` and `ChangeLicenceAsync` of DTS Pro
   Tenancy.
 - The agent skill describes the licences of a seat in DTS Pro Tenancy.
+- The page [Push messages to phones](docs/communication/phone-push.md) and the agent skill describe `AddExpoPush` of DTS Pro
+  Communication.
 
 ## [0.77.1] - 2026-12-25
 
