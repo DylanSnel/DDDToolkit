@@ -477,7 +477,7 @@ Your application implements these interfaces:
 | `INotificationDigestText` | Renders an overview mail around the lines of its notifications. | For overview mails |
 | `INotificationComposer<TNotification>` | Renders every type in one place. It replaces the default `NotificationTexts`. | No |
 | `IMailTransport` | Sends a mail. | For mail |
-| `IPushTransport` | Sends a push message, for example with Web Push and VAPID keys. | For push |
+| `IPushTransport` | Sends a push message to a browser with Web Push and VAPID keys. `AddExpoPush` sends to [phones](phone-push.md). | For push to browsers |
 | `INotificationTransport` | Sends on a channel of your own, such as Slack. | For that channel |
 | `INotificationGate<TRecipientId>` | Refuses a type for a recipient, such as a module the tenant did not buy. | No |
 | `ICommunicationFields<...>` | Fills your own fields, such as `TenantId`, on new rows. | No |
@@ -670,5 +670,7 @@ on with `SetOwnWeekAsync` and places `reports.ready` on Monday and Wednesday mor
 - The worker makes an unsubscribe token for each mail of a type that the person may switch off, and passes it to the
   composer as `UnsubscribeToken`. Your page calls `UnsubscribeAsync(token, everyType)`. The token table stores only a
   SHA-256 hash of the token.
-- `RegisterPushSubscriptionAsync(owner, endpoint, p256dh, auth)` registers an install each time the app opens. A
+- `RegisterPushSubscriptionAsync(owner, endpoint, p256dh, auth)` registers a browser each time the app opens. A
   subscription is live for 21 days after its last registration. A push service that answers 404 or 410 deletes it.
+- `RegisterExpoPushTokenAsync(owner, token, installId)` registers an app on a phone. [Push messages to phones](phone-push.md)
+  covers the package that sends to phones.
