@@ -146,6 +146,33 @@ file copied unchecked. The bucket still applies its size limit and content types
 A bucket accepts the content type that the browser sends. `PngHeader` checks the bytes. A JPEG that the browser sends
 as `image/png` fails `TryRead`.
 
+## Write a file that the server made
+
+`WriteAsync` stores bytes that the server has, such as the PDF of an inspection that a background job made:
+
+```csharp
+var report = new StorageObject("inspection-reports", $"{tenantId}/{inspectionId}/report.pdf");
+await storage.WriteAsync(report, pdf, "application/pdf", overwrite: true, cancellationToken);
+```
+
+- The server sends the bytes to Storage in one `POST` with the secret key.
+- Storage applies the bucket's `file_size_limit` and `allowed_mime_types` to the write.
+- With `overwrite: false` Storage refuses the write when an object is there, and the call throws `SupabaseStorageException`.
+
+## Read a part of a large file
+
+`ReadRangeAsync` reads the bytes from an offset, such as one tile of a map archive of several gigabytes:
+
+```csharp
+var archive = new StorageObject("site-maps", "harbor-works.pmtiles");
+var tile = await storage.ReadRangeAsync(archive, tileOffset, tileLength, cancellationToken);
+```
+
+- The method returns fewer bytes when the object ends inside the range, and an empty array when the object ends before the range.
+- The method returns `null` when Storage has no object at the path.
+- A server between the application and Storage can ignore the range and send the complete object with status 200. The method then
+  throws `SupabaseStorageException` and reads no byte of the body. For a range at offset 0 the method reads the first bytes.
+
 ## Check the size and the format
 
 `GetInfoAsync` returns a `StorageObjectInfo` with the size in bytes and the content type that Storage keeps for the

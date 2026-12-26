@@ -240,6 +240,21 @@ another kind or target gets `Storage.File.NotFound` and stays pending.
 var stored = await storage.CompleteUploadAsync(file, "seat-photo", new FileTarget("seat", seat.Value), cancellationToken);
 ```
 
+## Store a file that the server made
+
+`StoreAsync` stores a file whose bytes the server has, such as the PDF of an inspection that a background job made. The
+method writes the pending row, sends the bytes to object storage and sets the status `Stored`:
+
+```csharp
+var stored = await storage.StoreAsync(
+    "inspection-report", new FileTarget("inspection", inspection.Value), "report.pdf", "application/pdf", pdf, cancellationToken);
+```
+
+- The checks are the checks of `StartUploadAsync` and `CompleteUploadAsync`: the kind, the target type, the content type, the
+  size, the file name, the cap and the image.
+- A file in a slot replaces the stored file of that slot.
+- When object storage refuses the bytes, the row stays pending. The sweep deletes the row after `PendingLifetime`.
+
 ## Read files and usage
 
 - `SlotsAsync(kind, targetIds)` returns the stored file in the slot per target, in one statement. A DataLoader of the
