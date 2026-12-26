@@ -9,8 +9,8 @@ slug: /realtime
 Realtime is a supporting domain of DTS Pro for screens that show changes while they are open. A save of an aggregate
 with `[Realtime]` writes a change: the kind and the node id of the object. A client that is online gets the change from
 the GraphQL subscription `nodeChanges`. A client that was offline reads the changes after its last cursor from the field
-`changes` of the tenant. The client then reads the object with `node(id:)`, and the module of the object answers that
-query with its own access check.
+`changes` of the tenant. The client then reads the object with `node(id:)`. The module of the object runs its access check
+on that query and returns the object or `null`.
 
 ## Scope of Realtime
 
@@ -25,8 +25,9 @@ query with its own access check.
 - **Catch-up.** `changes(after, first)` returns the last change of each object after a cursor, oldest first. On Postgres the
   reader returns a change only when every transaction that started earlier has ended, so a client that keeps its cursor
   misses no change.
-- **A list without an end.** `[Realtime(Store = false)]` writes no row and still sends the change to `nodeChanges`. A
-  client that was offline reads such a list again.
+- **No catch-up.** `[Realtime(Store = false)]` writes no row and still sends the change to `nodeChanges`. Use it for a list
+  that grows without limit, such as a feed. A client that was offline reads the complete list again, because `changes`
+  returns no row for the class.
 
 Realtime sends no data of the object. A change of an object that the caller may not see arrives with its id, and
 `node(id:)` returns `null` for that caller.
@@ -42,27 +43,40 @@ Realtime sends no data of the object. A change of an object that the caller may 
 
 ## How the pieces connect
 
-The diagram shows the path of one change. Purple: the change; green: the parts of the application.
+The diagram shows the classes of Realtime. Purple: the change; green: the parts of Realtime; grey: not part of the package.
 
 ```mermaid
-flowchart LR
-    save["<b>Save</b><br/><small>Project with [Realtime]</small>"]
-    table["<b>Changes</b><br/><small>table of the module</small>"]
-    outbox["<b>Outbox</b><br/><small>ChangesWritten</small>"]
-    observer["<b>ChangesObserver</b><br/><small>after the commit</small>"]
-    publisher["<b>IChangesPublisher</b><br/><small>topic of the tenant</small>"]
-    sub["<b>nodeChanges</b><br/><small>kind and id</small>"]
-    changes["<b>tenant.changes</b><br/><small>after a cursor</small>"]
-    client["<b>Client</b>"]
-    module["<b>node(id:)</b><br/><small>module of the object</small>"]
-    save --> table
-    save --> outbox --> observer --> publisher --> sub --> client
-    table --> changes --> client
-    client --> module
+classDiagram
+    direction LR
+    class RealtimeAttribute
+    class Changes {
+        <<table>>
+        TenantId, Type, Key
+        Kind, TransactionId
+    }
+    class ChangesObserver
+    class IChangesPublisher
+    class nodeChanges {
+        <<subscription>>
+    }
+    class changes {
+        <<field of the tenant>>
+    }
+    class Aggregate
+    class Client
+    Aggregate --> RealtimeAttribute : marked with
+    Aggregate --> Changes : a save writes a row
+    ChangesObserver --> IChangesPublisher : calls after the commit
+    IChangesPublisher --> nodeChanges : sends to the topic of the tenant
+    Changes --> changes : read by
+    nodeChanges --> Client : kind and id
+    changes --> Client : kind and id after a cursor
     classDef strong fill:#5b2ec933,stroke:#5b2ec9,stroke-width:2px
     classDef good fill:#1f8a5b26,stroke:#1f8a5b
-    class table,sub,changes strong
-    class save,client,module good
+    classDef muted fill:none,stroke:#9a9ab5,stroke-dasharray:4 3,color:#9a9ab5
+    cssClass "Changes" strong
+    cssClass "RealtimeAttribute,ChangesObserver,IChangesPublisher,nodeChanges,changes" good
+    cssClass "Aggregate,Client" muted
 ```
 
 - **`[Realtime]`** marks the aggregate. The sample marks `Project`.

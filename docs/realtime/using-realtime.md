@@ -54,7 +54,8 @@ services.AddRealtime<ProjectsContext>();
 
 - Add a migration after the mapping. The table has an index on the tenant and the transaction, and an index on the type
   and the key.
-- A change by `ExecuteUpdate`, `ExecuteDelete` or SQL by hand passes no save and writes no change.
+- `ExecuteUpdate`, `ExecuteDelete` and SQL by hand do not run `SaveChanges`. They write no row to the table `Changes` and
+  send no change to `nodeChanges`.
 
 ## Serve the changes in a source schema
 
@@ -152,8 +153,8 @@ query($after: String) {
 reads the class from the package.
 
 - A save adds rows as the role of the caller: a signed-in user, system work in a scope or a token role.
-- Each of these roles reads the rows of its own transaction. The save asks for the `Id` and the `TransactionId` of a new row
-  with `RETURNING`.
+- Each of these roles reads the rows of its own transaction. The `INSERT` of the save returns the `Id` and the `TransactionId` of
+  the new row with `RETURNING`.
 - System work in the scope `realtime` reads every row. `IRealtimeScope` begins that work. `AddRealtimeTenancy` begins it in
   the tenant of the caller.
 
