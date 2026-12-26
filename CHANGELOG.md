@@ -10,6 +10,10 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 
 ## [Unreleased]
 
+## [0.81.0] - 2026-12-26
+
+DTS Pro 0.81.0 comes out after this release.
+
 ### Added
 
 - Diagnostic `DDD00132` warns about `INodeIdSerializer.Format` with a `Guid` as the id. For a `Guid` with a colon byte
