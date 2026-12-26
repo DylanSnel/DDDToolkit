@@ -196,6 +196,43 @@ public sealed class OutboxOptions
     /// </summary>
     public OutboxOptions SendInProcess() => SendTo<InProcessSink>();
 
+    /// <summary>The configured observers, in the order they were registered.</summary>
+    public IReadOnlyList<OutboxObserverRegistration> Observers => _observers;
+
+    /// <summary>True when at least one observer is configured.</summary>
+    public bool HasObservers => _observers.Count > 0;
+
+    /// <summary>
+    /// Registers <typeparamref name="TObserver"/>. The processor calls <typeparamref name="TObserver"/> once per batch
+    /// with the domain events that the batch delivered, after the batch saved its marks. The processor takes the
+    /// observer from its scope when the scope has it. Otherwise the processor constructs the observer and injects the
+    /// constructor services. The processor logs an exception of the observer, and the message stays delivered. See
+    /// <see cref="IOutboxObserver"/>.
+    /// </summary>
+    public OutboxOptions Observe<TObserver>() where TObserver : IOutboxObserver
+    {
+        _observers.Add(new OutboxObserverRegistration(typeof(TObserver)));
+        return this;
+    }
+
+    /// <summary>Gives the delivered domain events to the <typeparamref name="TObserver"/> that <paramref name="create"/> builds, once per batch.</summary>
+    /// <exception cref="ArgumentNullException"><paramref name="create"/> is null.</exception>
+    public OutboxOptions Observe<TObserver>(Func<IServiceProvider, TObserver> create) where TObserver : IOutboxObserver
+    {
+        ArgumentNullException.ThrowIfNull(create);
+        _observers.Add(new OutboxObserverRegistration(typeof(TObserver).Name, services => create(services)));
+        return this;
+    }
+
+    /// <summary>Gives the delivered domain events to <paramref name="observer"/>, an instance you already own.</summary>
+    /// <exception cref="ArgumentNullException"><paramref name="observer"/> is null.</exception>
+    public OutboxOptions Observe(IOutboxObserver observer)
+    {
+        ArgumentNullException.ThrowIfNull(observer);
+        _observers.Add(new OutboxObserverRegistration(observer));
+        return this;
+    }
+
     /// <summary>
     /// Runs each message's delivery and its "processed" mark inside one database transaction, so a
     /// crash between the two cannot leave a message delivered but unmarked. Off by default.
@@ -365,6 +402,7 @@ public sealed class OutboxOptions
     }
 
     private readonly List<IntegrationEventSinkRegistration> _sinks = [];
+    private readonly List<OutboxObserverRegistration> _observers = [];
     private Func<int, TimeSpan> _retryDelay = DefaultRetryDelay;
     private TimeSpan _leaseDuration = TimeSpan.FromMinutes(5);
 }

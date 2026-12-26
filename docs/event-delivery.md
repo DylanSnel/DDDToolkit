@@ -338,6 +338,79 @@ options.UseOutbox(outbox =>
 [Integration events](integration-events.md) covers sinks, the published contract that differs from your domain
 event, and the inbox that makes at-least-once delivery safe to consume.
 
+### Observers
+
+An observer receives the domain events that a batch delivered. Register it with `outbox.Observe<TObserver>()`. An
+observer suits work that may be lost, such as a push to the screens that are open at that moment.
+
+```csharp
+options.UseOutbox(outbox =>
+{
+    outbox.RegisterEventsFromAssemblyContaining<Program>();
+    outbox.SendInProcess();
+    outbox.Observe<ScreenPush>();
+});
+```
+
+```csharp
+public sealed class ScreenPush(ITopicEventSender sender) : IOutboxObserver
+{
+    public async Task ObserveAsync(IReadOnlyList<ObservedEvent> events, CancellationToken cancellationToken)
+    {
+        foreach (var observed in events)
+        {
+            // observed.Event is the domain event. AggregateType and AggregateId name the aggregate that raised it.
+            await sender.SendAsync($"changed:{observed.AggregateId}", observed.AggregateType ?? "", cancellationToken);
+        }
+    }
+}
+```
+
+The diagram shows one batch of the processor. Purple: the observer. Green: a delivered message. Grey: a message
+that failed and is not in the list of the observer.
+
+```mermaid
+flowchart LR
+    batch["<b>Batch</b><br/><small>claimed messages</small>"]
+    deliver["<b>Sinks and in-process dispatch</b><br/><small>one call per message</small>"]
+    ok["<b>Message 1</b><br/><small>delivered</small>"]
+    failed["<b>Message 2</b><br/><small>failed, tried again later</small>"]
+    marks["<b>Marks saved</b><br/><small>ProcessedAt</small>"]
+    observer["<b>Observer</b><br/><small>one call with message 1</small>"]
+    batch --> deliver
+    deliver --> ok
+    deliver --> failed
+    ok --> marks
+    marks --> observer
+
+    classDef strong fill:#5b2ec933,stroke:#5b2ec9,stroke-width:2px
+    classDef good fill:#1f8a5b26,stroke:#1f8a5b
+    classDef muted fill:none,stroke:#9a9ab5,stroke-dasharray:4 3,color:#9a9ab5
+    class observer strong
+    class ok good
+    class failed muted
+```
+
+An observer differs from a sink in these ways:
+
+- The processor calls an observer once per batch, with the events of every message whose `ProcessedAt` the batch
+  saved. A sink gets one call per message.
+- With `DeliverInParallel` the processor delivers one message of a key at a time. The observer gets one call per
+  message there. The processor calls the observers for different keys at the same time. Each call runs in a separate
+  scope. A singleton observer must be thread-safe. The next message of a key waits until the observers of the
+  previous message return. A slow observer delays every later message of that key.
+- An observer receives the domain event. It also receives events that the integration event map does not publish.
+- The processor calls the observers after the sinks and after the in-process dispatch. A message that failed is not
+  in the list.
+- The processor logs an exception that an observer throws, and calls the next observer. The messages stay delivered
+  and get no new attempt.
+
+An outbox with only an observer needs no sink and no `DispatchInProcess`. The processor marks each message delivered
+and gives it to the observers. The processor takes the observer from its scope when the observer is registered in the
+service collection. Otherwise the processor constructs the observer and injects the services of the observer's
+constructor. `Observe<TObserver>(Func<IServiceProvider,
+TObserver>)` and `Observe(IOutboxObserver)` register a factory or an instance.
+
 ## The outbox in detail
 
 ### The table
@@ -804,7 +877,8 @@ context.
 
 `Tests/DTS.DDD.EntityFramework.Tests/OutboxTests.cs` tests the transactional write, the retries, `MaxAttempts`,
 unknown event names and the background service. `OutboxRetryTests.cs` next to it tests the wait between attempts.
-`OutboxLeaseTests.cs` tests the claim, a takeover, the release and two processors on one database. The provider tests
+`OutboxLeaseTests.cs` tests the claim, a takeover, the release and two processors on one database.
+`OutboxObserverTests.cs` tests the observers. The provider tests
 run two processors on Postgres and on SQL Server.
 
 ## The dispatch loop
