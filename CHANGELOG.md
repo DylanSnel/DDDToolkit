@@ -15,6 +15,11 @@ Releases before 3.0.0 have no changelog entry. Their history is in the
 - The Clients pages and the agent skill describe the types of a client and `MergeAsync`, which come out with DTS Pro 0.86.0.
 - The Extensibility pages and the agent skill describe `FieldType.Address`, which comes out with DTS Pro 0.86.0.
 
+### Changed
+
+- The Storage page and the agent skill show the generic interface `IStorageService<InspectionFile, InspectionFileId>`. The next
+  release of DTS Pro writes no class and no alias for `StorageService`, `IStorageService` and `StorageSweep`.
+
 ## [0.86.0] - 2026-12-26
 
 DTS Pro 0.86.0 comes out after this release.
